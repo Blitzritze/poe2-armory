@@ -174,11 +174,11 @@ Fixed lists in the app, such as vendors, quests and waystone rules, are only com
 Images are downloaded on the first start and when a new item appears. They are stored in `_app\icons`.
 
 > [!IMPORTANT]
-> The folders `icons`, `baum` and `spieldaten` in `_app` contain material from Grinding Gear Games and poe2db.tw. Do not include them when you pass the app on.
+> The folders `icons`, `tree-data` and `game-data` in `_app` contain material from Grinding Gear Games and poe2db.tw. Do not include them when you pass the app on.
 
 ## Design and language
 
-The palette icon at the top right (in the overlay: ⚙) switches between **Classic** and **Modern** in seven colours. The browser and the overlay remember their design separately.
+The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
 
 The language applies to everything, including the answers of the AI. English is the default. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
 

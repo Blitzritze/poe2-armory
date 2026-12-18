@@ -16,7 +16,7 @@ from collections import deque
 from pathlib import Path
 
 VERSION = "1.0.0"
-DIR = Path(__file__).resolve().parent / "baum"
+DIR = Path(__file__).resolve().parent / "tree-data"
 QUELLE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
 SPRITES = ("skills", "skills-disabled", "frame", "jewel")
@@ -54,7 +54,7 @@ def sicherstellen(klasse: str = "Druid") -> None:
 
 
 def vorhanden() -> bool:
-    return (DIR / "kompakt.json").exists() or (DIR / "data.json").exists()
+    return (DIR / "compact.json").exists() or (DIR / "data.json").exists()
 
 
 _MARKUP = re.compile(r"\[([^\]|]+)\|([^\]]+)\]|\[([^\]]+)\]")
@@ -135,7 +135,7 @@ def _verdichten(d: dict) -> dict:
 def kompakt() -> dict:
     global _KOMPAKT
     if _KOMPAKT is None:
-        p = DIR / "kompakt.json"
+        p = DIR / "compact.json"
         if p.exists():
             _KOMPAKT = json.loads(p.read_text(encoding="utf-8"))
         else:
@@ -147,7 +147,7 @@ def kompakt() -> dict:
 
 def kompakt_bytes() -> bytes:
     kompakt()
-    return (DIR / "kompakt.json").read_bytes()
+    return (DIR / "compact.json").read_bytes()
 
 
 # --- Klasse, Graph ----------------------------------------------------------------------------

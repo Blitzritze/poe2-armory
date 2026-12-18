@@ -7,7 +7,7 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const Sprache = require('../static/sprache.js');
+const Sprache = require('../static/language.js');
 const { L, LS } = Sprache;
 
 const portAus = argv => Number((argv.find(a => a.startsWith('--port=')) || '').split('=')[1]) || 0;
@@ -220,7 +220,7 @@ function zeigeToast(h, rechteck) {
     toast.setAlwaysOnTop(true, 'screen-saver');
     toast.setIgnoreMouseEvents(true);
   }
-  const ds = einst.design || {}, modern = ds.theme === 'modern', [akzent, rgb] = TOAST_FARBEN[ds.palette] || TOAST_FARBEN.bernstein;
+  const ds = einst.design || {}, modern = ds.theme !== 'klassisch', [akzent, rgb] = TOAST_FARBEN[ds.palette] || TOAST_FARBEN.saphir;
   const stil = modern
     ? `html,body{margin:0;background:transparent;overflow:hidden;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#d4d4dc}
       .k{margin:6px;padding:11px 16px 11px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden;
@@ -276,7 +276,7 @@ const TOAST_FARBEN = {
   rubin: ['#fb7185', '251,113,133'], eis: ['#67e8f9', '103,232,249'], graphit: ['#e4e4e7', '228,228,231'],
 };
 ipcMain.handle('ov:design', (e, d) => {
-  const theme = d && d.theme === 'modern' ? 'modern' : 'klassisch', palette = d && TOAST_FARBEN[d.palette] ? d.palette : 'bernstein';
+  const theme = d && d.theme === 'klassisch' ? 'klassisch' : 'modern', palette = d && TOAST_FARBEN[d.palette] ? d.palette : 'saphir';
   if (!einst.design || einst.design.theme !== theme || einst.design.palette !== palette) { einst.design = { theme, palette }; schreib(); }
   return true;
 });

@@ -1,4 +1,4 @@
-"""Draws static/ki-test.png: five labelled numbers for the image task of the suitability test (the solution is in ki.py)."""
+"""Draws static/ai-test.png: five labelled numbers for the image task of the suitability test (the solution is in ai.py)."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -14,4 +14,4 @@ for i, (n, w, f) in enumerate((("Feuer", "68%", "#f0906a"), ("Kälte", "75%", "#
     d.rectangle((50 + i * 225, 220, 250 + i * 225, 345), outline=(70, 60, 45), width=2)
     d.text((70 + i * 225, 238), n, font=klein, fill="#b8ab94")
     d.text((70 + i * 225, 280), w, font=gross, fill=f)
-b.save(Path(__file__).resolve().parent.parent / "static" / "ki-test.png", optimize=True)
+b.save(Path(__file__).resolve().parent.parent / "static" / "ai-test.png", optimize=True)

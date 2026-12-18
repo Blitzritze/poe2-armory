@@ -1,7 +1,7 @@
 """Sprache für alles, was die KI schreibt und was der Server selbst an festen Wörtern in Dateien ablegt.
 
 Englisch ist die Standardsprache und der Ersatz für alles, was in einer anderen Sprache fehlt. Im Code stehen die Texte
-auf Deutsch, sie dienen als Schlüssel. Die Oberfläche übersetzt static/sprache.js, beide benutzen die Dateien in static/languages/. Die Fragen an die KI
+auf Deutsch, sie dienen als Schlüssel. Die Oberfläche übersetzt static/language.js, beide benutzen die Dateien in static/languages/. Die Fragen an die KI
 bleiben deutsch, damit sie in jeder Sprache nach denselben Regeln urteilt. Für andere Sprachen kommen nur die Urteilswörter
 dieser Sprache und die Anweisung zur Antwortsprache dazu. Intern rechnet die App immer mit den deutschen Urteilen,
 gelesen werden sie in allen Sprachen: So bleiben alte Antworten nach einem Sprachwechsel gültig.
@@ -67,7 +67,7 @@ def wort(text: str) -> str:
 
 
 def _einsetzen(ziel: str, wert) -> str:
-    """Platzhalter füllen, gleiche Regeln wie in sprache.js: {0}, {0=} unverändert, {0?s} und {0!s} nur mit bzw. ohne Wert."""
+    """Platzhalter füllen, gleiche Regeln wie in language.js: {0}, {0=} unverändert, {0?s} und {0!s} nur mit bzw. ohne Wert."""
     def ersetze(m: re.Match) -> str:
         if m.group(2):
             return m.group(3) if (m.group(2) == "?") == bool(wert(int(m.group(1)), False)) else ""
@@ -85,7 +85,7 @@ def _muster(code: str) -> list[tuple[re.Pattern, list[int], str]]:
 
 
 def ls(text: str, innen: bool = False) -> str:
-    """Meldung mit eingesetzten Werten in der eingestellten Sprache, wie LS() in sprache.js. Unbekanntes bleibt stehen."""
+    """Meldung mit eingesetzten Werten in der eingestellten Sprache, wie LS() in language.js. Unbekanntes bleibt stehen."""
     if code() == "de" or not text.strip():
         return text
     if t := _nachschlagen(_aktiv["katalog"], text):

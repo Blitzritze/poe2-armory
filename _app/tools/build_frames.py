@@ -2,7 +2,7 @@
 
 Everything is computed from height maps and noise, no game image is used. Needs numpy, scipy and Pillow from _app/.venv:
     .venv/Scripts/python.exe tools/build_frames.py [Name …]      # without a name: all
-Output: static/rahmen/*.webp. Slots, dimmed icons and labels come from CSS and HTML.
+Output: static/frames/*.webp. Slots, dimmed icons and labels come from CSS and HTML.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, zoom
 
 APP = Path(__file__).resolve().parent.parent
-ZIEL = APP / "static" / "rahmen"
+ZIEL = APP / "static" / "frames"
 SS = 2  # doppelt so groß rechnen, dann verkleinern: saubere Kanten
 
 
@@ -266,7 +266,7 @@ def lager(tab: dict) -> None:
             ex, ey = 24 + s * (b - 48), 24 + t * (h - 48)
             for rad, hoch in ((16, 4), (9, 4), (2, 3)):
                 f.leiste(np.where((np.abs(f.x - ex) < 17) & (np.abs(f.y - ey) < 17), np.abs(np.abs(f.x - ex) + np.abs(f.y - ey) - rad), 99), 1.5, hoch, BRONZE, .4)
-    f.speichern(f"lager-{tab['id']}", f.licht(1.0) * rand_vignette(f)[..., None] * .86)
+    f.speichern(f"stash-{tab['id']}", f.licht(1.0) * rand_vignette(f)[..., None] * .86)
 
 
 # --- Spielfenster: Charakter, Inventar, Skills ----------------------------------------------------------
@@ -406,13 +406,13 @@ def fenster_charakter() -> None:
             f.vertiefen(k, 4, 1.6); f.faerben(np.clip(-k / 2, 0, 1) * .8, (26, 24, 22), .1)
             f.leiste(k, 2.8, 4.4, (134, 110, 72), .5); f.leiste(k + 5, 1.2, 1.8)
     rahmen_aussen(f)
-    f.speichern("charakter", f.licht(.95) * rand_vignette(f, .4)[..., None] * .80, guete=88)
+    f.speichern("character", f.licht(.95) * rand_vignette(f, .4)[..., None] * .80, guete=88)
 
 
 def fenster_inventar() -> None:
     f = grund(875, 786, 23)
     banner(f, 118)
-    slots = [dict(zip("xywh", v)) for v in json.loads((APP / "static/inventar/slots.json").read_text(encoding="utf-8"))["slots"].values()]
+    slots = [dict(zip("xywh", v)) for v in json.loads((APP / "static/layout/inventory.json").read_text(encoding="utf-8"))["slots"].values()]
     feld = f.rechteck(26, 130, 849, 772, 6) + f.rauschen(34, 4) * 2.4
     f.vertiefen(feld, -5, 2.4)
     f.farbe *= np.where(feld < 0, 1.12, .8)[..., None]
@@ -436,7 +436,7 @@ def fenster_inventar() -> None:
     f.vertiefen(m, 6, 1.6); f.leiste(m, 2, 3.2, (104, 86, 58), .35)
     f.farbe *= (1 - .5 / (1 + np.exp(np.clip(m, -30, 30))))[..., None]
     rahmen_aussen(f)
-    f.speichern("inventar", f.licht(.95) * rand_vignette(f, .42)[..., None] * .78, guete=88)
+    f.speichern("inventory", f.licht(.95) * rand_vignette(f, .42)[..., None] * .78, guete=88)
 
 
 SOCKEL = (18.16, 32.12, 44.27, 56.41, 68.67, 80.59)  # Mitte der sechs Fassungen in Prozent, wie SOCKEL_X in skills.js
@@ -452,7 +452,7 @@ def fenster_skills() -> None:
     f.leiste(np.abs(f.y - 219), 2, 2.6)
     for x in (4, 877):
         f.leiste(np.abs(f.x - x), 2.6, 4, (84, 70, 48))
-    f.speichern("skills-kopf", f.licht(.95) * .80, guete=88)
+    f.speichern("skills-header", f.licht(.95) * .80, guete=88)
     f = grund(881, 198, 37)
     f.leiste(f.rechteck(60, 5, 821, 172, 2), 1.8, 2.6, BRONZE, .3)
     oben = f.rechteck(64, 9, 817, 72, 1)
@@ -472,7 +472,7 @@ def fenster_skills() -> None:
             f.leiste(v, 3, 3, (104, 84, 54), .4)
     for x in (4, 877):
         f.leiste(np.abs(f.x - x), 2.6, 4, (84, 70, 48))
-    f.speichern("skills-zeile", f.licht(.95) * .80, guete=88)
+    f.speichern("skills-row", f.licht(.95) * .80, guete=88)
 
 
 # --- Vektorgrafiken: Symbole und Umrisse -------------------------------------------------------------------
@@ -519,14 +519,14 @@ GEKREUZT = ('<circle cx="24" cy="24" r="22" fill="#2b241b"/><circle cx="24" cy="
 
 def symbole() -> None:
     for n, (inhalt, farben) in WERTE.items():
-        svg("wert-" + n, inhalt, farben or ("#e9dcc0", "#8f7a56"))
+        svg("stat-" + ("life" if n == "leben" else n), inhalt, farben or ("#e9dcc0", "#8f7a56"))
     for n, inhalt in UMRISSE.items():
         svg("slot-" + n, inhalt, ("#3a352d", "#221f1a"))
-    svg("waffe", GEKREUZT)
+    svg("weapon", GEKREUZT)
     print("Symbole:", len(WERTE) + len(UMRISSE) + 1)
 
 
-TEILE = {"charakter": fenster_charakter, "inventar": fenster_inventar, "skills": fenster_skills, "symbole": symbole}
+TEILE = {"character": fenster_charakter, "inventory": fenster_inventar, "skills": fenster_skills, "symbols": symbole}
 
 
 def main() -> None:
@@ -534,7 +534,7 @@ def main() -> None:
     for n, bauen in TEILE.items():
         if not wahl or n in wahl:
             bauen()
-    for tab in json.loads((APP / "static" / "stash-layout.json").read_text(encoding="utf-8"))["tabs"]:
+    for tab in json.loads((APP / "static" / "layout" / "stash.json").read_text(encoding="utf-8"))["tabs"]:
         if not wahl or tab["id"] in wahl:
             lager(tab)
 

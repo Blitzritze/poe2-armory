@@ -33,7 +33,7 @@ Wurde die App neu gestartet, lädt sich das Overlay von selbst neu. Im Browser e
 - Die Build-Schwerpunkte steuern auch den Waystone-Check (z. B. Crit-Regeln nur für Crit-Builds) und die Zauberwerte in der Build-Übersicht.
 
 ## Design
-- Zwei Designs: **Klassisch** (angelehnt an die Spieloberfläche) und **Modern** (dunkel, klar, Systemschrift) mit sieben
+- Zwei Designs: **Klassisch** (angelehnt an die Spieloberfläche) und **Modern** (Standard; dunkel, klar, Systemschrift) mit sieben
   Akzentfarben: Bernstein, Smaragd, Saphir, Amethyst, Rubin, Eis, Graphit.
 - Umschalten im Browser über das Paletten-Symbol oben rechts, im Overlay über das Zahnrad (Einstellungen). Browser und Overlay
   merken sich ihr Design getrennt; Quest-Tracker und Einblendungen über dem Spiel folgen dem Overlay.
@@ -119,10 +119,10 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - **Bilder**: Die App holt alle Bilder selbst und behält sie in `_app/icons`. Beim ersten Start lädt sie im Hintergrund vor (Anzeige
   unten rechts, knapp eine Minute): zuerst deine eigenen Items, Skills und das Porträt, dann Klassen, Quests und den ganzen Stash.
   Was noch lädt, zeigt einen ruhigen Platzhalter; gibt es kein Bild, bleibt ein neutrales Zeichen. Neue Items werden beim ersten
-  Anzeigen geholt. Quellen: poe2db.tw (Items, Skill-Symbole, über `icons/verzeichnis.json`) und poe2wiki.net (Gems, Porträts).
+  Anzeigen geholt. Quellen: poe2db.tw (Items, Skill-Symbole, über `icons/catalog.json`) und poe2wiki.net (Gems, Porträts).
   Das Verzeichnis wird zusammen mit den Spieldaten aktualisiert. Die Bilder gehören GGG und gehören nicht in eine Weitergabe
-  der App: Ordner `icons`, `baum` und `spieldaten` weglassen, jede Installation lädt sie selbst. Die Hintergründe
-  und Symbole in `static/rahmen` sind selbst gezeichnet und dürfen mit.
+  der App: Ordner `icons`, `tree-data` und `game-data` weglassen, jede Installation lädt sie selbst. Die Hintergründe
+  und Symbole in `static/frames` sind selbst gezeichnet und dürfen mit.
 - **Mod-Stufen**: Jeder Mod zeigt „T7/10“ (Stufe 7 von 10, T1 ist die beste). Grün heißt: höchste Stufe, die bei diesem
   Item-Level möglich ist. Auf der Karte steht aufklappbar, bis wohin es ginge, ab welchem Item-Level die nächste Stufe kommt
   und wie viele Präfix- und Suffix-Plätze frei sind. Bei Rüstung, Schilden und Foci steht dort auch die stärkste Basis für
@@ -137,7 +137,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   Widerspricht ein kopiertes Item den Daten, hat das Spiel recht: Die App meldet es und zieht die nächste Prüfung vor.
   Fest eingetragene Listen (Händler, Quests, Gebiete, Runen im Wissen, Waystone-Regeln, Passivbaum-Version) werden nur
   verglichen und gemeldet, nie still geändert. Quellen: poe2db.tw (CC BY-NC-SA 3.0), poe2wiki.net, GGG. Die Daten liegen in
-  `_app/spieldaten` und gehören nicht in eine Weitergabe der App, jede Installation lädt sie selbst.
+  `_app/game-data` und gehören nicht in eine Weitergabe der App, jede Installation lädt sie selbst.
   Start mit `--offline` schaltet alle Abrufe von selbst ab.
 - **Sprache**: Englisch oder Deutsch, über das Farbpaletten-Symbol oben rechts („Design und Sprache“), im Overlay unter ⚙. Gilt für Webseite,
   Overlay, Quest-Tracker und Einblendungen zusammen. Standard ist Englisch, umstellen geht schon in der Einrichtung. Auch die KI
@@ -154,7 +154,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   - **OpenRouter**: eigener API-Schlüssel, Kosten laut Anbieter. Windows verschlüsselt ihn für dein
     Benutzerkonto (`%LOCALAPPDATA%\PoE2-Armory\keys.json`). Er liegt nicht im App-Ordner, und die App zeigt ihn nie wieder an.
   - **Ollama** oder ein **eigener Server** (z. B. LM Studio): lokale KI. Ollama-Modelle lädt die App auf Knopfdruck.
-  - Getestet ist nur Opus 5.5 (`GETESTET` in `ki.py`). Alles andere zeigt die App als „EXPERIMENTELL – nicht getestet“.
+  - Getestet ist nur Opus 5.5 (`GETESTET` in `ai.py`). Alles andere zeigt die App als „EXPERIMENTELL – nicht getestet“.
   - **Lokale KI: keine guten Auswertungen erwarten**, vor allem nicht unter 16B oder mit weniger als 16 GB Grafikspeicher. Sie bekommt
     jedes Item einzeln, dazu die möglichen Urteile. Passt nicht alles in die Kontextlänge, lässt die App Unwichtigeres weg und
     nennt es unter der Antwort. Die Zahlen im Vergleich rechnet immer die App.
@@ -246,7 +246,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - Claude bekommt bei jeder Frage eine Zusammenfassung: Notables und Keystones mit Werten, Summen der kleinen Knoten, was laut Ziel
   fehlt und die nächsten Punkte.
 - Baumdaten und Grafiken: GGGs offizieller Export (github.com/grindinggear/poe2-skilltree-export, Version 1.0.0), beim ersten Öffnen
-  einmal geladen nach `_app\baum\`. Gehören GGG, nur privat nutzen.
+  einmal geladen nach `_app\tree-data\`. Gehören GGG, nur privat nutzen.
 
 ## Ausrüstung laut Guide
 Im Charakter-Reiter unter der Build-Übersicht: Screenshot vom Bereich „Equipment“ des Guides für deinen Akt einlesen (oder Strg+V).
@@ -260,7 +260,7 @@ Einmal pro Tag kopiert die App alle Datendateien des Charakter-Ordners nach `arc
   „Shock“ → „Shock (support gem)“). Hat das Wiki kein Bild, nimmt die App das Hauptbild der Item-Seite von poe2db.tw.
   Nicht gefundene Bilder sucht sie nach 14 Tagen erneut. Die Bilder gehören Grinding Gear Games, deshalb nur privat nutzen und nicht weitergeben.
   Sie liegen in `_app\icons\`. Fehlende Ausrüstungs-Icons lädt die App beim ersten Anzeigen einmal nach und speichert sie dort.
-- **Lager-Tabs**: Anordnung der Plätze wie im Spiel (`static/stash-layout.json`). Alle Reiter gelten als vorhanden, egal
+- **Lager-Tabs**: Anordnung der Plätze wie im Spiel (`static/layout/stash.json`). Alle Reiter gelten als vorhanden, egal
   welche du im Spiel gekauft hast: Jedes Item liegt in seinem Reiter. Leere Plätze zeigen ihr
   Item abgedunkelt, belegte in normalen Farben mit deiner Anzahl aus `stash.json`. Die Rahmen unterscheiden wie im Spiel schlicht,
   Bronze und Gold (Feld `stufe`), Greater und Perfect tragen II und III.
@@ -304,8 +304,8 @@ Bilder in `patchnotes` werden nicht gebraucht.
 Steht auf Englisch in [languages.md](languages.md).
 
 ## Technik
-Python 3 ohne Zusatzpakete (`server.py`, `poeitem.py`, `baum.py`, `ki.py` und `ki_abo.py` für die KI-Anbieter, `uebersetzung.py` für die Antwortsprache) und eine einfache HTML-Oberfläche (`static\`).
-Nur die Bildauswertung des Passivbaums (`baum_bild.py`) braucht numpy, scipy und Pillow, in einer eigenen Umgebung `_app\.venv`.
+Python 3 ohne Zusatzpakete (`server.py`, `poeitem.py`, `tree.py`, `ai.py` und `ai_accounts.py` für die KI-Anbieter, `translation.py` für die Antwortsprache) und eine einfache HTML-Oberfläche (`static\`).
+Nur die Bildauswertung des Passivbaums (`tree_image.py`) braucht numpy, scipy und Pillow, in einer eigenen Umgebung `_app\.venv`.
 Das Overlay ist ein kleines Electron-Programm in `_app\overlay` (lädt nur `http://127.0.0.1:<port>/?overlay=1`). Neu einrichten: `Install.cmd`.
 Claude wird über Claude Code im Hintergrund aufgerufen (`claude -p`, ohne Werkzeuge; zum Screenshot-Lesen nur mit dem Read-Werkzeug).
 Dabei gehen der Item-Text und dein Charakter-Kontext an Anthropic, genau wie im Chat. Bei anderen Anbietern gehen sie dorthin,

@@ -1,10 +1,10 @@
 // Collects every translatable text from the scripts and pages: L`…`, L('…') and the static HTML. Called by languages.py.
-// It splits them with the same function as the app (static/sprache.js), so the keys are guaranteed to match.
+// It splits them with the same function as the app (static/language.js), so the keys are guaranteed to match.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const [auftrag, ordner, ...rest] = process.argv.slice(2);
 const app = ordner.replace(/[\\/]$/, '') + '/';
-const Sprache = createRequire(import.meta.url)(app + 'static/sprache.js');
+const Sprache = createRequire(import.meta.url)(app + 'static/language.js');
 const { zerlegen } = Sprache;
 
 // "server": which of the server texts (stdin) does this language file not translate?

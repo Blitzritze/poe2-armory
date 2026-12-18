@@ -7,7 +7,7 @@
 // Design des Overlays übernehmen (gleiche Herkunft, also gleicher localStorage)
 function designSetzen() {
   try { const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
-    document.documentElement.dataset.theme = d.theme || 'klassisch'; document.documentElement.dataset.palette = d.palette || 'bernstein'; } catch (e) { /* Standard */ }
+    document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* Standard */ }
 }
 designSetzen();
 addEventListener('storage', e => { if (e.key === 'armory-design') { designSetzen(); if (window.melden) melden(); } });</script>
@@ -79,7 +79,7 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { designSetzen
   <div class="liste" id="liste"></div>
 </div>
 <script>window.SPRACHE = __SPRACHE__;</script>
-<script src="/static/sprache.js"></script>
+<script src="/static/language.js"></script>
 <script>
 'use strict';
 Sprache.seite('#rahmen');

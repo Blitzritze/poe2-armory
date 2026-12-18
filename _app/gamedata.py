@@ -18,7 +18,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-DIR = Path(__file__).resolve().parent / "spieldaten"
+DIR = Path(__file__).resolve().parent / "game-data"
 BASIS_URL = "https://poe2db.tw/us/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "gzip"}
 PAUSE_S = 0.5          # zwischen zwei Seiten
@@ -120,7 +120,7 @@ def _lies(name: str, default):
 
 def _schreib(name: str, data) -> None:
     DIR.mkdir(parents=True, exist_ok=True)
-    tmp = DIR / (name + ".neu")
+    tmp = DIR / (name + ".new")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(DIR / name)  # nie eine halb geschriebene Datei
 
@@ -552,24 +552,24 @@ def aktualisieren(patch: str, items: list[dict], fortschritt=lambda i, n: None, 
         _schreib("mods.json", {"format": FORMAT, "quelle": "poe2db.tw", "geladen": zeit, "seiten": neu, "basen": basen})
         bericht = {"zeit": zeit, "patch": patch, "seiten": len(neu), "fehler": fehler, "probe": [ok, n], "erstmals": not alt,
                    "aenderungen": aend[:400], "anzahl": len(aend)}
-        meta = _lies("stand.json", {})
+        meta = _lies("status.json", {})
         if aend or fehler or not alt:
             meta["berichte"] = [bericht] + (meta.get("berichte") or [])[:9]
         meta.update(geprueft=zeit, seiten=len(neu), probe=[ok, n], nicht_lesbar=fehler, abweichungen=[], faellig=False)
         if meta.get("patch") != patch:
             meta.update(patch=patch, patch_seit=zeit)
-        _schreib("stand.json", meta)
+        _schreib("status.json", meta)
         return bericht
     finally:
         _SPERRE.release()
 
 
 def stand() -> dict:
-    return _lies("stand.json", {})
+    return _lies("status.json", {})
 
 
 def stand_setzen(**kw) -> None:
-    _schreib("stand.json", {**stand(), **kw})
+    _schreib("status.json", {**stand(), **kw})
 
 
 def ist_faellig(patch: str) -> str | None:

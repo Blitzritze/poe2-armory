@@ -17,9 +17,9 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
-INTERFACE = ["static/index.html", "static/tracker.html", "static/app.js", "static/baum.js", "static/einrichtung.js", "static/endgame.js",
-             "static/kampagne.js", "static/skills.js", "static/ki.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
-PYTHON = ["server.py", "poeitem.py", "endgame.py", "kampagne.py", "baum.py", "baum_bild.py", "spieldaten.py", "bilder.py", "ki.py", "ki_abo.py", "charaktere.py"]
+INTERFACE = ["static/index.html", "static/tracker.html", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
+             "static/campaign.js", "static/skills.js", "static/ai.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
+PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "tree.py", "tree_image.py", "gamedata.py", "images.py", "ai.py", "ai_accounts.py", "characters.py"]
 FIELDS = {"fehler", "tipp", "warum", "info", "hinweis", "plan", "titel", "grund", "zusatz", "platz", "thema"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos"}
 CALLS = {"hinweis_setzen", "_fc_delta", "verlauf_eintrag", "ki_verlauf", "wort", "ls", "melden"}
@@ -102,7 +102,7 @@ def node(*args: str, stdin: str = "") -> dict | list:
 
 def check() -> int:
     interface, server = node("texts", APP.as_posix(), *INTERFACE), server_texts()
-    source = "\n".join(p.read_text(encoding="utf-8") for p in [APP / f for f in PYTHON] + [APP / "static" / "stash-layout.json", APP / "templates" / "quests.json"])
+    source = "\n".join(p.read_text(encoding="utf-8") for p in [APP / f for f in PYTHON] + [APP / "static" / "layout" / "stash.json", APP / "templates" / "quests.json"])
     english = json.loads((LANGUAGES / "en.json").read_text(encoding="utf-8"))
     problems = 0
     for p in sorted(LANGUAGES.glob("*.json")):

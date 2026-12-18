@@ -1,6 +1,6 @@
 """KI-Anbindung: ein Aufruf für alle Anbieter.
 
-Vier Wege: Claude Code (Standard), ChatGPT, Gemini und Mistral über das Abo mit deren eigenen Programmen (ki_abo.py),
+Vier Wege: Claude Code (Standard), ChatGPT, Gemini und Mistral über das Abo mit deren eigenen Programmen (ai_accounts.py),
 OpenAI-kompatible Dienste (OpenRouter, eigener Server wie LM Studio oder llama.cpp) und Ollama direkt (lokal). Ollama läuft bewusst nicht über die OpenAI-Schnittstelle: Nur hier lässt
 sich die Kontextlänge setzen. Sonst rechnet Ollama auf kleinen Grafikkarten mit 4096 Token und schneidet den Anfang der
 Anfrage stillschweigend ab.
@@ -28,9 +28,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import ki_abo
-import uebersetzung
-from ki_abo import KiFehler
+import ai_accounts
+import translation
+from ai_accounts import KiFehler
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 UA = "PoE2-Armory-local/1.0"
@@ -92,7 +92,7 @@ def _lies() -> dict:
 
 def _schreib(d: dict) -> None:
     p = einstellungen_datei()
-    tmp = p.with_suffix(".neu")
+    tmp = p.with_suffix(".new")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(p)
 
@@ -118,7 +118,7 @@ def modell(a: str | None = None) -> str:
     m = (_ki().get("modelle") or {}).get(a) or (_lies().get("modell") if a == "claude" else "") or ""
     if a == "claude":
         return m if m in CLAUDE_MODELLE else CLAUDE_STANDARD
-    return m or (ki_abo.MODELLE[a][0] if a == "mistral" else "")  # Vibe hat nur ein festes Modell
+    return m or (ai_accounts.MODELLE[a][0] if a == "mistral" else "")  # Vibe hat nur ein festes Modell
 
 
 def modell_setzen(a: str, m: str) -> None:
@@ -258,7 +258,7 @@ def schluessel_setzen(a: str, wert: str) -> None:
         else:
             d.pop(a, None)
         SCHLUESSEL_DATEI.parent.mkdir(parents=True, exist_ok=True)
-        tmp = SCHLUESSEL_DATEI.with_suffix(".neu")
+        tmp = SCHLUESSEL_DATEI.with_suffix(".new")
         tmp.write_text(json.dumps(d), encoding="utf-8")
         tmp.replace(SCHLUESSEL_DATEI)
 
@@ -348,7 +348,7 @@ def _claude(prompt: str, system: str, bild: Path | None, timeout: int, ordner: P
            "--tools", "Read" if bild else "", "--append-system-prompt", system]
     try:
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout, cwd=str(ordner), env=ki_abo.umgebung(), creationflags=NO_WINDOW)
+                           timeout=timeout, cwd=str(ordner), env=ai_accounts.umgebung(), creationflags=NO_WINDOW)
     except FileNotFoundError:
         raise KiFehler("Claude Code ist auf diesem PC nicht installiert. Im Berater unter „KI“ kannst du einen anderen Anbieter wählen.")
     except subprocess.TimeoutExpired:
@@ -416,7 +416,7 @@ def _openai(a: str, prompt: str, system: str, bild: Path | None, timeout: int, j
     if not t:
         raise KiFehler(f"{an['name']} hat eine leere Antwort geschickt" + (" (die Überlegungen haben den ganzen Platz verbraucht)." if w.get("finish_reason") == "length" else "."))
     u = j.get("usage") or {}
-    return {"antwort": t + (f"\n\n_({uebersetzung.wort('Antwort wurde wegen der Längengrenze abgeschnitten.')})_" if w.get("finish_reason") == "length" else ""),
+    return {"antwort": t + (f"\n\n_({translation.wort('Antwort wurde wegen der Längengrenze abgeschnitten.')})_" if w.get("finish_reason") == "length" else ""),
             "kosten": u.get("cost"), "dauer_ms": round((time.monotonic() - start) * 1000),
             "token": [u.get("prompt_tokens"), u.get("completion_tokens")]}
 
@@ -471,7 +471,7 @@ def _ollama(prompt: str, system: str, bild: Path | None, timeout: int, json_antw
     t = _ohne_gedanken((j.get("message") or {}).get("content") or "")
     if not t:
         raise KiFehler(f"{m} hat eine leere Antwort geschickt.")
-    return {"antwort": t + (f"\n\n_({uebersetzung.wort('Antwort wurde wegen der Längengrenze abgeschnitten.')})_" if j.get("done_reason") == "length" else ""),
+    return {"antwort": t + (f"\n\n_({translation.wort('Antwort wurde wegen der Längengrenze abgeschnitten.')})_" if j.get("done_reason") == "length" else ""),
             "kosten": None, "dauer_ms": round((j.get("total_duration") or 0) / 1e6),
             "token": [j.get("prompt_eval_count"), j.get("eval_count")]}
 
@@ -484,13 +484,13 @@ def anzeige_name(a: str | None = None) -> str:
 
 def fragen(prompt: str, system: str, ordner: Path, bild: Path | None = None, timeout: int = 300, json_antwort: bool = False) -> dict:
     """Eine Frage an den gewählten Anbieter: {"antwort", "kosten", "dauer_ms", "modell", "anbieter"}."""
-    prompt, system = uebersetzung.an_ki(prompt, system)  # Antwortsprache, auf Deutsch unverändert
+    prompt, system = translation.an_ki(prompt, system)  # Antwortsprache, auf Deutsch unverändert
     a = anbieter()
     art, grenze = ANBIETER[a]["art"], grenze_zeichen()
     if grenze and len(prompt) + len(system) > grenze + ANTWORT_TOKEN / 2 * ZEICHEN_JE_TOKEN:
         raise KiFehler(f"Die Anfrage ist für die eingestellte Kontextlänge ({kontext_laenge()} Token) zu lang. Im Berater unter „KI“ lässt sie sich erhöhen.")
     r = (_claude(prompt, system, bild, timeout, ordner, json_antwort) if art == "claude" else
-         ki_abo.fragen(a, modell(a), prompt, system, bild, max(timeout, 600)) if art == "abo" else
+         ai_accounts.fragen(a, modell(a), prompt, system, bild, max(timeout, 600)) if art == "abo" else
          _ollama(prompt, system, bild, timeout, json_antwort) if art == "ollama" else
          _openai(a, prompt, system, bild, max(timeout, 900) if ist_lokal(a) else timeout, json_antwort))
     return {**r, "modell": anzeige_name(a), "anbieter": a}
@@ -506,7 +506,7 @@ def modelle(a: str) -> list[dict]:
     if a == "claude":
         return [{"id": k, "name": v, "bild": True, "info": ""} for k, v in CLAUDE_MODELLE.items()]
     if an["art"] == "abo":
-        return ki_abo.modelle(a)
+        return ai_accounts.modelle(a)
     key = schluessel(a) if an["art"] == "openai" else ""
     try:
         if a == "ollama":
@@ -558,7 +558,7 @@ def bereit(a: str | None = None) -> str | None:
     a = a or anbieter()
     if a == "claude":
         return None if Path(claude_exe()).exists() or shutil.which("claude") else "Claude Code ist nicht installiert."
-    if ANBIETER[a]["art"] == "abo" and (was := ki_abo.fehlt(a)):
+    if ANBIETER[a]["art"] == "abo" and (was := ai_accounts.fehlt(a)):
         return was
     if ANBIETER[a]["art"] == "openai" and not ANBIETER[a].get("schluessel_optional") and a not in _schluessel_datei():
         return "API-Schlüssel fehlt."
@@ -632,7 +632,7 @@ def ollama_laden(m: str) -> None:
 
 
 def getestet() -> bool:
-    return (anbieter(), modell()) in GETESTET and uebersetzung.code() in GETESTET_SPRACHEN
+    return (anbieter(), modell()) in GETESTET and translation.code() in GETESTET_SPRACHEN
 
 
 def uebersicht() -> dict:
@@ -642,8 +642,8 @@ def uebersicht() -> dict:
             "lokal_hinweis": lokal_hinweis(anbieter()), "getestet": getestet(), "kontext": kontext_laenge(), "kontext_stufen": KONTEXT_STUFEN,
             "liste": [{"id": i, "name": x["name"], "art": x["art"], "lokal": ist_lokal(i), "lokal_hinweis": lokal_hinweis(i), "modell": modell(i), "hinweis": x.get("hinweis", ""),
                        "seite": x.get("seite"), "schluessel": i in keys, "braucht_schluessel": x["art"] == "openai" and not x.get("schluessel_optional"),
-                       "url": adresse(i) if i == "eigener" else None, "abo": ki_abo.uebersicht(i) if x["art"] == "abo" else None, "fehlt": bereit(i)} for i, x in ANBIETER.items()],
-            "tests": {x.split("|")[0]: v for x, v in (k.get("tests") or {}).items() if (x.split("|") + ["de"])[1] == uebersetzung.code()}, "lauf": dict(LAUF)}
+                       "url": adresse(i) if i == "eigener" else None, "abo": ai_accounts.uebersicht(i) if x["art"] == "abo" else None, "fehlt": bereit(i)} for i, x in ANBIETER.items()],
+            "tests": {x.split("|")[0]: v for x, v in (k.get("tests") or {}).items() if (x.split("|") + ["de"])[1] == translation.code()}, "lauf": dict(LAUF)}
 
 
 # --- Eignungstest ------------------------------------------------------------------------------------------------------
@@ -676,8 +676,8 @@ def einzeln(block: str) -> str:
     return t + "Nenne nur Zahlen und Items, die oben stehen.\n\n" + block
 
 
-_URTEIL = re.compile(rf"\*\*\s*({uebersetzung.urteil_gruppe()})[^*\n]*\*\*", re.I)
-_urteil = uebersetzung.kanonisch  # gelesenes Wort, egal in welcher Sprache → deutsches Urteil
+_URTEIL = re.compile(rf"\*\*\s*({translation.urteil_gruppe()})[^*\n]*\*\*", re.I)
+_urteil = translation.kanonisch  # gelesenes Wort, egal in welcher Sprache → deutsches Urteil
 _PRUEFITEMS = """## Item 1: Sturmkrone
 Vergleich der App:
 Kategorie: ausruestung
@@ -803,7 +803,7 @@ def urteile_lesen(text: str, namen: list[str]) -> dict[str, str | None]:
     def eigenes(n: str) -> str | None:
         for i, z in enumerate(zeilen):
             kopf = re.match(rf"[\s#*\-•\d.:]*(?:Item \d+:?\s*)?{rx[n]}", z)
-            if t := re.match(rf"[\s#\-•]*\*\*\s*({uebersetzung.urteil_gruppe()})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
+            if t := re.match(rf"[\s#\-•]*\*\*\s*({translation.urteil_gruppe()})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
                 if not fremd(n, ohne_klammern(z)):
                     return _urteil(t.group(1))  # „**Anlegen**: Sturmkrone (…)“
             elif kopf:
@@ -904,7 +904,7 @@ def eignungstest(system_check: str, auftrag: str, testbild: Path, ordner: Path) 
 
     def bildlesen():
         soll = {"leben": 1284, "mana": 517, "feuer": 68, "kaelte": 75, "blitz": 43}
-        ziel = ordner / "images" / "_ki_test.png"
+        ziel = ordner / "images" / "_ai_test.png"
         ziel.parent.mkdir(exist_ok=True)
         shutil.copy2(testbild, ziel)
         try:
@@ -922,6 +922,6 @@ def eignungstest(system_check: str, auftrag: str, testbild: Path, ordner: Path) 
            "sekunden": sum(p["sekunden"] for p in punkte), "punkte": punkte, "kontext": kontext_laenge() if grenze_zeichen() else None}
     with _SPERRE:
         tests = dict(_ki().get("tests") or {})
-        tests[f"{a}/{m}" + ("" if uebersetzung.code() == "de" else f"|{uebersetzung.code()}")] = erg  # je Sprache ein eigenes Ergebnis
+        tests[f"{a}/{m}" + ("" if translation.code() == "de" else f"|{translation.code()}")] = erg  # je Sprache ein eigenes Ergebnis
         setzen(tests=dict(list(tests.items())[-30:]))
     return erg

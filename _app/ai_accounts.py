@@ -209,7 +209,7 @@ def _codex_lesen(aus: str) -> tuple[str, str, list]:
 
 
 def _agy(m: str, prompt: str, system: str, bild: Path | None, arbeit: Path, timeout: int) -> tuple[list[str], str]:
-    regeln = arbeit.parent / "einstellungen.json"
+    regeln = arbeit.parent / "settings.json"
     regeln.write_text(json.dumps({
         "useG1Credits": False, "modelProvider": "", "toolPermission": "request-review", "allowNonWorkspaceAccess": False,  # Abo statt Guthaben oder Schlüssel
         "permissions": {"deny": [f"{x}(*)" for x in ("command", "mcp", "read_url", "execute_url", "download_url", "write_file")]}}), encoding="utf-8")
@@ -229,7 +229,7 @@ def _agy_lesen(aus: str) -> tuple[str, str, list]:
 
 
 def _vibe(m: str, prompt: str, system: str, bild: Path | None, arbeit: Path, timeout: int) -> tuple[list[str], str]:
-    frage, regeln = arbeit.parent / "frage.md", arbeit.parent / "regeln.md"
+    frage, regeln = arbeit.parent / "question.md", arbeit.parent / "rules.md"
     frage.write_text((f"Sieh dir zuerst die Bilddatei {bild.name} im Arbeitsordner mit read_file an.\n\n" if bild else "") + prompt, encoding="utf-8")
     regeln.write_text(system, encoding="utf-8")
     return [*_start("mistral"), "--prompt-file", str(frage), "--system-prompt-file", str(regeln), "--model", m, "--thinking", "high",
@@ -244,11 +244,11 @@ def fragen(a: str, m: str, prompt: str, system: str, bild: Path | None, timeout:
     if not m:
         raise KiFehler(f"Für {p['konto']} ist noch kein Modell gewählt (Berater → KI).")
     start = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="armory-ki-", ignore_cleanup_errors=True) as tmp:
-        arbeit = Path(tmp) / "arbeit"  # leerer Ordner: Mehr als das Bild bekommt das Programm nicht zu sehen
+    with tempfile.TemporaryDirectory(prefix="armory-ai-", ignore_cleanup_errors=True) as tmp:
+        arbeit = Path(tmp) / "work"  # leerer Ordner: Mehr als das Bild bekommt das Programm nicht zu sehen
         arbeit.mkdir()
         if bild:
-            bild = Path(shutil.copy2(bild, arbeit / ("bild" + bild.suffix.lower())))
+            bild = Path(shutil.copy2(bild, arbeit / ("image" + bild.suffix.lower())))
         cmd, eingabe = (_codex(m, prompt, system, bild, arbeit) if a == "openai" else
                         _agy(m, prompt, system, bild, arbeit, timeout) if a == "gemini" else _vibe(m, prompt, system, bild, arbeit, timeout))
         try:

@@ -10,9 +10,9 @@
 <link rel="stylesheet" href="/static/modern.css">
 <script>window.TOKEN = "__TOKEN__";
 try { const q = new URLSearchParams(location.search).get('design');  // ?design=modern-saphir setzt das Design direkt
-  if (q) { const [t, p] = q.split('-'); localStorage.setItem('armory-design', JSON.stringify({ theme: t, palette: p || 'bernstein' })); }
+  if (q) { const [t, p] = q.split('-'); localStorage.setItem('armory-design', JSON.stringify({ theme: t, palette: p || 'saphir' })); }
   const d = JSON.parse(localStorage.getItem('armory-design') || '{}');  // Design: klassisch | modern, Akzentfarbe
-  document.documentElement.dataset.theme = d.theme || 'klassisch'; document.documentElement.dataset.palette = d.palette || 'bernstein'; } catch (e) { /* Standard */ }
+  document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* Standard */ }
 if (new URLSearchParams(location.search).has('overlay')) document.documentElement.classList.add('overlay');</script>
 </head>
 <body>
@@ -363,7 +363,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   </section>
 </main>
 <div id="tooltip" class="tooltip"></div>
-<!-- Einrichtung: Übersicht und Schritte für einen neuen Charakter (füllt einrichtung.js) -->
+<!-- Einrichtung: Übersicht und Schritte für einen neuen Charakter (füllt setup.js) -->
 <div id="einrichtung" class="ein" hidden>
   <div class="ein-fenster">
     <nav class="ein-nav" id="ein-nav"></nav>
@@ -373,15 +373,15 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </div>
 </div>
-<script src="/static/sprache.js"></script>
+<script src="/static/language.js"></script>
 <script>Sprache.seite('header', 'main');</script>
 <script src="/static/app.js"></script>
-<script src="/static/baum.js"></script>
+<script src="/static/tree.js"></script>
 <script src="/static/skills.js"></script>
-<script src="/static/kampagne.js"></script>
+<script src="/static/campaign.js"></script>
 <script src="/static/endgame.js"></script>
-<script src="/static/einrichtung.js"></script>
-<script src="/static/ki.js"></script>
+<script src="/static/setup.js"></script>
+<script src="/static/ai.js"></script>
 <script src="/static/theme.js"></script>
 <script src="/static/overlay.js"></script>
 </body>

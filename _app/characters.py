@@ -11,18 +11,18 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-import uebersetzung
+import translation
 
 VORLAGE = Path(__file__).resolve().parent / "templates"
 INDEX_NAME = "armory-profiles.json"
 EINSTELLUNGEN = "armory-settings.json"
-GESPERRT = {"_app", "_tools", "docs", "patchnotes", "beispiel tabs", "archiv", "archive"}
+GESPERRT = {"_app", "_tools", "docs", "patchnotes", "archiv", "archive"}
 # Bis Dezember 2026 hießen die Dateien deutsch. Vorhandene Profile ziehen beim Start einmal um (umbenennen).
 ALTE_NAMEN = {"ausruestung.txt": "gear.txt", "verlauf.md": "history.md", "ziele.json": "goals.json", "patch-stand.md": "patch-status.md",
               "patch-stand.json": "patch-status.json", "wissen.md": "knowledge.md", "lager.json": "stash.json",
               "passivbaum.json": "passive-tree.json", "aufbewahrt.json": "kept.json", "suchen.json": "search-strings.json", "Build.txt": "guide.txt",
               "tode.json": "deaths.json", "guide-ausruestung.json": "guide-gear.json", "ki-verlauf.md": "ai-history.md", "archiv": "archive", "bilder": "images",
-              "archive/sicherung": "archive/backups", "archive/backups/taeglich": "archive/backups/daily", "archive/vor der App": "archive/before the app",
+              "archive/sicherung": "archive/backups", "archive/backups/taeglich": "archive/backups/daily", "archive/vor der App": "archive/before the app", "images/characterfenster.png": "images/character-panel.png",
               "charakter.json": "character.json"}  # zuletzt: Solange es nur die alte Datei gibt, ist der Umzug nicht fertig
 
 
@@ -41,8 +41,8 @@ def _schreib_json(p: Path, d) -> None:
 
 def wissen_vorlage() -> Path:
     """Allgemeines Wissen für neue Profile in der eingestellten Sprache, sonst Englisch."""
-    p = VORLAGE / f"knowledge.{uebersetzung.code()}.md"
-    return p if p.exists() else VORLAGE / f"knowledge.{uebersetzung.STANDARD}.md"
+    p = VORLAGE / f"knowledge.{translation.code()}.md"
+    return p if p.exists() else VORLAGE / f"knowledge.{translation.STANDARD}.md"
 
 
 def _umziehen(alt: Path, neu: Path) -> bool:
@@ -87,7 +87,7 @@ def einrichten(basis: Path, ordner: str | None) -> Path:
     einstellungen_umbenennen(basis)
     for o in basis.iterdir():
         if o.is_dir() and o.name not in GESPERRT and (n := umbenennen(o)):
-            uebersetzung.melden(f"Profil {o.name}: {n} Dateien und Ordner haben jetzt englische Namen, Sicherung in archive/backups.")
+            translation.melden(f"Profil {o.name}: {n} Dateien und Ordner haben jetzt englische Namen, Sicherung in archive/backups.")
     d = index(basis)
     bekannt = {p["ordner"] for p in d["profile"]}
     if not d["profile"]:  # erste Nutzung mit Profilen: vorhandene Charakter-Ordner übernehmen
@@ -98,18 +98,18 @@ def einrichten(basis: Path, ordner: str | None) -> Path:
     if ordner:
         p = Path(ordner).resolve()
         if p.parent != basis.resolve():
-            raise SystemExit(uebersetzung.ls(f"--folder muss direkt in {basis} liegen."))
+            raise SystemExit(translation.ls(f"--folder muss direkt in {basis} liegen."))
         if p.name not in bekannt:
             d["profile"].append({"ordner": p.name, "erstellt": _jetzt()})
         d["aktiv"] = p.name
     if not d["profile"]:  # ganz neue Installation: leeres Profil, die Einrichtung füllt es
-        neu = anlegen(basis, uebersetzung.wort("Neuer Charakter"), None)
+        neu = anlegen(basis, translation.wort("Neuer Charakter"), None)
         d["profile"].append({"ordner": neu.name, "erstellt": _jetzt()})
         d["aktiv"] = neu.name
     if d.get("aktiv") not in {p["ordner"] for p in d["profile"]} or not (basis / d["aktiv"]).is_dir():
         d["aktiv"] = next((p["ordner"] for p in d["profile"] if (basis / p["ordner"]).is_dir()), None)
     if not d["aktiv"]:
-        raise SystemExit(uebersetzung.ls("Kein Charakter-Ordner gefunden."))
+        raise SystemExit(translation.ls("Kein Charakter-Ordner gefunden."))
     index_schreiben(basis, d)
     return basis / d["aktiv"]
 
@@ -160,9 +160,9 @@ def patch_allgemein(text: str) -> str:
     teile = re.split(r"(?m)^(?=## )", text)
     if not teile[0].strip():
         return ""
-    rest = [t for t in teile[1:] if not t.startswith(tuple(f"## {x}" for x in uebersetzung.in_allen_sprachen("Für den Build")))]
+    rest = [t for t in teile[1:] if not t.startswith(tuple(f"## {x}" for x in translation.in_allen_sprachen("Für den Build")))]
     kopf = "\n".join(z for z in teile[0].splitlines() if not re.search(r"Raxx|Guide|für den Build", z))
-    w = uebersetzung.wort
+    w = translation.wort
     return (kopf.rstrip() + f"\n\n## {w('Für den Build')}\n- {w('Noch nicht für diesen Build ausgewertet; die nächste Patch-Auswertung ergänzt das.')}\n\n"
             + "".join(rest).strip() + "\n")
 
@@ -188,7 +188,7 @@ def anlegen(basis: Path, name: str, quelle: Path | None) -> Path:
             "resi_malus_bestaetigt": malus.get("resi_malus_bestaetigt") or [], "quests": quests,
             "modus": {"handel": True, "hardcore": False}, "einrichtung": {"start": _jetzt()}}
     _schreib_json(ziel / "character.json", char)
-    w = uebersetzung.wort
+    w = translation.wort
     (ziel / "history.md").write_text(f"# {w('Verlauf')}\n\n{w('Diese Datei schreibt die App (neueste Einträge oben).')}\n\n"
                                      f"- {datetime.now():%Y-%m-%d %H:%M} (App) {w('Charakter angelegt.')}\n", encoding="utf-8")
     return ziel

@@ -297,7 +297,7 @@ function renderCharakter(erzwingen) {
   }
   // Das Hintergrundbild enthält nur leere Felder: Name, Porträt, Beschriftung und Symbole kommen von hier
   const txt = (t, x, y, kl = '') => `<div class="cf-txt ${kl}" style="left:${x}%;top:${y}%">${t}</div>`;
-  const sym = (n, x, y, b = 5.4) => `<img class="cf-sym" src="/static/rahmen/wert-${n}.svg" alt="" style="left:${x}%;top:${y}%;width:${b}%">`;
+  const sym = (n, x, y, b = 5.4) => `<img class="cf-sym" src="/static/frames/stat-${n === 'leben' ? 'life' : n}.svg" alt="" style="left:${x}%;top:${y}%;width:${b}%">`;
   const modus = c.modus || {};
   let h = txt('Character', 50, 11.75, 'titel') + txt(esc(c.name || ''), 50, 18.9, 'name') +
     `<div class="cf-portraet">${(S.portraet || []).length ? `<img src="${iconUrl(S.portraet)}" alt="" onerror="this.remove()">` : ''}</div>` +
@@ -381,7 +381,7 @@ function renderInventar() {
     const it = S.equip[slot], pos = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
     if (it) h += `<div class="islot" style="${pos}" data-slot="${slot}">${iconImg(it.icon_namen)}</div>`;
     else if (slot === 'offhand' && zweihand) h += `<div class="islot geist" style="${pos}" data-slot="weapon">${iconImg(waffe.icon_namen)}</div>`;
-    else h += `<div class="islot leer" style="${pos};--umriss:url('/static/rahmen/slot-${slot.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
+    else h += `<div class="islot leer" style="${pos};--umriss:url('/static/frames/slot-${slot.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
   }
   $('#inventar').innerHTML = h;
 }
@@ -636,7 +636,7 @@ function stashHtml(t) {
     return `<div class="sslot ${n ? 'voll' : 'leer'}${RAHMEN[s.stufe || 0]}" ${lage} data-name="${esc(name)}">${lagerIcon(name)}${rang(name)}${n ? `<span class="anz">${n}</span>` : ''}</div>` +
       (s.marke ? `<div class="omen-marke" style="left:${s.x}%;top:${s.y}%">${lagerIcon(s.marke)}</div>` : '');
   }).join('');
-  return `<div class="stash" style="aspect-ratio:${t.seitenverhaeltnis};background-image:url('/static/rahmen/lager-${t.id}.webp')">${slots}</div>` +
+  return `<div class="stash" style="aspect-ratio:${t.seitenverhaeltnis};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>` +
     (lose.length > reserve.length ? L`<div class="leise klein">Kein Reserveplatz mehr frei für: ${esc(lose.slice(reserve.length).join(', '))}</div>` : '');
 }
 const LISTEN_GRUPPEN = [
@@ -874,7 +874,7 @@ async function poll(erzwingen) {
     $('#banner').textContent = L('Keine Verbindung zur App. Läuft das Fenster „PoE 2 Armory“ noch?');
   }
 }
-Promise.all([ladeJson('/static/charakter/felder.json'), ladeJson('/static/inventar/slots.json'), ladeJson('/static/stash-layout.json')])
+Promise.all([ladeJson('/static/layout/character.json'), ladeJson('/static/layout/inventory.json'), ladeJson('/static/layout/stash.json')])
   .then(([f, i, l]) => { FELDER = f.felder; INV = i; LAYOUT = l; poll(true).then(() => renderCharakter(true)); });
 setInterval(poll, 2000);
 {

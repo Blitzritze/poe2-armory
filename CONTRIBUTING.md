@@ -18,11 +18,11 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 |---|---|
 | `_app\server.py` | Local web server, game log, clipboard and all API routes |
 | `_app\poeitem.py` | Reads item texts and compares items |
-| `_app\spieldaten.py`, `bilder.py` | Game data and images |
-| `_app\baum.py`, `baum_bild.py` | Passive tree and reading it from screenshots |
-| `_app\kampagne.py`, `endgame.py` | Campaign and endgame |
-| `_app\ki.py`, `ki_abo.py` | AI providers |
-| `_app\uebersetzung.py` | Languages on the server |
+| `_app\gamedata.py`, `images.py` | Game data and images |
+| `_app\tree.py`, `tree_image.py` | Passive tree and reading it from screenshots |
+| `_app\campaign.py`, `endgame.py` | Campaign and endgame |
+| `_app\ai.py`, `ai_accounts.py` | AI providers |
+| `_app\translation.py` | Languages on the server |
 | `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
 | `_app\overlay` | Electron window that shows the app on top of the game |
 | `_app\tools` | Tools for languages and for drawing the frames |

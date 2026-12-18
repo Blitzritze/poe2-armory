@@ -96,8 +96,8 @@ main { padding: 26px 22px 50px; }
 .buehne { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 879px)); gap: 26px; justify-content: center; align-items: start; }
 .fensterspalte { min-width: 0; }
 .charfenster { position: relative; width: 100%; aspect-ratio: 879 / 786; container-type: inline-size;
-  background: url('/static/rahmen/charakter.webp') 0 0 / 100% 100%; border-radius: 6px; box-shadow: 0 10px 34px #000d; }
-.inventar { position: relative; width: 100%; aspect-ratio: 875 / 786; container-type: inline-size; background: url('/static/rahmen/inventar.webp') 0 0 / 100% 100%;
+  background: url('/static/frames/character.webp') 0 0 / 100% 100%; border-radius: 6px; box-shadow: 0 10px 34px #000d; }
+.inventar { position: relative; width: 100%; aspect-ratio: 875 / 786; container-type: inline-size; background: url('/static/frames/inventory.webp') 0 0 / 100% 100%;
   border-radius: 6px; box-shadow: 0 10px 34px #000d; }
 .cf { position: absolute; display: flex; align-items: center; white-space: nowrap; color: #e9e1d2; font-size: 2.28cqw; line-height: 1; }
 .cf input { background: transparent; border: none; border-bottom: 1px dotted transparent; border-radius: 0; color: inherit; font: inherit;
@@ -373,10 +373,10 @@ input[type=checkbox] { accent-color: #b8914e; }
 /* Skills-Fenster wie im Spiel (G) */
 .skills-buehne { display: grid; grid-template-columns: minmax(0, 760px) 360px; gap: 26px; justify-content: center; align-items: start; }
 .skillfenster { container-type: inline-size; border-radius: 6px; box-shadow: 0 10px 34px #000d; overflow: hidden; background: #0b0907; }
-.sk-kopf { position: relative; aspect-ratio: 881 / 237; background: url('/static/rahmen/skills-kopf.webp') 0 0 / 100% 100%; }
+.sk-kopf { position: relative; aspect-ratio: 881 / 237; background: url('/static/frames/skills-header.webp') 0 0 / 100% 100%; }
 .sk-kapazitaet { position: absolute; left: 20%; right: 20%; top: 56%; text-align: center; color: #d8ccb4; font-variant: small-caps; font-size: 2.3cqw; line-height: 1.3; }
 .sk-kap { color: #8f8572; }
-.sk-zeile { position: relative; aspect-ratio: 881 / 198; background: url('/static/rahmen/skills-zeile.webp') 0 0 / 100% 100%; }
+.sk-zeile { position: relative; aspect-ratio: 881 / 198; background: url('/static/frames/skills-row.webp') 0 0 / 100% 100%; }
 .sk-zeile.ziel { box-shadow: inset 0 0 0 2px #d9b36a, inset 0 0 30px #d9b36a40; }
 .sk-symbol { position: absolute; left: 15.1%; top: 5.6%; width: 6.47%; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
 .sk-symbol img { width: 100%; height: 100%; object-fit: cover; }

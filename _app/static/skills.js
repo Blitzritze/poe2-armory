@@ -1,7 +1,7 @@
 'use strict';
 // Skills: Skill-Gems mit ihren Supports wie im Skill-Fenster des Spiels (G).
 // Erfasst wird im Gem-Modus per Strg+Alt+C: Skill-Gem, dann seine Supports, dann der nächste Skill-Gem …
-// Hintergrund: Ausschnitte aus „beispiel tabs\skills.png“ (static\skills\), Gem-Bilder aus dem poe2wiki.
+// Hintergrund: selbst gezeichnet (static/frames), Gem-Bilder aus dem poe2wiki.
 
 let SK = null;
 const ZEILEN = 10; // Waffen-Skill + 9 Skill-Gems wie im Spiel
@@ -18,7 +18,7 @@ window.ladeSkills = ladeSkills;
 const gemBild = (namen, farbe) => `<img class="bild laedt" src="${iconUrl(namen)}" alt="" loading="lazy" onload="bildDa(this)" ` +
   `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gem-ersatz',style:'background:${GEM_FARBE[farbe] || '#777'}'}))">`;
 // Waffen-Skill: Symbol aus dem Skill-Fenster des Spiels (gekreuzte Waffen), eckig das Skill-Bild (Wiki/poe2db)
-const WAFFE_BILD = '<img src="/static/rahmen/waffe.svg" alt="">';
+const WAFFE_BILD = '<img src="/static/frames/weapon.svg" alt="">';
 const waffenSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onerror="this.outerHTML='${WAFFE_BILD.replace(/"/g, '&quot;')}'">`;
 
 function gemTip(info, name, art) {

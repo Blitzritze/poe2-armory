@@ -2,7 +2,7 @@
 """Liest verteilte Knoten aus einem Screenshot des Passivbaums (Spiel oder Guide-Seite).
 
 Läuft in der eigenen Umgebung _app\\.venv (numpy, scipy, Pillow), der Server ruft es auf:
-    .venv\\Scripts\\python.exe baum_bild.py <kompakt.json> <bild> <startknoten>
+    .venv\\Scripts\\python.exe tree_image.py <compact.json> <bild> <startknoten>
 Ausgabe: JSON auf stdout.
 
 Ablauf: Alle Baumlinien werden in vielen Maßstäben gezeichnet und per Kreuzkorrelation mit den

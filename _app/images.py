@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import uebersetzung
+import translation
 
 DIR = Path(__file__).resolve().parent / "icons"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
@@ -58,7 +58,7 @@ def _lies(p: Path, default):
 
 def _schreib(p: Path, data) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".neu")
+    tmp = p.with_suffix(".new")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(p)
 
@@ -132,7 +132,7 @@ def seite_auswerten(text: str) -> dict:
 def verzeichnis() -> dict:
     global _verzeichnis
     if _verzeichnis is None:
-        _verzeichnis = _lies(DIR / "verzeichnis.json", {"items": {}, "skills": {}})
+        _verzeichnis = _lies(DIR / "catalog.json", {"items": {}, "skills": {}})
     return _verzeichnis
 
 
@@ -144,7 +144,7 @@ def verzeichnis_ergaenzen(auswertungen: list[dict]) -> None:
     for a in auswertungen:
         for art in ("items", "skills"):
             neu[art].update(a[art])
-    _schreib(DIR / "verzeichnis.json", neu)
+    _schreib(DIR / "catalog.json", neu)
     _verzeichnis = neu
 
 
@@ -298,7 +298,7 @@ def pfad(namen: list[str]) -> Path | None:
         try:
             p = holen(n)
         except (OSError, ValueError, KeyError) as e:  # offline, überlastet …: später erneut
-            uebersetzung.melden(f"Bild für {n} nicht geladen: {e}")
+            translation.melden(f"Bild für {n} nicht geladen: {e}")
             return None
         if p:
             return p
@@ -346,7 +346,7 @@ def vorladen(namen: list[str], fortschritt=lambda i, n: None) -> dict:
             try:
                 adressen = wiki_adressen(suchen) if suchen else {}
             except (OSError, ValueError, KeyError) as e:
-                uebersetzung.melden(f"Bildersuche im Wiki übersprungen: {e}")
+                translation.melden(f"Bildersuche im Wiki übersprungen: {e}")
                 adressen = None
             for n in suchen:
                 if adressen and n in adressen:

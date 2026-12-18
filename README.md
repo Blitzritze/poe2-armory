@@ -31,6 +31,7 @@
 
 - [Why](#why)
 - [Features](#features)
+- [Themes](#themes)
 - [Quick start](#quick-start)
 - [Using it in the game](#using-it-in-the-game)
 - [Choosing an AI](#choosing-an-ai)
@@ -79,13 +80,32 @@ You can check that by hand for every item. This app does it for you, and it keep
 
 ### On top of the game
 
-Press `F2` and the whole app opens over the game. Press it again and you can keep playing without clicking first. There is a classic design based on the look of the game and a modern one in seven colours.
+Press `F2` and the whole app opens over the game. Press it again and you can keep playing without clicking first.
 
 <p align="center">
   <img src="docs/images/overlay.webp" alt="The overlay and the quest tracker" width="900">
   <br>
   <sub>The overlay with the quest tracker on the right. The background is a placeholder, not the game.</sub>
 </p>
+
+## Themes
+
+All features are the same in both themes. **Modern** is the default and the one in the pictures above. **Classic** is based on the look of the game.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/theme-modern.webp" alt="The character tab in the modern theme"><br><sub><b>Modern</b></sub></td>
+    <td width="50%"><img src="docs/images/theme-classic.webp" alt="The character tab in the classic theme"><br><sub><b>Classic</b></sub></td>
+  </tr>
+</table>
+
+Modern comes in seven accent colours:
+
+<p align="center">
+  <img src="docs/images/accent-colours.webp" alt="Amber, Emerald, Sapphire, Amethyst, Ruby, Ice and Graphite" width="700">
+</p>
+
+Switch with the palette icon at the top right, or under ⚙ in the overlay. The browser and the overlay each remember their own theme.
 
 ## Quick start
 

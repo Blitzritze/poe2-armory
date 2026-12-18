@@ -1,5 +1,5 @@
 'use strict';
-// Design: Theme (klassisch | modern) und Akzentfarbe (Palette, im modernen Theme).
+// Design: Theme (modern | klassisch, Standard ist modern mit Saphir) und Akzentfarbe (Palette, im modernen Theme).
 // Gespeichert pro Ansicht in localStorage: Browser und Overlay wählen getrennt, der Quest-Tracker folgt dem Overlay.
 // Das Setzen vor dem ersten Zeichnen (gegen Flackern) steht als Einzeiler im <head> von index.html.
 
@@ -16,8 +16,8 @@ const DESIGN_PALETTEN = [
 function designLesen() {
   try {
     const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
-    return { theme: d.theme === 'modern' ? 'modern' : 'klassisch', palette: DESIGN_PALETTEN.some(p => p.id === d.palette) ? d.palette : 'bernstein' };
-  } catch { return { theme: 'klassisch', palette: 'bernstein' }; }
+    return { theme: d.theme === 'klassisch' ? 'klassisch' : 'modern', palette: DESIGN_PALETTEN.some(p => p.id === d.palette) ? d.palette : 'saphir' };
+  } catch { return { theme: 'modern', palette: 'saphir' }; }
 }
 
 function designAnwenden(d) {

@@ -15,8 +15,8 @@
 
 # Downloaded on first start. Game content, © Grinding Gear Games: do not redistribute.
 /_app/icons/
-/_app/baum/
-/_app/spieldaten/
+/_app/tree-data/
+/_app/game-data/
 
 # Local
 /_app/OVERLAY-VORPLAN.md
@@ -27,4 +27,4 @@
 /_app/armory*.log*
 __pycache__/
 *.tmp
-*.neu
+*.new
