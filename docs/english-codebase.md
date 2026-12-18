@@ -41,7 +41,7 @@ Then make sure the comparison can fail: change one label and one comparison valu
 | 2 | Python names: functions, classes, variables, constants, command line `dest` names |
 | 3 | JavaScript names, CSS classes and variables, HTML ids, `data-` attributes, overlay channels (`ov:`, `tr:`) |
 | 4 | API routes and JSON fields, then the keys in the data files, with a migration |
-| 5 | Source texts: English texts become the keys in the code, German becomes a normal file `de.json` |
+| 5 | Source texts: English lives only in the code, German becomes a normal file `de.json`, `en.json` is deleted |
 | 6 | Prompts for the AI, in a separate branch `english-prompts` based on this one |
 
 Rename with the syntax tree in Python, not with search and replace. German words such as `ki`, `baum`, `ist` or `lager` appear in texts, keys and prompts at the same time.
@@ -82,7 +82,26 @@ Extend the table when you decide on further terms.
 - Both contain German words on purpose, for example the rule for "A oder B".
 - `liste()` returns German first, and `kanonisch()` and `in_allen_sprachen()` rely on that order. The interface sorts separately.
 - `tools/languages.py` finds texts through lists of German names (`FIELDS`, `CALLS`, `CONSTANTS`, `COMPOSED`, `VERDICTS`). Change them together with the names.
-- A third language must still fall back to English.
+- Create `static/languages/de.json` from `en.json`, then delete `en.json`. Move its header values (`_name`, `_locale`, `_ki_name`) into the code.
+- The fallback for a missing translation is the English text in the code. `translation.py`, `language.js` and `overlay/main.js` no longer load or merge an English file.
+- `tools/languages.py` takes the English texts from the code when it checks languages or creates a new one. Update `docs/languages.md` to match.
+- Ten English texts have two German sources today, so turning the file around would lose one of them. Give these texts a context, so that German keeps both wordings. Search for them again before you start, because the list may have changed:
+
+  | English | German |
+  |---|---|
+  | Keep | Aufheben (verdict), Aufbewahren (button) |
+  | Discard | Weg (verdict), Verwerfen (button) |
+  | Remove | Weg (button), Entfernen |
+  | Stash | Lager, Stash |
+  | Archive | Archiv (tab), Archivieren (button) |
+  | Done | Erledigt, Fertig |
+  | Level | Level, Stufe |
+  | off | aus, ausschalten |
+  | The AI is building the search string | Die KI baut den Such-String, Die KI baut den Suchtext |
+  | Unknown slot. | Slot unbekannt., Unbekannter Slot. |
+
+- Four English texts contain plural rules such as `{1?s}`. Decide how they look as source texts in the code.
+- Test a third language: create one with the tool, translate a few texts, and check that everything else appears in English. Do not commit it.
 
 **Verdicts.** Internally the app uses the German words Anlegen, Kaufen, Craften, Aufheben, Weg, Laufen and Umrollen. They become Equip, Buy, Craft, Keep, Discard, Run and Reroll. Answers are read in all languages.
 
