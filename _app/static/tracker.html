@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Quest-Tracker</title>
+<script>window.TOKEN = "__TOKEN__";
+// Design des Overlays übernehmen (gleiche Herkunft, also gleicher localStorage)
+function designSetzen() {
+  try { const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
+    document.documentElement.dataset.theme = d.theme || 'klassisch'; document.documentElement.dataset.palette = d.palette || 'bernstein'; } catch (e) { /* Standard */ }
+}
+designSetzen();
+addEventListener('storage', e => { if (e.key === 'armory-design') { designSetzen(); if (window.melden) melden(); } });</script>
+<style>
+  /* Quest-Tracker über dem Spiel (kleines Overlay-Fenster ohne Fokus). Kopfzeile = Griff zum Verschieben. */
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none;
+    font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #ddd3c2; }
+  .rahmen { margin: 4px; border-radius: 12px; border: 1px solid rgba(217, 179, 106, .38); overflow: hidden;
+    background: linear-gradient(180deg, rgba(22, 19, 15, .90), rgba(10, 9, 8, .90)); box-shadow: 0 8px 22px rgba(0, 0, 0, .5); }
+  .kopf { -webkit-app-region: drag; display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 12px; cursor: move;
+    background: linear-gradient(rgba(217, 179, 106, .10), rgba(217, 179, 106, 0)); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+  .titel { flex: 1; color: #ecd08e; font-weight: 650; font-size: 11.5px; letter-spacing: 1.2px; text-transform: uppercase; }
+  .titel span { color: #9a8f7c; font-weight: 500; letter-spacing: .3px; text-transform: none; }
+  .kopf button { -webkit-app-region: no-drag; width: 22px; height: 22px; border-radius: 6px; border: 0; cursor: pointer;
+    background: transparent; color: #b5aa96; font-size: 14px; line-height: 1; }
+  .kopf button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+  #zu:hover { background: rgba(196, 64, 48, .6); }
+  .liste { padding: 6px 10px 8px; }
+  .gruppe { margin: 4px 0 2px; font-size: 11px; color: #9a8f7c; text-transform: uppercase; letter-spacing: .8px; }
+  .gruppe.hier { color: #ecd08e; }
+  .q { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; padding: 4px 4px; border-radius: 6px; }
+  .q.hier { background: rgba(217, 179, 106, .12); box-shadow: inset 2px 0 0 #d9b36a; }
+  .q input { margin: 2px 0 0; accent-color: #c99f57; cursor: pointer; }
+  .name { color: #f1e8d6; font-weight: 600; }
+  .gebiet { color: #8f8572; font-size: 11.5px; }
+  .lohn { color: #8fb7ff; font-size: 12px; }
+  .q.hier .lohn { color: #b4d0ff; }
+  .leer { color: #8f8572; padding: 4px 2px; }
+  .eingeklappt .liste { display: none; }
+  /* modernes Design (Akzentfarbe wie im Overlay) */
+  html[data-theme="modern"] { --a: #f5b544; --a-rgb: 245, 181, 68; }
+  html[data-theme="modern"][data-palette="smaragd"] { --a: #34d399; --a-rgb: 52, 211, 153; }
+  html[data-theme="modern"][data-palette="saphir"] { --a: #60a5fa; --a-rgb: 96, 165, 250; }
+  html[data-theme="modern"][data-palette="amethyst"] { --a: #a78bfa; --a-rgb: 167, 139, 250; }
+  html[data-theme="modern"][data-palette="rubin"] { --a: #fb7185; --a-rgb: 251, 113, 133; }
+  html[data-theme="modern"][data-palette="eis"] { --a: #67e8f9; --a-rgb: 103, 232, 249; }
+  html[data-theme="modern"][data-palette="graphit"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; }
+  html[data-theme="modern"] body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #d4d4dc; }
+  html[data-theme="modern"] .rahmen { border-radius: 14px; border-color: rgba(255, 255, 255, .1);
+    background: radial-gradient(300px 140px at 0 0, rgba(var(--a-rgb), .12), transparent 70%), rgba(14, 14, 18, .93); }
+  html[data-theme="modern"] .kopf { background: none; border-bottom-color: rgba(255, 255, 255, .07); }
+  html[data-theme="modern"] .titel { color: #8b8b98; font-weight: 650; letter-spacing: 1.3px; }
+  html[data-theme="modern"] .titel::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px;
+    vertical-align: 2px; background: var(--a); box-shadow: 0 0 8px rgba(var(--a-rgb), .8); }
+  html[data-theme="modern"] .titel span { color: #6b6b76; }
+  html[data-theme="modern"] .gruppe { color: #6b6b76; }
+  html[data-theme="modern"] .gruppe.hier { color: var(--a); }
+  html[data-theme="modern"] .q.hier { background: rgba(var(--a-rgb), .1); box-shadow: inset 2px 0 0 var(--a); border-radius: 8px; }
+  html[data-theme="modern"] .q input { accent-color: var(--a); }
+  html[data-theme="modern"] .name { color: #f5f5f7; }
+  html[data-theme="modern"] .gebiet { color: #8b8b98; }
+  html[data-theme="modern"] .lohn, html[data-theme="modern"] .q.hier .lohn { color: var(--a); }
+  html[data-theme="modern"] .map { background: rgba(255, 255, 255, .04); box-shadow: inset 2px 0 0 var(--a); border-radius: 10px; }
+  html[data-theme="modern"] .map-werte b { color: var(--a); }
+  .map { padding: 6px 8px; margin: 2px 0 6px; border-radius: 8px; background: rgba(143, 183, 255, .08); box-shadow: inset 2px 0 0 #8fb7ff; }
+  .map-name { color: #f1e8d6; font-weight: 650; }
+  .map-name span, .map-werte { color: #9a8f7c; font-size: 11.5px; font-weight: 500; }
+  .map-werte b { color: #b4d0ff; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .map.pause .map-werte b { color: #9a8f7c; }
+</style>
+</head>
+<body>
+<div class="rahmen" id="rahmen">
+  <div class="kopf">
+    <div class="titel" id="titel">Quest-Belohnungen</div>
+    <button id="klapp" title="Ein-/ausklappen">▾</button>
+    <button id="zu" title="Wegklicken: kommt wieder, sobald du ein Gebiet mit offener Belohnung betrittst">×</button>
+  </div>
+  <div class="liste" id="liste"></div>
+</div>
+<script>window.SPRACHE = __SPRACHE__;</script>
+<script src="/static/sprache.js"></script>
+<script>
+'use strict';
+Sprache.seite('#rahmen');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bruecke = window.tracker || { hoehe() {}, schliessen() {} };
+let daten = null, text = '', geholt = 0;
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const mapSek = () => daten.map.sekunden_jetzt + (daten.map.drin ? Math.floor((Date.now() - geholt) / 1000) : 0);
+
+async function post(pfad, d, nochmal = true) {
+  const r = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(d) });
+  if (r.status === 403 && nochmal) {  // App neu gestartet: neues Token holen
+    const m = (await fetch('/static/tracker.html', { cache: 'no-store' }).then(x => x.text())).match(/window\.TOKEN = "([0-9a-f]+)"/);
+    if (m) { window.TOKEN = m[1]; return post(pfad, d, false); }
+  }
+  return r.json();
+}
+const zeile = (q, hier) => L`<label class="q${hier ? ' hier' : ''}"><input type="checkbox" data-id="${esc(q.id)}" title="Erledigt">` +
+  `<div><div class="name">${esc(LS(q.name.split(' (')[0]))}</div>${hier ? '' : `<div class="gebiet">${esc(q.gebiet || '')}</div>`}` +
+  `<div class="lohn">${esc(LS(q.belohnung || ''))}</div></div></label>`;
+
+function render() {
+  if (!daten) return;
+  const quests = daten.hier.length + daten.rest.length > 0;
+  document.getElementById('titel').innerHTML = quests || !daten.map
+    ? L`Quest-Belohnungen <span>· Akt ${daten.akt >= 7 ? L('Endgame') : esc(daten.akt)}</span>` : 'Map';
+  let h = '';
+  if (daten.map) {
+    const m = daten.map;
+    h += L`<div class="map${m.drin ? '' : ' pause'}"><div class="map-name">${esc(m.name)} <span>· Stufe ${esc(m.stufe)}</span></div>` +
+      L`<div class="map-werte"><b id="uhr">${mmss(mapSek())}</b>${m.drin ? '' : L(' pausiert')} · ${m.tode} Tod${m.tode === 1 ? '' : 'e'} · ${m.items} Items</div></div>`;
+    if (!quests) { document.getElementById('liste').innerHTML = h; melden(); return; }
+  }
+  if (daten.hier.length) h += L`<div class="gruppe hier">Hier · ${esc(daten.gebiet)}</div>` + daten.hier.map(q => zeile(q, true)).join('');
+  if (daten.rest.length) h += `<div class="gruppe">${daten.hier.length ? L('Sonst im Akt') : L('Offen im Akt')}</div>` + daten.rest.map(q => zeile(q, false)).join('');
+  document.getElementById('liste').innerHTML = h || L('<div class="leer">Alles erledigt.</div>');
+  melden();
+}
+const melden = () => requestAnimationFrame(() => bruecke.hoehe(Math.ceil(document.getElementById('rahmen').getBoundingClientRect().height) + 8));
+
+async function laden() {
+  try {
+    const neu = await fetch('/api/tracker', { cache: 'no-store' }).then(r => r.json());
+    if (neu.sprache && neu.sprache !== Sprache.code) { location.reload(); return; }
+    const t = JSON.stringify({ ...neu, map: neu.map && { ...neu.map, sekunden_jetzt: 0 } });  // Uhr allein ist kein Neuzeichnen wert
+    if (neu.map && daten?.map && Math.abs(neu.map.sekunden_jetzt - mapSek()) > 2) text = '';
+    if (t !== text) { text = t; daten = neu; geholt = Date.now(); render(); }
+  } catch { /* App nicht erreichbar */ }
+}
+document.getElementById('liste').addEventListener('change', async e => {
+  const cb = e.target.closest('[data-id]');
+  if (!cb) return;
+  await post('/api/character', { quests: { [cb.dataset.id]: cb.checked } });
+  laden();
+});
+document.getElementById('klapp').addEventListener('click', () => {
+  const zu = document.body.classList.toggle('eingeklappt');
+  document.getElementById('klapp').textContent = zu ? '▸' : '▾';
+  melden();
+});
+document.getElementById('zu').addEventListener('click', () => bruecke.schliessen());
+laden();
+setInterval(laden, 2000);
+setInterval(() => { const u = document.getElementById('uhr'); if (u && daten?.map) u.textContent = mmss(mapSek()); }, 1000);
+</script>
+</body>
+</html>

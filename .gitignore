@@ -1,0 +1,30 @@
+# Only the app itself belongs in the repository.
+# Everything in the main folder is ignored, then the public files are added back:
+# character folders, settings and screenshots must never be published.
+/*
+!/_app/
+!/docs/
+!/README.md
+!/LICENSE
+!/CONTRIBUTING.md
+!/.gitignore
+!/.gitattributes
+!/Install.cmd
+!/Start Armory.cmd
+!/Start Armory (console).cmd
+
+# Downloaded on first start. Game content, © Grinding Gear Games: do not redistribute.
+/_app/icons/
+/_app/baum/
+/_app/spieldaten/
+
+# Local
+/_app/OVERLAY-VORPLAN.md
+/_app/.venv/
+/_app/overlay/node_modules/
+/_app/overlay/settings.json
+/_app/overlay/einstellungen.json
+/_app/armory*.log*
+__pycache__/
+*.tmp
+*.neu

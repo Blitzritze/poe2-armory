@@ -1,0 +1,51 @@
+# Contributing
+
+Thanks for helping. Small fixes can go straight into a pull request. For larger changes, please open an issue first so we can agree on the direction. Your contributions are published under the [MIT license](LICENSE).
+
+## Reporting a bug
+
+Please include:
+
+- what you did, what you expected and what happened
+- the messages from `Start Armory (console).cmd` or `_app\armory.log`
+- for a wrong comparison, the full item text (`Ctrl+Alt+C` in the game, then paste)
+
+Never post the game's `Client.txt`. It contains the chat of other players.
+
+## How it is built
+
+| Path | Content |
+|---|---|
+| `_app\server.py` | Local web server, game log, clipboard and all API routes |
+| `_app\poeitem.py` | Reads item texts and compares items |
+| `_app\spieldaten.py`, `bilder.py` | Game data and images |
+| `_app\baum.py`, `baum_bild.py` | Passive tree and reading it from screenshots |
+| `_app\kampagne.py`, `endgame.py` | Campaign and endgame |
+| `_app\ki.py`, `ki_abo.py` | AI providers |
+| `_app\uebersetzung.py` | Languages on the server |
+| `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
+| `_app\overlay` | Electron window that shows the app on top of the game |
+| `_app\tools` | Tools for languages and for drawing the frames |
+
+Names and comments in the code are currently German. English is welcome in new code.
+
+## Rules of the project
+
+- **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
+- **No interference with the game.** No key presses, no reading of memory, no changes to its files.
+- **No prices and no crafting odds.** There is no reliable source for them.
+- **Private stays private.** Nothing from the game's chat may leave the PC.
+- **No extra Python packages** for the app itself. Only reading tree screenshots needs numpy, scipy and Pillow.
+- **No game files in the repository.** Each installation downloads images and data itself.
+
+## Before a pull request
+
+1. Work with a copy of your character folder and another port:
+
+   ```
+   cd _app
+   python server.py --base C:\path\to\test-folder --port 8790 --no-overlay --no-logger
+   ```
+
+2. If you changed texts, run `python tools\languages.py`. It must end with "Everything is translated."
+3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).

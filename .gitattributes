@@ -1,0 +1,6 @@
+* text=auto
+# Batch files need Windows line endings, also in the ZIP download
+*.cmd -text
+*.webp binary
+*.png binary
+*.gif binary

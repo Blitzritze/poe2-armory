@@ -1,0 +1,229 @@
+# Guide
+
+Everything the app can do, tab by tab. For installation see the [README](../README.md#quick-start). [Auf Deutsch](guide.de.md)
+
+- [Starting and quitting](#starting-and-quitting)
+- [Characters and setup](#characters-and-setup)
+- [Overlay](#overlay)
+- [Loot](#loot)
+- [Character](#character)
+- [Skills](#skills)
+- [Passive tree](#passive-tree)
+- [Stash](#stash)
+- [Campaign](#campaign)
+- [Endgame](#endgame)
+- [Advisor](#advisor)
+- [AI providers](#ai-providers)
+- [Game data and images](#game-data-and-images)
+- [Design and language](#design-and-language)
+- [Your files](#your-files)
+- [Command line](#command-line)
+
+## Starting and quitting
+
+`Start Armory.cmd` starts the app and the overlay without a window. You control it with a right-click on the tray icon: open the overlay or the browser, switch the quest tracker, **Start with Windows**, and **Quit Armory**.
+
+The tray icon belongs to the overlay. If the overlay is not installed, your browser opens instead. You then quit with the palette icon at the top right and **Quit Armory**.
+
+Messages and errors are in `_app\armory.log`. `Start Armory (console).cmd` shows them in a window instead.
+
+If an older Armory is still running, the new one closes it. After an update the overlay reloads itself, and the browser asks you to reload the page.
+
+## Characters and setup
+
+Each character has its own folder next to `_app`. You switch characters at the top left. If another character that you have set up levels or dies in the game, the app switches by itself, but never while the AI is answering.
+
+**＋ New character …** in the same list starts the setup:
+
+| Step | Required | What to do |
+|---|---|---|
+| Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
+| Build | yes | Paste the text of your guide or describe the build in a few sentences. The AI turns it into build rules. |
+| Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
+| Character panel | yes | Enter your values or have a screenshot read |
+| Quests, passive tree, skills, stash | no | Makes the answers better |
+
+You can stop at any time with **Continue later**. The header shows how many steps are done.
+
+A new profile takes over only what applies to every character: mechanics, crafting rules, your preferences and the patch status without its build section.
+
+## Overlay
+
+- `F2` opens and closes it. `Esc` or a click into the game closes it too, unless it is pinned. The game gets the keyboard back immediately.
+- The key is only taken while Path of Exile 2 is in front. Change it under ⚙. `F1`, `F8` and single letters are not accepted, because the game uses them.
+- 📌 pins the overlay. Move it by its header and resize it at the edges. It remembers both.
+- ⚙ also has the opacity, the design, the language and **Reset size and position**.
+- The game must run in a window or in windowed fullscreen.
+
+## Loot
+
+Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
+
+### The comparison
+
+- Every slot the item fits gets its own comparison. Green is better, red is worse.
+- Resistances are shown for your current act and with the higher penalty of the next one.
+- **Attribute trap** means that without the old item you no longer meet a requirement of another item or gem.
+- Attack weapons get DPS (total, physical, elemental, chaos), attacks per second and critical hit chance.
+- Any modifier without a fixed value of its own is added up across all your gear and shown as before and after.
+- Flasks are compared by recovery, duration, charges and uses, charms by effect, trigger, duration and charges.
+
+### Modifier tiers
+
+`T7/10` means tier 7 of 10, with T1 being the best. A green tier is the highest one possible at this item level. The card also shows how far the modifier could go, the item level of the next tier, and how many prefixes and suffixes are open.
+
+**From your stash** lists essences and runes you own with their real values for this item type, and why one does not work. It also lists the bones you can use for desecration.
+
+### Verdicts
+
+**Ask AI** judges one item, **Check all with AI** judges all of them. The AI gets exactly the numbers you see and does not calculate itself. If you ask again, it knows its earlier verdict and keeps it unless the numbers have changed.
+
+- **Equip**: click **Equip as …**. The old item goes to the archive.
+- **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, with the reason and a comparison with your current gear. **Check kept items** asks the AI only about those.
+- **Craft**: archive the item, craft it and copy it again. The app recognises the result, and the AI tells you whether the craft worked.
+- **Re-check everything** judges your whole character without new loot: kept items, weak spots, tree, currency and next steps.
+
+### Vendors and market
+
+The app reads in the game log whether a vendor window is open and which vendor it is. Vendor items get **Buy** or **Discard**. If it is wrong, click **Is a drop** or **Is a vendor item**.
+
+An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip as** and **Bought: keep** subtract the price from your stash.
+
+## Character
+
+The character panel and inventory, followed by the build overview: resistances in the next act, the requirements with the smallest margin, and totals from your gear.
+
+The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S` and click **Read screenshot**. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
+
+**Gear according to the guide** reads a screenshot of the gear section of your guide. The AI then knows what the guide wants for each slot.
+
+## Skills
+
+1. Switch on **Gem mode**.
+2. Open the skill window in the game and copy a skill gem with `Ctrl+Alt+C`.
+3. Copy its supports. They belong to this skill until you copy the next skill gem.
+4. Switch **Gem mode** off.
+
+Copy a skill again to update it. The skill that comes from your weapon is added automatically. Use **Record supports** for its supports.
+
+Levels are shown as in the game, including the bonuses from your gear. The requirements of your gems count when the app looks for attribute traps.
+
+**Read guide screenshot** stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
+
+## Passive tree
+
+**Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
+
+- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot → Current**. You can also paste an image with `Ctrl+V`. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
+- **Targets:** one for each act, one final tree and as many of your own as you like. With the automatic setting the app uses the target of your current act.
+- **Edit by hand:** **Edit current** or **Edit target**, then click as in the game. Right-click an attribute node to choose the attribute. Undo is always possible.
+- **Next points** suggests the nodes that bring you to the next notable. ✓ adds a point once you have taken it.
+
+## Stash
+
+Switch on **Stash mode** and copy your stacks with `Ctrl+Alt+C`. The app takes over the amount. This works for everything that stacks. For Wombgifts, set the amount with a click in the Breach tab.
+
+All tabs are shown, whichever ones you own in the game. Items you do not have are dimmed.
+
+## Campaign
+
+The app follows the game log:
+
+- **Level:** the overlay briefly shows the next passive point of your target.
+- **Area:** it tells you when an area has an open quest reward.
+- **Act:** it goes up when you enter the next town, and the app shows which resistances fall below 75%. You can correct the act by hand in the Character tab.
+- **Deaths:** time, area and level are recorded. The log does not say what killed you.
+
+The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game.
+
+**Search strings** highlight matching items at vendors and in your stash. Describe what you are looking for, and the AI writes the string. Copy it and paste it into the search field in the game.
+
+## Endgame
+
+- **Ready for maps?** checks resistances with the full penalty, movement speed, level, ascendancy and passive points.
+- **Create checklist with AI** writes up to 12 points for your way into maps. Tick them off or turn them into goals.
+- **Map tracker** records time, deaths and copied items for each map. Your hideout and towns pause it.
+- **Waystones:** copy one, and the rating appears on top of the game. Red is dangerous for your build, yellow needs care. The AI answers **Run**, **Reroll** or **Discard**.
+
+## Advisor
+
+- **Ask** anything about your character. The AI knows your gear, skills, tree, stash, goals and the patch status.
+- **Goals** are sent with every question. Completed ones move to the history.
+- **Patch status:** every 6 hours the app looks for a new patch in the wiki. **Evaluate with AI** adds what matters for your build. You can also put patch notes as a file into the `patchnotes` folder.
+
+## AI providers
+
+**Advisor → AI → Provider and model** applies to all features and characters.
+
+- **Claude** runs through Claude Code. Install it and sign in once.
+- **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in from the AI window. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
+  - ChatGPT pauses, unless you have bought credits.
+  - With Google, the app never uses purchased AI credits.
+  - With Mistral, switch off pay-as-you-go in your account to avoid costs.
+- **OpenRouter** needs your own API key and costs what the provider charges.
+- **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
+
+The **suitability test** checks with six fixed tasks whether a model uses the given numbers, follows the rules, repeats its verdicts and reads images. Passing does not mean that its reasons are always right.
+
+## Game data and images
+
+Modifier data is reloaded after each patch, daily for four days after that, and otherwise once a week. New data is only used if it passes several checks, including a comparison with your own items. Otherwise the old data stays. If an item from the game contradicts the data, the game is right, and the app checks again sooner.
+
+Fixed lists in the app, such as vendors, quests and waystone rules, are only compared and reported. They are never changed silently.
+
+Images are downloaded on the first start and when a new item appears. They are stored in `_app\icons`.
+
+> [!IMPORTANT]
+> The folders `icons`, `baum` and `spieldaten` in `_app` contain material from Grinding Gear Games and poe2db.tw. Do not include them when you pass the app on.
+
+## Design and language
+
+The palette icon at the top right (in the overlay: ⚙) switches between **Classic** and **Modern** in seven colours. The browser and the overlay remember their design separately.
+
+The language applies to everything, including the answers of the AI. English is the default. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
+
+## Your files
+
+All files are plain text and stay in the folder of your character. Once a day the app copies them to `archive\backups\daily` and keeps the last 14 days.
+
+<details>
+<summary>All files</summary>
+
+| File | Content |
+|---|---|
+| `character.json` | Level, act, quests, base attributes, values from the character panel |
+| `gear.txt` | The items you wear |
+| `drops.txt` | New loot |
+| `kept.json` | Items you keep in your stash, with the reason |
+| `stash.json` | Currency, runes, essences |
+| `skills.json` | Skill gems and their supports |
+| `passive-tree.json` | Current tree and targets |
+| `goals.json` | Your goals |
+| `knowledge.md` | Build rules and game knowledge the AI gets with every question. You can edit it. |
+| `guide.txt` | The text of your guide |
+| `guide-gear.json`, `guide-gems.json` | What the guide recommends for each act |
+| `search-strings.json` | Saved search strings |
+| `deaths.json`, `maps.json`, `endgame.json` | Deaths, map runs, endgame checklist |
+| `patch-status.md`, `patch-status.json` | Summary of the patches and what has been evaluated |
+| `history.md` | What happened when |
+| `ai-history.md` | All answers of the AI |
+| `archive\` | Archived loot, old items and backups |
+
+</details>
+
+Next to the character folders are `armory-profiles.json` (list of characters) and `armory-settings.json` (AI and language). API keys are not stored there but encrypted in `%LOCALAPPDATA%\PoE2-Armory`.
+
+## Command line
+
+Run `python server.py` in `_app` with these options:
+
+| Option | Effect |
+|---|---|
+| `--port 8737` | Use another port |
+| `--folder PATH` | Open this character folder |
+| `--base PATH` | Folder that contains the character folders |
+| `--game-log PATH` | Path to the game's `Client.txt` |
+| `--no-browser` | Do not open the browser |
+| `--no-overlay` | Do not start the overlay |
+| `--no-logger` | Do not watch the clipboard |
+| `--offline` | No automatic downloads |
