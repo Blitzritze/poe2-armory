@@ -1,0 +1,416 @@
+{
+ "name": "Briarwen",
+ "klasse": "Druid / Oracle (Plant Oracle)",
+ "level": 40,
+ "akt": 3,
+ "basis_attribute": {
+  "str": 31,
+  "dex": 27,
+  "int": 36
+ },
+ "sonstige_resi": {
+  "fire": 0,
+  "cold": 0,
+  "lightning": 0,
+  "chaos": 0
+ },
+ "relevante_waffen": [
+  "Staves",
+  "Wands",
+  "Foci"
+ ],
+ "charm_slots_extra": 1,
+ "resi_malus": {
+  "1": 0,
+  "2": -10,
+  "3": -20,
+  "4": -30,
+  "5": -40,
+  "6": -50,
+  "7": -60
+ },
+ "resi_malus_bestaetigt": [
+  2,
+  3
+ ],
+ "abgleich": {
+  "zeit": "2026-12-17 20:18:35",
+  "akt_ort": 3,
+  "level": 40,
+  "leben": 890,
+  "es": 86,
+  "mana": 367,
+  "spirit": 30,
+  "leben_aus_ausruestung": 312,
+  "ausruestung_bei_abgleich": {
+   "life_eq": 312,
+   "es": 86,
+   "mana": 65,
+   "spirit": 0
+  },
+  "quest_bei_abgleich": {
+   "life": 20,
+   "spirit": 30
+  },
+  "str": 59,
+  "dex": 42,
+  "int": 56,
+  "resi_ungekappt": {
+   "fire": 83,
+   "cold": 80,
+   "lightning": 85,
+   "chaos": 0
+  },
+  "ort": "Ziggurat Encampment",
+  "armour_pct": 8,
+  "evasion_pct": 16,
+  "block_pct": 0
+ },
+ "quests": [
+  {
+   "id": "beira",
+   "akt": 1,
+   "name": "Beira of the Rotten Pack (Clearfell)",
+   "belohnung": "+10 % Kälte",
+   "resi": {
+    "cold": 10
+   },
+   "erledigt": true,
+   "gebiet": "Clearfell"
+  },
+  {
+   "id": "the-crowbell",
+   "akt": 1,
+   "name": "The Crowbell (Hunting Grounds)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": true,
+   "aus_guide": true,
+   "gebiet": "Hunting Grounds"
+  },
+  {
+   "id": "king",
+   "akt": 1,
+   "name": "The King in the Mists (Freythorn)",
+   "belohnung": "+30 Spirit",
+   "spirit": 30,
+   "erledigt": true,
+   "gebiet": "Freythorn"
+  },
+  {
+   "id": "una-s-hut",
+   "akt": 1,
+   "name": "Una's Hut (Ogham Farmlands)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": true,
+   "aus_guide": true,
+   "gebiet": "Ogham Farmlands"
+  },
+  {
+   "id": "candlemass",
+   "akt": 1,
+   "name": "Candlemass, the Living Rite (Ogham Manor)",
+   "belohnung": "+20 Leben",
+   "leben": 20,
+   "erledigt": true,
+   "gebiet": "Ogham Manor"
+  },
+  {
+   "id": "kabala-constrictor-queen",
+   "akt": 2,
+   "name": "Kabala, Constrictor Queen (Keth)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": true,
+   "aus_guide": true,
+   "gebiet": "Keth"
+  },
+  {
+   "id": "medallion",
+   "akt": 2,
+   "name": "Medallion (Valley of the Titans)",
+   "belohnung": "+1 Charm-Slot",
+   "erledigt": true,
+   "gebiet": "Valley of the Titans"
+  },
+  {
+   "id": "final-letter",
+   "akt": 2,
+   "name": "Final Letter (Deshar)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": true,
+   "aus_guide": true,
+   "gebiet": "Deshar"
+  },
+  {
+   "id": "sisters",
+   "akt": 2,
+   "name": "Sisters of Garukhan (Spires of Deshar)",
+   "belohnung": "+10 % Blitz",
+   "resi": {
+    "lightning": 10
+   },
+   "erledigt": true,
+   "gebiet": "The Spires of Deshar"
+  },
+  {
+   "id": "aufstieg-1",
+   "akt": 2,
+   "gebiet": "Trial of the Sekhemas",
+   "art": "aufstieg",
+   "name": "Aufstieg 1: Trial of the Sekhemas (Balbala's Barya aus dem Traitor's Passage) oder Trial of Chaos in Akt 3",
+   "belohnung": "2 Aszendenz-Punkte",
+   "erledigt": true
+  },
+  {
+   "id": "mighty-silverfist",
+   "akt": 3,
+   "name": "Mighty Silverfist (Jungle Ruins)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": true,
+   "aus_guide": true,
+   "gebiet": "Jungle Ruins"
+  },
+  {
+   "id": "venom-draught",
+   "akt": 3,
+   "name": "Venom Draught (The Venom Crypts)",
+   "belohnung": "25% increased Stun Threshold",
+   "erledigt": true,
+   "aus_guide": true,
+   "gebiet": "The Venom Crypts"
+  },
+  {
+   "id": "blackjaw",
+   "akt": 3,
+   "name": "Blackjaw, the Remnant (Jiquani's Machinarium)",
+   "belohnung": "+10 % Feuer",
+   "resi": {
+    "fire": 10
+   },
+   "erledigt": true,
+   "gebiet": "Jiquani's Machinarium"
+  },
+  {
+   "id": "ignagduk",
+   "akt": 3,
+   "name": "Ignagduk, the Bog Witch (Azak Bog)",
+   "belohnung": "+30 Spirit",
+   "spirit": 30,
+   "erledigt": false,
+   "gebiet": "The Azak Bog"
+  },
+  {
+   "id": "the-molten-vault",
+   "akt": 3,
+   "name": "The Molten Vault (The Molten Vault)",
+   "belohnung": "Reforging Bench",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "The Molten Vault"
+  },
+  {
+   "id": "blood-sacrifice",
+   "akt": 3,
+   "name": "Blood Sacrifice (Aggorat)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Aggorat"
+  },
+  {
+   "id": "aufstieg-2",
+   "akt": 3,
+   "gebiet": "The Temple of Chaos",
+   "art": "aufstieg",
+   "name": "Aufstieg 2: die andere Prüfung, z. B. Trial of Chaos (Chimeral Inscribed Ultimatum von Xyclucian in den Chimeral Wetlands)",
+   "belohnung": "2 Aszendenz-Punkte",
+   "erledigt": true
+  },
+  {
+   "id": "captain-hartlin",
+   "akt": 4,
+   "name": "Captain Hartlin (Journey's End)",
+   "belohnung": "Two Weapon Set Passive Skill Points, Skill Gem(Lv 13), Delirium Drop",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Journey's End"
+  },
+  {
+   "id": "great-white-one",
+   "akt": 4,
+   "name": "Great White One (Whakapanu Island)",
+   "belohnung": "+30% increased Global Armour, Evasion and Energy Shield",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Whakapanu Island"
+  },
+  {
+   "id": "navali-s-rest",
+   "akt": 4,
+   "name": "Navali's Rest (Eye of Hinekora)",
+   "belohnung": "5% increased Maximum Mana",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Eye of Hinekora"
+  },
+  {
+   "id": "yama-the-white",
+   "akt": 4,
+   "name": "Yama The White (Halls of the Dead)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Halls of the Dead"
+  },
+  {
+   "id": "tawhoa",
+   "akt": 4,
+   "name": "Tawhoa's Test (Halls of the Dead)",
+   "belohnung": "+5 % Blitz",
+   "resi": {
+    "lightning": 5
+   },
+   "erledigt": false,
+   "gebiet": "Halls of the Dead"
+  },
+  {
+   "id": "goddess-of-justice",
+   "akt": 4,
+   "name": "Goddess of Justice (Abandoned Prison)",
+   "belohnung": "30% increased Mana Recovery from Flasks",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Abandoned Prison"
+  },
+  {
+   "id": "tasalio",
+   "akt": 4,
+   "name": "Tasalio's Test (Halls of the Dead)",
+   "belohnung": "+5 % Kälte",
+   "resi": {
+    "cold": 5
+   },
+   "erledigt": false,
+   "gebiet": "Halls of the Dead"
+  },
+  {
+   "id": "ngamahu",
+   "akt": 4,
+   "name": "Ngamahu's Test (Halls of the Dead)",
+   "belohnung": "+5 % Feuer",
+   "resi": {
+    "fire": 5
+   },
+   "erledigt": false,
+   "gebiet": "Halls of the Dead"
+  },
+  {
+   "id": "tribal-medicine",
+   "akt": 4,
+   "name": "Tribal Medicine (Halls of the Dead)",
+   "belohnung": "+30% increased Global Armour, Evasion and Energy Shield",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Halls of the Dead"
+  },
+  {
+   "id": "theater-of-flesh",
+   "akt": 5,
+   "name": "Theater of Flesh (Den of Pleasure)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Den of Pleasure"
+  },
+  {
+   "id": "thrax-cyclops-of-trarthus",
+   "akt": 5,
+   "name": "Thrax, Cyclops of Trarthus (The Grand Arena)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "The Grand Arena"
+  },
+  {
+   "id": "blight",
+   "akt": 5,
+   "name": "Source of the Blight (Blighted Crypt)",
+   "belohnung": "+40 Spirit",
+   "spirit": 40,
+   "erledigt": false,
+   "gebiet": "Blighted Crypt"
+  },
+  {
+   "id": "church-of-the-fractured",
+   "akt": 6,
+   "name": "Church of the Fractured (Oriana's Dream)",
+   "belohnung": "Grants Two Weapon Set Passive Skill Points",
+   "erledigt": false,
+   "aus_guide": true,
+   "gebiet": "Oriana's Dream"
+  },
+  {
+   "id": "aufstieg-3",
+   "akt": 7,
+   "gebiet": null,
+   "art": "aufstieg",
+   "name": "Aufstieg 3: Trial of Chaos mit 7 Räumen (ab Level 55) oder Trial of the Sekhemas ab Gebietsstufe 60",
+   "belohnung": "2 Aszendenz-Punkte",
+   "erledigt": false
+  },
+  {
+   "id": "aufstieg-4",
+   "akt": 7,
+   "gebiet": null,
+   "art": "aufstieg",
+   "name": "Aufstieg 4: Trial of Chaos mit 10 Räumen (ab Level 65) oder Trial of the Sekhemas ab Gebietsstufe 75",
+   "belohnung": "2 Aszendenz-Punkte",
+   "erledigt": false
+  }
+ ],
+ "build": {
+  "name": "Plant Oracle Druid",
+  "schwerpunkte": [
+   "zauber",
+   "crit",
+   "physisch",
+   "blitz",
+   "ailments",
+   "flueche"
+  ],
+  "schluesselwoerter": [
+   "Druid",
+   "Oracle",
+   "Entangle",
+   "Thunderstorm",
+   "Thrashing Vines",
+   "Plant",
+   "Overgrowth",
+   "Wildsurge",
+   "Forced Outcome",
+   "The Lesser Harm",
+   "Fateful",
+   "Unseen Path",
+   "Cast on Critical",
+   "Volcano",
+   "Ravenous Swarm",
+   "Bonestorm",
+   "Contagion",
+   "Attrition",
+   "Rapid Casting",
+   "Unleash",
+   "Brutality",
+   "Heft",
+   "Physical Mastery",
+   "Accelerated Growth",
+   "Controlled Destruction",
+   "Magnified Area",
+   "Screamcatcher",
+   "Sigil of Power",
+   "Spell",
+   "Shock"
+  ],
+  "link": "",
+  "stand": "2026-12-17 23:21:32",
+  "unsicher": []
+ }
+}

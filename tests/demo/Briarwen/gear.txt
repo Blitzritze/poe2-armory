@@ -1,0 +1,337 @@
+waffe:
+Item Class: Staves
+Rarity: Rare
+Behemoth Post
+Druidic Staff
+--------
+Requires: Level 17, 23 Int
+--------
+Sockets: S S 
+--------
+Item Level: 22
+--------
+80% increased Spell Damage (rune)
+--------
+Grants Skill: Level 7 Crushing Earth
+--------
+{ Fractured Prefix Modifier "Torturous" (Tier: 4) — Physical, Caster, Gem }
++2 to Level of all Physical Spell Skills
+{ Prefix Modifier "Malignant" (Tier: 6) — Damage, Elemental, Cold }
+Gain 28(26-30)% of Damage as Extra Cold Damage
+{ Prefix Modifier "Lethal" (Tier: 5) — Damage, Elemental, Lightning }
+Gain 33(31-36)% of Damage as Extra Lightning Damage
+{ Suffix Modifier "of the Prodigy" (Tier: 6) — Attribute }
++13(13-16) to Intelligence
+{ Desecrated Suffix Modifier "of Talent" (Tier: 7) — Caster, Speed }
+15(14-18)% increased Cast Speed
+--------
+Fractured Item
+
+kopf:
+Item Class: Helmets
+Rarity: Rare
+Entropy Corona
+Tribal Mask
+--------
+Evasion Rating: 87
+Energy Shield: 30
+--------
+Requires: Level 33, 27 Dex, 27 Int
+--------
+Sockets: S 
+--------
+Item Level: 34
+--------
++30 to maximum Life (rune)
+--------
+{ Fractured Prefix Modifier "Stalwart" (Tier: 7) — Life }
++57(40-59) to maximum Life
+{ Prefix Modifier "Teal" (Tier: 7) — Mana }
++50(35-54) to maximum Mana
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++15(11-15)% to Fire Resistance
+{ Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }
++12(11-15)% to Cold Resistance
+--------
+Fractured Item
+
+brust:
+Item Class: Body Armours
+Rarity: Rare
+Grim Shroud
+Anchorite Garb
+--------
+Evasion Rating: 161 (augmented)
+Energy Shield: 56 (augmented)
+--------
+Requires: Level 33, 31 Dex, 31 Int
+--------
+Sockets: S S 
+--------
+Item Level: 34
+--------
++24% to Lightning Resistance (rune)
+--------
+{ Fractured Prefix Modifier "Stout" (Tier: 9) — Life }
++68(60-79) to maximum Life
+{ Desecrated Prefix Modifier "Troubadour's" (Tier: 4) — Life, Evasion, Energy Shield }
+22(21-26)% increased Evasion and Energy Shield
++24(20-25) to maximum Life
+{ Suffix Modifier "of the Squall" (Tier: 7) — Elemental, Lightning, Resistance }
++13(11-15)% to Lightning Resistance
+{ Crafted Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++12(11-15)% to Fire Resistance
+--------
+Fractured Item
+
+Amulett:
+Item Class: Amulets
+Rarity: Magic
+Cobalt Amber Amulet of the Penguin
+--------
+Requires: Level 11
+--------
+Item Level: 15
+--------
+{ Implicit Modifier — Attribute }
++11(10-15) to Strength
+--------
+{ Prefix Modifier "Cobalt" (Tier: 12) — Mana }
++15(15-24) to maximum Mana
+{ Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }
++15(11-15)% to Cold Resistance
+
+ring1:
+Item Class: Rings
+Rarity: Rare
+Maelström Nail
+Topaz Ring
+--------
+Requires: Level 16
+--------
+Item Level: 20
+--------
+{ Implicit Modifier — Elemental, Lightning, Resistance }
++27(20-30)% to Lightning Resistance
+--------
+{ Prefix Modifier "Hissing" (Tier: 5) — Damage, Elemental, Lightning }
+17(13-17)% increased Lightning Damage
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++13(11-15)% to Fire Resistance
+{ Crafted Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }
++11(11-15)% to Cold Resistance
+
+ring2:
+Item Class: Rings
+Rarity: Rare
+Doom Hold
+Sapphire Ring
+--------
+Requires: Level 12
+--------
+Item Level: 20
+--------
+{ Implicit Modifier — Elemental, Cold, Resistance }
++27(20-30)% to Cold Resistance
+--------
+{ Prefix Modifier "Humming" (Tier: 9) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 5(4-6) Lightning damage to Attacks
+{ Fractured Suffix Modifier "of the Drake" (Tier: 6) — Elemental, Fire, Resistance }
++18(16-20)% to Fire Resistance
+{ Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }
++11(11-15)% to Cold Resistance
+{ Suffix Modifier "of the Pupil" (Tier: 8) — Attribute }
++7(5-8) to Intelligence
+--------
+Fractured Item
+
+Hände:
+Item Class: Gloves
+Rarity: Rare
+Victory Nails
+Bolstered Mitts
+--------
+Armour: 75
+--------
+Requires: Level 30, 35 Str
+--------
+Sockets: S 
+--------
+Item Level: 39
+--------
++10% to Lightning Resistance (rune)
+--------
+{ Prefix Modifier "Crackling" (Tier: 6) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 25(23-27) Lightning damage to Attacks
+{ Suffix Modifier "of the Thunderhead" (Tier: 5) — Elemental, Lightning, Resistance }
++21(21-25)% to Lightning Resistance
+{ Suffix Modifier "of the Remora" (Tier: 3) — Life, Physical, Attack }
+Leech 7.72(7-7.9)% of Physical Attack Damage as Life
+
+füße:
+Item Class: Boots
+Rarity: Rare
+Vortex Slippers
+Embossed Boots
+--------
+Evasion Rating: 68 (augmented)
+--------
+Requires: Level 17, 23 Dex
+--------
+Sockets: S 
+--------
+Item Level: 22
+--------
++10% to Fire Resistance (rune)
+--------
+{ Fractured Prefix Modifier "Sprinter's" (Tier: 5) — Speed }
+15% increased Movement Speed
+{ Prefix Modifier "Mosquito's" (Tier: 6) }
+8(6-13)% increased Evasion Rating
++11(8-13) to Stun Threshold
+{ Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }
++14(11-15)% to Cold Resistance
+{ Suffix Modifier "of the Fox" (Tier: 6) — Attribute }
++15(13-16) to Dexterity
+{ Suffix Modifier "of the Whelpling" (Tier: 8) — Elemental, Fire, Resistance }
++8(6-10)% to Fire Resistance
+--------
+Fractured Item
+
+gürtel:
+Item Class: Belts
+Rarity: Rare
+Doom Bind
+Long Belt
+--------
+Requires: Level 26
+--------
+Item Level: 37
+--------
+{ Implicit Modifier — Charm }
+15(15-20)% increased Charm Effect Duration
+{ Implicit Modifier — Charm }
+Has 2(1-2) Charm Slots
+--------
+{ Prefix Modifier "Restoring" (Tier: 6) — Life }
+6(5-10)% increased Flask Life Recovery rate
+{ Desecrated Prefix Modifier "Stout" (Tier: 6) — Life }
++77(60-79) to maximum Life
+{ Suffix Modifier "of the Drake" (Tier: 6) — Elemental, Fire, Resistance }
++17(16-20)% to Fire Resistance
+{ Suffix Modifier "of the Lion" (Tier: 6) — Attribute }
++17(17-20) to Strength
+
+leben flask:
+Item Class: Life Flasks
+Rarity: Magic
+Dizzying Colossal Life Flask of the Verdant
+--------
+Recovers 788 (augmented) Life over 4 Seconds
+Consumes 10 of 75 Charges on use
+Currently has 75 Charges
+--------
+Requires: Level 30
+--------
+Item Level: 30
+--------
+{ Prefix Modifier "Dizzying" (Tier: 4) — Life, Mana }
+75(69-76)% increased Life Recovered
+Removes 15% of Life Recovered from Mana when used
+{ Suffix Modifier "of the Verdant" (Tier: 2) }
+Gains 0.20 Charges per Second
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+
+mana flask:
+Item Class: Mana Flasks
+Rarity: Magic
+Compact Colossal Mana Flask of the Plentiful
+--------
+Recovers 243 (augmented) Mana over 2,50 Seconds
+Consumes 10 of 107 (augmented) Charges on use
+Currently has 107 Charges
+--------
+Requires: Level 30
+--------
+Item Level: 34
+--------
+{ Prefix Modifier "Compact" (Tier: 7) }
+47(46-50)% increased Amount Recovered
+{ Suffix Modifier "of the Plentiful" (Tier: 4) }
+43(39-46)% increased maximum Charges
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+
+charm1:
+Item Class: Charms
+Rarity: Magic
+Herbal Ruby Charm of the Apprentice
+--------
+Lasts 4 Seconds
+Consumes 16 (augmented) of 40 Charges on use
+Currently has 40 Charges
++25% to Fire Resistance
+--------
+Requires: Level 5
+--------
+Item Level: 8
+--------
+{ Implicit Modifier }
+Used when you take Fire damage from a Hit
+--------
+{ Prefix Modifier "Herbal" (Tier: 8) — Charm, Life }
+Recover 9(8-12) Life when Used
+{ Suffix Modifier "of the Apprentice" (Tier: 6) }
+16(17-15)% reduced Charges per use
+--------
+Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+
+charm2:
+Item Class: Charms
+Rarity: Magic
+Silver Charm of the Verdant
+--------
+Lasts 3 Seconds
+Consumes 20 of 40 Charges on use
+Currently has 40 Charges
+Your speed is unaffected by Slows
+--------
+Requires: Level 20
+--------
+Item Level: 33
+--------
+{ Implicit Modifier }
+Used when you are affected by a Slow
+--------
+{ Suffix Modifier "of the Verdant" (Tier: 2) }
+Gains 0.20 Charges per Second
+--------
+Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+
+charm3:
+Item Class: Charms
+Rarity: Magic
+Investigator's Stone Charm of the Medic
+--------
+Lasts 3,50 (augmented) Seconds
+Consumes 20 of 40 Charges on use
+Currently has 40 Charges
+Cannot be Stunned
+--------
+Requires: Level 8
+--------
+Item Level: 22
+--------
+{ Implicit Modifier }
+Used when you become Stunned
+--------
+{ Prefix Modifier "Investigator's" (Tier: 5) — Charm }
+18(16-20)% increased Duration
+{ Suffix Modifier "of the Medic" (Tier: 3) }
+22(21-25)% Chance to gain a charge when you kill an enemy
+--------
+Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+
+Gold:
+74324 (Stand vor den Händlerkäufen am 2026-12-16)

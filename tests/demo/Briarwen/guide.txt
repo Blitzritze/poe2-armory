@@ -1,0 +1,4 @@
+Plant Oracle Druid (demo guide)
+
+Cast Entangle and Thrashing Vines, support them with Thunderstorm. Use a staff with levels to physical spells.
+Priorities: spell levels, spell damage, cast speed, Life, resistances.

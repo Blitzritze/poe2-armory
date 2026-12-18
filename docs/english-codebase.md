@@ -1,0 +1,109 @@
+# Task: make the whole codebase English
+
+Working document for the branch `english-codebase`. Delete this file in the last commit before the merge.
+
+## Goal
+
+Everything a contributor reads is English: comments, docstrings, names, API routes, JSON fields, CSS classes, HTML ids, test output and the source texts of the interface. Players notice nothing. The app looks and behaves exactly as before in English and in German, and existing character folders keep working.
+
+## Rules
+
+- Work only on the branch `english-codebase`. Never push to `main`, never merge, never force-push, never change repository settings.
+- Commit in small steps that each pass the checks, and push after every phase. A reviewer tests the result on Windows before the merge.
+- Use the identity configured in this clone. Do not use a global git identity.
+- No personal data in the repository: no real character folders, names, e-mail addresses or local paths. `tests/demo` is the only profile.
+- No game files and no data from poe2db.tw in the repository. They are downloaded and ignored by `.gitignore`.
+- No new dependencies for the app. Tools for the tests may have some, kept inside `tests`.
+- Do not change behaviour, texts or calculations along the way. Note bugs you find under [Findings](#findings) instead of fixing them silently.
+- Do not call a real AI before phase 6.
+- After each phase, update [Progress](#progress), so that a new session can continue from there.
+
+## Phase 0: safety net
+
+Build this first. Without it, none of the later phases can be trusted.
+
+Write a comparison that runs **two versions of the app on the same data** and treats them as black boxes, so it survives every rename:
+
+1. Check out the base commit (the first commit of this branch) and the current state into two temporary folders. Give both the same downloaded data (`_app/icons`, `_app/tree-data`, `_app/game-data`). Let the app download it once, then run everything with `--offline`.
+2. Copy `tests/demo` for each run and start `server.py --base <copy> --port <free port> --no-browser --no-logger --no-overlay --offline --game-log <file>`.
+3. In a headless Chromium, open every tab in both themes and in the overlay view (`?overlay=1`), in English and in German. Also open the setup and all collapsed sections. Compare the **visible text** and report JavaScript errors and elements that are wider than their container.
+4. Find controls by position or visible English text, not by id, class or `data-` attribute, because those get renamed.
+5. Record what the app sends to the AI. Configure the provider "own server" in the settings, point it to a small fake server with the OpenAI chat format, trigger every AI feature through the interface and compare the requests word for word.
+6. Use fixed fake answers that contain every verdict in both languages, and compare what the interface makes of them.
+
+Then make sure the comparison can fail: change one label and one comparison value on purpose and check that both are reported.
+
+## Phases
+
+| Phase | Content |
+|---|---|
+| 1 | Comments and docstrings |
+| 2 | Python names: functions, classes, variables, constants, command line `dest` names |
+| 3 | JavaScript names, CSS classes and variables, HTML ids, `data-` attributes, overlay channels (`ov:`, `tr:`) |
+| 4 | API routes and JSON fields, then the keys in the data files, with a migration |
+| 5 | Source texts: English texts become the keys in the code, German becomes a normal file `de.json` |
+| 6 | Prompts for the AI, in a separate branch `english-prompts` based on this one |
+
+Rename with the syntax tree in Python, not with search and replace. German words such as `ki`, `baum`, `ist` or `lager` appear in texts, keys and prompts at the same time.
+
+Use one English word per German word everywhere:
+
+| German | English | German | English |
+|---|---|---|---|
+| Beute | loot | Lager | stash |
+| aufbewahrt | kept | Ausrüstung | gear |
+| Urteil | verdict | Händler | vendor |
+| Vergleich | comparison | Abgleich | sync |
+| Berater | advisor | Einrichtung | setup |
+| Ziele (Spieler) | goals | Ziel (Baum) | target |
+| Verlauf | history | Wissen | knowledge |
+| Stufe (Mod) | tier | Stand | status |
+| Schwerpunkte | focus | Eignungstest | suitability test |
+| Anforderung | requirement | Knoten | node |
+
+Extend the table when you decide on further terms.
+
+## What breaks easily
+
+**Data files (phase 4).** Players have folders with German keys.
+
+- Convert them once at start, after a backup. `characters.py` already does this for file names (`ALTE_NAMEN`, `umbenennen`). Both steps must work one after the other, because some folders still have the German file names.
+- An interrupted conversion must finish at the next start. Unknown keys stay as they are. Nothing is ever overwritten or deleted.
+- The same applies to `armory-settings.json`, `armory-profiles.json`, `overlay/settings.json` and the value `armory-design` in the browser (`klassisch`, `saphir` and so on).
+- `drops.txt`, `gear.txt` and the archive have German and English header lines. Both must stay readable.
+- Old answers in `ai-history.md` contain German verdicts. They must still be recognised.
+- Downloaded data may simply be loaded again: raise the format number.
+
+**API.** `api()` in `app.js` treats every answer with a field `fehler` as an error. When this becomes `error`, no successful answer may contain a field of that name.
+
+**Languages (phase 5).**
+
+- `LS()` in `language.js` and `ls()` in `translation.py` must give the same result for every text. They match server texts by pattern: texts written by the player (`{0=}`) first, then lists, then the remaining patterns.
+- Both contain German words on purpose, for example the rule for "A oder B".
+- `liste()` returns German first, and `kanonisch()` and `in_allen_sprachen()` rely on that order. The interface sorts separately.
+- `tools/languages.py` finds texts through lists of German names (`FIELDS`, `CALLS`, `CONSTANTS`, `COMPOSED`, `VERDICTS`). Change them together with the names.
+- A third language must still fall back to English.
+
+**Verdicts.** Internally the app uses the German words Anlegen, Kaufen, Craften, Aufheben, Weg, Laufen and Umrollen. They become Equip, Buy, Craft, Keep, Discard, Run and Reroll. Answers are read in all languages.
+
+**Windows.** Most Windows calls are behind `os.name == "nt"`. They cannot be tested on Linux, so only rename there and list each touched place under [Findings](#findings).
+
+**Line endings.** The repository stores LF. `.cmd` files are the exception and keep CRLF.
+
+**Prompts (phase 6).** The verdicts were tuned with German prompts and Claude Opus 5.5. Translate them separately, then let the AI judge the same items several times with the old and the new prompts. Report every verdict that differs. This uses the AI plan of the account, so keep the number of runs small.
+
+## Before each push
+
+- The comparison reports no difference, except changes this document asks for.
+- `python tools/languages.py` ends with "Everything is translated."
+- All Python files compile, and `node --check` passes for all JavaScript files.
+- A copy of `tests/demo` in the old format still opens correctly and loses nothing.
+- `git diff --stat` contains only files that belong to the phase.
+
+## Progress
+
+Nothing done yet. Next: phase 0.
+
+## Findings
+
+- `characters.py` contains two text rules written for one early profile (they mention a guide author by name). Keep them working, and suggest a general solution here.

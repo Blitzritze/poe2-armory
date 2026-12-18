@@ -1,0 +1,53 @@
+{
+ "akte": {
+  "3": {
+   "slots": [
+    {
+     "slot": "Waffe",
+     "item": "Staff",
+     "werte": [
+      "+ Physical Spell Levels and/or All Spell Skill Levels",
+      "Spell / Physical Spell Power",
+      "Damage as Extra Lightning (to apply Shock)",
+      "Cast Speed",
+      "Critical Strike Chance / Damage (more important later on than now)"
+     ]
+    },
+    {
+     "slot": "Waffe",
+     "item": "Wand",
+     "werte": [
+      "Spell or Physical levels",
+      "Spell Damage",
+      "Cast Speed"
+     ]
+    },
+    {
+     "slot": "Offhand",
+     "item": "Offhand",
+     "werte": [
+      "+ Physical Spell Levels and/or All Spell Skill Levels",
+      "Spell / Physical Spell Power",
+      "Damage as Extra Lightning (to apply Shock)",
+      "Cast Speed",
+      "Critical Strike Chance / Damage (more important later on than now)"
+     ]
+    },
+    {
+     "slot": "Amulett",
+     "item": "Amulet",
+     "werte": [
+      "+ Physical Spell Levels and/or All Spell Skill Levels",
+      "Spell / Physical Spell Power",
+      "Damage as Extra Lightning (to apply Shock)",
+      "Cast Speed",
+      "Critical Strike Chance / Damage (more important later on than now)"
+     ]
+    }
+   ],
+   "hinweise": "Read from a demo screenshot.",
+   "quelle": "eingefügtes Bild vom 17.12. 18:14",
+   "stand": "2026-12-17 18:47:49"
+  }
+ }
+}

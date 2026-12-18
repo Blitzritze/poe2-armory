@@ -1,0 +1,52 @@
+{
+ "akte": {
+  "3": {
+   "skills": [
+    {
+     "skill": "Entangle",
+     "supports": [
+      "Zenith II",
+      "Accelerated Growth",
+      "Rapid Casting I"
+     ]
+    },
+    {
+     "skill": "Thrashing Vines",
+     "supports": [
+      "Accelerated Growth",
+      "Concentrated Area",
+      "Rapid Casting I"
+     ]
+    },
+    {
+     "skill": "Ravenous Swarm",
+     "supports": [
+      "Armour Demolisher II",
+      "Feeding Frenzy I"
+     ]
+    },
+    {
+     "skill": "Attrition",
+     "supports": []
+    },
+    {
+     "skill": "Thunderstorm",
+     "supports": [
+      "Magnified Area I",
+      "Shock"
+     ]
+    },
+    {
+     "skill": "Vulnerability",
+     "supports": [
+      "Efficiency I",
+      "Prolonged Duration II"
+     ]
+    }
+   ],
+   "hinweise": "Read from a demo screenshot.",
+   "quelle": "eingefügtes Bild vom 17.12. 18:14",
+   "stand": "2026-12-17 18:14:29"
+  }
+ }
+}

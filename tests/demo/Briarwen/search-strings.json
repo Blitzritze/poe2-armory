@@ -1,0 +1,12 @@
+{
+ "strings": [
+  {
+   "id": "a91720a3",
+   "name": "Vendor: gear for the build",
+   "string": "\"y: (r|m)\" \"\\d+% i.+mov|ph.*da|ell.*ge$|^\\+.*l sp.*ls$|^\\+.*al sp.*ls$|spiri|st spe|\\d.+life\" \"s: (am|ri|be|wa|st|gl|boo|bod|he|fo)\"",
+   "quelle": "Guide",
+   "erklaerung": "Rare or magic, movement speed, physical and spell levels, Spirit, cast speed, Life. Armour, jewellery and staves only.",
+   "erstellt": "2026-12-17 16:39:26"
+  }
+ ]
+}

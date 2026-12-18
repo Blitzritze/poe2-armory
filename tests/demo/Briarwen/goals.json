@@ -1,0 +1,29 @@
+{
+ "ziele": [
+  {
+   "id": "a",
+   "text": "Replace the amulet: find a base with item level 30+, then use an Orb of Alchemy.",
+   "erledigt": false,
+   "erstellt": "2026-12-17 00:15"
+  },
+  {
+   "id": "b",
+   "text": "Better gloves: Life plus Lightning or Cold Resistance.",
+   "erledigt": false,
+   "erstellt": "2026-12-17 00:15"
+  },
+  {
+   "id": "c",
+   "text": "Save the Chaos Orb for Screamcatcher (end of the campaign).",
+   "erledigt": false,
+   "erstellt": "2026-12-17 00:15"
+  },
+  {
+   "id": "d",
+   "text": "Before Act 4: Lesser Storm Runes in gloves and boots (Lightning).",
+   "erledigt": true,
+   "erstellt": "2026-12-17 00:15",
+   "erledigt_am": "2026-12-17 14:48:08"
+  }
+ ]
+}
