@@ -5,6 +5,7 @@
 - `client.txt`: a game log with one area, for `--game-log`.
 - `test_rules.py`: checks the rules of Grinding Gear Games, for example that the clipboard is only read while the game is in front. Run `python -m unittest discover tests` in the main folder.
 - `test_build_file.py`: reads made-up build files (`*.build`): odd formats, level ranges, import and undo.
+- `test_ai_requests.py`: what the app asks the AI is English in every language of the app, and the answers are read correctly. No real AI is called.
 - `test_profiles.py`: deleting characters and putting them back.
 - `compare`: compares two versions of the app, see below.
 

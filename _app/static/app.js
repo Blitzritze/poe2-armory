@@ -38,6 +38,8 @@ function inline(t) {
   return t.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/~~([^~]+)~~/g, '<del>$1</del>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
 }
+// The AI writes its verdicts in English in every language, the app shows them in yours: “**Craft:** …” → “**Craften:** …”
+const aiText = t => (t || '').replace(/\*\*(Equip|Buy|Craft|Keep|Discard|Run|Reroll)(?=(?:\s*[:(=][^*\n]*)?\*\*(?![\w-]))/g, (m, verdict) => '**' + LS(verdict));
 function md(text) {
   const rows = esc(text || '').split('\n');
   let html = '', list = null, table = null, code = false;
@@ -552,7 +554,7 @@ function keptCard(a) {
     L`<div class="quiet small">${esc(it.base && it.base !== it.name ? it.base + ' · ' : '')}kept since ${shortTime(a.time)}</div></div>` +
     L`<span class="button-group">${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></span></div>` +
     (a.verdict ? L`<div><span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI now: ${esc(LS(a.verdict))}</span></div>` : '') +
-    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(a.reason_now || a.reason))}</div>` : '') + variants + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
+    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(aiText(a.reason_now || a.reason)))}</div>` : '') + variants + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
 }
 function renderKept() {
   $('#kept').hidden = !kept.length;
@@ -576,7 +578,7 @@ async function askAi(el, path, data, button) {
   if (button) button.disabled = true;
   try {
     const r = await api(path, data);
-    show(md(r.answer) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
+    show(md(aiText(r.answer)) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
   } catch (e) { show(L`<div class="error">Error: ${esc(e.message)}</div>`); }
   if (button) button.disabled = false;
 }
@@ -706,7 +708,7 @@ async function loadAdvisor() {
   const entries = (j.ai || '').split(/^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )/m).filter(x => header.test(x)).reverse();
   const entry = e => {
     const m = e.match(header), body = e.slice(e.indexOf('\n') + 1);
-    return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> ${esc(LS(m[5]))}</summary>${md(body)}</details>`;
+    return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> ${esc(LS(m[5]))}</summary>${md(aiText(body))}</details>`;
   };
   const VISIBLE = 10, older = entries.slice(VISIBLE);
   $('#ai-history').innerHTML = entries.length ? L('<h3>Earlier answers</h3>') + entries.slice(0, VISIBLE).map(entry).join('') +

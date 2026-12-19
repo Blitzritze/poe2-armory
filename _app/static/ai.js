@@ -109,6 +109,7 @@ function renderAi() {
   }
   h += a.local ? L`<div class="quiet small">Nothing leaves your PC. A local model shares the graphics card with the game: PoE 2 may stutter during a check. After a minute without requests, ${a.kind === 'ollama' ? L('Ollama releases the memory') : L('the server releases the memory, depending on its settings')}.</div>`
     : L`<div class="quiet small">Character data, items, screenshots to read in and your questions are sent to ${esc(LS(a.name).split(' (')[0])}.${a.id === 'claude' ? '' : a.kind === 'subscription' ? L(' The provider’s privacy rules apply.') : L(' The provider’s prices and privacy rules apply.')} The game chat is never sent.</div>`;
+  if (window.LANGUAGE.code !== 'en') h += L`<label class="ai-check" title="For models that write your language badly. The questions to the AI are always in English."><input type="checkbox" id="ai-answers" ${d.answers_english ? 'checked' : ''}> The AI answers in English</label>`;
   const needsSetup = a.subscription && (!a.subscription.installed || a.subscription.missing); // install and sign in first, then offer “use”
   h += `<div class="ai-row">${active ? L('<span class="good">Currently in use</span>') : needsSetup ? '' : L`<button class="button gold small" data-ai="use">Use ${esc(LS(a.name).split(' (')[0])}</button>`}${a.missing && !(a.subscription && !a.subscription.installed) ? `<span class="warning small">${esc(LS(a.missing))}</span>` : ''}</div>`;
   $('#ai-fields').innerHTML = h;
@@ -139,6 +140,7 @@ $('#ai-provider').addEventListener('change', e => { AI.shown = e.target.value; a
 $('#ai-fields').addEventListener('change', async e => {
   const v = e.target.value.trim();
   if (e.target.id === 'ai-model' && v) await aiDo({ action: 'model', model: v }, L`Model saved: ${v}`);
+  else if (e.target.id === 'ai-answers') await aiDo({ action: 'answers_english', on: e.target.checked }, L('Applies from the next request on, for all profiles.'));
   else if (e.target.id === 'ai-context') await aiDo({ action: 'context', context: +v }, L('Context length saved.'));
   else if (e.target.id === 'ai-url' && v) { AI.models.own = null; await aiDo({ action: 'url', url: v }, L('Address saved.')); }
 });

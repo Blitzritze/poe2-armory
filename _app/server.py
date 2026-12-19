@@ -319,11 +319,11 @@ def deaths_text() -> str:
     from collections import Counter
     deaths = read_json(C.deaths, {"deaths": []})["deaths"] if C.deaths.exists() else []
     if not deaths:
-        return "Keine erfasst."
+        return "None recorded."
     places = Counter(t["area"] or "?" for t in deaths)
     last = "; ".join(f"{t['time'][5:16]} {t['area'] or '?'} (Level {t['level']})" for t in deaths[-5:])
-    return (f"{len(deaths)} Tode seit {deaths[0]['time'][:10]}. Nach Gebiet: " +
-            ", ".join(f"{o} ×{n}" for o, n in places.most_common(6)) + f". Zuletzt: {last}.")
+    return (f"{len(deaths)} deaths since {deaths[0]['time'][:10]}. By area: " +
+            ", ".join(f"{o} ×{n}" for o, n in places.most_common(6)) + f". Latest: {last}.")
 
 
 def map_area(stamp: str, area_id: str, level: int, seed: str) -> None:
@@ -413,25 +413,25 @@ def endgame_checks() -> list[dict]:
 def ai_endgame() -> dict:
     """The AI creates a checklist for the step into maps (saved in endgame.json)."""
     z = state()
-    auto = "\n".join(f"- {'OK' if p['ok'] else 'OFFEN' if p['ok'] is False else 'INFO'}: {translation.german(p['text'])}" for p in endgame_checks())
+    auto = "\n".join(f"- {'OK' if p['ok'] else 'OPEN' if p['ok'] is False else 'INFO'}: {p['text']}" for p in endgame_checks())
     instruction = (
-        "# Automatische Prüfungen der App\n" + auto + "\n\n# Auftrag: Checkliste für die Maps\n"
-        "Erstelle eine Checkliste, was der Spieler vor bzw. zu Beginn der Maps erledigen oder besorgen sollte: Ausrüstung "
-        "(Resis mit vollem Endgame-Malus, Leben/ES, Movement Speed), Waffe laut Guide, Passivbaum, Gems und Supports, "
-        "Aszendenz, und was er im Atlas zuerst tun sollte. Höchstens 12 Punkte, konkret und für genau diesen Charakter. „text“ ist ein kurzer Auftrag (höchstens 12 Wörter), "
-        "„warum“ die Begründung mit den Details (höchstens 2 Sätze). Was die App schon als OK prüft, nicht wiederholen. "
-        "Antworte nur mit JSON: {\"punkte\": [{\"text\": \"…\", \"warum\": \"…\", \"wichtig\": true}]}"
+        "# Automatic checks of the app\n" + auto + "\n\n# Task: checklist for maps\n"
+        "Create a checklist of what the player should do or get before or at the beginning of maps: gear (resistances with the full endgame penalty, "
+        "Life/ES, Movement Speed), weapon according to the guide, passive tree, gems and supports, ascendancy, and what to do first in the Atlas. "
+        "At most 12 points, concrete and for exactly this character. “text” is a short task (at most 12 words), “why” is the reason with the details "
+        "(at most 2 sentences). Do not repeat what the app already checks as OK. "
+        'Answer only with JSON: {"points": [{"text": "…", "why": "…", "important": true}]}'
     )
     r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
     if not m:
         raise RuntimeError("The AI did not deliver a checklist.")
-    points = json.loads(m.group(0)).get("punkte", [])  # the questions to the AI are German, so the fields of its answers are as well
+    points = json.loads(m.group(0)).get("points", [])
     with LOCK:
         d = read_json(C.endgame, {"checklist": []})
         done = {x["text"]: x.get("done") for x in d.get("checklist", [])}
-        d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x.get("text", ""))[:300], "why": str(x.get("warum", ""))[:600],
-                            "important": bool(x.get("wichtig")), "done": bool(done.get(str(x.get("text", ""))))}
+        d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x.get("text", ""))[:300], "why": str(x.get("why", ""))[:600],
+                            "important": bool(x.get("important")), "done": bool(done.get(str(x.get("text", ""))))}
                            for x in points if str(x.get("text", "")).strip()][:15]
         d["status"] = now()
         write_json(C.endgame, d)
@@ -465,12 +465,12 @@ def endgame_answer() -> dict:
 def maps_text() -> str:
     d = read_json(C.maps, {"runs": []}) if C.maps.exists() else {"runs": []}
     if not d.get("runs"):
-        return "Noch keine Maps gelaufen."
+        return "No maps run yet."
     st = endgame.statistics(d, datetime.now().strftime("%Y-%m-%d"))
-    last = "; ".join(f"{l['name']} (Stufe {l['level']}, {l['seconds'] // 60}:{l['seconds'] % 60:02d}, {l['deaths']} Tode, "
-                     f"{len(l['items'])} Items kopiert)" for l in d["runs"][-8:])
-    return (f"{st['total']} Maps insgesamt, heute {st['today']} (Schnitt {st['average_s'] // 60}:{st['average_s'] % 60:02d}, "
-            f"{st['deaths']} Tode). Zuletzt: {last}.")
+    last = "; ".join(f"{l['name']} (level {l['level']}, {l['seconds'] // 60}:{l['seconds'] % 60:02d}, {l['deaths']} deaths, "
+                     f"{len(l['items'])} items copied)" for l in d["runs"][-8:])
+    return (f"{st['total']} maps in total, {st['today']} today (average {st['average_s'] // 60}:{st['average_s'] % 60:02d}, "
+            f"{st['deaths']} deaths). Latest: {last}.")
 
 
 def game_log_lines(lines: list[str], live: bool) -> None:
@@ -569,23 +569,22 @@ def read_searches() -> list[dict]:
     return read_json(C.searches, {"strings": []}).get("strings", [])
 
 
-SYSTEM_SEARCH = ("Du erstellst Suchtexte für das Suchfeld bei Händlern und im Lager von Path of Exile 2. "
-                 "Antworte nur mit JSON.")
+SYSTEM_SEARCH = "You create search strings for the search field at vendors and in the stash of Path of Exile 2. Answer only with JSON."
 
 
 def ai_search(wish: str) -> dict:
     wish = wish.strip()[:300]
     if not wish:
         raise RuntimeError("What should be searched for?")
-    examples = "\n".join(f"- {s['string']}  ({translation.word(s['name'], 'de')})" for s in read_searches()[:3])
+    examples = "\n".join(f"- {s['string']}  ({translation.english(s['name'])})" for s in read_searches()[:3])
     prompt = (context(state(), ("knowledge", "character", "gear")) +
-              "\n\n# Auftrag\nErstelle einen Suchtext für das Suchfeld in Path of Exile 2 (Händlerfenster oder Lager). "
-              "Regeln: Begriffe in Anführungszeichen werden UND-verknüpft; innerhalb eines Begriffs gilt Regex "
-              "(| oder, . beliebig, * + Wiederholung, ^ Zeilenanfang, $ Zeilenende, \\d Ziffer); ein ! am Anfang eines "
-              "Begriffs schließt aus. Gesucht wird im Item-Text (z. B. „Rarity: Rare“, „+25% to Fire Resistance“, "
-              "„Item Class: Rings“). Höchstens 250 Zeichen, möglichst kurz. Beispiel aus dem Guide:\n" + examples +
-              f"\n\nWunsch des Spielers: {wish}\n\nAntworte nur mit JSON: "
-              '{"name": "kurzer Titel", "string": "der Suchtext", "erklaerung": "ein Satz, was er findet"}')
+              "\n\n# Task\nCreate a search string for the search field in Path of Exile 2 (vendor window or stash). "
+              "Rules: terms in quotation marks are combined with AND; inside a term regex applies "
+              "(| or, . any character, * + repetition, ^ start of a line, $ end of a line, \\d digit); a ! at the beginning of a "
+              "term excludes it. The text of the item is searched (e.g. “Rarity: Rare”, “+25% to Fire Resistance”, "
+              "“Item Class: Rings”). At most 250 characters, as short as possible. Examples from the guide:\n" + examples +
+              f"\n\nWhat the player wants: {wish}\n\nAnswer only with JSON: "
+              '{"name": "short title", "string": "the search string", "explanation": "one sentence about what it finds"}')
     r = ask_ai(prompt, system=SYSTEM_SEARCH, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
     if not m:
@@ -595,7 +594,7 @@ def ai_search(wish: str) -> dict:
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
     entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:250],
-             "source": "AI", "explanation": str(d.get("erklaerung") or "")[:300], "wish": wish, "created": now()}
+             "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now()}
     with LOCK:
         everything = read_searches()
         everything.insert(0, entry)
@@ -693,14 +692,14 @@ def ai_advice(name: str) -> str:
             line = next((z.strip() for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
             if not verdict or not line:
                 continue
-            return f"({header[3:19]})\n" + (line if _VERDICT.match(line) else f"**{translation.word(verdict)}** {line}")[:1500]
+            return f"({header[3:19]})\n" + (line if _VERDICT.match(line) else f"**{verdict}** {line}")[:1500]
         m = re.search(rf"^#{{2,4}} [^\n]*{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", body, re.M | re.S)
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [] if m else [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         part = m.group(0) if m else next((z for z in lines if _VERDICT.search(z)), lines[0] if lines else "")
         shared = ai.read_verdicts(body, [name])[name] if part and not _VERDICT.search(part) else None
         if shared:  # The verdict is only in the heading of the list or in the line before
-            part = f"**{translation.word(shared)}** {part.strip()}"
+            part = f"**{shared}** {part.strip()}"
         if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
             part = body  # check of a single item: the whole answer is about this item
         if not part.strip():
@@ -736,7 +735,7 @@ def kept_text(z: dict | None = None) -> str:
     """For the AI: what is in the stash, why (its own reason from back then) and what the app calculates for equipping it."""
     items = read_kept()
     if not items:
-        return "keine"
+        return "none"
     z = z or state()
     stash = read_stash()["items"]
     blocks = []
@@ -746,9 +745,9 @@ def kept_text(z: dict | None = None) -> str:
         reason = new if new and new[1:17] > a["time"][:16] else (a.get("reason") or "")
         reason = re.sub(r"\s+", " ", reason).strip()[:700]
         comparison = poeitem.comparison_text(it, poeitem.compare(it, z["equip"], z["char"])) if it else ""
-        blocks.append(f"## {it.get('name', '?')} (aufbewahrt seit {a['time'][:16]})\n```\n{a['text']}\n```" +
-                      (f"\nVergleich der App (falls jetzt angelegt):\n{comparison}" if comparison else "") + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
-                      (f"\nDeine letzte Einschätzung: {reason}" if reason else ""))
+        blocks.append(f"## {it.get('name', '?')} (kept since {a['time'][:16]})\n```\n{a['text']}\n```" +
+                      (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
+                      (f"\nYour last assessment: {reason}" if reason else ""))
     return "\n\n".join(blocks)
 
 
@@ -837,6 +836,11 @@ def add_to_history(line: str) -> None:
 
 def history_last(n: int = 20) -> list[str]:
     return [z for z in read(C.history).splitlines() if z.startswith("- ")][:n]
+
+
+def history_english(n: int) -> list[str]:
+    """For the AI: entries by the app in English, whatever language they were written in."""
+    return [m[1] + translation.english(m[2]) if (m := re.match(r"(- [\d: -]{16} \(App\) )(.*)$", z)) else z for z in history_last(n)]
 
 
 def read_goals() -> dict:
@@ -1090,7 +1094,7 @@ def build_name() -> str:
     if n:
         return n
     m = re.search(r"\((.+)\)\s*$", char.get("class", ""))
-    return m.group(1) if m else (char.get("class") or "noch nicht eingerichtet")
+    return m.group(1) if m else (char.get("class") or "not set up yet")
 
 
 def patch_evaluated(info: dict) -> tuple[str, int] | None:
@@ -1141,8 +1145,8 @@ def patch_notes(n: dict) -> str:
 
 
 def system_patch() -> str:
-    return (f"Du pflegst die Datei patch-stand.md für einen Path-of-Exile-2-Spieler (Build: {build_name()}). "
-            f"Antworte ausschließlich mit dem vollständigen neuen Inhalt der Datei in Markdown, beginnend mit '# {translation.word('Patch status')}', ohne Einleitung.")
+    return (f"You maintain the file patch-status.md for a Path of Exile 2 player (build: {build_name()}). "
+            f"Answer only with the complete new content of the file in Markdown, starting with '# {translation.word('Patch status')}', without an introduction.")
 
 
 def evaluate_patch() -> dict:
@@ -1154,20 +1158,19 @@ def evaluate_patch() -> dict:
     for n in st["new"]:
         t = patch_notes(n)
         if len(t) > 40000:
-            t = "(gefiltert auf Zeilen, die Build oder Crafting betreffen)\n" + "\n".join(
+            t = "(only lines that concern the build or crafting)\n" + "\n".join(
                 z for z in t.splitlines() if z.startswith("#") or words.search(z))
-        texts.append(f"## Quelle: {n['name']}{' (nur neue Hotfixes beachten)' if n.get('after') is not None else ''}\n{t[:60000]}")
+        texts.append(f"## Source: {n['name']}{' (only consider the new hotfixes)' if n.get('after') is not None else ''}\n{t[:60000]}")
     instruction = (
-        "# Auftrag\nAktualisiere patch-stand.md mit den neuen Patch Notes. Regeln:\n"
-        f"- Erste Zeile nach der Überschrift: **{w('Status')}: <neueste Version inkl. Hotfix>** und ein Satz, was ausgewertet wurde.\n"
-        f"- Abschnitte beibehalten: '{w('For the build')} ({build_name()})', 'Items & Crafting', '{w('Other')}'.\n"
-        "- Jede Änderung mit Version in Klammern. Nerfs, die den Build schwächen oder brechen, mit ⚠ am Zeilenanfang.\n"
-        "- Überholte Einträge korrigieren oder entfernen. Nichts erfinden, nur was in den Notes steht.\n"
-        f"- Höchstens etwa 70 Zeilen, {translation.name()}, knapp."
-        + ("" if translation.code() == "de" else f" Bisherige Einträge und Überschriften in anderen Sprachen übersetzt du nach {translation.name()}.")
+        "# Task\nUpdate patch-status.md with the new patch notes. Rules:\n"
+        f"- First line after the heading: **{w('Status')}: <latest version including the hotfix>** and one sentence about what was evaluated.\n"
+        f"- Keep the sections: '{w('For the build')} ({build_name()})', 'Items & Crafting', '{w('Other')}'.\n"
+        "- Every change with its version in brackets. Nerfs that weaken or break the build with ⚠ at the start of the line.\n"
+        "- Correct or remove outdated entries. Do not make anything up, only what is in the notes.\n"
+        f"- At most about 70 lines, {translation.name()}, concise. Translate earlier entries and headings in other languages."
     )
-    prompt = (f"# Bisheriger Patch-Stand\n{read(C.patch_md)}\n\n# Build und Regeln\n{read(C.knowledge)}\n\n"
-              f"# Neue Patch Notes\n" + "\n\n".join(texts) + "\n\n" + instruction)
+    prompt = (f"# Patch status so far\n{read(C.patch_md)}\n\n# Build and rules\n{read(C.knowledge)}\n\n"
+              f"# New patch notes\n" + "\n\n".join(texts) + "\n\n" + instruction)
     r = ask_ai(prompt, system=system_patch(), timeout=600)
     new_md = r["answer"].strip()
     if new_md.startswith("```"):
@@ -1414,24 +1417,23 @@ def check_loop() -> None:
 # --- AI ----------------------------------------------------------------------------------------
 
 SYSTEM_CHECK = (
-    "Du bist der Path-of-Exile-2-Ausrüstungs-Companion für genau diesen Charakter und arbeitest in einer "
-    "lokalen Armory-App. Antworte auf Deutsch in knappem Markdown, ohne Einleitung. Die App hat Summen, "
-    "Resistenzen pro Akt und Attribut-Anforderungen bereits korrekt berechnet: übernimm diese Zahlen, rechne "
-    "sie nicht neu. Maßgeblich ist immer der aktuelle Stand der App (getragene Ausrüstung, Charakter, Lager). "
-    "Der Verlauf ist datiert und beschreibt Vergangenes. Bei Widersprüchen gilt der App-Stand, "
-    "ohne dass du darauf hinweist. Wenn du bei einer Spielmechanik unsicher bist, sag das statt zu raten.\n"
-    "Feste Regeln, immer gleich anwenden (gleicher Stand = gleiches Urteil):\n"
-    "1. Zahlen nur von der App: „Vergleich der App“, Charakter, Resis pro Akt, Anforderungen, Flask-/Charm-Werte, "
-    "Waffen-DPS, „Weitere Werte“, Waystone-Einschätzung, „Mod-Stufen“, „Essenzen, Runen und Knochen aus dem Lager“. Nichts nachrechnen, "
-    "nichts schätzen; fehlt eine Zahl, sag das. Nenne keine Crafting-Wahrscheinlichkeiten, die Gewichte sind nicht bekannt.\n"
-    "2. **Anlegen**: laut App-Vergleich besser bei den Prioritäten des Builds (Wissen) und keine WARNUNG der App, "
-    "oder du sagst ausdrücklich, wie die Warnung aufgelöst wird (z. B. Resi durch ein aufbewahrtes Item).\n"
-    "3. **Aufheben**: jetzt nicht besser, aber absehbar nützlich (Level-Anforderung, nächster Akt, gute Crafting-Basis, "
-    "Ersatz für eine Schwachstelle). **Craften**: mit Währung aus dem Lager realistisch zu verbessern, Schritte nennen. "
-    "**Weg**: alles andere.\n"
-    "4. Steht ein früheres Urteil von dir dabei, bleib dabei, solange sich die App-Zahlen nicht geändert haben. "
-    "Weichst du ab, nenne in einem Halbsatz, was sich geändert hat.\n"
-    "5. Weichst du von einer Einschätzung der App ab (z. B. Waystone rot/gelb), begründe das kurz."
+    "You are the Path of Exile 2 gear companion for exactly this character and work inside a local armory app. "
+    "Answer in concise Markdown without an introduction. The app has already calculated totals, resistances per act and "
+    "attribute requirements correctly: use these numbers, do not recalculate them. What counts is always the current state "
+    "of the app (equipped gear, character, stash). The history is dated and describes the past. If something contradicts, the "
+    "state of the app applies, without you pointing it out. If you are unsure about a game mechanic, say so instead of guessing.\n"
+    "Fixed rules, always apply them in the same way (same state = same verdict):\n"
+    "1. Numbers only from the app: “Comparison by the app”, character, resistances per act, requirements, flask and charm values, "
+    "weapon DPS, “Other values”, waystone rating, “Mod tiers”, “Essences, runes and bones from the stash”. Do not recalculate or "
+    "estimate anything; if a number is missing, say so. Do not state crafting probabilities, the weights are not known.\n"
+    "2. **Equip**: better in the priorities of the build (knowledge) according to the app’s comparison and no WARNING from the app, "
+    "or you say explicitly how the warning is resolved (e.g. resistance from a kept item).\n"
+    "3. **Keep**: not better now, but foreseeably useful (level requirement, next act, good crafting base, "
+    "replacement for a weak spot). **Craft**: can realistically be improved with currency from the stash, name the steps. "
+    "**Discard**: everything else.\n"
+    "4. If an earlier verdict of yours is given, stick to it as long as the app’s numbers have not changed. "
+    "If you deviate from it, say in half a sentence what has changed.\n"
+    "5. If you deviate from a rating by the app (e.g. waystone red/yellow), explain it briefly."
 )
 
 
@@ -1460,6 +1462,7 @@ def language() -> str:
             code = translation.DEFAULT
         _LANGUAGE = code if code in found else translation.DEFAULT
         translation.activate(_LANGUAGE)
+        translation.answers_english(bool(ai._read().get("answers_english")))
     return _LANGUAGE
 
 
@@ -1499,32 +1502,32 @@ def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, t
 
 def char_text(z: dict) -> str:
     char, b = z["char"], z["calculated"]
-    lines = [f"Name: {char.get('name')} ({char.get('class', '')}), Level {char.get('level')}, aktuell in Akt {b['act']}"]
+    lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently in Act {b['act']}"]
     a = b["attributes"]
-    lines.append(f"Attribute: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
+    lines.append(f"Attributes: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
     tight = sorted((x for x in b["requirements"] if x["attr"] != "level"), key=lambda x: x["margin"])[:4]
     for x in tight:
-        lines.append(f"  Anforderung {translation.german(poeitem.SLOT_LABEL[x['slot']])}: {x['needs']} {x['attr']} (Spielraum {x['margin']})")
+        lines.append(f"  Requirement {poeitem.SLOT_LABEL[x['slot']]}: {x['needs']} {x['attr']} (margin {x['margin']})")
     for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1)):
         r = b[key]
-        lines.append(f"Resis in Akt {act}: " + ", ".join(
-            f"{translation.german(poeitem.ELEM_NAME[e])} {r[e]['value']} (ungekappt {r[e]['uncapped']})" for e in poeitem.ELEMENTS))
+        lines.append(f"Resistances in Act {act}: " + ", ".join(
+            f"{poeitem.ELEM_NAME[e]} {r[e]['value']} (uncapped {r[e]['uncapped']})" for e in poeitem.ELEMENTS))
     if b["life_estimated"]:
-        lines.append(f"Leben (geschätzt): {b['life_estimated']}")
+        lines.append(f"Life (estimated): {b['life_estimated']}")
     s = b["total"]
     sp = focus()
-    lines.append(f"Aus Ausrüstung: Leben {s.get('life', 0)}, ES {s.get('es', 0)}, Movement Speed {s.get('ms', 0)} %"
-                 + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level alle {s.get('lvl_all', 0)}, "
-                    f"Increased Spell Damage {s.get('spell_inc', 0)} %, Cast Speed {s.get('cast_speed', 0)} %"
+    lines.append(f"From gear: Life {s.get('life', 0)}, ES {s.get('es', 0)}, Movement Speed {s.get('ms', 0)}%"
+                 + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level all {s.get('lvl_all', 0)}, "
+                    f"increased Spell Damage {s.get('spell_inc', 0)}%, Cast Speed {s.get('cast_speed', 0)}%"
                     if not sp or "spells" in sp else ""))
     modes = char.get("mode") or {}
-    lines.append("Spielmodus: " + ("Handel mit anderen Spielern möglich" if modes.get("trade", True)
-                                   else "SSF, kein Handel mit Spielern (nur Händler, eigene Drops und Crafting)")
-                 + (", Hardcore: ein Tod beendet den Charakter, Verteidigung hat Vorrang" if modes.get("hardcore") else ", Softcore"))
-    remaining = [f"{translation.german(q['name'])} ({translation.german(q.get('reward', ''))})" for q in char.get("quests", [])
+    lines.append("Game mode: " + ("trade with other players is possible" if modes.get("trade", True)
+                                  else "SSF, no trade with players (only vendors, own drops and crafting)")
+                 + (", Hardcore: one death ends the character, defence comes first" if modes.get("hardcore") else ", Softcore"))
+    remaining = [f"{translation.english(q['name'])} ({translation.english(q.get('reward', ''))})" for q in char.get("quests", [])
                  if not q.get("done") and q.get("act", 0) >= b["act"]]
     if remaining:
-        lines.append("Offene Quest-Belohnungen: " + "; ".join(remaining[:8]))
+        lines.append("Open quest rewards: " + "; ".join(remaining[:8]))
     return "\n".join(lines)
 
 
@@ -1543,8 +1546,8 @@ def gear_short(z: dict) -> str:
     for s, it in z["equip"].items():
         if it:
             mods = [re.sub(r"\([\d.\-]+\)", "", x) for m in it["mods"] for x in m["lines"] if not x.startswith("(")]
-            out.append(f"- {translation.german(poeitem.SLOT_LABEL.get(s, s))}: {it['name']} ({it['base'] or it['class']}, Item-Level {it['ilvl'] or '?'}"
-                       f"{', ' + str(it['sockets']) + ' Sockel' if it['sockets'] else ''}): " + "; ".join(mods + [r + " (Rune)" for r in it["runes"]]))
+            out.append(f"- {poeitem.SLOT_LABEL.get(s, s)}: {it['name']} ({it['base'] or it['class']}, item level {it['ilvl'] or '?'}"
+                       f"{', sockets: ' + str(it['sockets']) if it['sockets'] else ''}): " + "; ".join(mods + [r + " (rune)" for r in it["runes"]]))
     return "\n".join(out)
 
 
@@ -1554,31 +1557,31 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
     With local models the context may take up at most `share` of the room, the rest is for the question."""
     _, raw = read_gear()
     stash = read_stash()["items"]
-    stash_txt = ", ".join(f"{n} {v.get('amount')}{' (geschätzt)' if v.get('estimated') else ''}"
-                          for n, v in sorted(stash.items())) or "unbekannt"
+    stash_txt = ", ".join(f"{n} {v.get('amount')}{' (estimated)' if v.get('estimated') else ''}"
+                          for n, v in sorted(stash.items())) or "unknown"
     parts = {
-        "knowledge": lambda: "# Wissen zu Build und Regeln\n" + read(C.knowledge),
-        "character": lambda: "# Charakter (von der App berechnet)\n" + char_text(z),
-        "gear": lambda: "# Getragene Ausrüstung\n" + "\n\n".join(
-            f"## {translation.german(poeitem.SLOT_LABEL.get(s, s))}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
+        "knowledge": lambda: "# Knowledge about the build and rules\n" + read(C.knowledge),
+        "character": lambda: "# Character (calculated by the app)\n" + char_text(z),
+        "gear": lambda: "# Equipped gear\n" + "\n\n".join(
+            f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
             for s, t in raw.items() if t and s != "gold"),
-        "deaths": lambda: "# Tode (aus dem Spiel-Log; das Log nennt nicht, woran)\n" + deaths_text(),
-        "guide_gear": lambda: "# Ausrüstung laut Guide\n" + guide_gear_text(z["calculated"]["act"]),
-        "maps": lambda: "# Maps (Tracker aus dem Spiel-Log)\n" + maps_text(),
-        "skills": lambda: "# Skills und Supports (vom Spieler im Skill-Fenster erfasst)\n" + skills_text(z),
-        "tree": lambda: ("# Passivbaum (von der App gepflegt)\nDer Spieler pflegt den Ist-Baum laufend in der App "
-                         "(Screenshot oder Klicks), er ist der aktuelle Stand. Bitte nur um neues Einlesen, wenn etwas "
-                         "offensichtlich nicht passt.\n" + tree_text(z)),
-        "kept": lambda: "# Aufbewahrte Items (liegen auf deinen Rat im Lager des Spielers)\n" + kept_text(z),
-        "stash": lambda: "# Lager\n" + stash_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.effect_text(stash, z["equip"])),
-        "patch": lambda: "# Patch-Stand (relevante Änderungen seit 1.0.0)\n" + read(C.patch_md),
-        "goals": lambda: "# Offene Ziele des Spielers\n" + ("\n".join(
-            "- " + x["text"] for x in read_goals()["goals"] if not x.get("done")) or "keine"),
-        "history": lambda: "# Verlauf (letzte Einträge, neueste zuerst)\n" + ("\n".join(history_last(20)) or "leer"),
+        "deaths": lambda: "# Deaths (from the game log; the log does not say what killed the player)\n" + deaths_text(),
+        "guide_gear": lambda: "# Gear according to the guide\n" + guide_gear_text(z["calculated"]["act"]),
+        "maps": lambda: "# Maps (tracker from the game log)\n" + maps_text(),
+        "skills": lambda: "# Skills and supports (recorded by the player from the skill panel)\n" + skills_text(z),
+        "tree": lambda: ("# Passive tree (maintained in the app)\nThe player keeps the current tree up to date in the app "
+                         "(screenshot or clicks), it is the current state. Only ask to read it in again if something "
+                         "obviously does not fit.\n" + tree_text(z)),
+        "kept": lambda: "# Kept items (in the player’s stash on your advice)\n" + kept_text(z),
+        "stash": lambda: "# Stash\n" + stash_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.effect_text(stash, z["equip"])),
+        "patch": lambda: "# Patch status (relevant changes since 1.0.0)\n" + read(C.patch_md),
+        "goals": lambda: "# Open goals of the player\n" + ("\n".join(
+            "- " + x["text"] for x in read_goals()["goals"] if not x.get("done")) or "none"),
+        "history": lambda: "# History (latest entries, newest first)\n" + ("\n".join(history_english(20)) or "empty"),
     }
     limit, _SHORT.left_out = ai.limit_chars(), []
     if limit:
-        parts["gear"] = lambda: "# Getragene Ausrüstung (Kurzform)\n" + gear_short(z)
+        parts["gear"] = lambda: "# Equipped gear (short form)\n" + gear_short(z)
     texts = {k: parts[k]() for k in only}
     for k, name in SHORTEN_ORDER.items() if limit else ():
         if sum(map(len, texts.values())) <= limit * share:
@@ -1586,7 +1589,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
         if texts.pop(k, None):
             _SHORT.left_out.append(name)
     if limit and _SHORT.left_out:
-        texts["note"] = "# Hinweis der App\nAus Platzgründen fehlen hier: " + ", ".join(map(translation.german, _SHORT.left_out)) + ". Triff dazu keine Aussagen."
+        texts["note"] = "# Note by the app\nLeft out here for lack of room: " + ", ".join(_SHORT.left_out) + ". Do not make any statements about these."
     return "\n\n".join(texts.values())
 
 
@@ -1613,6 +1616,10 @@ def ai_action(d: dict) -> dict:
         if d.get("context") not in ai.CONTEXT_STEPS:
             raise RuntimeError("Unknown context length.")
         ai.save_settings(context=d["context"])
+    elif act == "answers_english":
+        with ai._LOCK:
+            ai._write({**ai._read(), "answers_english": bool(d.get("on"))})
+        translation.answers_english(bool(d.get("on")))
     elif act in ("subscription_install", "subscription_sign_in", "subscription_check"):
         if ai.PROVIDERS[a]["kind"] != "subscription":
             raise RuntimeError("This provider does not use a subscription.")
@@ -1662,11 +1669,10 @@ def ai_history(title: str, answer: str) -> None:
 
 def waystone_text(w: dict) -> str:
     """The app's rating of a waystone, for the AI."""
-    word = {"dangerous": "gefährlich", "caution": "vorsicht"}.get(w["verdict"], w["verdict"])
-    z = [f"Waystone-Einschätzung der App: {word} (Tier {w['tier'] or '?'}, {w['red']} rot, {w['yellow']} gelb)."]
-    z += [f"  {'ROT' if m['level'] == 'red' else 'GELB'}: {m['text']} ({translation.german(m['reason'])})" for m in w["mods"] if m["level"]]
+    z = [f"Waystone rating by the app: {w['verdict']} (tier {w['tier'] or '?'}, {w['red']} red, {w['yellow']} yellow)."]
+    z += [f"  {'RED' if m['level'] == 'red' else 'YELLOW'}: {m['text']} ({m['reason']})" for m in w["mods"] if m["level"]]
     if w["bonuses"]:
-        z.append("  Boni: " + ", ".join(f"{k} {v}" for k, v in w["bonuses"].items()))
+        z.append("  Bonuses: " + ", ".join(f"{k} {v}" for k, v in w["bonuses"].items()))
     return "\n".join(z)
 
 
@@ -1681,26 +1687,26 @@ def item_data_text(item: dict | None, stash: dict, equip: dict, level: int) -> s
 def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
     """The rules for a loot check. The suitability test for AI models uses exactly this text as well."""
     return (
-        "# Auftrag\nBewerte die folgenden Items (Drops oder Händlerware). Für jedes brauchbare Item: erste Zeile "
-        "fett das Urteil (**Anlegen**, **Kaufen**, **Craften**, **Aufheben** oder **Weg**), danach 1–3 kurze "
-        "Stichpunkte mit Grund. Beim Craften nenne konkrete Schritte mit Orbs, Runen oder Essenzen aus dem Lager. "
-        "Fasse alles Unbrauchbare am Ende in einer Zeile **Weg:** zusammen (Items mit Sockel oder Qualität: "
-        "zerlegen). Achte besonders auf Attribut-Fallen und auf die Resis im nächsten Akt.\n"
-        "Items mit „(Händlerware)“ liegen beim Händler und kosten Gold: Urteil **Kaufen** (auch zum Craften) oder **Weg**. "
-        "Alle anderen hat der Spieler schon: nie **Kaufen**.\n"
-        + ("Items mit „(Markt, Preis …)“ bietet ein anderer Spieler an: Urteil **Kaufen** oder **Weg** (= nicht kaufen). "
-           "Wäge die Verbesserung laut App-Vergleich gegen den Preis ab: Preis, Bestand und Bezahlbarkeit stehen beim Item "
-           "(von der App berechnet). Nicht bezahlbar heißt **Weg**, außer du nennst einen konkreten Weg zur Währung. Achte auf "
-           "Währung, die für Ziele reserviert ist. Marktwerte kennst du nicht: schätze keinen Marktpreis und sag nicht, ob der "
-           "Preis „günstig“ ist, sondern ob der Kauf für diesen Charakter lohnt.\n" if market else "")
-        + "Waystones (Item Class: Waystones): Urteil **Laufen**, **Umrollen** (womit genau) oder **Weg**; nenne die Mods, "
-        "die für diesen Build gefährlich sind, und was die Boni (Quantity, Rarity, Pack Size) bringen.\n"
-        + ("Unter „Aufbewahrte Items“ steht, was der Spieler auf deinen Rat im Lager hat. Vergleiche die neuen Items auch "
-           "damit: Ist ein neues Item besser, sag, welches aufbewahrte dann weg kann. Sollte ein aufbewahrtes Item jetzt "
-           "angelegt werden, sag das ebenfalls.\n" if kept else "")
-        + ("Hat ein Item einen Craft-Hinweis, sag zuerst, ob der Craft sein Ziel erreicht hat (Vorher → Nachher), "
-           "und dann, was jetzt sinnvoll ist: anlegen, weiter craften (womit genau) oder aufgeben. Bedenke: Der Lagerbestand "
-           "ist von vor dem Craft, die verbrauchte Währung fehlt dort noch.\n" if crafts else "") + "\n"
+        "# Task\nJudge the following items (drops or vendor items). For every useful item: a heading `### <name>`, below it "
+        "only the verdict in bold (**Equip**, **Buy**, **Craft**, **Keep** or **Discard**), then 1–3 short "
+        "bullet points with the reason. For crafting name concrete steps with orbs, runes or essences from the stash. "
+        "Put everything useless at the end into one line **Discard:** with every name and a short reason in brackets (items with sockets or quality: "
+        "salvage). Pay special attention to attribute traps and to the resistances in the next act.\n"
+        "Items with “(vendor item)” are at a vendor and cost gold: verdict **Buy** (also for crafting) or **Discard**. "
+        "The player already has all the others: never **Buy**.\n"
+        + ("Items with “(market, price …)” are offered by another player: verdict **Buy** or **Discard** (= do not buy). "
+           "Weigh the improvement according to the app’s comparison against the price: price, amount in the stash and whether it is affordable "
+           "are given with the item (calculated by the app). Not affordable means **Discard**, unless you name a concrete way to the currency. Mind "
+           "currency that is reserved for goals. You do not know market values: do not estimate a market price and do not say whether the "
+           "price is “cheap”, but whether buying is worth it for this character.\n" if market else "")
+        + "Waystones (Item Class: Waystones): verdict **Run**, **Reroll** (with what exactly) or **Discard**; name the mods "
+        "that are dangerous for this build and what the bonuses (Quantity, Rarity, Pack Size) bring.\n"
+        + ("“Kept items” lists what the player has in the stash on your advice. Compare the new items with them "
+           "as well: if a new item is better, say which kept one can go then. If a kept item should be "
+           "equipped now, say that too.\n" if kept else "")
+        + ("If an item has a note on crafting, first say whether the craft has reached its goal (before → after), "
+           "and then what makes sense now: equip, continue crafting (with what exactly) or give up. Keep in mind: the stash "
+           "is from before the craft, the used currency is not deducted there yet.\n" if crafts else "") + "\n"
     )
 
 
@@ -1716,10 +1722,10 @@ def ai_check(ids: list[str]) -> dict:
         item = poeitem.parse(d["text"])
         market = market_info(item)
         v = poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)) if item else {"category": "?", "notes": [], "variants": []}
-        where = (f" (Markt, Preis {market['display']})" if market else
-                 " (Händlerware)" if d["vendor"] else "")
+        where = (f" (market, price {market['display']})" if market else
+                 " (vendor item)" if d["vendor"] else "")
         block = (f"## Item {i}: {item['name'] if item else '?'}{where}\n```\n{d['text']}\n```\n"
-                 f"Vergleich der App:\n{poeitem.comparison_text(item, v) if item else ''}")
+                 f"Comparison by the app:\n{poeitem.comparison_text(item, v) if item else ''}")
         if market:
             block += "\n" + market_text(market)
             markets.append(item["name"])
@@ -1728,21 +1734,21 @@ def ai_check(ids: list[str]) -> dict:
             block += "\n" + waystone_text(endgame.waystone_check(item, focus()))
         earlier = ai_advice(item["name"]) if item else ""
         if earlier and earlier[1:17] >= d["time"][:16]:  # given after this drop was copied, so about exactly this item
-            block += f"\n\nDein früheres Urteil zu genau diesem Item {earlier[:900]}"
+            block += f"\n\nYour earlier verdict on exactly this item {earlier[:900]}"
         h = craft_origin(d, z["equip"], archive) if item and not market else None
         if h:
             crafts.append(item["name"])
             if h["kind"] == "archive":
-                block += (f"\n\n**Craft-Hinweis der App:** Gleiche Basis und gleiches Item-Level wie „{h['name']}“, "
-                          f"das um {h['time'][11:16]} archiviert wurde. Das ist mit ziemlicher Sicherheit dasselbe Item nach "
-                          f"einem Craft. Vorher:\n```\n{h['text']}\n```")
+                block += (f"\n\n**Note of the app on crafting:** Same base and same item level as “{h['name']}”, "
+                          f"which was archived at {h['time'][11:16]}. This is almost certainly the same item after "
+                          f"a craft. Before:\n```\n{h['text']}\n```")
                 advice = ai_advice(h["name"])
                 if advice:
-                    block += f"\nDeine Empfehlung zu diesem Item damals {advice}"
+                    block += f"\nYour recommendation for this item back then {advice}"
             else:
-                block += (f"\n\n**Craft-Hinweis der App:** Gleiche Basis und gleiches Item-Level wie dein getragenes Item "
-                          f"„{h['name']}“ ({translation.german(poeitem.SLOT_LABEL.get(h['slot'], h['slot']))}). Vermutlich ist es dieses Item nach "
-                          f"einem Craft. Vorher steht es oben unter „Getragene Ausrüstung“.")
+                block += (f"\n\n**Note of the app on crafting:** Same base and same item level as the equipped item "
+                          f"“{h['name']}” ({poeitem.SLOT_LABEL.get(h['slot'], h['slot'])}). It is probably this item after "
+                          f"a craft. How it was before is given above under “Equipped gear”.")
         blocks.append(block)
     instruction = check_instruction(bool(markets), bool(read_kept()), bool(crafts))
     r = None
@@ -1780,14 +1786,14 @@ def ai_kept() -> dict:
     z = state()
     names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in items]
     instruction = (
-        "# Auftrag: Aufbewahrte Items prüfen\nPrüfe nur die aufbewahrten Items gegen die getragene Ausrüstung und das "
-        "Lager. Für jedes Item eine Überschrift `### <Name>`, darunter fett das Urteil (**Anlegen**, **Craften**, "
-        "**Aufheben** = weiter im Lager lassen, oder **Weg**) und 1–2 Stichpunkte:\n"
-        "- Wird es noch gebraucht, oder ist das getragene Item inzwischen besser?\n"
-        "- Lohnt sich (weiteres) Craften, und womit genau aus dem Lager? Halte dich an die Crafting-Regeln im Wissen.\n"
-        "- Schlägt es ein getragenes Item: statt welchem, und was ändert sich (Resis jetzt und im nächsten Akt, Leben, "
-        "Attribut-Anforderungen)?\n"
-        "Kein Gesamtüberblick, keine anderen Themen. Am Ende eine Zeile **Weg:** mit allem, was raus kann (oder „nichts“).\n"
+        "# Task: check the kept items\nOnly check the kept items against the equipped gear and the "
+        "stash. For every item a heading `### <name>`, below it the verdict in bold (**Equip**, **Craft**, "
+        "**Keep** = leave it in the stash, or **Discard**) and 1–2 bullet points:\n"
+        "- Is it still needed, or is the equipped item better by now?\n"
+        "- Is (more) crafting worth it, and with what exactly from the stash? Follow the crafting rules in the knowledge.\n"
+        "- If it beats an equipped item: instead of which one, and what changes (resistances now and in the next act, Life, "
+        "attribute requirements)?\n"
+        "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch")) + "\n\n" + instruction)
     ai_history("Check kept items: " + ", ".join(names[:4]) + (f" (+{len(names) - 4})" if len(names) > 4 else ""),
@@ -1800,18 +1806,18 @@ def ai_overall() -> dict:
     z = state()
     kept = read_kept()
     instruction = (
-        "# Auftrag: Gesamt-Check\nEs gibt keine neuen Drops. Prüfe den aktuellen Stand komplett neu, mit allem, was oben "
-        "steht: getragene Ausrüstung, aufbewahrte Items, Lager mit Währung, Passivbaum (Ist und Ziel), offene Ziele und "
-        "Patch-Stand. Gliedere so:\n"
-        + ("1. **Aufbewahrte Items:** pro Item eine Überschrift `### <Name>`, darunter fett das Urteil (**Anlegen**, "
-           "**Craften**, **Aufheben** = weiter im Lager lassen, oder **Weg**) und 1–2 Stichpunkte. Beim Craften konkrete "
-           "Schritte mit Währung aus dem Lager.\n" if kept else "1. **Aufbewahrte Items:** Es sind keine aufbewahrt, Abschnitt weglassen.\n")
-        + "2. **Ausrüstung:** die größten Schwachstellen (Resis jetzt und im nächsten Akt, Leben, Attribut-Anforderungen) "
-          "und womit du sie behebst (Lager, aufbewahrte Items, Craften).\n"
-          "3. **Passivbaum:** Abweichungen vom Ziel, die nächsten Punkte, und ob sich Umskillen lohnt.\n"
-          "4. **Währung:** was du jetzt einsetzen und was du sparen solltest.\n"
-          "5. **Als Nächstes:** 1–3 konkrete Schritte, nach Wichtigkeit.\n"
-          "Knapp bleiben. Abschnitte ohne Handlungsbedarf mit einem Satz abhaken.\n"
+        "# Task: full check\nThere are no new drops. Check the current state again completely, with everything given "
+        "above: equipped gear, kept items, stash with currency, passive tree (current and target), open goals and "
+        "patch status. Structure it like this:\n"
+        + ("1. **Kept items:** for every item a heading `### <name>`, below it the verdict in bold (**Equip**, "
+           "**Craft**, **Keep** = leave it in the stash, or **Discard**) and 1–2 bullet points. For crafting concrete "
+           "steps with currency from the stash.\n" if kept else "1. **Kept items:** there are none, leave this section out.\n")
+        + "2. **Gear:** the biggest weak spots (resistances now and in the next act, Life, attribute requirements) "
+          "and how to fix them (stash, kept items, crafting).\n"
+          "3. **Passive tree:** deviations from the target, the next points, and whether respeccing is worth it.\n"
+          "4. **Currency:** what to use now and what to save.\n"
+          "5. **Next steps:** 1–3 concrete steps, most important first.\n"
+          "Be brief. One sentence is enough for sections where nothing needs to be done.\n"
     )
     r = ask_ai(context(z) + "\n\n" + instruction)
     ai_history("Full check", r["answer"])
@@ -1820,7 +1826,7 @@ def ai_overall() -> dict:
 
 def ai_question(question: str) -> dict:
     z = state()
-    r = ask_ai(context(z) + "\n\n# Frage des Spielers\n" + question.strip())
+    r = ask_ai(context(z) + "\n\n# Question of the player\n" + question.strip())
     ai_history("Question: " + question.strip()[:80], r["answer"])
     return r
 
@@ -1885,30 +1891,25 @@ def take_picture(d: dict, target: Path) -> str:
     return f"Screenshot {name} from {datetime.fromtimestamp(p.stat().st_mtime):%d.%m. %H:%M}"
 
 
-# Fields in the answer of the AI → fields of the app
-AI_FIELDS = {"ist_charakterfenster": "is_character_panel", "ort": "place", "akt": "act", "leben": "life", "resi_ungekappt": "resi_uncapped"}
-
-
 def ai_screenshot(picture: dict) -> dict:
     target = C.images / "_import.png"
     source = take_picture(picture, target)
     prompt = (
-        "Das Bild sollte das Charakterfenster aus "
-        "Path of Exile 2 sein. Antworte ausschließlich mit einem JSON-Objekt, ohne Text davor oder danach:\n"
-        '{"ist_charakterfenster": true, "level": 0, "ort": "", "akt": null, "leben": 0, "es": 0, "mana": 0, '
+        "The picture should show the character panel of Path of Exile 2. "
+        "Answer only with a JSON object, without any text before or after it:\n"
+        '{"is_character_panel": true, "level": 0, "place": "", "act": null, "life": 0, "es": 0, "mana": 0, '
         '"spirit": 0, "str": 0, "dex": 0, "int": 0, "armour_pct": 0, "evasion_pct": 0, "block_pct": 0, '
         '"resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, '
-        '"resi_ungekappt": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}}\n'
-        "resi_ungekappt ist der Wert in Klammern. Akt aus dem Ort: Clearfell Encampment = 1, The Ardura Caravan = 2, "
-        "Ziggurat Encampment = 3, Kingsmarch = 4, sonst null. Ist es kein Charakterfenster, setze "
-        "ist_charakterfenster auf false."
+        '"resi_uncapped": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}}\n'
+        "resi_uncapped is the value in brackets. Act from the place: Clearfell Encampment = 1, The Ardura Caravan = 2, "
+        "Ziggurat Encampment = 3, Kingsmarch = 4, otherwise null. If it is not a character panel, set "
+        "is_character_panel to false."
     )
-    r = ask_ai(prompt, system="Du liest Werte aus einem Screenshot und antwortest nur mit JSON.", image=target, json_answer=True)
+    r = ask_ai(prompt, system="You read values from a screenshot and answer only with JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
     if not m:
         raise RuntimeError("The AI did not deliver any values: " + r["answer"][:300])
-    values = {AI_FIELDS.get(k, k): v for k, v in json.loads(m.group(0)).items()}
-    return {"values": values, "source": source, "image": "images/_import.png"}
+    return {"values": json.loads(m.group(0)), "source": source, "image": "images/_import.png"}
 
 
 # --- Skills and supports -----------------------------------------------------------------------
@@ -2136,25 +2137,25 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
     target = C.images / "_guide_gems.png"
     source = take_picture(picture, target)
     prompt = (
-        "Das Bild sollte die Skill-Gems eines Build-Guides "
-        "für Path of Exile 2 zeigen (Skill-Gems mit ihren Support-Gems, oft für einen bestimmten Akt). "
-        "Antworte ausschließlich mit einem JSON-Objekt, ohne Text davor oder danach:\n"
-        '{"ist_gem_liste": true, "akt_im_bild": null, "skills": [{"skill": "Entangle", "supports": ["Rapid Casting"]}], '
-        '"hinweise": ""}\n'
-        "Namen genau wie im Bild (englisch). Nicht lesbare Namen weglassen, nichts erfinden. akt_im_bild: Zahl, wenn ein "
-        "Akt-Reiter (z. B. „Act 3“) erkennbar ausgewählt ist, sonst null. Ist es keine Gem-Liste, ist_gem_liste = false."
+        "The picture should show the skill gems of a build guide for Path of Exile 2 "
+        "(skill gems with their support gems, often for a certain act). "
+        "Answer only with a JSON object, without any text before or after it:\n"
+        '{"is_gem_list": true, "act_in_picture": null, "skills": [{"skill": "Entangle", "supports": ["Rapid Casting"]}], '
+        '"notes": ""}\n'
+        "Names exactly as in the picture. Leave out names you cannot read, do not make anything up. act_in_picture: a number if a tab "
+        "for an act (e.g. “Act 3”) is clearly selected, otherwise null. If it is not a list of gems, is_gem_list = false."
     )
-    r = ask_ai(prompt, system="Du liest Gem-Namen aus einem Screenshot und antwortest nur mit JSON.", image=target, json_answer=True)
+    r = ask_ai(prompt, system="You read names of gems from a screenshot and answer only with JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
     if not m:
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
     d = json.loads(m.group(0))
-    if not d.get("ist_gem_liste") or not d.get("skills"):
+    if not d.get("is_gem_list") or not d.get("skills"):
         raise RuntimeError("No gem list recognised in the image.")
-    a = int(act or d.get("akt_im_bild") or read_char().get("act") or 1)
+    a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
     entry = {"skills": [{"skill": str(s.get("skill", "")).strip(), "supports": [str(x).strip() for x in s.get("supports", []) if str(x).strip()]}
                         for s in d["skills"] if str(s.get("skill", "")).strip()],
-             "notes": str(d.get("hinweise") or "")[:300], "source": source, "status": now()}
+             "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         gg = read_guide_gem_file()
         gg.setdefault("acts", {})[str(a)] = entry
@@ -2173,10 +2174,10 @@ def guide_gear_for(act: int) -> dict | None:
 def guide_gear_text(act: int) -> str:
     g = guide_gear_for(act)
     if not g:
-        return "Nicht eingelesen."
-    return (f"Laut Guide-Reiter {g.get('name') or translation.german('Endgame' if g['act'] == 'final' else tree.TARGET_NAMES.get(g['act'], g['act']))}:\n" +
-            "\n".join(f"- {s['slot']}{build_file.span(s.get('levels'))}: {s.get('item') or '?'}" + (f" — {', '.join(s['values'])}" if s.get("values") else "") + (f"; optional: {', '.join(s['optional'])}" if s.get("optional") else "") + (f" ({' '.join(s['note'].split())})" if s.get("note") else "")
-                      for s in g.get("slots", [])) + (f"\nHinweise: {g['notes']}" if g.get("notes") else ""))
+        return "Not read in."
+    return (f"According to the guide for {g.get('name') or ('Endgame' if g['act'] == 'final' else tree.TARGET_NAMES.get(g['act'], g['act']))}:\n" +
+            "\n".join(f"- {translation.english(s['slot'])}{build_file.span(s.get('levels'))}: {s.get('item') or '?'}" + (f" — {', '.join(s['values'])}" if s.get("values") else "") + (f"; optional: {', '.join(s['optional'])}" if s.get("optional") else "") + (f" ({' '.join(s['note'].split())})" if s.get("note") else "")
+                      for s in g.get("slots", [])) + (f"\nNotes: {g['notes']}" if g.get("notes") else ""))
 
 
 def read_guide_gear(act: int | None, picture: dict) -> dict:
@@ -2184,30 +2185,30 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
     target = C.images / "_guide_gear.png"
     source = take_picture(picture, target)
     prompt = (
-        "Das Bild sollte die empfohlene Ausrüstung eines "
-        "Build-Guides für Path of Exile 2 zeigen (Slots mit Item-Art oder Unique und gewünschten Werten, oft für einen Akt). "
-        "Antworte ausschließlich mit einem JSON-Objekt, ohne Text davor oder danach:\n"
-        '{"ist_ausruestung": true, "akt_im_bild": null, "slots": [{"slot": "Waffe", "item": "Rare Staff", '
-        '"werte": ["+Level of all Physical Spell Skills", "Spell Damage"]}], "hinweise": ""}\n'
-        "Slots auf Deutsch (Waffe, Offhand, Helm, Brust, Handschuhe, Stiefel, Gürtel, Amulett, Ring, Charm, Flask). Item und "
-        "Werte so wie im Bild (englisch). Nichts erfinden, Unlesbares weglassen. akt_im_bild: Zahl, wenn ein Akt-Reiter "
-        "erkennbar ausgewählt ist (bei einem gemeinsamen Reiter „Acts 5 & 6“: 5), sonst null. Keine Ausrüstung im Bild: "
-        "ist_ausruestung = false."
+        "The picture should show the recommended gear of a build guide for Path of Exile 2 "
+        "(slots with an item type or unique and the wanted mods, often for one act). "
+        "Answer only with a JSON object, without any text before or after it:\n"
+        '{"is_gear": true, "act_in_picture": null, "slots": [{"slot": "Weapon", "item": "Rare Staff", '
+        '"values": ["+Level of all Physical Spell Skills", "Spell Damage"]}], "notes": ""}\n'
+        "Slots: Weapon, Offhand, Helmet, Body Armour, Gloves, Boots, Belt, Amulet, Ring, Charm, Flask. Item and "
+        "values as in the picture. Do not make anything up, leave out what you cannot read. act_in_picture: a number if a tab for an act is "
+        "clearly selected (5 for a shared tab “Acts 5 & 6”), otherwise null. No gear in the picture: "
+        "is_gear = false."
     )
-    r = ask_ai(prompt, system="Du liest Ausrüstung aus einem Screenshot und antwortest nur mit JSON.", image=target, json_answer=True)
+    r = ask_ai(prompt, system="You read gear from a screenshot and answer only with JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
     if not m:
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
     d = json.loads(m.group(0))
-    if not d.get("ist_ausruestung") or not d.get("slots"):
+    if not d.get("is_gear") or not d.get("slots"):
         raise RuntimeError("No gear recognised in the image.")
-    a = int(act or d.get("akt_im_bild") or read_char().get("act") or 1)
+    a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
     key = tree.key_for_act(a)
     key = "6" if key == "final" else key
     entry = {"slots": [{"slot": str(s.get("slot", "")).strip(), "item": str(s.get("item") or "").strip(),
-                        "values": [str(w).strip() for w in s.get("werte", []) if str(w).strip()][:8]}
+                        "values": [str(w).strip() for w in s.get("values", []) if str(w).strip()][:8]}
                        for s in d["slots"] if str(s.get("slot", "")).strip()],
-             "notes": str(d.get("hinweise") or "")[:300], "source": source, "status": now()}
+             "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         gg = read_json(C.guide_gear, {"acts": {}})
         gg.setdefault("acts", {})[key] = entry
@@ -2417,8 +2418,8 @@ def guide_skill_text(g: dict, level: int) -> str:
     for s in g["skills"]:
         if build_file.applies(s.get("levels"), level):
             supports = [x for x in s["supports"] if build_file.applies(s.get("support_levels", {}).get(x), level)]
-            inside = f" mit {', '.join(c['skill'] for c in s['contains'])}" if s.get("contains") else ""
-            rows.append(f"- {s['skill']}{inside}: {', '.join(supports) or ' / '.join((s.get('note') or 'keine Supports').splitlines())}")
+            inside = f" with {', '.join(c['skill'] for c in s['contains'])}" if s.get("contains") else ""
+            rows.append(f"- {s['skill']}{inside}: {', '.join(supports) or ' / '.join((s.get('note') or 'no supports').splitlines())}")
     return "\n".join(rows)
 
 
@@ -2427,13 +2428,13 @@ def ai_skills() -> dict:
     act = z["calculated"]["act"]
     a, g = guide_gems_for(act)
     guide = (guide_skill_text(g, int(z["char"].get("level") or 1))
-             if g else "Für diesen Akt sind keine Guide-Gems eingelesen. Nutze das Wissen zum Build.")
+             if g else "No gems of the guide have been read in for this act. Use the knowledge about the build.")
     instruction = (
-        f"# Guide-Gems (Akt {a or '?'})\n{guide}\n\n# Auftrag: Skills mit dem Guide abgleichen\n"
-        f"Vergleiche die erfassten Skills und Supports mit dem Guide für Akt {act}. Pro Skill eine Überschrift "
-        "`### <Skill>` und 1–3 Stichpunkte: fehlende oder falsche Supports (und womit ersetzen), ob die Stufe passt "
-        "(ungeschliffene Gems im Lager nennen). Danach fehlende Skills, Support-Gem-Kapazität und Spirit. "
-        "Am Ende **Als Nächstes:** mit 1–3 Schritten. Knapp bleiben."
+        f"# Gems of the guide ({'Endgame' if a == 'final' else f'Act {a}' if (a or '').isdigit() else guide_name(a) if a else 'none'})\n{guide}\n\n# Task: compare the skills with the guide\n"
+        f"Compare the recorded skills and supports with the guide for Act {act}. For every skill a heading "
+        "`### <skill>` and 1–3 bullet points: missing or wrong supports (and what to replace them with), whether the tier fits "
+        "(name uncut gems in the stash). After that missing skills, support gem capacity and Spirit. "
+        "At the end **Next steps:** with 1–3 steps. Be brief."
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "skills", "stash", "patch")) + "\n\n" + instruction)
     ai_history("Skills compared with the guide", r["answer"])
@@ -2442,39 +2443,39 @@ def ai_skills() -> dict:
 
 def skills_text(z: dict) -> str:
     if C is None or not C.skills.exists():
-        return "Noch nicht erfasst."
+        return "Not recorded yet."
     a = skills_answer()
     k, m = a["capacity"], a["capacity_max"]
-    lines = [f"Stand {a.get('changed') or '?'}. Support-Gem-Kapazität belegt (je Support 1 in seiner Farbe): "
-             f"Str {k['str']}, Dex {k['dex']}, Int {k['int']}; Obergrenze (Attribut/5 abgerundet, wie im Spiel): "
+    lines = [f"As of {a.get('changed') or '?'}. Support gem capacity used (1 per support in its colour): "
+             f"Str {k['str']}, Dex {k['dex']}, Int {k['int']}; maximum (attribute/5 rounded down, as in the game): "
              f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}."]
     for g in a["groups"]:
         i = g["info"]
         if g["weapon"]:
-            lines.append(f"## Waffen-Skill: {translation.german(g['name'])}")
+            lines.append(f"## Weapon skill: {g['name']}")
         else:
             reqs = ", ".join(f"{v} {k.title()}" if k != "level" else f"Level {v}" for k, v in i["requirements"].items())
-            tier = f"Level {i['level']} (Gem {i['gem_level']} + {i['bonus']} von Ausrüstung)" if i["bonus"] else f"Level {i['level'] or '?'}"
-            lines.append(f"## {g['name']} ({tier}, Qualität {i['quality'] or 0} %, "
-                         f"{i['sockets']} Support-Sockel, braucht {reqs or 'nichts'}; {i['tags']})")
+            tier = f"Level {i['level']} (gem {i['gem_level']} + {i['bonus']} from gear)" if i["bonus"] else f"Level {i['level'] or '?'}"
+            lines.append(f"## {g['name']} ({tier}, quality {i['quality'] or 0}%, "
+                         f"{i['sockets']} support sockets, needs {reqs or 'nothing'}; {i['tags']})")
             if i["effect"]:
-                lines.append("Werte: " + "; ".join(i["effect"][:5]))
+                lines.append("Values: " + "; ".join(i["effect"][:5]))
         if g["supports"]:
             lines.append("Supports: " + " | ".join(f"{s['name']} ({'; '.join(s['effect'][:3])})" for s in g["supports"]))
         else:
-            lines.append("Supports: keine erfasst")
+            lines.append("Supports: none recorded")
         if g.get("recommended"):
-            lines.append("Vom Spiel empfohlen (der Guide geht vor): " + "; ".join(
-                f"Stufe {e['tier']}: {', '.join(s['name'] for s in e['supports'])}" for e in g["recommended"]))
+            lines.append("Recommended by the game (the guide comes first): " + "; ".join(
+                f"Tier {e['tier']}: {', '.join(s['name'] for s in e['supports'])}" for e in g["recommended"]))
     gv = a.get("guide") or {}
     if gv.get("act"):
-        lines.append(f"## Abgleich mit den Guide-Gems (Akt {gv['act']})")
+        lines.append(f"## Comparison with the gems of the guide ({gv.get('name') or ('Endgame' if gv['act'] == 'final' else 'Act ' + gv['act'])})")
         for s in gv["skills"]:
             if s["missing"] or s["extra"]:
-                lines.append(f"- {s['skill']}: laut Guide fehlt {', '.join(s['missing']) or 'nichts'}; "
-                             f"nicht im Guide: {', '.join(s['extra']) or 'nichts'}")
+                lines.append(f"- {s['skill']}: missing according to the guide: {', '.join(s['missing']) or 'nothing'}; "
+                             f"not in the guide: {', '.join(s['extra']) or 'nothing'}")
         if gv["missing_skills"]:
-            lines.append("- Skills laut Guide, aber nicht erfasst: " + ", ".join(gv["missing_skills"]))
+            lines.append("- In the guide, but not recorded: " + ", ".join(gv["missing_skills"]))
     return "\n".join(lines)
 
 
@@ -2485,11 +2486,11 @@ IMAGE_PY = APP_DIR / ".venv" / "Scripts" / "python.exe"
 
 def tree_text(z: dict) -> str:
     if not (tree.DIR / "compact.json").exists():
-        return "Noch nicht erfasst."
+        return "Not recorded yet."
     try:
         return tree.summary(tree.read(C.tree), z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1))
     except Exception as e:  # noqa: BLE001 - the tree must never prevent a question to the AI
-        return f"Nicht verfügbar ({e})."
+        return f"Not available ({e})."
 
 
 def ascendancy_points() -> int:
@@ -2881,12 +2882,12 @@ def market_bought(text: str) -> tuple[str, str]:
 def market_text(m: dict) -> str:
     """For the AI: price and whether you can afford it, calculated by the app."""
     if m["has"] is None:
-        status = f"Die Währung „{m['short']}“ kennt die App nicht, Bestand unbekannt."
+        status = f"The app does not know the currency “{m['short']}”, amount unknown."
     elif not m["affordable"]:
-        status = f"Im Lager: {m['has']:g} {m['name']} → NICHT bezahlbar."
+        status = f"In the stash: {m['has']:g} {m['name']} → NOT affordable."
     else:
-        status = f"Im Lager: {m['has']:g} {m['name']} → bezahlbar, kostet {m['share']} % des Bestands dieser Währung."
-    return f"Markt-Angebot eines anderen Spielers: Preis {m['display']} ({'Sofortkauf' if m['kind'] == 'b/o' else 'Preisvorstellung'}). {status}"
+        status = f"In the stash: {m['has']:g} {m['name']} → affordable, costs {m['share']}% of this currency."
+    return f"Market offer by another player: price {m['display']} ({'buyout' if m['kind'] == 'b/o' else 'asking price'}). {status}"
 
 
 def drops_with_comparison() -> list[dict]:
@@ -3417,8 +3418,7 @@ def output_to_file() -> None:
 
 BASE: Path = APP_DIR.parent  # folder with the character folders and armory-profiles.json (set by main)
 # Focus of a build → the word for it in the question to the AI
-FOCUS = {"spells": "zauber", "attacks": "angriffe", "minions": "minions", "totems": "totems", "crit": "crit", "physical": "physisch", "fire": "feuer",
-         "cold": "kaelte", "lightning": "blitz", "chaos": "chaos", "ailments": "ailments", "dot": "dot", "curses": "flueche"}
+FOCUS = ("spells", "attacks", "minions", "totems", "crit", "physical", "fire", "cold", "lightning", "chaos", "ailments", "dot", "curses")
 WEAPON_CLASSES = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
                   "Spears", "One Hand Maces", "Two Hand Maces", "One Hand Swords", "Two Hand Swords", "One Hand Axes",
                   "Two Hand Axes", "Flails", "Daggers", "Claws", "Shields", "Bucklers", "Traps")
@@ -3583,9 +3583,9 @@ def setup_slot(item: dict) -> str | None:
     return type_
 
 
-SYSTEM_BUILD = ("Du richtest in einer lokalen Path-of-Exile-2-App (Version 1.0) einen Charakter ein. Aus dem Guide bzw. der "
-                "Beschreibung des Spielers fasst du die Regeln zusammen, nach denen die App und du später Items bewerten. "
-                "Antworte nur mit JSON.")
+SYSTEM_BUILD = ("You set up a character in a local app for Path of Exile 2 (version 1.0). From the guide or the player’s "
+                "description you summarise the rules by which the app and you will judge items later. "
+                "Answer only with JSON.")
 
 
 def setup_build(guide: str, description: str, link: str, from_file: bool = False) -> dict:
@@ -3596,25 +3596,25 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
     cl, asc = class_parts(char)
     modes = char.get("mode") or {}
     instruction = (
-        f"# Charakter\nKlasse: {cl or char.get('class') or 'unbekannt'}, Aszendenz: {asc or 'noch keine'}, Level {char.get('level')}, "
-        f"Spielmodus: {'Handel' if modes.get('trade', True) else 'SSF (kein Handel)'}, {'Hardcore' if modes.get('hardcore') else 'Softcore'}\n\n"
-        + (f"# Guide (vom Spieler eingefügt)\n{guide}\n\n" if guide else "")
-        + (f"# Beschreibung des Spielers\n{description}\n\n" if description else "")
-        + "# Auftrag\nFasse den Build für die Item-Bewertung zusammen. Antworte nur mit JSON:\n"
-        '{"build_name": "kurzer Name", "abschnitt": "Markdown, beginnt mit ## Build: <Name>", "relevante_waffen": [], '
-        '"schwerpunkte": [], "schluesselwoerter": [], "haendler_regex": null, "unsicher": []}\n'
-        f"Regeln für „abschnitt“ ({translation.name()}, knappe Stichpunkte, höchstens etwa 25 Zeilen):\n"
-        "- Hauptskills und Spielweise, Aszendenz-Reihenfolge, wenn genannt.\n"
-        "- Offensive Prioritäten als nummerierte Reihenfolge (welche Mods zählen).\n"
-        "- Defensive Prioritäten (Leben/ES/Armour/Evasion, Resis, Movement Speed).\n"
-        "- Waffe und Offhand (welche Basen), wichtige Uniques, Ziele pro Akt, wenn der Guide welche nennt.\n"
-        "- Welche Attribute die Gems vor allem brauchen.\n"
-        "- Was für den Build nutzlos ist (Mods, Itemklassen).\n"
-        "- Nichts erfinden: Was weder Guide noch Beschreibung hergeben, gehört in „unsicher“.\n"
-        f"relevante_waffen: Waffen- und Offhand-Klassen des Builds, nur Werte aus {list(WEAPON_CLASSES)}.\n"
-        f"schwerpunkte: nur Werte aus {list(FOCUS.values())}.\n"
-        "schluesselwoerter: bis 30 Namen von Skills, Supports, Aszendenz-Knoten, Keystones und Uniques des Builds (englisch, wie im Spiel).\n"
-        "haendler_regex: ein Such-Regex für Händler, wenn der Guide einen nennt (genau übernehmen), sonst null."
+        f"# Character\nClass: {cl or char.get('class') or 'unknown'}, ascendancy: {asc or 'none yet'}, level {char.get('level')}, "
+        f"game mode: {'trade' if modes.get('trade', True) else 'SSF (no trade)'}, {'Hardcore' if modes.get('hardcore') else 'Softcore'}\n\n"
+        + (f"# Guide (pasted by the player)\n{guide}\n\n" if guide else "")
+        + (f"# Description by the player\n{description}\n\n" if description else "")
+        + "# Task\nSummarise the build for judging items. Answer only with JSON:\n"
+        '{"build_name": "short name", "section": "Markdown, starts with ## Build: <name>", "relevant_weapons": [], '
+        '"focus": [], "keywords": [], "vendor_regex": null, "unsure": []}\n'
+        f"Rules for “section” ({translation.name()}, concise bullet points, at most about 25 lines):\n"
+        "- Main skills and playstyle, order of the ascendancy if it is given.\n"
+        "- Offensive priorities as a numbered order (which mods count).\n"
+        "- Defensive priorities (Life/ES/Armour/Evasion, resistances, Movement Speed).\n"
+        "- Weapon and offhand (which bases), important uniques, goals per act if the guide gives any.\n"
+        "- Which attributes the gems mainly need.\n"
+        "- What is useless for the build (mods, item classes).\n"
+        "- Do not make anything up: what neither the guide nor the description says belongs in “unsure”.\n"
+        f"relevant_weapons: weapon and offhand classes of the build, only values from {list(WEAPON_CLASSES)}.\n"
+        f"focus: only values from {list(FOCUS)}.\n"
+        "keywords: up to 30 names of skills, supports, ascendancy nodes, keystones and uniques of the build (as in the game).\n"
+        "vendor_regex: a search regex for vendors if the guide gives one (copy it exactly), otherwise null."
     )
     r = ask_ai(instruction, system=SYSTEM_BUILD, timeout=420, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
@@ -3622,24 +3622,23 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
         raise RuntimeError("The AI did not deliver a build summary. Please try again.")
     j = json.loads(m.group(0))
     name = str(j.get("build_name") or "").strip()[:80] or "Build"
-    section = str(j.get("abschnitt") or "").strip()
+    section = str(j.get("section") or "").strip()
     if not section.startswith("## Build"):
         section = f"## Build: {name}\n{section}"
-    known = {word: x for x, word in FOCUS.items()}
     with LOCK:
         if guide and not (from_file and C.guide.exists()):  # a guide you have pasted says more: quest rewards and search strings come from it
             write(C.guide, guide)
         write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), section))
         char = read_char()
-        char["build"] = {"name": name, "focus": [known[x] for x in j.get("schwerpunkte") or [] if x in known],
-                         "keywords": [str(x)[:60] for x in j.get("schluesselwoerter") or []][:30], "link": link,
-                         "status": now(), "unsure": [str(x)[:200] for x in j.get("unsicher") or []][:8]}
-        char["relevant_weapons"] = [w for w in j.get("relevante_waffen") or [] if w in WEAPON_CLASSES]
+        char["build"] = {"name": name, "focus": [x for x in j.get("focus") or [] if x in FOCUS],
+                         "keywords": [str(x)[:60] for x in j.get("keywords") or []][:30], "link": link,
+                         "status": now(), "unsure": [str(x)[:200] for x in j.get("unsure") or []][:8]}
+        char["relevant_weapons"] = [w for w in j.get("relevant_weapons") or [] if w in WEAPON_CLASSES]
         cl, asc = class_parts(char)
         if cl:
             char["class"] = class_text(cl, asc, name)
         write_json(C.character, char)
-        rx = str(j.get("haendler_regex") or "").strip()
+        rx = str(j.get("vendor_regex") or "").strip()
         if rx:
             strings = read_searches()
             if rx not in {x["string"] for x in strings}:

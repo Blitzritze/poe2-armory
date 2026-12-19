@@ -428,32 +428,32 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
     if not current["nodes"] and not target["nodes"]:
-        return "Noch nicht erfasst."
+        return "Not recorded yet."
     u = overview(status, class_text, key, level)
     lines = []
 
     def tree_text(title: str, b: dict) -> None:
         kn = b["nodes"]
         z = count_nodes(kn)
-        info = f", Stand {b['changed']}" if b.get("changed") else ""
-        source = f", Grundlage: {translation.german(b['source'])}" if b.get("source") else ""
+        info = f", as of {b['changed']}" if b.get("changed") else ""
+        source = f", based on: {translation.english(b['source'])}" if b.get("source") else ""
         if b.get("edited"):
-            source += f", danach in der App angepasst (zuletzt {b['edited']})"
-        lines.append(f"## {title}: {z['main']} Hauptpunkte, Waffenset 1: {z['set1']}, Waffenset 2: {z['set2']}, "
-                     f"Aszendenz: {z['ascendancy']}{info}{source}")
+            source += f", edited in the app afterwards (last on {b['edited']})"
+        lines.append(f"## {title}: {z['main']} main points, weapon set 1: {z['set1']}, weapon set 2: {z['set2']}, "
+                     f"ascendancy: {z['ascendancy']}{info}{source}")
         for kind, label in (("keystone", "Keystones"), ("notable", "Notables")):
             ids = sorted((k for k in kn if K[k]["t"] == kind and not K[k].get("a")), key=lambda k: K[k]["n"])
             if ids:
                 lines.append(f"{label}:")
-                lines.extend([f"- {K[k]['n']}{' [Waffenset ' + kn[k][-1] + ']' if kn[k] != 'main' else ''}: "
+                lines.extend([f"- {K[k]['n']}{' [weapon set ' + kn[k][-1] + ']' if kn[k] != 'main' else ''}: "
                            f"{'; '.join(K[k]['s'])}" for k in ids])
         asc = sorted((k for k in kn if K[k].get("a") and K[k]["t"] == "notable"), key=lambda k: K[k]["n"])
         if asc:
-            lines.append("Aszendenz-Notables:")
+            lines.append("Ascendancy notables:")
             lines.extend([f"- {K[k]['n']}: {'; '.join(K[k]['s'])}" for k in asc])
         small = [k for k in kn if K[k]["t"] in ("normal",) and not K[k].get("a")]
         if small:
-            lines.append("Kleine Knoten zusammen: " + "; ".join(_totals(small)))
+            lines.append("Small nodes in total: " + "; ".join(_totals(small)))
         attr = [k for k in kn if K[k]["t"] == "attribute"]
         if attr:
             chosen = {"str": 0, "dex": 0, "int": 0}
@@ -461,27 +461,27 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
                 if b["attributes"].get(k) in chosen:
                     chosen[b["attributes"][k]] += 5
             remaining = sum(1 for k in attr if k not in b["attributes"])
-            lines.append(f"Attributknoten: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
-                         f"Int +{chosen['int']}" + (f", {remaining} ohne bekannte Wahl" if remaining else "") + ")")
+            lines.append(f"Attribute nodes: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
+                         f"Int +{chosen['int']}" + (f", {remaining} with an unknown choice" if remaining else "") + ")")
         jw = [k for k in kn if K[k]["t"] == "jewel"]
         if jw:
-            lines.append(f"Juwel-Sockel verteilt: {len(jw)}")
+            lines.append(f"Jewel sockets allocated: {len(jw)}")
 
     if current["nodes"]:
-        tree_text("Ist-Baum (tatsächlich verteilt)", current)
+        tree_text("Current tree (actually allocated)", current)
     else:
-        lines.append("## Ist-Baum: noch nicht erfasst")
+        lines.append("## Current tree: not recorded yet")
     if target["nodes"]:
-        tree_text(f"Ziel-Baum ({translation.german(target_name(status, key))})", target)
-        lines.append(f"Noch fehlende Ziel-Knoten: {u['open']}")
+        tree_text(f"Target tree ({target_name(status, key)})", target)
+        lines.append(f"Target nodes still missing: {u['open']}")
         if u["missing"]:
-            lines.append("Fehlende Ziel-Notables/Keystones: " + ", ".join(K[k]["n"] for k in u["missing"]))
+            lines.append("Missing notables/keystones of the target: " + ", ".join(K[k]["n"] for k in u["missing"]))
         if u["extra"]:
-            lines.append("Verteilt, aber nicht im Ziel: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
+            lines.append("Allocated, but not in the target: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
         if u["next"]:
-            lines.append("Nächste Punkte entlang des Ziels: " + ", ".join(K[k]["n"] for k in u["next"]))
+            lines.append("Next points towards the target: " + ", ".join(K[k]["n"] for k in u["next"]))
         if u["later"]:
-            lines.append(f"Laut Guide erst später: {u['later']['amount']} weitere Ziel-Knoten ab Level {u['later']['level']}")
+            lines.append(f"Only later according to the guide: {u['later']['amount']} more target nodes, the first from level {u['later']['level']}")
     return "\n".join(lines)
 
 

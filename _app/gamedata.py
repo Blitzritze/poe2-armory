@@ -305,14 +305,14 @@ def tiers_text(item: dict | None) -> str:
             continue
         t = f"  {'P' if m['kind'] == 'prefix' else 'S'} {_mod_text(m)}: T{i['tier']}/{i['of']}"
         if i.get("best") == i["tier"]:
-            t += ", Maximum" + (f" (T{i['tier'] - 1} ab Item-Level {i['next_from']})" if i.get("next_from") else "")
+            t += ", maximum" + (f" (T{i['tier'] - 1} from item level {i['next_from']})" if i.get("next_from") else "")
         elif i.get("best"):
-            t += f", möglich bis T{i['best']}: {i['best_text']}"
+            t += f", possible up to T{i['best']}: {i['best_text']}"
         z.append(t)
     p = item.get("open_affixes")
     if p:
-        z.append(f"  Frei: {p['prefix']} Präfix, {p['suffix']} Suffix")
-    return "\n".join([f"Mod-Stufen (Daten der App; T1 = beste, T5/9 = Stufe 5 von 9, Maximum = mehr geht bei Item-Level {item.get('ilvl')} nicht):"] + z) if z else ""
+        z.append(f"  Open: {p['prefix']} prefix, {p['suffix']} suffix")
+    return "\n".join([f"Mod tiers (data of the app; T1 = best, T5/9 = tier 5 of 9, maximum = no better tier possible at item level {item.get('ilvl')}):"] + z) if z else ""
 
 
 def conflicts(item: dict | None) -> list[dict]:
@@ -380,8 +380,8 @@ def better_base(item: dict | None, level: int) -> dict | None:
 def base_text(b: dict | None) -> str:
     if not b:
         return ""
-    z = lambda a: f"{b[a]} (ab Level {b[a + '_level']}: {b[a + '_values']}{'; ' + ', '.join(b[a + '_implicit']) if b[a + '_implicit'] else ''})"  # noqa: E731
-    return f"Basis: {z('own')}. Stärkste Basis gleicher Art für dein Level: {z('best')}."
+    z = lambda a: f"{b[a]} (from level {b[a + '_level']}: {b[a + '_values']}{'; ' + ', '.join(b[a + '_implicit']) if b[a + '_implicit'] else ''})"  # noqa: E731
+    return f"Base: {z('own')}. Strongest base of the same kind for your level: {z('best')}."
 
 
 # --- Recommended supports --------------------------------------------------------------------------
@@ -514,21 +514,20 @@ def crafting_text(item: dict | None, stash: dict, runes: bool = True) -> str:
     c = crafting(item, stash)
     if not c or not (c["essences"] or c["desecration"] or (runes and c["sockets"])):
         return ""
-    german = translation.german  # the questions to the AI are German
-    z = [f"  {e['name']} ({e['amount']}x): {german(e['kind'])} {e['text']}" + ("" if e["usable"] else f" – geht nicht: {german(e['reason'])}")
-         + (" – Gruppe eines vorhandenen Mods unbekannt, im Spiel prüfen" if e["unsure"] else "") for e in c["essences"]]
+    z = [f"  {e['name']} ({e['amount']}x): {e['kind']} {e['text']}" + ("" if e["usable"] else f" – not possible: {e['reason']}")
+         + (" – group of an existing mod unknown, check in the game" if e["unsure"] else "") for e in c["essences"]]
     if c["sockets"] and runes:
-        z.append(f"  Für Sockel (Item hat {c['socket_count']}):")
+        z.append(f"  For sockets (the item has {c['socket_count']}):")
         z += [f"    {s['name']} ({s['amount']}x): {s['text']}" for s in c["sockets"]]
     des = c["desecration"]
     if des:
         possible = any(k["usable"] for k in des["bones"])
-        z.append("  Desecration (1 aus 3 Mods am Well of Souls wählen" + (f"; Plätze {german(des['affixes'])}" if possible else "") + "):")
-        z += [f"    {k['name']} ({k['amount']}x)" + (f" – geht nicht: {german(k['reason'])}" if k["reason"] else "") + (f"; {german(k['addition'])}" if k["addition"] else "")
+        z.append("  Desecration (choose 1 of 3 mods at the Well of Souls" + (f"; slots: {des['affixes']}" if possible else "") + "):")
+        z += [f"    {k['name']} ({k['amount']}x)" + (f" – not possible: {k['reason']}" if k["reason"] else "") + (f"; {k['addition']}" if k["addition"] else "")
               for k in des["bones"]]
         if des["special"]:
-            z.append("    Besondere Mods, die zusätzlich zu den normalen kommen können: " + "; ".join(f"{german(x['kind'])} {x['text']}" for x in des["special"]))
-    return "Essenzen, Runen und Knochen aus dem Lager auf diesem Item (Daten der App):\n" + "\n".join(z)
+            z.append("    Special mods that can come in addition to the normal ones: " + "; ".join(f"{x['kind']} {x['text']}" for x in des["special"]))
+    return "Essences, runes and bones from the stash on this item (data of the app):\n" + "\n".join(z)
 
 
 def effect_text(stash: dict, equip: dict) -> str:
@@ -541,13 +540,13 @@ def effect_text(stash: dict, equip: dict) -> str:
         for part, kinds in (("sockets", 0), ("essence", 1), ("perfect", 1)):
             for e in d[page][part]:
                 if (stash.get(e[0]) or {}).get("amount"):
-                    text = e[-1] + (" (Präfix)" if kinds and e[1] == 1 else " (Suffix)" if kinds else "")
+                    text = e[-1] + (" (prefix)" if kinds and e[1] == 1 else " (suffix)" if kinds else "")
                     places = lines.setdefault(e[0], {}).setdefault(text, [])
                     if it["class"] not in places:
                         places.append(it["class"])
     if not lines:
         return ""
-    return "Essenzen und Runen aus dem Lager, Wirkung auf den Item-Arten, die du trägst (Daten der App):\n" + "\n".join(
+    return "Essences and runes from the stash, effect on the item types the player wears (data of the app):\n" + "\n".join(
         f"- {n} ({stash[n]['amount']}x): " + "; ".join(f"{', '.join(o)}: {t}" for t, o in w.items()) for n, w in sorted(lines.items()))
 
 

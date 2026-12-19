@@ -206,6 +206,8 @@ The **quest tracker** shows the open rewards of your act on top of the game. Dra
 - **OpenRouter** needs your own API key and costs what the provider charges.
 - **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
 
+**Language:** the questions to the AI are always English, so it judges by the same rules for everybody. It answers in the language of the app. Names of items, modifiers and skills stay as they are in the game. If a model writes your language badly, tick **The AI answers in English**.
+
 The **suitability test** checks with six fixed tasks whether a model uses the given numbers, follows the rules, repeats its verdicts and reads images. Passing does not mean that its reasons are always right.
 
 ## Game data and images

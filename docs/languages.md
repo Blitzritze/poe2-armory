@@ -23,7 +23,7 @@ A language is one file in `_app\static\languages`. It covers the web app, the ov
 
 **The keys are the English texts of the app.** Some have an addition after a `|`, for example `Archive|button`. It tells you where the text appears, because the same English text can need two translations. Leave the addition out of your translation.
 
-**Translate the seven verdicts first.** The app reads these words from the answers of the AI. Each needs its own clear translation:
+**Translate the seven verdicts first.** The AI writes them in English, the app shows your words. Until December 2026 the AI wrote the translated words, so the app still reads them in older answers. Each needs its own clear translation:
 
 | Verdict | Meaning |
 |---|---|
@@ -50,7 +50,7 @@ The translations belong in the part `server` of the file.
 
 **A translation that starts with a hyphen** is joined to the word before it: `mode` becomes `-Modus` for "Lager-Modus".
 
-**The lines at the top** of the file: `_name` is the name in the language menu, `_locale` sets how numbers and dates look, and `_ai_name` is the language as the AI is told to use it. With `"_date": "2-digit"` dates are written as 18.12. instead of with the name of the month.
+**The lines at the top** of the file: `_name` is the name in the language menu, `_locale` sets how numbers and dates look, and `_ai_name` is the language in which the AI answers, with its English name first, for example `French (Français)`. With `"_date": "2-digit"` dates are written as 18.12. instead of with the name of the month.
 
 **Item names, modifiers and game terms** stay as the game shows them. Set Path of Exile 2 to English, because the app reads English item texts.
 
@@ -73,7 +73,7 @@ Write the text in English where it is used, then add the German translation to `
 | Python, log | `translation.report(text)` |
 | Python, files | `translation.word(text)` or `translation.ls(text)` |
 | Python, "A or B" with inserted values | `translation.OR.join(values)` |
-| Python, part of a question to the AI | `translation.german(text)`, the questions are German |
+| Python, part of a question to the AI | plain English. `translation.english(text)` for texts that the app stored in the language of the player |
 
 Then run `python tools\languages.py`. It finds texts without a translation and names the file and line.
 

@@ -741,7 +741,7 @@ class Run:
         self.step("setup: quests", page(5), lambda: self.page.locator(f"{dialog} input[type=checkbox]").locator("visible=true").nth(12).click())
         self.step("setup: all quests before this act", self.click("Tick off everything before Act {0}", 4))
         self.step("setup: to the tree tab", page(6), self.click("Do it now in the {0} tab", self.label("Passive Tree")[0]))
-        self.step("new character", self.choose(0, -1, "header"), looks=True)
+        self.step("new character", self.choose(0, "＋", "header"), looks=True)
         self.step("new character: form", page(1), looks=True)
         self.step("new character: no name", self.click("Create character"))
         self.step("new character: create", lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Thornling"), self.choose(0, 1, dialog), self.choose(1, 1, dialog),
@@ -750,7 +750,7 @@ class Run:
         for t in TABS:
             self.step(f"new character: {t}", self.tab(t), self.open_all)
         self.close_all()
-        self.step("new character: same name again", self.choose(0, -1, "header"), page(1), lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Briarwen"), self.click("Create character"))
+        self.step("new character: same name again", self.choose(0, "＋", "header"), page(1), lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Briarwen"), self.click("Create character"))
         self.step("new character: cancel", self.click("Cancel"))
         self.step("game switches the profile", self.reloads(self.game(": Briarwen (Druid) is now level 44")))
         self.step("switch the profile by hand", self.reloads(self.choose(0, 1, "header")))

@@ -1,7 +1,7 @@
 {
   "_name": "Deutsch",
   "_locale": "de-DE",
-  "_ai_name": "Deutsch",
+  "_ai_name": "German (Deutsch)",
   "_date": "2-digit",
   "texts": {
     "PoE 2 Armory": "PoE 2 Armory",
@@ -794,7 +794,9 @@
     "Delete a character …": "Charakter löschen …",
     "Which character do you want to delete?": "Welchen Charakter möchtest du löschen?",
     "The folder with gear, passive tree, stash and history goes to the recycle bin. If you put it back from there, the character is in this list again.": "Der Ordner mit Ausrüstung, Passivbaum, Lager und Verlauf kommt in den Papierkorb. Holst du ihn von dort zurück, steht der Charakter wieder in dieser Liste.",
-    "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb."
+    "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb.",
+    "For models that write your language badly. The questions to the AI are always in English.": "Für Modelle, die deine Sprache schlecht schreiben. Die Fragen an die KI sind immer auf Englisch.",
+    "The AI answers in English": "Die KI antwortet auf Englisch"
   },
   "server": {
     "Equip": "Anlegen",

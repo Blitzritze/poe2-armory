@@ -1,0 +1,132 @@
+"""What the app asks the AI: always English, the same question in every language of the app. No real AI is called."""
+import base64
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import ai  # noqa: E402
+import server  # noqa: E402
+import translation  # noqa: E402
+
+GERMAN = re.compile(r"[äöüßÄÖÜ„]|\b(?:und|oder|nicht|kein|keine|mit|ist|für|Akt|Auftrag|Antworte|Vergleich|Ausrüstung|Leben|Feuer|Stufe|laut|Stand|Lager|Waffe|Weg|Aufheben|Anlegen)\b")
+ANSWERS = {"is_character_panel": {"is_character_panel": True, "level": 41, "life": 905, "resi_uncapped": {"fire": 84}},
+           "is_gem_list": {"is_gem_list": True, "act_in_picture": 3, "skills": [{"skill": "Entangle", "supports": ["Heft"]}], "notes": "n"},
+           "is_gear": {"is_gear": True, "act_in_picture": None, "slots": [{"slot": "Belt", "item": "Headhunter", "values": ["Life"]}], "notes": ""},
+           "build_name": {"build_name": "Thorns", "section": "## Build: Thorns\n- Entangle", "relevant_weapons": ["Staves", "Nothing"], "focus": ["spells", "fire", "zauber"],
+                          "keywords": ["Oracle"], "vendor_regex": None, "unsure": ["Belt?"]},
+           '"points"': {"points": [{"text": "Cap Chaos Resistance", "why": "Maps hit hard.", "important": True}]},
+           "search string": {"name": "Rings", "string": '"Rings"', "explanation": "Finds rings."}}
+
+
+class Requests(unittest.TestCase):
+    def setUp(self):
+        self.old = (server.BASE, server.C, server._LANGUAGE, ai._claude, ai.settings_file, server.OFFLINE, dict(translation._active), server.PATCH_DIR)
+        self.dir = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
+        server.BASE, server.C, server.OFFLINE, server.PATCH_DIR = self.dir, server.Paths(self.dir / "Briarwen"), True, self.dir / "patchnotes"
+        self.requests = []
+
+        def claude(prompt, system, image, timeout, folder, json_answer):
+            self.requests.append((prompt, system))
+            text = next((json.dumps(v) for k, v in ANSWERS.items() if json_answer and k in prompt), "# Patch status\n\n**Equip**: nothing")
+            return {"answer": text, "costs": 0, "duration_ms": 1}
+        ai._claude = claude
+        items = json.loads((ROOT / "tests" / "items.json").read_text(encoding="utf-8"))
+        for i, text in enumerate(items):
+            server.STATUS["vendor_mode"] = i == 1
+            server.new_drop(text + ("\nNote: ~b/o 2 exalted" if i == 2 else ""))
+        server.STATUS["vendor_mode"] = False
+
+    def tearDown(self):
+        server.BASE, server.C, server._LANGUAGE, ai._claude, ai.settings_file, server.OFFLINE, active, server.PATCH_DIR = self.old
+        translation._active.update(active)
+        shutil.rmtree(self.dir)
+
+    def ask(self, code, what, answers_english=False):
+        translation.activate(code)
+        translation.answers_english(answers_english)
+        server._LANGUAGE = code
+        self.requests.clear()
+        what()
+        return list(self.requests)
+
+    def everything(self):
+        picture = {"image": "data:image/png;base64," + base64.b64encode(b"x").decode()}
+        instruction = lambda: ai.suitability_test(server.SYSTEM_CHECK, server.check_instruction(True, True, True), ROOT / "_app/static/ai-test.png", self.dir)  # noqa: E731
+        return {"check": lambda: server.ai_check([]), "kept": server.ai_kept, "full check": server.ai_overall, "question": lambda: server.ai_question("Which ring?"),
+                "skills": server.ai_skills, "search": lambda: server.ai_search("rings with life"), "endgame": server.ai_endgame, "panel": lambda: server.ai_screenshot(dict(picture)),
+                "gems": lambda: server.read_guide_gems(3, dict(picture)), "gear": lambda: server.read_guide_gear(3, dict(picture)), "suitability test": instruction,
+                "build": lambda: server.setup_build("A guide. " * 40, "Entangle druid with a staff", "")}
+
+    def test_only_english(self):
+        for name, what in self.everything().items():
+            for code, english in (("en", False), ("de", False), ("de", True)):
+                for prompt, system in self.ask(code, what, english):
+                    question = prompt.split("\n\n(Write all texts of your answer in ")[0] + system.split("\n\n# Language of your answer")[0]
+                    found = [z.strip()[:120] for z in question.replace("Maelström", "").splitlines() if GERMAN.search(z) and "German (Deutsch)" not in z]
+                    self.assertEqual(found, [], f"{name} ({code})")
+                    self.assertNotRegex(question, "[\x04\u2060]", name)
+
+    def test_language_of_the_answer(self):
+        for code, english, expected in (("en", False, False), ("de", False, True), ("de", True, False)):
+            prompt, system = self.ask(code, lambda: server.ai_question("Which ring?"), english)[0]
+            self.assertEqual("# Language of your answer: German (Deutsch)" in system, expected)
+            self.assertEqual(prompt.endswith("(Write all texts of your answer in German (Deutsch). Verdicts and names stay in English.)"), expected)
+            self.assertEqual("Answer in English" in system, not expected)
+            self.assertEqual("Weapon = Waffe" in system, expected)
+
+    def test_stored_texts_in_another_language(self):
+        """Entries by the app that were written while it was set to German reach the AI in English. What the player wrote stays."""
+        server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n- 2026-12-17 20:00 Mein eigener Eintrag\n")
+        self.assertEqual(server.history_english(5), ["- 2026-12-17 20:18 (App) Reached level 40 (from the game log)", "- 2026-12-17 20:00 Mein eigener Eintrag"])
+
+    def test_values_from_the_answers(self):
+        p = {"image": "data:image/png;base64,eA=="}
+        self.assertEqual(server.ai_screenshot(dict(p))["values"]["resi_uncapped"], {"fire": 84})
+        self.assertEqual(server.read_guide_gear(3, dict(p))["read_in"]["amount"], 1)
+        self.assertEqual(server.read_json(server.C.guide_gear, {})["acts"]["3"]["slots"], [{"slot": "Belt", "item": "Headhunter", "values": ["Life"]}])
+        server.setup_build("", "Entangle druid with a staff", "")
+        char = server.read_char()
+        self.assertEqual((char["build"]["focus"], char["relevant_weapons"], char["build"]["unsure"]), (["spells", "fire"], ["Staves"], ["Belt?"]))
+        server.ai_endgame()
+        self.assertEqual([(x["why"], x["important"]) for x in server.read_json(server.C.endgame, {})["checklist"]], [("Maps hit hard.", True)])
+
+
+class Verdicts(unittest.TestCase):
+    def test_old_and_new_answers(self):
+        names = ["Storm Crown", "Murky Loop", "Pallid Robe", "Wobbling Belt"]
+        new = "## Storm Crown\n**Equip**\n- besser\n\n**Craft**: Murky Loop (mit Essenz)\n\n**Discard:** Pallid Robe (zu schwach), Wobbling Belt"
+        old = "## Storm Crown\n**Anlegen**\n- besser\n\n**Craften**: Murky Loop (mit Essenz)\n\n**Weg:** Pallid Robe (zu schwach), Wobbling Belt"
+        for text in (new, old):
+            self.assertEqual(ai.read_verdicts(text, names), dict(zip(names, ("Equip", "Craft", "Discard", "Discard"))))
+
+    def test_other_ways_to_write_it(self):
+        names = ["Storm Crown", "Murky Loop", "Pallid Robe"]
+        for text, expected in (("**Storm Crown: Equip**\n- better\n\n**Item 2: Murky Loop: Keep** (later)", ("Equip", "Keep", None)),
+                               ("**Discard:**\n- **Murky Loop, Pallid Robe:** both cost Life", (None, "Discard", "Discard")),
+                               ("**Discard:**\n- **Murky Loop** and **Pallid Robe**: both cost Life", (None, "Discard", "Discard")),
+                               ("**Discard:** none has sockets\n- **Item 2, Murky Loop:** no Life\n- **Item 3, Pallid Robe:** costs Life", (None, "Discard", "Discard")),
+                               ("**Discard:**\n- Worse than the Murky Loop, Pallid Robe: no", (None, None, None)),
+                               ("### Storm Crown\n**Keep**\n\n**Discard:** all the others, none has sockets", ("Keep", "Discard", "Discard")),
+                               ("Storm Crown: keep in mind that it needs Dex\n- Discard nothing", (None, None, None)),
+                               ("### Storm Crown\n**Equip** (instead of Murky Loop)", ("Equip", None, None)),
+                               ("### Item 1: Storm Crown (Helmet)\n**Equip**, but only together with Murky Loop\n- better", ("Equip", None, None)),
+                               ("### Storm Crown\n**Discard:** Murky Loop, Pallid Robe", (None, "Discard", "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_possible_verdicts(self):
+        self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
+        self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))
+        self.assertEqual(ai.allowed_verdicts("## Item 1: X\nInstead of Belt (A):\n  WARNING: Str trap"), ("Craft", "Keep", "Discard"))
+        self.assertEqual(ai.allowed_verdicts("## Item 1: X\nInstead of Ring 1 (A):\n  WARNING: Str trap\nInstead of Ring 2 (B):\n  Life: 1 -> 2"), ("Equip", "Craft", "Keep", "Discard"))
+
+
+if __name__ == "__main__":
+    unittest.main()

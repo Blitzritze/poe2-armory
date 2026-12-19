@@ -748,24 +748,22 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
 
 def comparison_text(item: dict, v: dict) -> str:
     """Short version for the prompt of the AI."""
-    german = translation.german  # the prompts are German
-    word = {"gear": "ausruestung", "currency": "waehrung", "other": "sonstiges"}.get(v["category"], v["category"])
-    out = [f"Kategorie: {word}"] + [f"Hinweis: {german(h)}" for h in v["notes"]]
+    out = [f"Category: {v['category']}"] + [f"Note: {h}" for h in v["notes"]]
     for var in v["variants"]:
-        out.append(f"Statt {german(var['slot_label'])} ({var['old_name'] or 'leer'}):")
+        out.append(f"Instead of {var['slot_label']} ({var['old_name'] or 'empty'}):")
         for d in var["deltas"]:
-            out.append(f"  {german(d['label'])}: {d['before']:g} -> {d['after']:g} ({d['delta']:+g}{d['unit']})"
-                       + (" (weniger ist besser)" if d.get("lower_is_better") else ""))
+            out.append(f"  {d['label']}: {d['before']:g} -> {d['after']:g} ({d['delta']:+g}{d['unit']})"
+                       + (" (lower is better)" if d.get("lower_is_better") else ""))
         for i in var.get("infos", []):
-            out.append(f"  {german(i)}")
+            out.append(f"  {i}")
         if var.get("more"):
-            out.append("  Weitere Werte (Summe über alle getragenen Teile; ob sie zählen, hängt vom Build ab):")
+            out.append("  Other values (sum of all equipped items; whether they matter depends on the build):")
             fmt = lambda xs: "–".join(f"{x:g}" for x in xs)  # noqa: E731
             for x in var["more"]:
-                out.append(f"    {german(x['label'])}: {fmt(x['before'])} -> {fmt(x['after'])}")
+                out.append(f"    {x['label']}: {fmt(x['before'])} -> {fmt(x['after'])}")
         for r in var["resi"]:
-            out.append(f"  {german(r['name'])} in Akt {r['act']}: {r['before']} -> {r['after']} "
-                       f"(ungekappt {r['uncapped_before']} -> {r['uncapped_after']})")
+            out.append(f"  {r['name']} Resistance in Act {r['act']}: {r['before']} -> {r['after']} "
+                       f"(uncapped {r['uncapped_before']} -> {r['uncapped_after']})")
         for w in var["warnings"]:
-            out.append(f"  WARNUNG: {german(w)}")
+            out.append(f"  WARNING: {w}")
     return "\n".join(out)

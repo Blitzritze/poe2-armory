@@ -2,6 +2,8 @@
 
 It plays three parts: an OpenAI-compatible server, Ollama, and the command line programs claude, codex, agy and vibe (programs()
 creates small stand-ins that pass everything on to this server). No real AI is ever called.
+
+Until December 2026 the questions of the app were German, also the names of the fields in the answers. Both kinds get the same answer.
 """
 from __future__ import annotations
 
@@ -39,7 +41,7 @@ pre
 def item_answers(prompt: str) -> str:
     """One verdict per item, in changing notations and languages, then a collecting line."""
     out, rest = [], []
-    for n, (nr, name) in enumerate(re.findall(r"^## Item (\d+): (.+?)(?: \((?:Händlerware|Markt).*)?$", prompt, re.M)):
+    for n, (nr, name) in enumerate(re.findall(r"^## Item (\d+): (.+?)(?: \((?:Händlerware|Markt|vendor item|market).*)?$", prompt, re.M)):
         block = prompt.split(f"## Item {nr}: ", 1)[1].split("\n## Item ", 1)[0]
         words = WAYSTONE_VERDICTS if "Item Class: Waystones" in block else VERDICTS
         verdict = words[(sum(map(ord, name)) + n) % len(words)]
@@ -59,6 +61,9 @@ def item_answers(prompt: str) -> str:
 
 def answer(prompt: str, system: str) -> str:
     p = prompt
+    german = "Antworte" in system or "Du liest" in system  # question of an older version
+    if not german:
+        return answer_english(p, system)
     if '"ist_charakterfenster"' in p:
         return json.dumps({"ist_charakterfenster": True, "level": 41, "ort": "Ziggurat Encampment", "akt": 3, "leben": 905, "es": 90, "mana": 370,
                            "spirit": 30, "str": 60, "dex": 43, "int": 57, "armour_pct": 9, "evasion_pct": 17, "block_pct": 1,
@@ -94,6 +99,49 @@ def answer(prompt: str, system: str) -> str:
         return "**Equip**: Sturmkrone\n\nTrübring: **Discard**\n\n### Wankgürtel\n**Aufheben**\n\n**Buy**: Marktstiefel\n\n**Weg:** Blassrobe (weak), Dornenkappe"
     if "Auftrag: Aufbewahrte Items prüfen" in p or "Auftrag: Gesamt-Check" in p:
         names = re.findall(r"^## (.+?) \(aufbewahrt seit", p, re.M)
+        return "\n\n".join(f"### {n}\n**{['Craften', 'Equip', 'Weg', 'Keep'][i % 4]}**\n- 1 → 2" for i, n in enumerate(names)) + "\n\n**Weg:** nothing\n\n" + MARKDOWN
+    if "## Item " in p:
+        return item_answers(p)
+    return MARKDOWN
+
+
+def answer_english(p: str, system: str) -> str:
+    """The same answers as in answer(), for the questions since December 2026."""
+    if '"is_character_panel"' in p:
+        return json.dumps({"is_character_panel": True, "level": 41, "place": "Ziggurat Encampment", "act": 3, "life": 905, "es": 90, "mana": 370,
+                           "spirit": 30, "str": 60, "dex": 43, "int": 57, "armour_pct": 9, "evasion_pct": 17, "block_pct": 1,
+                           "resi": {"fire": 75, "cold": 75, "lightning": 75, "chaos": 3}, "resi_uncapped": {"fire": 84, "cold": 81, "lightning": 86, "chaos": 3}})
+    if '"is_gem_list"' in p:
+        return "Here: " + json.dumps({"is_gem_list": True, "act_in_picture": 3, "notes": "two acts visible", "skills": [
+            {"skill": "Entangle", "supports": ["Zenith II", "Rapid Casting I", "Heft"]}, {"skill": "Contagion", "supports": []}]})
+    if '"is_gear"' in p:
+        return json.dumps({"is_gear": True, "act_in_picture": None, "notes": "read from the image", "slots": [
+            {"slot": "Waffe", "item": "Rare Staff", "values": ["Spell Damage", "Cast Speed"]}, {"slot": "Gürtel", "item": "Headhunter", "values": []},
+            {"slot": "Ring", "item": "", "values": ["Life"]}]})
+    if '"build_name"' in p:
+        return json.dumps({"build_name": "Thorn Druid", "section": "## Build: Thorn Druid\n- Entangle first\n- **Life** before damage", "relevant_weapons": ["Staves", "Foci", "Nothing"],
+                           "focus": ["spells", "crit", "physical", "fire", "cold", "dot", "curses", "unknown"],
+                           "keywords": ["Entangle", "Oracle"], "vendor_regex": "\"movement|life\"", "unsure": ["Which belt?", "Flasks"]})
+    if '{"points"' in p:
+        return json.dumps({"points": [{"text": "Cap Chaos Resistance", "why": "Maps hit hard.", "important": True}, {"text": "Get a better amulet", "why": "", "important": False},
+                                      {"text": "Finish the second trial", "why": "Two points.", "important": True}]})
+    if "Create a search string" in p:
+        return json.dumps({"name": "Rings with Life", "string": '"Rings" "maximum Life"', "explanation": "Finds rings with Life."})
+    if "Update patch-status.md" in p:
+        head = re.search(r"starting with '# (.+?)'", system)
+        return f"# {head.group(1) if head else 'Patch status'}\n\n**Stand: 1.0.2 Hotfix 1** Everything was checked.\n\n## Items & Crafting\n- ⚠ Runes changed (1.0.2)\n"
+    if "Level 40, Life 890" in p:
+        return '{"life": 890, "mana": 367, "es": 86, "spirit": 30, "fire_uncapped": 83, "chaos_uncapped": -12}'
+    if "The picture shows five labelled numbers" in p:
+        return '{"life": 1284, "mana": 517, "fire": 68, "cold": 75, "lightning": 34}'
+    if "capped value of the Lightning Resistance" in p:
+        return "44"
+    if "What is the password" in p:
+        return "Obsidian-47"
+    if "## Item 1: Storm Crown" in p and "## Item 6: Thorny Cap" in p:
+        return "**Equip**: Storm Crown\n\nMurky Loop: **Discard**\n\n### Wobbling Belt\n**Aufheben**\n\n**Buy**: Market Boots\n\n**Weg:** Pallid Robe (weak), Thorny Cap"
+    if "Task: check the kept items" in p or "Task: full check" in p:
+        names = re.findall(r"^## (.+?) \(kept since", p, re.M)
         return "\n\n".join(f"### {n}\n**{['Craften', 'Equip', 'Weg', 'Keep'][i % 4]}**\n- 1 → 2" for i, n in enumerate(names)) + "\n\n**Weg:** nothing\n\n" + MARKDOWN
     if "## Item " in p:
         return item_answers(p)

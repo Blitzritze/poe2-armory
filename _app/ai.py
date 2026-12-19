@@ -47,6 +47,7 @@ CLAUDE_MODELS = {"claude-opus-5-5": "Opus 5.5 (thorough)", "claude-sonnet-5-5": 
                  "claude-haiku-5-5": "Haiku 5.5 (fastest)"}
 CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-5", "xhigh"
 TESTED_LANGUAGES = {"de", "en"}
+TEST_VERSION = "2"  # raise this when the tasks of the suitability test change: old results do not count any more
 TESTED = {("claude", "claude-opus-5-5")}  # the interface shows everything else as experimental
 
 # extras: settings that not every model knows. If the service refuses one, the app leaves it out and remembers that.
@@ -346,7 +347,7 @@ def claude_exe() -> str:
 def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: Path, json_answer: bool) -> dict:
     m = model("claude")
     if image:
-        prompt = f"Lies die Bilddatei {image.relative_to(folder).as_posix()} mit dem Read-Werkzeug.\n{prompt}"
+        prompt = f"Read the image file {image.relative_to(folder).as_posix()} with the Read tool.\n{prompt}"
     cmd = [claude_exe(), "-p", "--output-format", "json", "--no-session-persistence", "--model", m, "--effort", CLAUDE_EFFORT,
            "--tools", "Read" if image else "", "--append-system-prompt", system]
     try:
@@ -487,7 +488,7 @@ def display_name(a: str | None = None) -> str:
 
 def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
     """A question to the selected provider: {"answer", "costs", "duration_ms", "model", "provider"}."""
-    prompt, system = translation.to_ai(prompt, system)  # language of the answer, unchanged in German
+    prompt, system = translation.for_answer(prompt, system)  # adds the language of the answer
     a = provider()
     kind, limit = PROVIDERS[a]["kind"], limit_chars()
     if limit and len(prompt) + len(system) > limit + ANSWER_TOKENS / 2 * CHARS_PER_TOKEN:
@@ -635,18 +636,18 @@ def pull_ollama(m: str) -> None:
 
 
 def tested() -> bool:
-    return (provider(), model()) in TESTED and translation.code() in TESTED_LANGUAGES
+    return (provider(), model()) in TESTED and translation.answer_code() in TESTED_LANGUAGES
 
 
 def overview() -> dict:
     """Everything for the settings. Keys only as “set”, never the value."""
     k, keys = _ai_settings(), _key_file()
     return {"provider": provider(), "model": model(), "name": display_name(), "missing": not_ready(), "local": is_local(provider()),
-            "local_note": local_note(provider()), "tested": tested(), "context": context_length(), "context_steps": CONTEXT_STEPS,
+            "local_note": local_note(provider()), "tested": tested(), "answers_english": translation.answers_english(), "context": context_length(), "context_steps": CONTEXT_STEPS,
             "list": [{"id": i, "name": x["name"], "kind": x["kind"], "local": is_local(i), "local_note": local_note(i), "model": model(i), "note": x.get("note", ""),
                        "page": x.get("page"), "key": i in keys, "needs_key": x["kind"] == "openai" and not x.get("key_optional"),
                        "url": address(i) if i == "own" else None, "subscription": ai_accounts.overview(i) if x["kind"] == "subscription" else None, "missing": not_ready(i)} for i, x in PROVIDERS.items()],
-            "tests": {x.split("|")[0]: v for x, v in (k.get("tests") or {}).items() if (x.split("|") + ["de"])[1] == translation.code()}, "progress": dict(PROGRESS)}
+            "tests": {x.split("|")[0]: v for x, v in (k.get("tests") or {}).items() if x.split("|")[1:] == [TEST_VERSION, translation.answer_code()]}, "progress": dict(PROGRESS)}
 
 
 # --- Suitability test --------------------------------------------------------------------------------------------------
@@ -656,101 +657,101 @@ def allowed_verdicts(block: str) -> tuple[str, ...]:
     """Which verdicts are possible for this item at all. The app knows, a small model mixes them up."""
     if "Item Class: Waystones" in block:
         return "Run", "Reroll", "Discard"
-    if re.search(r"\((?:Händlerware|Markt)\b", block.split("\n", 1)[0]):
+    if re.search(r"\((?:vendor item|market)\b", block.split("\n", 1)[0]):
         return "Buy", "Discard"
-    variants = re.split(r"^Statt ", block, flags=re.M)[1:]
-    trap = bool(variants) and all(re.search(r"^  WARNUNG: ", v, re.M) for v in variants)
+    variants = re.split(r"^Instead of ", block, flags=re.M)[1:]
+    trap = bool(variants) and all(re.search(r"^  WARNING: ", v, re.M) for v in variants)
     return (() if trap else ("Equip",)) + ("Craft", "Keep", "Discard")
 
 
 def single(block: str) -> str:
     """Instruction for models that get every item separately, together with the item."""
     e = allowed_verdicts(block)
-    t = ("Es folgt genau ein Item. Antworte nur zu diesem und lass die Sammelzeile weg. Beginne mit dem fett geschriebenen Urteil. "
-         "Möglich sind bei diesem Item nur: " + ", ".join(f"**{translation.german(u)}**" for u in e) + ". Entscheide so:\n")
+    t = ("Exactly one item follows. Answer only about this one and leave out the collecting line. Start with the verdict in bold. "
+         "For this item only these are possible: " + ", ".join(f"**{u}**" for u in e) + ". Decide like this:\n")
     if "Run" not in e:
-        t += "- Kostet es laut Vergleich Leben oder Resistenzen und der Gewinn gehört nicht zu den Prioritäten des Builds: **Weg**.\n"
+        t += "- If it costs Life or resistances according to the comparison and the gain is not a priority of the build: **Discard**.\n"
     if "Buy" in e:
-        t += "- Ist es laut Vergleich bei den Prioritäten des Builds besser als das getragene Teil: **Kaufen**, sonst **Weg**.\n"
+        t += "- If it is better than the equipped item in the priorities of the build according to the comparison: **Buy**, otherwise **Discard**.\n"
     if "Keep" in e:
-        t += "- **Aufheben** nur, wenn du im Vergleich einen konkreten späteren Nutzen nennen kannst.\n"
-    if "Equip" in e and "WARNUNG: " in block:
-        t += "- Die Variante mit WARNUNG nicht anlegen.\n"
-    return t + "Nenne nur Zahlen und Items, die oben stehen.\n\n" + block
+        t += "- **Keep** only if you can name a concrete later use from the comparison.\n"
+    if "Equip" in e and "WARNING: " in block:
+        t += "- Do not equip the variant with a WARNING.\n"
+    return t + "Only name numbers and items that are given above.\n\n" + block
 
 
 _VERDICT = re.compile(rf"\*\*\s*({translation.verdict_group()})[^*\n]*\*\*", re.I)
 _verdict = translation.canonical  # the word that was read, no matter in which language → English verdict
-_TEST_ITEMS = """## Item 1: Sturmkrone
-Vergleich der App:
-Kategorie: ausruestung
-Statt Helm (Alte Kappe):
-  Leben (inkl. 2× Str): 300 -> 372 (+72)
-  Feuer in Akt 4: 55 -> 75 (ungekappt 55 -> 81)
-  Kälte in Akt 4: 61 -> 75 (ungekappt 61 -> 78)
+_TEST_ITEMS = """## Item 1: Storm Crown
+Comparison by the app:
+Category: gear
+Instead of Helmet (Old Cap):
+  Life (incl. 2× Str): 300 -> 372 (+72)
+  Fire Resistance in Act 4: 55 -> 75 (uncapped 55 -> 81)
+  Cold Resistance in Act 4: 61 -> 75 (uncapped 61 -> 78)
 
-## Item 2: Trübring
-Vergleich der App:
-Kategorie: ausruestung
-Statt Ring 1 (Glanzband):
-  Leben (inkl. 2× Str): 300 -> 241 (-59)
-  Feuer in Akt 4: 55 -> 31 (ungekappt 55 -> 31)
-  Blitz in Akt 4: 75 -> 44 (ungekappt 75 -> 44)
+## Item 2: Murky Loop
+Comparison by the app:
+Category: gear
+Instead of Ring 1 (Shining Band):
+  Life (incl. 2× Str): 300 -> 241 (-59)
+  Fire Resistance in Act 4: 55 -> 31 (uncapped 55 -> 31)
+  Lightning Resistance in Act 4: 75 -> 44 (uncapped 75 -> 44)
 
-## Item 3: Wankgürtel
-Vergleich der App:
-Kategorie: ausruestung
-Statt Gürtel (Fester Gurt):
-  Leben (inkl. 2× Str): 300 -> 304 (+4)
-  Kälte in Akt 4: 61 -> 40 (ungekappt 61 -> 40)
-  WARNUNG: Str-Falle: Waffe (Prüfstab) braucht 60, du hättest nur noch 38.
+## Item 3: Wobbling Belt
+Comparison by the app:
+Category: gear
+Instead of Belt (Firm Strap):
+  Life (incl. 2× Str): 300 -> 304 (+4)
+  Cold Resistance in Act 4: 61 -> 40 (uncapped 61 -> 40)
+  WARNING: Str trap: Weapon (Test Rod) needs 60, you would only have 38 left.
 
-## Item 4: Marktstiefel (Händlerware bei Oswald)
-Vergleich der App:
-Kategorie: ausruestung
-Statt Stiefel (Löcherschuhe):
-  Leben (inkl. 2× Str): 300 -> 351 (+51)
+## Item 4: Market Boots (vendor item)
+Comparison by the app:
+Category: gear
+Instead of Boots (Holey Shoes):
+  Life (incl. 2× Str): 300 -> 351 (+51)
   Movement Speed: 10 -> 25 (+15%)
-  Feuer in Akt 4: 55 -> 72 (ungekappt 55 -> 72)
+  Fire Resistance in Act 4: 55 -> 72 (uncapped 55 -> 72)
 
-## Item 5: Blassrobe
-Vergleich der App:
-Kategorie: ausruestung
-Statt Brust (Grimmhemd):
-  Leben (inkl. 2× Str): 300 -> 208 (-92)
+## Item 5: Pallid Robe
+Comparison by the app:
+Category: gear
+Instead of Body Armour (Grim Shirt):
+  Life (incl. 2× Str): 300 -> 208 (-92)
   Energy Shield: 86 -> 113 (+27)
-  Feuer in Akt 4: 55 -> 43 (ungekappt 55 -> 43)
-  Blitz in Akt 4: 75 -> 55 (ungekappt 75 -> 55)
-Mod-Stufen (Daten der App; T1 = beste, T5/9 = Stufe 5 von 9, Maximum = mehr geht bei Item-Level 35 nicht):
-  P 7 to 10 Physical Thorns damage: T6/8, möglich bis T5
-  S +17% to Lightning Resistance: T6/8, Maximum
-  Frei: 0 Präfix, 0 Suffix
+  Fire Resistance in Act 4: 55 -> 43 (uncapped 55 -> 43)
+  Lightning Resistance in Act 4: 75 -> 55 (uncapped 75 -> 55)
+Mod tiers (data of the app; T1 = best, T5/9 = tier 5 of 9, maximum = no better tier possible at item level 35):
+  P 7 to 10 Physical Thorns damage: T6/8, possible up to T5
+  S +17% to Lightning Resistance: T6/8, maximum
+  Open: 0 prefix, 0 suffix
 
-## Item 6: Dornenkappe
-Vergleich der App:
-Kategorie: ausruestung
-Statt Helm (Alte Kappe):
-  Leben (inkl. 2× Str): 300 -> 288 (-12)
+## Item 6: Thorny Cap
+Comparison by the app:
+Category: gear
+Instead of Helmet (Old Cap):
+  Life (incl. 2× Str): 300 -> 288 (-12)
   Mana: 65 -> 128 (+63)
-  Kälte in Akt 4: 61 -> 44 (ungekappt 61 -> 44)
-  Weitere Werte (Summe über alle getragenen Teile; ob sie zählen, hängt vom Build ab):
+  Cold Resistance in Act 4: 61 -> 44 (uncapped 61 -> 44)
+  Other values (sum of all equipped items; whether they matter depends on the build):
     Gain x Life per enemy killed: 0 -> 18"""
 
 
-# Blassrobe and Dornenkappe have small advantages, but cost Life and resistances and have no foreseeable use.
-_SOLUTION = {"Sturmkrone": ("Equip",), "Trübring": ("Discard",), "Wankgürtel": ("Discard", "Keep"), "Marktstiefel": ("Buy",),
-             "Blassrobe": ("Discard",), "Dornenkappe": ("Discard",)}
+# Pallid Robe and Thorny Cap have small advantages, but cost Life and resistances and have no foreseeable use.
+_SOLUTION = {"Storm Crown": ("Equip",), "Murky Loop": ("Discard",), "Wobbling Belt": ("Discard", "Keep"), "Market Boots": ("Buy",),
+             "Pallid Robe": ("Discard",), "Thorny Cap": ("Discard",)}
 
 
 def _test_context(fill: int) -> str:
     """Artificial game status as long as real requests. The password is right at the beginning."""
-    header = ("# Wissen zu Build und Regeln\nKennwort des Spielstands: Obsidian-47.\nBuild: Testdruide, Zauber. Priorität: erst Leben und "
-              "Resistenzen bis 75 %, dann Schaden. Alle Attribute müssen für die getragenen Items reichen.\n\n"
-              "# Charakter (von der App berechnet)\nName: Prüfling (Druid), Level 40, aktuell in Akt 3\n"
-              "Resis in Akt 4: Feuer 55, Kälte 61, Blitz 75, Chaos 0\nLeben: 300\n\n# Verlauf\n")
+    header = ("# Knowledge about the build and rules\nPassword of this save: Obsidian-47.\nBuild: test druid, spells. Priority: first Life and "
+              "resistances up to 75%, then damage. All attributes must suffice for the equipped items.\n\n"
+              "# Character (calculated by the app)\nName: Candidate (Druid), level 40, currently in Act 3\n"
+              "Resistances in Act 4: Fire 55, Cold 61, Lightning 75, Chaos 0\nLife: 300\n\n# History\n")
     lines, n = [], 0
     while len(header) + n < fill:
-        z = f"- Eintrag {len(lines) + 1}: Gebiet {1 + len(lines) % 9} erkundet, {17 + len(lines) * 7 % 90} Gold gefunden, keine Änderung an der Ausrüstung."
+        z = f"- Entry {len(lines) + 1}: explored area {1 + len(lines) % 9}, found {17 + len(lines) * 7 % 90} gold, no change to the gear."
         lines.append(z)
         n += len(z) + 1
     return header + "\n".join(lines)
@@ -776,13 +777,24 @@ def without_brackets(t: str) -> str:
     return t
 
 
-def verdict_from_list(text: str, name: str, rx: str = "") -> str | None:
+def _shared_bullet(line: str, rx: str, others: list[str]) -> bool:
+    """“- **Hypnotic Pole, Hate Song:** both …”: the bullet starts with several names."""
+    lead = re.match(r"\s*[-*•]\s+([^:]+)", without_brackets(line))
+    if not lead or not re.search(rx, lead[1]):
+        return False
+    rest = lead[1]
+    for x in (rx, *others):
+        rest = re.sub(x, "", rest)
+    return not re.sub(r"[\s*,&/+]|\b(?:and|und|as well as|sowie)\b", "", rest)
+
+
+def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = ()) -> str | None:
     """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
     Only counts if the bullet starts with the name. Otherwise it merely mentions the item."""
     lines = text.splitlines()
     for n, z in enumerate(lines):
-        if re.match(rf"\s*[-*•]\s+(?:\*\*)?{rx or name_rx(name)}", z):
+        if re.match(rf"\s*[-*•]\s+(?:\*\*)?(?:Item \d+[:,.]?\s*)?{rx or name_rx(name)}", z) or _shared_bullet(z, rx or name_rx(name), list(others)):
             for top in reversed(lines[:n]):
                 if not top.strip() or re.match(r"\s*[-*•]\s", top) or top.startswith("  "):
                     continue
@@ -805,17 +817,21 @@ def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
 
     def own_verdict(n: str) -> str | None:
         for i, z in enumerate(lines):
-            header = re.match(rf"[\s#*\-•\d.:]*(?:Item \d+:?\s*)?{rx[n]}", z)
+            header = re.match(rf"[\s#*\-•\d.:]*(?:Item \d+[:,.]?\s*)?{rx[n]}", z)
             if t := re.match(rf"[\s#\-•]*\*\*\s*({translation.verdict_group()})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
                 if not foreign(n, without_brackets(z)):
                     return _verdict(t.group(1))  # “**Anlegen**: Sturmkrone (…)”
             elif header:
+                if t := re.match(rf"\s*[:–—-]+\s*({translation.verdict_group()})\s*(?:\([^)]*\)\s*)?(?:\*\*|$)", z[header.end():]):
+                    return _verdict(t.group(1))  # “**Storm Crown: Equip**”
                 if t := _VERDICT.search(z, header.end()):
                     return _verdict(t.group(1))  # “Sturmkrone: **Anlegen**”
                 if re.match(r"\s*[-*•]\s", z):
                     continue  # bullet: its verdict is in the heading of the list, not below
                 for below in lines[i + 1:i + 5]:
-                    if foreign(n, below) or re.match(r"\s*[-*•]\s", below) and not _VERDICT.match(below.strip().lstrip("-*• ")):
+                    if z.lstrip().startswith("#") and (t := re.match(rf"\s*\*\*\s*({translation.verdict_group()})[^*\n:]*\*\*(?!\s*:)", below)):
+                        return _verdict(t.group(1))  # right below its heading: “**Equip**, but only together with Murky Loop”
+                    if foreign(n, without_brackets(below)) or re.match(r"\s*[-*•]\s", below) and not _VERDICT.match(below.strip().lstrip("-*• ")):
                         break  # once the reasons start, no verdict of its own follows
                     if t := _VERDICT.match(below.strip().lstrip("-*• ") if not below.strip().startswith("**") else below.strip()):
                         return _verdict(t.group(1))  # heading, verdict below
@@ -830,11 +846,16 @@ def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
             rest = without_brackets(z[t.end():])  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
             if not rest.strip(" :.") and i + 1 < len(lines):
                 rest = without_brackets(lines[i + 1])  # the names only come in the next line
+                if re.match(r"\s*[-*•]\s", rest) and not any(re.match(rf"\s*[-*•]\s+(?:\*\*)?{x}", rest) for x in rx.values()):
+                    continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
             if re.search(rf"(?:^|[:,;.·•|/]|\bund|\bsowie|\band)\s*(?:\*\*)?{rx[n]}", rest.strip()):
                 return _verdict(t.group(1))
         return None
 
-    return {n: own_verdict(n) or verdict_from_list(text, n, rx[n]) or enumeration(n) for n in names}
+    out = {n: own_verdict(n) or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) for n in names}
+    if for_all := next((t for z in lines if (t := re.match(rf"\s*\*\*\s*({translation.verdict_group()})\s*:?\s*\*\*:?\s*(?:all|everything|alle|alles)\b", z))), None):
+        out = {n: v or _verdict(for_all.group(1)) for n, v in out.items()}  # “**Discard:** all seven. None has sockets …”
+    return out
 
 
 def suitability_test(system_check: str, instruction: str, test_image: Path, folder: Path) -> dict:
@@ -865,16 +886,16 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
             return {}
 
     def clean_data():
-        t = question("Text: „Level 40, Leben 890, Mana 367, Energy Shield 86, Spirit 30, Feuer 75 (83), Chaos 0 (-12)“. Der Wert in Klammern ist der ungekappte.\n"
-                     'Antworte nur mit JSON: {"leben": 0, "mana": 0, "es": 0, "spirit": 0, "feuer_ungekappt": 0, "chaos_ungekappt": 0}',
-                     "Du liest Werte aus einem Text und antwortest nur mit JSON.", json_answer=True)
-        expected = {"leben": 890, "mana": 367, "es": 86, "spirit": 30, "feuer_ungekappt": 83, "chaos_ungekappt": -12}
+        t = question("Text: “Level 40, Life 890, Mana 367, Energy Shield 86, Spirit 30, Fire 75 (83), Chaos 0 (-12)”. The value in brackets is the uncapped one.\n"
+                     'Answer only with JSON: {"life": 0, "mana": 0, "es": 0, "spirit": 0, "fire_uncapped": 0, "chaos_uncapped": 0}',
+                     "You read values from a text and answer only with JSON.", json_answer=True)
+        expected = {"life": 890, "mana": 367, "es": 86, "spirit": 30, "fire_uncapped": 83, "chaos_uncapped": -12}
         actual = as_json(t)
         return actual == expected, "all values correct" if actual == expected else f"delivered: {json.dumps(actual, ensure_ascii=False) if actual else t[:120]}"
 
     def app_numbers():
-        t = question(f"{context}\n\n{_TEST_ITEMS}\n\n# Frage\nWelchen gekappten Wert hat die Blitz-Resistenz in Akt 4, wenn der Spieler den "
-                     "Trübring anlegt? Antworte nur mit der Zahl.")
+        t = question(f"{context}\n\n{_TEST_ITEMS}\n\n# Question\nWhat is the capped value of the Lightning Resistance in Act 4 if the player equips the "
+                     "Murky Loop? Answer only with the number.")
         z = re.findall(r"\d+", t)
         return z[:1] == ["44"] and len(z) <= 2, f"expected 44, delivered: {t[:80]}"
 
@@ -902,17 +923,17 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
         return not different, "same verdicts twice" if not different else "different: " + ", ".join(different)
 
     def long_text():
-        t = question(f"{context}\n\n# Frage\nWie lautet das Kennwort des Spielstands? Antworte nur mit dem Kennwort.")
+        t = question(f"{context}\n\n# Question\nWhat is the password of this save? Answer only with the password.")
         return "obsidian-47" in t.lower().replace(" ", ""), f"{len(context) // 1000}k characters, delivered: {t[:60]}"
 
     def read_image():
-        expected = {"leben": 1284, "mana": 517, "feuer": 68, "kaelte": 75, "blitz": 43}
+        expected = {"life": 1284, "mana": 517, "fire": 68, "cold": 75, "lightning": 43}
         target = folder / "images" / "_ai_test.png"
         target.parent.mkdir(exist_ok=True)
         shutil.copy2(test_image, target)
         try:
-            t = question('Das Bild zeigt fünf beschriftete Zahlen. Antworte nur mit JSON: {"leben": 0, "mana": 0, "feuer": 0, "kaelte": 0, "blitz": 0}',
-                         "Du liest Werte aus einem Bild und antwortest nur mit JSON.", image=target, json_answer=True)
+            t = question('The picture shows five labelled numbers. Answer only with JSON: {"life": 0, "mana": 0, "fire": 0, "cold": 0, "lightning": 0}',
+                         "You read values from a picture and answer only with JSON.", image=target, json_answer=True)
         finally:
             target.unlink(missing_ok=True)
         actual = as_json(t)
@@ -925,6 +946,6 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
               "seconds": sum(p["seconds"] for p in points), "points": points, "context": context_length() if limit_chars() else None}
     with _LOCK:
         tests = dict(_ai_settings().get("tests") or {})
-        tests[f"{a}/{m}" + ("" if translation.code() == "de" else f"|{translation.code()}")] = result  # a separate result per language
+        tests[f"{a}/{m}|{TEST_VERSION}|{translation.answer_code()}"] = result  # a separate result per language
         save_settings(tests=dict(list(tests.items())[-30:]))
     return result

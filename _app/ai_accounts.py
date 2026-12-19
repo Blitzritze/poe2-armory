@@ -213,9 +213,9 @@ def _agy(m: str, prompt: str, system: str, image: Path | None, work: Path, timeo
     rules.write_text(json.dumps({
         "useG1Credits": False, "modelProvider": "", "toolPermission": "request-review", "allowNonWorkspaceAccess": False,  # subscription instead of credits or a key
         "permissions": {"deny": [f"{x}(*)" for x in ("command", "mcp", "read_url", "execute_url", "download_url", "write_file")]}}), encoding="utf-8")
-    instruction = f"# Regeln für deine Antwort\n{system}\nAntworte direkt mit dem fertigen Text.\n\n"
+    instruction = f"# Rules for your answer\n{system}\nAnswer directly with the finished text.\n\n"
     if image:
-        instruction += f"Sieh dir zuerst die Bilddatei {image.name} im Arbeitsordner an.\n\n"
+        instruction += f"First look at the image file {image.name} in the working folder.\n\n"
     cmd = [*_start("gemini"), "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands",
            "--model", m, "--settings", str(rules), "--print-timeout", f"{timeout}s"]
     return cmd, json.dumps({"event": "user", "message": {"content": instruction + prompt}}) + "\n"
@@ -230,7 +230,7 @@ def _read_agy(out: str) -> tuple[str, str, list]:
 
 def _vibe(m: str, prompt: str, system: str, image: Path | None, work: Path, timeout: int) -> tuple[list[str], str]:
     question, rules = work.parent / "question.md", work.parent / "rules.md"
-    question.write_text((f"Sieh dir zuerst die Bilddatei {image.name} im Arbeitsordner mit read_file an.\n\n" if image else "") + prompt, encoding="utf-8")
+    question.write_text((f"First look at the image file {image.name} in the working folder with read_file.\n\n" if image else "") + prompt, encoding="utf-8")
     rules.write_text(system, encoding="utf-8")
     return [*_start("mistral"), "--prompt-file", str(question), "--system-prompt-file", str(rules), "--model", m, "--thinking", "high",
             "--enabled-tools", "read_file", "--output", "text", "--max-turns", "4", "--time-limit", str(timeout)], ""

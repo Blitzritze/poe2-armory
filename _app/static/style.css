@@ -259,6 +259,7 @@ main { padding: 26px 22px 50px; }
 .setup-language { margin-bottom: 14px; } .setup-language .dw-title { display: none; }
 .ai-line { text-align: right; }
 .ai-command { overflow-wrap: anywhere; user-select: all; }
+.ai-check { display: flex; gap: 8px; align-items: center; margin: 10px 0; font-size: 13.5px; cursor: pointer; }
 .ai-field { display: grid; gap: 4px; margin: 10px 0; font-size: 13px; color: var(--quiet); }
 .ai-field select, .ai-field input { width: 100%; min-width: 0; box-sizing: border-box; }
 .ai-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }

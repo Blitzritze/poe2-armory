@@ -4,9 +4,9 @@ The texts in the code are English. Every other language is a file in static/lang
 static/language.js translates the interface by the same rules and with the same files. Until December 2026 the texts in the code were
 German, and the app stored them in the files of the profiles. They are recognised in every language with the help of de.json.
 
-The questions to the AI are German, so that it judges by the same rules in every language: german() gives them the texts of the app. For other
-languages only the words for the verdicts in that language and the instruction about the language of the answer are added. Inside the app
-the verdicts are always English, they are read in all languages: this way old answers stay valid after a change of the language.
+The questions to the AI are always English, whatever the language of the app is, so that it judges by the same rules for everybody. It answers
+in the language of the app right away (for_answer), or in English if the player prefers that. The verdicts are fixed English words, the
+interface translates them. When reading answers, the app knows the verdicts in all languages: this way old answers stay valid.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parent / "static" / "languages"
 DEFAULT = "en"
-ENGLISH = {"_name": "English", "_locale": "en-GB", "_ai_name": "Englisch (English)", "texts": {}, "server": {}}
+ENGLISH = {"_name": "English", "_locale": "en-GB", "_ai_name": "English", "texts": {}, "server": {}}
 CONTEXT = "\x04"  # "Unknown slot.\x04setup": what follows tells two equal English texts apart. In the language files it is written as "|"
 VERDICTS = ("Equip", "Buy", "Craft", "Keep", "Discard")
 VERDICTS_WAYSTONE = ("Run", "Reroll")
@@ -26,7 +26,7 @@ VERDICTS_WAYSTONE = ("Run", "Reroll")
 TERMS = ("Weapon", "Offhand", "Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Life Flask", "Mana Flask", "Prefix", "Suffix",
          "Life", "Fire", "Cold", "Lightning", "Strength", "Dexterity", "Intelligence", "Resistances", "uncapped", "attribute trap", "Act", "Stash",
          "Loot", "Vendor", "Passive Tree", "current tree", "target tree", "Ascendancy", "salvage", "Next steps")
-_active: dict = {"code": DEFAULT}
+_active: dict = {"code": DEFAULT, "answers_english": False}
 
 
 @functools.cache
@@ -71,14 +71,26 @@ def activate(code: str) -> None:
     _active["code"] = code
 
 
+def answers_english(on: bool | None = None) -> bool:
+    """Setting “AI answers in English”: for models that write other languages badly."""
+    if on is not None:
+        _active["answers_english"] = on
+    return _active["answers_english"]
+
+
+def answer_code() -> str:
+    """Language the AI writes in."""
+    return DEFAULT if answers_english() else code()
+
+
 def code() -> str:
     return _active["code"]
 
 
 def name() -> str:
-    """Name of the language in an instruction to the AI, e.g. “Englisch (English)”."""
-    k = catalog(code())
-    return k.get("_ai_name") or k.get("_name") or code()
+    """Name of the language the AI writes in, for the instruction to it, e.g. “German (Deutsch)”."""
+    k = catalog(answer_code())
+    return k.get("_ai_name") or k.get("_name") or answer_code()
 
 
 def word(text: str, language: str | None = None) -> str:
@@ -149,9 +161,9 @@ def ls(text: str) -> str:
     return text if t is None else t
 
 
-def german(text: str) -> str:
-    """The same in German, for the questions to the AI."""
-    t = _translate(text, "de")
+def english(text: str) -> str:
+    """The English text of a message that the app stored in another language, for the questions to the AI. Texts by the player stay as they are."""
+    t = _translate(text, DEFAULT)
     return text if t is None else t
 
 
@@ -197,18 +209,14 @@ def canonical(w: str) -> str:
 
 # --- Request to the AI --------------------------------------------------------------------------------------------
 
-def to_ai(prompt: str, system: str) -> tuple[str, str]:
-    """A request for the selected language. Unchanged in German."""
-    if code() == "de":
-        return prompt, system
-    n, verdicts = name(), {word(u, "de"): u for u in VERDICTS + VERDICTS_WAYSTONE}
-    bold = re.compile(r"\*\*(" + "|".join(verdicts) + r")(:?)\*\*")
-    prompt, system = (bold.sub(lambda m: f"**{word(verdicts[m.group(1)])}{m.group(2)}**", t) for t in (prompt, system))
-    terms = ", ".join(f"{word(b, 'de')} = {word(b)}" for b in TERMS if word(b) != word(b, "de"))
-    system = system.replace("Antworte auf Deutsch", f"Antworte auf {n}") + (
-        f"\n\n# Antwortsprache: {n}\nDer Spieler liest {n}, nicht Deutsch. Schreib alles, was er zu sehen bekommt, auf {n}: Überschriften, Urteile, "
-        "Stichpunkte, Begründungen und freie Texte in JSON-Feldern. Das gilt auch, wenn Wissen, Verlauf oder frühere Antworten deutsch sind oder dort "
-        "deutsche Antworten verlangt werden. An den Regeln und an deinen Urteilen ändert die Sprache nichts. Unverändert bleiben JSON-Schlüssel, "
-        "vorgegebene Auswahlwerte und alle Namen von Items, Mods, Skills, Quests und Gebieten."
-        + (f"\nFeste Begriffe: {terms}." if terms else ""))
-    return f"{prompt}\n\n(Alle Texte in deiner Antwort auf {n}.)", system
+def for_answer(prompt: str, system: str) -> tuple[str, str]:
+    """Adds the language of the answer to a request. The request itself is always English."""
+    if answer_code() == DEFAULT:
+        return prompt, system + "\n\nAnswer in English, even if the knowledge, the history or earlier answers are in another language."
+    n = name()
+    terms = ", ".join(f"{b} = {word(b)}" for b in TERMS if word(b) != b)
+    system += (f"\n\n# Language of your answer: {n}\nThe player reads {n}. Write everything the player gets to see in {n}: headings, bullet points, reasons and "
+               "free texts in JSON fields. The language changes nothing about the rules and your verdicts. Some things stay in English exactly as they are: "
+               f"the verdicts ({', '.join(f'**{u}**' for u in VERDICTS + VERDICTS_WAYSTONE)}), JSON keys, given choices, and all names of items, modifiers, "
+               "skills, quests and areas." + (f"\nFixed terms: {terms}." if terms else ""))
+    return f"{prompt}\n\n(Write all texts of your answer in {n}. Verdicts and names stay in English.)", system

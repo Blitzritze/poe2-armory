@@ -136,6 +136,8 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   verglichen und gemeldet, nie still geändert. Quellen: poe2db.tw (CC BY-NC-SA 3.0), poe2wiki.net, GGG. Die Daten liegen in
   `_app/game-data` und gehören nicht in eine Weitergabe der App, jede Installation lädt sie selbst.
   Start mit `--offline` schaltet alle Abrufe von selbst ab.
+- **Sprache der KI**: Die Fragen an die KI sind immer auf Englisch, sie antwortet direkt in der Sprache der App. Item-, Mod- und Skill-Namen bleiben wie
+  im Spiel. Schreibt ein Modell schlechtes Deutsch, hilft der Haken „Die KI antwortet auf Englisch“ im KI-Fenster.
 - **Sprache**: Englisch oder Deutsch, über das Farbpaletten-Symbol oben rechts („Design und Sprache“), im Overlay unter ⚙. Gilt für Webseite,
   Overlay, Quest-Tracker und Einblendungen zusammen. Standard ist Englisch, umstellen geht schon in der Einrichtung. Auch die KI
   antwortet in dieser Sprache, und die App liest ihre Urteile in allen Sprachen. Ältere Antworten, Ziele und Wissen bleiben so, wie sie
