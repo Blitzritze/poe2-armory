@@ -31,6 +31,8 @@ Names, comments and the texts in the code are English. The translations are in `
 
 ## Rules of the project
 
+- **Everything is written in English.** Names, comments, texts in the code, log messages, file names, documentation and commit messages.
+- **Every text is translated.** A change that adds or alters a visible text also updates every file in `_app\static\languages`. This covers the web app, the overlay, the quest tracker and the log.
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
 - **No interference with the game.** No key presses, no reading of memory, no changes to its files.
 - **No prices and no crafting odds.** There is no reliable source for them.
@@ -47,5 +49,5 @@ Names, comments and the texts in the code are English. The translations are in `
    python server.py --base C:\path\to\test-folder --port 8790 --no-overlay --no-logger
    ```
 
-2. If you changed texts, run `python tools\languages.py`. It must end with "Everything is translated."
+2. Run `python tools\languages.py`. It must end with "Everything is translated."
 3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).
