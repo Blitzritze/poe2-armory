@@ -65,7 +65,7 @@ async function deleteCharacter() {
     d.addEventListener('change', e => { chosen = list.find(p => p.folder === e.target.value); d.querySelector('[value="delete"]').disabled = !chosen; });
   });
   if (answer !== 'delete' || !chosen) return;
-  if (!await askCareful(L`Really delete “${chosen.name}”?`, L('Delete'))) return;
+  if (!await askWithName(L`Really delete “${chosen.name}”?`, chosen.name, L('Delete'))) return;
   SETUP.deleting = true;
   try {
     await api('/api/profiles', { action: 'delete', folder: chosen.folder });

@@ -9,8 +9,9 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### Fixed
 
-- Deleting a character asks you once more before anything happens. Until now one click was enough
+- Deleting a character asks you to type its name first. Until now one click was enough
 - The message that the character is in the recycle bin stays until you close it
+- `SHA256SUMS.txt` next to the download can be checked with `sha256sum -c` on every system
 
 ## 1.0.0 (2026-12-19)
 
