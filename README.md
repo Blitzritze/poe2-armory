@@ -232,6 +232,8 @@ This is separate from the AI inside the app: that one is optional, and you choos
 
 ## Contributing
 
+What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example all languages of the game, updates with one click and Linux.
+
 Bug reports, ideas and translations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
 
 The app speaks English and German. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
