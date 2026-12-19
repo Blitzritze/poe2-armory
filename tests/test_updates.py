@@ -50,6 +50,18 @@ class Changelog(unittest.TestCase):
             self.assertEqual([(n, len(i)) for n, i in v["sections"]], [(n, len(i)) for n, i in e["sections"]], "the same entries in both languages")
 
 
+    def test_what_is_new_in_every_language(self):
+        import server
+        old = server.language
+        try:
+            for code, word in (("en", "first public version"), ("de", "erste öffentliche Version"), ("fr", "first public version")):  # not translated: English
+                server.language = lambda: code
+                first = next(v for v in server.own_changelog() if v["version"] == "1.0.0")
+                self.assertIn(word, first["text"], code)
+        finally:
+            server.language = old
+
+
 class Looking(unittest.TestCase):
     def offer(self, *releases):
         def source(url):

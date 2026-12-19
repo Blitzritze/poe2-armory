@@ -3122,7 +3122,9 @@ def update_details() -> dict:
 
 def own_changelog() -> list[dict]:
     """What is new in the installed version and the ones before."""
-    logs = {code: read(APP_DIR.parent / name) for code, name in (("en", "CHANGELOG.md"), (language(), f"CHANGELOG.{language()}.md")) if code == "en" or name != "CHANGELOG.en.md"}
+    logs = {"en": read(APP_DIR.parent / "CHANGELOG.md")}  # English is the source and has no file of its own
+    if language() != "en":
+        logs[language()] = read(APP_DIR.parent / f"CHANGELOG.{language()}.md")
     return updates.changes(logs, language(), "0.0.0", updates.VERSION)
 
 
