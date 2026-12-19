@@ -1,7 +1,7 @@
 'use strict';
-// Passivbaum: offizieller Baum von GGG (Daten und Grafiken aus poe2-skilltree-export, nur lokal zwischengespeichert).
-// Ist = tatsächlich verteilt, Ziel = laut Guide. Bearbeiten wie im Spiel: Klick verteilt den Weg dorthin,
-// Klick auf einen verteilten Knoten nimmt ihn (und alles, was dann nicht mehr verbunden ist) zurück.
+// Passive tree: official tree from GGG (data and graphics from poe2-skilltree-export, only cached locally).
+// Ist (current) = actually allocated, Ziel (target) = according to the guide. Editing as in the game: a click allocates the path,
+// a click on an allocated node takes it back (and everything that is not connected any more).
 
 const B = {
   K: null, pos: new Map(), sicht: [], kanten: [], nb: new Map(), gitter: new Map(),
@@ -20,7 +20,7 @@ const ATTR_NAME = { str: L('Stärke'), dex: L('Geschick'), int: L('Intelligenz')
 const cv = $('#baum-canvas');
 const ctx = cv.getContext('2d');
 
-// ---------- Laden ----------
+// ---------- Loading ----------
 async function baumLaden() {
   if (B.laedt) return;
   B.laedt = true;
@@ -64,7 +64,7 @@ function vorbereiten(d, info) {
   const klasse = d.klassen.find(c => c.name === B.klasse);
   const ai = klasse && B.asz ? klasse.aszendenzen.findIndex(a => a.id === B.asz.id) : -1;
   B.bgFrame = `class${B.klasse}:Class${ai + 1}`;
-  // Eigene Aszendenz in die Mitte (wie im Spiel im Klassenbild), andere ausblenden
+  // Your own ascendancy goes to the centre (as in the class image of the game), the others are hidden
   let ox = 0, oy = 0;
   if (B.asz) {
     const xs = [], ys = [];
@@ -95,8 +95,8 @@ function vorbereiten(d, info) {
   }
 }
 
-// ---------- Zustand ----------
-// Ziel: pro Akt (1–6), Endbaum oder eigenes („e-…“); ohne Auswahl das aktive Ziel deines Akts
+// ---------- State ----------
+// Target: per act (1–6), final tree or your own (“e-…”); without a choice the active target of your act
 const baumPfad = () => '/api/baum' + (B.zielWahl ? '?ziel=' + B.zielWahl : '');
 const zielKey = () => B.zielWahl || B.info?.ziel_key || 'ende';
 function zielDict(k) {
@@ -113,7 +113,7 @@ const aktivBaum = () => B.ansicht === 'ziel' ? 'ziel' : 'ist';
 const istVerteilt = (art, k) => k === B.start || k === B.aszStart || !!baumVon(art).knoten[k];
 
 function wegZu(art, ziel) {
-  // kürzester Weg vom verteilten Baum (bzw. Start) zum Knoten, über nicht verteilte Knoten
+  // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated
   const kn = baumVon(art).knoten;
   const istAsz = !!B.K[ziel].a;
   const quellen = Object.keys(kn).filter(k => !!B.K[k].a === istAsz).concat(istAsz ? [B.aszStart] : [B.start]);
@@ -202,7 +202,7 @@ $('#baum-undo').addEventListener('click', () => {
   renderBaumSeite(); zeichnen();
 });
 
-// ---------- Ansicht ----------
+// ---------- View ----------
 function groesse() {
   const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -226,7 +226,7 @@ function zentriere(k) {
   B.view.cx = p[0]; B.view.cy = p[1]; B.view.z = Math.max(B.view.z, 0.16); zeichnen();
 }
 
-// ---------- Zeichnen ----------
+// ---------- Drawing ----------
 const RADIUS = { normal: 51, attribut: 51, notable: 76, jewel: 76, keystone: 109, start: 70, 'asz-start': 45 };
 function radius(k) { const n = B.K[k]; return n.a ? (n.t === 'notable' ? 103 : n.t === 'asz-start' ? 45 : 80) : RADIUS[n.t] || 51; }
 
@@ -276,7 +276,7 @@ function zeichnenJetzt() {
   const [bx0, by0] = zuBaum(-150, -150, g), [bx1, by1] = zuBaum(g.w + 150, g.h + 150, g);
   const imBild = k => { const p = B.pos.get(k); return p[0] > bx0 && p[0] < bx1 && p[1] > by0 && p[1] < by1; };
 
-  // Klassenbild in der Mitte
+  // image of the class in the centre
   const bg = B.fr[B.bgFrame];
   if (bg) { const [mx, my] = zuBild(0, 0, g); ctx.globalAlpha = 0.85; sprite(bg, mx, my, 3000 * z); ctx.globalAlpha = 1; }
 
@@ -286,7 +286,7 @@ function zeichnenJetzt() {
   const zielHat = k => k === B.start || k === B.aszStart || !!zk[k];
   const zielLeer = !Object.keys(zk).length;
 
-  // Kanten, nach Stil gebündelt
+  // edges, grouped by style
   const gruppen = { basis: [], haupt: [], set1: [], set2: [], ziel: [], vorschau: [] };
   const vorschau = new Set(B.vorschau);
   for (const e of B.kanten) {
@@ -311,7 +311,7 @@ function zeichnenJetzt() {
   for (const art of ['haupt', 'set1', 'set2']) strich(gruppen[art], haupt === 'ziel' && art === 'haupt' ? FARBE.haupt : FARBE[art], Math.max(2.2, 24 * z));
   ctx.shadowBlur = 0; ctx.setLineDash([]);
 
-  // Knoten
+  // nodes
   const detail = z > 0.055;
   const kann = new Set();
   if (B.edit) for (const k of Object.keys(baumVon(B.edit).knoten).concat([B.start, B.aszStart])) for (const y of B.nb.get(k) || []) kann.add(y);
@@ -333,7 +333,7 @@ function zeichnenJetzt() {
       }
       sprite(B.fr[rahmen(k, aktiv, B.edit && kann.has(k) && !aktiv)], x, y, r * 2);
     }
-    // Markierungen
+    // markings
     const ring = (farbe, f = 1.18, breite = 2.4) => { ctx.beginPath(); ctx.arc(x, y, Math.max(4, r * f), 0, 7); ctx.strokeStyle = farbe; ctx.lineWidth = breite; ctx.stroke(); };
     if (vergleich && !zielLeer && zk[k] && !ik[k]) ring(FARBE.ziel);
     if (vergleich && !zielLeer && ik[k] && !zk[k]) ring(FARBE.extra);
@@ -344,7 +344,7 @@ function zeichnenJetzt() {
   }
 }
 
-// ---------- Maus ----------
+// ---------- Mouse ----------
 function knotenBei(sx, sy) {
   const g = groesse(), [x, y] = zuBaum(sx, sy, g);
   const gx = Math.floor(x / GITTER), gy = Math.floor(y / GITTER);
@@ -424,7 +424,7 @@ cv.addEventListener('contextmenu', e => {
 });
 new ResizeObserver(() => zeichnen()).observe(cv);
 
-// ---------- Leisten ----------
+// ---------- Toolbars ----------
 function segment(sel, attr, wert) { $$(sel + ' button').forEach(b => b.classList.toggle('aktiv', b.dataset[attr] === wert)); }
 $('#baum-ansicht').addEventListener('click', e => {
   const b = e.target.closest('[data-ansicht]'); if (!b) return;
@@ -493,7 +493,7 @@ $('#baum-stand').addEventListener('click', e => {
   else zielVerwalten({ aktion: 'endziel', key });
 });
 
-// ---------- Seitenleiste ----------
+// ---------- Sidebar ----------
 function knotenZeile(k, mitKnopf) {
   const n = B.K[k], s = n.s[0] || '';
   return `<div class="baum-zeile" data-knoten="${k}"><span class="baum-punkt ${n.t}${n.a ? ' asz' : ''}"></span>` +
@@ -572,7 +572,7 @@ async function screenshotEinlesen(art, bild, knopf) {
   renderBaumSeite();
 }
 
-// Bild aus der Zwischenablage (Win+Shift+S, dann Strg+V im Baum-Reiter)
+// Image from the clipboard (Win+Shift+S, then Ctrl+V in the tree tab)
 addEventListener('paste', e => {
   if (!$('#tab-baum').classList.contains('aktiv')) return;
   const datei = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
@@ -583,13 +583,13 @@ addEventListener('paste', e => {
   r.readAsDataURL(datei);
 });
 
-// ---------- Einbindung in app.js ----------
+// ---------- Connection to app.js ----------
 window.baumZeigen = () => { baumLaden(); setTimeout(zeichnen, 0); };
 setInterval(async () => {
   if (!B.bereit || !$('#tab-baum').classList.contains('aktiv') || B.speichernT || B.speichertGerade || document.hidden) return;
   try {
     const a = await api(baumPfad());
     if (JSON.stringify(a.stand) !== JSON.stringify(B.stand) || a.ziel_key !== B.info?.ziel_key) { B.stand = a.stand; B.info = a; renderBaumSeite(); zeichnen(); }
-  } catch { /* App nicht erreichbar: Kopfleiste zeigt das schon */ }
+  } catch { /* app not reachable: the header shows that already */ }
 }, 3000);
 if ($('#tab-baum').classList.contains('aktiv')) window.baumZeigen();

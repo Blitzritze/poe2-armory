@@ -1,21 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Kampagne: Quest-Belohnungen pro Gebiet aus dem kopierten Guide (Build.txt), Akt aus der Stadt,
-Such-Strings aus dem Guide."""
+"""Campaign: quest rewards per area from the copied guide (guide.txt), act from the town,
+search strings from the guide."""
 from __future__ import annotations
 
 import re
 
-# Stadt → Akt (Städte laut poe2wiki; die Ziggurat Refuge ist der Epilog = Endgame)
+# Town → act (towns according to poe2wiki; the Ziggurat Refuge is the epilogue = endgame)
 STADT_AKT = {"Clearfell Encampment": 1, "The Ardura Caravan": 2, "Ziggurat Encampment": 3, "Kingsmarch": 4,
              "The Hideaway": 5, "All That Remains": 6, "The Ziggurat Refuge": 7}
 
 
-# Guides führen manche Quest zweimal, unter dem Boss und unter dem Questnamen: {überzähliger Name: bleibt stehen als}
+# Guides list some quests twice, under the boss and under the name of the quest: {surplus name: stays as}
 DOPPELT_IM_GUIDE = {"Tribal Medicine": "Great White One"}
 
 
 def quests_aus_guide(text: str) -> list[dict]:
-    """Abschnitt „Quest Rewards“ des Guides: Zeilen „Gebiet — Quest“, darunter die Belohnung(en)."""
+    """Section “Quest Rewards” of the guide: lines “area — quest”, followed by the reward(s)."""
     i = text.find("Quest Rewards")
     if i < 0:
         return []
@@ -46,8 +46,8 @@ def _slug(s: str) -> str:
 
 
 def quests_zusammenfuehren(vorhanden: list[dict], guide: list[dict]) -> tuple[list[dict], bool]:
-    """Bekannte Quests behalten (mit ihren Rechenwerten für Resis, Spirit, Leben), um das Gebiet ergänzen;
-    fehlende aus dem Guide anhängen. Reihenfolge wie im Guide. Gibt (Liste, geändert) zurück."""
+    """Keeps known quests (with their values for resistances, Spirit, Life) and adds the area;
+    appends those that are missing from the guide. Order as in the guide. Returns (list, changed)."""
     out = [dict(q) for q in vorhanden]
     geaendert = False
     rang = {}
@@ -68,8 +68,8 @@ def quests_zusammenfuehren(vorhanden: list[dict], guide: list[dict]) -> tuple[li
     return sortiert, geaendert or [q["id"] for q in sortiert] != [q["id"] for q in vorhanden]
 
 
-# Aufstiegsprüfungen (poe2wiki „Ascendancy class“, „Trial of the Sekhemas“, „Trial of Chaos“): 4 Stufen à 2 Punkte.
-# Stufe 1 und 2 in der Kampagne (die erste Prüfung, dann die andere), 3 und 4 im Endgame.
+# Ascendancy trials (poe2wiki “Ascendancy class”, “Trial of the Sekhemas”, “Trial of Chaos”): 4 stages with 2 points each.
+# Stages 1 and 2 in the campaign (the first trial, then the other one), 3 and 4 in the endgame.
 AUFSTIEG = [
     {"id": "aufstieg-1", "akt": 2, "gebiet": "Trial of the Sekhemas", "art": "aufstieg",
      "name": "Aufstieg 1: Trial of the Sekhemas (Balbala's Barya aus dem Traitor's Passage) oder Trial of Chaos in Akt 3",
@@ -87,7 +87,7 @@ AUFSTIEG = [
 
 
 def aufstieg_ergaenzen(quests: list[dict], asz_punkte: int) -> tuple[list[dict], bool]:
-    """Prüfungen ergänzen und anhand der verteilten Aszendenz-Punkte als erledigt markieren (nie zurücksetzen)."""
+    """Adds the trials and marks them as done based on the allocated ascendancy points (never resets them)."""
     out = [dict(q) for q in quests]
     geaendert = False
     for i, a in enumerate(AUFSTIEG, 1):
@@ -100,35 +100,35 @@ def aufstieg_ergaenzen(quests: list[dict], asz_punkte: int) -> tuple[list[dict],
             q["erledigt"] = True
             geaendert = True
     if geaendert:
-        out.sort(key=lambda q: q.get("akt", 99))  # stabil: Reihenfolge innerhalb des Akts bleibt
+        out.sort(key=lambda q: q.get("akt", 99))  # stable: the order within the act stays
     return out, geaendert
 
 
 def gebiet_akt(gebiet: str, quests: list[dict]) -> int | None:
-    """Akt eines Gebiets: Stadt oder Quest-Gebiet aus dem Guide."""
+    """Act of an area: a town or a quest area from the guide."""
     if gebiet in STADT_AKT:
         return STADT_AKT[gebiet]
     return next((q["akt"] for q in quests if q.get("gebiet") == gebiet), None)
 
 
 def regex_aus_guide(text: str) -> list[str]:
-    """Zeilen „Regex: …“ aus dem Guide (Händler-Suche)."""
+    """Lines “Regex: …” from the guide (search for vendors)."""
     return [m.group(1).strip() for m in re.finditer(r"^Regex:\s*(.+)$", text, re.M)]
 
 
-# --- Bilder zu den Quest-Belohnungen ------------------------------------------------------------------
-# (Wort im Quest-Namen, Quest-Item, das die Belohnung bringt). Nur gesicherte Zuordnungen (poe2db „Quest“).
+# --- Images for the quest rewards ---------------------------------------------------------------------
+# (word in the name of the quest, quest item that gives the reward). Only reliable matches (poe2db “Quest”).
 QUEST_BILDER = [
     ("Beira", "Head of the Winter Wolf"), ("King in the Mists", "Gembloom Skull"), ("Candlemass", "Candlemass' Essence"),
     ("Medallion", "Kabala Clan Relic"), ("Venom Draught", "Venom Draught of Stone"), ("Blackjaw", "Burning Heart"),
     ("Ignagduk", "Gemrot Skull"), ("Great White One", "Kaom's Lesson"), ("Tawhoa", "Lightning Tattoo of Tawhoa"),
     ("Tasalio", "Cold Tattoo of Tasalio"), ("Ngamahu", "Fire Tattoo of Ngamahu"), ("Source of the Blight", "Gemcrust Skull"),
     ("Trial of the Sekhemas", "Balbala's Barya"), ("Trial of Chaos", "Chimeral Inscribed Ultimatum")]
-BUCH = "Book of Specialisation"  # bringt die Passivpunkte
+BUCH = "Book of Specialisation"  # gives the passive points
 
 
 def quest_bilder(quests: list[dict]) -> dict[str, str]:
-    """Quest-ID → Name des Bildes. Nennt ein Name zwei Prüfungen, zählt die zuerst genannte."""
+    """Quest ID → name of the image. If a name mentions two trials, the one mentioned first counts."""
     out = {}
     for q in quests:
         treffer = sorted((q["name"].find(w), b) for w, b in QUEST_BILDER if w in q["name"])

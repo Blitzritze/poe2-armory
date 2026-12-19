@@ -1,15 +1,15 @@
 'use strict';
-// KI-Einstellungen im Berater: Anbieter, Schlüssel, Modell, lokale KI (Ollama) und Eignungstest.
-// Schlüssel werden nur hingeschickt. Der Server meldet lediglich, ob einer gespeichert ist.
+// AI settings in the advisor: provider, key, model, local AI (Ollama) and suitability test.
+// Keys are only sent to the server. It merely reports whether one is stored.
 
 const KI = { d: null, zeigt: '', modelle: {}, lief: false };
 const kiAnbieter = id => KI.d.liste.find(x => x.id === id);
 
-// Lokale KI: allgemeiner Hinweis und, falls bekannt, warum es auf diesem PC besonders eng wird
+// Local AI: a general note and, if known, why it will be especially tight on this PC
 const kiLokalText = h => h ? L`<b>Lokale KI: keine guten Auswertungen erwarten</b><span>Das gilt besonders für Modelle unter ${h.min}B und Grafikkarten unter ${h.vram} GB. ` +
   L`${h.gruende.map(x => esc(LS(x))).join(' ')}</span><span>Die Zahlen im Vergleich rechnet die App selbst, die stimmen trotzdem.</span>` : '';
 
-// Bei jeder Aktualisierung der App: aktive KI, Warnung und laufender Download oder Test
+// With every update of the app: active AI, warning and running download or test
 function kiState(k) {
   if (!k) return;
   $('#ki-aktiv').textContent = k.name;
@@ -47,7 +47,7 @@ function kiModellFeld(a) {
     <div class="ki-reihe"><button class="knopf klein" data-ki="modelle">Modelle laden</button>${l ? L`<span class="leise">${l.length} verfügbar</span>` : ''}</div>`;
 }
 
-// ChatGPT, Gemini, Mistral: das Programm des Anbieters arbeitet im Hintergrund, bezahlt wird über das Abo
+// ChatGPT, Gemini, Mistral: the program of the provider works in the background, it is paid for with the subscription
 function kiAbo(a) {
   const o = a.abo, l = KI.modelle[a.id] || [];
   const knopf = (was, text, gold) => `<button class="knopf klein${gold ? ' gold' : ''}" data-ki="${was}">${esc(text)}</button>`;
@@ -90,7 +90,7 @@ function renderKi() {
   const d = KI.d, a = kiAnbieter(KI.zeigt), aktiv = a.id === d.anbieter;
   $('#ki-anbieter').innerHTML = d.liste.map(x => `<option value="${x.id}" ${x.id === KI.zeigt ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.anbieter ? L(' · aktiv') : ''}</option>`).join('');
   let h = a.hinweis ? `<div class="leise klein">${esc(LS(a.hinweis))}</div>` : '';
-  if (a.lokal_hinweis && !aktiv) h += `<div class="ki-warnung" role="note">${kiLokalText(a.lokal_hinweis)}</div>`; // aktiv steht er schon oben
+  if (a.lokal_hinweis && !aktiv) h += `<div class="ki-warnung" role="note">${kiLokalText(a.lokal_hinweis)}</div>`; // if active, it is already shown at the top
   if (a.id === 'claude') {
     h += L`<label class="ki-feld">Modell<select id="ki-modell">${(KI.modelle.claude || []).map(m => `<option value="${m.id}" ${m.id === a.modell ? 'selected' : ''}>${esc(LS(m.name))}</option>`).join('')}</select></label>`;
   } else if (a.art === 'abo') {
@@ -106,7 +106,7 @@ function renderKi() {
   }
   h += a.lokal ? L`<div class="leise klein">Nichts verlässt deinen PC. Ein lokales Modell teilt sich die Grafikkarte mit dem Spiel: Während einer Prüfung kann PoE 2 ruckeln. Nach einer Minute ohne Anfrage gibt ${a.art === 'ollama' ? L('Ollama den Speicher') : L('der Server je nach Einstellung den Speicher')} wieder frei.</div>`
     : L`<div class="leise klein">Charakterdaten, Items, Screenshots zum Einlesen und deine Fragen gehen an ${esc(LS(a.name).split(' (')[0])}.${a.id === 'claude' ? '' : a.art === 'abo' ? L(' Es gelten die Datenschutzregeln des Anbieters.') : L(' Es gelten die Preise und Datenschutzregeln des Anbieters.')} Der Spiel-Chat wird nie mitgeschickt.</div>`;
-  const einrichten = a.abo && (!a.abo.installiert || a.abo.fehlt); // erst installieren und anmelden, dann „benutzen“ anbieten
+  const einrichten = a.abo && (!a.abo.installiert || a.abo.fehlt); // install and sign in first, then offer “use”
   h += `<div class="ki-reihe">${aktiv ? L('<span class="gut">Wird gerade benutzt</span>') : einrichten ? '' : L`<button class="knopf gold klein" data-ki="benutzen">${esc(LS(a.name).split(' (')[0])} benutzen</button>`}${a.fehlt && !(a.abo && !a.abo.installiert) ? `<span class="warnung klein">${esc(LS(a.fehlt))}</span>` : ''}</div>`;
   $('#ki-felder').innerHTML = h;
   renderKiTest();

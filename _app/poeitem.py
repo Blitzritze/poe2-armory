@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""PoE-2-Item-Texte (Strg+C / Strg+Alt+C) einlesen und Werte für die Armory berechnen.
+"""Reads PoE 2 item texts (Ctrl+C / Ctrl+Alt+C) and calculates values for the Armory.
 
-Alles hier ist feste Rechnerei ohne KI: Summen, Resis pro Akt, Attribut-Anforderungen,
-Vergleich eines Drops mit dem getragenen Item.
+Everything here is plain arithmetic without AI: totals, resistances per act, attribute requirements,
+comparison of a drop with the equipped item.
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def clean(line: str) -> str:
     return _FLAGS.sub("", _RANGE.sub("", line)).strip()
 
 
-# Markt (Handel zwischen Spielern): Der Kopier-Knopf im Markt hängt die Preisnotiz an, z. B. „Note: ~b/o 1 exalted“.
+# Market (trade between players): the copy button of the market appends the price note, e.g. “Note: ~b/o 1 exalted”.
 MARKT_WAEHRUNG = {
     "transmute": "Orb of Transmutation", "aug": "Orb of Augmentation", "alch": "Orb of Alchemy", "regal": "Regal Orb",
     "exalted": "Exalted Orb", "chaos": "Chaos Orb", "vaal": "Vaal Orb", "annul": "Orb of Annulment",
@@ -66,7 +66,7 @@ MARKT_WAEHRUNG = {
 
 
 def preis_lesen(note: str) -> dict | None:
-    """„~b/o 1 exalted“ / „~price 0.5 divine“ / „~b/o 1/2 divine“ → Menge und Währung."""
+    """“~b/o 1 exalted” / “~price 0.5 divine” / “~b/o 1/2 divine” → amount and currency."""
     m = re.match(r"^~(b/o|price)\s+(\d+(?:[.,]\d+)?)(?:/(\d+))?\s+(.+?)\s*$", (note or "").strip(), re.I)
     if not m:
         return None
@@ -76,7 +76,7 @@ def preis_lesen(note: str) -> dict | None:
 
 
 def parse(text: str) -> dict | None:
-    """Zerlegt einen kopierten Item-Text. Gibt None zurück, wenn es kein PoE-Item-Text ist."""
+    """Takes a copied item text apart. Returns None if it is not a PoE item text."""
     text = (text or "").replace("\r\n", "\n").strip()
     if not re.match(r"^(Item Class|Gegenstandsklasse):", text):
         return None
@@ -165,7 +165,7 @@ def parse(text: str) -> dict | None:
 
 
 def icon_namen(item: dict) -> list[str]:
-    """Namen, unter denen das Wiki ein Inventar-Icon führt (in Reihenfolge der Wahrscheinlichkeit)."""
+    """Names under which the wiki has an inventory icon (the most likely one first)."""
     sel, name, basis = item["seltenheit"], item["name"], item["basis"]
     if sel == "Unique":
         return [n for n in (name, basis) if n]
@@ -182,7 +182,7 @@ def icon_namen(item: dict) -> list[str]:
             rest = rest[: -len(m["name"]) - 1]
     if rest != name:
         kandidaten.append(rest)
-    else:  # Strg+C ohne Alt: keine Mod-Namen, also raten
+    else:  # Ctrl+C without Alt: no names of mods, so guess
         ohne_suffix = re.sub(r" of [A-Z].*$", "", name)
         woerter = ohne_suffix.split()
         kandidaten += [" ".join(woerter[i:]) for i in range(min(2, len(woerter) - 1) + 1)]
@@ -196,7 +196,7 @@ def stack_anzahl(item: dict) -> int | None:
     return int(m.group(1)) if m else None
 
 
-# --- Werte ---------------------------------------------------------------------------------
+# --- Values --------------------------------------------------------------------------------
 
 def _add(w, k, v):
     w[k] = w.get(k, 0) + v
@@ -256,7 +256,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
     (r"^([\d.,]+) Life Regeneration per second$", lambda m, w: _add(w, "regen", _num(m[1]))),
     (r"^Has (\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),
 ]]
-# Auf Rüstungsteilen sind diese Mods lokal und stecken schon im Grundwert; nur sonst zählen sie global.
+# On armour these mods are local and already part of the base value; only elsewhere they count globally.
 _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [
     (r"^([+-]?\d+) to maximum Energy Shield$", "es"),
     (r"^([+-]?\d+) to Evasion Rating$", "evasion"),
@@ -265,7 +265,7 @@ _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [
 
 
 def werte(item: dict | None) -> dict:
-    """Zahlen, die ein Item zum Charakter beiträgt (Flasks, Charms und Währung zählen nicht)."""
+    """Numbers an item adds to the character (flasks, charms and currency do not count)."""
     w: dict = {}
     if not item:
         return w
@@ -287,7 +287,7 @@ def werte(item: dict | None) -> dict:
         w.update({k: v for k, v in waffen_werte(item).items() if v})
     lines = [l for m in item["mods"] for l in m["zeilen"]] + item["runen"]
     if not item["mods"]:
-        lines += item["sonstiges"]  # Strg+C ohne Alt: Mods stehen ohne Kopfzeile da
+        lines += item["sonstiges"]  # Ctrl+C without Alt: the mods have no header line
     for raw in lines:
         line = clean(raw)
         for rx, f in _PATTERNS:
@@ -309,7 +309,7 @@ WAFFEN_KEYS = ("dps", "dps_phys", "dps_ele", "dps_chaos", "aps", "crit_waffe")
 
 
 def waffen_werte(item: dict) -> dict:
-    """Schaden einer Angriffswaffe aus den Eigenschaften (enthalten schon die lokalen Mods). Zauberwaffen haben keine."""
+    """Damage of an attack weapon from its properties (they already include the local mods). Caster weapons have none."""
     phys = ele = chaos = 0.0
     aps = crit = 0.0
     for label, val in item.get("eigenschaften", []):
@@ -331,7 +331,7 @@ def waffen_werte(item: dict) -> dict:
             "dps": round((phys + ele + chaos) * aps, 1), "aps": round(aps, 2), "crit_waffe": round(crit, 2)}
 
 
-# --- Weitere Werte: jede Mod-Zeile, die keine feste Kennzahl ist, nach ihrem Muster summiert ----------
+# --- More stats: every mod line that is not a fixed stat, added up by its pattern ---------------------
 _ZAHL_RX = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 _LOKAL_RUESTUNG = re.compile(r"(increased|reduced) (Armour|Evasion Rating|Energy Shield|Armour and Evasion|Armour and Energy Shield|"
                              r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)$|to (maximum Energy Shield|Evasion Rating|Armour)$")
@@ -340,7 +340,7 @@ _LOKAL_WAFFE = re.compile(r"^Adds # to # .*Damage$|increased Physical Damage$|in
 
 
 def mod_vorlage(line: str) -> tuple[str, list[float]]:
-    """„12% reduced Mana Cost“ → („#% increased Mana Cost“, [-12]). Ohne Zahl: (Zeile, [1])."""
+    """“12% reduced Mana Cost” → (“#% increased Mana Cost”, [-12]). Without a number: (line, [1])."""
     werte_ = [_z(x) for x in _ZAHL_RX.findall(line)]
     t = _ZAHL_RX.sub("#", line)
     if len(werte_) == 1 and "#% reduced " in t:
@@ -351,7 +351,7 @@ def mod_vorlage(line: str) -> tuple[str, list[float]]:
 
 
 def weitere_werte(item: dict | None) -> dict[str, list[float]]:
-    """Alle Mod-Zeilen eines Ausrüstungsteils, die nicht schon in den festen Kennzahlen (werte) stecken."""
+    """All mod lines of a piece of gear that are not already part of the fixed stats (werte)."""
     out: dict[str, list[float]] = {}
     if not item or slot_typ(item["klasse"]) in ("flask", "charm", "sonstiges"):
         return out
@@ -366,7 +366,7 @@ def weitere_werte(item: dict | None) -> dict[str, list[float]]:
             continue
         t, v = mod_vorlage(line)
         if lokal_def and _LOKAL_RUESTUNG.search(t):
-            continue  # steckt schon im Grundwert der Rüstung
+            continue  # already part of the base value of the armour
         if typ == "weapon" and _LOKAL_WAFFE.search(t):
             t += " (lokal auf der Waffe)"
         alt = out.get(t)
@@ -387,9 +387,9 @@ def summe(equip: dict) -> dict:
     for slot in GEAR_SLOTS:
         for k, v in werte(equip.get(slot)).items():
             if slot == "offhand" and k in WAFFEN_KEYS:
-                continue  # zweite Einhandwaffe: Angriffe wechseln ab, ihr DPS addiert sich nicht
+                continue  # second one-handed weapon: attacks alternate, its DPS does not add up
             _add(t, k, v)
-    t["life_eq"] = t.get("life", 0) + 2 * t.get("str", 0)  # PoE 2: 1 Str = +2 Leben (im Spiel nachgerechnet)
+    t["life_eq"] = t.get("life", 0) + 2 * t.get("str", 0)  # PoE 2: 1 Str = +2 Life (checked in the game)
     return t
 
 
@@ -435,8 +435,8 @@ def berechne(equip: dict, char: dict) -> dict:
             have = level if a == "level" else attr.get(a, 0)
             anf.append({"slot": slot, "name": it["name"], "attr": a, "braucht": need, "hat": have,
                         "ok": have >= need, "marge": have - need})
-    # Skill-Gems haben auch Attribut-Anforderungen (vom Server als char["_gems"] mitgegeben).
-    # Ihre Level-Anforderung wächst mit dem Gem und ist im Spiel immer erfüllt, daher nur Attribute.
+    # Skill gems have attribute requirements as well (passed on by the server as char["_gems"]).
+    # Their level requirement grows with the gem and is always met in the game, so only attributes.
     for g in char.get("_gems", []):
         for a, need in g.get("anforderungen", {}).items():
             if a in ATTRS:
@@ -450,7 +450,7 @@ def berechne(equip: dict, char: dict) -> dict:
     q_alt = sync.get("quest_bei_abgleich") or {}
     leben = None
     if sync.get("leben") is not None and sync.get("leben_aus_ausruestung") is not None:
-        # +12 Leben pro Level-up: im Spiel bestätigt (Level 36 → 37: 862 → 874)
+        # +12 Life per level-up: confirmed in the game (level 36 → 37: 862 → 874)
         leben = (sync["leben"] + (t["life_eq"] - sync["leben_aus_ausruestung"])
                  + 12 * (level - sync.get("level", level)) + (q["life"] - q_alt.get("life", q["life"])))
 
@@ -493,9 +493,9 @@ def kategorie(item: dict) -> str:
     return "ausruestung"
 
 
-# --- Flasks und Charms ------------------------------------------------------------------------------
-# Die Kopfzeilen („Recovers 788 Life over 4 Seconds“, „Consumes 10 of 75 Charges“) enthalten schon alle Mods,
-# deshalb vergleicht die App genau diese Werte. Dezimalzahlen kommen im Spiel mit Punkt oder Komma.
+# --- Flasks and charms ------------------------------------------------------------------------------
+# The header lines (“Recovers 788 Life over 4 Seconds”, “Consumes 10 of 75 Charges”) already include all mods,
+# so the app compares exactly these values. Decimal numbers come with a point or a comma.
 _Z = r"(\d+(?:[.,]\d+)?)(?: \(augmented\))?"
 _FC_EIGEN = re.compile(r"^(Recovers |Consumes |Currently has |Lasts |Right click|Can only hold|Refill at|Used when |Used automatically)")
 _FC_NACHTEIL = re.compile(r"^Removes |reduced (Amount|Life|Mana) Recovered|reduced Recovery|increased Charges per use|"
@@ -507,9 +507,9 @@ def _z(s: str) -> float:
 
 
 def _fc_zeilen(item: dict) -> tuple[list[str], list[str]]:
-    """(Eigenschafts-/Wirkungszeilen ohne Mod-Kopf, Mod-Zeilen). Bei Strg+C ohne Alt stehen Mods in den freien Zeilen."""
-    ohne = lambda z: re.sub(r"\s+—\s+Unscalable Value$", "", clean(z))  # noqa: E731 - Zusatz beim erweiterten Kopieren
-    # Sätze mit Punkt am Ende sind Hinweis- oder Lore-Text (Uniques), keine Wirkung
+    """(lines with properties/effects without a mod header, mod lines). With Ctrl+C without Alt the mods are among the free lines."""
+    ohne = lambda z: re.sub(r"\s+—\s+Unscalable Value$", "", clean(z))  # noqa: E731 - an addition of the advanced copy
+    # Sentences with a full stop at the end are hints or lore (uniques), not an effect
     frei = [ohne(z) for z in item["sonstiges"] if not clean(z).endswith(".")]
     mods = [ohne(z) for m in item["mods"] for z in m["zeilen"]]
     return frei, mods
@@ -563,7 +563,7 @@ def charm_werte(item: dict) -> dict:
             w["ausloeser"] = z
     if w["verbrauch"] and w["max"]:
         w["nutzungen"] = int(w["max"] // w["verbrauch"])
-    # Wirkung = Eigenschaftszeilen im Kopf (z. B. „+25% to Fire Resistance“); Mods = alles aus den Mod-Blöcken
+    # Effect = property lines in the header (e.g. “+25% to Fire Resistance”); mods = everything from the mod blocks
     w["wirkung"] = [z for z in frei if z and not _FC_EIGEN.match(z) and z not in mods]
     rest = [z for z in mods if z and not _FC_EIGEN.match(z)]
     w["mods"] = [z for z in rest if not _FC_NACHTEIL.search(z)]
@@ -581,7 +581,7 @@ def _fc_delta(deltas: list, key: str, label: str, a, b, einheit: str = "", niedr
 
 
 def _fc_mods_vergleich(neu: list[str], alt: list[str]) -> list[str]:
-    """Welche Mods nur das neue bzw. nur das alte Item hat (gleichartige Zeilen mit anderer Zahl zählen als gleich)."""
+    """Which mods only the new or only the old item has (lines of the same kind with another number count as equal)."""
     muster = lambda z: re.sub(r"\d+(?:[.,]\d+)?", "#", z)  # noqa: E731
     alt_m, neu_m = {muster(z) for z in alt}, {muster(z) for z in neu}
     return ([f"Neu: {z}" for z in neu if muster(z) not in alt_m] + [f"Fällt weg: {z}" for z in alt if muster(z) not in neu_m])
@@ -653,14 +653,14 @@ def vergleich_charm(item: dict, equip: dict, char: dict) -> list[dict]:
         _fc_level(warn, neu, char)
         varianten.append({"slot": slot, "slot_label": SLOT_LABEL[slot], "alt_name": alt_item["name"] if alt_item else None,
                           "deltas": deltas, "resi": [], "warnungen": warn, "infos": infos, "werte": neu})
-    # passender Platz zuerst: gleicher Typ, sonst leerer Platz
+    # matching slot first: same type, otherwise an empty slot
     varianten.sort(key=lambda v: (0 if v["slot"] in gleich else 1 if not getragen[v["slot"]] else 2))
     return varianten
 
 
 
 def vergleich(item: dict, equip: dict, char: dict, haendler: bool = False) -> dict:
-    """Was passiert, wenn der Drop statt des getragenen Items angelegt wird. haendler: Item liegt noch beim Händler."""
+    """What happens if the drop is equipped instead of the current item. haendler: the item is still with the vendor."""
     kat = kategorie(item)
     res = {"kategorie": kat, "hinweise": [], "varianten": []}
     if item["seltenheit"] == "Normal" and kat == "ausruestung":
@@ -745,7 +745,7 @@ def vergleich(item: dict, equip: dict, char: dict, haendler: bool = False) -> di
 
 
 def vergleich_text(item: dict, v: dict) -> str:
-    """Kurzfassung für den KI-Prompt."""
+    """Short version for the prompt of the AI."""
     out = [f"Kategorie: {v['kategorie']}"] + [f"Hinweis: {h}" for h in v["hinweise"]]
     for var in v["varianten"]:
         out.append(f"Statt {var['slot_label']} ({var['alt_name'] or 'leer'}):")

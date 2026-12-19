@@ -1,4 +1,4 @@
-/* PoE 2 Armory – Gestaltung angelehnt an die Spieloberfläche */
+/* PoE 2 Armory – look inspired by the interface of the game */
 :root {
   --bg: #0a0806; --stein: #1a1510; --stein2: #231c15; --bronze: #6b5436; --bronze-hell: #a8854e; --gold: #d9b36a;
   --text: #c8bda9; --leise: #7d7262; --weiss: #e8e1d3;
@@ -10,7 +10,7 @@
   --rauschen: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .62 0 0 0 0 .52 0 0 0 0 .38 0 0 0 .11 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 * { box-sizing: border-box; }
-:root { color-scheme: dark; }  /* dunkle Bildlaufleisten und aufgeklappte Auswahlmenüs */
+:root { color-scheme: dark; }  /* dark scroll bars and opened selection menus */
 option, optgroup { background: #1a1510; color: var(--weiss); }
 option:checked { background: #5d4423; color: #fff; }
 [hidden] { display: none !important; }
@@ -24,14 +24,14 @@ input, select, textarea { background: #0c0a07; border: 1px solid #3d3122; border
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-hell); }
 ::selection { background: #6b5436; }
 
-/* Titelplaketten wie „Character“/„Inventory“ */
+/* Title plates such as “Character”/“Inventory” */
 .plakette { display: inline-block; padding: 2px 18px; font-variant: small-caps; letter-spacing: .6px; font-weight: 600;
   color: #2a1d0c; background: linear-gradient(#f5e6b8 0%, #d7b56e 45%, #b08646 100%); border: 1px solid #5d4423;
   border-radius: 3px; box-shadow: 0 0 0 1px #00000080, 0 2px 6px #000c, inset 0 1px 0 #fff6, inset 0 -2px 3px #6b4a1e66; text-shadow: 0 1px 0 #f7e9c088; }
 .plakette.gross { font-size: 19px; padding: 3px 22px; }
 .plakette-titel { text-align: center; margin: -14px 0 10px; position: relative; z-index: 1; }
 
-/* Fenster mit Bronzerahmen */
+/* Windows with a bronze frame */
 .fenster { position: relative; background: var(--rauschen), linear-gradient(#18130e, #0f0c09); padding: 14px 16px;
   border: 1px solid var(--bronze); border-radius: 3px;
   box-shadow: 0 0 0 1px #000, 0 0 0 4px #1d170f, 0 0 0 5px #4a3a25, 0 10px 34px #000d, inset 0 0 40px #000b; }
@@ -39,7 +39,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-hell
   background: linear-gradient(135deg, #f0d79a, #8a6630); border: 1px solid #000; }
 .fenster::before { left: -6px; } .fenster::after { right: -6px; }
 
-/* Kopfleiste */
+/* Header */
 .kopfleiste { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 10px 22px 0;
   background: linear-gradient(#1c1610, #0d0a07); border-bottom: 1px solid #000; box-shadow: 0 1px 0 #4a3a25, 0 6px 18px #000a; }
 .reiter { display: flex; gap: 4px; align-self: end; justify-content: center; }
@@ -76,7 +76,7 @@ main { padding: 26px 22px 50px; }
 .tab { display: none; }
 .tab.aktiv { display: block; }
 
-/* Knöpfe */
+/* Buttons */
 .knopf { cursor: pointer; padding: 5px 14px; font-variant: small-caps; letter-spacing: .3px; color: #d8cbb3;
   background: linear-gradient(#3a2f22, #1d1711); border: 1px solid #6b5436; border-radius: 2px; box-shadow: inset 0 1px 0 #ffffff14, 0 1px 3px #000; }
 .knopf:hover:not(:disabled) { border-color: var(--bronze-hell); color: var(--weiss); }
@@ -92,7 +92,7 @@ main { padding: 26px 22px 50px; }
 .ki-eintrag summary .wann { color: var(--leise); font-variant: normal; margin-right: 6px; }
 #ki-sammel { max-width: 1500px; margin-left: auto; margin-right: auto; }
 
-/* Charakter-Seite: zwei Spielfenster nebeneinander */
+/* Character page: two game windows next to each other */
 .buehne { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 879px)); gap: 26px; justify-content: center; align-items: start; }
 .fensterspalte { min-width: 0; }
 .charfenster { position: relative; width: 100%; aspect-ratio: 879 / 786; container-type: inline-size;
@@ -139,7 +139,7 @@ main { padding: 26px 22px 50px; }
 .hinweisfeld:not(:empty) { margin-top: 10px; padding: 8px 12px; background: #120e0ae6; border: 1px solid #3d3122; border-radius: 2px; }
 .hinweisfeld img { max-width: 100%; max-height: 300px; margin-top: 8px; border: 1px solid #3d3122; }
 
-/* Tooltips wie im Spiel */
+/* Tooltips as in the game */
 .tooltip { position: fixed; display: none; z-index: 50; pointer-events: none; }
 .tt { min-width: 280px; max-width: 470px; text-align: center; background: rgba(4, 3, 2, .96); border: 1px solid #5a5a5a;
   box-shadow: 0 8px 26px #000e; font-size: 14.5px; line-height: 1.35; }
@@ -161,7 +161,7 @@ main { padding: 26px 22px 50px; }
 .tag { font-size: 10px; color: #6f6758; border: 1px solid #3a3226; border-radius: 2px; padding: 0 4px; margin-left: 5px; vertical-align: 1px; white-space: nowrap; }
 .range { color: #66604f; font-size: 11px; }
 
-/* Build-Übersicht unter den Fenstern (im Stil eines großen Tooltips) */
+/* Build overview below the windows (in the style of a large tooltip) */
 .build { max-width: 1784px; margin: 30px auto 0; text-align: left; }
 .build-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 26px; padding: 2px 2px 4px; color: var(--text); }
 .notiz { margin-top: 6px; } .notiz summary { cursor: pointer; color: var(--leise); font-size: 13px; }
@@ -191,7 +191,7 @@ main { padding: 26px 22px 50px; }
 .sreiter.unter.aktiv { color: var(--gold); }
 .stash-flaeche { position: relative; }
 .stash { position: relative; width: 100%; background-size: 100% 100%; border: 1px solid #000; box-shadow: 0 0 0 1px #4a3a25, inset 0 0 30px #000a; }
-/* Platz: dunkle Mulde mit Metallrahmen (Verlauf im Rand), Ecken als kleine Nieten */
+/* Slot: dark recess with a metal frame (gradient in the border), corners as small rivets */
 .sslot { --r1: #8b7f6c; --r2: #3a332a; --r3: #6a5f4f; --boden: #0b0a08; position: absolute; cursor: pointer; box-sizing: border-box; border: 2px solid transparent; border-radius: 2px;
   background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--boden) 82%, #fff 4%), var(--boden) 75%) padding-box, linear-gradient(165deg, var(--r1), var(--r2) 42%, var(--r2) 62%, var(--r3)) border-box;
   box-shadow: 0 0 0 1px #000c, 0 2px 5px #000a, inset 0 2px 7px #000e, inset 0 0 0 1px #0009; }
@@ -213,7 +213,7 @@ main { padding: 26px 22px 50px; }
 .sslot img { width: 100%; height: 100%; object-fit: contain; padding: 5%; }
 .anz { position: absolute; top: 2px; left: 5px; font: 700 14px/1 "Segoe UI", sans-serif; color: #fff;
   text-shadow: 0 0 3px #000, 1px 1px 1px #000, -1px -1px 1px #000; pointer-events: none; }
-/* Wombgifts: Sortenknöpfe (Bild bleibt sichtbar) und Raster */
+/* Wombgifts: buttons for the kinds (the image stays visible) and grid */
 .sslot.wahl::after { content: ""; position: absolute; inset: 3px; border-radius: 3px; pointer-events: none; }
 .sslot.wahl.aktiv::after { background: linear-gradient(to top, #ff7a1ee0 0%, #ff7a1e55 32%, #ff7a1e00 62%); mix-blend-mode: screen; }
 .sslot.wahl .anz { top: -14%; left: -6%; padding: 2px 4px 1px; background: #0c0b0ae6; font-size: 13px; }
@@ -223,7 +223,7 @@ main { padding: 26px 22px 50px; }
 .listen-zeile { display: grid; grid-template-columns: 26px 1fr 70px; gap: 8px; align-items: center; }
 .listen-zeile img { width: 24px; height: 24px; object-fit: contain; }
 
-/* Beute */
+/* Loot */
 .beute-karte { display: grid; grid-template-columns: minmax(320px, 470px) 1fr; gap: 24px; margin: 0 auto 26px; max-width: 1500px; align-items: start; }
 .beute-links { display: grid; justify-items: center; gap: 10px; }
 .beute-icon { max-height: 160px; max-width: 130px; object-fit: contain; filter: drop-shadow(0 6px 12px #000); }
@@ -246,7 +246,7 @@ main { padding: 26px 22px 50px; }
 .hinweis.craft { color: #8fb7ff; }
 .leer-hinweis { text-align: center; padding: 50px 20px; color: var(--leise); }
 
-/* Claude-Antworten */
+/* Answers of the AI */
 .ki-antwort:not(:empty) { margin: 10px 0; padding: 10px 16px; background: #0d0a07f0; border: 1px solid #5d4423; border-left: 3px solid var(--gold); }
 .ki-meta { color: var(--leise); font-size: 12px; margin-top: 6px; }
 .ki-warnung { margin: 8px 0; padding: 8px 10px; border: 1px solid #b7791f; border-radius: 6px; background: rgba(183, 121, 31, .14); font: 12px/1.4 system-ui, sans-serif; }
@@ -275,7 +275,7 @@ main { padding: 26px 22px 50px; }
 .md th { background: #1d1711; } .md code { background: #1d1711; padding: 0 4px; } .md del { color: var(--leise); }
 .md hr { border: none; height: 1px; background: linear-gradient(90deg, transparent, #6b5436, transparent); margin: 14px 0; }
 
-/* Berater & Archiv */
+/* Advisor and archive */
 .berater, .archiv { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 26px; align-items: start; max-width: 1500px; margin: 14px auto 0; }
 .seitenspalte { display: grid; gap: 30px; }
 .frage-box { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
@@ -303,7 +303,7 @@ input[type=checkbox] { accent-color: #b8914e; }
   .beute-karte, .berater, .archiv { grid-template-columns: 1fr; }
 }
 
-/* Passivbaum */
+/* Passive tree */
 .baum-buehne { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 26px; max-width: 1900px; margin: 4px auto 0; align-items: start; }
 .baum-flaeche { padding: 0; overflow: hidden; height: calc(100vh - 150px); min-height: 540px; }
 #baum-canvas { display: block; width: 100%; height: 100%; cursor: grab;
@@ -349,7 +349,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .gut { color: var(--gut); }
 @media (max-width: 1100px) { .baum-buehne { grid-template-columns: 1fr; } }
 
-/* Claudes Urteil und aufbewahrte Items */
+/* Verdict of the AI and kept items */
 .urteil { padding: 0 7px; border-radius: 9px; font-size: 12px; border: 1px solid currentColor; }
 .u-anlegen, .u-kaufen { color: var(--gut); } .u-craften { color: #8fb7ff; } .u-aufheben { color: var(--gold); } .u-weg { color: var(--leise); }
 .u-laufen { color: var(--gut); } .u-umrollen { color: #8fb7ff; }
@@ -370,7 +370,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .frage-knoepfe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 300px; max-width: 100%; }
 #banner a { color: var(--gold); }
 
-/* Skills-Fenster wie im Spiel (G) */
+/* Skill panel as in the game (G) */
 .skills-buehne { display: grid; grid-template-columns: minmax(0, 760px) 360px; gap: 26px; justify-content: center; align-items: start; }
 .skillfenster { container-type: inline-size; border-radius: 6px; box-shadow: 0 10px 34px #000d; overflow: hidden; background: #0b0907; }
 .sk-kopf { position: relative; aspect-ratio: 881 / 237; background: url('/static/frames/skills-header.webp') 0 0 / 100% 100%; }
@@ -406,7 +406,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .sk-sup button:hover { color: var(--schlecht); }
 @media (max-width: 1100px) { .skills-buehne { grid-template-columns: 1fr; } }
 
-/* Kampagne */
+/* Campaign */
 .kampagne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; max-width: 1500px; margin: 14px auto 0; align-items: start; }
 .kamp-spalte { display: grid; gap: 30px; }
 .kamp-ort { display: grid; grid-template-columns: 1fr auto auto; gap: 24px; padding-bottom: 8px; border-bottom: 1px solid #2e261b; }
@@ -435,7 +435,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 
 .baum-zielwahl { background: #0c0a08e0; border-radius: 6px; padding: 3px 6px; font-size: 13px; }
 
-/* Ausrüstung laut Guide */
+/* Gear according to the guide */
 .guide-gear { max-width: 1784px; margin: 30px auto 0; }
 .gear-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 22px; margin: 8px 0; }
 .gear-slot { padding: 3px 0; border-bottom: 1px solid #241d15; }
@@ -460,18 +460,18 @@ input[type=checkbox] { accent-color: #b8914e; }
 .ws-mod { padding: 2px 0 2px 8px; border-left: 3px solid transparent; }
 .ws-mod.rot { border-left-color: #c0392b; color: #ffb3a8; } .ws-mod.gelb { border-left-color: #c9a227; color: #f3dd9b; }
 .urteil.ws-rot { color: #ff8a7a; border-color: #c0392b; }
-/* schmalere Fenster: Reiter kompakter, damit die Kopfleiste nicht abschneidet */
+/* narrower windows: more compact tabs, so that the header is not cut off */
 @media (max-width: 1650px) {
   .reiter button { padding: 8px 11px 7px; font-size: 15px; }
   .status { gap: 10px; }
 }
 
-/* Charakterauswahl unter der Marke */
+/* Choice of the character below the brand */
 .marke { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 6px; }
 .profil-zeile { display: flex; gap: 6px; align-items: center; }
 .profil-zeile select { max-width: 190px; font-size: 13px; padding: 1px 5px; }
 
-/* Einrichtung: Vollbild-Fenster über der App */
+/* Setup: full-screen window on top of the app */
 .ein { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(5, 4, 3, .82); backdrop-filter: blur(3px); }
 .ein-fenster { width: min(1200px, 96vw); height: min(860px, 94vh); display: grid; grid-template-columns: 255px 1fr; overflow: hidden;
   background: var(--rauschen), linear-gradient(#18130e, #0e0b08); border: 1px solid var(--bronze); border-radius: 6px;
@@ -539,10 +539,10 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .ein-quest { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
 @media (max-width: 1000px) { .ein-zwei { grid-template-columns: 1fr; } .ein-fenster { grid-template-columns: 180px 1fr; } }
 
-/* Nur im modernen Design sichtbar (siehe modern.css) */
+/* Only visible in the modern design (see modern.css) */
 .reiter .ico, .ziehflaeche { display: none; }
 
-/* Design-Auswahl (Knopf in der Kopfleiste, im Overlay in den Einstellungen) */
+/* Choice of the design (button in the header, in the settings of the overlay) */
 .design-knopf { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; cursor: pointer;
   background: linear-gradient(#2a2219, #15110c); border: 1px solid #4a3a25; color: var(--gold); }
 .design-knopf:hover { border-color: var(--bronze-hell); }
@@ -577,7 +577,7 @@ html.overlay #design-knopf { display: none; }
 .dw-farbe.aktiv { border-color: color-mix(in srgb, var(--s1) 60%, transparent); }
 .dw-farbe.aktiv i { box-shadow: 0 0 0 2px #0b0b0e, 0 0 0 4px var(--s1); }
 #ov-design { padding-top: 4px; border-top: 1px solid var(--ov-linie, #ffffff14); }
-/* Flask-/Charm-Vergleich: neue, wegfallende Mods und Wirkung */
+/* Comparison of flasks and charms: new and lost mods and the effect */
 html[data-theme] .tag.hoechste, .tag.hoechste { color: #8fd18f; border-color: #3f6b3f; }
 .stufen b { color: var(--leise); font-weight: 600; margin-right: 4px; }
 .stufen b.hoechste { color: #8fd18f; }
@@ -590,16 +590,16 @@ html[data-theme] .tag.hoechste, .tag.hoechste { color: #8fd18f; border-color: #3
 .sd-punkt { padding: 2px 0; overflow-wrap: anywhere; }
 .var-info { color: var(--leise); padding-left: 2px; }
 .var-info:first-of-type { margin-top: 4px; }
-/* Weitere Werte (alle übrigen Mods) im Vergleich */
+/* More stats (all remaining mods) in the comparison */
 .weitere { margin-top: 6px; }
 .weitere > summary { cursor: pointer; color: var(--leise); font-size: 13px; }
 .weitere > summary:hover { color: var(--gold); }
 .weitere .delta { font-size: 13px; padding-left: 12px; }
-/* Markt-Angebote (Handel zwischen Spielern) */
+/* Market offers (trade between players) */
 .quelle-markt { color: #7fd1ff; border: 1px solid #2f5a78; border-radius: 9px; padding: 0 7px; font-size: 12.5px; }
 .quelle-markt.zu-teuer { color: var(--schlecht); border-color: #7a2f22; }
 
-/* Bilder: Platzhalter, kleine Bilder in Listen, Porträts, Ladeanzeige */
+/* Images: placeholder, small images in lists, portraits, progress */
 @keyframes bild-laedt { 0%, 100% { background-color: rgba(150, 140, 120, .06); } 50% { background-color: rgba(150, 140, 120, .2); } }
 .bild.laedt { border-radius: 6px; animation: bild-laedt 1.4s ease-in-out .2s infinite; }
 .beute-icon.laedt, .beute-icon.fehlt { width: 78px; height: 78px; }

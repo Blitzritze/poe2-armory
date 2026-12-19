@@ -1,7 +1,7 @@
 'use strict';
-// Design: Theme (modern | klassisch, Standard ist modern mit Saphir) und Akzentfarbe (Palette, im modernen Theme).
-// Gespeichert pro Ansicht in localStorage: Browser und Overlay wählen getrennt, der Quest-Tracker folgt dem Overlay.
-// Das Setzen vor dem ersten Zeichnen (gegen Flackern) steht als Einzeiler im <head> von index.html.
+// Design: theme (modern | klassisch, the default is modern with saphir) and accent colour (palette, in the modern theme).
+// Stored per view in localStorage: browser and overlay choose separately, the quest tracker follows the overlay.
+// Setting it before the first drawing (against flickering) is a one-liner in the <head> of index.html.
 
 const DESIGN_PALETTEN = [
   { id: 'bernstein', name: L('Bernstein'), a: '#f5b544', b: '#f97316' },
@@ -30,12 +30,12 @@ function designSetzen(teil) {
   const d = { ...designLesen(), ...teil };
   localStorage.setItem('armory-design', JSON.stringify(d));
   designAnwenden(d);
-  if (window.overlay?.design) window.overlay.design(d).catch?.(() => {});  // Einblendung über dem Spiel nutzt dieselben Farben
+  if (window.overlay?.design) window.overlay.design(d).catch?.(() => {});  // the notification on top of the game uses the same colours
   window.dispatchEvent(new Event('designwechsel'));
   designWahlZeichnen();
 }
 
-// Sprache: gilt für Webseite, Overlay und Quest-Tracker zusammen, gespeichert vom Server
+// Language: applies to web page, overlay and quest tracker together, stored by the server
 function sprachWahlHtml() {
   const s = window.SPRACHE;
   if (!s || s.liste.length < 2) return '';
@@ -70,7 +70,7 @@ function designWahlZeichnen() {
 document.addEventListener('click', e => {
   const sp = e.target.closest('[data-sprache]');
   if (sp) { api('/api/sprache', { code: sp.dataset.sprache }).then(() => location.reload()).catch(err => alert(err.message)); return; }
-  const aus = e.target.closest('[data-beenden]');  // ohne Overlay gibt es kein Taskleisten-Symbol, deshalb auch hier
+  const aus = e.target.closest('[data-beenden]');  // without the overlay there is no tray icon, so it is here as well
   if (aus) { aus.disabled = true; api('/api/beenden', {}).then(() => { aus.textContent = L('Beendet. Du kannst diese Seite schließen.'); }).catch(err => { aus.disabled = false; alert(err.message); }); return; }
   const t = e.target.closest('[data-dw-theme]'), p = e.target.closest('[data-dw-palette]');
   if (t) return designSetzen({ theme: t.dataset.dwTheme });
@@ -80,7 +80,7 @@ document.addEventListener('click', e => {
   if (!panel.hidden && !e.target.closest('#design-panel')) panel.hidden = true;
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('design-panel').hidden = true; });
-// Wird das Design in einem anderen Fenster derselben Ansicht geändert (z. B. zweiter Browser-Tab), hier nachziehen
+// If the design is changed in another window of the same view (e.g. a second browser tab), follow here
 window.addEventListener('storage', e => {
   if (e.key !== 'armory-design') return;
   designAnwenden(designLesen());

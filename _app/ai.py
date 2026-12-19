@@ -1,12 +1,12 @@
-"""KI-Anbindung: ein Aufruf für alle Anbieter.
+"""Connection to the AI: one call for all providers.
 
-Vier Wege: Claude Code (Standard), ChatGPT, Gemini und Mistral über das Abo mit deren eigenen Programmen (ai_accounts.py),
-OpenAI-kompatible Dienste (OpenRouter, eigener Server wie LM Studio oder llama.cpp) und Ollama direkt (lokal). Ollama läuft bewusst nicht über die OpenAI-Schnittstelle: Nur hier lässt
-sich die Kontextlänge setzen. Sonst rechnet Ollama auf kleinen Grafikkarten mit 4096 Token und schneidet den Anfang der
-Anfrage stillschweigend ab.
+Four ways: Claude Code (default), ChatGPT, Gemini and Mistral via the subscription with their own programs (ai_accounts.py),
+OpenAI-compatible services (OpenRouter, your own server such as LM Studio or llama.cpp) and Ollama directly (local). Ollama does not
+use the OpenAI interface on purpose: only its own one allows setting the context length. Otherwise Ollama works with 4096 tokens on
+small graphics cards and silently cuts off the beginning of the request.
 
-API-Schlüssel liegen außerhalb des App-Ordners, mit dem Windows-Konto verschlüsselt (DPAPI). Sie tauchen in keiner
-Antwort, Fehlermeldung oder Logzeile auf.
+API keys are stored outside the app folder, encrypted with the Windows account (DPAPI). They never show up in an
+answer, an error message or a log line.
 """
 from __future__ import annotations
 
@@ -35,21 +35,21 @@ from ai_accounts import KiFehler
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 UA = "PoE2-Armory-local/1.0"
 SCHLUESSEL_DATEI = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "PoE2-Armory" / "keys.json"
-try:  # Name bis Dezember 2026
+try:  # name until December 2026
     if not SCHLUESSEL_DATEI.exists():
         SCHLUESSEL_DATEI.with_name("schluessel.json").rename(SCHLUESSEL_DATEI)
 except OSError:
     pass
 
-# Modell und Gründlichkeit legt die App fest, nicht die Einstellung von Claude Code: Sonst prüft sie nach einem
-# Modellwechsel dort plötzlich anders. Volle Modellnamen, weil Kurznamen („opus“) auf neue Versionen wandern.
+# The app decides on model and thoroughness, not the setting of Claude Code: otherwise it would suddenly check
+# differently after a change of the model there. Full model names, because short names (“opus”) move on to new versions.
 CLAUDE_MODELLE = {"claude-opus-5-5": "Opus 5.5 (gründlich)", "claude-sonnet-5-5": "Sonnet 5.5 (schneller)",
                   "claude-haiku-5-5": "Haiku 5.5 (am schnellsten)"}
 CLAUDE_STANDARD, CLAUDE_AUFWAND = "claude-opus-5-5", "xhigh"
 GETESTET_SPRACHEN = {"de", "en"}
-GETESTET = {("claude", "claude-opus-5-5")}  # alles andere zeigt die Oberfläche als experimentell
+GETESTET = {("claude", "claude-opus-5-5")}  # the interface shows everything else as experimental
 
-# wunsch: Zusatzangaben, die nicht jedes Modell kennt. Lehnt der Dienst eine ab, lässt die App sie weg und merkt sich das.
+# wunsch: extras that not every model knows. If the service refuses one, the app leaves it out and remembers that.
 ANBIETER = {
     "claude": {"name": "Claude (Claude Code)", "art": "claude", "hinweis": "Nutzt deine Anmeldung in Claude Code, kein Schlüssel nötig."},
     "openai": {"name": "ChatGPT (Abo)", "art": "abo"},
@@ -63,25 +63,25 @@ ANBIETER = {
                 "hinweis": "Jeder Server mit OpenAI-kompatibler Schnittstelle: LM Studio, llama.cpp, vLLM …"},
 }
 KONTEXT_STUFEN = (16384, 24576, 32768, 65536)
-KONTEXT_STANDARD = 16384     # lokale Modelle: Kompromiss aus Platz und Grafikspeicher
-ANTWORT_TOKEN = 3000         # Platz für die Antwort bei lokalen Modellen
-ZEICHEN_JE_TOKEN = 2.7       # vorsichtig geschätzt für Deutsch mit englischen Item-Texten
-MIN_PARAMETER, MIN_VRAM = 16, 16  # Milliarden Parameter und GB Grafikspeicher: darunter warnt die App ausdrücklich
-EMPFOHLEN = [  # Ollama-Modelle, die auch Bilder lesen, mit Downloadgröße laut Ollama-Verzeichnis
+KONTEXT_STANDARD = 16384     # local models: a compromise between room and graphics memory
+ANTWORT_TOKEN = 3000         # room for the answer of local models
+ZEICHEN_JE_TOKEN = 2.7       # a careful estimate for German with English item texts
+MIN_PARAMETER, MIN_VRAM = 16, 16  # billions of parameters and GB of graphics memory: below this the app gives an explicit warning
+EMPFOHLEN = [  # Ollama models that also read images, with the download size according to the Ollama library
     ("qwen3.5:9b", "6,6 GB", "im Test das bessere, begründet aber teils falsch"),
     ("qwen3.5:4b", "3,3 GB", "schneller, urteilt aber oft falsch")]
 KEIN_TEXTMODELL = re.compile(r"embed|tts|whisper|audio|realtime|transcri|moderation|dall-e|image|imagen|veo|lyria|sora|video|ocr|"
                              r"babbage|davinci|instruct|computer-use|robotics|live|aqa", re.I)
 
-einstellungen_datei = lambda: Path("armory-settings.json")  # noqa: E731 - setzt server.py
+einstellungen_datei = lambda: Path("armory-settings.json")  # noqa: E731 - set by server.py
 _SPERRE = threading.RLock()
-_UNBEKANNT: dict[tuple, set] = {}   # (Anbieter, Modell) -> Angaben, die der Dienst abgelehnt hat
+_UNBEKANNT: dict[tuple, set] = {}   # (provider, model) -> extras that the service refused
 _OLLAMA_INFO: dict[str, dict] = {}
 _OLLAMA_PROZESS: subprocess.Popen | None = None
-LAUF: dict = {}                     # Fortschritt von Download und Eignungstest für die Oberfläche
+LAUF: dict = {}                     # progress of download and suitability test for the interface
 
 
-# --- Einstellungen ------------------------------------------------------------------------------------
+# --- Settings -----------------------------------------------------------------------------------------
 
 def _lies() -> dict:
     try:
@@ -118,7 +118,7 @@ def modell(a: str | None = None) -> str:
     m = (_ki().get("modelle") or {}).get(a) or (_lies().get("modell") if a == "claude" else "") or ""
     if a == "claude":
         return m if m in CLAUDE_MODELLE else CLAUDE_STANDARD
-    return m or (ai_accounts.MODELLE[a][0] if a == "mistral" else "")  # Vibe hat nur ein festes Modell
+    return m or (ai_accounts.MODELLE[a][0] if a == "mistral" else "")  # Vibe only has one fixed model
 
 
 def modell_setzen(a: str, m: str) -> None:
@@ -145,7 +145,7 @@ def adresse_setzen(url: str) -> None:
 
 def ist_lokal(a: str) -> bool:
     if a == "ollama":
-        return not modell(a).endswith("cloud")  # „…-cloud“ reicht Ollama an fremde Server weiter
+        return not modell(a).endswith("cloud")  # Ollama passes “…-cloud” on to other servers
     if a != "eigener":
         return False
     host = urllib.parse.urlsplit(adresse(a)).hostname or ""
@@ -157,7 +157,7 @@ def ist_lokal(a: str) -> bool:
 
 @functools.cache
 def grafikkarte() -> dict | None:
-    """Grafikkarte mit dem meisten Speicher laut Windows: {"name", "gb"}. Geht bei jedem Hersteller."""
+    """Graphics card with the most memory according to Windows: {"name", "gb"}. Works with every manufacturer."""
     beste = None
     try:
         import winreg
@@ -178,13 +178,13 @@ def grafikkarte() -> dict | None:
 
 
 def parameter(m: str) -> float | None:
-    """Größe eines Modells in Milliarden Parametern, aus dem Namen („qwen3.5:4b“) oder von Ollama."""
+    """Size of a model in billions of parameters, from its name (“qwen3.5:4b”) or from Ollama."""
     t = re.search(r"(?<![a-z0-9.])e?(\d+(?:\.\d+)?)b(?![a-z0-9])", m.lower())
     return float(t.group(1)) if t else (_OLLAMA_INFO.get(m) or {}).get("groesse")
 
 
 def lokal_hinweis(a: str) -> dict | None:
-    """Warum von dieser lokalen KI keine guten Auswertungen zu erwarten sind. None bei Diensten im Internet."""
+    """Why no good results can be expected from this local AI. None for services on the internet."""
     if not ist_lokal(a):
         return None
     m, gruende = modell(a), []
@@ -205,13 +205,13 @@ def kontext_laenge() -> int:
 
 
 def grenze_zeichen() -> int | None:
-    """So lang darf eine Anfrage sein. None = keine Kürzung nötig (große Dienste)."""
+    """Maximum length of a request. None = no need to shorten it (large services)."""
     if anbieter() in ("ollama", "eigener"):
         return int((kontext_laenge() - ANTWORT_TOKEN) * ZEICHEN_JE_TOKEN)
     return None
 
 
-# --- Schlüssel (Windows-Datenschutz-API) --------------------------------------------------------------------
+# --- Keys (Windows data protection API) ---------------------------------------------------------------------
 
 class _Blob(ctypes.Structure):
     _fields_ = [("n", wt.DWORD), ("p", ctypes.POINTER(ctypes.c_char))]
@@ -225,7 +225,7 @@ def _dpapi(daten: bytes, schuetzen: bool) -> bytes:
     puffer = ctypes.create_string_buffer(daten, len(daten))
     ein, aus = _Blob(len(daten), ctypes.cast(puffer, ctypes.POINTER(ctypes.c_char))), _Blob()
     f = c.CryptProtectData if schuetzen else c.CryptUnprotectData
-    if not f(ctypes.byref(ein), None, None, None, None, 1, ctypes.byref(aus)):  # 1 = keine Rückfrage anzeigen
+    if not f(ctypes.byref(ein), None, None, None, None, 1, ctypes.byref(aus)):  # 1 = do not show a prompt
         raise KiFehler("Der gespeicherte Schlüssel lässt sich mit diesem Windows-Konto nicht lesen. Bitte neu eingeben.")
     try:
         return ctypes.string_at(aus.p, aus.n)
@@ -263,10 +263,10 @@ def schluessel_setzen(a: str, wert: str) -> None:
         tmp.replace(SCHLUESSEL_DATEI)
 
 
-# --- Netz ----------------------------------------------------------------------------------------------------
+# --- Network -------------------------------------------------------------------------------------------------
 
 class _KeineWeiterleitung(urllib.request.HTTPRedirectHandler):
-    """Weiterleitungen nicht folgen: Der Schlüssel ginge sonst an eine fremde Adresse mit."""
+    """Do not follow redirects: otherwise the key would go to another address as well."""
 
     def redirect_request(self, *a, **k):
         return None
@@ -287,7 +287,7 @@ def _json(url: str, daten: dict | None = None, key: str = "", timeout: float = 3
 
 
 def _fehlertext(e: urllib.error.HTTPError, key: str = "") -> str:
-    """Meldung des Dienstes, ohne Schlüssel."""
+    """Message of the service, without the key."""
     try:
         t = e.read(20_000).decode("utf-8", "replace")
     except OSError:
@@ -329,10 +329,10 @@ def _nicht_erreichbar(a: str, e: Exception) -> KiFehler:
     return KiFehler(f"{ANBIETER[a]['name']} ist nicht erreichbar" + (f" ({adresse(a)}). Läuft der Server?" if a == "eigener" else ". Besteht eine Internetverbindung?"))
 
 
-# --- Fragen ------------------------------------------------------------------------------------------------------
+# --- Asking ------------------------------------------------------------------------------------------------------
 
 def _ohne_gedanken(t: str) -> str:
-    """Manche offenen Modelle schreiben ihre Überlegungen mit in die Antwort."""
+    """Some open models write their reasoning into the answer."""
     return re.sub(r"^.*?</think>", "", re.sub(r"<think>.*?</think>", "", t or "", flags=re.S), flags=re.S).strip()
 
 
@@ -390,7 +390,7 @@ def _openai(a: str, prompt: str, system: str, bild: Path | None, timeout: int, j
         except urllib.error.HTTPError as e:
             text = _fehlertext(e, key)
             fremd = next((k for k in wunsch if k not in raus and (k in text or k.replace("_", " ") in text.lower())), None)
-            if e.code in (400, 422) and fremd:  # dieses Modell kennt die Angabe nicht: ohne sie noch einmal
+            if e.code in (400, 422) and fremd:  # this model does not know the extra: once more without it
                 raus.add(fremd)
                 continue
             versuche += 1
@@ -408,7 +408,7 @@ def _openai(a: str, prompt: str, system: str, bild: Path | None, timeout: int, j
         f = w.get("error") or j["error"]
         raise KiFehler(f"{an['name']}: {str(f.get('message') if isinstance(f, dict) else f)[:300]}")
     t = (w.get("message") or {}).get("content") or ""
-    if isinstance(t, list):  # manche Dienste trennen Gedanken und Text
+    if isinstance(t, list):  # some services separate reasoning and text
         t = "".join(x.get("text") or "" for x in t if isinstance(x, dict) and x.get("type") == "text")
     t = _ohne_gedanken(t)
     if w.get("finish_reason") == "content_filter":
@@ -432,7 +432,7 @@ def ollama_url() -> str:
 
 
 def ollama_info(m: str) -> dict:
-    """Fähigkeiten (vision, thinking) und größte Kontextlänge eines Modells."""
+    """Capabilities (vision, thinking) and maximum context length of a model."""
     if m not in _OLLAMA_INFO:
         j = _json(ollama_url() + "/api/show", {"model": m}, timeout=15)
         lang = next((v for k, v in (j.get("model_info") or {}).items() if k.endswith(".context_length")), None)
@@ -457,7 +457,7 @@ def _ollama(prompt: str, system: str, bild: Path | None, timeout: int, json_antw
         koerper = {"model": m, "messages": [{"role": "system", "content": system}, frage], "stream": False, "keep_alive": "60s",
                    "options": {"num_ctx": ctx, "num_predict": ANTWORT_TOKEN, "temperature": 0, "seed": 1}}
         if "thinking" in info["kann"]:
-            koerper["think"] = False  # gemessen: 30-mal so lange, und meist reicht der Platz dann nicht mehr für die Antwort
+            koerper["think"] = False  # measured: takes 30 times as long, and then there is mostly not enough room left for the answer
         if json_antwort:
             koerper["format"] = "json"
         j = _json(ollama_url() + "/api/chat", koerper, timeout=max(timeout, 900))
@@ -483,8 +483,8 @@ def anzeige_name(a: str | None = None) -> str:
 
 
 def fragen(prompt: str, system: str, ordner: Path, bild: Path | None = None, timeout: int = 300, json_antwort: bool = False) -> dict:
-    """Eine Frage an den gewählten Anbieter: {"antwort", "kosten", "dauer_ms", "modell", "anbieter"}."""
-    prompt, system = translation.an_ki(prompt, system)  # Antwortsprache, auf Deutsch unverändert
+    """A question to the selected provider: {"antwort", "kosten", "dauer_ms", "modell", "anbieter"}."""
+    prompt, system = translation.an_ki(prompt, system)  # language of the answer, unchanged in German
     a = anbieter()
     art, grenze = ANBIETER[a]["art"], grenze_zeichen()
     if grenze and len(prompt) + len(system) > grenze + ANTWORT_TOKEN / 2 * ZEICHEN_JE_TOKEN:
@@ -496,10 +496,10 @@ def fragen(prompt: str, system: str, ordner: Path, bild: Path | None = None, tim
     return {**r, "modell": anzeige_name(a), "anbieter": a}
 
 
-# --- Modelle und Status für die Oberfläche ---------------------------------------------------------------------------
+# --- Models and status for the interface -----------------------------------------------------------------------------
 
 def modelle(a: str) -> list[dict]:
-    """Verfügbare Textmodelle: [{"id", "name", "bild": True/False/None, "info"}]."""
+    """Available text models: [{"id", "name", "bild": True/False/None, "info"}]."""
     an = ANBIETER.get(a)
     if not an:
         raise KiFehler("Unbekannter Anbieter.")
@@ -554,7 +554,7 @@ def modelle(a: str) -> list[dict]:
 
 
 def bereit(a: str | None = None) -> str | None:
-    """None, wenn der Anbieter einsatzbereit aussieht, sonst was noch fehlt."""
+    """None if the provider looks ready, otherwise what is still missing."""
     a = a or anbieter()
     if a == "claude":
         return None if Path(claude_exe()).exists() or shutil.which("claude") else "Claude Code ist nicht installiert."
@@ -575,7 +575,7 @@ def ollama_status() -> dict:
 
 
 def ollama_starten() -> dict:
-    """Startet Ollama unsichtbar. Von der App gestartet heißt: Es endet auch mit der App."""
+    """Starts Ollama invisibly. Started by the app means: it also ends with the app."""
     global _OLLAMA_PROZESS
     if ollama_status()["laeuft"]:
         return ollama_status()
@@ -600,7 +600,7 @@ def ollama_beenden() -> None:
 
 
 def ollama_laden(m: str) -> None:
-    """Lädt ein Modell herunter (läuft im Hintergrund, Fortschritt in LAUF)."""
+    """Downloads a model (runs in the background, progress in LAUF)."""
     if not re.fullmatch(r"[\w./:\-]{2,120}", m or ""):
         raise KiFehler("Ungültiger Modellname.")
     if LAUF.get("laeuft"):
@@ -626,7 +626,7 @@ def ollama_laden(m: str) -> None:
             _OLLAMA_INFO.pop(m, None)
             modell_setzen("ollama", m)
             LAUF.update(laeuft=False, text=f"{m} ist bereit.", prozent=100)
-        except Exception as e:  # noqa: BLE001 - Meldung geht an die Oberfläche
+        except Exception as e:  # noqa: BLE001 - the message goes to the interface
             LAUF.update(laeuft=False, fehler=f"Download fehlgeschlagen: {e}"[:300])
     threading.Thread(target=lauf, daemon=True).start()
 
@@ -636,7 +636,7 @@ def getestet() -> bool:
 
 
 def uebersicht() -> dict:
-    """Alles für die Einstellungen. Schlüssel nur als „gesetzt“, nie der Wert."""
+    """Everything for the settings. Keys only as “set”, never the value."""
     k, keys = _ki(), _schluessel_datei()
     return {"anbieter": anbieter(), "modell": modell(), "name": anzeige_name(), "fehlt": bereit(), "lokal": ist_lokal(anbieter()),
             "lokal_hinweis": lokal_hinweis(anbieter()), "getestet": getestet(), "kontext": kontext_laenge(), "kontext_stufen": KONTEXT_STUFEN,
@@ -646,11 +646,11 @@ def uebersicht() -> dict:
             "tests": {x.split("|")[0]: v for x, v in (k.get("tests") or {}).items() if (x.split("|") + ["de"])[1] == translation.code()}, "lauf": dict(LAUF)}
 
 
-# --- Eignungstest ------------------------------------------------------------------------------------------------------
-# Feste Aufgaben mit bekannter Lösung: So lässt sich jedes Modell gleich messen, statt ihm zu vertrauen.
+# --- Suitability test --------------------------------------------------------------------------------------------------
+# Fixed tasks with a known solution: this way every model can be measured in the same way instead of being trusted.
 
 def erlaubte_urteile(block: str) -> tuple[str, ...]:
-    """Welche Urteile bei diesem Item überhaupt möglich sind. Das weiß die App, ein kleines Modell verwechselt es."""
+    """Which verdicts are possible for this item at all. The app knows, a small model mixes them up."""
     if "Item Class: Waystones" in block:
         return "Laufen", "Umrollen", "Weg"
     if re.search(r"\((?:Händlerware|Markt)\b", block.split("\n", 1)[0]):
@@ -661,7 +661,7 @@ def erlaubte_urteile(block: str) -> tuple[str, ...]:
 
 
 def einzeln(block: str) -> str:
-    """Anweisung für Modelle, die jedes Item einzeln bekommen, samt Item."""
+    """Instruction for models that get every item separately, together with the item."""
     e = erlaubte_urteile(block)
     t = ("Es folgt genau ein Item. Antworte nur zu diesem und lass die Sammelzeile weg. Beginne mit dem fett geschriebenen Urteil. "
          "Möglich sind bei diesem Item nur: " + ", ".join(f"**{u}**" for u in e) + ". Entscheide so:\n")
@@ -677,7 +677,7 @@ def einzeln(block: str) -> str:
 
 
 _URTEIL = re.compile(rf"\*\*\s*({translation.urteil_gruppe()})[^*\n]*\*\*", re.I)
-_urteil = translation.kanonisch  # gelesenes Wort, egal in welcher Sprache → deutsches Urteil
+_urteil = translation.kanonisch  # the word that was read, no matter in which language → German verdict
 _PRUEFITEMS = """## Item 1: Sturmkrone
 Vergleich der App:
 Kategorie: ausruestung
@@ -734,13 +734,13 @@ Statt Helm (Alte Kappe):
     Gain x Life per enemy killed: 0 -> 18"""
 
 
-# Blassrobe und Dornenkappe bringen kleine Vorteile, kosten aber Leben und Resistenzen und haben keinen absehbaren Nutzen.
+# Blassrobe and Dornenkappe have small advantages, but cost Life and resistances and have no foreseeable use.
 _LOESUNG = {"Sturmkrone": ("Anlegen",), "Trübring": ("Weg",), "Wankgürtel": ("Weg", "Aufheben"), "Marktstiefel": ("Kaufen",),
             "Blassrobe": ("Weg",), "Dornenkappe": ("Weg",)}
 
 
 def _pruef_kontext(fuellung: int) -> str:
-    """Künstlicher Spielstand in der Größe echter Anfragen. Das Kennwort steht ganz am Anfang."""
+    """Artificial game status as long as real requests. The password is right at the beginning."""
     kopf = ("# Wissen zu Build und Regeln\nKennwort des Spielstands: Obsidian-47.\nBuild: Testdruide, Zauber. Priorität: erst Leben und "
             "Resistenzen bis 75 %, dann Schaden. Alle Attribute müssen für die getragenen Items reichen.\n\n"
             "# Charakter (von der App berechnet)\nName: Prüfling (Druid), Level 40, aktuell in Akt 3\n"
@@ -754,13 +754,13 @@ def _pruef_kontext(fuellung: int) -> str:
 
 
 def _kurzname(n: str) -> str | None:
-    """„Cerulean Sombre Gloves of Triumph“ → „Cerulean Sombre Gloves“: So kürzt die KI magische Items gern ab."""
+    """“Cerulean Sombre Gloves of Triumph” → “Cerulean Sombre Gloves”: this is how the AI likes to shorten magic items."""
     k = re.sub(r" of (?:the )?[\w' -]+$", "", n)
     return k if k != n and " " in k else None
 
 
 def name_rx(name: str, andere: list[str] | tuple = ()) -> str:
-    """Regex für einen Itemnamen, auch abgekürzt, solange das unter den geprüften Items eindeutig ist."""
+    """Regex for the name of an item, also shortened as long as it is unambiguous among the checked items."""
     k = _kurzname(name)
     if not k or any(m != name and (_kurzname(m) or m) == k for m in andere):
         return re.escape(name)
@@ -774,9 +774,9 @@ def ohne_klammern(t: str) -> str:
 
 
 def urteil_aus_liste(text: str, name: str, rx: str = "") -> str | None:
-    """Urteil aus der Überschrift einer Liste: „**Weg:** …“ und darunter „- Trübring: …“.
+    """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
-    Zählt nur, wenn der Punkt mit dem Namen beginnt. Sonst erwähnt er das Item bloß."""
+    Only counts if the bullet starts with the name. Otherwise it merely mentions the item."""
     zeilen = text.splitlines()
     for n, z in enumerate(zeilen):
         if re.match(rf"\s*[-*•]\s+(?:\*\*)?{rx or name_rx(name)}", z):
@@ -791,9 +791,9 @@ def urteil_aus_liste(text: str, name: str, rx: str = "") -> str | None:
 
 
 def urteile_lesen(text: str, namen: list[str]) -> dict[str, str | None]:
-    """Urteil je Item. Reihenfolge: eigenes Urteil des Items, Punkt unter einem Sammelurteil, Aufzählung in einer Sammelzeile.
+    """Verdict per item. Order: the item's own verdict, bullet under a shared verdict, enumeration in a shared line.
 
-    Bloße Erwähnungen („… die Sturmkrone ist klar besser“) und Klammern zählen nicht."""
+    Mere mentions (“… die Sturmkrone ist klar besser”) and brackets do not count."""
     zeilen = text.splitlines()
     rx = {n: name_rx(n, namen) for n in namen}
 
@@ -805,17 +805,17 @@ def urteile_lesen(text: str, namen: list[str]) -> dict[str, str | None]:
             kopf = re.match(rf"[\s#*\-•\d.:]*(?:Item \d+:?\s*)?{rx[n]}", z)
             if t := re.match(rf"[\s#\-•]*\*\*\s*({translation.urteil_gruppe()})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
                 if not fremd(n, ohne_klammern(z)):
-                    return _urteil(t.group(1))  # „**Anlegen**: Sturmkrone (…)“
+                    return _urteil(t.group(1))  # “**Anlegen**: Sturmkrone (…)”
             elif kopf:
                 if t := _URTEIL.search(z, kopf.end()):
-                    return _urteil(t.group(1))  # „Sturmkrone: **Anlegen**“
+                    return _urteil(t.group(1))  # “Sturmkrone: **Anlegen**”
                 if re.match(r"\s*[-*•]\s", z):
-                    continue  # Listenpunkt: Sein Urteil steht in der Überschrift der Liste, nicht darunter
+                    continue  # bullet: its verdict is in the heading of the list, not below
                 for unten in zeilen[i + 1:i + 5]:
                     if fremd(n, unten) or re.match(r"\s*[-*•]\s", unten) and not _URTEIL.match(unten.strip().lstrip("-*• ")):
-                        break  # ab der Begründung kommt kein eigenes Urteil mehr
+                        break  # once the reasons start, no verdict of its own follows
                     if t := _URTEIL.match(unten.strip().lstrip("-*• ") if not unten.strip().startswith("**") else unten.strip()):
-                        return _urteil(t.group(1))  # Überschrift, Urteil darunter
+                        return _urteil(t.group(1))  # heading, verdict below
         return None
 
     def aufzaehlung(n: str) -> str | None:
@@ -824,9 +824,9 @@ def urteile_lesen(text: str, namen: list[str]) -> dict[str, str | None]:
             t = _URTEIL.match(z)
             if not t:
                 continue
-            rest = ohne_klammern(z[t.end():])  # „**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel“
+            rest = ohne_klammern(z[t.end():])  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
             if not rest.strip(" :.") and i + 1 < len(zeilen):
-                rest = ohne_klammern(zeilen[i + 1])  # die Namen stehen erst in der nächsten Zeile
+                rest = ohne_klammern(zeilen[i + 1])  # the names only come in the next line
             if re.search(rf"(?:^|[:,;.·•|/]|\bund|\bsowie|\band)\s*(?:\*\*)?{rx[n]}", rest.strip()):
                 return _urteil(t.group(1))
         return None
@@ -835,7 +835,7 @@ def urteile_lesen(text: str, namen: list[str]) -> dict[str, str | None]:
 
 
 def eignungstest(system_check: str, auftrag: str, testbild: Path, ordner: Path) -> dict:
-    """Sechs Aufgaben an das gewählte Modell. Das Ergebnis wird je Modell gespeichert."""
+    """Six tasks for the selected model. The result is saved per model."""
     a, m = anbieter(), modell()
     punkte: list[dict] = []
     grenze = grenze_zeichen() or 60_000
@@ -880,7 +880,7 @@ def eignungstest(system_check: str, auftrag: str, testbild: Path, ordner: Path) 
     def bewerten() -> dict:
         if not grenze_zeichen():
             return urteile_lesen(frage(f"{kontext}\n\n{auftrag}\n{_PRUEFITEMS}"), namen)
-        out = {}  # wie bei der echten Prüfung: lokale Modelle bekommen jedes Item einzeln
+        out = {}  # as in the real check: local models get every item separately
         for n, b in zip(namen, re.split(r"\n\n(?=## Item )", _PRUEFITEMS)):
             t = _URTEIL.search(frage(f"{kontext}\n\n{auftrag}\n{einzeln(b)}"))
             out[n] = _urteil(t.group(1)) if t else None
@@ -922,6 +922,6 @@ def eignungstest(system_check: str, auftrag: str, testbild: Path, ordner: Path) 
            "sekunden": sum(p["sekunden"] for p in punkte), "punkte": punkte, "kontext": kontext_laenge() if grenze_zeichen() else None}
     with _SPERRE:
         tests = dict(_ki().get("tests") or {})
-        tests[f"{a}/{m}" + ("" if translation.code() == "de" else f"|{translation.code()}")] = erg  # je Sprache ein eigenes Ergebnis
+        tests[f"{a}/{m}" + ("" if translation.code() == "de" else f"|{translation.code()}")] = erg  # a separate result per language
         setzen(tests=dict(list(tests.items())[-30:]))
     return erg

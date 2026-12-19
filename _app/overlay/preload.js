@@ -1,5 +1,5 @@
 'use strict';
-// Schmale Brücke zwischen Seite und Overlay-Fenster. Die Seite bekommt nur diese Funktionen, kein Node.
+// Narrow bridge between page and overlay window. The page only gets these functions, no Node.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('overlay', {

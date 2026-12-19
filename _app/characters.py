@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Profile: ein Ordner pro Charakter neben _app (z. B. „Druid“). Die Liste steht in armory-profiles.json im selben
-Ordner. Ein neues Profil bekommt die allgemeinen Teile von knowledge.md und patch-status.md des bisherigen Profils
-(Mechanik, Crafting-Regeln, Vorlieben), aber keinen Build: den richtet die Einrichtung ein.
+"""Profiles: one folder per character next to _app (e.g. “Druid”). The list is in armory-profiles.json in the same
+folder. A new profile gets the general parts of knowledge.md and patch-status.md of the previous profile
+(mechanics, crafting rules, preferences), but no build: the setup takes care of that.
 """
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ VORLAGE = Path(__file__).resolve().parent / "templates"
 INDEX_NAME = "armory-profiles.json"
 EINSTELLUNGEN = "armory-settings.json"
 GESPERRT = {"_app", "_tools", "docs", "patchnotes", "archiv", "archive"}
-# Bis Dezember 2026 hießen die Dateien deutsch. Vorhandene Profile ziehen beim Start einmal um (umbenennen).
+# Until December 2026 the files had German names. Existing profiles are moved once at the start (umbenennen).
 ALTE_NAMEN = {"ausruestung.txt": "gear.txt", "verlauf.md": "history.md", "ziele.json": "goals.json", "patch-stand.md": "patch-status.md",
               "patch-stand.json": "patch-status.json", "wissen.md": "knowledge.md", "lager.json": "stash.json",
               "passivbaum.json": "passive-tree.json", "aufbewahrt.json": "kept.json", "suchen.json": "search-strings.json", "Build.txt": "guide.txt",
               "tode.json": "deaths.json", "guide-ausruestung.json": "guide-gear.json", "ki-verlauf.md": "ai-history.md", "archiv": "archive", "bilder": "images",
               "archive/sicherung": "archive/backups", "archive/backups/taeglich": "archive/backups/daily", "archive/vor der App": "archive/before the app", "images/characterfenster.png": "images/character-panel.png",
-              "charakter.json": "character.json"}  # zuletzt: Solange es nur die alte Datei gibt, ist der Umzug nicht fertig
+              "charakter.json": "character.json"}  # last: as long as only the old file exists, the move is not finished
 
 
 def _lies_json(p: Path, standard):
@@ -40,13 +40,13 @@ def _schreib_json(p: Path, d) -> None:
 
 
 def wissen_vorlage() -> Path:
-    """Allgemeines Wissen für neue Profile in der eingestellten Sprache, sonst Englisch."""
+    """General knowledge for new profiles in the selected language, otherwise in English."""
     p = VORLAGE / f"knowledge.{translation.code()}.md"
     return p if p.exists() else VORLAGE / f"knowledge.{translation.STANDARD}.md"
 
 
 def _umziehen(alt: Path, neu: Path) -> bool:
-    """Umbenennen, ohne je etwas zu überschreiben. Ist eine Datei gerade gesperrt, wird sie kopiert und die alte bleibt liegen."""
+    """Renames without ever overwriting anything. If a file is locked right now, it is copied and the old one stays."""
     if not alt.exists() or neu.exists():
         return False
     try:
@@ -62,11 +62,11 @@ def einstellungen_umbenennen(basis: Path) -> None:
 
 
 def umbenennen(ordner: Path) -> int:
-    """Profil mit den früheren deutschen Dateinamen umstellen. Vorher kommt eine Kopie aller Dateien nach archive/backups."""
+    """Moves a profile with the former German file names. First a copy of all files goes to archive/backups."""
     if not (ordner / "charakter.json").exists() or (ordner / "character.json").exists():
         return 0
     inhalt = [p for p in ordner.iterdir() if p.is_file()]
-    n = sum(_umziehen(ordner / alt, ordner / neu) for alt, neu in ALTE_NAMEN.items() if "/" in neu or "." not in neu)  # erst die Ordner
+    n = sum(_umziehen(ordner / alt, ordner / neu) for alt, neu in ALTE_NAMEN.items() if "/" in neu or "." not in neu)  # the folders first
     sicherung = ordner / "archive" / "backups" / f"before-rename_{datetime.now():%Y-%m-%d_%H%M%S}"
     sicherung.mkdir(parents=True, exist_ok=True)
     for p in inhalt:
@@ -83,14 +83,14 @@ def index_schreiben(basis: Path, d: dict) -> None:
 
 
 def einrichten(basis: Path, ordner: str | None) -> Path:
-    """Beim Start: Liste laden (alte Installation: Charakter-Ordner übernehmen), aktives Profil bestimmen."""
+    """At the start: load the list (old installation: take over the character folders), find the active profile."""
     einstellungen_umbenennen(basis)
     for o in basis.iterdir():
         if o.is_dir() and o.name not in GESPERRT and (n := umbenennen(o)):
             translation.melden(f"Profil {o.name}: {n} Dateien und Ordner haben jetzt englische Namen, Sicherung in archive/backups.")
     d = index(basis)
     bekannt = {p["ordner"] for p in d["profile"]}
-    if not d["profile"]:  # erste Nutzung mit Profilen: vorhandene Charakter-Ordner übernehmen
+    if not d["profile"]:  # first use with profiles: take over existing character folders
         for o in sorted(basis.iterdir()):
             if o.is_dir() and o.name not in GESPERRT and (o / "character.json").exists():
                 d["profile"].append({"ordner": o.name, "erstellt": _jetzt()})
@@ -102,7 +102,7 @@ def einrichten(basis: Path, ordner: str | None) -> Path:
         if p.name not in bekannt:
             d["profile"].append({"ordner": p.name, "erstellt": _jetzt()})
         d["aktiv"] = p.name
-    if not d["profile"]:  # ganz neue Installation: leeres Profil, die Einrichtung füllt es
+    if not d["profile"]:  # brand-new installation: an empty profile, the setup fills it
         neu = anlegen(basis, translation.wort("Neuer Charakter"), None)
         d["profile"].append({"ordner": neu.name, "erstellt": _jetzt()})
         d["aktiv"] = neu.name
@@ -136,9 +136,9 @@ def ordner_fuer_name(basis: Path, name: str) -> str:
 
 
 def wissen_allgemein(text: str) -> str:
-    """knowledge.md ohne Build-Abschnitte und ohne Sätze, die nur zum alten Build gehören."""
+    """knowledge.md without the build sections and without sentences that only belong to the old build."""
     teile = re.split(r"(?m)^(?=## )", text)
-    kopf = "".join(re.split(r"(?m)^(?=## )", wissen_vorlage().read_text(encoding="utf-8"))[:2])  # Überschrift und leerer Build-Abschnitt
+    kopf = "".join(re.split(r"(?m)^(?=## )", wissen_vorlage().read_text(encoding="utf-8"))[:2])  # heading and empty build section
     allgemein = [t for t in teile[1:] if not re.match(r"## Build\b", t)]
     rumpf = "".join(allgemein)
     for alt, neu in [(r"\s*\(für diesen Build nutzlos\)", ""), (r"Raxx' Händler-Regex steht in Build\.txt\.", "Händler-Regex aus dem Guide stehen in den Such-Strings."),
@@ -149,14 +149,14 @@ def wissen_allgemein(text: str) -> str:
 
 
 def wissen_build_setzen(text: str, abschnitt: str) -> str:
-    """Ersetzt alle Build-Abschnitte durch den neuen (vor dem ersten anderen Abschnitt)."""
+    """Replaces all build sections with the new one (before the first other section)."""
     teile = re.split(r"(?m)^(?=## )", text)
     kopf, rest = teile[0], [t for t in teile[1:] if not re.match(r"## Build\b", t)]
     return kopf.rstrip() + "\n\n" + abschnitt.strip() + "\n\n" + "".join(rest).strip() + "\n"
 
 
 def patch_allgemein(text: str) -> str:
-    """patch-status.md ohne den Abschnitt für den alten Build."""
+    """patch-status.md without the section for the old build."""
     teile = re.split(r"(?m)^(?=## )", text)
     if not teile[0].strip():
         return ""
@@ -168,7 +168,7 @@ def patch_allgemein(text: str) -> str:
 
 
 def anlegen(basis: Path, name: str, quelle: Path | None) -> Path:
-    """Neuen Charakter-Ordner anlegen. quelle = bisheriges Profil (für allgemeines Wissen und Patch-Stand)."""
+    """Creates a new character folder. quelle = previous profile (for general knowledge and patch status)."""
     ziel = basis / ordner_fuer_name(basis, name)
     ziel.mkdir(parents=True)
     wissen = (quelle / "knowledge.md") if quelle else None

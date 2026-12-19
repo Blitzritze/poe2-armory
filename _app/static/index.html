@@ -9,10 +9,10 @@
 <link rel="stylesheet" href="/static/overlay.css">
 <link rel="stylesheet" href="/static/modern.css">
 <script>window.TOKEN = "__TOKEN__";
-try { const q = new URLSearchParams(location.search).get('design');  // ?design=modern-saphir setzt das Design direkt
+try { const q = new URLSearchParams(location.search).get('design');  // ?design=modern-saphir sets the design directly
   if (q) { const [t, p] = q.split('-'); localStorage.setItem('armory-design', JSON.stringify({ theme: t, palette: p || 'saphir' })); }
-  const d = JSON.parse(localStorage.getItem('armory-design') || '{}');  // Design: klassisch | modern, Akzentfarbe
-  document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* Standard */ }
+  const d = JSON.parse(localStorage.getItem('armory-design') || '{}');  // design: klassisch | modern, accent colour
+  document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* default */ }
 if (new URLSearchParams(location.search).has('overlay')) document.documentElement.classList.add('overlay');</script>
 </head>
 <body>
@@ -75,7 +75,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <div id="design-panel" class="design-panel" hidden></div>
 
 <main>
-  <!-- Charakter: Charakterfenster links, Inventar rechts, darunter Build-Übersicht -->
+  <!-- Character: character panel on the left, inventory on the right, build overview below -->
   <section id="tab-charakter" class="tab">
     <div class="buehne">
       <div class="fensterspalte">
@@ -115,7 +115,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Kampagne: wo du bist, was es hier zu holen gibt, Quest-Belohnungen, Such-Strings -->
+  <!-- Campaign: where you are, what there is to get here, quest rewards, search strings -->
   <section id="tab-kampagne" class="tab">
     <div class="kampagne">
       <div class="fenster">
@@ -143,7 +143,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Endgame: bereit für die Maps?, Checkliste, Map-Tracker, Waystone-Regeln -->
+  <!-- Endgame: ready for maps?, checklist, map tracker, waystone rules -->
   <section id="tab-endgame" class="tab">
     <div class="kampagne">
       <div class="kamp-spalte">
@@ -179,7 +179,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Skills: Skill-Gems mit Supports wie im Skill-Fenster -->
+  <!-- Skills: skill gems with supports as in the skill panel -->
   <section id="tab-skills" class="tab">
     <div class="skills-buehne">
       <div id="skills-fenster" class="skillfenster"></div>
@@ -215,7 +215,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Passivbaum: offizieller Baum, Ist und Ziel -->
+  <!-- Passive tree: official tree, current and target -->
   <section id="tab-baum" class="tab">
     <div class="baum-buehne">
       <div class="baum-flaeche fenster">
@@ -262,7 +262,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Lager: Stash-Fenster wie im Spiel -->
+  <!-- Stash: stash window as in the game -->
   <section id="tab-lager" class="tab">
     <div class="stash-rahmen fenster">
       <div class="plakette-titel"><span class="plakette">Stash</span></div>
@@ -276,7 +276,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Beute: neue Items mit Vergleich -->
+  <!-- Loot: new items with comparison -->
   <section id="tab-beute" class="tab">
     <div class="fensterleiste oben">
       <span id="beute-info" class="leise"></span>
@@ -296,7 +296,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Berater: KI, Ziele, Quests -->
+  <!-- Advisor: AI, goals, quests -->
   <section id="tab-berater" class="tab">
     <div class="berater">
       <aside class="seitenspalte">
@@ -351,7 +351,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </section>
 
-  <!-- Archiv: Verlauf und Dateien -->
+  <!-- Archive: history and files -->
   <section id="tab-archiv" class="tab">
     <div class="archiv">
       <aside class="fenster seitenspalte">
@@ -363,7 +363,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   </section>
 </main>
 <div id="tooltip" class="tooltip"></div>
-<!-- Einrichtung: Übersicht und Schritte für einen neuen Charakter (füllt setup.js) -->
+<!-- Setup: overview and steps for a new character (filled by setup.js) -->
 <div id="einrichtung" class="ein" hidden>
   <div class="ein-fenster">
     <nav class="ein-nav" id="ein-nav"></nav>

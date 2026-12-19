@@ -1,5 +1,5 @@
 'use strict';
-// Kampagne: wo du gerade bist (Spiel-Log), was es hier noch zu holen gibt, der nächste Passivpunkt und Such-Strings.
+// Campaign: where you are right now (game log), what is still to get here, the next passive point and search strings.
 
 let KP = null, SUCH = [];
 
@@ -43,7 +43,7 @@ $('#kamp-jetzt').addEventListener('click', async e => {
   ladeKampagne();
 });
 
-// ---------- Such-Strings ----------
+// ---------- Search strings ----------
 function renderSuchen() {
   $('#such-liste').innerHTML = SUCH.map(s => `<div class="such-eintrag"><div class="such-kopf"><b>${esc(LS(s.name))}</b>` +
     `<span class="such-quelle">${esc(LS(s.quelle))}</span></div>` +
@@ -54,7 +54,7 @@ function renderSuchen() {
     L`<span class="leise klein">${s.string.length} Zeichen</span></div></div>`).join('') || L('<div class="leise klein">Noch keine Such-Strings.</div>');
 }
 async function kopieren(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* Fallback unten */ }
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fallback below */ }
   const t = Object.assign(document.createElement('textarea'), { value: text });
   document.body.append(t); t.select();
   const ok = document.execCommand('copy'); t.remove();

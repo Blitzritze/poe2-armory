@@ -1,5 +1,5 @@
 'use strict';
-// Brücke für den Quest-Tracker: nur Höhe melden und Wegklicken.
+// Bridge for the quest tracker: only reports the height and that it was dismissed.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tracker', {

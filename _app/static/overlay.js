@@ -1,5 +1,5 @@
 'use strict';
-// Nur im Overlay-Fenster (Electron): Fensterknöpfe, Taste und Deckkraft. window.overlay kommt aus overlay/preload.js.
+// Only in the overlay window (Electron): window buttons, hotkey and opacity. window.overlay comes from overlay/preload.js.
 (async () => {
   if (!window.overlay || !document.documentElement.classList.contains('overlay')) return;
   const ov = window.overlay;
@@ -38,7 +38,7 @@
   });
   $('#ov-reset').addEventListener('click', () => ov.zuruecksetzen());
 
-  // Neue Taste aufnehmen: nächster Tastendruck (mit Strg/Alt/Umschalt) wird zur Taste
+  // Record a new hotkey: the next key (with Ctrl/Alt/Shift) becomes the hotkey
   const NAMEN = { ' ': 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', '+': 'Plus' };
   $('#ov-taste').addEventListener('click', () => {
     const k = $('#ov-taste');
@@ -60,7 +60,7 @@
     addEventListener('keydown', fang, true);
   });
 
-  // Esc oder die eigene Taste schließt das Overlay, solange es den Fokus hat
+  // Esc or the hotkey itself closes the overlay while it has the focus
   const passt = e => {
     const teile = einst.taste.split('+'), k = teile.pop().toLowerCase();
     if (e.ctrlKey !== teile.includes('Control') || e.altKey !== teile.includes('Alt') || e.shiftKey !== teile.includes('Shift')) return false;
@@ -72,6 +72,6 @@
     if ((e.key === 'Escape' && !e.ctrlKey && !e.altKey) || passt(e)) { e.preventDefault(); $('#ov-panel').hidden = true; ov.verstecken(); }
   });
 
-  // Beim Öffnen sofort frische Daten holen und den Baum neu zeichnen
+  // Get fresh data right away when opening, and draw the tree again
   ov.beiAnzeige(() => { poll(true); if (window.baumZeigen && $('#tab-baum').classList.contains('aktiv')) window.baumZeigen(); });
 })();

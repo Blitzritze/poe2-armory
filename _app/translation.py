@@ -1,10 +1,10 @@
-"""Sprache für alles, was die KI schreibt und was der Server selbst an festen Wörtern in Dateien ablegt.
+"""Language for everything the AI writes and for fixed words that the server itself stores in files.
 
-Englisch ist die Standardsprache und der Ersatz für alles, was in einer anderen Sprache fehlt. Im Code stehen die Texte
-auf Deutsch, sie dienen als Schlüssel. Die Oberfläche übersetzt static/language.js, beide benutzen die Dateien in static/languages/. Die Fragen an die KI
-bleiben deutsch, damit sie in jeder Sprache nach denselben Regeln urteilt. Für andere Sprachen kommen nur die Urteilswörter
-dieser Sprache und die Anweisung zur Antwortsprache dazu. Intern rechnet die App immer mit den deutschen Urteilen,
-gelesen werden sie in allen Sprachen: So bleiben alte Antworten nach einem Sprachwechsel gültig.
+English is the default language and the fallback for everything that is missing in another language. The texts in the code
+are German, they serve as keys. static/language.js translates the interface, both use the files in static/languages/. The questions
+to the AI stay German, so that it judges by the same rules in every language. For other languages only the words for the verdicts
+in that language and the instruction about the language of the answer are added. Inside the app the verdicts are always German,
+they are read in all languages: this way old answers stay valid after a change of the language.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ ORDNER = Path(__file__).resolve().parent / "static" / "languages"
 STANDARD = "en"
 URTEILE = ("Anlegen", "Kaufen", "Craften", "Aufheben", "Weg")
 URTEILE_WAYSTONE = ("Laufen", "Umrollen")
-# Begriffe der App, die in Antworten immer gleich heißen sollen (Übersetzung aus der Sprachdatei)
+# terms of the app that should always be called the same in answers (translation from the language file)
 BEGRIFFE = ("Waffe", "Offhand", "Helm", "Brust", "Handschuhe", "Stiefel", "Gürtel", "Amulett", "Lebens-Flask", "Mana-Flask", "Präfix", "Suffix",
             "Leben", "Feuer", "Kälte", "Blitz", "Stärke", "Geschick", "Intelligenz", "Resistenzen", "ungekappt", "Attribut-Falle", "Akt", "Lager",
             "Beute", "Händler", "Passivbaum", "Ist-Baum", "Ziel-Baum", "Aszendenz", "zerlegen", "Als Nächstes")
@@ -27,7 +27,7 @@ _aktiv: dict = {"code": "de", "katalog": {}}
 
 @functools.cache
 def katalog(code: str) -> dict:
-    """Sprachdatei; was dort fehlt oder leer ist, kommt aus der englischen."""
+    """Language file; what is missing or empty there comes from the English one."""
     try:
         k = json.loads((ORDNER / f"{code}.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
@@ -40,7 +40,7 @@ def katalog(code: str) -> dict:
 
 
 def liste() -> list[dict]:
-    """Alle Sprachen, Deutsch zuerst: kanonisch() und in_allen_sprachen() verlassen sich darauf."""
+    """All languages, German first: kanonisch() and in_allen_sprachen() rely on that."""
     return [{"code": "de", "name": "Deutsch"}] + [{"code": p.stem, "name": katalog(p.stem).get("_name") or p.stem} for p in sorted(ORDNER.glob("*.json"))]
 
 
@@ -53,7 +53,7 @@ def code() -> str:
 
 
 def name() -> str:
-    """Name der Sprache in einer Anweisung an die KI, z. B. „Englisch (English)“."""
+    """Name of the language in an instruction to the AI, e.g. “Englisch (English)”."""
     return "Deutsch" if code() == "de" else _aktiv["katalog"].get("_ki_name") or _aktiv["katalog"].get("_name") or code()
 
 
@@ -62,12 +62,12 @@ def _nachschlagen(k: dict, text: str) -> str:
 
 
 def wort(text: str) -> str:
-    """Fester Text in der eingestellten Sprache, ohne Übersetzung der deutsche."""
+    """Fixed text in the selected language, German without a translation."""
     return _nachschlagen(_aktiv["katalog"], text) or text
 
 
 def _einsetzen(ziel: str, wert) -> str:
-    """Platzhalter füllen, gleiche Regeln wie in language.js: {0}, {0=} unverändert, {0?s} und {0!s} nur mit bzw. ohne Wert."""
+    """Fills in placeholders, same rules as in language.js: {0}, {0=} unchanged, {0?s} and {0!s} only with or without a value."""
     def ersetze(m: re.Match) -> str:
         if m.group(2):
             return m.group(3) if (m.group(2) == "?") == bool(wert(int(m.group(1)), False)) else ""
@@ -85,7 +85,7 @@ def _muster(code: str) -> list[tuple[re.Pattern, list[int], str]]:
 
 
 def ls(text: str, innen: bool = False) -> str:
-    """Meldung mit eingesetzten Werten in der eingestellten Sprache, wie LS() in language.js. Unbekanntes bleibt stehen."""
+    """A message with inserted values in the selected language, like LS() in language.js. Unknown texts stay as they are."""
     if code() == "de" or not text.strip():
         return text
     if t := _nachschlagen(_aktiv["katalog"], text):
@@ -98,7 +98,7 @@ def ls(text: str, innen: bool = False) -> str:
         return None
     if (t := nach_muster(True)) is not None:
         return t
-    if ", " in text:  # Aufzählung: nur, wenn sich jeder Teil übersetzen lässt
+    if ", " in text:  # enumeration: only if every part can be translated
         teile = [(x, ls(x, True)) for x in text.split(", ")]
         if all(a != b for a, b in teile):
             return ", ".join(b for _, b in teile)
@@ -106,26 +106,26 @@ def ls(text: str, innen: bool = False) -> str:
         return t
     if " · " in text:
         return " · ".join(ls(x, True) for x in text.split(" · "))
-    if innen and " oder " in text and not re.search(r"[.!?] ", text):  # „A oder B“ nur in eingesetzten Werten, nie in ganzen Sätzen
+    if innen and " oder " in text and not re.search(r"[.!?] ", text):  # “A oder B” only in inserted values, never in whole sentences
         return f" {wort('oder')} ".join(ls(x, True) for x in text.split(" oder "))
     return text
 
 
 def melden(text: str, zeit: bool = True) -> None:
-    """Zeile im Protokoll (armory.log oder Konsole), in der eingestellten Sprache."""
+    """A line in the log (armory.log or console), in the selected language."""
     print((f"{datetime.now():%Y-%m-%d %H:%M:%S}  " if zeit else "") + ls(text))
 
 
 def in_allen_sprachen(text: str) -> list[str]:
-    """Deutsch und alle Übersetzungen, um geschriebene Überschriften wiederzufinden."""
+    """German and all translations, to find headings that were written earlier."""
     return list(dict.fromkeys([text, *(t for s in liste()[1:] if (t := _nachschlagen(katalog(s["code"]), text)))]))
 
 
-# --- Urteile lesen ---------------------------------------------------------------------------------------------
+# --- Reading verdicts ------------------------------------------------------------------------------------------
 
 @functools.cache
 def _urteil_woerter() -> dict[str, str]:
-    """Urteilswort in Kleinschreibung → deutsches Urteil, mit dem die App rechnet."""
+    """Word for a verdict in lower case → German verdict that the app works with."""
     out = {u.lower(): u for u in URTEILE + URTEILE_WAYSTONE}
     for s in liste()[1:]:
         for u in URTEILE + URTEILE_WAYSTONE:
@@ -136,7 +136,7 @@ def _urteil_woerter() -> dict[str, str]:
 
 @functools.cache
 def urteil_gruppe(waystones: bool = False) -> str:
-    """Regex-Teil für alle Urteilswörter. Fremde Wörter nie vor einem Bindestrich: „**Craft-Hinweis**“ ist kein Urteil."""
+    """Regex part for all words for verdicts. Never match words of other languages before a hyphen: “**Craft-Hinweis**” is not a verdict."""
     erlaubt = URTEILE + (URTEILE_WAYSTONE if waystones else ())
     fremd = [w for w, u in _urteil_woerter().items() if u in erlaubt and w != u.lower()]
     return "|".join([rf"{u}\b" for u in erlaubt] + [rf"{re.escape(w[:1].upper() + w[1:])}(?![\w-])" for w in sorted(fremd, key=len, reverse=True)])
@@ -146,10 +146,10 @@ def kanonisch(w: str) -> str:
     return _urteil_woerter().get(w.lower(), w)
 
 
-# --- Anfrage an die KI --------------------------------------------------------------------------------------------
+# --- Request to the AI --------------------------------------------------------------------------------------------
 
 def an_ki(prompt: str, system: str) -> tuple[str, str]:
-    """Anfrage für die eingestellte Sprache. Auf Deutsch unverändert."""
+    """A request for the selected language. Unchanged in German."""
     if code() == "de":
         return prompt, system
     n = name()

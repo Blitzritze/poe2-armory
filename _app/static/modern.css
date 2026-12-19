@@ -1,6 +1,6 @@
-/* Modernes Design: dunkel, klar, eine Akzentfarbe (Palette). Gilt nur mit <html data-theme="modern">.
-   Leitlinien: neutrale dunkle Flächen, dünne helle Linien statt Rahmen, Systemschrift, Akzent nur für Aktives und Wichtiges.
-   Spielfarben für Seltenheit (normal/magic/rare/unique) und Elemente bleiben, damit Items sofort erkennbar sind. */
+/* Modern design: dark, clear, one accent colour (palette). Only applies with <html data-theme="modern">.
+   Guidelines: neutral dark surfaces, thin light lines instead of frames, system font, accent only for what is active or important.
+   The game colours for rarity (normal/magic/rare/unique) and elements stay, so that items can be recognised right away. */
 
 html[data-theme="modern"] {
   --a: #f5b544; --a-rgb: 245, 181, 68; --b: #f97316;
@@ -9,7 +9,7 @@ html[data-theme="modern"] {
   --m-text: #d4d4dc; --m-leise: #8b8b98; --m-weiss: #f5f5f7;
   --m-schrift: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --m-titel: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  /* bestehende Variablen des klassischen Designs umdeuten */
+  /* give the variables of the classic design new meanings */
   --bg: var(--m-bg); --gold: var(--a); --text: var(--m-text); --leise: var(--m-leise); --weiss: var(--m-weiss);
   --bronze: var(--m-linie2); --bronze-hell: var(--a); --schrift: var(--m-schrift); --rauschen: none;
   --gut: #4ade80; --schlecht: #f87171; --warn: #fbbf24;
@@ -22,7 +22,7 @@ html[data-theme="modern"][data-palette="rubin"] { --a: #fb7185; --a-rgb: 251, 11
 html[data-theme="modern"][data-palette="eis"] { --a: #67e8f9; --a-rgb: 103, 232, 249; --b: #60a5fa; }
 html[data-theme="modern"][data-palette="graphit"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; --b: #a1a1aa; }
 
-/* ---------- Grundlagen ---------- */
+/* ---------- Basics ---------- */
 html[data-theme="modern"] *:not(svg) { font-variant-caps: normal; }
 html[data-theme="modern"] body {
   font: 14px/1.5 var(--m-schrift); color: var(--m-text);
@@ -51,7 +51,7 @@ html[data-theme="modern"] input[type=checkbox], html[data-theme="modern"] input[
 html[data-theme="modern"] kbd { background: var(--m-f3); border-color: var(--m-linie2); border-radius: 6px; font-family: var(--m-schrift); }
 html[data-theme="modern"] main { padding: 24px 26px 50px; }
 
-/* ---------- Kopfleiste (Browser) ---------- */
+/* ---------- Header (browser) ---------- */
 html[data-theme="modern"] .kopfleiste {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 22px;
   background: rgba(11, 11, 14, .72); backdrop-filter: blur(16px) saturate(150%);
@@ -99,14 +99,14 @@ html[data-theme="modern"] .schalter:has(input:checked) { color: var(--m-weiss); 
 html[data-theme="modern"] .spiel-ort.haendler { color: var(--a); border-color: rgba(var(--a-rgb), .4); text-shadow: none; }
 html[data-theme="modern"] #banner:not(:empty) { margin: 14px 26px 0; border-radius: 12px; background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .3); color: #fcd58a; }
 html[data-theme="modern"] #banner a { color: var(--a); }
-/* mittlere Breite: nur der aktive Reiter trägt seinen Namen, die anderen zeigen das Icon (Name als Tooltip); schmal: nur Icons */
+/* medium width: only the active tab shows its name, the others show the icon (name as tooltip); narrow: only icons */
 @media (max-width: 1780px) {
   html[data-theme="modern"]:not(.overlay) .reiter button:not(.aktiv) .lbl { display: none; }
   html[data-theme="modern"]:not(.overlay) .reiter button:not(.aktiv) { padding: 7px 10px; }
 }
 @media (max-width: 1150px) { html[data-theme="modern"]:not(.overlay) .reiter .lbl { display: none; } html[data-theme="modern"]:not(.overlay) .status .schalter > span:last-child { display: none; } }
 
-/* ---------- Karten, Titel, Knöpfe ---------- */
+/* ---------- Cards, titles, buttons ---------- */
 html[data-theme="modern"] .fenster {
   background: linear-gradient(180deg, rgba(255, 255, 255, .022), rgba(255, 255, 255, .008)), var(--m-f1);
   border: 1px solid var(--m-linie); border-radius: 16px; padding: 18px 20px;
@@ -135,7 +135,7 @@ html[data-theme="modern"] .knopf.klein { padding: 4px 11px; font-size: 12.5px; b
 html[data-theme="modern"] .knopf.mini { padding: 0 8px; font-size: 11.5px; line-height: 20px; border-radius: 7px; }
 html[data-theme="modern"] .knopf:focus-visible, html[data-theme="modern"] .reiter button:focus-visible { outline: 2px solid rgba(var(--a-rgb), .7); outline-offset: 2px; }
 
-/* Überschriften in Karten */
+/* Headings in cards */
 html[data-theme="modern"] .build h4, html[data-theme="modern"] .vergleich h4, html[data-theme="modern"] .liste h4, html[data-theme="modern"] #kamp-jetzt h4,
 html[data-theme="modern"] #baum-diff h4, html[data-theme="modern"] .eg-h, html[data-theme="modern"] .baum-titel, html[data-theme="modern"] .var-titel,
 html[data-theme="modern"] .md h1, html[data-theme="modern"] .md h2, html[data-theme="modern"] .md h3, html[data-theme="modern"] .md h4 {
@@ -150,7 +150,7 @@ html[data-theme="modern"] .aeltere > summary, html[data-theme="modern"] .archiv-
 html[data-theme="modern"] .ein-details summary { color: var(--m-text); font-weight: 550; }
 html[data-theme="modern"] .ki-eintrag summary:hover, html[data-theme="modern"] .wissen summary:hover, html[data-theme="modern"] .such-eigen summary:hover { color: var(--a); }
 
-/* Linien und Flächen, die im klassischen Design bronzefarben sind */
+/* Lines and surfaces that are bronze in the classic design */
 html[data-theme="modern"] .ki-eintrag, html[data-theme="modern"] .variante, html[data-theme="modern"] .kamp-ort, html[data-theme="modern"] .such-eintrag,
 html[data-theme="modern"] .sk-eintrag, html[data-theme="modern"] .eg-pruef, html[data-theme="modern"] .eg-punkt, html[data-theme="modern"] .eg-map-aktiv,
 html[data-theme="modern"] .eg-tabelle td, html[data-theme="modern"] .eg-tabelle th, html[data-theme="modern"] .verlauf-zeile, html[data-theme="modern"] .gear-slot,
@@ -181,7 +181,7 @@ html[data-theme="modern"] .sk-sup { border-radius: 999px; padding: 1px 5px 1px 9
 html[data-theme="modern"] .tag { color: var(--m-leise); border-color: var(--m-linie2); }
 html[data-theme="modern"] .such-string { background: #0d0d12; border-color: var(--m-linie2); border-radius: 8px; padding: 6px 9px; }
 
-/* ---------- Tooltips (Items) ---------- */
+/* ---------- Tooltips (items) ---------- */
 html[data-theme="modern"] .tt {
   text-align: left; border-radius: 12px; overflow: hidden; background: rgba(13, 13, 17, .97); border: 1px solid var(--m-linie2);
   box-shadow: 0 18px 50px rgba(0, 0, 0, .6); font: 13.5px/1.45 var(--m-schrift); backdrop-filter: blur(10px);
@@ -197,7 +197,7 @@ html[data-theme="modern"] .tt-trenner { margin: 8px 0; background: var(--m-linie
 html[data-theme="modern"] .baum-tt .tt-kopf { color: var(--m-weiss); }
 html[data-theme="modern"] .baum-tt.notable .tt-kopf { color: var(--a); }
 
-/* ---------- Charakter: Werte als Karten (statt Spielbild) ---------- */
+/* ---------- Character: values as cards (instead of the image of the game) ---------- */
 html[data-theme="modern"] .charfenster {
   aspect-ratio: auto; container-type: normal; background: var(--m-f1); border: 1px solid var(--m-linie); border-radius: 16px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 32px rgba(0, 0, 0, .26); padding: 20px; display: grid; gap: 18px;
@@ -229,7 +229,7 @@ html[data-theme="modern"] .mc-wert input, html[data-theme="modern"] .mc-unc inpu
 html[data-theme="modern"] .mc-wert input:hover, html[data-theme="modern"] .mc-unc input:hover { border-color: var(--m-linie2); }
 html[data-theme="modern"] .mc-wert input:focus, html[data-theme="modern"] .mc-unc input:focus { border-color: rgba(var(--a-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .16); }
 html[data-theme="modern"] .mc-feld:not(.mc-pct) .mc-wert input { width: 100% !important; }
-/* Prozentfelder: Breite setzt die App passend zur Zahl (Stil-Attribut), hier nur nicht überschreiben */
+/* Percent fields: the app sets a width that fits the number (style attribute), just do not override it here */
 html[data-theme="modern"] .mc-pct .mc-wert input, html[data-theme="modern"] .mc-unc input { flex: none; margin: 0; padding: 0 1px; box-sizing: content-box; }
 html[data-theme="modern"] .mc-unc { display: flex; align-items: center; gap: 2px; font-size: 12.5px; color: var(--m-leise); }
 
@@ -246,7 +246,7 @@ html[data-theme="modern"] .mc-attr-str .mc-label i { background: #f87171; } html
 html[data-theme="modern"] .mc-attr-int .mc-label i { background: #60a5fa; }
 @media (max-width: 700px) { html[data-theme="modern"] .mc-raster { --n: 2 !important; } }
 
-/* Inventar: Plätze als Kacheln, leere Plätze gestrichelt */
+/* Inventory: slots as tiles, empty slots dashed */
 html[data-theme="modern"] .inventar {
   background: radial-gradient(circle at 50% 42%, rgba(var(--a-rgb), .07), transparent 62%), var(--m-f1);
   border: 1px solid var(--m-linie); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 32px rgba(0, 0, 0, .26);
@@ -258,7 +258,7 @@ html[data-theme="modern"] .islot.leer { display: flex; background: transparent; 
 html[data-theme="modern"] .islot.leer::after { content: attr(data-label); font-size: 11px; color: #5d5d68; text-align: center; padding: 2px; background: none; position: static; }
 html[data-theme="modern"] .islot.geist { background: transparent; border-style: dashed; }
 
-/* Skill-Fenster */
+/* Skill panel */
 html[data-theme="modern"] .skillfenster { background: var(--m-f1); border: 1px solid var(--m-linie); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 32px rgba(0, 0, 0, .26); }
 html[data-theme="modern"] .sk-kopf { aspect-ratio: auto; background: none; padding: 14px 20px; border-bottom: 1px solid var(--m-linie); }
 html[data-theme="modern"] .sk-kapazitaet { position: static; display: flex; gap: 8px; flex-wrap: wrap; text-align: left; font-size: 13px; color: var(--m-leise); }
@@ -276,7 +276,7 @@ html[data-theme="modern"] .sk-sockel.offen { width: 7.4%; background: none; bord
 html[data-theme="modern"] .sk-sockel.haupt.waffe { background: none; box-shadow: none; }
 html[data-theme="modern"] .sk-fuss { display: none; }
 
-/* Lager: Spielbild gedämpft, Plätze mit klaren Kanten */
+/* Stash: the image of the game muted, slots with clear edges */
 html[data-theme="modern"] .stash { border: 1px solid var(--m-linie); border-radius: 14px; overflow: hidden; box-shadow: none; }
 html[data-theme="modern"] .stash { background: radial-gradient(circle at 50% 40%, rgba(var(--a-rgb), .07), transparent 65%), var(--m-f1) !important; }
 html[data-theme="modern"] .sslot::before, html[data-theme="modern"] .islot::before, html[data-theme="modern"] .panel-titel { content: none; display: none; }
@@ -303,16 +303,16 @@ html[data-theme="modern"] .sreiter.gruen { --tab: #9cc860; } html[data-theme="mo
 html[data-theme="modern"] .sreiter.violett { --tab: #b38ad6; } html[data-theme="modern"] .sreiter.rot { --tab: #d77b6b; } html[data-theme="modern"] .sreiter.tuerkis { --tab: #77c7bf; }
 html[data-theme="modern"] .sreiter.grau { --tab: #8f8574; } html[data-theme="modern"] .sreiter.gelb { --tab: #e2cf7a; } html[data-theme="modern"] .sreiter.oliv { --tab: #a7b36a; }
 html[data-theme="modern"] .stash-reiter { gap: 6px; margin-bottom: 10px; }
-/* Alle Reiter in einer Zeile, gleichmäßig über die Breite verteilt; erst in sehr schmalen Fenstern wird umgebrochen */
+/* All tabs in one line, spread evenly across the width; they only wrap in very narrow windows */
 html[data-theme="modern"] .stash-rahmen { container-type: inline-size; }
 @container (min-width: 800px) {
   html[data-theme="modern"] .stash-reiter { flex-wrap: nowrap; gap: 5px; }
   html[data-theme="modern"] .stash-reiter .sreiter { flex: 1 1 auto; justify-content: center; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
 }
 
-/* Passivbaum */
+/* Passive tree */
 html[data-theme="modern"] #baum-canvas { background: radial-gradient(ellipse at 50% 40%, #13141b 0%, #09090d 60%, #050507 100%); }
-/* Der Baum füllt seine Karte ganz aus; Werkzeugleiste und Legende liegen auf dem Baum (kein Innenabstand wie bei anderen Karten) */
+/* The tree fills its card completely; toolbar and legend lie on top of the tree (no inner spacing as in other cards) */
 html[data-theme="modern"] .fenster.baum-flaeche, html[data-theme="modern"].overlay .fenster.baum-flaeche { padding: 0; border-radius: 16px; overflow: hidden; }
 html[data-theme="modern"] .segment { background: rgba(13, 13, 17, .88); border-color: var(--m-linie2); border-radius: 10px; backdrop-filter: blur(8px); }
 html[data-theme="modern"] .segment button { font: 550 12.5px var(--m-schrift); color: var(--m-leise); }
@@ -326,7 +326,7 @@ html[data-theme="modern"] .baum-zeile { border-radius: 8px; }
 html[data-theme="modern"] .baum-zeile:hover { background: rgba(255, 255, 255, .04); }
 html[data-theme="modern"] .baum-punkt.notable { background: var(--a); }
 
-/* Archiv */
+/* Archive */
 html[data-theme="modern"] .archiv-liste button { border-radius: 8px; padding: 5px 10px; }
 html[data-theme="modern"] .archiv-liste button:hover { border-color: transparent; background: rgba(255, 255, 255, .04); }
 html[data-theme="modern"] .archiv-liste button.aktiv { color: var(--m-weiss); background: rgba(var(--a-rgb), .12); border-color: rgba(var(--a-rgb), .3); }
@@ -337,7 +337,7 @@ html[data-theme="modern"] .eg-tabelle th { color: var(--m-leise); font-weight: 6
 html[data-theme="modern"] .eg-tabelle tr:hover td { background: rgba(255, 255, 255, .02); }
 html[data-theme="modern"] .ws-mod { border-radius: 0 6px 6px 0; }
 
-/* ---------- Einrichtung ---------- */
+/* ---------- Setup ---------- */
 html[data-theme="modern"] .ein { background: rgba(5, 5, 8, .7); backdrop-filter: blur(8px); }
 html[data-theme="modern"] .ein-fenster {
   background: radial-gradient(800px 400px at 0% 0%, rgba(var(--a-rgb), .08), transparent 60%), var(--m-f1);
@@ -361,7 +361,7 @@ html[data-theme="modern"] .ein-modus { border-radius: 10px; border-color: var(--
 html[data-theme="modern"] .ein-ok { border-radius: 0 10px 10px 0; background: rgba(74, 222, 128, .06); }
 html[data-theme="modern"] .ein-chip { color: var(--a); border-color: rgba(var(--a-rgb), .4); }
 
-/* ---------- Design-Auswahl ---------- */
+/* ---------- Choice of the design ---------- */
 html[data-theme="modern"] .design-knopf { background: rgba(255, 255, 255, .03); border-color: var(--m-linie); color: var(--m-leise); }
 html[data-theme="modern"] .design-knopf:hover { color: var(--a); border-color: rgba(var(--a-rgb), .45); }
 html[data-theme="modern"] .design-panel { background: rgba(18, 18, 23, .96); border: 1px solid var(--m-linie2); border-radius: 16px; backdrop-filter: blur(16px); }
@@ -369,9 +369,9 @@ html[data-theme="modern"] .dw-theme { border-radius: 12px; }
 html[data-theme="modern"] .dw-theme.aktiv { border-color: rgba(var(--a-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .15); }
 
 /* =====================================================================================================
-   Overlay im modernen Design: anders aufgebaut als der Browser.
-   Links eine schmale Icon-Leiste (wie in Spiel- und Chat-Overlays), oben eine kompakte Leiste mit Charakter,
-   Status und Fensterknöpfen, rechts unten der Inhalt. Spart Höhe und lässt mehr Platz für das Wesentliche.
+   Overlay in the modern design: built differently from the browser.
+   A narrow bar of icons on the left (as in game and chat overlays), a compact bar with character, status and window
+   buttons at the top, the content at the bottom right. Saves height and leaves more room for what matters.
    ===================================================================================================== */
 html[data-theme="modern"].overlay body {
   display: grid; grid-template-columns: 68px auto minmax(0, 1fr) auto auto; grid-template-rows: 54px auto minmax(0, 1fr);
@@ -431,5 +431,5 @@ html[data-theme="modern"].overlay .tt { font-family: var(--m-schrift); }
 html[data-theme="modern"] .quelle-markt { color: #7dd3fc; border-color: rgba(125, 211, 252, .4); background: rgba(125, 211, 252, .08); border-radius: 999px; font-weight: 600; }
 html[data-theme="modern"] .quelle-markt.zu-teuer { color: #f87171; border-color: rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .08); }
 
-/* Seitenleiste im Overlay: lange Beschriftungen (andere Sprachen) brechen um, statt abgeschnitten zu werden */
+/* Sidebar in the overlay: long labels (other languages) wrap instead of being cut off */
 html.overlay[data-theme="modern"] .reiter button .lbl { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.15; }

@@ -1,33 +1,33 @@
 'use strict';
-// Sprachen der Oberfläche. Standard ist Englisch. Jede Sprache ist eine Datei in static/languages/, nur die deutschen Texte stehen
-// direkt im Code und dienen als Schlüssel. Für Entwickler auf Englisch: docs/languages.md
+// Languages of the interface. The default is English. Every language is a file in static/languages/, only the German texts are
+// in the code itself and serve as keys. For developers: docs/languages.md
 //
-//   L`<b>${n}</b> Items`   Vorlage: übersetzt die festen Textstücke und title/placeholder, eingesetzte Werte bleiben unberührt
-//   L('Speichern')         einzelner Text, auch mit HTML
-//   LS(text)               Text vom Server (Fehler, Hinweise, Beschriftungen), erkennt auch Texte mit eingesetzten Werten
+//   L`<b>${n}</b> Items`   template: translates the fixed pieces of text and title/placeholder, inserted values stay untouched
+//   L('Speichern')         a single text, also with HTML
+//   LS(text)               text from the server (errors, notes, labels), also recognises texts with inserted values
 //
-// Schlüssel in der Sprachdatei ist der deutsche Text mit {0}, {1} … für die Werte. In der Übersetzung dürfen sie anders stehen
-// oder fehlen. Mehrzahl: {0?s} schreibt „s“, wenn der Wert nicht leer ist, {0!s} wenn er leer ist. {0=} setzt einen Text vom
-// Spieler unverändert ein (LS übersetzt sonst auch die eingesetzten Werte).
-// Fehlt eine Übersetzung oder ist sie leer, erscheint der englische Text. Prüfen und neue Sprache anlegen: python tools/languages.py
-// Wird im Browser, im Quest-Tracker und im Overlay-Programm (Node) benutzt.
+// The key in the language file is the German text with {0}, {1} … for the values. In the translation they may be in another order
+// or missing. Plural: {0?s} writes “s” if the value is not empty, {0!s} if it is empty. {0=} inserts a text written by the
+// player without a change (otherwise LS translates the inserted values as well).
+// If a translation is missing or empty, the English text appears. To check or to add a language: python tools/languages.py
+// Used in the browser, in the quest tracker and in the overlay program (Node).
 
 const Sprache = (() => {
-  const INLINE = /^(b|strong|em|code|kbd|a|br)$/i; // gehören zum Satz, alle anderen Tags trennen Textstücke
+  const INLINE = /^(b|strong|em|code|kbd|a|br)$/i; // belong to the sentence, all other tags separate pieces of text
   const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>/g;
   const ATTRIBUT = /\b(title|placeholder|aria-label|label|alt)=("([^"]*)"|'([^']*)')/g;
-  const WERT = /\uE000(\d+)\uE001/g; // Platz eines eingesetzten Werts
+  const WERT = /\uE000(\d+)\uE001/g; // place of an inserted value
   const hatText = s => /\p{L}/u.test(s.replace(/<[^>]*>/g, '').replace(WERT, '').replace(/&\w+;/g, ''));
   let katalog = null, muster = [];
   const speicher = new WeakMap(), texte = new Map(), vomServer = new Map(), fehlend = new Set();
 
-  // Textstück → Schlüssel mit fortlaufenden Platzhaltern. teile: das Original (für fehlende Übersetzungen), tags: seine Inline-Tags
+  // Piece of text → key with numbered placeholders. teile: the original (for missing translations), tags: its inline tags
   function stueck(kurz, teile, tags, attribut) {
     const werte = [];
     const key = kurz.replace(WERT, (_, i) => `{${werte.push(+i) - 1}}`).replace(/\s+/g, ' ').trim();
     return { key, werte, teile, tags, attribut, vor: kurz.match(/^\s*/)[0], nach: kurz.match(/\s*$/)[0] };
   }
-  // Tag in Rohtext und übersetzbare Attribute zerlegen
+  // Takes a tag apart into raw text and translatable attributes
   function tagZerlegen(tag) {
     const aus = [];
     let pos = 0;
@@ -41,7 +41,7 @@ const Sprache = (() => {
     aus.push(tag.slice(pos));
     return aus;
   }
-  // Vorlage in Rohtext und übersetzbare Stücke zerlegen
+  // Takes a template apart into raw text and translatable pieces
   function zerlegen(vorlage) {
     const s = vorlage.map((t, i) => (i < vorlage.length - 1 ? `${t}\uE000${i}\uE001` : t)).join('');
     const aus = [];
@@ -101,28 +101,28 @@ const Sprache = (() => {
       }
       return null;
     };
-    let r = katalog.server[x] || katalog.texte[x] || nachMuster(muster.filter(p => p.t.includes('=}'))); // Texte vom Spieler zuerst
-    if (r == null && x.includes(', ')) { // Aufzählung: nur, wenn sich jeder Teil übersetzen lässt, sonst zerreißt es Sätze
+    let r = katalog.server[x] || katalog.texte[x] || nachMuster(muster.filter(p => p.t.includes('=}'))); // texts by the player first
+    if (r == null && x.includes(', ')) { // enumeration: only if every part can be translated, otherwise it would tear sentences apart
       const z = x.split(', ').map(y => [y, LS(y, true)]);
       if (z.every(([y, n]) => y !== n)) r = z.map(y => y[1]).join(', ');
     }
     r = r ?? nachMuster(muster);
-    // zusammengesetzte Texte: Teile einzeln, übernommen nur, wenn sich etwas übersetzen ließ
+    // combined texts: part by part, only used if something could be translated
     for (const t of [' · ', ', ']) {
       if (r != null || !x.includes(t)) continue;
       const z = x.split(t).map(y => LS(y, true)).join(t);
       if (z !== x) r = z;
     }
-    // „A oder B“ nur in eingesetzten Werten: Ganze Sätze vom Spieler soll das nicht halb übersetzen
+    // “A oder B” only in inserted values: whole sentences by the player must not be translated halfway
     if (r == null && still && x.includes(' oder ') && !/[.!?] /.test(x) && katalog.server.oder) r = x.split(' oder ').map(y => LS(y, true)).join(` ${katalog.server.oder} `);
-    if (r == null && still) r = x.replace(/\b(\d\d)\.(\d\d)\. (?=\d\d:\d\d)/g, (_, t, mo) => `${new Date(2000, mo - 1, t).toLocaleDateString(sprache.locale, { day: 'numeric', month: 'short' })} `); // „17.12. 18:38“
+    if (r == null && still) r = x.replace(/\b(\d\d)\.(\d\d)\. (?=\d\d:\d\d)/g, (_, t, mo) => `${new Date(2000, mo - 1, t).toLocaleDateString(sprache.locale, { day: 'numeric', month: 'short' })} `); // “17.12. 18:38”
     if (r == null) { fehlend.add('LS: ' + x); r = x; }
     if (vomServer.size > 5000) vomServer.clear();
     vomServer.set(x, r);
     return r;
   }
 
-  // Sprachdatei aktivieren (null = Deutsch)
+  // Activates a language file (null = German)
   function setzen(code, k) {
     sprache.code = code || 'de';
     katalog = k ? { texte: k.texte || {}, server: k.server || {} } : null;
@@ -132,13 +132,13 @@ const Sprache = (() => {
       const werte = [];
       const rx = s.split(/(\{\d+\})/).map(y => (/^\{\d+\}$/.test(y) ? (werte.push(+y.slice(1, -1)), '(.*?)') : y.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
       return { rx: new RegExp(`^${rx}$`, 's'), werte, t, laenge: s.replace(/\{\d+\}/g, '').length };
-    }).sort((a, b) => b.laenge - a.laenge); // das genaueste Muster zuerst
+    }).sort((a, b) => b.laenge - a.laenge); // the most precise pattern first
   }
 
-  // Sprachdatei mit der englischen auffüllen (macht sonst der Server, das Overlay-Programm liest die Dateien selbst)
+  // Fills up a language file with the English one (normally the server does that, the overlay program reads the files itself)
   const mischen = (en, k) => ({ ...k, ...Object.fromEntries(['texte', 'server'].map(t => [t, { ...en[t], ...Object.fromEntries(Object.entries(k[t] || {}).filter(x => x[1])) }])) });
 
-  // „2026-12-18 11:20:05“ → „18.12. 11:20“, in anderen Sprachen deren übliche Schreibweise
+  // “2026-12-18 11:20:05” → “18.12. 11:20”, in other languages their usual notation
   function zeitKurz(z) {
     z = String(z ?? '');
     if (!katalog) return `${z.slice(8, 10)}.${z.slice(5, 7)}. ${z.slice(11, 16)}`;
@@ -146,7 +146,7 @@ const Sprache = (() => {
     return `${isNaN(d) ? z.slice(0, 10) : d.toLocaleDateString(sprache.locale, { day: 'numeric', month: 'short' })} ${z.slice(11, 16)}`;
   }
 
-  // Feste Texte der Seite übersetzen. Muss laufen, bevor andere Skripte sich Elemente merken.
+  // Translates the fixed texts of the page. Has to run before other scripts remember elements.
   function seite(...auswahl) {
     if (!katalog) return;
     for (const el of document.querySelectorAll(auswahl.join(','))) el.innerHTML = L(el.innerHTML);
@@ -160,7 +160,7 @@ const { L, LS, zeitKurz } = Sprache;
 if (typeof module !== 'undefined') module.exports = Sprache;
 else {
   window.Sprache = Sprache;
-  if (window.SPRACHE) { // setzt der Server beim Ausliefern der Seite ein
+  if (window.SPRACHE) { // inserted by the server when it delivers the page
     Sprache.setzen(window.SPRACHE.code, window.SPRACHE.katalog);
     document.documentElement.lang = window.SPRACHE.code;
   }

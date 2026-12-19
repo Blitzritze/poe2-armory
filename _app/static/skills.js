@@ -1,11 +1,11 @@
 'use strict';
-// Skills: Skill-Gems mit ihren Supports wie im Skill-Fenster des Spiels (G).
-// Erfasst wird im Gem-Modus per Strg+Alt+C: Skill-Gem, dann seine Supports, dann der nächste Skill-Gem …
-// Hintergrund: selbst gezeichnet (static/frames), Gem-Bilder aus dem poe2wiki.
+// Skills: skill gems with their supports as in the skill panel of the game (G).
+// They are recorded in gem mode with Ctrl+Alt+C: skill gem, then its supports, then the next skill gem …
+// Background: drawn for this app (static/frames), images of the gems from the poe2wiki.
 
 let SK = null;
-const ZEILEN = 10; // Waffen-Skill + 9 Skill-Gems wie im Spiel
-const SOCKEL_X = [18.16, 32.12, 44.27, 56.41, 68.67, 80.59]; // Mittelpunkte in % der Breite (881 px)
+const ZEILEN = 10; // weapon skill + 9 skill gems as in the game
+const SOCKEL_X = [18.16, 32.12, 44.27, 56.41, 68.67, 80.59]; // centres in % of the width (881 px)
 const GEM_FARBE = { str: '#c8503c', dex: '#4fae45', int: '#4a86d8' };
 const ATTR_KURZ = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 
@@ -17,7 +17,7 @@ window.ladeSkills = ladeSkills;
 
 const gemBild = (namen, farbe) => `<img class="bild laedt" src="${iconUrl(namen)}" alt="" loading="lazy" onload="bildDa(this)" ` +
   `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gem-ersatz',style:'background:${GEM_FARBE[farbe] || '#777'}'}))">`;
-// Waffen-Skill: Symbol aus dem Skill-Fenster des Spiels (gekreuzte Waffen), eckig das Skill-Bild (Wiki/poe2db)
+// Weapon skill: symbol from the skill panel of the game (crossed weapons), the square one is the skill image (wiki/poe2db)
 const WAFFE_BILD = '<img src="/static/frames/weapon.svg" alt="">';
 const waffenSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onerror="this.outerHTML='${WAFFE_BILD.replace(/"/g, '&quot;')}'">`;
 

@@ -1,10 +1,10 @@
-"""Bilder für Items, Gems, Skills und Klassen: einmal holen, lokal behalten.
+"""Images for items, gems, skills and classes: download once, keep locally.
 
-Quellen: poe2db.tw (Items und Skill-Symbole, über ein Verzeichnis „Name → Bild“ aus wenigen Übersichtsseiten) und
-poe2wiki.net (Gems, Porträts und alles, was dort fehlt). Die Bilder gehören Grinding Gear Games und werden nicht mit
-der App ausgeliefert: Jede Installation lädt sie selbst, jedes Bild nur einmal.
+Sources: poe2db.tw (items and skill icons, via a catalog “name → image” from a few overview pages) and
+poe2wiki.net (gems, portraits and everything that is missing there). The images belong to Grinding Gear Games and are not
+shipped with the app: every installation downloads them itself, every image only once.
 
-Namen: „Lesser Storm Rune“ = Inventarbild, „Entangle|skill“ = eckiges Skill-Symbol, „Oracle|portrait“ = Porträt.
+Names: “Lesser Storm Rune” = inventory image, “Entangle|skill” = square skill icon, “Oracle|portrait” = portrait.
 """
 from __future__ import annotations
 
@@ -28,17 +28,17 @@ WIKI_API = "https://www.poe2wiki.net/w/api.php"
 POE2DB = "https://poe2db.tw/us/"
 CDN = "https://cdn.poe2db.tw/image/"
 ZEIT = "%Y-%m-%d %H:%M:%S"
-NEU_SUCHEN_TAGE = 14   # nicht gefundene Bilder werden nach so vielen Tagen erneut gesucht
-PAUSE_S = 0.5          # zwischen zwei Übersichtsseiten
-WIKI_PAKET = 50        # so viele Titel nimmt das Wiki in einer Anfrage
+NEU_SUCHEN_TAGE = 14   # images that were not found are looked for again after this many days
+PAUSE_S = 0.5          # between two overview pages
+WIKI_PAKET = 50        # the wiki accepts this many titles in one request
 PORTRAIT_PX = 200
-# Übersichtsseiten zusätzlich zu den Seiten, die die Spieldaten ohnehin laden (Basen und Uniques je Item-Art)
+# Overview pages in addition to the pages that the game data loads anyway (bases and uniques per item type)
 UEBERSICHTEN = ("Stackable_Currency", "Augment", "Omen", "Essence", "Skill_Gems", "Unique_item", "Waystones", "Map_Fragments",
                 "Tablet", "Incubators", "Splinter", "Vault_Keys", "Catalysts", "Liquid_Emotions", "Jewels", "Quest")
 
-_INDEX_SPERRE = threading.RLock()      # schützt nur den Index, nie während eines Downloads gehalten
-_NETZ = threading.BoundedSemaphore(4)  # höchstens vier Downloads gleichzeitig, Anzeige und Vorladen zusammen
-_WIKI = threading.Lock()               # Suchanfragen ans Wiki einzeln
+_INDEX_SPERRE = threading.RLock()      # only protects the index, never held during a download
+_NETZ = threading.BoundedSemaphore(4)  # at most four downloads at a time, display and preloading together
+_WIKI = threading.Lock()               # search requests to the wiki one by one
 _LAUFEND: dict[str, threading.Lock] = {}
 _index: dict | None = None
 _gespeichert = 0.0
@@ -63,7 +63,7 @@ def _schreib(p: Path, data) -> None:
     tmp.replace(p)
 
 
-# --- Index: was schon da ist -------------------------------------------------------------------------
+# --- Index: what is already there --------------------------------------------------------------------
 
 def index() -> dict:
     global _index
@@ -95,7 +95,7 @@ def vorhanden(name: str) -> Path | None:
 
 
 def _gibt_es_nicht(name: str) -> bool:
-    """Schon vergeblich gesucht, und das ist noch nicht zu lange her."""
+    """Already looked for in vain, and that was not too long ago."""
     with _INDEX_SPERRE:
         e = index().get(name)
     try:
@@ -105,16 +105,16 @@ def _gibt_es_nicht(name: str) -> bool:
         return False
 
 
-# --- Verzeichnis: Name → Bildadresse --------------------------------------------------------------------
+# --- Catalog: name → address of the image ---------------------------------------------------------------
 
 def norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
 def seite_auswerten(text: str) -> dict:
-    """Alle Bilder einer poe2db-Seite mit ihrem Namen: {"items": {…}, "skills": {…}}.
+    """All images of a poe2db page with their name: {"items": {…}, "skills": {…}}.
 
-    Gems fehlen absichtlich: poe2db zeigt sie nur als runde Scheibe, das Wiki wie im Spiel."""
+    Gems are left out on purpose: poe2db only shows them as a round disc, the wiki shows them as in the game."""
     items, skills = {}, {}
     for ziel, pfad in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>\s*<img[^>]+src="https://cdn\.poe2db\.tw/image/([\w/\-]+\.(?:webp|png))"', text):
         n = norm(urllib.parse.unquote(html.unescape(ziel.split("/")[-1])))
@@ -124,7 +124,7 @@ def seite_auswerten(text: str) -> dict:
         if klein.startswith("art/2ditems/"):
             items.setdefault(n, pfad)
         elif klein.startswith("art/2dart/skillicons/") and "/support/" not in klein and "/passives/" not in klein:
-            if n not in skills or ("/4k/" in klein and "/4k/" not in skills[n]):  # die große Fassung ist schärfer
+            if n not in skills or ("/4k/" in klein and "/4k/" not in skills[n]):  # the large version is sharper
                 skills[n] = pfad
     return {"items": items, "skills": skills}
 
@@ -137,7 +137,7 @@ def verzeichnis() -> dict:
 
 
 def verzeichnis_ergaenzen(auswertungen: list[dict]) -> None:
-    """Nimmt Ergebnisse von seite_auswerten() auf und speichert das Verzeichnis."""
+    """Takes in results of seite_auswerten() and saves the catalog."""
     global _verzeichnis
     v = verzeichnis()
     neu = {"zeit": _jetzt(), "items": dict(v["items"]), "skills": dict(v["skills"])}
@@ -149,7 +149,7 @@ def verzeichnis_ergaenzen(auswertungen: list[dict]) -> None:
 
 
 def verzeichnis_laden(fortschritt=lambda i, n: None) -> list[str]:
-    """Übersichtsseiten nacheinander holen. Gibt nicht lesbare Seiten zurück, der Rest gilt trotzdem."""
+    """Loads the overview pages one after the other. Returns the pages that could not be read, the rest still counts."""
     gefunden, fehler = [], []
     for i, s in enumerate(UEBERSICHTEN, 1):
         fortschritt(i, len(UEBERSICHTEN))
@@ -163,7 +163,7 @@ def verzeichnis_laden(fortschritt=lambda i, n: None) -> list[str]:
     return fehler
 
 
-# --- Holen --------------------------------------------------------------------------------------------
+# --- Downloading --------------------------------------------------------------------------------------
 
 def _hol(url: str, timeout: int = 20) -> bytes:
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
@@ -189,7 +189,7 @@ def _herunterladen(url: str, datei: str) -> str:
 
 
 def _aus_verzeichnis(name: str) -> str | None:
-    """Bildpfad laut Verzeichnis."""
+    """Path of the image according to the catalog."""
     v = verzeichnis()
     if name.endswith("|skill"):
         return v["skills"].get(norm(name[:-6]))
@@ -204,18 +204,18 @@ _ROEMISCH = re.compile(r"\s+(?:I|II|III|IV|V)$")
 
 
 def _titel(name: str) -> list[str]:
-    """Dateititel im Wiki in Vorrang-Reihenfolge. Support-Stufen haben oft nur ein Bild für Stufe I („Zenith II“ →
-    „Zenith I“), manche Namen sind doppelt belegt („Shock“ → „Shock (support gem)“)."""
+    """File titles in the wiki in order of priority. Support tiers often only have an image for tier I (“Zenith II” →
+    “Zenith I”), some names are used twice (“Shock” → “Shock (support gem)”)."""
     name, _, art = name.partition("|")
     if art == "portrait":
-        return [f"File:{n} portrait.png" for n in dict.fromkeys((name, name.replace(" at ", "-at-")))]  # „Master-at-Arms“
+        return [f"File:{n} portrait.png" for n in dict.fromkeys((name, name.replace(" at ", "-at-")))]  # “Master-at-Arms”
     b = _ROEMISCH.sub("", name)
     namen = [name, f"{b} I", b, f"{name} (support gem)", f"{b} (support gem)", f"{name} (skill gem)"]
     return [f"File:{n} {'skill' if art == 'skill' else 'inventory'} icon.png" for n in dict.fromkeys(namen)]
 
 
 def wiki_adressen(namen: list[str]) -> dict[str, str]:
-    """Bildadressen für viele Namen, bis zu 50 Titel je Anfrage. Erst der Haupttitel, dann für den Rest die Varianten."""
+    """Image addresses for many names, up to 50 titles per request. First the main title, then the variants for the rest."""
     out: dict[str, str] = {}
 
     def fragen(paare: list[tuple[str, str]], breite: int | None) -> None:
@@ -230,7 +230,7 @@ def wiki_adressen(namen: list[str]) -> dict[str, str]:
             um = {x["from"]: x["to"] for x in antwort.get("normalized", [])}
             url = {p["title"]: p["imageinfo"][0].get("thumburl") or p["imageinfo"][0]["url"]
                    for p in antwort.get("pages", []) if p.get("imageinfo")}
-            for n, t in teil:  # Reihenfolge = Vorrang
+            for n, t in teil:  # order = priority
                 if n not in out and url.get(um.get(t, t)):
                     out[n] = url[um.get(t, t)]
 
@@ -242,13 +242,13 @@ def wiki_adressen(namen: list[str]) -> dict[str, str]:
 
 
 def _wiki_datei(name: str, url: str) -> str:
-    """Dateiname fürs lokale Bild; Thumbnails heißen „200px-X.png“."""
+    """File name for the local image; thumbnails are called “200px-X.png”."""
     d = re.sub(r"^\d+px-", "", urllib.parse.unquote(urllib.parse.urlsplit(url).path.rsplit("/", 1)[1]))
     return d if re.fullmatch(r"[\w\-. '()&,!]+\.(?:png|webp)", d) else "w_" + norm(name) + ".png"
 
 
 def _poe2db_einzeln(name: str) -> str | None:
-    """Letzter Versuch: die eigene Seite des Namens bei poe2db (Hauptbild, bei Skills das erste Skill-Symbol)."""
+    """Last attempt: the own page of the name on poe2db (main image, for skills the first skill icon)."""
     if name.endswith("|portrait"):
         return None
     skill = name.endswith("|skill")
@@ -265,10 +265,10 @@ def _poe2db_einzeln(name: str) -> str | None:
 
 
 def holen(name: str) -> Path | None:
-    """Ein Bild besorgen: lokal, Verzeichnis, Wiki, Einzelseite. None = gibt es nicht. Netzfehler werden nicht gemerkt."""
+    """Gets an image: local, catalog, wiki, single page. None = does not exist. Network errors are not remembered."""
     with _INDEX_SPERRE:
         sperre = _LAUFEND.setdefault(name, threading.Lock())
-    with sperre:  # dasselbe Bild nie zweimal gleichzeitig
+    with sperre:  # never the same image twice at the same time
         p = vorhanden(name)
         if p or _gibt_es_nicht(name):
             return p
@@ -278,7 +278,7 @@ def holen(name: str) -> Path | None:
                 _merken(name, _herunterladen(CDN + pfad, _cdn_datei(pfad)), "poe2db")
                 return vorhanden(name)
             except (urllib.error.HTTPError, ValueError):
-                pass  # Verzeichnis veraltet: normale Suche
+                pass  # the catalog is out of date: normal search
         url = wiki_adressen([name]).get(name)
         if url:
             _merken(name, _herunterladen(url, _wiki_datei(name, url)), "wiki")
@@ -289,7 +289,7 @@ def holen(name: str) -> Path | None:
 
 
 def pfad(namen: list[str]) -> Path | None:
-    """Namen in Vorrang-Reihenfolge: der erste, für den es ein Bild gibt, gewinnt."""
+    """Names in order of priority: the first one with an image wins."""
     for n in namen:
         p = vorhanden(n)
         if p:
@@ -297,7 +297,7 @@ def pfad(namen: list[str]) -> Path | None:
     for n in namen[:3]:
         try:
             p = holen(n)
-        except (OSError, ValueError, KeyError) as e:  # offline, überlastet …: später erneut
+        except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
             translation.melden(f"Bild für {n} nicht geladen: {e}")
             return None
         if p:
@@ -305,14 +305,14 @@ def pfad(namen: list[str]) -> Path | None:
     return None
 
 
-# --- Vorladen -------------------------------------------------------------------------------------------
+# --- Preloading -----------------------------------------------------------------------------------------
 
 def fehlende(namen: list[str]) -> list[str]:
     return [n for n in dict.fromkeys(namen) if n and not vorhanden(n) and not _gibt_es_nicht(n)]
 
 
 def vorladen(namen: list[str], fortschritt=lambda i, n: None) -> dict:
-    """Holt alle fehlenden Bilder in der gegebenen Reihenfolge, drei gleichzeitig. Was nicht klappt, kommt später wieder dran."""
+    """Downloads all missing images in the given order, three at a time. What fails gets another chance later."""
     offen = fehlende(namen)
     erg = {"gesamt": len(offen), "geladen": 0, "fehlt": 0, "fehler": 0}
     fertig = 0
@@ -335,7 +335,7 @@ def vorladen(namen: list[str], fortschritt=lambda i, n: None) -> dict:
         return erg
     fortschritt(0, len(offen))
     with ThreadPoolExecutor(3) as pool:
-        for i in range(0, len(offen), WIKI_PAKET):  # paketweise, damit die Reihenfolge ungefähr gilt
+        for i in range(0, len(offen), WIKI_PAKET):  # in batches, so that the order is roughly kept
             teil, jobs, suchen = offen[i:i + WIKI_PAKET], [], []
             for n in teil:
                 p = _aus_verzeichnis(n)
@@ -351,7 +351,7 @@ def vorladen(namen: list[str], fortschritt=lambda i, n: None) -> dict:
             for n in suchen:
                 if adressen and n in adressen:
                     jobs.append((n, adressen[n], _wiki_datei(n, adressen[n]), "wiki"))
-                else:  # beim Anzeigen sucht holen() noch auf der Einzelseite, nur Porträts gibt es dort nie
+                else:  # on display holen() still looks at the single page, only portraits never exist there
                     if adressen is not None and n.endswith("|portrait"):
                         _merken(n, None, None, sofort=False)
                     with zaehler:

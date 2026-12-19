@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Endgame: Waystone-Check (gefährliche Map-Mods für diesen Build) und Map-Tracker (aus dem Spiel-Log).
+"""Endgame: waystone check (map mods that are dangerous for this build) and map tracker (from the game log).
 
-Die Regeln sind eine Einschätzung der App. Regeln mit Schwerpunkten gelten nur, wenn der Build des Profils diese
-Schwerpunkte hat (aus der Einrichtung, z. B. „crit“). Claude bewertet genauer.
+The rules are an estimate by the app. Rules with a focus only apply if the build of the profile has this
+focus (from the setup, e.g. “crit”). The AI rates it in more detail.
 """
 from __future__ import annotations
 
 import re
 from datetime import datetime
 
-# (Muster, Stufe, Grund[, Schwerpunkte]). Stufe: rot = gefährlich für diesen Build, gelb = aufpassen
-# Nach den echten Waystone-Mods von 1.0 (poe2db); die regelmäßige Prüfung meldet, wenn eine Regel auf keinen Mod mehr passt.
+# (pattern, level, reason[, focus]). Level: rot = dangerous for this build, gelb = be careful
+# Based on the real waystone mods of 1.0 (poe2db); the regular check reports when a rule does not match any mod any more.
 WAYSTONE_REGELN = [
     (r"less Recovery Rate of Life and Energy Shield|reduced Recovery Rate|cannot Regenerate|cannot Recharge",
      "rot", "weniger Erholung von Leben/ES"),
@@ -39,7 +39,7 @@ WAYSTONE_BONI = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Mons
 
 
 def regeln(schwerpunkte: list[str] | None = None) -> list[tuple]:
-    """Regeln, die für diesen Build gelten. Ohne Schwerpunkte (Build noch nicht eingerichtet) gelten alle."""
+    """Rules that apply to this build. Without a focus (build not set up yet) all of them apply."""
     sp = set(schwerpunkte or [])
     return [r for r in WAYSTONE_REGELN if len(r) < 4 or not sp or sp & r[3]]
 
@@ -49,7 +49,7 @@ def ist_waystone(item: dict | None) -> bool:
 
 
 def waystone_check(item: dict, schwerpunkte: list[str] | None = None) -> dict:
-    """Tier, Boni und alle Zeilen mit Einschätzung. Liest den ganzen Text, damit es mit Strg+C und Strg+Alt+C klappt."""
+    """Tier, bonuses and all lines with a rating. Reads the whole text, so that it works with Ctrl+C and Ctrl+Alt+C."""
     text = (item.get("text") or "").replace("\r\n", "\n")
     tier = None
     m = re.search(r"Waystone Tier:\s*(\d+)|\(Tier (\d+)\)", text)
@@ -81,7 +81,7 @@ def waystone_check(item: dict, schwerpunkte: list[str] | None = None) -> dict:
 
 
 def waystone_kurz(w: dict) -> str:
-    """Einzeiler für die Einblendung über dem Spiel."""
+    """One line for the notification on top of the game."""
     gruende = list(dict.fromkeys(x["grund"] for x in w["mods"] if x["stufe"] == "rot"))
     if gruende:
         return f"{w['rot']} gefährlich: " + " · ".join(gruende)
@@ -90,10 +90,10 @@ def waystone_kurz(w: dict) -> str:
     return "Keine gefährlichen Mods für deinen Build erkannt."
 
 
-# --- Map-Tracker -----------------------------------------------------------------------------------
+# --- Map tracker -----------------------------------------------------------------------------------
 
 def ist_map(area_id: str) -> bool:
-    """Map-Gebiete haben im Log Kennungen wie „MapBurialBog“ (Kampagne: „G3_6_1“, Versteck: „Hideout…“)."""
+    """Map areas have IDs such as “MapBurialBog” in the log (campaign: “G3_6_1”, hideout: “Hideout…”)."""
     return bool(re.match(r"^Map[A-Z_]", area_id or ""))
 
 
@@ -117,7 +117,7 @@ def _sek(a: str, b: str) -> int:
 
 
 def verlassen(d: dict, zeit: str) -> None:
-    """Map verlassen (Versteck, Stadt, andere Map): Zeit in der Map gutschreiben."""
+    """Map left (hideout, town, another map): add the time spent in it."""
     if d.get("drin_seit") and d.get("laeufe"):
         lauf = d["laeufe"][-1]
         lauf["sekunden"] += min(_sek(d["drin_seit"], zeit), 3 * 3600)
@@ -126,13 +126,13 @@ def verlassen(d: dict, zeit: str) -> None:
 
 
 def betreten(d: dict, zeit: str) -> None:
-    """Zurück in die laufende Map (z. B. Portal aus dem Versteck)."""
+    """Back in the running map (e.g. portal from the hideout)."""
     if d.get("laeufe") and d.get("aktiv") and not d.get("drin_seit"):
         d["drin_seit"] = zeit
 
 
 def ist_laufende(d: dict, area_id: str, seed: str) -> bool:
-    """Gleiche Map mit gleichem Seed = dieselbe Instanz (Rückkehr per Portal), kein neuer Lauf."""
+    """Same map with the same seed = the same instance (return through a portal), not a new run."""
     l = d.get("laeufe") or []
     return bool(l) and d.get("aktiv") and l[-1]["id"] == area_id and l[-1].get("seed") == seed
 

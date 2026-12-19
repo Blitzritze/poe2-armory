@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""PoE 2 Armory: lokale Web-App, lauscht nur auf 127.0.0.1.
+"""PoE 2 Armory: local web app, listens on 127.0.0.1 only.
 
-Start: "Armory starten.cmd" im Ordner "Path of Exile 2". Das Konsolenfenster offen lassen,
-Schließen beendet die App. Daten bleiben in den Textdateien des Charakter-Ordners, damit
-sie auch im Chat mit Claude weiter funktionieren.
+Start it with "Start Armory.cmd" in the main folder. The data stays in the text files of the character folder, so it can also
+be used in a chat with an AI.
 """
 from __future__ import annotations
 
@@ -42,7 +41,7 @@ APP_DIR = Path(__file__).resolve().parent
 STATIC = APP_DIR / "static"
 LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
-INSTANZ = secrets.token_hex(4)  # ändert sich bei jedem Start: Overlay und Seite merken so einen Neustart
+INSTANZ = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STATUS = {"logger": False, "alter_logger": False, "lager_modus": False, "gem_modus": False, "gem_ziel": None,
           "letztes": None, "port": None, "gebiet": None, "hinweis": None}
@@ -53,10 +52,10 @@ SLOT_HEADERS = {
     "leben flask": "flask1", "mana flask": "flask2", "charm1": "charm1", "charm2": "charm2",
     "charm3": "charm3", "gold": "gold",
 }
-ARCHIV_ALT = "before the app"  # Unterordner im Archiv für Notizen aus der Zeit vor der App
-HEADER_FOR_SLOT = {slot: kopf + ":" for kopf, slot in SLOT_HEADERS.items()}  # neue Blöcke mit der Überschrift, die der Leser kennt
+ARCHIV_ALT = "before the app"  # subfolder of the archive for notes from the time before the app
+HEADER_FOR_SLOT = {slot: kopf + ":" for kopf, slot in SLOT_HEADERS.items()}  # new blocks get the header that the reader knows
 
-C = None  # Pfade des Charakter-Ordners, siehe main()
+C = None  # paths of the character folder, see main()
 
 
 class Pfade:
@@ -86,7 +85,7 @@ class Pfade:
         self.bilder = self.dir / "images"
 
 
-# --- Dateien -------------------------------------------------------------------------------
+# --- Files ---------------------------------------------------------------------------------
 
 def lies(p: Path) -> str:
     try:
@@ -135,7 +134,7 @@ _DROP_HDR = re.compile(r"^===== (.+?) =====[ \t]*\r?$", re.M)
 
 
 def _kopf_teilen(kopf: str) -> tuple[str, str | None]:
-    """'2026-12-17 00:15:48 · Händler: Servi' -> (Zeit, Händlername); Händler ohne Namen -> ''."""
+    """'2026-12-17 00:15:48 · Händler: Servi' -> (time, name of the vendor); a vendor without a name -> ''."""
     zeit, _, rest = kopf.strip().partition(" · ")
     return zeit, (rest.partition(": ")[2] if rest.startswith(tuple(translation.in_allen_sprachen("Händler"))) else None)
 
@@ -165,11 +164,11 @@ def schreib_drops(eintraege: list[dict]) -> None:
 
 
 def neuer_drop(text: str) -> str | None:
-    """Speichert ein kopiertes Item. Gibt den Händler zurück, wenn es laut Spiel-Log Händlerware ist."""
-    # Die Zwischenablage liefert Windows-Zeilenenden; intern wird wie beim Lesen von drops.txt mit \n verglichen.
+    """Saves a copied item. Returns the vendor if it is a vendor item according to the game log."""
+    # The clipboard has Windows line endings; inside the app texts are compared with \n, as when reading drops.txt.
     e = {"zeit": jetzt(), "text": text.replace("\r\n", "\n").strip(), "haendler": None}
     item = poeitem.parse(e["text"])
-    # Eine Preisnotiz heißt Markt-Angebot, kein NPC-Händler. Ein Craft-Ergebnis ist immer ein eigenes Item.
+    # A price note means a market offer, not an NPC vendor. The result of a craft is always an item of your own.
     if item and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"]) and not craft_herkunft(e, lies_ausruestung()[0]):
         e["haendler"] = haendler_erkennen(item, e["text"], e["zeit"])
     with LOCK, open(C.drops, "a", encoding="utf-8", newline="") as f:
@@ -177,40 +176,40 @@ def neuer_drop(text: str) -> str | None:
     return e["haendler"]
 
 
-# --- Spiel-Log (Client.txt): Ort und Händler ------------------------------------------------------
-# Das Spiel schreibt Gebietswechsel und NPC-Sätze in logs\Client.txt. Nicht jeder Händler spricht beim Öffnen (Oswald
-# schweigt meist). Jedes NPC-Fenster hinterlässt aber eine technische Zeile („Atlas input suspension …“), Truhe und
-# Inventar nicht. Daraus, aus der Item-Art und aus dem Item-Level leitet haendler_erkennen() Händlerware und Namen ab.
-# Gelesen wird nur lokal; an Claude gehen höchstens Händlername und Ort, nie Chat-Zeilen.
+# --- Game log (Client.txt): area and vendor -------------------------------------------------------
+# The game writes area changes and lines spoken by NPCs to logs\Client.txt. Not every vendor speaks when you open the window
+# (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”), stash and
+# inventory do not. From this, the item type and the item level haendler_erkennen() works out vendor items and names.
+# Everything is only read locally; the AI gets at most the name of the vendor and the area, never lines of the chat.
 
 STAEDTE = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
            "All That Remains", "The Ziggurat Refuge", "The Khari Bazaar", "The Refuge", "The Glade"}
-# Händler in den Städten (laut poe2wiki „Vendor“). Einige reden auch in Quest-Gebieten, deshalb zählen sie nur in der Stadt.
+# Vendors in the towns (poe2wiki, “Vendor”). Some also talk in quest areas, so they only count in a town.
 STADT_HAENDLER = {"Renly", "Una", "Finn", "Shambrin", "Zarka", "Risu", "Oswald", "Servi", "Alva", "Dannig", "Rog", "Tujen",
                   "Cedrus", "Elwynian", "The Hooded One", "Tavakai", "Doryani", "Sekhema Asala", "Ange"}
-# Händler außerhalb der Städte: Sie sprechen nur, wenn man sie anklickt.
+# Vendors outside the towns: they only speak when you click on them.
 FELD_HAENDLER = {"Torbik", "Gwendolyn Albright", "Sebastian Carroway", "Cauldron Keeper", "Servitor Marius", "Ruhaki"}
-# Glücksspiel-Händler zeigen nur verdeckte Basen: Was man dort kopiert, ist schon gekauft und damit ein eigenes Item.
+# Gamblers only show hidden bases: whatever you copy there is already bought and therefore your own item.
 ZOCKER = {("Clearfell Encampment", "Finn"), ("The Ardura Caravan", "Risu"), ("Ziggurat Encampment", "Alva"),
           ("Kingsmarch", "Tujen"), ("The Hideaway", "The Hooded One"), ("All That Remains", "Sekhema Asala")}
-# Stadt → (Waffen und Rüstung, Zauberwaffen/Schmuck/Flasks/Charms, höchstes Item-Level der Ware), laut poe2wiki „Vendor“
+# Town → (weapons and armour, caster weapons/jewellery/flasks/charms, highest item level they sell), poe2wiki “Vendor”
 STADT_ANGEBOT = {
     "Clearfell Encampment": ("Renly", "Una", 15), "The Ardura Caravan": ("Shambrin", "Zarka", 32),
     "Ziggurat Encampment": ("Oswald", "Servi", 44), "Kingsmarch": ("Dannig", "Rog", 53),
     "The Hideaway": ("Cedrus", "Elwynian", 60), "All That Remains": ("Tavakai", "Doryani", 64),
     "The Ziggurat Refuge": ("Oswald", "Sebastian Carroway", 65)}
 WARE_ZAUBER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Belts", "Life Flasks", "Mana Flasks", "Charms"}
-WARE_NIE = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # verkauft kein Stadt-Händler
-WARE_OFFEN = {"Quivers", "Stackable Currency", "Waystones", "Traps"}  # keinem der beiden sicher zuzuordnen
-HAENDLER_FENSTER_S = 300  # Händler hat gesprochen und danach ging kein weiteres Fenster auf oder zu
-SIGNAL_FENSTER_S = 20     # nur das Fenster-Signal: Ware wird erfahrungsgemäß nach 3 bis 13 s kopiert
-ANKUNFT_S = 3             # beim Betreten eines Gebiets kommt das Signal auch ohne Händler
-WARE_ILVL_ABSTAND = 12    # Händlerware liegt nahe am Charakterlevel, deutlich ältere Items sind eigene
+WARE_NIE = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
+WARE_OFFEN = {"Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
+HAENDLER_FENSTER_S = 300  # the vendor has spoken and no other window opened or closed since then
+SIGNAL_FENSTER_S = 20     # only the window signal: in practice vendor items are copied 3 to 13 s later
+ANKUNFT_S = 3             # the signal also comes without a vendor when you enter an area
+WARE_ILVL_ABSTAND = 12    # vendor items are close to the character level, much older ones are your own
 SPIEL_LOG: Path | None = None
 _LOG_ZEILE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
 _SIGNAL_ZEILE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[\w+ Client \d+\] Atlas input suspension ")
 _LOG_CACHE: dict = {"key": None, "wert": None}
-_KETTE: dict = {}  # zuletzt kopierte Händlerware in einem Rutsch: ort, art, sicher, letzte (datetime), eintraege
+_KETTE: dict = {}  # vendor items copied in one go: ort, art, sicher, letzte (datetime), eintraege
 
 
 def finde_spiel_log() -> Path | None:
@@ -232,8 +231,8 @@ def ist_stadt(ort: str | None) -> bool:
 
 
 def spiel_log_zustand() -> dict:
-    """Ort, letzter Händler-Satz und letztes Fenster-Signal im aktuellen Gebiet, aus dem Ende von Client.txt
-    (zwischengespeichert)."""
+    """Area, last line of a vendor and last window signal in the current area, from the end of Client.txt
+    (cached)."""
     leer = {"ort": None, "haendler": None, "haendler_zeit": None, "signal_zeit": None}
     if not SPIEL_LOG:
         return leer
@@ -255,7 +254,7 @@ def spiel_log_zustand() -> dict:
                 signal = sg.group(1)
             continue
         m = _LOG_ZEILE.match(z)
-        if not m or "[DEBUG " in z[:70]:  # DEBUG-Zeilen braucht nur der Map-Tracker
+        if not m or "[DEBUG " in z[:70]:  # only the map tracker needs DEBUG lines
             continue
         zeit, msg = m.groups()
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
@@ -263,7 +262,7 @@ def spiel_log_zustand() -> dict:
             name = sc.group(1)
             ankunft = zeit
             if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name) and name != ort:
-                ort, haendler, haendler_zeit, signal = name, None, None, None  # Gebiet gewechselt: Handelsfenster ist zu
+                ort, haendler, haendler_zeit, signal = name, None, None, None  # the area has changed: the vendor window is closed
             continue
         npc = re.match(r"([A-Z][\w' ,-]{1,40}): ", msg)
         if npc and (npc.group(1) in FELD_HAENDLER or (npc.group(1) in STADT_HAENDLER and ist_stadt(ort))):
@@ -278,13 +277,13 @@ def _log_zeit(zeit: str) -> datetime:
 
 
 def ware_art(klasse: str) -> str:
-    """Wer verkauft diese Item-Art: 'waffen' (Waffen und Rüstung), 'zauber', 'offen' (unklar) oder 'nie'."""
+    """Who sells this type of item: 'waffen' (weapons and armour), 'zauber' (caster items), 'offen' (unclear) or 'nie' (nobody)."""
     return ("zauber" if klasse in WARE_ZAUBER else "nie" if klasse in WARE_NIE or "Gem" in klasse
             else "offen" if klasse in WARE_OFFEN else "waffen")
 
 
 def haendler_name(ort: str | None, klasse: str, sprecher: str | None) -> str:
-    """Wer verkauft diese Ware hier? In Städten entscheidet die Item-Art, sonst der letzte Sprecher ('' = unbekannt)."""
+    """Who sells this item here? In towns the item type decides, otherwise the last speaker ('' = unknown)."""
     angebot, art = STADT_ANGEBOT.get(ort or ""), ware_art(klasse)
     if angebot and art in ("waffen", "zauber"):
         return angebot[0 if art == "waffen" else 1]
@@ -292,8 +291,8 @@ def haendler_name(ort: str | None, klasse: str, sprecher: str | None) -> str:
 
 
 def handelsfenster(jetzt_: datetime) -> str | None:
-    """'sicher': ein Händler hat gesprochen und seitdem ging kein Fenster auf oder zu. 'signal': gerade eben ging ein
-    NPC-Fenster auf oder zu, der Händler hat dabei nicht gesprochen. None: kein Handel."""
+    """'sicher': a vendor has spoken and no window opened or closed since then. 'signal': an NPC window opened or closed
+    just now, the vendor did not speak. None: no trade."""
     z = spiel_log_zustand()
     if not z["ort"]:
         return None
@@ -304,14 +303,14 @@ def handelsfenster(jetzt_: datetime) -> str | None:
         if (z["ort"], z["haendler"]) in ZOCKER:
             return None
         return "sicher" if -60 <= (jetzt_ - sprach).total_seconds() <= HAENDLER_FENSTER_S else None
-    # Schweigende Händler gibt es nur in Städten mit bekanntem Angebot; anderswo muss vorher jemand gesprochen haben.
+    # Silent vendors only exist in towns with known goods; elsewhere somebody must have spoken before.
     if spaeter and (z["ort"] in STADT_ANGEBOT or sprach) and -60 <= (jetzt_ - signal).total_seconds() <= SIGNAL_FENSTER_S:
         return "signal"
     return None
 
 
 def haendler_erkennen(item: dict, text: str, zeit: str) -> str | None:
-    """Händlername zu einem gerade kopierten Item, '' = unbekannter Händler, None = eigenes Item."""
+    """Name of the vendor of an item that was just copied, '' = unknown vendor, None = your own item."""
     z, dt = spiel_log_zustand(), datetime.strptime(zeit, _ZEIT)
     k = _KETTE
     neu_signal = bool(k and z["signal_zeit"] and _log_zeit(z["signal_zeit"]) > k["letzte"])
@@ -324,20 +323,20 @@ def haendler_erkennen(item: dict, text: str, zeit: str) -> str | None:
         return None
     if laeuft and k.get("eigen"):
         if fenster != "sicher":
-            k["letzte"] = dt  # derselbe Stapel eigener Items geht weiter
+            k["letzte"] = dt  # the same batch of your own items goes on
             return None
-        laeuft = False  # inzwischen hat ein Händler gesprochen: neuer Stapel
+        laeuft = False  # a vendor has spoken in the meantime: new batch
     art, angebot = ware_art(item["klasse"]), STADT_ANGEBOT.get(z["ort"] or "")
     grenze = min(int(lies_char().get("level") or 0), angebot[2]) - WARE_ILVL_ABSTAND if angebot else 0
     passt = art != "nie" and not (item.get("ilvl") and item["ilvl"] < grenze)
     if passt and fenster == "sicher" and angebot and art != "offen":
-        # Wer gerade gesprochen hat, hat das Fenster offen: Er verkauft nur seine eigene Art von Ware.
+        # Whoever has just spoken has the window open, and only sells their own kind of goods.
         passt = z["haendler"] not in angebot[:2] or haendler_name(z["ort"], item["klasse"], None) == z["haendler"]
     if passt and laeuft and art != "offen" and k["art"] not in ("offen", art):
         passt = not angebot
     if not passt:
         if fenster != "sicher" and not (laeuft and k["sicher"]):
-            # Gemischter Stapel ohne Händler-Satz: Das sind eigene Items, kopiert kurz nach dem Schließen eines Fensters.
+            # Mixed batch without a line from a vendor: these are your own items, copied shortly after a window was closed.
             if laeuft:
                 kette_aufloesen()
             k.clear()
@@ -354,14 +353,14 @@ def haendler_erkennen(item: dict, text: str, zeit: str) -> str | None:
 
 
 def eigenes_item(text: str) -> bool:
-    """Genau dieses Item trägst du oder hast es aufbewahrt."""
+    """You wear exactly this item or have kept it."""
     gleich = text.strip()
     return any(it and it["text"].strip() == gleich for it in lies_ausruestung()[0].values()) or \
         any(str(a.get("text", "")).replace("\r\n", "\n").strip() == gleich for a in lies_aufbewahrt())
 
 
 def kette_aufloesen() -> None:
-    """Die gerade als Händlerware gemerkten Items sind doch eigene."""
+    """The items just marked as vendor items are your own after all."""
     weg = set(_KETTE.get("eintraege", []))
     _KETTE.clear()
     with LOCK:
@@ -374,7 +373,7 @@ def kette_aufloesen() -> None:
 
 
 def haendler_jetzt() -> str | None:
-    """Händler für die Kopfzeile: der Sprecher bei offenem Fenster, sonst der Verkäufer der gerade kopierten Ware."""
+    """Vendor for the header: the speaker while the window is open, otherwise the seller of the items copied just now."""
     z, dt = spiel_log_zustand(), datetime.now()
     if handelsfenster(dt) == "sicher":
         return z["haendler"]
@@ -385,19 +384,19 @@ def haendler_jetzt() -> str | None:
     return None
 
 
-# --- Spiel-Log mitlesen: Level-ups, Gebiet, Akt ------------------------------------------------------
+# --- Following the game log: level-ups, area, act ----------------------------------------------------
 
 _LEVEL_ZEILE = re.compile(r"^: (.+?) \((\w+)\) is now level (\d+)$")
 
 
 def hinweis_setzen(art: str, titel: str, text: str) -> None:
-    """Meldung fürs Overlay (kleines Fenster über dem Spiel) und die Oberfläche."""
+    """Notification for the overlay (small window on top of the game) and the interface."""
     alt = STATUS.get("hinweis") or {}
     STATUS["hinweis"] = {"id": alt.get("id", 0) + 1, "art": art, "titel": titel, "text": text, "zeit": jetzt()}
 
 
 def naechster_punkt() -> dict | None:
-    """Nächster Passivpunkt laut Ziel-Baum (an den Ist-Baum angrenzend)."""
+    """Next passive point towards the target tree (next to the current tree)."""
     try:
         if not (tree.DIR / "compact.json").exists():
             return None
@@ -408,7 +407,7 @@ def naechster_punkt() -> dict | None:
         k = info["naechste"][0]
         n = tree.kompakt()["knoten"][k]
         return {"id": k, "name": n["n"], "wert": (n["s"] or [""])[0].split("\n")[0], "typ": n["t"]}
-    except Exception:  # noqa: BLE001 - nur ein Hinweis
+    except Exception:  # noqa: BLE001 - only a hint
         return None
 
 
@@ -434,7 +433,7 @@ def gebiet_betreten(gebiet: str, live: bool) -> None:
     akt_alt = int(char.get("akt") or 1)
     m = re.fullmatch(r"Act (\d+)", gebiet)
     akt_neu = int(m.group(1)) if m else campaign.STADT_AKT.get(gebiet)
-    # Nur der nächste Akt: Das Log nennt den Charakter nicht, ein Ausflug mit einem anderen soll nichts verstellen
+    # Only the next act: the log does not name the character, a trip with another one must not change anything
     if akt_neu == akt_alt + 1:
         with LOCK:
             char = lies_char()
@@ -452,7 +451,7 @@ def gebiet_betreten(gebiet: str, live: bool) -> None:
 
 
 def resi_warnung() -> str:
-    """Nach dem Aktwechsel: welche Resis unter 75 % gefallen sind und welches aufbewahrte Item am meisten hilft."""
+    """After a change of the act: which resistances fell below 75% and which kept item helps most."""
     z = zustand()
     b = z["berechnet"]
     tief = {e: b["resi"][e]["wert"] for e in ("fire", "cold", "lightning") if b["resi"][e]["wert"] < 75}
@@ -495,15 +494,15 @@ def tode_text() -> str:
 
 
 def map_gebiet(zeit: str, area_id: str, stufe: int, seed: str) -> None:
-    """„Generating level N area "ID" with seed S“ kommt bei jedem Betreten: neue Map starten, in die laufende
-    zurückkehren (gleicher Seed) oder sie verlassen (Versteck/Stadt)."""
+    """“Generating level N area "ID" with seed S” comes every time you enter: start a new map, return to the running one
+    (same seed) or leave it (hideout/town)."""
     STATUS["gebiet_id"], STATUS["gebiet_stufe"] = area_id, stufe
     with LOCK:
         d = lies_json(C.maps, {"laeufe": []})
         if zeit < d.get("log_bis", ""):
-            return  # beim Start erneut gelesen, schon verarbeitet
+            return  # read again at the start, already processed
         if not endgame.ist_map(area_id) and not d.get("drin_seit"):
-            return  # Kampagne/Versteck ohne laufende Map: nichts zu tun
+            return  # campaign/hideout without a running map: nothing to do
         d["log_bis"] = zeit
         if endgame.ist_map(area_id):
             if any(l["start"] == zeit and l["id"] == area_id for l in d.get("laeufe", [])):
@@ -516,12 +515,12 @@ def map_gebiet(zeit: str, area_id: str, stufe: int, seed: str) -> None:
                 endgame.verlassen(d, zeit)
                 endgame.neue_map(d, area_id, stufe, zeit, seed)
         elif d.get("drin_seit") and re.search(r"hideout|town|refuge", area_id, re.I):
-            endgame.verlassen(d, zeit)  # Teilgebiete einer Map (z. B. Abgründe) zählen weiter zur Map
+            endgame.verlassen(d, zeit)  # parts of a map (e.g. abysses) still count as the map
         schreib_json(C.maps, d)
 
 
 def map_szene(zeit: str, name: str) -> None:
-    """Anzeigename der Map merken (die erste Szene nach dem Betreten)."""
+    """Remembers the display name of the map (the first scene after entering)."""
     with LOCK:
         d = lies_json(C.maps, {"laeufe": []})
         if not d.get("drin_seit") or not d.get("laeufe") or d["laeufe"][-1].get("szene"):
@@ -538,7 +537,7 @@ def map_tod_oder_item(art: str, name: str = "", zeit: str = "") -> None:
             return
         if art == "tod":
             if zeit <= d.get("log_bis", ""):
-                return  # beim Start erneut gelesen
+                return  # read again at the start
             d["log_bis"] = zeit
             d["laeufe"][-1]["tode"] += 1
         else:
@@ -547,7 +546,7 @@ def map_tod_oder_item(art: str, name: str = "", zeit: str = "") -> None:
 
 
 def endgame_pruefungen() -> list[dict]:
-    """Automatische Prüfungen vor den Maps, aus dem, was die App weiß."""
+    """Automatic checks before maps, from what the app knows."""
     z = zustand()
     char, b = z["char"], z["berechnet"]
     r7 = poeitem.resi_im_akt(b["summe"], char, 7)
@@ -579,7 +578,7 @@ def endgame_pruefungen() -> list[dict]:
 
 
 def ki_endgame() -> dict:
-    """Claude erstellt eine Checkliste für den Übergang in die Maps (gespeichert in endgame.json)."""
+    """The AI creates a checklist for the step into maps (saved in endgame.json)."""
     z = zustand()
     auto = "\n".join(f"- {'OK' if p['ok'] else 'OFFEN' if p['ok'] is False else 'INFO'}: {p['text']}" for p in endgame_pruefungen())
     auftrag = (
@@ -608,7 +607,7 @@ def ki_endgame() -> dict:
 
 
 def map_aktuell(maps: dict | None = None) -> dict | None:
-    """Laufende Map; eine pausierte nur 30 Minuten lang, danach gilt sie als fertig."""
+    """The running map; a paused one for 30 minutes only, then it counts as finished."""
     if maps is None:
         maps = lies_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
     laeufe = maps.get("laeufe", [])
@@ -651,7 +650,7 @@ def spiel_log_zeilen(zeilen: list[str], live: bool) -> None:
             continue
         msg = m.group(2)
         zeit = m.group(1).replace("/", "-")
-        if live:  # Level-up oder Tod eines anderen eingerichteten Charakters: zu dessen Profil wechseln
+        if live:  # Level-up or death of another character that is set up: switch to its profile
             fremd = _LEVEL_ZEILE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
             if fremd and fremd.group(1) != name and profil_fuer_name(fremd.group(1)):
                 try:
@@ -683,14 +682,14 @@ def spiel_log_zeilen(zeilen: list[str], live: bool) -> None:
                 gebiet_betreten(sc.group(1), True)
             else:
                 letztes_gebiet = sc.group(1)
-    if letztes_level:  # beim Start: nachholen, was während die App aus war passiert ist (ohne Meldung)
+    if letztes_level:  # at the start: catch up on what happened while the app was off (without a notification)
         level_erreicht(letztes_level, False)
     if letztes_gebiet:
         gebiet_betreten(letztes_gebiet, False)
 
 
 def spiel_log_schleife() -> None:
-    """Liest neue Zeilen von Client.txt alle 2 Sekunden. Fremde Chat-Zeilen werden nur verworfen, nie gespeichert."""
+    """Reads new lines of Client.txt every 2 seconds. Chat lines of other players are discarded, never stored."""
     pos = None
     while True:
         try:
@@ -707,13 +706,13 @@ def spiel_log_schleife() -> None:
                     if ende >= 0:
                         pos += ende + 1
                         spiel_log_zeilen(daten[:ende].decode("utf-8", "replace").splitlines(), live)
-        except Exception as e:  # noqa: BLE001 - weiterlesen
+        except Exception as e:  # noqa: BLE001 - keep reading
             translation.melden(f"Spiel-Log: {e}")
         time.sleep(2)
 
 
 def quests_aus_guide_ergaenzen() -> None:
-    """Fehlende Quest-Belohnungen aus dem Guide (Build.txt) in charakter.json übernehmen, mit Gebiet."""
+    """Adds missing quest rewards from the guide (guide.txt) to character.json, with their area."""
     guide = campaign.quests_aus_guide(lies(C.guide))
     with LOCK:
         char = lies_char()
@@ -726,7 +725,7 @@ def quests_aus_guide_ergaenzen() -> None:
             translation.melden(f"Quest-Belohnungen aus dem Guide ergänzt: jetzt {len(neu)} Einträge.")
 
 
-# --- Such-Strings (Händler- und Lager-Suche) -------------------------------------------------------
+# --- Search strings (search field of vendors and the stash) ----------------------------------------
 
 def lies_suchen() -> list[dict]:
     if not C.suchen.exists():
@@ -771,17 +770,17 @@ def ki_suche(wunsch: str) -> dict:
     return {"strings": lies_suchen(), "neu": eintrag, "laenge": len(s)}
 
 
-# --- Craft-Erkennung ---------------------------------------------------------------------------
-# Kommt ein Item mit gleicher Klasse, Basis und gleichem Item-Level wie ein kurz zuvor archivierter Drop
-# (oder wie ein getragenes Item) erneut per Strg+Alt+C, ist es fast sicher dasselbe Item nach einem Craft.
-# Claude bekommt dann das Vorher und seine eigene Empfehlung dazu, sonst bewertet es das Ergebnis ohne Bezug.
+# --- Recognising crafts ------------------------------------------------------------------------
+# If an item with the same class, base and item level as a drop archived shortly before (or as an equipped item) is
+# copied again with Ctrl+Alt+C, it is almost certainly the same item after a craft.
+# The AI then gets the item as it was before and its own recommendation, otherwise it would judge the result out of context.
 
 CRAFT_FENSTER_H = 12
 _ZEIT = "%Y-%m-%d %H:%M:%S"
 
 
 def _schluessel(item: dict | None) -> tuple | None:
-    """Klasse, Basis-Typ und Item-Level. Bei magischen Items steckt die Basis im Namen (Mod-Namen werden abgezogen)."""
+    """Class, base type and item level. The base of a magic item is part of its name (the names of the mods are removed)."""
     if not item or item.get("ilvl") is None or item.get("seltenheit") == "Unique":
         return None
     basis = item["basis"] or (poeitem.icon_namen(item) or [item["name"]])[0]
@@ -789,7 +788,7 @@ def _schluessel(item: dict | None) -> tuple | None:
 
 
 def archivierte_drops() -> list[dict]:
-    """Archivierte Drops (nur Blöcke mit reinem Zeitstempel) aus den App-Archiven von gestern und heute."""
+    """Archived drops (only blocks with a plain time stamp) from the app's archives of yesterday and today."""
     out = []
     for tag in (datetime.now() - timedelta(days=1), datetime.now()):
         teile = _DROP_HDR.split(lies(C.archiv / f"{tag:%Y-%m-%d}_app.txt"))
@@ -806,20 +805,19 @@ def _mods(item: dict) -> set[str]:
 
 
 def _signatur(item: dict) -> tuple:
-    """Was ein Craft ändern kann. Gleiche Signatur = dasselbe Item, nur noch einmal kopiert
-    (Anforderungszeilen wie „(augmented)“ oder Zeilenenden zählen nicht)."""
+    """What a craft can change. Same signature = the same item, just copied again (requirement lines such as “(augmented)”
+    or line endings do not count)."""
     return (item["seltenheit"], item["name"], tuple(sorted(" / ".join(m["zeilen"]) for m in item["mods"])),
             item.get("qualitaet"), str(item.get("sockel")), str(item.get("runen")))
 
 
 def craft_herkunft(drop: dict, equip: dict, archiv: list[dict] | None = None) -> dict | None:
-    """Vorher-Item zu einem Drop, falls es ein Craft-Ergebnis ist.
+    """The item before the craft, if a drop is the result of one.
 
-    Gleiche Basis und gleiches Item-Level allein reichen nicht: Alle Drops einer Zone haben dasselbe Item-Level.
-    Deshalb zusätzlich: Die alten Mods stecken alle noch im neuen Item (Augmentation, Regal, Exalted, Essenz,
-    Rune, Qualität …), oder Claude hat beim archivierten Item zum Craften geraten (Alchemy/Chaos würfeln alles neu).
-    Zwischen Vorher und Nachher liegen mindestens 90 Sekunden (Drops desselben Stapels sind keine Crafts).
-    Ist das Item unverändert (erneut kopiert, z. B. Händlerware oder getragenes Item), ist es kein Craft."""
+    The same base and item level alone are not enough: all drops of an area have the same item level. So in addition: all old
+    mods are still on the new item (Augmentation, Regal, Exalted, essence, rune, quality …), or the AI recommended crafting for
+    the archived item (Alchemy/Chaos reroll everything). At least 90 seconds lie between before and after (drops of the same
+    batch are not crafts). If the item is unchanged (copied again, e.g. a vendor item or an equipped one), it is not a craft."""
     it = poeitem.parse(drop["text"].replace("\r\n", "\n"))
     key = _schluessel(it)
     if not key:
@@ -827,7 +825,7 @@ def craft_herkunft(drop: dict, equip: dict, archiv: list[dict] | None = None) ->
     neu_mods, neu_sig = _mods(it), _signatur(it)
     for alt in equip.values():
         if alt and _schluessel(alt) == key and _signatur(alt) == neu_sig:
-            return None  # das getragene Item, nur noch einmal kopiert
+            return None  # the equipped item, just copied again
     dz = datetime.strptime(drop["zeit"], _ZEIT)
     for a in reversed(archiv if archiv is not None else archivierte_drops()):
         abstand = (dz - datetime.strptime(a["zeit"], _ZEIT)).total_seconds()
@@ -837,7 +835,7 @@ def craft_herkunft(drop: dict, equip: dict, archiv: list[dict] | None = None) ->
         if _schluessel(alt) != key:
             continue
         if _signatur(alt) == neu_sig:
-            return None  # schon einmal unverändert gesehen: kein Craft
+            return None  # seen before without a change: not a craft
         alt_mods = _mods(alt)
         behalten = bool(alt_mods) and alt_mods <= neu_mods
         if behalten or "craft" in ki_empfehlung(alt["name"]).lower():
@@ -851,29 +849,29 @@ def craft_herkunft(drop: dict, equip: dict, archiv: list[dict] | None = None) ->
 
 
 def ki_empfehlung(name: str) -> str:
-    """Claudes letzte Aussage zu einem Item aus ki-verlauf.md (Abschnitt mit dem Namen als Überschrift, sonst die Zeile)."""
+    """The AI's last statement about an item from ai-history.md (the section with its name as the heading, otherwise the line)."""
     eintraege = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", lies(C.ki), flags=re.M)
     rx = ai.name_rx(name)
     for e in reversed(eintraege):
         kopf, _, rumpf = e.partition("\n")
         if name not in e:
-            # Abgekürzter Name („Topaz Ring“) kann auch etwas anderes meinen: zählt nur mit eindeutigem Urteil
+            # A shortened name (“Topaz Ring”) can also mean something else: it only counts with an unambiguous verdict
             urteil = ai.urteile_lesen(rumpf, [name])[name] if re.search(rx, rumpf) else None
             zeile = next((z.strip() for z in rumpf.splitlines() if re.search(rx, ai.ohne_klammern(z))), "")
             if not urteil or not zeile:
                 continue
             return f"({kopf[3:19]})\n" + (zeile if _URTEIL.match(zeile) else f"**{translation.wort(urteil)}** {zeile}")[:1500]
         m = re.search(rf"^#{{2,4}} [^\n]*{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", rumpf, re.M | re.S)
-        # Zeilen über dieses Item; in Klammern steht es nur zum Vergleich mit einem anderen
+        # Lines about this item; in brackets it is only mentioned to compare another one with it
         zeilen = [] if m else [z for z in rumpf.splitlines() if re.search(rx, ai.ohne_klammern(z))]
         teil = m.group(0) if m else next((z for z in zeilen if _URTEIL.search(z)), zeilen[0] if zeilen else "")
         sammel = ai.urteile_lesen(rumpf, [name])[name] if teil and not _URTEIL.search(teil) else None
-        if sammel:  # Das Urteil steht nur in der Überschrift der Liste oder in der Zeile davor
+        if sammel:  # The verdict is only in the heading of the list or in the line before
             teil = f"**{translation.wort(sammel)}** {teil.strip()}"
         if not teil and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", kopf):
-            teil = rumpf  # Einzel-Check: die ganze Antwort gehört zu diesem Item
+            teil = rumpf  # check of a single item: the whole answer is about this item
         if not teil.strip():
-            continue  # Name nur im Titel erwähnt, aber nicht bewertet: ältere Antwort suchen
+            continue  # name only mentioned in the title, but not judged: look for an older answer
         zeit = kopf[3:19]
         return f"({zeit})\n{teil.strip()[:1500]}"
     return ""
@@ -883,7 +881,7 @@ _URTEIL = re.compile(rf"\*\*({translation.urteil_gruppe(waystones=True)})[^*\n]*
 
 
 def ki_urteil(name: str, seit: str | None = None) -> str | None:
-    """Claudes letztes Urteil zu einem Item (Anlegen/Kaufen/Craften/Aufheben/Weg), nur wenn es nach `seit` fiel."""
+    """The AI's last verdict on an item (Anlegen/Kaufen/Craften/Aufheben/Weg), only if it came after `seit`."""
     e = ki_empfehlung(name)
     if not e or (seit and e[1:17] < seit[:16]):
         return None
@@ -891,7 +889,7 @@ def ki_urteil(name: str, seit: str | None = None) -> str | None:
     return translation.kanonisch(m.group(1)) if m else None
 
 
-# --- Aufbewahrte Items (liegen im Lager des Spielers) ----------------------------------------------
+# --- Kept items (they are in the player's stash) ---------------------------------------------------
 
 def lies_aufbewahrt() -> list[dict]:
     return lies_json(C.aufbewahrt, {"items": []}).get("items", [])
@@ -902,7 +900,7 @@ def schreib_aufbewahrt(items: list[dict]) -> None:
 
 
 def aufbewahrt_text(z: dict | None = None) -> str:
-    """Für Claude: was im Lager liegt, warum (seine Begründung von damals) und was die App beim Anlegen errechnet."""
+    """For the AI: what is in the stash, why (its own reason from back then) and what the app calculates for equipping it."""
     items = lies_aufbewahrt()
     if not items:
         return "keine"
@@ -935,12 +933,12 @@ def aufbewahrt_mit_vergleich() -> list[dict]:
     return out
 
 
-# --- ausruestung.txt -----------------------------------------------------------------------------
+# --- gear.txt ------------------------------------------------------------------------------------
 
 def lies_ausruestung_bloecke():
     raw = lies(C.ausruestung)
     nl = "\r\n" if "\r\n" in raw else "\n"
-    bloecke, cur = [], None  # [kopfzeile, slot, zeilen]
+    bloecke, cur = [], None  # [header line, slot, lines]
     for line in raw.splitlines():
         s = line.strip()
         key = s[:-1].lower() if s.endswith(":") else None
@@ -966,7 +964,7 @@ def lies_ausruestung() -> tuple[dict, dict]:
 
 
 def setze_slot(slot: str, text: str) -> str | None:
-    """Ersetzt einen Slot in ausruestung.txt, gibt den alten Item-Text zurück."""
+    """Replaces a slot in gear.txt, returns the old item text."""
     bloecke, nl = lies_ausruestung_bloecke()
     sicherung = C.archiv / "backups"
     sicherung.mkdir(parents=True, exist_ok=True)
@@ -992,10 +990,10 @@ def setze_slot(slot: str, text: str) -> str | None:
     return alt_text if alt_text and alt_text.startswith(("Item Class", "Gegenstandsklasse")) else None
 
 
-# --- Charakter, Lager ---------------------------------------------------------------------------
+# --- Character, stash ---------------------------------------------------------------------------
 
 def verlauf_eintrag(zeile: str) -> None:
-    """Neuer Eintrag oben im Verlauf (verlauf.md), mit Datum und Uhrzeit."""
+    """New entry at the top of the history (history.md), with date and time."""
     with LOCK:
         zeilen = lies(C.verlauf).splitlines() or [f"# {translation.wort('Verlauf')}", "", translation.wort("Diese Datei schreibt die App (neueste Einträge oben)."), ""]
         idx = next((i for i, z in enumerate(zeilen) if z.startswith("- ")), len(zeilen))
@@ -1042,7 +1040,7 @@ def zustand() -> dict:
     return {"equip": equip, "char": char, "berechnet": poeitem.berechne(equip, char)}
 
 
-# --- Zwischenablage (eingebauter Logger) ------------------------------------------------------
+# --- Clipboard (built-in logger) --------------------------------------------------------------
 
 def _clip_api():
     u = ctypes.WinDLL("user32", use_last_error=True)
@@ -1057,7 +1055,7 @@ def _clip_api():
 
 
 def clip_text(u, k):
-    """None = Zwischenablage gerade belegt, '' = kein Text."""
+    """None = the clipboard is in use right now, '' = no text."""
     if not u.OpenClipboard(None):
         return None
     try:
@@ -1096,7 +1094,7 @@ def logger_schleife():
         time.sleep(0.06)
         text = clip_text(u, k)
         if text is None:
-            continue  # belegt, nächste Runde erneut
+            continue  # in use, try again in the next round
         seq = n
         if not text or text == letzter:
             continue
@@ -1105,13 +1103,13 @@ def logger_schleife():
         if not item:
             continue
         try:
-            # Gem-Modus: Skill-Gem startet eine Gruppe, die folgenden Supports gehören dazu
+            # Gem mode: a skill gem starts a group, the supports that follow belong to it
             if STATUS["gem_modus"] and gem_art(item):
                 ziel = gem_erfassen(item, text)
                 STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"], "ziel": ziel}
                 translation.melden(f"Gem: {item['name']} → {ziel}")
                 piep(hoch=not ziel.startswith("nicht"))
-            # Ausrüstungs-Modus (Einrichtung): getragene Items landen direkt im passenden Slot
+            # Gear mode (setup): equipped items go straight to the right slot
             elif STATUS.get("ausruestung_modus") and poeitem.slot_typ(item["klasse"]) != "sonstiges":
                 slot = einrichtung_slot(item)
                 if slot:
@@ -1122,7 +1120,7 @@ def logger_schleife():
                 STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"], "ziel": ziel}
                 translation.melden(f"Einrichtung: {item['name']} → {ziel}")
                 piep(hoch=bool(slot))
-            # Lager-Modus: alles Stapelbare (Währung, Omen, Splitter, Katalysatoren, Fragmente …) zählt als Lagerbestand
+            # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
             elif STATUS["lager_modus"] and poeitem.stack_anzahl(item) is not None:
                 lager_setzen(item["name"], poeitem.stack_anzahl(item), item["klasse"])
                 STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"], "ziel": "Lager"}
@@ -1132,7 +1130,7 @@ def logger_schleife():
                 h = neuer_drop(text)
                 try:
                     gamedata.abweichung_merken(item)
-                except (OSError, KeyError, ValueError) as e:  # darf das Speichern des Items nie stören
+                except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
                     translation.melden(f"Abgleich mit den Spieldaten übersprungen: {e}")
                 STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"],
                                      "ziel": "Markt" if item.get("preis") else f"Händler {h}".strip() if h is not None else "Drops"}
@@ -1153,8 +1151,8 @@ def alter_logger_pruefen():
         try:
             r = subprocess.run(
                 ["powershell", "-NoProfile", "-Command",
-                 # Nur PowerShell-Prozesse, die das Skript per -File ausführen. $PID ausnehmen: diese Abfrage
-                 # enthält den Dateinamen selbst und würde sich sonst immer selbst finden.
+                 # Only PowerShell processes that run the script with -File. Leave out $PID: this query contains
+                 # the file name itself and would always find itself otherwise.
                  "(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and "
                  "$_.Name -match '^(powershell|pwsh)\\.exe$' -and "
                  "$_.CommandLine -match '-File\\s+\\S*.*poe-clip\\.ps1' } | Measure-Object).Count"],
@@ -1165,19 +1163,19 @@ def alter_logger_pruefen():
         time.sleep(60)
 
 
-# --- Bilder (images.py holt und merkt sie) --------------------------------------------------------
+# --- Images (images.py downloads and remembers them) ----------------------------------------------
 
 WIKI_API, WIKI_UA = images.WIKI_API, images.UA
 
 
 def portraet_namen() -> list[str]:
-    """Porträt der Aszendenz, sonst der Klasse."""
+    """Portrait of the ascendancy, otherwise of the class."""
     kl, asz = klasse_teile(lies_char())
     return [f"{n}|portrait" for n in (asz, kl) if n]
 
 
 def bilder_eigene() -> list[str]:
-    """Bilder, die in diesem Profil sofort zu sehen sind: Porträt, Items, Skills, Supports, Lagerbestand."""
+    """Images that are visible in this profile right away: portrait, items, skills, supports, stash."""
     out = portraet_namen()
     for it in [it for _, it in eigene_items()] + [poeitem.parse(d["text"]) for d in lies_drops()]:
         out += it["icon_namen"][:1] if it else []
@@ -1198,7 +1196,7 @@ def bilder_eigene() -> list[str]:
 
 
 def bilder_alle() -> list[str]:
-    """Reihenfolge = Wichtigkeit: eigene Sachen, Porträts für die Einrichtung, Quests, dann der ganze Stash."""
+    """Order = importance: your own things, portraits for the setup, quests, then the whole stash."""
     portraets = [f"{n}|portrait" for k in klassen_liste() for n in (k["name"], *k["aszendenzen"])]
     stash: list[str] = []
 
@@ -1216,7 +1214,7 @@ def bilder_alle() -> list[str]:
 
 
 def bilder_laden() -> None:
-    """Im Hintergrund: Verzeichnis anlegen, falls es fehlt, dann alle noch fehlenden Bilder holen."""
+    """In the background: create the catalog if it is missing, then download all missing images."""
     def zeige(text: str):
         return lambda i, n: STATUS.update(bilder={"laeuft": True, "text": text, "fertig": i, "gesamt": n})
     try:
@@ -1226,13 +1224,13 @@ def bilder_laden() -> None:
         e = images.vorladen(bilder_alle(), zeige("Bilder"))
         if e["gesamt"]:
             translation.melden(f"Bilder: {e['geladen']} geladen, {e['fehlt']} ohne Bild, {e['fehler']} später erneut")
-    except Exception as e:  # noqa: BLE001 - Bilder sind Beiwerk, beim Anzeigen wird ohnehin nachgeladen
+    except Exception as e:  # noqa: BLE001 - images are a bonus, they are loaded on display anyway
         translation.melden(f"Bilder nicht vorgeladen: {e}")
     finally:
         STATUS["bilder"] = {"laeuft": False}
 
 
-# --- Patch Notes: Wiki-Versionsseiten und Ordner "patchnotes" --------------------------------------
+# --- Patch notes: version pages of the wiki and the folder "patchnotes" ----------------------------
 
 PATCH_DIR = APP_DIR.parent / "patchnotes"
 PATCH_WORTE_ALLGEMEIN = (r"rune|essence|desecrat|bone|sanguar|crimson|forgemark|reforg|flux|omen|\borb\b|charm|flask|resist|"
@@ -1240,7 +1238,7 @@ PATCH_WORTE_ALLGEMEIN = (r"rune|essence|desecrat|bone|sanguar|crimson|forgemark|
 
 
 def patch_worte() -> re.Pattern:
-    """Filter für sehr lange Patch Notes: allgemeine Begriffe plus Klasse, Waffen und Schlüsselwörter des Builds."""
+    """Filter for very long patch notes: general terms plus the class, weapons and keywords of the build."""
     char = lies_char()
     b = char.get("build") or {}
     eigene = list(b.get("schluesselwoerter", [])) + list(char.get("relevante_waffen", []))
@@ -1285,7 +1283,7 @@ def wiki_hotfixes(wt: str) -> int:
 
 
 def patch_wiki_pruefen() -> None:
-    """Fragt im Wiki nach einer neueren Version bzw. neuen Hotfixes zum aktuellen Stand."""
+    """Asks the wiki for a newer version or new hotfixes of the current one."""
     info = lies_json(C.patch_json, {})
     stand = info.get("stand")
     if not stand:
@@ -1295,7 +1293,7 @@ def patch_wiki_pruefen() -> None:
         m = re.search(r"\|\s*after\s*=\s*([^\n|}]*)", wt)
         nach = m.group(1).strip() if m else ""
         hf = wiki_hotfixes(wt)
-        if info.get("wiki_hotfixes") is None:  # erster Check: aktuellen Seitenstand als ausgewertet merken
+        if info.get("wiki_hotfixes") is None:  # first check: take the page as it is now as evaluated
             info["wiki_hotfixes"] = hf
             schreib_json(C.patch_json, info)
         STATUS["patch_wiki"] = {"nach": nach, "hotfixes": hf, "zeit": jetzt()}
@@ -1374,12 +1372,12 @@ def patch_auswerten() -> dict:
     return {"ok": True, "stand": info["stand_text"], "dauer_ms": r.get("dauer_ms")}
 
 
-# --- Spieldaten (poe2db): regelmäßig prüfen, Änderungen melden ------------------------------------
+# --- Game data (poe2db): check regularly, report changes ------------------------------------------
 
-OFFLINE = False  # --offline: keine Abrufe von selbst
+OFFLINE = False  # --offline: no automatic downloads
 
 def patch_schluessel() -> str:
-    """Woran ein neuer Patch zu erkennen ist: Version und Zahl der Hotfixes laut Wiki."""
+    """How to recognise a new patch: version and number of hotfixes according to the wiki."""
     w = STATUS.get("patch_wiki")
     if not w:
         return gamedata.stand().get("patch") or ""
@@ -1387,7 +1385,7 @@ def patch_schluessel() -> str:
 
 
 def eigene_items() -> list[tuple[str, dict]]:
-    """Getragene und aufbewahrte Items mit Ort."""
+    """Equipped and kept items with their place."""
     out = [(poeitem.SLOT_LABEL.get(s, s), it) for s, it in lies_ausruestung()[0].items() if it]
     return out + [("aufbewahrt", it) for it in (poeitem.parse(a["text"]) for a in lies_aufbewahrt()) if it]
 
@@ -1397,7 +1395,7 @@ def eigene_skills() -> list[str]:
 
 
 def supports_nachladen() -> None:
-    """Neu erfasste Skills: empfohlene Supports im Hintergrund holen (höchstens ein Versuch pro Stunde und Skill)."""
+    """Newly recorded skills: download the recommended supports in the background (at most one attempt per hour and skill)."""
     versucht = STATUS.setdefault("_supports_versucht", {})
     fehlt = [n for n in gamedata.supports_fehlen(eigene_skills()) if time.time() - versucht.get(n, 0) > 3600]
     if OFFLINE or not fehlt:
@@ -1407,13 +1405,13 @@ def supports_nachladen() -> None:
     def lauf() -> None:
         try:
             gamedata.supports_laden(fehlt)
-        except Exception as e:  # noqa: BLE001 - ohne Empfehlung geht es auch
+        except Exception as e:  # noqa: BLE001 - it also works without recommendations
             translation.melden(f"Empfohlene Supports nicht geladen: {e}")
     threading.Thread(target=lauf, daemon=True).start()
 
 
 def spieldaten_laden(grund: str) -> None:
-    """Lädt und prüft die Daten. Änderungen an eigenen Items erscheinen auch im Overlay."""
+    """Loads and checks the data. Changes to your own items also show up in the overlay."""
     def fortschritt(i: int, n: int) -> None:
         STATUS["spieldaten"] = {"laeuft": True, "text": f"Seite {i} von {n}"}
 
@@ -1422,7 +1420,7 @@ def spieldaten_laden(grund: str) -> None:
         probe = [it for _, it in eigene_items()] + [it for it in (poeitem.parse(a["text"]) for a in archivierte_drops()) if it]
         gefunden = []
 
-        def quelle(seite: str) -> str:  # dieselben Seiten nennen auch die Bilder der Basen und Uniques
+        def quelle(seite: str) -> str:  # the same pages also name the images of bases and uniques
             text = gamedata.holen(seite)
             gefunden.append(images.seite_auswerten(text))
             return text
@@ -1440,13 +1438,13 @@ def spieldaten_laden(grund: str) -> None:
         gamedata.supports_laden(eigene_skills())
         translation.melden(f"Spieldaten geprüft ({grund}): {b['seiten']} Seiten, {b['anzahl']} Änderungen, Probe {b['probe'][0]}/{b['probe'][1]}")
         STATUS["spieldaten"] = {"laeuft": False}
-    except Exception as e:  # noqa: BLE001 - alter Stand bleibt, nächster Versuch in der Schleife
+    except Exception as e:  # noqa: BLE001 - the old data stays, next attempt in the loop
         STATUS["spieldaten"] = {"laeuft": False, "fehler": str(e)[:300]}
         translation.melden(f"Spieldaten nicht aktualisiert ({grund}): {e}")
 
 
-# Fest eingetragenes Spielwissen wird nie still geändert, sondern nur gegen die Quellen geprüft und gemeldet.
-RUNEN_IM_WISSEN = [  # Werte, die wissen.md nennt
+# Game knowledge that is fixed in the code is never changed silently, only checked against the sources and reported.
+RUNEN_IM_WISSEN = [  # values that knowledge.md mentions
     ("Gloves_str", "Lesser Desert Rune", "+10% to Fire Resistance"), ("Gloves_str", "Lesser Glacial Rune", "+10% to Cold Resistance"),
     ("Gloves_str", "Lesser Storm Rune", "+10% to Lightning Resistance"), ("Gloves_str", "Storm Rune", "+14% to Lightning Resistance"),
     ("Gloves_str", "Lesser Body Rune", "+30 to maximum Life"), ("Staves", "Lesser Iron Rune", "25% increased Spell Damage"),
@@ -1511,12 +1509,12 @@ _QUEST_WORTE = {"Kälte": "Cold Resistance", "Feuer": "Fire Resistance", "Blitz"
 
 
 def _quests_zum_pruefen() -> list[dict]:
-    """Die Quest-Liste dieses Profils (sie kann Einträge aus dem Guide enthalten), sonst die Vorlage."""
+    """The quest list of this profile (it can contain entries from the guide), otherwise the template."""
     return lies_char().get("quests") or lies_json(characters.VORLAGE / "quests.json", [])
 
 
 def fakten_quests() -> list[str]:
-    """Belohnungen mit Zahl (Resis, Spirit, Leben …) gegen die Quest-Liste; Passivpunkte nennt die Quelle ohne Ort."""
+    """Rewards with a number (resistances, Spirit, Life …) against the quest list; for passive points the source names no area."""
     t = _fakten_seite("Quest")
     i = t.find('id="QuestChoicePassive"')
     liste = [(gamedata.klartext(" / ".join(re.findall(r'class="implicitMod">(.*?)</div>', s, re.S))),
@@ -1536,13 +1534,13 @@ def fakten_quests() -> list[str]:
 
 
 def fakten_orte() -> list[str]:
-    """Stadt-Level und Gebietsnamen der Quests gegen die Gebietslisten der Akte."""
+    """Town levels and area names of the quests against the area lists of the acts."""
     stufe, out = {}, []
     for akt in range(1, 7):
         t = _fakten_seite(f"Act_{akt}")
         for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
             z = [gamedata.klartext(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
-            m = re.match(r"(\d+)\b", z[1]) if len(z) >= 2 else None  # hinter dem Level stehen Symbole
+            m = re.match(r"(\d+)\b", z[1]) if len(z) >= 2 else None  # there are symbols after the level
             if m and 0 < int(m.group(1)) <= 100:
                 stufe.setdefault(_ohne_artikel(z[0]), int(m.group(1)))
     if len(stufe) < 60:
@@ -1556,7 +1554,7 @@ def fakten_orte() -> list[str]:
 
 
 def fakten_waystones() -> list[str]:
-    """Passt jede Waystone-Regel noch auf einen echten Mod? Neue oder geänderte Mods seit der letzten Prüfung melden."""
+    """Does every waystone rule still match a real mod? Reports new or changed mods since the last check."""
     t = _fakten_seite("Waystones")
     i = t.find('id="WaystonesMods"')
     mods = sorted({re.sub(r"\((\d+(?:\.\d+)?)-\d+(?:\.\d+)?\)", r"\1", gamedata.klartext(z[-1]))
@@ -1573,7 +1571,7 @@ def fakten_waystones() -> list[str]:
 
 
 def fakten_knochen() -> list[str]:
-    """Grenzen der Desecration-Knochen: höchstes Item-Level für Gnawed, niedrigste Mod-Stufe für Ancient."""
+    """Limits of the desecration bones: highest item level for Gnawed, lowest mod level for Ancient."""
     out = []
     for seite, muster, soll in (("Gnawed_Rib", r"Maximum Item Level\s*:\s*(\d+)", gamedata.GNAWED_BIS),
                                 ("Ancient_Rib", r"Minimum Modifier Level\s*:\s*(\d+)", gamedata.ANCIENT_AB)):
@@ -1603,13 +1601,13 @@ FAKTEN = [("Händler und Städte", "poe2wiki.net", fakten_haendler), ("Runen und
 
 
 def fakten_pruefen() -> list[dict]:
-    """[{"thema", "quelle", "ok": True/False/None, "punkte"}]; None = gerade nicht prüfbar."""
+    """[{"thema", "quelle", "ok": True/False/None, "punkte"}]; None = cannot be checked right now."""
     out = []
     for thema, quelle, f in FAKTEN:
         try:
             punkte = f()
             out.append({"thema": thema, "quelle": quelle, "ok": not punkte, "punkte": punkte[:20]})
-        except Exception as e:  # noqa: BLE001 - eine Quelle darf die anderen nicht aufhalten
+        except Exception as e:  # noqa: BLE001 - one source must not hold up the others
             out.append({"thema": thema, "quelle": quelle, "ok": None, "punkte": [f"nicht prüfbar: {str(e)[:200]}"]})
     gamedata.stand_setzen(fakten=out, fakten_zeit=jetzt())
     return out
@@ -1622,7 +1620,7 @@ def spieldaten_kurz() -> dict:
 
 
 def pruef_schleife() -> None:
-    """Alle 6 Stunden: fehlende Bilder, Patch Notes im Wiki, danach bei Bedarf die Spieldaten."""
+    """Every 6 hours: missing images, patch notes in the wiki, then the game data if needed."""
     while True:
         bilder_laden()
         patch_wiki_pruefen()
@@ -1632,7 +1630,7 @@ def pruef_schleife() -> None:
         time.sleep(6 * 3600)
 
 
-# --- Claude ------------------------------------------------------------------------------------
+# --- AI ----------------------------------------------------------------------------------------
 
 SYSTEM_CHECK = (
     "Du bist der Path-of-Exile-2-Ausrüstungs-Companion für genau diesen Charakter und arbeitest in einer "
@@ -1657,22 +1655,22 @@ SYSTEM_CHECK = (
 
 
 def einstellungen_datei() -> Path:
-    return BASIS / characters.EINSTELLUNGEN  # gilt für alle Profile
+    return BASIS / characters.EINSTELLUNGEN  # applies to all profiles
 
 
 ai.einstellungen_datei = einstellungen_datei
 
 
-# --- Sprache der Oberfläche -------------------------------------------------------------------------------------------
-# Standard ist Englisch. Jede Sprache ist eine Datei in static/languages/, nur Deutsch steht als Schlüssel im Code. Texte des Servers übersetzt die Anzeige
-# (static/language.js). In welcher Sprache die KI schreibt und wie die App das liest, regelt translation.py.
+# --- Language of the interface ----------------------------------------------------------------------------------------
+# The default is English. Every language is a file in static/languages/, only German is in the code, as the key. The interface translates the texts of the
+# server (static/language.js). In which language the AI writes and how the app reads that is up to translation.py.
 
 _SPRACHE: str | None = None
 sprachen_liste = translation.liste
 
 
 def sprache() -> str:
-    """Eingestellte Sprache. Standard ist Englisch, umstellen lässt sie sich schon in der Einrichtung."""
+    """The selected language. The default is English, it can already be changed in the setup."""
     global _SPRACHE
     if _SPRACHE is None:
         da = [s["code"] for s in sprachen_liste()]
@@ -1696,18 +1694,18 @@ def sprache_setzen(code: str) -> None:
 
 def sprache_fuer_seite() -> bytes:
     code = sprache()
-    liste = sorted(sprachen_liste(), key=lambda x: x["code"] != translation.STANDARD)  # Standard zuerst
+    liste = sorted(sprachen_liste(), key=lambda x: x["code"] != translation.STANDARD)  # default first
     daten = {"code": code, "liste": liste, "katalog": None if code == "de" else translation.katalog(code)}
     return json.dumps(daten, ensure_ascii=False).replace("</", "<\\/").encode("utf-8")
 
 
-_KURZ = threading.local()  # was kontext() für kleine Modelle weggelassen hat
+_KURZ = threading.local()  # what kontext() left out for small models
 
 
 def frag_ki(prompt: str, system: str = SYSTEM_CHECK, bild: Path | None = None, timeout: int = 300, json_antwort: bool = False) -> dict:
-    """Eine Frage an die gewählte KI (Anbieter und Modell: Berater → KI)."""
+    """A question to the selected AI (provider and model: Advisor → AI)."""
     with LOCK:
-        STATUS["ki_aktiv"] = STATUS.get("ki_aktiv", 0) + 1  # solange läuft, kein Profilwechsel
+        STATUS["ki_aktiv"] = STATUS.get("ki_aktiv", 0) + 1  # no change of the profile while this is running
     try:
         r = ai.fragen(prompt, system, C.dir, bild, timeout, json_antwort)
     finally:
@@ -1752,14 +1750,14 @@ def char_text(z: dict) -> str:
 KONTEXT_TEILE = ("wissen", "charakter", "tode", "maps", "ausruestung", "guide_gear", "skills", "baum", "aufbewahrt", "lager", "patch", "ziele", "verlauf")
 
 
-# Reicht der Platz eines lokalen Modells nicht, fallen Abschnitte in dieser Reihenfolge weg. Wissen, Charakter, Ausrüstung
-# und Lager bleiben immer.
+# If a local model has too little room, sections are dropped in this order. Knowledge, character, gear
+# and stash always stay.
 KURZ_REIHE = {"verlauf": "Verlauf", "tode": "Tode", "maps": "Maps", "patch": "Patch-Stand", "guide_gear": "Guide-Ausrüstung",
               "baum": "Passivbaum", "skills": "Skills", "ziele": "Ziele", "aufbewahrt": "aufbewahrte Items"}
 
 
 def ausruestung_kurz(z: dict) -> str:
-    """Getragene Ausrüstung in Kurzform für Modelle mit wenig Platz: Name, Item-Level und Mods."""
+    """Equipped gear in short form for models with little room: name, item level and mods."""
     out = []
     for s, it in z["equip"].items():
         if it:
@@ -1770,9 +1768,9 @@ def ausruestung_kurz(z: dict) -> str:
 
 
 def kontext(z: dict, nur: tuple[str, ...] = KONTEXT_TEILE, anteil: float = .85) -> str:
-    """Alles, was die KI über den Spieler wissen muss. `nur` wählt Abschnitte für gezielte Prüfungen.
+    """Everything the AI has to know about the player. `nur` selects sections for specific checks.
 
-    Bei lokalen Modellen darf der Kontext höchstens `anteil` des Platzes belegen, der Rest ist für die Frage da."""
+    With local models the context may take up at most `anteil` of the room, the rest is for the question."""
     _, roh = lies_ausruestung()
     lager = lies_lager()["items"]
     lager_txt = ", ".join(f"{n} {v.get('anzahl')}{' (geschätzt)' if v.get('geschaetzt') else ''}"
@@ -1812,14 +1810,14 @@ def kontext(z: dict, nur: tuple[str, ...] = KONTEXT_TEILE, anteil: float = .85) 
 
 
 def ki_aktion(d: dict) -> dict:
-    """Einstellungen der KI aus der Oberfläche. Schlüssel kommen nur herein, nie wieder hinaus."""
+    """AI settings from the interface. Keys only come in, they never go out again."""
     a, akt = str(d.get("anbieter") or ai.anbieter()), d.get("aktion")
     if a not in ai.ANBIETER:
         raise RuntimeError("Unbekannter Anbieter.")
     if (akt == "benutzen" or akt == "modell" and a == ai.anbieter()) and STATUS.get("ki_aktiv"):
-        raise RuntimeError("Gerade läuft noch eine Anfrage. Bitte kurz warten.")  # sonst antworten zwei Modelle in einer Prüfung
+        raise RuntimeError("Gerade läuft noch eine Anfrage. Bitte kurz warten.")  # otherwise two models would answer within one check
     if akt in ("benutzen", "modell") and not ai.LAUF.get("laeuft"):
-        ai.LAUF.clear()  # Ergebnis des letzten Tests gehört zum vorigen Modell
+        ai.LAUF.clear()  # the result of the last test belongs to the previous model
     if akt == "benutzen":
         if ai.bereit(a):
             raise RuntimeError(f"Noch nicht bereit: {ai.bereit(a)}")
@@ -1852,7 +1850,7 @@ def ki_aktion(d: dict) -> dict:
 
 
 def ki_testen() -> None:
-    """Eignungstest für das gewählte Modell, im Hintergrund."""
+    """Suitability test for the selected model, in the background."""
     if ai.LAUF.get("laeuft"):
         raise RuntimeError("Es läuft schon ein Download oder Test.")
     if ai.bereit():
@@ -1866,7 +1864,7 @@ def ki_testen() -> None:
         try:
             e = ai.eignungstest(SYSTEM_CHECK, check_auftrag(False, False, False), STATIC / "ai-test.png", C.dir)
             ai.LAUF.update(laeuft=False, text=f"Eignungstest {ai.anzeige_name()}: {e['bestanden']} von {e['gesamt']} bestanden", prozent=100)
-        except Exception as e:  # noqa: BLE001 - Meldung geht an die Oberfläche
+        except Exception as e:  # noqa: BLE001 - the message goes to the interface
             ai.LAUF.update(laeuft=False, fehler=f"Eignungstest abgebrochen: {e}"[:300])
         finally:
             with LOCK:
@@ -1875,14 +1873,14 @@ def ki_testen() -> None:
 
 
 def ki_verlauf(titel: str, antwort: str) -> None:
-    teile = titel.split(" · ")  # „Check: …“ bleibt: Daran erkennt ki_empfehlung() die Prüfung eines einzelnen Items
+    teile = titel.split(" · ")  # “Check: …” stays: this is how ki_empfehlung() recognises the check of a single item
     titel = " · ".join(x if x.startswith("Check: ") else translation.ls(x) for x in teile) if titel.startswith("Check: ") else translation.ls(titel)
     with LOCK, open(C.ki, "a", encoding="utf-8") as f:
         f.write(f"## {jetzt()} · {titel}\n\n{antwort.strip()}\n\n")
 
 
 def waystone_text(w: dict) -> str:
-    """Einschätzung der App zu einem Waystone, für Claude."""
+    """The app's rating of a waystone, for the AI."""
     z = [f"Waystone-Einschätzung der App: {w['urteil']} (Tier {w['tier'] or '?'}, {w['rot']} rot, {w['gelb']} gelb)."]
     z += [f"  {'ROT' if m['stufe'] == 'rot' else 'GELB'}: {m['text']} ({m['grund']})" for m in w["mods"] if m["stufe"]]
     if w["boni"]:
@@ -1891,7 +1889,7 @@ def waystone_text(w: dict) -> str:
 
 
 def item_daten_text(item: dict | None, lager: dict, equip: dict, level: int) -> str:
-    """Mod-Stufen und passende Essenzen/Runen zu einem Item, für Claude. Runen nur, wenn der Lager-Abschnitt sie nicht schon nennt."""
+    """Mod tiers and matching essences/runes for an item, for the AI. Runes only if the stash section does not mention them already."""
     runen = bool(item) and (item.get("sockel") or 0) > 0 and item["klasse"] not in {x["klasse"] for x in equip.values() if x}
     teile = [gamedata.basis_text(gamedata.bessere_basis(item, level)), gamedata.stufen_text(item),
              gamedata.crafting_text(item, lager, runen)] if item else []
@@ -1899,7 +1897,7 @@ def item_daten_text(item: dict | None, lager: dict, equip: dict, level: int) -> 
 
 
 def check_auftrag(markt: bool, aufbewahrt: bool, crafts: bool) -> str:
-    """Die Regeln für eine Beute-Prüfung. Auch der Eignungstest für KI-Modelle benutzt genau diesen Text."""
+    """The rules for a loot check. The suitability test for AI models uses exactly this text as well."""
     return (
         "# Auftrag\nBewerte die folgenden Items (Drops oder Händlerware). Für jedes brauchbare Item: erste Zeile "
         "fett das Urteil (**Anlegen**, **Kaufen**, **Craften**, **Aufheben** oder **Weg**), danach 1–3 kurze "
@@ -1947,7 +1945,7 @@ def ki_check(ids: list[str]) -> dict:
         if item and endgame.ist_waystone(item):
             block += "\n" + waystone_text(endgame.waystone_check(item, schwerpunkte()))
         frueher = ki_empfehlung(item["name"]) if item else ""
-        if frueher and frueher[1:17] >= d["zeit"][:16]:  # nach dem Kopieren dieses Drops gefallen, also zu genau diesem Item
+        if frueher and frueher[1:17] >= d["zeit"][:16]:  # given after this drop was copied, so about exactly this item
             block += f"\n\nDein früheres Urteil zu genau diesem Item {frueher[:900]}"
         h = craft_herkunft(d, z["equip"], archiv) if item and not markt else None
         if h:
@@ -1971,7 +1969,7 @@ def ki_check(ids: list[str]) -> dict:
     weg = list(_KURZ.weg)
     if not grenze:
         r = frag_ki(kon + "\n\n" + auftrag + "\n\n".join(bloecke))
-    else:  # kleine lokale Modelle verwechseln mehrere Items miteinander: jedes einzeln fragen, die Überschrift setzt die App
+    else:  # small local models mix up several items: ask about each one separately, the app adds the heading
         namen = [(poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops]
         teile, unklar = [], []
         for n, b in zip(namen, bloecke):
@@ -1993,7 +1991,7 @@ def ki_check(ids: list[str]) -> dict:
 
 
 def ki_aufbewahrt() -> dict:
-    """Nur die aufbewahrten Items: gegen die getragene Ausrüstung und mit der Währung im Lager."""
+    """Only the kept items: against the equipped gear and with the currency in the stash."""
     items = lies_aufbewahrt()
     if not items:
         raise RuntimeError("Es sind keine Items aufbewahrt.")
@@ -2016,7 +2014,7 @@ def ki_aufbewahrt() -> dict:
 
 
 def ki_gesamt() -> dict:
-    """Ohne neue Drops alles neu bewerten: aufbewahrte Items, Ausrüstung, Passivbaum, Währung, Ziele."""
+    """Judges everything again without new drops: kept items, gear, passive tree, currency, goals."""
     z = zustand()
     auf = lies_aufbewahrt()
     auftrag = (
@@ -2046,9 +2044,9 @@ def ki_frage(frage: str) -> dict:
 
 
 def neuester_screenshot() -> Path | None:
-    """Neuester Screenshot aus dem Windows-Screenshot-Ordner oder direkt im Charakter-Ordner.
-    Die Bilder unter bilder\\ (Skilltree, Lager …) werden bewusst nicht genommen, nur als Notlösung
-    das zuletzt übernommene Charakterfenster."""
+    """The latest screenshot from the Windows screenshot folder or directly in the character folder.
+    The images in images\\ (skill tree, stash …) are left out on purpose, only as a last resort
+    the character panel that was used last."""
     kandidaten = []
     for d in (C.dir, Path.home() / "Pictures" / "Screenshots"):
         if d.exists():
@@ -2085,10 +2083,10 @@ def ki_screenshot() -> dict:
     return {"werte": werte, "quelle": str(quelle), "bild": "images/_import.png"}
 
 
-# --- Skills und Supports -----------------------------------------------------------------------
+# --- Skills and supports -----------------------------------------------------------------------
 
 def gem_art(item: dict | None) -> str | None:
-    """'skill', 'support' oder None. Ungeschliffene Gems sind Währung und zählen nicht."""
+    """'skill', 'support' or None. Uncut gems are currency and do not count."""
     k = (item or {}).get("klasse", "")
     if not k.endswith("Gems") or "Uncut" in k:
         return None
@@ -2103,7 +2101,7 @@ def lies_skills() -> dict:
 
 
 def gem_daten(text: str) -> dict:
-    """Level, Qualität, Support-Sockel, Anforderungen, Tags, Farbe und Wirkung aus einem kopierten Gem."""
+    """Level, quality, support sockets, requirements, tags, colour and effect from a copied gem."""
     t = (text or "").replace("\r\n", "\n").strip()
     it = poeitem.parse(t) or {}
     teile = [[z.strip() for z in s.strip().split("\n") if z.strip()] for s in re.split(r"^-{8}\s*$", t, flags=re.M)]
@@ -2132,7 +2130,7 @@ _LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )?Skills$")
 
 
 def level_boni(equip: dict) -> list[tuple[int, list[str]]]:
-    """„+2 to Level of all Physical Spell Skills“ aus der Ausrüstung: (2, ["physical", "spell"])."""
+    """“+2 to Level of all Physical Spell Skills” from the gear: (2, ["physical", "spell"])."""
     boni = []
     for it in equip.values():
         for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n"):
@@ -2145,13 +2143,13 @@ def level_boni(equip: dict) -> list[tuple[int, list[str]]]:
 
 
 def gem_level_bonus(tags: str, boni: list[tuple[int, list[str]]]) -> int:
-    """Wie im Spiel: Ein Bonus zählt, wenn der Gem alle Tags der Kategorie hat (Physical + Spell …)."""
+    """As in the game: a bonus counts if the gem has all tags of the category (Physical + Spell …)."""
     t = {x.strip().lower() for x in tags.split(",")}
     return sum(n for n, kat in boni if all(k in t for k in kat))
 
 
 def gem_anforderungen() -> list[dict]:
-    """Attribut-Anforderungen der erfassten Skill-Gems, für die Attribut-Fallen-Prüfung."""
+    """Attribute requirements of the recorded skill gems, to check for attribute traps."""
     if C is None or not C.skills.exists():
         return []
     return [{"name": s["name"], "anforderungen": gem_daten(s["text"])["anforderungen"]}
@@ -2168,8 +2166,8 @@ def waffen_skill(equip: dict) -> str:
 
 
 def gem_erfassen(item: dict, text: str) -> str:
-    """Skill-Gem: Gruppe anlegen oder aktualisieren und als Ziel merken. Support: zur Ziel-Gruppe.
-    Nach einem (erneut) kopierten Skill ersetzen die folgenden Supports dessen alte."""
+    """Skill gem: create or update a group and remember it as the target. Support: goes to the target group.
+    After a skill has been copied (again), the supports that follow replace its old ones."""
     text = text.replace("\r\n", "\n").strip()
     with LOCK:
         d = lies_skills()
@@ -2215,7 +2213,7 @@ def skills_antwort() -> dict:
         info["bonus"] = gem_level_bonus(info["tags"], boni) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
-            info["level"] += info["bonus"]  # wirksame Stufe, wie das Skill-Fenster sie zeigt
+            info["level"] += info["bonus"]  # effective level, as the skill panel shows it
         return {"id": "waffe" if waffe else g["id"], "name": name, "waffe": waffe, "text": g.get("text"),
                 "erfasst": g.get("erfasst"), "info": info,
                 "supports": [{**gem_daten(s["text"]), "text": s["text"]} for s in g["supports"]]}
@@ -2232,7 +2230,7 @@ def skills_antwort() -> dict:
             if s["farbe"] in kap:
                 kap[s["farbe"]] += 1
     attr = z["berechnet"]["attribute"]
-    return {"gruppen": gruppen, "kapazitaet": kap, "guide": guide_vergleich(gruppen, z["berechnet"]["akt"]), "kapazitaet_max": {a: attr.get(a, 0) // 5 for a in kap},  # im Spiel: Str 54 → 10, Dex 42 → 8, Int 56 → 11
+    return {"gruppen": gruppen, "kapazitaet": kap, "guide": guide_vergleich(gruppen, z["berechnet"]["akt"]), "kapazitaet_max": {a: attr.get(a, 0) // 5 for a in kap},  # in the game: Str 54 → 10, Dex 42 → 8, Int 56 → 11
             "gem_modus": STATUS["gem_modus"], "ziel": STATUS["gem_ziel"], "geaendert": d.get("geaendert")}
 
 
@@ -2240,7 +2238,7 @@ _STUFE = re.compile(r"\s+(?:I|II|III|IV|V)$")
 
 
 def gem_norm(name: str) -> str:
-    """Für den Vergleich mit dem Guide: Stufe und „Support“ weg, klein. „Rapid Casting I“ = „Rapid Casting“."""
+    """For the comparison with the guide: without tier and “Support”, in lower case. “Rapid Casting I” = “Rapid Casting”."""
     return _STUFE.sub("", re.sub(r"\s+Support$", "", (name or "").strip())).lower()
 
 
@@ -2249,7 +2247,7 @@ def lies_guide_gems() -> dict:
 
 
 def guide_gems_fuer(akt: int) -> tuple[str | None, dict | None]:
-    """Guide-Gems des Akts, sonst des letzten früheren Akts, für den es welche gibt."""
+    """Guide gems of the act, otherwise of the last earlier act that has some."""
     akte = lies_guide_gems().get("akte", {})
     for a in range(int(akt), 0, -1):
         if str(a) in akte:
@@ -2278,7 +2276,7 @@ def guide_vergleich(gruppen: list[dict], akt: int) -> dict:
 
 
 def guide_gems_einlesen(akt: int | None, bild_b64: str | None) -> dict:
-    """Claude liest die Gem-Liste aus einem Screenshot des Guides (Skill Gems eines Akts)."""
+    """The AI reads the list of gems from a screenshot of the guide (skill gems of an act)."""
     C.bilder.mkdir(exist_ok=True)
     ziel = C.bilder / "_guide_gems.png"
     if bild_b64:
@@ -2322,7 +2320,7 @@ def guide_gems_einlesen(akt: int | None, bild_b64: str | None) -> dict:
 
 
 def guide_gear_fuer(akt: int) -> dict | None:
-    """Guide-Ausrüstung für den Akt (Schlüssel wie beim Passivbaum: 1–4, „5“ = Akte 5 & 6), sonst die des letzten früheren."""
+    """Guide gear for the act (keys as in the passive tree: 1–4, “5” = acts 5 & 6), otherwise that of the last earlier one."""
     akte = lies_json(C.guide_gear, {"akte": {}}).get("akte", {})
     k = tree.ziel_schluessel(akt)
     for kk in ([k] if k != "ende" else []) + [str(a) for a in range(6, 0, -1)]:
@@ -2341,7 +2339,7 @@ def guide_gear_text(akt: int) -> str:
 
 
 def guide_gear_einlesen(akt: int | None, bild_b64: str | None) -> dict:
-    """Claude liest die empfohlene Ausrüstung aus einem Screenshot des Guides (Bereich Equipment eines Akts)."""
+    """The AI reads the recommended gear from a screenshot of the guide (section Equipment of an act)."""
     C.bilder.mkdir(exist_ok=True)
     ziel = C.bilder / "_guide_gear.png"
     if bild_b64:
@@ -2445,7 +2443,7 @@ def skills_text(z: dict) -> str:
     return "\n".join(zeilen)
 
 
-# --- Passivbaum ---------------------------------------------------------------------------------
+# --- Passive tree -------------------------------------------------------------------------------
 
 BILD_PY = APP_DIR / ".venv" / "Scripts" / "python.exe"
 BAUM_BILD_MAX = 25 * 1024 * 1024
@@ -2456,12 +2454,12 @@ def baum_text(z: dict) -> str:
         return "Noch nicht erfasst."
     try:
         return tree.zusammenfassung(tree.lies(C.baum), z["char"].get("klasse", ""), z["berechnet"]["akt"])
-    except Exception as e:  # noqa: BLE001 - der Baum darf eine Claude-Frage nie verhindern
+    except Exception as e:  # noqa: BLE001 - the tree must never prevent a question to the AI
         return f"Nicht verfügbar ({e})."
 
 
 def aszendenz_punkte() -> int:
-    """Verteilte Aszendenz-Punkte im Ist-Baum (für die Aufstiegsprüfungen)."""
+    """Allocated ascendancy points in the current tree (for the ascendancy trials)."""
     try:
         if not (tree.DIR / "compact.json").exists():
             return 0
@@ -2493,22 +2491,22 @@ def baum_speichern(art: str, knoten: dict, attribute: dict, quelle: str | None =
         alt, alt_at = b["knoten"], b.get("attribute", {})
         kn, at = tree.pruefen(knoten, attribute)
         b.update({"knoten": kn, "attribute": at, "geaendert": jetzt()})
-        if quelle:  # Screenshot-Import: neue Grundlage
+        if quelle:  # import from a screenshot: new basis
             b["quelle"] = quelle
             b.pop("bearbeitet", None)
-        elif kn != alt or at != alt_at:  # Klicks in der App
+        elif kn != alt or at != alt_at:  # clicks in the app
             b["bearbeitet"] = jetzt()
         schreib_json(C.baum, stand)
         txt = tree.aenderung_text(alt, kn)
     if txt:
         verlauf_eintrag(f"Passivbaum ({'Ist' if art == 'ist' else 'Ziel ' + tree.ziel_name(tree.lies(C.baum), ziel_key)}) {txt}")
     if art == "ist":
-        quests_aus_guide_ergaenzen()  # Aszendenz-Punkte → Aufstiegsprüfungen abhaken
+        quests_aus_guide_ergaenzen()  # ascendancy points → tick off the ascendancy trials
     return baum_antwort(ziel_key if art == "ziel" else None)
 
 
 def neuester_baum_screenshot() -> Path | None:
-    """Windows-Screenshots (Win+Shift+S) und Spiel-Screenshots (F8)."""
+    """Windows screenshots (Win+Shift+S) and screenshots of the game (F8)."""
     ordner = [Path.home() / "Pictures" / "Screenshots", Path.home() / "Pictures" / "Path of Exile 2",
               Path.home() / "Documents" / "My Games" / "Path of Exile 2" / "Screenshots"]
     kandidaten = [p for d in ordner if d.is_dir() for p in d.iterdir()
@@ -2517,7 +2515,7 @@ def neuester_baum_screenshot() -> Path | None:
 
 
 def baum_screenshot(art: str, bild_b64: str | None = None, ziel_key: str | None = None) -> dict:
-    """Erkennt verteilte Knoten in einem Screenshot und übernimmt sie in Ist- oder Zielbaum."""
+    """Recognises allocated nodes in a screenshot and puts them into the current or the target tree."""
     if art not in ("ist", "ziel"):
         raise RuntimeError("Unbekannter Baum.")
     if not BILD_PY.exists():
@@ -2560,9 +2558,9 @@ def baum_screenshot(art: str, bild_b64: str | None = None, ziel_key: str | None 
             b = stand["ist"]
         alt = set(b["knoten"])
         _, asz = tree.klasse_finden(lies_char().get("klasse", ""))
-        # Ziel: Zeigt der Screenshot (fast) den ganzen bisherigen Baum, ist er maßgeblich und ersetzt das Ziel ganz
-        # (nur die Aszendenz bleibt). Ein Teilausschnitt ersetzt nur seinen Bereich, damit er nicht alles überschreibt.
-        # Ist: Spiel-Screenshots sind oft gezoomt, ersetzt wird der Bildausschnitt. Abgehängte Äste fallen immer weg.
+        # Target: if the screenshot shows (almost) the whole tree so far, it is authoritative and replaces the target completely
+        # (only the ascendancy stays). A partial view only replaces its own area, so that it does not overwrite everything.
+        # Current: screenshots of the game are often zoomed in, the visible area is replaced. Cut-off branches are always dropped.
         KK = tree.kompakt()["knoten"]
         x0, y0, x1, y1 = erg["bereich"]
         alt_haupt = [k for k in b["knoten"] if not KK[k].get("a")]
@@ -2579,8 +2577,8 @@ def baum_screenshot(art: str, bild_b64: str | None = None, ziel_key: str | None 
 # --- Overlay ----------------------------------------------------------------------------------------
 
 def vordergrund() -> dict:
-    """Ist gerade das Spiel im Vordergrund? Das Overlay fragt das ab, um seine Taste nur dann zu belegen
-    und sich zu schließen, sobald ein anderes Fenster aktiv wird (pid). Gibt keine Fenstertitel heraus."""
+    """Is the game in the foreground right now? The overlay asks for this to claim its key only then
+    and to close as soon as another window becomes active (pid). Does not reveal any window titles."""
     if os.name != "nt":
         return {"spiel": False, "pid": 0}
     u = ctypes.windll.user32
@@ -2600,9 +2598,9 @@ def vordergrund() -> dict:
 
 
 def spiel_fokussieren() -> bool:
-    """Gibt dem Spielfenster den Tastaturfokus zurück (Overlay geschlossen). Windows erlaubt das Wechseln des
-    Vordergrunds nur dem vorderen Programm: deshalb kurz an dessen Eingabe-Thread (das Overlay) anhängen.
-    Es werden keine Tasten simuliert, das Spiel bekommt keine Eingabe."""
+    """Gives the keyboard focus back to the game window (overlay closed). Windows only lets the program in front
+    change the foreground: so attach briefly to its input thread (the overlay).
+    No keys are simulated, the game does not receive any input."""
     if os.name != "nt":
         return False
     u, k = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
@@ -2634,7 +2632,7 @@ def spiel_fokussieren() -> bool:
 
 
 def overlay_starten() -> bool:
-    """False, wenn es nicht installiert ist."""
+    """False if it is not installed."""
     exe = APP_DIR / "overlay" / "node_modules" / "electron" / "dist" / "electron.exe"
     if not exe.exists():
         translation.melden("Overlay nicht installiert: Install.cmd ausführen.", zeit=False)
@@ -2648,8 +2646,8 @@ def overlay_starten() -> bool:
 
 
 def alte_overlays_beenden() -> None:
-    """Ein Overlay vom vorigen Start würde das neue blockieren (es läuft immer nur eins) und hätte noch das
-    alte Token: Lesen ginge, Speichern nicht (403). Deshalb vor dem Start beenden."""
+    """An overlay from the previous start would block the new one (only one can run) and would still have the
+    old token: reading would work, saving would not (403). So it is closed before the start."""
     ordner = str(APP_DIR / "overlay").replace("'", "''")
     befehl = ("Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -like "
               f"'*{ordner}*' -and $_.CommandLine -notlike '*--type=*' }} | ForEach-Object {{ $_.ProcessId }}")
@@ -2666,14 +2664,14 @@ def alte_overlays_beenden() -> None:
         time.sleep(0.8)
 
 
-# --- Sicherung, Autostart, Beenden -----------------------------------------------------------------
+# --- Backup, autostart, quitting -------------------------------------------------------------------
 
 SICHERUNG_TAGE = 14
 
 
 def sicherung_machen() -> Path | None:
-    """Einmal pro Tag alle Datendateien des Charakter-Ordners nach archive\\backups\\daily\\<Datum> kopieren.
-    Die letzten 14 Tage bleiben erhalten."""
+    """Once a day: copies all data files of the character folder to archive\\backups\\daily\\<date>.
+    The last 14 days are kept."""
     ziel = C.archiv / "backups" / "daily" / f"{datetime.now():%Y-%m-%d}"
     if ziel.exists():
         return None
@@ -2702,7 +2700,7 @@ AUTOSTART_LNK = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / 
 
 
 def autostart_setzen(an: bool) -> bool:
-    """Verknüpfung im Autostart-Ordner: startet die App unsichtbar (pythonw) beim Anmelden, ohne Browser."""
+    """Shortcut in the startup folder: starts the app invisibly (pythonw) when you sign in, without a browser."""
     if not an:
         AUTOSTART_LNK.unlink(missing_ok=True)
         return False
@@ -2716,18 +2714,18 @@ def autostart_setzen(an: bool) -> bool:
 
 
 def beenden_bald() -> None:
-    """Beendet die App kurz nach der Antwort (Taskleisten-Symbol „Armory beenden“)."""
+    """Quits the app shortly after the answer (tray icon “Quit Armory”)."""
     def weg():
         time.sleep(0.4)
         os._exit(0)
     threading.Thread(target=weg, daemon=True).start()
 
 
-# --- Nur eine Instanz -------------------------------------------------------------------------------
+# --- Only one instance ------------------------------------------------------------------------------
 
 class EinzelServer(ThreadingHTTPServer):
-    """Windows erlaubt sonst mit SO_REUSEADDR zwei Server auf demselben Port: Anfragen landen dann
-    zufällig beim alten oder neuen, und beide Zwischenablage-Logger speichern jedes Item."""
+    """With SO_REUSEADDR Windows would allow two servers on the same port: requests would then go to the old
+    or the new one at random, and both clipboard loggers would save every item."""
     allow_reuse_address = False
 
     def server_bind(self):
@@ -2736,16 +2734,16 @@ class EinzelServer(ThreadingHTTPServer):
         super().server_bind()
 
     def handle_error(self, request, client_address):
-        # Browser oder Overlay hat die Verbindung hart getrennt (z. B. beim Beenden): harmlos, nicht melden.
-        # Alle anderen Fehler erscheinen weiter im Konsolenfenster.
+        # Browser or overlay cut the connection (e.g. when quitting): harmless, do not report it.
+        # All other errors still show up in the console window.
         if isinstance(sys.exc_info()[1], (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
             return
         super().handle_error(request, client_address)
 
 
 def alte_instanzen_beenden(port: int) -> list[int]:
-    """Läuft auf dem Port noch eine Armory (z. B. altes Konsolenfenster offen), wird sie samt Overlay beendet.
-    Beendet wird nur, was nachweislich server.py dieser App ist."""
+    """If an Armory is still running on the port (e.g. in an old console window), it is closed together with its overlay.
+    Only what is proven to be the server.py of this app is closed."""
     if os.name != "nt":
         return []
     try:
@@ -2772,7 +2770,7 @@ def alte_instanzen_beenden(port: int) -> list[int]:
     return beendet
 
 
-# --- Abgleich mit dem Charakterfenster ---------------------------------------------------------
+# --- Sync with the character panel -------------------------------------------------------------
 
 ORT_AKT = {"clearfell encampment": 1, "the ardura caravan": 2, "ardura caravan": 2, "ziggurat encampment": 3,
            "kingsmarch": 4}
@@ -2825,7 +2823,7 @@ def abgleich(d: dict) -> dict:
 # --- HTTP ----------------------------------------------------------------------------------------
 
 def markt_info(item: dict | None) -> dict | None:
-    """Preis eines Markt-Angebots, abgeglichen mit dem Lager (wie viel hast du, reicht es, welcher Anteil)."""
+    """Price of a market offer, checked against the stash (how much you have, whether it is enough, which share)."""
     p = (item or {}).get("preis")
     if not p:
         return None
@@ -2840,8 +2838,8 @@ def markt_info(item: dict | None) -> dict | None:
 
 
 def markt_gekauft(text: str) -> tuple[str, str]:
-    """Markt-Item gekauft: Preisnotiz aus dem Text entfernen und den Preis vom Lagerbestand abziehen.
-    Gibt (Text ohne Notiz, Zusatz für den Verlauf) zurück; bei Nicht-Markt-Items unverändert."""
+    """Market item bought: removes the price note from the text and takes the price off the stock.
+    Returns (text without the note, addition for the history); unchanged for items that are not from the market."""
     item = poeitem.parse(text) or {}
     p = item.get("preis")
     if not p:
@@ -2858,7 +2856,7 @@ def markt_gekauft(text: str) -> tuple[str, str]:
 
 
 def markt_text(m: dict) -> str:
-    """Für Claude: Preis und Bezahlbarkeit, von der App berechnet."""
+    """For the AI: price and whether you can afford it, calculated by the app."""
     if m["hat"] is None:
         stand = f"Die Währung „{m['kurz']}“ kennt die App nicht, Bestand unbekannt."
     elif not m["bezahlbar"]:
@@ -3002,7 +3000,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(skills_antwort())
             if u.path == "/api/autostart":
                 return self._json({"an": AUTOSTART_LNK.exists()})
-            if u.path == "/api/tracker":  # Quest-Tracker über dem Spiel: offene Belohnungen des Akts, Gebiet zuerst
+            if u.path == "/api/tracker":  # quest tracker on top of the game: open rewards of the act, the current area first
                 char = lies_char()
                 akt, gebiet = int(char.get("akt") or 1), STATUS.get("gebiet")
                 offen = [q for q in char.get("quests", []) if not q.get("erledigt") and q.get("akt") == akt]
@@ -3086,7 +3084,7 @@ class Handler(BaseHTTPRequestHandler):
                     items.append({"id": e["id"], "zeit": jetzt(), "gefunden": e["zeit"], "text": text_lager,
                                   "haendler": e["haendler"], "grund": ki_empfehlung(name)})
                     schreib_aufbewahrt(items)
-                    archiviere([(drop_kopf(e), e["text"])])  # wie archiviert: Craft-Erkennung findet es weiter
+                    archiviere([(drop_kopf(e), e["text"])])  # as if archived: craft recognition still finds it
                     schreib_drops([x for x in alle if x["id"] != e["id"]])
                 verlauf_eintrag(f"{name} aufbewahrt (liegt im Lager){kauf}")
                 return self._json({"ok": True})
@@ -3127,7 +3125,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"fehler": "Item nicht gefunden."}, 400)
                     it, sz = poeitem.parse(e["text"]), spiel_log_zustand()
                     e["haendler"] = haendler_name(sz["ort"], it["klasse"] if it else "", sz["haendler"]) if d.get("haendler") else None
-                    _KETTE.clear()  # deine Korrektur gilt, die App ändert diesen Stapel nicht mehr
+                    _KETTE.clear()  # your correction counts, the app does not change this batch any more
                     schreib_drops(alle)
                 return self._json({"ok": True})
             if u == "/api/drops/equip":
@@ -3184,7 +3182,7 @@ class Handler(BaseHTTPRequestHandler):
                         z["ziele"] = [x for x in z["ziele"] if x["id"] != d.get("id")]
                     schreib_json(C.ziele, z)
                 return self._json(z)
-            if u == "/api/spiel-fokus":  # Overlay geschlossen: Fokus zurück ins Spiel
+            if u == "/api/spiel-fokus":  # overlay closed: focus back to the game
                 return self._json({"ok": spiel_fokussieren()})
             if u == "/api/einrichtung":
                 return self._json(einrichtung_aktion(d))
@@ -3251,7 +3249,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"strings": alle})
             if u == "/api/ai/suche":
                 return self._json(ki_suche(str(d.get("wunsch") or "")))
-            if u == "/api/baum/punkt":  # nächsten Punkt laut Ziel als verteilt eintragen (Knopf in Kampagne/Hinweis)
+            if u == "/api/baum/punkt":  # enter the next point towards the target as allocated (button in Campaign/notification)
                 with LOCK:
                     stand = tree.lies(C.baum)
                     char = lies_char()
@@ -3279,7 +3277,7 @@ class Handler(BaseHTTPRequestHandler):
                     gruppe = sk["waffe"] if sid == "waffe" else next((s for s in sk["skills"] if s["id"] == sid), None)
                     if gruppe is None:
                         return self._json({"fehler": "Skill nicht gefunden."}, 400)
-                    if d.get("aktion") == "ziel":  # die nächsten kopierten Supports gehören zu diesem Skill
+                    if d.get("aktion") == "ziel":  # the next supports you copy belong to this skill
                         name = waffen_skill(lies_ausruestung()[0]) if sid == "waffe" else gruppe["name"]
                         STATUS["gem_modus"] = True
                         STATUS.setdefault("gem_sitzung", [])
@@ -3325,7 +3323,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/baum":
                 return self._json(baum_speichern(str(d.get("art")), d.get("knoten") or {}, d.get("attribute") or {},
                                                  ziel_key=d.get("ziel")))
-            if u == "/api/baum/ziele":  # eigene Ziele: neu (leer oder als Kopie), umbenennen, löschen, Endziel festlegen
+            if u == "/api/baum/ziele":  # own targets: new (empty or as a copy), rename, delete, set the final target
                 with LOCK:
                     stand = tree.lies(C.baum)
                     key, aktion = d.get("key"), d.get("aktion")
@@ -3362,7 +3360,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def ausgabe_in_datei() -> None:
-    """Ohne Konsolenfenster (pythonw) gibt es kein stdout: Meldungen und Fehler landen in _app\\armory.log."""
+    """Without a console window (pythonw) there is no stdout: messages and errors go to _app\\armory.log."""
     if sys.stdout is not None and sys.stderr is not None:
         return
     log = APP_DIR / "armory.log"
@@ -3374,9 +3372,9 @@ def ausgabe_in_datei() -> None:
 
 
 
-# --- Profile (ein Ordner pro Charakter) und Einrichtung ---------------------------------------------
+# --- Profiles (one folder per character) and setup --------------------------------------------------
 
-BASIS: Path = APP_DIR.parent  # Ordner mit den Charakter-Ordnern und armory-profile.json (main setzt ihn)
+BASIS: Path = APP_DIR.parent  # folder with the character folders and armory-profiles.json (set by main)
 SCHWERPUNKTE = ("zauber", "angriffe", "minions", "totems", "crit", "physisch", "feuer", "kaelte", "blitz", "chaos",
                 "ailments", "dot", "flueche")
 WAFFEN_KLASSEN = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
@@ -3414,7 +3412,7 @@ def profil_wechseln(ordner: str, grund: str = "") -> None:
 
 
 def profil_fuer_name(name: str) -> str | None:
-    """Ordner eines anderen Profils mit diesem Charakternamen (für den Wechsel per Spiel-Log)."""
+    """Folder of another profile with this character name (to switch via the game log)."""
     return next((p["ordner"] for p in characters.liste(BASIS) if p["name"] == name and not p["aktiv"]), None)
 
 
@@ -3423,7 +3421,7 @@ def klassen_liste() -> list[dict]:
         if not (tree.DIR / "compact.json").exists():
             tree.sicherstellen()
         kl = tree.kompakt()["klassen"]
-    except Exception:  # noqa: BLE001 - ohne Baumdaten bleibt die Liste leer
+    except Exception:  # noqa: BLE001 - without tree data the list stays empty
         kl = []
     return [{"name": k["name"], "aszendenzen": [a["name"] for a in k["aszendenzen"] if not re.search(r"\d$", a["name"])]}
             for k in kl if k["aszendenzen"]]
@@ -3495,7 +3493,7 @@ def einrichtung_status() -> dict:
 
 
 def einrichtung_kurz() -> dict:
-    """Für /api/state: nur, ob Pflichtschritte fehlen."""
+    """For /api/state: only whether required steps are missing."""
     try:
         st = einrichtung_status()
     except Exception:  # noqa: BLE001
@@ -3505,7 +3503,7 @@ def einrichtung_kurz() -> dict:
 
 
 def einrichtung_slot(item: dict) -> str | None:
-    """Slot für ein im Ausrüstungs-Modus kopiertes Item; None, wenn genau dieses Item schon erfasst ist."""
+    """Slot for an item copied in gear mode; None if exactly this item is already recorded."""
     equip, roh = lies_ausruestung()
     norm = lambda t: (t or "").replace("\r\n", "\n").strip()  # noqa: E731
     if any(norm(t) == norm(item.get("text")) for t in roh.values()):
@@ -3523,7 +3521,7 @@ def einrichtung_slot(item: dict) -> str | None:
     if typ == "weapon":
         w = equip.get("weapon")
         if w and kl not in poeitem.TWO_HANDED and w["klasse"] not in poeitem.TWO_HANDED and not equip.get("offhand"):
-            return "offhand"  # zweite Einhandwaffe
+            return "offhand"  # second one-handed weapon
         return "weapon"
     return typ
 
@@ -3679,7 +3677,7 @@ def main():
     args = ap.parse_args()
     BASIS = Path(args.basis).resolve() if args.basis else (Path(args.ordner).resolve().parent if args.ordner else APP_DIR.parent)
     characters.einstellungen_umbenennen(BASIS)
-    sprache()  # vor dem ersten Profil: Es wird in dieser Sprache angelegt
+    sprache()  # before the first profile: it is created in this language
     C = Pfade(characters.einrichten(BASIS, args.ordner))
     global SPIEL_LOG
     SPIEL_LOG = Path(args.spiel_log) if args.spiel_log else finde_spiel_log()
@@ -3689,7 +3687,7 @@ def main():
 
     try:
         alte = alte_instanzen_beenden(args.port)
-    except Exception as e:  # noqa: BLE001 - die Prüfung darf den Start nie verhindern
+    except Exception as e:  # noqa: BLE001 - this check must never prevent the start
         translation.melden(f"Prüfung auf eine laufende Armory fehlgeschlagen: {e}", zeit=False)
         alte = []
     if alte:
@@ -3716,7 +3714,7 @@ def main():
         threading.Thread(target=pruef_schleife, daemon=True).start()
     try:
         quests_aus_guide_ergaenzen()
-    except Exception as e:  # noqa: BLE001 - der Start darf daran nicht scheitern
+    except Exception as e:  # noqa: BLE001 - the start must not fail because of this
         translation.melden(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
     if SPIEL_LOG:
         threading.Thread(target=spiel_log_schleife, daemon=True).start()
@@ -3725,7 +3723,7 @@ def main():
     translation.melden(f"PoE 2 Armory läuft: {url}", zeit=False)
     translation.melden(f"Charakter-Ordner: {C.dir}", zeit=False)
     translation.melden("Im Spiel Strg+Alt+C drücken, Items landen in der Beute. Beenden: Taskleisten-Symbol → „Armory beenden“.", zeit=False)
-    # Ohne Overlay gibt es auch kein Taskleisten-Symbol: dann den Browser zeigen
+    # Without the overlay there is no tray icon either: show the browser then
     ohne_overlay = not args.kein_overlay and os.name == "nt" and not overlay_starten()
     if not args.kein_browser or ohne_overlay:
         webbrowser.open(url)

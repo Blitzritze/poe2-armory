@@ -1,6 +1,6 @@
 'use strict';
-// Einrichtung (erster Start oder neuer Charakter) und Charakterauswahl in der Kopfleiste.
-// Pflicht: Charakter, Build, Ausrüstung, Charakterfenster. Empfohlen: Quests, Passivbaum, Skills, Lager.
+// Setup (first start or new character) and choice of the character in the header.
+// Required: character, build, gear, character panel. Recommended: quests, passive tree, skills, stash.
 
 const EIN = { st: null, klassen: [], schritt: 0, neu: false, profilStart: null, profilListe: '', autoGezeigt: false, laeuft: false };
 const EIN_SCHRITTE = ['willkommen', 'charakter', 'build', 'ausruestung', 'charakterfenster', 'quests', 'baum', 'skills', 'lager', 'fertig'];
@@ -21,9 +21,9 @@ const einMarke = id => {
   return s.erledigt ? '<span class="ein-m ok">✓</span>' : s.pflicht ? '<span class="ein-m pflicht">●</span>' : '<span class="ein-m">○</span>';
 };
 
-// ---------- Kopfleiste: Charakterauswahl, Einrichtungs-Knopf, Profilwechsel erkennen ----------
+// ---------- Header: choice of the character, setup button, recognising a change of the profile ----------
 window.einrichtungState = j => {
-  if (EIN.profilStart && j.profil !== EIN.profilStart) { location.reload(); return; } // anderes Profil (hier, im Overlay oder per Spiel-Log)
+  if (EIN.profilStart && j.profil !== EIN.profilStart) { location.reload(); return; } // another profile (here, in the overlay or via the game log)
   EIN.profilStart = EIN.profilStart || j.profil;
   const liste = JSON.stringify(j.profile);
   if (liste !== EIN.profilListe) {
@@ -56,7 +56,7 @@ $('#einrichtung-knopf').addEventListener('click', async () => {
   einOeffnen(offen > 0 ? offen : 0);
 });
 
-// ---------- Öffnen, Schließen, Navigation ----------
+// ---------- Opening, closing, navigation ----------
 async function einLaden() {
   const j = await api('/api/einrichtung');
   EIN.st = j;
@@ -65,7 +65,7 @@ async function einLaden() {
 async function einOeffnen(schritt = 0, neu = false) {
   EIN.neu = neu;
   try { await einLaden(); } catch (e) { alert(e.message); return; }
-  if (EIN.st.neu) EIN.neu = false; // leeres Profil (erste Nutzung): direkt dieses ausfüllen
+  if (EIN.st.neu) EIN.neu = false; // empty profile (first use): fill in this one
   $('#einrichtung').hidden = false;
   document.body.classList.add('ein-offen');
   einGehe(schritt);
@@ -82,10 +82,10 @@ async function einGehe(i) {
   const vorher = EIN_SCHRITTE[EIN.schritt];
   EIN.schritt = Math.max(0, Math.min(EIN_SCHRITTE.length - 1, i));
   const id = EIN_SCHRITTE[EIN.schritt];
-  // Ausrüstungs-Modus nur auf seinem Schritt: kopierte Items landen dann direkt in der Ausrüstung
+  // Gear mode only on its own step: copied items then go straight to the gear
   const soll = id === 'ausruestung' && !EIN.neu;
   if (soll !== !!EIN.st?.modus && (soll || vorher === 'ausruestung')) {
-    try { EIN.st = { ...EIN.st, ...(await api('/api/einrichtung', { aktion: 'modus', an: soll })) }; } catch (e) { /* weiter */ }
+    try { EIN.st = { ...EIN.st, ...(await api('/api/einrichtung', { aktion: 'modus', an: soll })) }; } catch (e) { /* go on */ }
   }
   einRender();
   $('#ein-inhalt').scrollTop = 0;
@@ -111,7 +111,7 @@ function einRender() {
   if (id === 'charakter') einKlasseWahl();
 }
 
-// ---------- Seiten ----------
+// ---------- Pages ----------
 const einKarte = (titel, text) => `<div class="ein-karte"><b>${titel}</b><span>${text}</span></div>`;
 const EIN_SEITEN = {
   willkommen() {
@@ -274,7 +274,7 @@ function einPortraet() {
     .map(n => `<figure>${iconImg([n + '|portrait'])}<figcaption>${esc(n)}</figcaption></figure>`).join('');
 }
 
-// ---------- Aktionen ----------
+// ---------- Actions ----------
 const einMeldung = (t, art = 'fehler') => { const m = $('#ein-meldung'); if (m) m.innerHTML = t ? `<span class="${art}">${t}</span>` : ''; };
 
 $('#einrichtung').addEventListener('change', async e => {
@@ -305,7 +305,7 @@ $('#einrichtung').addEventListener('click', async e => {
       if (!d.name) return einMeldung(L('Bitte den Namen eintragen.'));
       b.disabled = true;
       await setze(d);
-      if (EIN.neu) { sessionStorage.setItem('ein-schritt', '2'); location.reload(); return; } // neues Profil ist jetzt aktiv
+      if (EIN.neu) { sessionStorage.setItem('ein-schritt', '2'); location.reload(); return; } // the new profile is active now
       return einGehe(EIN.schritt + 1);
     }
     if (a === 'build') {
@@ -351,12 +351,12 @@ $('#einrichtung').addEventListener('click', async e => {
   } catch (err) { einMeldung(esc(err.message)); b.disabled = false; if (!$('#ein-meldung')) alert(err.message); }
 });
 
-// Ausrüstungs-Schritt: Plätze live nachziehen, während im Spiel kopiert wird
+// Gear step: update the slots live while items are copied in the game
 setInterval(async () => {
   if ($('#einrichtung').hidden || EIN_SCHRITTE[EIN.schritt] !== 'ausruestung' || EIN.neu) return;
   try {
     const alt = JSON.stringify(EIN.st.ausruestung) + EIN.st.modus;
     await einLaden();
     if (JSON.stringify(EIN.st.ausruestung) + EIN.st.modus !== alt) einRender();
-  } catch { /* nächste Runde */ }
+  } catch { /* next round */ }
 }, 1500);

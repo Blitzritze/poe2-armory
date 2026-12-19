@@ -1,8 +1,8 @@
-"""KI über das Abo: Die App ruft das offizielle Programm des Anbieters auf, so wie bei Claude Code.
+"""AI via the subscription: the app calls the official program of the provider, just like with Claude Code.
 
-Bezahlt wird mit dem Konto, mit dem der Spieler dort angemeldet ist. Zugangsdaten sieht die App nie.
-API-Schlüssel aus Umgebungsvariablen bekommen die Programme nicht zu sehen, sonst würden sie pro Anfrage abrechnen.
-Die Programme laufen in einem leeren Ordner, ohne Befehle, Websuche oder Zugriff auf andere Dateien.
+It is paid for with the account the player is signed in with there. The app never sees any credentials.
+The programs do not get to see API keys from environment variables, otherwise they would charge per request.
+They run in an empty folder, without commands, web search or access to other files.
 """
 from __future__ import annotations
 
@@ -36,24 +36,24 @@ PROGRAMME = {
         "seite": "https://docs.mistral.ai/vibe/code/cli",
         "plan": "Kostenlos begrenzt, mehr mit Pro. Lass Pay-as-you-go in deinem Mistral-Konto aus, sonst kostet es nach dem Limit."},
 }
-# Falls das Programm seine Liste nicht nennt: Modelle aus der Anleitung des Anbieters (Stand Dezember 2026)
+# In case the program does not list its models: the ones from the provider's manual (as of December 2026)
 MODELLE = {"openai": ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6-luna"], "gemini": ["gemini-4-neon-xhigh", "gemini-4-hydrogen-medium"],
            "mistral": ["mistral-large-4-0"]}
 SCHLUESSEL_VARIABLEN = {"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "GEMINI_API_KEY", "GOOGLE_API_KEY",
                         "GOOGLE_GENAI_USE_VERTEXAI", "MISTRAL_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"}
-_STATUS: dict[str, tuple[float, str | None]] = {}  # Anbieter -> (geprüft um, was fehlt)
+_STATUS: dict[str, tuple[float, str | None]] = {}  # provider -> (checked at, what is missing)
 
 
 class KiFehler(RuntimeError):
-    """Verständliche Meldung für die Oberfläche."""
+    """A message for the interface that is easy to understand."""
 
 
 def umgebung() -> dict[str, str]:
-    """Umgebung ohne API-Schlüssel: Mit einem Schlüssel rechnen die Programme pro Anfrage ab statt über das Abo."""
+    """Environment without API keys: with a key the programs charge per request instead of using the subscription."""
     return {k: v for k, v in os.environ.items() if k.upper() not in SCHLUESSEL_VARIABLEN}
 
 
-# --- Installation und Anmeldung --------------------------------------------------------------------------------
+# --- Installation and sign-in ----------------------------------------------------------------------------------
 
 def exe(a: str) -> str | None:
     p = PROGRAMME[a]
@@ -66,7 +66,7 @@ def exe(a: str) -> str | None:
                 return str(treffer[0])
         elif Path(voll).is_file():
             return voll
-    return shutil.which(p["exe"])  # nur echte .exe: Bei .cmd-Dateien deutet Windows Sonderzeichen im Text als Befehle
+    return shutil.which(p["exe"])  # only real .exe files: with .cmd files Windows treats special characters in the text as commands
 
 
 def _start(a: str) -> list[str]:
@@ -84,12 +84,12 @@ def installiert(a: str) -> bool:
 
 
 def fehlt(a: str, frisch: bool = False) -> str | None:
-    """None, wenn installiert und mit einem Abo-Konto angemeldet, sonst was noch fehlt."""
+    """None if installed and signed in with a subscription account, otherwise what is still missing."""
     p = PROGRAMME[a]
     if not installiert(a):
         return f"{p['programm']} ist nicht installiert."
     if a == "mistral":
-        return None  # Vibe hat keine Abfrage dafür, eine fehlende Anmeldung zeigt die erste Anfrage
+        return None  # Vibe cannot be asked for this, the first request shows whether the sign-in is missing
     alt = _STATUS.get(a)
     if alt and not frisch and time.monotonic() - alt[0] < (60 if alt[1] else 600):
         return alt[1]
@@ -113,13 +113,13 @@ def fehlt(a: str, frisch: bool = False) -> str | None:
 
 
 def anmelden(a: str) -> None:
-    """Öffnet die Anmeldung des Anbieters in einem eigenen Fenster."""
+    """Opens the sign-in of the provider in its own window."""
     _STATUS.pop(a, None)
     subprocess.Popen([*_start(a), *PROGRAMME[a]["anmelden"]], env=umgebung(), cwd=str(Path.home()), creationflags=NEUES_FENSTER)
 
 
 def installieren(a: str) -> None:
-    """Startet den offiziellen Installationsbefehl sichtbar in einem eigenen Fenster, nur auf Klick."""
+    """Starts the official installation command visibly in its own window, only on a click."""
     _STATUS.pop(a, None)
     ps = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     subprocess.Popen([str(ps), "-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-Command", PROGRAMME[a]["befehl"]],
@@ -133,7 +133,7 @@ def uebersicht(a: str) -> dict:
 
 
 def modelle(a: str) -> list[dict]:
-    """Modelle laut Programm, sonst die aus der Anleitung: [{"id", "name", "bild", "info"}]."""
+    """Models according to the program, otherwise those from the manual: [{"id", "name", "bild", "info"}]."""
     out: list[dict] = []
     if a in ("openai", "gemini"):
         try:
@@ -144,7 +144,7 @@ def modelle(a: str) -> list[dict]:
                     if m.get("visibility") == "list":
                         arten = m.get("input_modalities")
                         out.append({"id": m["slug"], "name": m.get("display_name") or m["slug"], "bild": "image" in arten if arten else None, "info": ""})
-            else:  # „Orchestrator“ startet weitere Agenten, das braucht hier niemand
+            else:  # “Orchestrator” starts further agents, nobody needs that here
                 for i in dict.fromkeys(re.findall(r"\bgemini-[\w.\-]*\w", r.stdout)):
                     if "orchestrator" not in i:
                         out.append({"id": i, "name": i, "bild": None, "info": ""})
@@ -153,7 +153,7 @@ def modelle(a: str) -> list[dict]:
     return out or [{"id": i, "name": i, "bild": True if a == "mistral" else None, "info": ""} for i in MODELLE[a]]
 
 
-# --- Fragen ----------------------------------------------------------------------------------------------------
+# --- Asking ----------------------------------------------------------------------------------------------------
 
 def _fehler(a: str, text: str) -> KiFehler:
     p = PROGRAMME[a]
@@ -181,15 +181,15 @@ def _zeilen(text: str) -> list[dict]:
 
 
 def _codex(m: str, prompt: str, system: str, bild: Path | None, arbeit: Path) -> tuple[list[str], str]:
-    toml = lambda t: json.dumps(t, ensure_ascii=False)  # noqa: E731 - JSON-Text ist auch gültiges TOML
+    toml = lambda t: json.dumps(t, ensure_ascii=False)  # noqa: E731 - JSON text is also valid TOML
     cmd = [*_start("openai"), "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
            "--sandbox", "read-only", "--cd", str(arbeit), "--model", m, "-c", 'model_reasoning_effort="high"', "-c", 'web_search="disabled"',
            "-c", "project_doc_max_bytes=0", "-c", "developer_instructions=" + toml(system)]
-    for f in ("shell_tool", "apps", "plugins", "multi_agent", "image_generation"):  # nur antworten, nichts ausführen und keine verbundenen Konten lesen
+    for f in ("shell_tool", "apps", "plugins", "multi_agent", "image_generation"):  # only answer, do not run anything and do not read any connected accounts
         cmd += ["-c", f"features.{f}=false"]
     if bild:
         cmd += ["--image", str(bild)]
-    return cmd + ["--color", "never", "-"], prompt  # „-“: Frage über die Eingabe, sie ist zu lang für eine Befehlszeile
+    return cmd + ["--color", "never", "-"], prompt  # “-”: the question comes through the input, it is too long for a command line
 
 
 def _codex_lesen(aus: str) -> tuple[str, str, list]:
@@ -197,7 +197,7 @@ def _codex_lesen(aus: str) -> tuple[str, str, list]:
     for e in _zeilen(aus):
         art, item = e.get("type"), e.get("item") or {}
         if art == "item.completed" and item.get("type") == "agent_message":
-            text = item.get("text") or text  # die letzte Nachricht ist die Antwort
+            text = item.get("text") or text  # the last message is the answer
         elif art == "turn.failed":
             text, fehler = "", (e.get("error") or {}).get("message") or "abgebrochen"
         elif art == "error":
@@ -211,7 +211,7 @@ def _codex_lesen(aus: str) -> tuple[str, str, list]:
 def _agy(m: str, prompt: str, system: str, bild: Path | None, arbeit: Path, timeout: int) -> tuple[list[str], str]:
     regeln = arbeit.parent / "settings.json"
     regeln.write_text(json.dumps({
-        "useG1Credits": False, "modelProvider": "", "toolPermission": "request-review", "allowNonWorkspaceAccess": False,  # Abo statt Guthaben oder Schlüssel
+        "useG1Credits": False, "modelProvider": "", "toolPermission": "request-review", "allowNonWorkspaceAccess": False,  # subscription instead of credits or a key
         "permissions": {"deny": [f"{x}(*)" for x in ("command", "mcp", "read_url", "execute_url", "download_url", "write_file")]}}), encoding="utf-8")
     auftrag = f"# Regeln für deine Antwort\n{system}\nAntworte direkt mit dem fertigen Text.\n\n"
     if bild:
@@ -237,22 +237,22 @@ def _vibe(m: str, prompt: str, system: str, bild: Path | None, arbeit: Path, tim
 
 
 def fragen(a: str, m: str, prompt: str, system: str, bild: Path | None, timeout: int) -> dict:
-    """Eine Frage über das Abo: {"antwort", "kosten", "dauer_ms", "token"}."""
+    """A question via the subscription: {"antwort", "kosten", "dauer_ms", "token"}."""
     p = PROGRAMME[a]
-    if was := fehlt(a):  # auch bei jeder Anfrage: nie mit einem API-Schlüssel
+    if was := fehlt(a):  # with every request as well: never with an API key
         raise KiFehler(f"{was} (Berater → KI)")
     if not m:
         raise KiFehler(f"Für {p['konto']} ist noch kein Modell gewählt (Berater → KI).")
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="armory-ai-", ignore_cleanup_errors=True) as tmp:
-        arbeit = Path(tmp) / "work"  # leerer Ordner: Mehr als das Bild bekommt das Programm nicht zu sehen
+        arbeit = Path(tmp) / "work"  # empty folder: the program gets to see nothing but the image
         arbeit.mkdir()
         if bild:
             bild = Path(shutil.copy2(bild, arbeit / ("image" + bild.suffix.lower())))
         cmd, eingabe = (_codex(m, prompt, system, bild, arbeit) if a == "openai" else
                         _agy(m, prompt, system, bild, arbeit, timeout) if a == "gemini" else _vibe(m, prompt, system, bild, arbeit, timeout))
         try:
-            r = subprocess.run(cmd, input=eingabe.encode("utf-8"), capture_output=True, timeout=timeout + 15,  # Bytes: Windows ändert sonst Zeilenumbrüche
+            r = subprocess.run(cmd, input=eingabe.encode("utf-8"), capture_output=True, timeout=timeout + 15,  # bytes: otherwise Windows changes the line breaks
                                cwd=str(arbeit), env=umgebung(), creationflags=NO_WINDOW)
         except subprocess.TimeoutExpired:
             raise KiFehler(f"{p['konto']} hat nach {timeout} s nicht geantwortet.") from None

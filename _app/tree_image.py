@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Liest verteilte Knoten aus einem Screenshot des Passivbaums (Spiel oder Guide-Seite).
+"""Reads allocated nodes from a screenshot of the passive tree (game or guide page).
 
-Läuft in der eigenen Umgebung _app\\.venv (numpy, scipy, Pillow), der Server ruft es auf:
-    .venv\\Scripts\\python.exe tree_image.py <compact.json> <bild> <startknoten>
-Ausgabe: JSON auf stdout.
+Runs in its own environment _app\\.venv (numpy, scipy, Pillow), called by the server:
+    .venv\\Scripts\\python.exe tree_image.py <compact.json> <image> <start node>
+Output: JSON on stdout.
 
-Ablauf: Alle Baumlinien werden in vielen Maßstäben gezeichnet und per Kreuzkorrelation mit den
-Linien im Bild verglichen (erst grob auf 1/4 der Auflösung, dann fein). Danach gilt eine Kante als
-verteilt, wenn ihre Linie im Bild golden leuchtet. Nur Knoten, die über verteilte Kanten mit dem
-Klassenstart verbunden sind, zählen.
+How it works: all lines of the tree are drawn at many scales and compared with the lines in the image by
+cross-correlation (first roughly at 1/4 of the resolution, then finely). After that an edge counts as allocated
+if its line glows gold in the image. Only nodes that are connected to the class start by allocated edges
+count.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def ausrichten(daten, kanten, grau):
     K = daten["knoten"]
     haupt = [k for k in kanten if not K[k[0]].get("a")]
     pk = [punkte(K, k, 40) for k in haupt]
-    # grob: 1/4 Auflösung, alle Maßstäbe, alle Verschiebungen
+    # rough: 1/4 resolution, all scales, all offsets
     F = 4
     Lk = L[:H // F * F, :W // F * F].reshape(H // F, F, W // F, F).max(axis=(1, 3))
     Lz = Lk - Lk.mean()
@@ -71,7 +71,7 @@ def ausrichten(daten, kanten, grau):
         beste.append((float(sc[i]), float(s), -gx0 * s - i[1] * F, -gy0 * s - i[0] * F))
     beste.sort(reverse=True)
     grob = beste[0]
-    # fein: volle Auflösung um den besten Treffer
+    # fine: full resolution around the best match
     pk = [punkte(K, k, 25) for k in haupt]
     Lz = L - L.mean()
     nL = math.sqrt(float((Lz ** 2).sum())) + 1e-9
@@ -79,7 +79,7 @@ def ausrichten(daten, kanten, grau):
     fein = None
     for f in np.arange(0.96, 1.0401, 0.004):
         s = grob[1] * f
-        # Bildmitte soll beim Skalieren an derselben Baumstelle bleiben
+        # the centre of the image should stay at the same place of the tree when scaling
         mx, my = (W / 2 - grob[2]) / grob[1], (H / 2 - grob[3]) / grob[1]
         tx, ty = W / 2 - mx * s, H / 2 - my * s
         im = Image.new("L", (W + 2 * pad, H + 2 * pad), 0)
@@ -100,12 +100,12 @@ def ausrichten(daten, kanten, grau):
 
 
 def farbe_bei(A, px, py):
-    """'gold' oder 'violett' (manche Knotengruppen haben im Guide eine eigene Linienfarbe; beides heißt „verteilt“)
-    oder None, im 5×5-Umfeld."""
+    """'gold' or 'violett' (some groups of nodes have their own line colour in the guide; both mean “allocated”)
+    or None, within 5×5 pixels."""
     H, W, _ = A.shape
     x0, y0 = int(round(px)), int(round(py))
     violett = False
-    for oy in (-2, -1, 0, 1, 2):  # ±2 Pixel: Guide-Seiten zeichnen Bögen minimal anders als die offiziellen Daten
+    for oy in (-2, -1, 0, 1, 2):  # ±2 pixels: guide pages draw curves slightly differently from the official data
         for ox in (-2, -1, 0, 1, 2):
             x, y = x0 + ox, y0 + oy
             if 0 <= x < W and 0 <= y < H:
@@ -113,7 +113,7 @@ def farbe_bei(A, px, py):
                 if r > 165 and g > 135 and r - b > 40 and r + g + b > 420:
                     return "gold"
                 if b > 150 and b - g > 60 and b - r > 45 and abs(int(r) - int(g)) < 40 and r > 60:
-                    violett = True  # Violett der Guide-Bilder (≈ 104, 95, 195), nicht das blau-türkise Leuchten von Knoten
+                    violett = True  # violet of the guide images (≈ 104, 95, 195), not the blue-turquoise glow of nodes
     return "violett" if violett else None
 
 
@@ -139,7 +139,7 @@ def erkennen(daten, kanten, A, s, tx, ty, start):
         if v > g:
             violett.add((k[0], k[1]))
     sicher = {e for e, v in werte.items() if v >= 0.7}
-    # Startkante liegt oft unter dem Klassensymbol: zählt, wenn ihr Nachbar sicher verteilt ist
+    # The start edge is often hidden by the class symbol: it counts if its neighbour is surely allocated
     nb = {}
     for a, b in sicher:
         nb.setdefault(a, set()).add(b)
@@ -165,9 +165,9 @@ def erkennen(daten, kanten, A, s, tx, ty, start):
         return seen, g
 
     seen, g = erreichbar(sicher)
-    # Abgetrennte Teile anbinden: Ein verteilter Baum ist immer zusammenhängend. Liegt das Leuchten
-    # eines Knotens über einem Linienstück, fehlt dort eine Kante. Der billigste Weg (höchster
-    # Goldanteil, höchstens 4 Kanten) zum abgetrennten Teil wird ergänzt.
+    # Connect separated parts: an allocated tree is always connected. If the glow of a node covers a piece of a
+    # line, an edge is missing there. The cheapest way (highest share of gold, at most 4 edges)
+    # to the separated part is added.
     alle = {}
     for e, v in werte.items():
         alle.setdefault(e[0], []).append((e[1], v))
@@ -203,8 +203,8 @@ def erkennen(daten, kanten, A, s, tx, ty, start):
             sicher.add((vor, x))
             x = vor
         seen, g = erreichbar(sicher)
-    # Kurze Endstücke (z. B. zu einem Notable) verschwinden oft unter den Knotenrahmen:
-    # zu 65 % farbig und am verbundenen Baum hängend reicht (gemessen an Guide-Bildern: echte ≥ 0,7, Fehlgriffe ≤ 0,6).
+    # Short ends (e.g. to a notable) often disappear under the frames of the nodes:
+    # 65% coloured and attached to the connected tree is enough (measured on guide images: real ones ≥ 0.7, mistakes ≤ 0.6).
     for _ in range(3):
         dazu = {e for e, v in werte.items() if v >= 0.65 and e not in sicher and ((e[0] in seen) != (e[1] in seen))}
         if not dazu:
@@ -212,7 +212,7 @@ def erkennen(daten, kanten, A, s, tx, ty, start):
         sicher |= dazu
         seen, g = erreichbar(sicher)
     abgetrennt = {x for e in sicher for x in e} - seen
-    # Andersfarbige Wege sind normale Punkte (keine Waffensets), daher keine eigene Art
+    # Paths in another colour are normal points (not weapon sets), so they are no type of their own
     return sorted(seen - {start}), len(werte), sorted(abgetrennt), {}
 
 

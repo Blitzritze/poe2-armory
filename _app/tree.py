@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Passivbaum: offizielle Baumdaten von GGG (github.com/grindinggear/poe2-skilltree-export),
-Ist- und Zielbaum des Charakters, Zusammenfassung für Claude.
+"""Passive tree: official tree data from GGG (github.com/grindinggear/poe2-skilltree-export),
+current and target tree of the character, summary for the AI.
 
-Die Daten und Grafiken gehören GGG. Sie werden nur lokal zwischengespeichert (Ordner baum\\)
-und nicht weitergegeben.
+Data and graphics belong to GGG. They are only cached locally (folder tree-data\\)
+and not passed on.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ _KOMPAKT: dict | None = None
 _GRAPH: dict | None = None
 
 
-# --- Daten holen und verdichten ----------------------------------------------------------------
+# --- Loading and compressing the data ----------------------------------------------------------
 
 def _laden(rel: str, ziel: Path) -> None:
     req = urllib.request.Request(QUELLE + rel, headers=UA)
@@ -44,7 +44,7 @@ def bild_dateien(klasse: str) -> list[str]:
 
 
 def sicherstellen(klasse: str = "Druid") -> None:
-    """Lädt fehlende Dateien einmalig von GGGs GitHub-Export."""
+    """Loads missing files once from GGG's export on GitHub."""
     with _LOCK:
         if not (DIR / "data.json").exists():
             _laden("data.json", DIR / "data.json")
@@ -102,7 +102,7 @@ def _verdichten(d: dict) -> dict:
                 continue
             m = N[o]
             if bool(n.get("ascendancyId")) != bool(m.get("ascendancyId")):
-                continue  # Klassenstart -> Aszendenz-Start wird im Spiel nicht als Linie gezeigt
+                continue  # the game does not draw class start -> ascendancy start as a line
             if knoten[k]["t"] == "start" and knoten[o]["t"] == "start":
                 continue
             gesehen.add((min(k, o), max(k, o)))
@@ -114,7 +114,7 @@ def _verdichten(d: dict) -> dict:
                 g = G[str(n["group"])]
                 kante += [round(g["x"], 1), round(g["y"], 1)]
             kanten.append(kante)
-    # Knoten ohne jede Verbindung (Salbungs-Notables, Sondersockel) zeigt das Spiel im Baum nicht
+    # The game does not show nodes without any connection (notables for anointing, special sockets) in the tree
     verbunden = {x for e in kanten for x in e[:2]}
     knoten = {k: v for k, v in knoten.items() if k in verbunden or v["t"] in ("start", "asz-start")}
     klassen = []
@@ -150,10 +150,10 @@ def kompakt_bytes() -> bytes:
     return (DIR / "compact.json").read_bytes()
 
 
-# --- Klasse, Graph ----------------------------------------------------------------------------
+# --- Class, graph -----------------------------------------------------------------------------
 
 def klasse_finden(text: str) -> tuple[dict | None, dict | None]:
-    """Aus „Druid / Oracle (…)“ Klasse und Aszendenz der Baumdaten bestimmen."""
+    """Finds class and ascendancy of the tree data in “Druid / Oracle (…)”."""
     k = kompakt()
     t = (text or "").lower()
     klasse = next((c for c in k["klassen"] if c["name"].lower() in t and c["aszendenzen"]), None)
@@ -175,7 +175,7 @@ def graph() -> dict:
 
 
 def zusammenhaengend(knoten: set, start: str, asz_start: str | None) -> set:
-    """Nur Knoten behalten, die vom Klassenstart (bzw. Aszendenz-Start) aus erreichbar sind."""
+    """Keeps only nodes that can be reached from the class start (or the ascendancy start)."""
     nb, K = graph(), kompakt()["knoten"]
     ok = set()
     for s in (start, asz_start):
@@ -194,8 +194,8 @@ def zusammenhaengend(knoten: set, start: str, asz_start: str | None) -> set:
 
 
 def naechste(ist: set, ziel: set, start: str, asz_start: str | None, n: int = 8) -> list[str]:
-    """Reihenfolge der noch fehlenden Ziel-Knoten: immer nur Knoten, die an den Ist-Baum
-    angrenzen; zuerst die, die am schnellsten zum nächsten fehlenden Notable führen."""
+    """Order of the target nodes that are still missing: always only nodes next to the current tree;
+    first those that lead to the next missing notable the fastest."""
     nb, K = graph(), kompakt()["knoten"]
     fehlt = ziel - ist
     wichtig = {k for k in fehlt if K[k]["t"] in ("notable", "keystone", "jewel")}
@@ -226,14 +226,14 @@ def naechste(ist: set, ziel: set, start: str, asz_start: str | None, n: int = 8)
     return reihe
 
 
-# --- Stand des Charakters -----------------------------------------------------------------------
+# --- Status of the character --------------------------------------------------------------------
 
 def leer() -> dict:
     return {"version": VERSION, "ist": {"knoten": {}, "attribute": {}}, "ziel": {"knoten": {}, "attribute": {}}, "ziele": {}}
 
 
-# Ziel-Bäume: einer pro Akt (1–6), der Endbaum („ende“ = stand["ziel"]) und eigene Ziele („e-…“, mit Name,
-# z. B. „Endgame günstig“ / „Endgame teuer“). stand["endziel"] sagt, welches Ziel gilt, wenn es für den Akt keins gibt.
+# Target trees: one per act (1–6), the final tree (“ende” = stand["ziel"]) and your own targets (“e-…”, with a name,
+# e.g. “Endgame budget” / “Endgame expensive”). stand["endziel"] says which target applies if the act has none.
 ZIEL_NAMEN = {"1": "Akt 1", "2": "Akt 2", "3": "Akt 3", "4": "Akt 4", "5": "Akt 5", "6": "Akt 6", "ende": "Endbaum"}
 
 
@@ -262,7 +262,7 @@ def endziel_key(stand: dict) -> str:
 
 
 def aktiver_ziel_key(stand: dict, akt: int) -> str:
-    """Ziel des aktuellen Akts, wenn eingelesen, sonst das Endziel (Endbaum oder ein eigenes)."""
+    """Target of the current act if it has been read in, otherwise the final target (final tree or one of your own)."""
     k = ziel_schluessel(akt)
     if k != "ende" and stand.get("ziele", {}).get(k, {}).get("knoten"):
         return k
@@ -276,7 +276,7 @@ def ziel_holen(stand: dict, key: str) -> dict:
 
 
 def ziele_liste(stand: dict) -> list[dict]:
-    """Alle Ziele für die Auswahl: Akte, Endbaum, eigene."""
+    """All targets to choose from: acts, final tree, your own."""
     keys = list(ZIEL_NAMEN) + [k for k in stand.get("ziele", {}) if ist_eigenes(k)]
     return [{"key": k, "name": ziel_name(stand, k), "eigen": ist_eigenes(k), "gefuellt": bool(ziel_holen(stand, k)["knoten"])}
             for k in keys]
@@ -310,7 +310,7 @@ def _wichtige(knoten: dict) -> set:
 
 
 def aenderung_text(alt: dict, neu: dict) -> str:
-    """Kurzer Verlaufstext für neue oder entfernte Notables/Keystones."""
+    """Short text for the history about new or removed notables/keystones."""
     K = kompakt()["knoten"]
     a, n = _wichtige(alt), _wichtige(neu)
     teile = []
@@ -325,7 +325,7 @@ _ZAHL = re.compile(r"[+-]?\d+(?:\.\d+)?")
 
 
 def _summen(ids: list[str]) -> list[str]:
-    """Werte kleiner Knoten zusammenfassen: „+10% increased Spell Damage“ ×3 -> „+30% increased Spell Damage“."""
+    """Adds up the values of small nodes: “+10% increased Spell Damage” ×3 -> “+30% increased Spell Damage”."""
     K = kompakt()["knoten"]
     summe: dict[str, dict] = {}
     for k in ids:
@@ -359,7 +359,7 @@ def zaehler(knoten: dict) -> dict:
 
 
 def uebersicht(stand: dict, klasse_text: str, ziel_key: str = "ende") -> dict:
-    """Alles, was die Oberfläche neben dem Baum anzeigt (nächste Punkte, fehlende Notables …), für ein Ziel."""
+    """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
     k = kompakt()
     K = k["knoten"]
     klasse, asz = klasse_finden(klasse_text)
@@ -380,7 +380,7 @@ def uebersicht(stand: dict, klasse_text: str, ziel_key: str = "ende") -> dict:
 
 
 def zusammenfassung(stand: dict, klasse_text: str, akt: int = 0) -> str:
-    """Text für Claude: was verteilt ist, was laut Ziel (des aktuellen Akts, sonst Endbaum) fehlt, was als Nächstes kommt."""
+    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next."""
     K = kompakt()["knoten"]
     key = aktiver_ziel_key(stand, akt)
     ist, ziel = stand["ist"], ziel_holen(stand, key)
@@ -440,13 +440,13 @@ def zusammenfassung(stand: dict, klasse_text: str, akt: int = 0) -> str:
     return "\n".join(zeilen)
 
 
-# --- Screenshot-Übernahme -------------------------------------------------------------------------
+# --- Taking over a screenshot ---------------------------------------------------------------------
 
 def uebernehmen(b: dict, erkannt: list[str], bereich: list[float], start: str | None = None,
                 asz_start: str | None = None) -> dict:
-    """Erkannte Knoten im sichtbaren Bereich ersetzen den bisherigen Stand dort; außerhalb bleibt er, aber nur, solange er
-    noch mit dem Klassenstart verbunden ist (wie im Spiel). Nimmt der neue Baum einen anderen Weg, fallen die alten Äste
-    außerhalb des Bildes also weg. Aszendenz-Knoten sind im Screenshot anders angeordnet und bleiben unverändert."""
+    """Recognised nodes in the visible area replace what was there; outside of it everything stays, but only as long as it
+    is still connected to the class start (as in the game). So if the new tree takes another path, the old branches outside
+    the image are dropped. Ascendancy nodes are arranged differently in the screenshot and stay unchanged."""
     K = kompakt()["knoten"]
     x0, y0, x1, y1 = bereich
     neu = {}

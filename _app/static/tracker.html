@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <title>Quest-Tracker</title>
 <script>window.TOKEN = "__TOKEN__";
-// Design des Overlays übernehmen (gleiche Herkunft, also gleicher localStorage)
+// Take over the design of the overlay (same origin, so the same localStorage)
 function designSetzen() {
   try { const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
-    document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* Standard */ }
+    document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* default */ }
 }
 designSetzen();
 addEventListener('storage', e => { if (e.key === 'armory-design') { designSetzen(); if (window.melden) melden(); } });</script>
 <style>
-  /* Quest-Tracker über dem Spiel (kleines Overlay-Fenster ohne Fokus). Kopfzeile = Griff zum Verschieben. */
+  /* Quest tracker on top of the game (small overlay window without focus). The header is the handle to move it. */
   html, body { margin: 0; background: transparent; overflow: hidden; user-select: none;
     font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #ddd3c2; }
   .rahmen { margin: 4px; border-radius: 12px; border: 1px solid rgba(217, 179, 106, .38); overflow: hidden;
@@ -37,7 +37,7 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { designSetzen
   .q.hier .lohn { color: #b4d0ff; }
   .leer { color: #8f8572; padding: 4px 2px; }
   .eingeklappt .liste { display: none; }
-  /* modernes Design (Akzentfarbe wie im Overlay) */
+  /* modern design (accent colour as in the overlay) */
   html[data-theme="modern"] { --a: #f5b544; --a-rgb: 245, 181, 68; }
   html[data-theme="modern"][data-palette="smaragd"] { --a: #34d399; --a-rgb: 52, 211, 153; }
   html[data-theme="modern"][data-palette="saphir"] { --a: #60a5fa; --a-rgb: 96, 165, 250; }
@@ -91,7 +91,7 @@ const mapSek = () => daten.map.sekunden_jetzt + (daten.map.drin ? Math.floor((Da
 
 async function post(pfad, d, nochmal = true) {
   const r = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(d) });
-  if (r.status === 403 && nochmal) {  // App neu gestartet: neues Token holen
+  if (r.status === 403 && nochmal) {  // app restarted: get the new token
     const m = (await fetch('/static/tracker.html', { cache: 'no-store' }).then(x => x.text())).match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m) { window.TOKEN = m[1]; return post(pfad, d, false); }
   }
@@ -124,10 +124,10 @@ async function laden() {
   try {
     const neu = await fetch('/api/tracker', { cache: 'no-store' }).then(r => r.json());
     if (neu.sprache && neu.sprache !== Sprache.code) { location.reload(); return; }
-    const t = JSON.stringify({ ...neu, map: neu.map && { ...neu.map, sekunden_jetzt: 0 } });  // Uhr allein ist kein Neuzeichnen wert
+    const t = JSON.stringify({ ...neu, map: neu.map && { ...neu.map, sekunden_jetzt: 0 } });  // the timer alone is no reason to draw again
     if (neu.map && daten?.map && Math.abs(neu.map.sekunden_jetzt - mapSek()) > 2) text = '';
     if (t !== text) { text = t; daten = neu; geholt = Date.now(); render(); }
-  } catch { /* App nicht erreichbar */ }
+  } catch { /* app not reachable */ }
 }
 document.getElementById('liste').addEventListener('change', async e => {
   const cb = e.target.closest('[data-id]');

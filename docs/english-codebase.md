@@ -124,9 +124,22 @@ Extend the table when you decide on further terms.
 | Phase | State |
 |---|---|
 | 0 | Done. `tests/compare` compares two versions of the app, [tests/README.md](../tests/README.md) explains how. The self-test reports both deliberate mistakes |
+| 1 | Done. The comparison reports no difference, and the code without comments is identical |
 
-Next: phase 1.
+Next: phase 2.
 
 ## Findings
 
 - `characters.py` contains two text rules written for one early profile (they mention a guide author by name). Keep them working, and suggest a general solution here.
+**Bugs that were there before.** Nothing of this was changed.
+
+- `stop_old_instances` looks for `--ordner` in the command line. The start files do not use this option any more, so an old instance is not recognised.
+- Loot: if the list is drawn again while the AI is still answering, its answer is lost and "The AI is thinking" stays.
+- Passive tree: a click during the regular refresh can be overwritten by the older answer of the server.
+- `drops_hash` ignores `character.json`. After a change of level or act, the comparisons in the loot tab stay old until something else changes.
+- The English interface shows the German word "desecriert" for desecrated mods.
+- "Remove support" only shows "Unknown action.": the button sends `support-weg`, the server expects `support_weg`.
+- The report about changed game data shows the place of an item untranslated.
+- `tracker.html` asks for `window.melden`, but `melden` is a `const` and therefore never part of `window`.
+- Two texts of the setup say different things in German and English: where to find the guide images ("Reiter Kampagne" and "Character and Skills tabs"), and the instructions for the passive tree.
+- If the settings contain an unknown language, the app falls back to German.

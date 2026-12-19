@@ -1,9 +1,9 @@
 'use strict';
-// PoE 2 Armory – Overlay.
-// Zeigt die lokale App (http://127.0.0.1:<port>/?overlay=1) in einem randlosen, durchscheinenden Fenster
-// über dem Spiel. Kein Eingriff ins Spiel: Das Overlay zeigt nur an und drückt nie Tasten.
-// Die Taste (Standard F2) ist nur belegt, solange Path of Exile 2 im Vordergrund ist; sonst bleibt sie
-// für andere Programme frei. Beendet sich selbst, wenn die App (Konsolenfenster) geschlossen wird.
+// PoE 2 Armory – overlay.
+// Shows the local app (http://127.0.0.1:<port>/?overlay=1) in a frameless, translucent window
+// on top of the game. No interference with the game: the overlay only displays something and never presses keys.
+// The hotkey (default F2) is only registered while Path of Exile 2 is in the foreground; otherwise it stays
+// free for other programs. Quits by itself when the app (console window) is closed.
 const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -13,7 +13,7 @@ const { L, LS } = Sprache;
 const portAus = argv => Number((argv.find(a => a.startsWith('--port=')) || '').split('=')[1]) || 0;
 let port = portAus(process.argv) || 8737;
 const EINST = path.join(__dirname, 'settings.json');
-try { if (!fs.existsSync(EINST)) fs.renameSync(path.join(__dirname, 'einstellungen.json'), EINST); } catch { /* gab es nie */ }  // Name bis Dezember 2026
+try { if (!fs.existsSync(EINST)) fs.renameSync(path.join(__dirname, 'einstellungen.json'), EINST); } catch { /* it never existed */ }  // name until December 2026
 const STANDARD = { taste: 'F2', deckkraft: 0.93, angeheftet: false, fenster: null, tracker: true, tracker_pos: null };
 const imSpielBelegt = taste => ({ F1: L('Leistungsanzeige'), F8: L('Screenshot') })[taste];
 let einst = { ...STANDARD, ...lies() };
@@ -25,7 +25,7 @@ let trackerWin = null, trackerDaten = null, trackerZu = false, trackerTick = 0, 
 let autostartAn = false;
 const startZeit = Date.now();
 
-// Sprache wie in der App eingestellt (kommt mit jeder Abfrage von /api/fenster)
+// Language as set in the app (comes with every request to /api/fenster)
 function spracheWechseln(code) {
   let k = null;
   if (code !== 'de' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(code)) {
@@ -36,13 +36,13 @@ function spracheWechseln(code) {
   trayMenue();
 }
 function lies() { try { return JSON.parse(fs.readFileSync(EINST, 'utf8')); } catch { return {}; } }
-function schreib() { try { fs.writeFileSync(EINST, JSON.stringify(einst, null, 2)); } catch { /* egal */ } }
+function schreib() { try { fs.writeFileSync(EINST, JSON.stringify(einst, null, 2)); } catch { /* does not matter */ } }
 const basis = () => `http://127.0.0.1:${port}`;
 const oeffentlich = () => ({ taste: einst.taste, deckkraft: einst.deckkraft, angeheftet: einst.angeheftet, tracker: einst.tracker !== false, tasteFehler, spielGesehen, port });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (e, argv) => {
-  // Die App wurde neu gestartet: Seite neu laden (neues Token, evtl. neuer Code)
+  // The app was restarted: load the page again (new token, maybe new code)
   const p = portAus(argv);
   if (p) port = p;
   instanz = null; geladen = false;
@@ -56,7 +56,7 @@ function fensterErstellen() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
-  // Nur die eigene App laden, Links nach außen im normalen Browser öffnen
+  // Only load our own app, open external links in the normal browser
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url) && !url.startsWith(basis())) shell.openExternal(url);
     return { action: 'deny' };
@@ -73,7 +73,7 @@ function fensterErstellen() {
 }
 
 function laden() {
-  geladen = true; // bis zum Ergebnis nicht erneut laden
+  geladen = true; // do not load again until there is a result
   win.loadURL(basis() + '/?overlay=1').catch(() => { geladen = false; });
 }
 
@@ -90,15 +90,15 @@ function zielBereich() {
 function zeigen() {
   if (!win) return;
   win.setBounds(zielBereich());
-  ausSpielGeoeffnet = spielZuletztVorne;  // mit F2 aus dem Spiel geöffnet: beim Schließen dorthin zurück
+  ausSpielGeoeffnet = spielZuletztVorne;  // opened from the game with F2: go back there when closing
   win.show();
   win.setAlwaysOnTop(true, 'screen-saver');
   win.focus();
   gezeigtUm = Date.now();
   win.webContents.send('ov:gezeigt');
 }
-// Beim Schließen bekommt das Spiel den Tastaturfokus zurück (sonst erst nach einem Klick ins Spiel: laufen, Strg+Alt+C).
-// Das geht nur, solange das Overlay noch vorne ist, deshalb erst Fokus ans Spiel, dann verstecken.
+// When closing, the game gets the keyboard focus back (otherwise only after a click into the game: moving, Ctrl+Alt+C).
+// This only works while the overlay is still in front, so first give the focus to the game, then hide.
 let spielZuletztVorne = false, ausSpielGeoeffnet = false, appToken = null;
 async function spielFokus() {
   for (let versuch = 0; versuch < 2; versuch++) {
@@ -106,7 +106,7 @@ async function spielFokus() {
       if (!appToken) appToken = ((await (await fetch(basis() + '/', { signal: AbortSignal.timeout(1500) })).text()).match(/window\.TOKEN = "([0-9a-f]+)"/) || [])[1];
       const r = await fetch(basis() + '/api/spiel-fokus', { method: 'POST', signal: AbortSignal.timeout(1500),
         headers: { 'Content-Type': 'application/json', 'X-Token': appToken || '' }, body: '{}' });
-      if (r.status === 403) { appToken = null; continue; }  // App neu gestartet: neues Token
+      if (r.status === 403) { appToken = null; continue; }  // app restarted: new token
       return (await r.json()).ok;
     } catch { return false; }
   }
@@ -126,7 +126,7 @@ function eigenePid(pid) {
 
 function tasteFrei() { if (tasteBelegt) { globalShortcut.unregister(einst.taste); tasteBelegt = false; } }
 
-// Alle 250 ms: Ist das Spiel vorne? Läuft die App noch?
+// Every 250 ms: is the game in front? Is the app still running?
 async function takt() {
   if (!win || win.isDestroyed()) return;
   let f = null;
@@ -134,7 +134,7 @@ async function takt() {
     const r = await fetch(basis() + '/api/fenster', { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     jeVerbunden = true; letzteVerbindung = Date.now();
-    if (f.instanz && instanz && f.instanz !== instanz) { geladen = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // App neu gestartet
+    if (f.instanz && instanz && f.instanz !== instanz) { geladen = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // app restarted
     if (f.instanz) instanz = f.instanz;
     if (f.sprache && f.sprache !== Sprache.code) spracheWechseln(f.sprache);
     if (!geladen) laden();
@@ -147,7 +147,7 @@ async function takt() {
   if (f && f.hinweis) {
     if (hinweisId !== null && f.hinweis.id !== hinweisId) {
       const ueberTracker = f.hinweis.art === 'gebiet' && einst.tracker !== false;
-      if (ueberTracker) trackerZu = false; // neues Gebiet mit offener Belohnung: Tracker wieder zeigen
+      if (ueberTracker) trackerZu = false; // new area with an open reward: show the tracker again
       else if (spielVorne && !win.isVisible()) zeigeToast(f.hinweis, f.rechteck);
     }
     hinweisId = f.hinweis.id;
@@ -159,14 +159,14 @@ async function takt() {
     if (tasteFehler !== !tasteBelegt) { tasteFehler = !tasteBelegt; trayMenue(); }
   }
   if (!spielVorne) tasteFrei();
-  // Ein fremdes Fenster wurde aktiv (z. B. Klick ins Spiel): schließen, außer angeheftet
+  // Another window became active (e.g. a click into the game): close, unless pinned
   if (!win || win.isDestroyed()) return;
   trackerTakt(spielVorne, f);
   if (f && win.isVisible() && !einst.angeheftet && Date.now() - gezeigtUm > 500 && !eigenePid(f.pid)) verstecken();
 }
 
-// Quest-Tracker: offene dauerhafte Belohnungen des Akts, wie das Quest-Log im Spiel. Verschiebbar (Kopfzeile),
-// wegklickbar (bis zum nächsten Gebiet mit offener Belohnung), nimmt nie den Fokus, nur sichtbar wenn das Spiel vorne ist.
+// Quest tracker: open permanent rewards of the act, like the quest log in the game. Can be moved (header) and dismissed
+// (until the next area with an open reward), never takes the focus, only visible while the game is in front.
 const TRACKER_BREITE = 340;
 function trackerStandard(rechteck) {
   const d = rechteck
@@ -190,7 +190,7 @@ function trackerErstellen(rechteck) {
 }
 async function trackerTakt(spielVorne, f) {
   if (++trackerTick % 4 === 0 && jeVerbunden) {
-    try { trackerDaten = await (await fetch(basis() + '/api/tracker', { signal: AbortSignal.timeout(1500) })).json(); } catch { /* später */ }
+    try { trackerDaten = await (await fetch(basis() + '/api/tracker', { signal: AbortSignal.timeout(1500) })).json(); } catch { /* later */ }
   }
   const inhalt = trackerDaten && ((trackerDaten.hier.length + trackerDaten.rest.length) > 0 || !!trackerDaten.map);
   const soll = einst.tracker !== false && !trackerZu && spielVorne && inhalt && !(win && win.isVisible());
@@ -206,7 +206,7 @@ ipcMain.on('tr:hoehe', (e, h) => {
 ipcMain.on('tr:schliessen', () => { trackerZu = true; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.hide(); });
 ipcMain.handle('ov:tracker', (e, an) => { einst.tracker = !!an; trackerZu = false; schreib(); trayMenue(); return oeffentlich(); });
 
-// Kurze Meldung über dem Spiel (Level-up, Gebiet mit offener Quest-Belohnung). Nimmt keinen Fokus, Klicks gehen durch.
+// Short notification on top of the game (level-up, area with an open quest reward). Takes no focus, clicks go through.
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function zeigeToast(h, rechteck) {
   const d = rechteck
@@ -241,7 +241,7 @@ function zeigeToast(h, rechteck) {
   toastZeit = setTimeout(() => { if (toast && !toast.isDestroyed()) toast.hide(); }, 8000);
 }
 
-// Anfragen an die App mit ihrem Token (steht in der Startseite, nur lokal erreichbar)
+// Requests to the app with its token (it is in the start page, which can only be reached locally)
 async function appPost(pfad, daten) {
   const html = await (await fetch(basis() + '/', { signal: AbortSignal.timeout(3000) })).text();
   const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
@@ -250,7 +250,7 @@ async function appPost(pfad, daten) {
   return r.json();
 }
 async function autostartLesen() {
-  try { autostartAn = !!(await (await fetch(basis() + '/api/autostart')).json()).an; trayMenue(); } catch { /* später */ }
+  try { autostartAn = !!(await (await fetch(basis() + '/api/autostart')).json()).an; trayMenue(); } catch { /* later */ }
 }
 
 function trayMenue() {
@@ -270,7 +270,7 @@ function trayMenue() {
 }
 
 ipcMain.handle('ov:einst', () => oeffentlich());
-// Design der Overlay-Seite (klassisch/modern + Akzentfarbe): die Einblendung über dem Spiel übernimmt die Farben
+// Design of the overlay page (klassisch/modern + accent colour): the notification on top of the game uses its colours
 const TOAST_FARBEN = {
   bernstein: ['#f5b544', '245,181,68'], smaragd: ['#34d399', '52,211,153'], saphir: ['#60a5fa', '96,165,250'], amethyst: ['#a78bfa', '167,139,250'],
   rubin: ['#fb7185', '251,113,133'], eis: ['#67e8f9', '103,232,249'], graphit: ['#e4e4e7', '228,228,231'],
@@ -299,7 +299,7 @@ ipcMain.handle('ov:taste', (e, taste) => {
   let ok = false;
   try { ok = globalShortcut.register(taste, umschalten); } catch { ok = false; }
   if (!ok) return { ok: false, fehler: L('Diese Taste ist schon von einem anderen Programm belegt oder ungültig.') };
-  globalShortcut.unregister(taste); // Belegung übernimmt takt(), solange das Spiel vorne ist
+  globalShortcut.unregister(taste); // takt() registers it while the game is in front
   einst.taste = taste; schreib(); trayMenue();
   return { ok: true, einst: oeffentlich() };
 });
@@ -315,6 +315,6 @@ app.whenReady().then(() => {
   takt();
   setTimeout(autostartLesen, 3000);
 });
-app.on('window-all-closed', () => { /* Fenster wird nur versteckt, nie geschlossen */ });
+app.on('window-all-closed', () => { /* the window is only hidden, never closed */ });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('web-contents-created', (e, wc) => wc.on('will-attach-webview', ev => ev.preventDefault()));

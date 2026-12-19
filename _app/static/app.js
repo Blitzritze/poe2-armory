@@ -1,8 +1,8 @@
 'use strict';
-// PoE 2 Armory – Oberfläche. Alle Daten kommen vom lokalen Server (127.0.0.1).
-// Grundsatz: Jede Information steht genau an einer Stelle.
-//   Charakter = Werte (Charakterfenster) + Ausrüstung (Inventar) + Build-Übersicht (nur was dort fehlt)
-//   Lager = Stash   Beute = neue Items   Berater = KI, Ziele, Quests   Archiv = Verlauf und Dateien
+// PoE 2 Armory – interface. All data comes from the local server (127.0.0.1).
+// Principle: every piece of information is in exactly one place.
+//   Character = values (character panel) + gear (inventory) + build overview (only what is missing there)
+//   Stash = stash   Loot = new items   Advisor = AI, goals, quests   Archive = history and files
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -22,7 +22,7 @@ async function api(pfad, daten, nochmal = true) {
   };
   const r = await fetch(pfad, opt);
   if (r.status === 403 && daten !== undefined && nochmal) {
-    // Die App wurde neu gestartet und hat ein neues Token: aus der eigenen Seite holen und einmal wiederholen
+    // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
     const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(pfad, daten, false); }
@@ -33,7 +33,7 @@ async function api(pfad, daten, nochmal = true) {
 }
 const ladeJson = p => fetch(p).then(r => r.json());
 
-// ---------- Markdown (klein, reicht für die Antworten der KI) ----------
+// ---------- Markdown (small, enough for the answers of the AI) ----------
 function inline(t) {
   return t.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/~~([^~]+)~~/g, '<del>$1</del>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
@@ -67,7 +67,7 @@ function md(text) {
   return html;
 }
 
-// ---------- Reiter ----------
+// ---------- Tabs ----------
 const TABS = ['charakter', 'kampagne', 'endgame', 'skills', 'baum', 'lager', 'beute', 'berater', 'archiv'];
 function zeigeTab(t) {
   if (!TABS.includes(t)) t = 'charakter';
@@ -84,7 +84,7 @@ function zeigeTab(t) {
 }
 $$('#tabs button').forEach(b => b.addEventListener('click', () => zeigeTab(b.dataset.tab)));
 
-// ---------- Tooltip & Item-Darstellung (wie im Spiel) ----------
+// ---------- Tooltip and display of items (as in the game) ----------
 const tip = $('#tooltip');
 function zeigeTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; tipPos(e); }
 function tipPos(e) {
@@ -102,11 +102,11 @@ function tooltipBereich(el, finde) {
 const rarKlasse = it => ({ Normal: 'rar-normal', Magic: 'rar-magic', Rare: 'rar-rare', Unique: 'rar-unique', Currency: 'rar-currency' }[it?.seltenheit] || 'rar-normal');
 const mitRange = t => esc(t).replace(/(\d)\((-?[\d.,]+)-(-?[\d.,]+)\)/g, '$1<span class="range">($2–$3)</span>');
 const iconUrl = namen => '/api/icon?' + (namen || []).filter(Boolean).map(n => 'name=' + encodeURIComponent(n)).join('&');
-// Wiki: Suche springt direkt auf die Seite, wenn es sie gibt
+// Wiki: the search jumps straight to the page if it exists
 const wikiUrl = n => 'https://www.poe2wiki.net/index.php?title=Special%3ASearch&go=Go&search=' + encodeURIComponent(n);
 const wikiName = it => it.seltenheit === 'Unique' || /Gem/.test(it.klasse || '') ? it.name : (it.basis || (it.icon_namen || []).slice(-1)[0] || it.name);
 const wikiLink = n => L`<a class="wiki-link" href="${wikiUrl(n)}" target="_blank" rel="noopener" title="„${esc(n)}“ im poe2wiki öffnen">Wiki</a>`;
-// Bild mit ruhigem Platzhalter, bis es da ist; gibt es keins, bleibt ein neutrales Zeichen stehen
+// Image with a quiet placeholder until it is there; if there is none, a neutral symbol stays
 const BILD_FEHLT = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#8a8172" stroke-width="2"><path d="M24 7l14 10-5 20H15L10 17z" opacity=".55"/><path d="M10 17h28M24 7v30" opacity=".3"/></svg>');
 function bildDa(el) { if (!el.dataset.src) el.classList.remove('laedt'); }
 function bildFehlt(el) {
@@ -123,7 +123,7 @@ const iconImg = (namen, kl = '') => `<img class="bild laedt ${kl}" loading="lazy
 
 let bildLauf = false;
 const bereich = t => String(t).replace(/(\d)-(\d)/g, '$1–$2');
-// Einordnung eines Mods: T1 ist die beste Stufe, das Item-Level begrenzt, was überhaupt möglich ist
+// Classification of a mod: T1 is the best tier, the item level limits what is possible at all
 function stufeSatz(it, i) {
   if (i.beste == null) return L`Stufe ${i.stufe} von ${i.von}`;
   return i.beste === i.stufe
@@ -166,7 +166,7 @@ function itemHtml(it) {
     const aug = /\(augmented\)/.test(v);
     b1.push(`<div><span class="tt-grau">${esc(l)}: </span><span class="${aug ? 'tt-aug' : 'tt-weiss'}">${esc(v.replace(/\s*\((augmented|unmet)\)/g, ''))}</span></div>`);
   }
-  // Flasks und Charms: Kernwerte stehen als freie Zeilen im Kopf („Recovers 788 Life over 4 Seconds“, „Lasts 4 Seconds“ …)
+  // Flasks and charms: the main values are free lines in the header (“Recovers 788 Life over 4 Seconds”, “Lasts 4 Seconds” …)
   if (/^(Life Flasks|Mana Flasks|Charms)$/.test(it.klasse)) {
     for (const z of it.sonstiges.filter(z => !/\.$/.test(z.trim()) && !/^Used when /.test(z))) {
       b1.push(`<div class="${/\(augmented\)/.test(z) ? 'tt-aug' : 'tt-weiss'}">${esc(z.replace(/\s*\(augmented\)/g, ''))}</div>`);
@@ -206,7 +206,7 @@ function namensTip(name, zeilen) {
   return `<div class="tt rar-currency"><div class="tt-kopf"><div class="tt-name">${esc(name)}</div></div><div class="tt-rumpf">${zeilen}</div></div>`;
 }
 
-// ---------- Kopfleiste ----------
+// ---------- Header ----------
 function renderKopf() {
   const st = S.status;
   if (document.activeElement !== $('#akt')) $('#akt').value = String(S.char.akt);
@@ -239,10 +239,10 @@ $('#lagermodus').addEventListener('change', async e => { await api('/api/lager/m
 $('#gemmodus').addEventListener('change', async e => { await api('/api/skills/modus', { an: e.target.checked }); poll(true); });
 async function speichereChar(d) { try { await api('/api/character', d); } catch (e) { alert(e.message); } poll(true); }
 
-// ---------- Charakter: Charakterfenster ----------
-// Hintergrund: dein Screenshot mit übermalten Zahlen. Werte live: Attribute/Resis aus der Ausrüstung,
-// Leben/ES/Mana/Spirit ab dem letzten Abgleich fortgeschrieben. Abweichungen vom Abgleich erscheinen blau wie
-// „augmented“-Werte im Spiel (mit Erklärung im Tooltip).
+// ---------- Character: character panel ----------
+// Background: the panel of the game without numbers. Live values: attributes/resistances from the gear,
+// Life/ES/Mana/Spirit carried on from the last sync. Differences from the sync are shown in blue like
+// “augmented” values in the game (with an explanation in the tooltip).
 let charDirty = false, charQuelle = null, charAktOrt = null;
 function charWerte() {
   const c = S.char, b = S.berechnet, sy = c.abgleich || {};
@@ -275,7 +275,7 @@ function renderCharakter(erzwingen) {
   };
   const box = (k, kl, inhalt) => { const f = fort(k); return `<div class="cf ${kl} ${f.kl}" style="${pos(k)}" title="${esc(f.titel)}">${inhalt}</div>`; };
   const aufstieg = (c.klasse || '').match(/\/\s*([A-Za-zÄÖÜäöü]+)/)?.[1] || '';
-  if (document.documentElement.dataset.theme === 'modern') {  // modernes Design: Werte als Karten statt Spielbild, dieselben Felder
+  if (document.documentElement.dataset.theme === 'modern') {  // modern design: values as cards instead of the image of the game, the same fields
     const karte = (k, titel, inhalt, kl = '') => { const f = fort(k); return `<div class="cf mc-feld ${kl} ${f.kl}" title="${esc(f.titel)}"><span class="mc-label">${titel}</span><span class="mc-wert">${inhalt}</span></div>`; };
     const klasse = (c.klasse || '').replace(/\s*\(.*\)\s*$/, '');
     let m = `<div class="mc-kopf"><div class="mc-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portraet || []).length ? `<img src="${iconUrl(S.portraet)}" alt="" onerror="this.remove()">` : ''}</div><div>` +
@@ -295,7 +295,7 @@ function renderCharakter(erzwingen) {
     charDirty = false;
     return;
   }
-  // Das Hintergrundbild enthält nur leere Felder: Name, Porträt, Beschriftung und Symbole kommen von hier
+  // The background image only contains empty fields: name, portrait, labels and symbols come from here
   const txt = (t, x, y, kl = '') => `<div class="cf-txt ${kl}" style="left:${x}%;top:${y}%">${t}</div>`;
   const sym = (n, x, y, b = 5.4) => `<img class="cf-sym" src="/static/frames/stat-${n === 'leben' ? 'life' : n}.svg" alt="" style="left:${x}%;top:${y}%;width:${b}%">`;
   const modus = c.modus || {};
@@ -372,7 +372,7 @@ $('#char-screenshot').addEventListener('click', async e => {
   k.disabled = false; k.textContent = L('Screenshot einlesen');
 });
 
-// ---------- Charakter: Inventar (Ausrüstung) ----------
+// ---------- Character: inventory (gear) ----------
 function renderInventar() {
   if (!INV || !S) return;
   const waffe = S.equip.weapon, zweihand = waffe && ZWEIHAND.includes(waffe.klasse);
@@ -388,7 +388,7 @@ function renderInventar() {
 tooltipBereich($('#inventar'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-hinweis">Klick: im Wiki öffnen</div>') : ''; });
 $('#inventar').addEventListener('click', e => { const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
-// ---------- Charakter: Build-Übersicht (nur was im Fenster fehlt) ----------
+// ---------- Character: build overview (only what the panel does not show) ----------
 function resiKlasse(v) { return v >= 75 ? 'cap' : v >= 40 ? 'gut' : v >= 30 ? 'ok' : 'schlecht'; }
 function renderBuild() {
   const c = S.char, b = S.berechnet, s = b.summe;
@@ -420,10 +420,10 @@ function renderBuild() {
     <div><h4>Aus der Ausrüstung</h4>${aus}</div></div>`;
 }
 
-// Zauberwerte nur zeigen, wenn der Build zaubert (oder noch keine Schwerpunkte aus der Einrichtung hat)
+// Only show spell stats if the build casts spells (or has no focus from the setup yet)
 function zauberBuild() { const sp = S?.char?.build?.schwerpunkte || []; return !sp.length || sp.includes('zauber'); }
 
-// ---------- Charakter: Ausrüstung laut Guide (pro Akt, per Screenshot) ----------
+// ---------- Character: gear according to the guide (per act, via screenshot) ----------
 function renderGuideGear() {
   const g = S.guide_gear;
   $('#guide-gear').innerHTML = g
@@ -454,7 +454,7 @@ addEventListener('paste', e => {
   r.readAsDataURL(datei);
 });
 
-// ---------- Beute ----------
+// ---------- Loot ----------
 async function ladeDrops() { const j = await api('/api/drops'); drops = j.drops; auf = j.aufbewahrt || []; dropsHash = j.drops_hash; renderBeute(); renderAufbewahrt(); }
 const KAT = { ausruestung: L('Ausrüstung'), waehrung: L('Währung'), flask: L('Flask'), charm: L('Charm'), sonstiges: L('Sonstiges') };
 function deltaZeile(label, vorher, nachher, einheit = '', niedrigerBesser = false) {
@@ -478,7 +478,7 @@ function waystoneKarte(d) {
   return `<div class="beute-karte"><div class="beute-links">${iconImg(it.icon_namen, 'beute-icon')}${itemHtml(it)}</div>` +
     L`<div class="fenster vergleich"><h4>Waystone-Check</h4>${r}</div></div>`;
 }
-// Markt-Angebot: Preis und ob er aus dem Lager bezahlbar ist (rechnet die App, die KI bekommt dieselben Zahlen)
+// Market offer: the price and whether the stash covers it (calculated by the app, the AI gets the same numbers)
 function marktChip(m) {
   const stand = m.hat == null ? L('Bestand unbekannt') : m.bezahlbar ? L`du hast ${fmt(m.hat)} · ${m.anteil} %` : L`du hast ${fmt(m.hat)}: reicht nicht`;
   return L`<span class="quelle-markt ${m.bezahlbar === false ? 'zu-teuer' : ''}" title="Preisnotiz: ${esc(m.roh)}">Markt · ${esc(m.anzeige)}</span>` +
@@ -528,7 +528,7 @@ function renderBeute() {
     : L`<div class="leer-hinweis${auf.length ? ' klein-leer' : ''}">Keine neue Beute. Im Spiel Strg+Alt+C auf ein Item drücken, es erscheint hier sofort.</div>`;
   for (const [id, html] of Object.entries(offen)) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 }
-// Aufbewahrt: liegt im Lager, die KI kennt diese Items und ihre Begründung von damals
+// Kept: is in the stash, the AI knows these items and its own reason from back then
 function grundKurz(g) {
   const z = String(g || '').split('\n').map(s => s.trim()).filter(s => s && !/^\(\d{4}-/.test(s) && !/^#/.test(s));
   const s = z.slice(0, 3).join(' ').replace(/\*\*/g, '').replace(/^- /, '').replace(/ - /g, ' · ');
@@ -602,15 +602,15 @@ $('#alle-archiv').addEventListener('click', async () => {
   await api('/api/drops/archive', {}); $('#ki-sammel').innerHTML = ''; await ladeDrops(); poll(true);
 });
 
-// ---------- Lager (Stash) ----------
+// ---------- Stash ----------
 let lagerTab = 'currency', lagerListe = false, wombWahl = 'Lavish Wombgift';
 const TAB_FARBE = { currency: 'gruen', essence: 'blau', Augments: 'orange', fragments: 'gelb', delirium: 'grau', ritual: 'rot', Breach: 'violett', expedition: 'tuerkis', abyss: 'oliv' };
 const lagerAnzahl = n => S.lager.items?.[n]?.anzahl || 0;
 const ICON_ALT = { 'Sanguar Resin': 'Crimson Copper', 'Sanguar Thread': 'Crimson Leather', 'Sanguar Oil': 'Crimson Silver' };
 const lagerIcon = n => iconImg([n, ICON_ALT[n]]);
-const RASTER_MAX = 96; // eine Seite Wombgifts: 12 × 8
+const RASTER_MAX = 96; // one page of wombgifts: 12 × 8
 function loseItems() {
-  // Jedes Item liegt in seinem Reiter. Nur was nirgends einen festen Platz hat, kommt in die Reserveplätze der Währung
+  // Every item is in its tab. Only what has no fixed slot anywhere goes to the spare slots of the currency tab
   const fest = new Set();
   LAYOUT.tabs.forEach(t => t.slots.forEach(s => s.item && fest.add(s.item)));
   return Object.keys(S.lager.items || {}).filter(n => !fest.has(n) && lagerAnzahl(n) > 0).sort();
@@ -620,7 +620,7 @@ function stashHtml(t) {
   const reserve = t.slots.filter(s => s.art === 'reserve').sort((a, b) => (a.y - b.y) || (a.x - b.x));
   const imRaster = Math.min(lagerAnzahl(wombWahl), RASTER_MAX);
   let zelle = 0;
-  // Leere Plätze zeigen ihr Item abgedunkelt, vorhandene in normalen Farben. Rahmen: schlicht, Bronze, Gold wie im Spiel.
+  // Empty slots show their item dimmed, existing ones in normal colours. Frames: plain, bronze, gold as in the game.
   const RAHMEN = ['', ' bronze', ' gold'];
   const rang = n => t.id !== 'currency' ? '' : /^Greater /.test(n) ? '<span class="rang">II</span>' : /^Perfect /.test(n) ? '<span class="rang">III</span>' : '';
   const slots = t.slots.map(s => {
@@ -694,7 +694,7 @@ $('#lager').addEventListener('click', async e => {
   poll(true);
 });
 
-// ---------- Berater: KI, Ziele, Quests ----------
+// ---------- Advisor: AI, goals, quests ----------
 async function ladeBerater() {
   const j = await api('/api/notes');
   $('#wissen').innerHTML = md(j.wissen);
@@ -746,7 +746,7 @@ function renderQuests() {
   let h = '';
   for (const [akt, qs] of nachAkt) {
     const name = akt >= 7 ? L('Endgame') : L('Akt ') + akt;
-    if (akt < jetztAkt && qs.every(q => q.erledigt)) {  // fertige Akte: eine Zeile, aufklappbar
+    if (akt < jetztAkt && qs.every(q => q.erledigt)) {  // finished acts: one line, can be opened
       h += L`<details class="akt-fertig" data-akt="${akt}" ${renderQuests.offen.has(akt) ? 'open' : ''}><summary>${name} <span class="leise">· alle ${qs.length} erledigt</span></summary>${qs.map(zeile).join('')}</details>`;
     } else {
       h += `<div class="akt-kopf${akt === jetztAkt ? ' jetzt' : ''}">${name}${akt === jetztAkt ? L(' · du bist hier') : ''}</div>` + qs.map(zeile).join('');
@@ -761,7 +761,7 @@ $('#quests').addEventListener('toggle', e => {
 }, true);
 $('#quests').addEventListener('change', e => { const cb = e.target.closest('[data-quest]'); if (cb) speichereChar({ quests: { [cb.dataset.quest]: cb.checked } }); });
 
-// ---------- Berater: Patch-Stand ----------
+// ---------- Advisor: patch status ----------
 function renderPatch() {
   const p = S.patch || {}, neu = p.neu || [];
   $('#patch-stand').textContent = p.stand || L('unbekannt');
@@ -780,7 +780,7 @@ function renderPatch() {
   if (renderPatch.lief && !sd.laeuft) { ladeSpieldaten(); ladeDrops(); }
   renderPatch.lief = !!sd.laeuft;
 }
-// Was die letzte Prüfung ergeben hat: Widersprüche, betroffene Items, feste Listen, geänderte Werte
+// What the last check found: conflicts, affected items, fixed lists, changed values
 async function ladeSpieldaten() {
   try { zeigeSpieldaten(await api('/api/spieldaten')); }
   catch (e) { $('#sd-liste').innerHTML = L`<div class="fehler">Bericht nicht lesbar: ${esc(e.message)}</div>`; }
@@ -823,7 +823,7 @@ $('#patch-auswerten').addEventListener('click', async e => {
   k.disabled = false;
 });
 
-// ---------- Archiv: Verlauf und Dateien ----------
+// ---------- Archive: history and files ----------
 let archivAuswahl = 'verlauf';
 async function ladeArchiv() {
   const j = await api('/api/archive');
@@ -851,11 +851,11 @@ async function zeigeArchiv(name) {
 }
 $('#archiv-liste').addEventListener('click', e => { const b = e.target.closest('[data-datei]'); if (b) zeigeArchiv(b.dataset.datei); });
 
-// ---------- Aktualisierung ----------
+// ---------- Updating ----------
 async function poll(erzwingen) {
   try {
     const j = await api('/api/state');
-    if (j.sprache && j.sprache !== Sprache.code) { location.reload(); return; } // in einem anderen Fenster umgestellt
+    if (j.sprache && j.sprache !== Sprache.code) { location.reload(); return; } // changed in another window
     if (window.einrichtungState) window.einrichtungState(j);
     const txt = JSON.stringify(j);
     if (erzwingen || txt !== stateText) {
@@ -879,10 +879,10 @@ Promise.all([ladeJson('/static/layout/character.json'), ladeJson('/static/layout
 setInterval(poll, 2000);
 {
   const [tab, unter] = location.hash.slice(1).split('/');
-  if (tab === 'einrichtung') window.EIN_START = +unter || 0;  // #einrichtung/3 öffnet die Einrichtung bei Schritt 3
+  if (tab === 'einrichtung') window.EIN_START = +unter || 0;  // #einrichtung/3 opens the setup at step 3
   if (unter) lagerTab = unter;
   zeigeTab(tab || 'charakter');
 }
 
-// Designwechsel (theme.js): Teile, die je nach Design anders aufgebaut sind, neu zeichnen
+// Change of the design (theme.js): draw the parts again that are built differently in each design
 window.addEventListener('designwechsel', () => { if (S) { renderCharakter(true); renderInventar(); } });

@@ -1,5 +1,5 @@
 'use strict';
-// Endgame: bereit für die Maps? (automatische Prüfungen + Checkliste der KI), Map-Tracker aus dem Spiel-Log, Waystone-Regeln.
+// Endgame: ready for maps? (automatic checks + checklist of the AI), map tracker from the game log, waystone rules.
 
 let EG = null;
 const mmss = s => `${Math.floor((s || 0) / 60)}:${String((s || 0) % 60).padStart(2, '0')}`;
@@ -73,7 +73,7 @@ $('#eg-such').addEventListener('click', async e => {
   e.target.disabled = false;
 });
 
-// Uhr der laufenden Map weiterzählen, Daten alle 10 Sekunden auffrischen (nur wenn der Reiter offen ist)
+// Keep the timer of the running map going, refresh the data every 10 seconds (only while the tab is open)
 setInterval(() => {
   const a = EG?.maps?.aktuell;
   if (a?.drin && $('#tab-endgame').classList.contains('aktiv')) { a.sekunden_jetzt++; const u = $('#eg-uhr'); if (u) u.textContent = mmss(a.sekunden_jetzt); }

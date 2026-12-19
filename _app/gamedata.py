@@ -1,8 +1,8 @@
-"""Spieldaten von poe2db.tw: Mod-Stufen, Essenzen, Runen. Lokal gespeichert, regelmäßig geprüft.
+"""Game data from poe2db.tw: mod tiers, essences, runes. Stored locally, checked regularly.
 
-Quelle: poe2db.tw (Inhalte CC BY-NC-SA 3.0, Spielinhalte © Grinding Gear Games). Die Daten werden nicht mit der App
-ausgeliefert, jede Installation lädt sie selbst. Abgerufen wird einzeln mit Pause, höchstens einmal am Tag.
-Das Spiel hat immer recht: Jeder kopierte Item-Text nennt Stufe und Wertebereich und prüft damit die Daten.
+Source: poe2db.tw (content CC BY-NC-SA 3.0, game content © Grinding Gear Games). The data is not shipped with the app,
+every installation loads it itself. Pages are requested one by one with a pause, at most once a day.
+The game is always right: every copied item text names tier and value range and so checks the data.
 """
 from __future__ import annotations
 
@@ -21,21 +21,21 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent / "game-data"
 BASIS_URL = "https://poe2db.tw/us/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "gzip"}
-PAUSE_S = 0.5          # zwischen zwei Seiten
-VERZEICHNIS = "Modifiers"  # diese Seite listet alle Mod-Seiten auf
-FORMAT = 1             # erhöhen, wenn sich der Aufbau der gespeicherten Daten ändert
+PAUSE_S = 0.5          # between two pages
+VERZEICHNIS = "Modifiers"  # this page lists all pages with mods
+FORMAT = 1             # raise this when the structure of the stored data changes
 RUESTUNG = {"Gloves", "Boots", "Helmets", "Body Armours"}
-BASEN_SEITEN = ("Gloves", "Boots", "Helmets", "Body_Armours")  # bei den übrigen Arten stehen die Basen auf der Mod-Seite
+BASEN_SEITEN = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
 BASEN_VERGLEICH = RUESTUNG | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
 SUPPORTS_TAGE = 7
-# Desecration (poe2db und Wiki): Knochenart je Item-Art, Gnawed nur bis zu diesem Item-Level, Ancient erst ab dieser Mod-Stufe
+# Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_BIS, ANCIENT_AB = 64, 40
 ZEIT = "%Y-%m-%d %H:%M:%S"
 _SPERRE = threading.Lock()
 _CACHE: dict = {"key": None, "daten": None, "index": {}}
 
 
-# --- Abrufen und auslesen ------------------------------------------------------------------------
+# --- Loading and reading pages -------------------------------------------------------------------
 
 def holen(seite: str) -> str:
     with urllib.request.urlopen(urllib.request.Request(BASIS_URL + seite, headers=UA), timeout=45) as r:
@@ -56,7 +56,7 @@ def seiten_liste(verzeichnis: str) -> list[str]:
 
 
 def seite_lesen(text: str) -> dict:
-    """Mods einer Seite, kompakt: [Name, 1 Präfix/2 Suffix, nötiges Item-Level, Gruppen, Text]."""
+    """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text]."""
     m = re.search(r"new ModsView\((\{.*?\})\);", text, re.S)
     if not m:
         raise ValueError("keine Mod-Daten auf der Seite")
@@ -80,7 +80,7 @@ def seite_lesen(text: str) -> dict:
 
 
 def basen_lesen(text: str, seite: str) -> list:
-    """Basen einer Item-Art: [Name, Level, Anforderungen, Werte, Implizites]. Runengeschmiedete Varianten zählen nicht."""
+    """Bases of an item type: [name, level, requirements, values, implicits]. Runeforged variants do not count."""
     i = text.find(f'id="{seite.replace("_", "")}Item"')
     if i < 0:
         return []
@@ -101,7 +101,7 @@ def basen_lesen(text: str, seite: str) -> list:
 
 
 def supports_lesen(text: str) -> list:
-    """„Recommended Support Gems“ einer Skill-Seite: [[Stufe, [Namen]], …]."""
+    """“Recommended Support Gems” of a skill page: [[tier, [names]], …]."""
     i = text.find("Recommended Support Gems")
     if i < 0:
         return []
@@ -109,7 +109,7 @@ def supports_lesen(text: str) -> list:
             for a, b in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", text[i:text.find("</table>", i)], re.S)]
 
 
-# --- Speicher -----------------------------------------------------------------------------------
+# --- Storage ------------------------------------------------------------------------------------
 
 def _lies(name: str, default):
     try:
@@ -122,11 +122,11 @@ def _schreib(name: str, data) -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     tmp = DIR / (name + ".new")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(DIR / name)  # nie eine halb geschriebene Datei
+    tmp.replace(DIR / name)  # never a file that is only half written
 
 
 def daten() -> dict:
-    """{"stand", "patch", "seiten": {Seite: …}}; leer, solange nichts geladen ist."""
+    """{"stand", "patch", "seiten": {page: …}}; empty as long as nothing is loaded."""
     try:
         st = (DIR / "mods.json").stat()
         key = (st.st_mtime_ns, st.st_size)
@@ -138,10 +138,10 @@ def daten() -> dict:
     return _CACHE["daten"]
 
 
-# --- Item ↔ Daten -------------------------------------------------------------------------------
+# --- Item ↔ data --------------------------------------------------------------------------------
 
 def seite_fuer(item: dict) -> str | None:
-    """Welche Seite gilt für dieses Item. Bei Rüstung hängen die Mods an Str/Dex/Int der Basis."""
+    """Which page applies to this item. The mods of armour depend on Str/Dex/Int of the base."""
     kl = item.get("klasse", "")
     if kl == "Jewels":
         kopf = f"{item.get('name', '')} {item.get('basis', '')}"
@@ -150,7 +150,7 @@ def seite_fuer(item: dict) -> str | None:
     seite = kl.replace(" ", "_")
     if kl in RUESTUNG:
         anf = [a for a in ("str", "dex", "int") if (item.get("anforderungen") or {}).get(a)]
-        if not anf:  # niedrige Basen verlangen noch kein Attribut: an der Verteidigungsart ablesen
+        if not anf:  # low bases do not require an attribute yet: use the type of defence instead
             namen = " ".join(l for l, _ in item.get("eigenschaften", []))
             anf = [a for a, wort in (("str", "Armour"), ("dex", "Evasion"), ("int", "Energy Shield")) if wort in namen]
         if not anf:
@@ -191,7 +191,7 @@ def _index(seite: str) -> dict:
 
 
 def mod_info(item: dict, mod: dict, seite: str) -> dict | None:
-    """Einordnung eines Mods: Stufe, Anzahl Stufen, beste Stufe für dieses Item-Level. None, wenn er nicht passt."""
+    """Classification of a mod: tier, number of tiers, best tier for this item level. None if it does not match."""
     if mod["art"] not in ("prefix", "suffix") or not mod.get("name"):
         return None
     ix, g = _index(seite), 1 if mod["art"] == "prefix" else 2
@@ -202,7 +202,7 @@ def mod_info(item: dict, mod: dict, seite: str) -> dict | None:
     treffer = [e for e in kand if _zahlen(e[4]) == _zahlen(text)]
     e = (treffer or kand)[0]
     reihe = ix["reihe"][(g, tuple(e[3]), _vorlage(e[4]))]
-    stufen = sorted({x[2] for x in reihe}, reverse=True)  # gleiche Stufe kann mehrfach stehen
+    stufen = sorted({x[2] for x in reihe}, reverse=True)  # the same tier can appear several times
     stufe = stufen.index(e[2]) + 1
     info = {"stufe": stufe, "von": len(stufen), "gruppen": e[3], "passt": bool(treffer) and mod.get("tier") in (None, stufe)}
     if not info["passt"]:
@@ -215,12 +215,12 @@ def mod_info(item: dict, mod: dict, seite: str) -> dict | None:
             info["beste"] = b
             info["beste_text"] = next(x[4] for x in reihe if x[2] == stufen[b - 1])
             if b > 1:
-                info["naechste_ab"] = stufen[b - 2]  # dieses Item-Level bräuchte die Stufe darüber
+                info["naechste_ab"] = stufen[b - 2]  # the tier above would need this item level
     return info
 
 
 def plaetze(item: dict) -> dict | None:
-    """Freie Präfix- und Suffix-Plätze (nur bei identifizierten Magic- und Rare-Items mit Mod-Namen)."""
+    """Open prefixes and suffixes (only for identified magic and rare items with names of mods)."""
     grenze = {"Magic": 1, "Rare": 2 if item.get("klasse") == "Jewels" else 3}.get(item.get("seltenheit"))
     if not grenze or "Unidentified" in item.get("flags", []) or not any(m.get("name") for m in item["mods"]):
         return None
@@ -229,7 +229,7 @@ def plaetze(item: dict) -> dict | None:
 
 
 def anreichern(item: dict | None) -> dict | None:
-    """Schreibt zu jedem Mod die Einordnung (mod["info"]) und die freien Plätze ans Item."""
+    """Adds the classification to every mod (mod["info"]) and the open affixes to the item."""
     if not item or item.get("seltenheit") not in ("Magic", "Rare"):
         return item
     item["plaetze"] = plaetze(item)
@@ -245,7 +245,7 @@ def _b(text: str) -> str:
 
 
 def stufen_text(item: dict | None) -> str:
-    """Mod-Stufen für Claude. Leer, wenn es keine Daten gibt."""
+    """Mod tiers for the AI. Empty if there is no data."""
     if not item or not seite_fuer(item):
         return ""
     anreichern(item)
@@ -267,7 +267,7 @@ def stufen_text(item: dict | None) -> str:
 
 
 def abweichungen(item: dict | None) -> list[dict]:
-    """Mods, bei denen der Item-Text aus dem Spiel nicht zu den Daten passt."""
+    """Mods where the item text from the game does not match the data."""
     seite = seite_fuer(item) if item and item.get("seltenheit") in ("Magic", "Rare") else None
     if not seite:
         return []
@@ -282,7 +282,7 @@ def abweichungen(item: dict | None) -> list[dict]:
 
 
 def probe(items: list[dict], seiten: dict | None = None) -> tuple[int, int]:
-    """(passende, geprüfte) Mods der eigenen Items, auf Wunsch gegen noch nicht übernommene Daten."""
+    """(matching, checked) mods of your own items, optionally against data that has not been adopted yet."""
     if seiten is not None:
         alt = dict(_CACHE)
         daten()
@@ -309,7 +309,7 @@ def _verteidigung(werte: dict) -> float:
 
 
 def bessere_basis(item: dict | None, level: int) -> dict | None:
-    """Stärkste Basis derselben Art (gleiche Attribute) für dieses Charakterlevel, wenn sie besser ist als die des Items."""
+    """Strongest base of the same type (same attributes) for this character level, if it is better than that of the item."""
     if not item or item.get("klasse") not in BASEN_VERGLEICH or item.get("seltenheit") not in ("Normal", "Magic", "Rare"):
         return None
     liste = (daten().get("basen") or {}).get(item["klasse"].replace(" ", "_")) or []
@@ -335,7 +335,7 @@ def basis_text(b: dict | None) -> str:
     return f"Basis: {z('eigene')}. Stärkste Basis gleicher Art für dein Level: {z('beste')}."
 
 
-# --- Empfohlene Supports ---------------------------------------------------------------------------
+# --- Recommended supports --------------------------------------------------------------------------
 
 def supports() -> dict:
     return _lies("supports.json", {})
@@ -347,7 +347,7 @@ def supports_fehlen(namen: list[str]) -> list[str]:
 
 
 def supports_laden(namen: list[str], quelle=None, pause: float = PAUSE_S) -> None:
-    """Holt die vom Spiel empfohlenen Supports der eigenen Skills. Nicht gefundene Seiten werden leer gemerkt."""
+    """Loads the supports the game recommends for your own skills. Pages that do not exist are remembered as empty."""
     for n in supports_fehlen(namen)[:15]:
         time.sleep(pause)
         seite = urllib.parse.quote(n.replace("'", "").replace(" ", "_"), safe="_")
@@ -360,7 +360,7 @@ def supports_laden(namen: list[str], quelle=None, pause: float = PAUSE_S) -> Non
         _schreib("supports.json", {**supports(), n: {"zeit": datetime.now().strftime(ZEIT), "stufen": stufen}})
 
 
-# --- Essenzen und Runen --------------------------------------------------------------------------
+# --- Essences and runes --------------------------------------------------------------------------
 
 def knochen_art(klasse: str) -> str | None:
     if klasse in ("Amulets", "Rings", "Belts"):
@@ -371,7 +371,7 @@ def knochen_art(klasse: str) -> str | None:
 
 
 def desecration(item: dict, hat: dict, liste: list, gruppen: set) -> dict | None:
-    """Passende Knochen aus dem Lager, ob sie gehen, was mit den Plätzen passiert und welche besonderen Mods möglich sind."""
+    """Matching bones from the stash, whether they work, what happens to the affixes and which special mods are possible."""
     art, il = knochen_art(item["klasse"]), item.get("ilvl") or 0
     namen = sorted(n for n in hat if art and n.endswith(" " + art))
     if not namen:
@@ -392,7 +392,7 @@ def desecration(item: dict, hat: dict, liste: list, gruppen: set) -> dict | None
 
 
 def crafting(item: dict | None, lager: dict) -> dict | None:
-    """Was deine Essenzen und Runen aus dem Lager auf genau diesem Item bewirken: {"essenzen": […], "sockel": […]}."""
+    """What your essences and runes from the stash do on exactly this item: {"essenzen": […], "sockel": […]}."""
     seite = seite_fuer(item) if item else None
     if not seite or item.get("seltenheit") not in ("Normal", "Magic", "Rare") or \
             {"Corrupted", "Mirrored", "Unidentified"} & set(item.get("flags", [])):
@@ -428,7 +428,7 @@ def crafting(item: dict | None, lager: dict) -> dict | None:
 
 
 def crafting_text(item: dict | None, lager: dict, runen: bool = True) -> str:
-    """Für Claude. runen=False, wenn ihre Wirkung auf dieser Item-Art schon im Lager-Abschnitt steht."""
+    """For the AI. runen=False if their effect on this item type is already in the stash section."""
     c = crafting(item, lager)
     if not c or not (c["essenzen"] or c["desecration"] or (runen and c["sockel"])):
         return ""
@@ -449,7 +449,7 @@ def crafting_text(item: dict | None, lager: dict, runen: bool = True) -> str:
 
 
 def wirkung_text(lager: dict, equip: dict) -> str:
-    """Was die Runen und Essenzen im Lager auf den Item-Arten bewirken, die du trägst (für Claude)."""
+    """What the runes and essences in the stash do on the item types you wear (for the AI)."""
     d, zeilen = daten().get("seiten") or {}, {}
     for it in equip.values():
         seite = seite_fuer(it) if it else None
@@ -468,14 +468,14 @@ def wirkung_text(lager: dict, equip: dict) -> str:
         f"- {n} ({lager[n]['anzahl']}x): " + "; ".join(f"{', '.join(o)}: {t}" for t, o in w.items()) for n, w in sorted(zeilen.items()))
 
 
-# --- Aktualisieren --------------------------------------------------------------------------------
+# --- Updating -------------------------------------------------------------------------------------
 
 def _schluessel(e: list) -> tuple:
     return e[0], e[1], tuple(e[3]), _vorlage(e[4])
 
 
 def vergleichen(alt: dict, neu: dict) -> list[dict]:
-    """Änderungen zwischen zwei Ständen, gleiche Änderung auf mehreren Item-Arten zusammengefasst."""
+    """Changes between two versions, the same change on several item types is combined."""
     sammlung: dict = {}
     for seite in sorted(set(alt) & set(neu)):
         for teil in ("normal", "essenz", "perfekt"):
@@ -497,7 +497,7 @@ def vergleichen(alt: dict, neu: dict) -> list[dict]:
 
 
 def betroffen(aenderungen: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
-    """Welche eigenen Items (Ort, Item) tragen einen geänderten Mod oder eine geänderte Rune."""
+    """Which of your own items (place, item) have a changed mod or a changed rune."""
     out = []
     for ort, it in items:
         seite = seite_fuer(it) if it else None
@@ -511,7 +511,7 @@ def betroffen(aenderungen: list[dict], items: list[tuple[str, dict]]) -> list[di
 
 
 def aktualisieren(patch: str, items: list[dict], fortschritt=lambda i, n: None, quelle=holen, pause: float = PAUSE_S) -> dict:
-    """Lädt alle Seiten, prüft sie und übernimmt sie erst dann. Fehlerhafte Seiten behalten den alten Stand."""
+    """Loads all pages, checks them and only then adopts them. Faulty pages keep the old data."""
     if not _SPERRE.acquire(blocking=False):
         raise RuntimeError("Die Spieldaten werden gerade schon geladen.")
     try:
@@ -536,7 +536,7 @@ def aktualisieren(patch: str, items: list[dict], fortschritt=lambda i, n: None, 
                 if s in alt and len(d["normal"]) < len(alt[s]["normal"]) * 0.7:
                     raise ValueError(f"nur {len(d['normal'])} statt {len(alt[s]['normal'])} Mods")
                 neu[s] = d
-            except Exception as e:  # noqa: BLE001 - eine kaputte Seite darf die anderen nicht aufhalten
+            except Exception as e:  # noqa: BLE001 - one broken page must not hold up the others
                 fehler[s] = str(e)[:160]
                 if s in alt:
                     neu[s] = alt[s]
@@ -573,9 +573,9 @@ def stand_setzen(**kw) -> None:
 
 
 def ist_faellig(patch: str) -> str | None:
-    """Grund für eine Prüfung oder None: kein Stand, neuer Patch, Widerspruch zum Spiel oder zu alt.
+    """Reason for a check or None: no data, new patch, conflict with the game or too old.
 
-    Nach einem Patch braucht poe2db oft ein paar Tage, deshalb wird dann vier Tage lang täglich nachgesehen."""
+    After a patch poe2db often needs a few days, so for four days the app looks every day."""
     s = stand()
     if not (daten().get("seiten")) or not s.get("geprueft"):
         return "noch keine Daten"
@@ -593,7 +593,7 @@ def ist_faellig(patch: str) -> str | None:
 
 
 def abweichung_merken(item: dict) -> list[dict]:
-    """Beim Kopieren: widerspricht das Spiel den Daten, wird das gemerkt und die nächste Prüfung vorgezogen."""
+    """When copying: if the game contradicts the data, this is remembered and the next check comes earlier."""
     neu = abweichungen(item)
     if neu:
         s = stand()
