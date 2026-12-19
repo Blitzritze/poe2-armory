@@ -1,0 +1,6 @@
+# Only for the comparison, not for the app
+playwright>=1.55
+# To compare the reading of tree screenshots as well
+numpy>=2.5
+scipy>=1.18
+pillow>=13

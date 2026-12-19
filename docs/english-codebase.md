@@ -121,7 +121,11 @@ Extend the table when you decide on further terms.
 
 ## Progress
 
-Nothing done yet. Next: phase 0.
+| Phase | State |
+|---|---|
+| 0 | Done. `tests/compare` compares two versions of the app, [tests/README.md](../tests/README.md) explains how. The self-test reports both deliberate mistakes |
+
+Next: phase 1.
 
 ## Findings
 
