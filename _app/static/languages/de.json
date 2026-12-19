@@ -1352,6 +1352,7 @@
     "fixed words are missing: {0}": "feste Wörter fehlen: {0}",
     "incomplete: {0} names, {1} modifiers": "unvollständig: {0} Namen, {1} Modifikatoren",
     "The app loads its texts once. This language has not been checked with real items yet, please compare the first ones with the game.": "Die App lädt die Texte dieser Sprache einmalig. Sie ist noch nicht mit echten Items geprüft, vergleiche die ersten bitte mit dem Spiel.",
-    "only {0} item classes": "nur {0} Gegenstandsklassen"
+    "only {0} item classes": "nur {0} Gegenstandsklassen",
+    "the passive tree is incomplete: {0} nodes": "der Passivbaum ist unvollständig: {0} Knoten"
   }
 }

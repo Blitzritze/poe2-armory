@@ -26,7 +26,7 @@ function renderCampaign() {
     (here.length ? L`<h4>Still to get here</h4>${here.map(questRow).join('')}` : '') +
     L`<h4>${here.length ? L('Also open') : L('Still open')} in Act ${act} (${inAct.length})</h4>` + (inAct.map(questRow).join('') || L('<div class="quiet small">Nothing else.</div>')) +
     L`<h4>Next passive point</h4>` + (p
-      ? `<div class="camp-point"><span class="tree-point ${esc(p.type)}"></span><div><b>${esc(p.name)}</b><div class="quiet small">${esc(p.value || '')}</div></div>` +
+      ? `<div class="camp-point"><span class="tree-point ${esc(p.type)}"></span><div><b>${esc(p.shown[0])}</b><div class="quiet small">${esc(p.shown[1])}</div></div>` +
         L`<button class="button mini" id="camp-point" data-node="${esc(p.id)}" title="Allocated in the game? Then add it to the current tree here">✓ taken</button></div>`
       : L('<div class="quiet small">No suggestion (target tree empty or reached).</div>')) +
     L`<h4>Deaths</h4><div class="small">${CAMPAIGN.deaths?.amount ? L`${CAMPAIGN.deaths.amount} in total, last in <b>${esc(G(CAMPAIGN.deaths.last.area || '?'))}</b> ` +

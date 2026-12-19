@@ -259,7 +259,9 @@ def next_point() -> dict | None:
             return None
         k = info["next"][0]
         n = tree.compact()["nodes"][k]
-        return {"id": k, "name": n["n"], "value": (n["s"] or [""])[0].split("\n")[0], "type": n["t"]}
+        name, values = tree_texts().get("nodes", {}).get(k) or (n["n"], None)
+        return {"id": k, "name": n["n"], "value": (n["s"] or [""])[0].split("\n")[0], "type": n["t"],
+                "shown": [name, ((values or n["s"]) or [""])[0].split("\n")[0]]}  # as it is in the game
     except Exception:  # noqa: BLE001 - only a hint
         return None
 
@@ -274,7 +276,7 @@ def level_reached(level: int, live: bool) -> None:
     add_to_history(f"Reached level {level} (from the game log)")
     if live:
         p = next_point()
-        text = (f"New passive point. Next towards the target: {p['name']}" + (f" ({p['value']})" if p["value"] else "")
+        text = (f"New passive point. Next towards the target: {p['shown'][0]}" + (f" ({p['shown'][1]})" if p["shown"][1] else "")
                 if p else "New passive point: allocate it in the game (P), then add it to the passive tree.")
         set_notification("level", f"Level {level}", text + " · Vendors have new items (search strings: overlay → Campaign).")
 
@@ -1055,6 +1057,19 @@ def read_game_settings() -> None:
         translation.report(f"Language of the game: {e}")
 
 
+def tree_texts(load: bool = False) -> dict:
+    """The texts of the passive tree in the language of the game. {} if the game is in English or they are not loaded."""
+    d = dictionary()
+    if not d or not (tree.DIR / "compact.json").exists():
+        return {}
+    return game_language.tree_texts(d, tree.compact(), tree.VERSION, load and not OFFLINE)
+
+
+def texts_ready() -> str:
+    """Language of the game and what is there of its texts: “en”, “de” (nothing yet), “de+items”, “de+items+tree”. The pages draw again when it changes."""
+    return language_of_game() + ("+items" if dictionary() else "") + ("+tree" if tree_texts() else "")
+
+
 def prepare_language(pause: float = 0.5) -> None:
     """Loads the dictionary, so that it is there before the first item is copied. Then, one after the other, the texts of the types of items
     you wear and of your recorded gems: you copy these most often, and gems recorded in another language are shown in the current one."""
@@ -1065,6 +1080,7 @@ def prepare_language(pause: float = 0.5) -> None:
         gamedata.areas(load=True)
         _LOG_CACHE["key"] = None
         d = game_language.load(code)
+        tree_texts(load=True)
         skills = read_skills()
         gems = [x["name"] for g in (*skills["skills"], skills["weapon"]) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
         jobs = [(game_language.load_type, game_language.type_page(it)) for it in read_gear()[0].values() if isinstance(it, dict)]
@@ -3207,7 +3223,7 @@ def stash_names() -> list[str]:
 
 
 def drops_hash() -> str:
-    parts = [language_of_game()]
+    parts = [texts_ready()]
     for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, gamedata.DIR / "mods.json"):
         try:
             st = p.stat()
@@ -3314,7 +3330,7 @@ class Handler(BaseHTTPRequestHandler):
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "progress": dict(ai.PROGRESS)},
-                    "language": language(), "game_language": language_of_game(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "language": language(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/drops":
@@ -3384,6 +3400,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"stash": stash_names() if dictionary() else []})
             if u.path == "/api/tree":
                 return self._json(tree_answer(q.get("target", [None])[0]))
+            if u.path == "/api/tree/texts":
+                return self._json(tree_texts(load=True))
             if u.path == "/api/tree/data":
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid") \
                     if (tree.DIR / "compact.json").exists() else "Druid"

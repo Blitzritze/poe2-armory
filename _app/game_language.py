@@ -6,7 +6,7 @@ English. For the display the same dictionary works in the other direction: the c
 The dictionary of a language is loaded once and kept on this PC. The first item of a type and every skill gem load their own page once, after
 that there are no requests.
 Sources: Exiled Exchange 2 (github.com/Kvan7/Exiled-Exchange-2, MIT licence) for names, modifiers and the fixed words of an item text,
-poe2db.tw (CC BY-NC-SA 3.0) for item classes, tags, flasks, charms and gems. Nothing is guessed: what is not in the dictionary stays as
+poe2db.tw (CC BY-NC-SA 3.0) for item classes, tags, flasks, charms, gems and the passive tree. Nothing is guessed: what is not in the dictionary stays as
 it is and is reported.
 """
 from __future__ import annotations
@@ -16,6 +16,7 @@ import html
 import json
 import re
 import threading
+import unicodedata
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,7 @@ import poeitem
 
 EE2_URL = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/"
 DB_URL = "https://poe2db.tw/"
+TREE_FORMAT = 1       # the same for the texts of the passive tree
 FORMAT = 2            # raise this when the structure of the stored dictionary changes
 RELOAD_DAYS = 7       # patches add items and change texts
 RETRY_HOURS = 24      # an unknown line reloads an older dictionary at most this often
@@ -42,7 +44,7 @@ LANGUAGES = {
     "ja": {"name": "日本語", "english": "Japanese", "code": "ja", "db": "jp", "start": "アイテムクラス"},
     "zh": {"name": "繁體中文", "english": "Traditional Chinese", "code": "cmn-Hant", "db": "tw", "start": "物品種類"},
 }
-CHECKED = {"de"}      # compared with real items that were copied in both languages
+CHECKED = {"de", "fr", "es"}  # the same real items were copied in several languages and gave the same English text
 UNKNOWN = "(untranslated)"  # stands behind a line that is not in the dictionary
 MAGIC_NAMES = 2000    # so many names of magic items are kept for the display
 
@@ -61,7 +63,7 @@ KINDS = (("IMPLICIT_MODIFIER", "Implicit Modifier"), ("VAAL_UNIQUE_MODIFIER", "V
 STATES = (("FRACTURED_MODIFIER", "Fractured"), ("DESECRATED_MODIFIER", "Desecrated"), ("CRAFTED_MODIFIER", "Crafted"))
 FLAGS = ("CORRUPTED", "MIRRORED", "FRACTURED_ITEM", "SANCTIFIED", "UNMODIFIABLE", "DOUBLE_CORRUPTED", "SECTION_SYNTHESISED")
 
-_LOCK = threading.Lock()
+_LOCK, _TREE_LOCK = threading.Lock(), threading.Lock()
 _CACHE: dict[str, "Dictionary"] = {}
 _NUM = r"\d+(?:[.,]\d+)*"
 _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
@@ -87,6 +89,11 @@ def squeeze_lines(text: str) -> str:
 def _key(text: str) -> str:
     """Pattern of a line: every value becomes #. Capital letters do not matter."""
     return _VALUE.sub("#", squeeze_lines(text)).casefold()
+
+
+def _bare(text: str) -> str:
+    """Without accents and capital letters: the game writes “Résistance”, the list “Resistance”."""
+    return re.sub(r"[\u0300-\u036f]", "", unicodedata.normalize("NFD", squeeze(text))).casefold()
 
 
 def _similar(a: str, b: str) -> bool:
@@ -399,6 +406,57 @@ def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
     return gems[name]
 
 
+def read_tree(raw: str, ours: dict) -> dict:
+    """The passive tree of poe2db in one language → {"nodes": {key: [name, [values]]}, "classes": {English: name in the game}}.
+
+    The keys of the nodes are the ones of the official tree. A node whose values do not match ours in number only gets its name."""
+    def plain(text: str) -> str:
+        text = re.sub(r"\[(?:[^\[\]|]*\|)?([^\[\]|]*)\]", r"\1", text or "")  # “[Hit|Treffer]”
+        while (short := re.sub(r"<[^<>]+>\{([^{}]*)\}", r"\1", text)) != text:  # “<underline>{…}”
+            text = short
+        return text
+
+    theirs, nodes = json.loads(raw), {}
+    for k, n in ours["nodes"].items():
+        x = theirs["nodes"].get(k)
+        if x and x.get("name"):
+            values = [plain(z) for z in x.get("stats") or []]
+            nodes[k] = [plain(x["name"]), values if len(values) == len(n["s"]) else None]
+    if len(nodes) < 0.9 * sum(bool(n["n"]) for n in ours["nodes"].values()):
+        raise ValueError(f"the passive tree is incomplete: {len(nodes)} nodes")
+    classes = {}
+    for a, b in zip(ours.get("classes") or [], theirs.get("classes") or []):
+        for x, y in [(a, b), *zip(a.get("ascendancies") or [], b.get("ascendancies") or [])]:
+            if x.get("name") and y.get("name"):
+                classes[x["name"]] = y["name"]
+    return {"nodes": nodes, "classes": classes}
+
+
+def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, source=_fetch) -> dict:
+    """The texts of the passive tree in the language of the game, {} as long as they are not there. ours: the tree of the app."""
+    name = f"tree-{d.code}.json"
+    with _TREE_LOCK:
+        known = d.tree or gamedata._read(name, {})
+        fits = known.get("format") == TREE_FORMAT and known.get("version") == version
+        old = not fits or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= RELOAD_DAYS
+        if load and old:
+            try:
+                found = read_tree(source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{LANGUAGES[d.code]['db']}.json"), ours)
+                for k, (_, values) in found["nodes"].items():  # what is still English there can be in the dictionary
+                    english = ours["nodes"][k]["s"]
+                    found["nodes"][k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, english)]
+                known, fits = {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}, True
+                gamedata._write(name, known)
+            except (OSError, ValueError, KeyError):
+                pass  # the old one stays, without one the tree is English
+        if not fits:
+            return {}
+        if d.tree is not known:
+            d.passives = {ours["nodes"][k]["n"]: n for k, (n, _) in known["nodes"].items() if k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
+            d.tree = known
+        return known
+
+
 # --- Translating ---------------------------------------------------------------------------------
 
 class Patterns:
@@ -450,6 +508,8 @@ class Patterns:
 class Dictionary:
     def __init__(self, data: dict):
         self.data, self.code = data, data["code"]
+        self.tree: dict = {}  # texts of the passive tree and the names of its notables
+        self.passives: dict[str, str] = {}
         w, e = self.words, self.words_en = data["words"], data["words_en"]
         self.names: dict[str, list] = {}
         self.local_names: dict[str, list] = {}
@@ -483,7 +543,7 @@ class Dictionary:
         for local, english in fixed + more:
             labels.setdefault(squeeze(local).rstrip(":： ").casefold(), squeeze(english).rstrip(": "))
             local_labels.setdefault(squeeze(english).rstrip(": "), squeeze(local))
-        self.tags, self.local_tags = {k.casefold(): v for k, v in tags.items()}, {v: k for k, v in tags.items()}
+        self.tags, self.local_tags = {_bare(k): v for k, v in tags.items()}, {v: k for k, v in tags.items()}
         self.labels, self.local_labels, self.to_english, self.to_local = labels, local_labels, to_english, to_local
         self.seen: dict[str, str] = {}
         self.heard: list[list[str]] = []
@@ -561,7 +621,7 @@ class Dictionary:
         if not kind:
             return None
         tier = re.search(rf"[(（]\s*{re.escape(self.words['TIER'])}\s*(\d+)\s*[)）]", rest)
-        known = [t for t in (self.tags.get(squeeze(x).casefold()) for x in re.split(r"[,、，]", tags)) if t]
+        known = [t for t in (self.tags.get(_bare(x)) for x in re.split(r"[,、，]", tags)) if t]
         return ("{ " + " ".join([e for k, e in STATES if there(k)] + [kind]) + (f' "{name[1]}"' if name else "")
                 + (f" (Tier: {tier[1]})" if tier else "") + (" — " + ", ".join(known) if known else "") + " }")
 
@@ -789,7 +849,8 @@ def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[s
                 name = " ".join(words[i:i + n])
                 if n == 1 and single is not None and name not in single:
                     continue
-                local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM"))
+                local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM")) \
+                    or n > 1 and d.passives.get(name)
                 if not local and (first := d.local_name(name + " I", ("GEM",))):  # “Rapid Casting” for all its tiers
                     local = first.removesuffix(" I")
                 if local:
@@ -891,7 +952,7 @@ def _gem_head(d: Dictionary, s: list[str], after) -> list[str]:
 
     “12 (augmented)” is followed by lines such as “10 Levels from Gem” and “+2 Levels from Global Modifiers”. Their words are not in any
     source, but the numbers have to add up to the level."""
-    tags = [d.tags.get(t.casefold()) for t in _TAGS.split(s[0])]
+    tags = [d.tags.get(_bare(t)) for t in _TAGS.split(s[0])]
     if not all(tags):
         return []
     out = [", ".join(tags)]

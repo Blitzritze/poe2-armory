@@ -29,9 +29,10 @@ async function api(path, data, retry = true) {
   }
   const j = await r.json().catch(() => ({ error: L`Response ${r.status}` }));
   if (!r.ok || j.error) throw new Error(LS(j.error) || L`Error ${r.status}`);
-  if (j.game_language && j.game_language !== gameLanguage) {
-    gameLanguage = j.game_language; IN_GAME = {}; NAMES = {}; NAMES_RX = null;
+  if (j.game_language && j.game_language !== gameTexts) {
+    gameTexts = j.game_language; gameLanguage = gameTexts.split('+')[0]; IN_GAME = {}; NAMES = {}; NAMES_RX = null;
     if (gameLanguage !== 'en') api('/api/stash-names').catch(() => {}); // also what is not in the stash yet
+    window.dispatchEvent(new Event('gamelanguage'));
   }
   if (j.in_game) Object.assign(IN_GAME, j.in_game);
   if (j.names) { Object.assign(NAMES, j.names); NAMES_RX = null; }
@@ -39,7 +40,7 @@ async function api(path, data, retry = true) {
 }
 // The app works with the English texts of the items. If the game runs in another language, the server sends the texts as they are there:
 // G('Evasion Rating') → “Ausweichwert”. Without an entry the English text stays.
-let gameLanguage = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
+let gameLanguage = 'en', gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
 // Names in an answer of the AI, which only knows the English ones: “Entangle” → “Umschlingung”
 function namesOfGame(t) {
   const all = Object.keys(NAMES);
@@ -918,7 +919,7 @@ async function poll(force) {
       const kp = `${j.status.area}|${j.status.note?.id || ''}|${j.char.level}`;
       if (kp !== poll.campaign) { poll.campaign = kp; window.loadCampaign(); }
     }
-    const sk = `${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
+    const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
   } catch (e) {
     $('#banner').textContent = L('No connection to the app. Is “PoE 2 Armory” still running?');

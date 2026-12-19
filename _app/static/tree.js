@@ -33,6 +33,7 @@ async function loadTree() {
       const d = await loadJson('/api/tree/data');
       if (!a.class) { a = await api(treePath()); TREE.status = a.status; TREE.info = a; }
       prepare(d, a);
+      await loadTreeTexts();
       await Promise.all(SPRITE_NAMES.concat(['background-' + TREE.class.toLowerCase()]).map(loadSprite));
       $('#tree-loading').hidden = true;
       TREE.ready = true;
@@ -45,6 +46,14 @@ async function loadTree() {
     $('#tree-loading').textContent = L('Passive tree not available: ') + e.message;
   } finally { TREE.loading = false; }
 }
+
+// Names and values of the nodes as they are in the game, if it does not run in English. Without them the tree is English
+async function loadTreeTexts() {
+  const { nodes = {}, classes = {} } = await api('/api/tree/texts').catch(() => ({}));
+  TREE.classes = classes;
+  for (const [k, n] of Object.entries(TREE.K)) { n.name = nodes[k]?.[0] || n.n; n.values = nodes[k]?.[1] || n.s; }
+}
+window.addEventListener('gamelanguage', () => { if (TREE.ready) loadTreeTexts().then(() => { renderTreePage(); draw(); }); });
 
 async function loadSprite(n) {
   const [meta, image] = await Promise.all([
@@ -361,7 +370,7 @@ function nodeAt(sx, sy) {
 function nodeTip(k) {
   const n = TREE.K[k], currentNodes = treeOf('current'), targetNodes = treeOf('target');
   const type = { notable: 'Notable', keystone: 'Keystone', jewel: L('Jewel socket'), attribute: L('Attribute'), 'asc-start': L('Ascendancy') }[n.t] || '';
-  const rows = n.s.map(s => `<div class="tt-mod">${esc(s).replace(/\n/g, '<br>')}</div>`).join('');
+  const rows = n.values.map(s => `<div class="tt-mod">${esc(s).replace(/\n/g, '<br>')}</div>`).join('');
   const st = [];
   st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));
   if (Object.keys(targetNodes.nodes).length) st.push(targetNodes.nodes[k] ? L('Target: yes') : L('Target: no'));
@@ -369,7 +378,7 @@ function nodeTip(k) {
   if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
   if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
   else st.push(L('Right-click: open in wiki'));
-  return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.n)}</div>` +
+  return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
     `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
 }
@@ -448,7 +457,7 @@ $('#tree-search').addEventListener('input', e => {
   TREE.hits = new Set();
   if (TREE.search.length >= 2 && TREE.K) for (const k of TREE.visible) {
     const n = TREE.K[k];
-    if (n.t !== 'start' && (n.n.toLowerCase().includes(TREE.search) || n.s.some(s => s.toLowerCase().includes(TREE.search)))) TREE.hits.add(k);
+    if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search))) TREE.hits.add(k);
   }
   $('#tree-hits').textContent = TREE.search.length >= 2 ? L`${TREE.hits.size} hits` : '';
   draw();
@@ -497,9 +506,9 @@ $('#tree-status').addEventListener('click', async e => {
 // ---------- Sidebar ----------
 const treeNote = k => { const t = treeOf('target').notes?.[k]; return t ? `<span class="small">${esc(t)}</span>` : ''; };  // note in the build file
 function nodeRow(k, withButton) {
-  const n = TREE.K[k], s = n.s[0] || '';
+  const n = TREE.K[k], s = n.values[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
-    `<span class="tree-name"><b>${esc(n.n)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}</span>` +
+    `<span class="tree-name"><b>${esc(n.name)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}</span>` +
     (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {
@@ -536,7 +545,7 @@ function renderTreePage() {
   $('#tree-diff').innerHTML = targetEmpty ? L('<div class="quiet small">There is no comparison without a target tree.</div>') :
     L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
-  $('#tree-asc').textContent = info.ascendancy ? `${info.class} · ${info.ascendancy.name}` : (info.class || '');
+  $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
 }
 const page = $('.tree-sidebar');
 page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.marked = k; draw(); } });

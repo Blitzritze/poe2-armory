@@ -137,10 +137,51 @@ class Lines(unittest.TestCase):
         english = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% increased Damage"}, {"string": "#% reduced Damage", "negate": True}]})
         self.assertEqual(gl.read_stats(local, english), [["#% erhöhter Schaden", "#% increased Damage"]])
 
+    def test_tags_with_and_without_accents(self):
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "tags": {"Resistance": "Resistance", "Élémentaire": "Elemental"}})
+        self.assertEqual(d.header('{ Suffix-Modifikator "x" (Level: 7) — Élémentaire, Résistance }'), '{ Suffix Modifier "x" (Tier: 7) — Elemental, Resistance }')
+
     def test_singular_and_plural(self):
         p = gl.Patterns(cards=[["Hält 3 Sekunde an", "Lasts 3 Second"]])
         self.assertEqual(p.options("Hält 4 Sekunden an"), ["Lasts 4 Seconds"])
         self.assertEqual(p.options("Hält 4 Stunden an"), [])
+
+
+class PassiveTree(unittest.TestCase):
+    OURS = {"nodes": {"1": {"n": "Critical Overload", "s": ["15% increased Critical Hit Chance", "Second line"], "t": "notable"},
+                      "2": {"n": "Mana", "s": ["10% increased Mana Regeneration Rate"], "t": "normal"},
+                      "3": {"n": "", "s": [], "t": "normal"}},
+            "classes": [{"name": "Druid", "ascendancies": [{"name": "Oracle"}]}]}
+    THEIRS = {"nodes": {"1": {"name": "Kritische Überlastung", "stats": ["15% erhöhte [Critical|kritische Trefferchance]", "Zweite <underline>{<size:37>{Zeile}}"]},
+                        "2": {"name": "Mana", "stats": ["eine", "zwei"]}, "3": {"stats": []}},
+              "classes": [{"name": "Druide", "ascendancies": [{"name": "Orakel"}]}]}
+
+    def test_reading(self):
+        t = gl.read_tree(json.dumps(self.THEIRS), self.OURS)
+        self.assertEqual(t["nodes"], {"1": ["Kritische Überlastung", ["15% erhöhte kritische Trefferchance", "Zweite Zeile"]],
+                                      "2": ["Mana", None]})  # another number of values: they stay English
+        self.assertEqual(t["classes"], {"Druid": "Druide", "Oracle": "Orakel"})
+        with self.assertRaises(ValueError):
+            gl.read_tree(json.dumps({"nodes": {}}), self.OURS)
+
+    def test_loading_once(self):
+        old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
+        calls = []
+
+        def source(url):
+            calls.append(url)
+            return json.dumps(self.THEIRS)
+        try:
+            d = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"])))
+            self.assertEqual(gl.tree_texts(d, self.OURS, "1.0.0", False, source), {})
+            self.assertEqual(gl.tree_texts(d, self.OURS, "1.0.0", True, source)["nodes"]["1"][0], "Kritische Überlastung")
+            gl.tree_texts(d, self.OURS, "1.0.0", True, source)
+            self.assertEqual(calls, ["https://poe2db.tw/data/passive-skill-tree/1.0/data_de.json"])
+            self.assertEqual(gl.names_in("Nimm Critical Overload und Mana.", d), {"Critical Overload": "Kritische Überlastung"})
+            self.assertEqual(gl.tree_texts(d, self.OURS, "1.1.0", False, source), {}, "texts of an older tree do not count")
+        finally:
+            shutil.rmtree(gamedata.DIR, ignore_errors=True)
+            gamedata.DIR = old
 
 
 class Recognising(unittest.TestCase):
