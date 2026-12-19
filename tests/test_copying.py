@@ -26,8 +26,14 @@ class Copying(unittest.TestCase):
         shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
         test = self
 
+        self.asked = {}  # how often the logger has asked for a number: the second time it is done with the copy before
+
         class User32:
-            GetClipboardSequenceNumber = staticmethod(lambda: test.number)
+            @staticmethod
+            def GetClipboardSequenceNumber():
+                n = test.number
+                test.asked[n] = test.asked.get(n, 0) + 1
+                return n
 
         sleep = time.sleep
 
@@ -46,7 +52,7 @@ class Copying(unittest.TestCase):
         server.STATUS.update(stash_mode=False, vendor_mode=False, keep_mode=False, gem_mode=False, gear_mode=False, gem_target=None)
         self.thread = threading.Thread(target=server.logger_loop, daemon=True)
         self.thread.start()
-        sleep(.05)
+        self.wait()
 
     def tearDown(self):
         self.stop = True
@@ -57,11 +63,16 @@ class Copying(unittest.TestCase):
         server.STATUS.update(self.status)
         shutil.rmtree(self.dir)
 
+    def wait(self):
+        end = time.monotonic() + 10
+        while self.asked.get(self.number, 0) < 2 and time.monotonic() < end:
+            time.sleep(.002)
+
     def copy(self, text, after=5.0):
         self.clock += after
         self.text = text
         self.number += 1
-        time.sleep(.06)
+        self.wait()
         return server.STATUS["last"] and server.STATUS["last"]["target"]
 
     def loot(self):

@@ -34,8 +34,13 @@ class Clipboard(unittest.TestCase):
         self.number, self.in_front, self.reads, self.saved = 1, False, 0, []
         test = self
 
+        self.asked = 0
+
         class User32:
-            GetClipboardSequenceNumber = staticmethod(lambda: test.number)
+            @staticmethod
+            def GetClipboardSequenceNumber():
+                test.asked += 1
+                return test.number
 
         def read(u, k):
             test.reads += 1
@@ -58,7 +63,7 @@ class Clipboard(unittest.TestCase):
         self.time, server.time = server.time, type("Time", (), {"sleep": staticmethod(nap), "time": staticmethod(time.time)})
         self.thread = threading.Thread(target=server.logger_loop, daemon=True)
         self.thread.start()
-        sleep(.1)
+        self.rounds()
 
     def tearDown(self):
         self.stop = True
@@ -68,10 +73,16 @@ class Clipboard(unittest.TestCase):
         for n, f in self.before.items():
             setattr(server, n, f)
 
+    def rounds(self, n=3):
+        """Waits until the logger has looked that often. After that everything before is done, however busy the PC is."""
+        target, end = self.asked + n, time.monotonic() + 10
+        while self.asked < target and time.monotonic() < end:
+            time.sleep(.002)
+
     def copy(self, text, in_front):
         self.text, self.in_front = text, in_front
         self.number += 1
-        time.sleep(.15)
+        self.rounds()
 
     def test_start(self):
         self.assertEqual(self.reads, 0, "the clipboard must not be read when the app starts")
@@ -79,14 +90,14 @@ class Clipboard(unittest.TestCase):
     def test_other_program(self):
         self.copy("a password", False)
         self.in_front = True  # coming back to the game must not read it afterwards
-        time.sleep(.15)
+        self.rounds()
         self.assertEqual((self.reads, self.saved), (0, []))
 
     def test_game(self):
         item = "Item Class: Rings\nRarity: Rare\nKraken Circle\nPearl Ring\n--------\nItem Level: 34"
         self.copy(item, True)
         self.assertEqual((self.reads, self.saved), (1, [item]))
-        time.sleep(.15)
+        self.rounds()
         self.assertEqual(self.reads, 1, "one read per copy")
 
 
