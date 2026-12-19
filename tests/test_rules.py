@@ -43,7 +43,7 @@ class Clipboard(unittest.TestCase):
 
         self.text = "a password that was copied before the app was started"
         replaced = {"_clip_api": lambda: (User32, None), "clip_text": read, "foreground": lambda: {"game": test.in_front, "pid": 1}, "beep": lambda *a, **k: None,
-                    "new_drop": lambda text: test.saved.append(text) or False, "map_death_or_item": lambda *a: None}
+                    "loot_again": lambda text: None, "new_drop": lambda text: test.saved.append(text) or False, "map_death_or_item": lambda *a: None}
         self.before = {n: getattr(server, n) for n in replaced}
         for n, f in replaced.items():
             setattr(server, n, f)

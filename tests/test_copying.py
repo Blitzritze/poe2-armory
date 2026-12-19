@@ -1,0 +1,164 @@
+"""Copying items in the game: what goes where, copying the same item again, and keeping what you take off. The clipboard is simulated."""
+import json
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import poeitem  # noqa: E402
+import server  # noqa: E402
+
+ITEMS = json.loads((ROOT / "tests" / "items.json").read_text(encoding="utf-8"))
+GEM = "Item Class: Skill Gems\r\nRarity: Gem\r\nContagion\r\n--------\r\nSpell, AoE, Chaos\r\nLevel: 5\r\n--------\r\nRequires: Level 10, 24 Int"
+SUPPORT = "Item Class: Support Gems\r\nRarity: Gem\r\nUnleash\r\n--------\r\nSupport, Spell\r\n--------\r\nSupport Requirements: +5 Int"
+ORBS = "Item Class: Stackable Currency\r\nRarity: Currency\r\nExalted Orb\r\n--------\r\nStack Size: 7/20"
+
+
+class Copying(unittest.TestCase):
+    def setUp(self):
+        self.dir, self.number, self.text, self.stop, self.clock = Path(tempfile.mkdtemp()), 1, "", False, 1000.0
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
+        test = self
+
+        class User32:
+            GetClipboardSequenceNumber = staticmethod(lambda: test.number)
+
+        sleep = time.sleep
+
+        def nap(seconds):
+            if test.stop:
+                raise SystemExit
+            sleep(seconds / 20)
+        self.old = {n: getattr(server, n) for n in ("BASE", "C", "OFFLINE", "_clip_api", "clip_text", "foreground", "beep", "map_death_or_item", "time")}
+        server.BASE, server.C, server.OFFLINE = self.dir, server.Paths(self.dir / "Briarwen"), True
+        server.C.drops.unlink(missing_ok=True)
+        server.write_kept([])
+        server._clip_api, server.clip_text, server.foreground = lambda: (User32, None), lambda u, k: test.text, lambda: {"game": True, "pid": 1}
+        server.beep, server.map_death_or_item = lambda *a, **k: None, lambda *a: None
+        server.time = type("Time", (), {"sleep": staticmethod(nap), "time": staticmethod(lambda: test.clock)})
+        self.status = dict(server.STATUS)
+        server.STATUS.update(stash_mode=False, vendor_mode=False, keep_mode=False, gem_mode=False, gear_mode=False, gem_target=None)
+        self.thread = threading.Thread(target=server.logger_loop, daemon=True)
+        self.thread.start()
+        sleep(.05)
+
+    def tearDown(self):
+        self.stop = True
+        self.thread.join(2)
+        for n, f in self.old.items():
+            setattr(server, n, f)
+        server.STATUS.clear()
+        server.STATUS.update(self.status)
+        shutil.rmtree(self.dir)
+
+    def copy(self, text, after=5.0):
+        self.clock += after
+        self.text = text
+        self.number += 1
+        time.sleep(.06)
+        return server.STATUS["last"] and server.STATUS["last"]["target"]
+
+    def loot(self):
+        return [poeitem.parse(d["text"])["name"] for d in server.read_drops()]
+
+    def kept(self):
+        return [poeitem.parse(a["text"])["name"] for a in server.read_kept()]
+
+    def test_gem_mode_after_copying(self):
+        """The case of the player: the gem landed in the loot first, then gem mode was switched on and the same gem copied again."""
+        self.copy(GEM)
+        self.assertEqual(self.loot(), ["Contagion"])
+        server.STATUS["gem_mode"] = True
+        self.assertEqual(self.copy(GEM), "Skill (now copy the supports)")
+        self.assertEqual(self.loot(), [], "it moves")
+        self.copy(SUPPORT)
+        group = next(s for s in server.read_skills()["skills"] if s["name"] == "Contagion")
+        self.assertEqual([s["name"] for s in group["supports"]], ["Unleash"])
+
+    def test_one_copy_reported_twice(self):
+        self.copy(GEM)
+        server.STATUS["gem_mode"] = True
+        self.copy(GEM, after=.2)
+        self.assertEqual(self.loot(), ["Contagion"], "within a second it is the same copy")
+
+    def test_same_item_again(self):
+        self.assertEqual((self.copy(ITEMS[0]), self.copy(ITEMS[1]), self.copy(ITEMS[0])), ("Drops", "Drops", "already in the loot"))
+        self.assertEqual(len(self.loot()), 2)
+        server.write_drops([])
+        self.assertEqual((self.copy(ITEMS[0]), len(self.loot())), ("Drops", 1), "after archiving it counts again")
+
+    def test_vendor_mode_after_copying(self):
+        self.copy(ITEMS[0])
+        server.STATUS["vendor_mode"] = True
+        self.assertEqual((self.copy(ITEMS[0]), [d["vendor"] for d in server.read_drops()]), ("Vendor", [True]))
+
+    def test_stash_mode_after_copying(self):
+        self.copy(ORBS)
+        server.STATUS["stash_mode"] = True
+        self.copy(ORBS)
+        self.assertEqual((self.loot(), server.read_stash()["items"]["Exalted Orb"]["amount"]), ([], 7))
+
+    def test_an_error_does_not_stop_the_logger(self):
+        new_drop, server.new_drop = server.new_drop, lambda text: 1 / 0
+        try:
+            self.copy(ITEMS[0])
+        finally:
+            server.new_drop = new_drop
+        self.assertEqual((self.copy(ITEMS[1]), len(self.loot())), ("Drops", 1))
+
+    def test_keep_mode(self):
+        self.copy(ITEMS[0])
+        server.STATUS["keep_mode"] = True
+        self.assertEqual([self.copy(x) for x in (ITEMS[0], ITEMS[0], ITEMS[2], ORBS)], ["Kept", "already kept", "Kept", "Drops"])
+        self.assertEqual((self.loot(), self.kept()), (["Exalted Orb"], [poeitem.parse(ITEMS[0])["name"], "Gale League"]))
+        self.copy(ITEMS[2].replace("+30(30-49) to Stun Threshold", "+44(30-49) to Stun Threshold"))
+        self.assertEqual((server.STATUS["last"]["target"], len(self.kept())), ("Kept, updated", 2), "crafted on it: the entry is updated")
+
+
+class Replaced(unittest.TestCase):
+    """The AI wants to keep what is taken off."""
+
+    def setUp(self):
+        self.old, self.dir = server.C, Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "B")
+        server.C = server.Paths(self.dir / "B")
+        server.write_kept([])
+
+    def tearDown(self):
+        server.C = self.old
+        shutil.rmtree(self.dir)
+
+    def answers(self, *texts):
+        server.write(server.C.ai, "".join(f"## 2026-12-19 1{i}:00:00 · Check: X\n\n{t}\n\n" for i, t in enumerate(texts)))
+
+    def test_advice(self):
+        self.answers("### New Ring\n**Equip**\n- better\n\n**Keep:** Old Ring (spare (Cold) for Act 4), Other Belt (base)\n\n**Discard:** Junk Cap (weak)")
+        self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), "(2026-12-19 10:00)\n**Keep**: spare (Cold) for Act 4")
+        self.assertEqual(server.replaced_advice("New Ring", "Other Belt"), "(2026-12-19 10:00)\n**Keep**: base")
+        self.assertIsNone(server.replaced_advice("New Ring", "Junk Cap"))
+        self.assertIsNone(server.replaced_advice("New Ring", "Never Mentioned"))
+
+    def test_only_the_latest_answer_counts(self):
+        self.answers("### Old Ring\n**Keep**\n- for later", "### New Ring\n**Equip** (instead of Old Ring)\n- better")
+        self.assertIsNone(server.replaced_advice("New Ring", "Old Ring"), "the old Keep was about something else")
+        self.answers("### New Ring\n**Equip**\n\n**Keep:** Old Ring (spare)", "### New Ring\n**Discard**\n- the numbers have changed")
+        self.assertIsNone(server.replaced_advice("New Ring", "Old Ring"))
+
+    def test_equipping(self):
+        equip, raw = server.read_gear()
+        self.answers(f"### Gale League\n**Equip**\n\n**Keep:** {equip['boots']['name']} (spare for Act 4)")
+        va = server.with_replaced(poeitem.compare(poeitem.parse(ITEMS[2]), equip, server.read_char()), poeitem.parse(ITEMS[2]))["variants"][0]
+        self.assertTrue(va["keep_old"].endswith("spare for Act 4"))
+        server.keep_replaced(raw["boots"], "Gale League")
+        a = server.read_kept()[0]
+        self.assertEqual((poeitem.parse(a["text"])["name"], a["reason"].split("\n")[1]), (equip["boots"]["name"], "**Keep**: spare for Act 4"))
+
+
+if __name__ == "__main__":
+    unittest.main()

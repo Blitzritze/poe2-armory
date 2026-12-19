@@ -219,6 +219,7 @@ function renderHeader() {
   lg.textContent = st.logger ? L('Logger') : L('Logger off');
   lg.title = st.last ? L`Last copied: ${st.last.name} → ${LS(st.last.target)} (${st.last.time.slice(11, 16)})` : L('Press Ctrl+Alt+C in the game');
   $('#vendor-mode').checked = !!st.vendor_mode;
+  $('#keep-mode').checked = !!st.keep_mode;
   $('#stash-mode').checked = !!st.stash_mode;
   $('#gem-mode').checked = !!st.gem_mode;
   const bl = S.images || {}, progress = $('#images-progress');
@@ -235,6 +236,7 @@ function renderHeader() {
 }
 $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
 $('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });
+$('#keep-mode').addEventListener('change', async e => { await api('/api/keep/mode', { on: e.target.checked }); poll(true); });
 $('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
 $('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
 async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }
@@ -566,11 +568,23 @@ $('#kept').addEventListener('click', async e => {
   const a = k && kept.find(x => x.id === k.dataset.id);
   if (!a) return;
   if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
-  if (k.dataset.kept === 'equip' && !await askYesNo(L`Equip “${a.item.name}” as ${S.slot_label[k.dataset.slot]}? The old item moves to the archive.`, L('Equip'))) return;
-  try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot }); } catch (err) { return showMessage(err.message); }
+  const choice = k.dataset.kept === 'equip' ? await askEquip(a, k.dataset.slot) : {};
+  if (!choice) return;
+  try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot, ...choice }); } catch (err) { return showMessage(err.message); }
   await loadDrops(); poll(true);
 });
 tooltipArea($('#kept'), el => { const k = el.closest('[data-kept-tip]'); const a = k && kept.find(x => x.id === k.dataset.keptTip); return a ? itemHtml(a.item) : null; });
+
+// Asks before equipping. What is taken off goes to the archive or, if you want, to the kept items. If the AI wants to keep it, that is ticked
+async function askEquip(d, slot) {
+  const va = (d.comparison?.variants || []).find(v => v.slot === slot), old = va?.old_name, reason = shortReason(aiText(va?.keep_old || '')).replace(/^[^:]*:\s*/, '');
+  let box = null;
+  const answer = await runDialog(L`<p>Equip “${esc(d.item.name)}” as ${esc(LS(S.slot_label[slot]))}?</p>
+    ${old ? L`<label class="ask-check"><input type="checkbox" ${va.keep_old ? 'checked' : ''}> <span>Keep “${esc(old)}” in the stash</span></label>
+    <div class="quiet small ask-hint-check">${va.keep_old ? `${L('AI')}: ${esc(reason)}` : L('Otherwise it moves to the archive.')}</div>` : ''}
+    <div class="button-group"><button class="button gold" value="yes">Equip</button><button class="button" value="">Cancel</button></div>`, x => { box = x.querySelector('input'); });
+  return answer === 'yes' ? { keep_old: !!box?.checked } : null;
+}
 
 async function askAi(el, path, data, button) {
   const show = html => { (document.getElementById(el.id) || el).innerHTML = html; };  // the list may have been drawn again in the meantime
@@ -592,8 +606,9 @@ $('#loot-list').addEventListener('click', async e => {
   if (k.dataset.action === 'keep') { await api('/api/drops/keep', { id: d.id }); await loadDrops(); return poll(true); }
   if (k.dataset.action === 'equip') {
     const slot = k.dataset.slot;
-    if (!await askYesNo(L`Equip “${d.item.name}” as ${S.slot_label[slot]}? The old item moves to the archive.`, L('Equip'))) return;
-    try { await api('/api/drops/equip', { id: d.id, slot }); } catch (err) { return showMessage(err.message); }
+    const choice = await askEquip(d, slot);
+    if (!choice) return;
+    try { await api('/api/drops/equip', { id: d.id, slot, ...choice }); } catch (err) { return showMessage(err.message); }
     await loadDrops(); poll(true);
   }
 });

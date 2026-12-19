@@ -82,6 +82,9 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 - **Equip**: click **Equip as …**. The old item goes to the archive.
 - **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, with the reason and a comparison with your current gear. **Check kept items** asks the AI only about those.
+- **Keep mode** (top right): copied weapons, armour, jewellery and other gear go straight to **Kept**. Use it for what is already in your stash. If you copy a kept item again after crafting on it, its entry is updated.
+- **Keep what you take off:** when you equip an item in the app, you can keep the old one. If the AI wrote that you should, this is already ticked, and its reason goes along.
+- **Copy again:** an item is never in the loot twice. If you switch on a mode and copy the same item again, it moves to the right place.
 - **Craft**: archive the item, craft it and copy it again. The app recognises the result, and the AI tells you whether the craft worked.
 - **Re-check everything** judges your whole character without new loot: kept items, weak spots, tree, currency and next steps.
 

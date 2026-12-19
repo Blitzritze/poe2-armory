@@ -44,7 +44,7 @@ LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
 INSTANCE = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-STATUS = {"logger": False, "old_logger": False, "stash_mode": False, "vendor_mode": False, "gem_mode": False, "gem_target": None,
+STATUS = {"logger": False, "old_logger": False, "stash_mode": False, "vendor_mode": False, "keep_mode": False, "gem_mode": False, "gem_target": None,
           "last": None, "port": None, "area": None, "note": None}
 
 SLOT_HEADERS = {
@@ -712,6 +712,38 @@ def ai_advice(name: str) -> str:
 _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*")
 
 
+def replaced_advice(new: str, old: str) -> str | None:
+    """What the AI says about the equipped item that `new` replaces: its reason if you should keep the old one, otherwise None.
+
+    Only the latest answer that judges the new item counts. An older “Keep” for the old item was about something else."""
+    for e in reversed(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)):
+        header, _, body = e.partition("\n")
+        verdicts = ai.read_verdicts(body, [new, old])
+        if not verdicts[new]:
+            continue
+        if verdicts[old] != "Keep":
+            return None
+        # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item
+        m = re.search(rf"{ai.name_rx(old)}[*:\s]*\(((?:[^()]|\([^()]*\))*)\)", body)
+        reason = m[1] if m else next((z for z in body.splitlines() if re.search(ai.name_rx(old), ai.without_brackets(z))), "")
+        return f"({header[3:19]})\n**Keep**: {reason.strip()[:700]}"
+    return None
+
+
+def keep_replaced(old: str, new: str) -> None:
+    """Equipping with “keep the old item”: it goes on the list, with the reason of the AI if there is one."""
+    name = poeitem.parse(old)["name"]
+    keep(same_text(old), replaced_advice(new, name) or "")
+    add_to_history(f"{name} kept (in the stash)")
+
+
+def with_replaced(comparison: dict | None, item: dict | None) -> dict | None:
+    """Adds to every slot of a comparison whether the AI wants to keep what is in there now."""
+    for va in (comparison or {}).get("variants", []):
+        va["keep_old"] = replaced_advice(item["name"], va["old_name"]) if item and va.get("old_name") else None
+    return comparison
+
+
 def ai_verdict(name: str, since: str | None = None) -> str | None:
     """The AI's last verdict on an item (Anlegen/Kaufen/Craften/Aufheben/Weg), only if it came after `since`."""
     e = ai_advice(name)
@@ -760,7 +792,7 @@ def kept_with_comparison() -> list[dict]:
         current = new if new and new[1:17] > a["time"][:16] else ""
         out.append({**a, "item": gamedata.enrich(item), "crafting": gamedata.crafting(item, stash),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
-                    "comparison": poeitem.compare(item, z["equip"], z["char"]) if item else None,
+                    "comparison": with_replaced(poeitem.compare(item, z["equip"], z["char"]), item) if item else None,
                     "verdict": ai_verdict(item["name"], a["time"]) if current else None, "reason_now": current})
     return out
 
@@ -919,11 +951,71 @@ def beep(high=False):
         pass
 
 
+COPY_AGAIN_S = 1.0
+
+
+def same_text(text: str) -> str:
+    return text.replace("\r\n", "\n").strip()
+
+
+def take_from_loot(text: str) -> dict | None:
+    """The same item was in the loot and now belongs somewhere else (gems, gear, stash, kept items): it moves instead of being there twice."""
+    with LOCK:
+        everything = read_drops()
+        e = next((x for x in everything if x["text"] == same_text(text)), None)
+        if e:
+            put_in_archive([(drop_header(e), e["text"])])  # craft recognition still finds it there
+            write_drops([x for x in everything if x["id"] != e["id"]])
+    return e
+
+
+def loot_again(text: str) -> str | None:
+    """Exactly this item is still in the loot: no second entry, only the vendor switch is applied. None if it is not there."""
+    with LOCK:
+        everything = read_drops()
+        e = next((x for x in everything if x["text"] == same_text(text)), None)
+        if not e:
+            return None
+        vendor = STATUS["vendor_mode"] and not poeitem.parse(e["text"]).get("price")
+        if vendor == e["vendor"]:
+            return "already in the loot"
+        e["vendor"] = vendor
+        write_drops(everything)
+    return "Vendor" if vendor else "Drops"
+
+
+def keep(text: str, reason: str, found: str = "", vendor: bool = False, id_: str | None = None) -> None:
+    """Puts an item on the list of kept items."""
+    with LOCK:
+        id_ = id_ or hashlib.sha1(f"{now()}\n{text}".encode()).hexdigest()[:12]
+        write_kept([a for a in read_kept() if a["id"] != id_] + [{"id": id_, "time": now(), "found": found or now(), "text": text, "vendor": vendor, "reason": reason}])
+
+
+def keep_copied(item: dict, text: str) -> str:
+    """Keep mode: a copied item goes on the list. If it is there already and you have crafted on it, the entry is updated."""
+    text = same_text(text)
+    with LOCK:
+        items = read_kept()
+        if any(a["text"] == text for a in items):
+            return "already kept"
+        moved = take_from_loot(text)
+        for a in items:
+            old = poeitem.parse(a["text"]) or {}
+            if old.get("name") == item["name"] and _key(old) is not None and _key(old) == _key(item):
+                a["text"] = text
+                write_kept(items)
+                add_to_history(f"{item['name']} updated (in the stash)")
+                return "Kept, updated"
+        keep(text, ai_advice(item["name"]), found=moved["time"] if moved else "")
+    add_to_history(f"{item['name']} kept (in the stash)")
+    return "Kept"
+
+
 def logger_loop():
     """Waits for items copied in the game. The rules of Grinding Gear Games (pathofexile.com/developer/docs#policy) allow one look at the
     clipboard per key press. What you copy in another program is none of our business: without the game in front it is not read at all."""
     u, k = _clip_api()
-    seq, last = u.GetClipboardSequenceNumber(), None
+    seq, last, last_at = u.GetClipboardSequenceNumber(), None, 0.0
     STATUS["logger"] = True
     while True:
         time.sleep(0.15)
@@ -938,9 +1030,10 @@ def logger_loop():
         if text is None:
             continue  # in use, try again in the next round
         seq = n
-        if not text or text == last:
+        # Windows can report one copy several times. Later the same item counts again, for example because you have switched on a mode
+        if not text or text == last and time.time() - last_at < COPY_AGAIN_S:
             continue
-        last = text
+        last, last_at = text, time.time()
         item = poeitem.parse(text)
         if not item:
             continue
@@ -948,6 +1041,8 @@ def logger_loop():
             # Gem mode: a skill gem starts a group, the supports that follow belong to it
             if STATUS["gem_mode"] and gem_kind(item):
                 target = record_gem(item, text)
+                if not target.startswith("not assigned"):
+                    take_from_loot(text)
                 STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
                 translation.report(f"Gem: {item['name']} → {target}")
                 beep(high=not target.startswith("not assigned"))
@@ -957,17 +1052,29 @@ def logger_loop():
                 if slot:
                     with LOCK:
                         set_slot(slot, text.replace("\r\n", "\n"))
+                    take_from_loot(text)
                     add_to_history(f"{item['name']} recorded as {poeitem.SLOT_LABEL.get(slot, slot)} during setup.")
                 target = f"Gear: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "already recorded"
                 STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
                 translation.report(f"Setup: {item['name']} → {target}")
                 beep(high=bool(slot))
+            # Keep mode: items that are in the stash for later. Stackable things are stock, they do not belong here
+            elif STATUS["keep_mode"] and poeitem.stack_amount(item) is None:
+                target = keep_copied(item, text)
+                STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+                translation.report(f"Keep: {item['name']} → {target}")
+                beep(high=target != "already kept")
             # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
             elif STATUS["stash_mode"] and poeitem.stack_amount(item) is not None:
                 set_stash(item["name"], poeitem.stack_amount(item), item["class"])
+                take_from_loot(text)
                 STATUS["last"] = {"time": now(), "name": item["name"], "target": "Stash"}
                 translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
                 beep(high=True)
+            elif (known := loot_again(text)) is not None:
+                STATUS["last"] = {"time": now(), "name": item["name"], "target": known}
+                translation.report(f"Loot: {item['name']} → {known}")
+                beep(high=known != "already in the loot")
             else:
                 vendor = new_drop(text)
                 try:
@@ -983,7 +1090,7 @@ def logger_loop():
                     map_death_or_item("item", item["name"])
                 translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
                 beep()
-        except OSError as e:
+        except Exception as e:  # noqa: BLE001 - one item must never stop the logger
             translation.report(f"ERROR while saving: {e}")
 
 
@@ -1433,7 +1540,10 @@ SYSTEM_CHECK = (
     "**Discard**: everything else.\n"
     "4. If an earlier verdict of yours is given, stick to it as long as the app’s numbers have not changed. "
     "If you deviate from it, say in half a sentence what has changed.\n"
-    "5. If you deviate from a rating by the app (e.g. waystone red/yellow), explain it briefly."
+    "5. If you deviate from a rating by the app (e.g. waystone red/yellow), explain it briefly.\n"
+    "6. If a new item takes the place of an equipped one and the player should put the old one into the stash for now (e.g. as a spare for "
+    "resistances or requirements, or as a crafting base), write a separate line for it at the end: **Keep:** <name of the old item> (reason). "
+    "Without this line the old item counts as no longer needed."
 )
 
 
@@ -1572,7 +1682,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
         "tree": lambda: ("# Passive tree (maintained in the app)\nThe player keeps the current tree up to date in the app "
                          "(screenshot or clicks), it is the current state. Only ask to read it in again if something "
                          "obviously does not fit.\n" + tree_text(z)),
-        "kept": lambda: "# Kept items (in the player’s stash on your advice)\n" + kept_text(z),
+        "kept": lambda: "# Kept items (the player has put them into the stash for later)\n" + kept_text(z),
         "stash": lambda: "# Stash\n" + stash_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.effect_text(stash, z["equip"])),
         "patch": lambda: "# Patch status (relevant changes since 1.0.0)\n" + read(C.patch_md),
         "goals": lambda: "# Open goals of the player\n" + ("\n".join(
@@ -1701,7 +1811,7 @@ def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
            "price is “cheap”, but whether buying is worth it for this character.\n" if market else "")
         + "Waystones (Item Class: Waystones): verdict **Run**, **Reroll** (with what exactly) or **Discard**; name the mods "
         "that are dangerous for this build and what the bonuses (Quantity, Rarity, Pack Size) bring.\n"
-        + ("“Kept items” lists what the player has in the stash on your advice. Compare the new items with them "
+        + ("“Kept items” lists what the player has put into the stash for later. Compare the new items with them "
            "as well: if a new item is better, say which kept one can go then. If a kept item should be "
            "equipped now, say that too.\n" if kept else "")
         + ("If an item has a note on crafting, first say whether the craft has reached its goal (before → after), "
@@ -2900,7 +3010,7 @@ def drops_with_comparison() -> list[dict]:
         h = craft_origin(d, z["equip"], archive) if item and not market else None
         out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": gamedata.crafting(item, stash),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
-                    "comparison": poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)) if item else None,
+                    "comparison": with_replaced(poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)), item) if item else None,
                     "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,
                     "verdict": ai_verdict(item["name"], d["time"]) if item else None,
                     "waystone": endgame.waystone_check(item, focus()) if endgame.is_waystone(item) else None})
@@ -3111,10 +3221,7 @@ class Handler(BaseHTTPRequestHandler):
                     item = poeitem.parse(e["text"]) or {}
                     name = item.get("name", "?")
                     text_stash, purchase = market_bought(e["text"])
-                    items = [a for a in read_kept() if a["id"] != e["id"]]
-                    items.append({"id": e["id"], "time": now(), "found": e["time"], "text": text_stash,
-                                  "vendor": e["vendor"], "reason": ai_advice(name)})
-                    write_kept(items)
+                    keep(text_stash, ai_advice(name), e["time"], e["vendor"], e["id"])
                     put_in_archive([(drop_header(e), e["text"])])  # as if archived: craft recognition still finds it
                     write_drops([x for x in everything if x["id"] != e["id"]])
                 add_to_history(f"{name} kept (in the stash){purchase}")
@@ -3126,11 +3233,14 @@ class Handler(BaseHTTPRequestHandler):
                     if not a:
                         return self._json({"error": "Item not found."}, 400)
                     item = poeitem.parse(a["text"]) or {}
-                    name = item.get("name", "?")
-                    if d.get("action") == "equip":
-                        slot = d.get("slot")
-                        if slot not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
-                            return self._json({"error": "Unknown slot."}, 400)
+                    name, action, slot, old_it = item.get("name", "?"), d.get("action"), d.get("slot"), None
+                    if action not in ("equip", "remove"):
+                        return self._json({"error": "Unknown action."}, 400)
+                    if action == "equip" and slot not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
+                        return self._json({"error": "Unknown slot."}, 400)
+                    write_kept([x for x in items if x["id"] != a["id"]])
+                    text = f"{name} removed from the stash (sold or salvaged)"
+                    if action == "equip":
                         old = set_slot(slot, a["text"])
                         label = poeitem.SLOT_LABEL.get(slot, slot)
                         entries = [(f"{now()} · {translation.ls(f'equipped ({label})')}", a["text"])]
@@ -3139,12 +3249,9 @@ class Handler(BaseHTTPRequestHandler):
                         put_in_archive(entries)
                         old_it = poeitem.parse(old) if old else None
                         text = f"{name} equipped from the stash as {label}" + (f", {old_it['name']} taken off." if old_it else ".")
-                    elif d.get("action") == "remove":
-                        text = f"{name} removed from the stash (sold or salvaged)"
-                    else:
-                        return self._json({"error": "Unknown action."}, 400)
-                    write_kept([x for x in items if x["id"] != a["id"]])
-                add_to_history(text)
+                    add_to_history(text)
+                    if d.get("keep_old") and old_it:
+                        keep_replaced(old, name)
                 return self._json({"ok": True})
             if u == "/api/ai":
                 return self._json(ai_action(d))
@@ -3176,6 +3283,8 @@ class Handler(BaseHTTPRequestHandler):
                     add_to_history(f"{new_it['name'] if new_it else '?'}" +
                                   (f" ({new_it['base']})" if new_it and new_it['base'] and new_it['base'] != new_it['name'] else "") +
                                   f" equipped as {label}{purchase}" + (f", {old_it['name']} taken off." if old_it else "."))
+                    if d.get("keep_old") and old_it and new_it:
+                        keep_replaced(old, new_it["name"])
                 return self._json({"ok": True})
             if u == "/api/character":
                 with LOCK:
@@ -3330,7 +3439,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(skills_answer())
             if u == "/api/vendor/mode":
                 STATUS["vendor_mode"] = bool(d.get("on"))
+                STATUS["keep_mode"] = STATUS["keep_mode"] and not STATUS["vendor_mode"]  # what a vendor sells is not in your stash
                 return self._json({"ok": True, "vendor_mode": STATUS["vendor_mode"]})
+            if u == "/api/keep/mode":
+                STATUS["keep_mode"] = bool(d.get("on"))
+                STATUS["vendor_mode"] = STATUS["vendor_mode"] and not STATUS["keep_mode"]
+                return self._json({"ok": True, "keep_mode": STATUS["keep_mode"]})
             if u == "/api/stash/mode":
                 STATUS["stash_mode"] = bool(d.get("on"))
                 return self._json({"ok": True, "stash_mode": STATUS["stash_mode"]})
@@ -3441,7 +3555,7 @@ def switch_profile(folder: str, reason: str = "") -> None:
         d = characters.index(BASE)
         d["active"] = folder
         characters.write_index(BASE, d)
-        for k in ("stash_mode", "vendor_mode", "gem_mode", "gear_mode"):
+        for k in ("stash_mode", "vendor_mode", "keep_mode", "gem_mode", "gear_mode"):
             STATUS[k] = False
         STATUS["gem_target"] = None
     try:
@@ -3694,7 +3808,7 @@ def setup_action(d: dict) -> dict:
     elif a == "mode":
         STATUS["gear_mode"] = bool(d.get("on"))
         if STATUS["gear_mode"]:
-            STATUS["stash_mode"] = STATUS["gem_mode"] = False
+            STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = False
     elif a in ("confirm", "later", "clear_slot", "quests_until"):
         with LOCK:
             char = read_char()

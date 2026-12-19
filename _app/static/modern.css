@@ -99,12 +99,13 @@ html[data-theme="modern"] .switch:has(input:checked) { color: var(--m-white); bo
 html[data-theme="modern"] #banner:not(:empty) { margin: 14px 26px 0; border-radius: 12px; background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .3); color: #fcd58a; }
 html[data-theme="modern"] #banner a { color: var(--a); }
 /* medium width: only the active tab shows its name, the others show the icon (name as tooltip); narrow: only icons */
-@media (max-width: 1780px) {
+@media (max-width: 1960px) {
   html[data-theme="modern"]:not(.overlay) .tabs button:not(.active) .lbl { display: none; }
   html[data-theme="modern"]:not(.overlay) .tabs button:not(.active) { padding: 7px 10px; }
 }
-@media (max-width: 1270px) { html[data-theme="modern"]:not(.overlay) .status .switch > span:last-child { display: none; } }
-@media (max-width: 1150px) { html[data-theme="modern"]:not(.overlay) .tabs .lbl { display: none; } }
+@media (max-width: 1400px) { html[data-theme="modern"]:not(.overlay) .profile-row select { max-width: 170px; } }
+@media (max-width: 1350px) { html[data-theme="modern"]:not(.overlay) .status .switch > span:last-child { display: none; } }
+@media (max-width: 1190px) { html[data-theme="modern"]:not(.overlay) .tabs .lbl { display: none; } }
 
 /* ---------- Cards, titles, buttons ---------- */
 html[data-theme="modern"] .window {

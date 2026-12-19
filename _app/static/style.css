@@ -65,7 +65,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-ligh
 .lamp.on::before { background: #6fd26f; box-shadow: 0 0 6px #6fd26f, 0 0 0 1px #000; }
 .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--quiet); user-select: none; }
 .status .switch, .status .lamp { white-space: nowrap; }
-@media (max-width: 1800px) { .status .ov-long { display: none; } }
+@media (max-width: 2100px) { .status .ov-long { display: none; } }
+@media (max-width: 1680px) { html:not(.overlay) .status .lamp { gap: 0; font-size: 0; } }  /* only the light, the rest is in the tooltip */
 .switch input { display: none; }
 .track { width: 30px; height: 15px; border-radius: 8px; background: #2a2219; border: 1px solid #4a3a25; position: relative; }
 .track::after { content: ""; position: absolute; top: 1px; left: 1px; width: 11px; height: 11px; border-radius: 50%; background: #8a7b63; transition: .15s; }
@@ -462,19 +463,19 @@ input[type=checkbox] { accent-color: #b8914e; }
 .ws-mod.red { border-left-color: #c0392b; color: #ffb3a8; } .ws-mod.yellow { border-left-color: #c9a227; color: #f3dd9b; }
 .verdict.ws-red { color: #ff8a7a; border-color: #c0392b; }
 /* narrower windows: more compact tabs, so that the header is not cut off */
-@media (max-width: 1650px) {
+@media (max-width: 1780px) {
   .tabs button { padding: 8px 11px 7px; font-size: 15px; white-space: nowrap; }
   .status { gap: 10px; }
 }
 /* The header of the classic design on narrow windows: everything stays on one line */
-@media (max-width: 1440px) {
+@media (max-width: 1470px) {
   html[data-theme="classic"]:not(.overlay) .topbar { gap: 10px; padding-inline: 14px; }
   html[data-theme="classic"]:not(.overlay) .plate.large { font-size: 16px; padding: 3px 12px; }
   html[data-theme="classic"]:not(.overlay) .tabs { gap: 2px; }
   html[data-theme="classic"]:not(.overlay) .tabs button { padding: 8px 8px 7px; font-size: 14px; letter-spacing: 0; }
   html[data-theme="classic"]:not(.overlay) .status { gap: 8px; }
 }
-@media (max-width: 1260px) { html[data-theme="classic"]:not(.overlay) .status .switch > span:last-child { display: none; } }
+@media (max-width: 1300px) { html[data-theme="classic"]:not(.overlay) .status .switch > span:last-child { display: none; } }
 
 /* Choice of the character below the brand */
 .brand { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 6px; }
@@ -581,6 +582,8 @@ html.overlay #design-button { display: none; }
 .ask:has(.ask-shot) { max-width: none; }
 
 /* Build files (build-file.js) */
+.ask-check { display: flex; gap: 8px; align-items: baseline; cursor: pointer; margin: 0 0 4px; }
+.ask-hint-check { margin: 0 0 18px 22px; max-width: 420px; }
 .ask input[type="checkbox"], .ask input[type="radio"] { width: auto; margin: 0; }
 .build-files { display: grid; gap: 2px; max-height: 40vh; overflow-y: auto; margin-bottom: 10px; }
 .build-files label, .build-parts label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; padding: 4px 2px; }

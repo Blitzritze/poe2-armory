@@ -151,7 +151,7 @@ The AI always answers with one of these verdicts:
 
 If you follow a **Keep**, click the button of the same name. The app remembers the item and tells you when it becomes useful or outdated.
 
-Three switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md).
+Four switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Keep mode** for gear in your stash that you want to keep, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md).
 
 ## Choosing an AI
 
@@ -200,7 +200,7 @@ The app does not automate anything in the game. Grinding Gear Games alone decide
 
 - The **Logger** light at the top must be green.
 - Path of Exile 2 must be the window in front. Items copied in a browser are not picked up.
-- With **Stash mode** or **Gem mode** on, matching items go to those tabs instead of Loot. With **Vendor mode** on, they count as vendor items.
+- With **Stash mode**, **Gem mode** or **Keep mode** on, matching items go there instead of Loot. Copied it too early? Switch the mode on and copy the item again: it moves. With **Vendor mode** on, they count as vendor items.
 - Copying the same item twice in a row counts once.
 </details>
 

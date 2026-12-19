@@ -275,7 +275,6 @@
     "Latest AI verdict": "Neuestes Urteil der KI",
     "AI now: {0}": "KI jetzt: {0}",
     "Remove “{0}” from the list (sold, salvaged or gone)?": "„{0}“ aus der Liste nehmen (verkauft, zerlegt oder weg)?",
-    "Equip “{0}” as {1}? The old item moves to the archive.": "„{0}“ als {1} anlegen? Das alte Item wandert ins Archiv.",
     "The AI is thinking, usually 10–60 seconds": "Die KI denkt nach, meist 10–60 Sekunden",
     "(experimental)": "(experimentell)",
     "· left out to save space: {0}": "· aus Platzgründen ohne: {0}",
@@ -796,7 +795,11 @@
     "The folder with gear, passive tree, stash and history goes to the recycle bin. If you put it back from there, the character is in this list again.": "Der Ordner mit Ausrüstung, Passivbaum, Lager und Verlauf kommt in den Papierkorb. Holst du ihn von dort zurück, steht der Charakter wieder in dieser Liste.",
     "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb.",
     "For models that write your language badly. The questions to the AI are always in English.": "Für Modelle, die deine Sprache schlecht schreiben. Die Fragen an die KI sind immer auf Englisch.",
-    "The AI answers in English": "Die KI antwortet auf Englisch"
+    "The AI answers in English": "Die KI antwortet auf Englisch",
+    "Copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them": "Kopierte Waffen, Rüstung und Schmuck kommen direkt zu den aufbewahrten Items im Reiter Beute: Sie liegen für später in deinem Lager, und die KI kennt sie",
+    "Equip “{0}” as {1}?": "„{0}“ als {1} anlegen?",
+    "Keep “{0}” in the stash": "„{0}“ im Lager aufbewahren",
+    "Otherwise it moves to the archive.": "Sonst wandert es ins Archiv."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1323,6 +1326,13 @@
     "There is no passive tree in this file. Use a screenshot of the guide for it.": "In dieser Datei steht kein Passivbaum. Nimm dafür einen Screenshot des Guides.",
     "This is your only character. Create another one first.": "Das ist dein einziger Charakter. Lege zuerst einen anderen an.",
     "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Der Ordner konnte nicht in den Papierkorb verschoben werden ({0}). Bitte schließe Programme, die ihn benutzen, und versuche es noch einmal.",
-    "Profile deleted, its folder is in the recycle bin: {0}": "Profil gelöscht, der Ordner liegt im Papierkorb: {0=}"
+    "Profile deleted, its folder is in the recycle bin: {0}": "Profil gelöscht, der Ordner liegt im Papierkorb: {0=}",
+    "{0} updated (in the stash)": "{0} aktualisiert (liegt im Lager)",
+    "Keep: {0} → {1}": "Aufbewahren: {0} → {1}",
+    "Loot: {0} → {1}": "Beute: {0} → {1}",
+    "already in the loot": "schon in der Beute",
+    "already kept": "schon aufbewahrt",
+    "Kept": "Aufbewahrt",
+    "Kept, updated": "Aufbewahrt, aktualisiert"
   }
 }

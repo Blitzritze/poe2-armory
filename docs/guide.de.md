@@ -64,7 +64,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 ## Aufbau (jede Information steht genau einmal)
 | Bereich | Inhalt |
 |---|---|
-| Kopfleiste | Charakterauswahl, Logger-Lampe, Lager- und Gem-Modus, Händler-Modus |
+| Kopfleiste | Charakterauswahl, Logger-Lampe, Händler-, Aufbewahren-, Lager- und Gem-Modus |
 | Charakter | Charakterfenster (Werte, Abgleich) und Inventar (Ausrüstung) wie im Spiel, darunter die Build-Übersicht: Resis im nächsten Akt, knappste Anforderungen, Summen aus der Ausrüstung. Blaue Werte haben sich seit dem letzten Abgleich verändert (Tooltip zeigt alt → neu). |
 | Kampagne | Gebiet, Akt und Level aus dem Spiel-Log, was es hier noch zu holen gibt, nächster Passivpunkt, Quest-Belohnungen, Such-Strings |
 | Skills | Skill-Gems mit Supports wie im Skill-Fenster (G), erfasst im Gem-Modus |
@@ -107,6 +107,11 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   Vergleich zur aktuellen Ausrüstung („Anlegen als …“ oder „Weg“, wenn verkauft oder zerlegt). Claude bekommt die aufbewahrten
   Items bei jeder Frage mit und sagt, wenn eines jetzt angelegt werden sollte oder durch einen neuen Drop überholt ist.
   Stapelbares (Soul Cores, Runen, Währung) zählt stattdessen über den Lager-Modus.
+- **Aufbewahren-Modus** (oben rechts): Kopierte Waffen, Rüstung, Schmuck usw. kommen direkt zu „Aufbewahrt“. Gedacht für alles, was schon in deinem
+  Lager liegt. Kopierst du ein aufbewahrtes Item nach dem Craften noch einmal, wird sein Eintrag aktualisiert.
+- **Abgelegtes behalten**: Beim Anlegen in der App kannst du das alte Teil aufbewahren. Hat Claude das geraten, ist der Haken schon gesetzt, und
+  seine Begründung kommt mit.
+- **Nochmal kopieren**: Ein Item liegt nie doppelt in der Beute. Schaltest du einen Modus ein und kopierst dasselbe Item noch einmal, zieht es um.
 - **Aufbewahrte prüfen** (über der Liste „Aufbewahrt“): Claude prüft nur die aufbewahrten Items gegen deine getragene Ausrüstung
   und die Währung im Lager. Er sagt, ob du sie noch brauchst, ob sich weiteres Craften lohnt (womit genau) oder ob sie weg können.
   Passivbaum, Ziele und Verlauf bekommt er dabei nicht mit.
