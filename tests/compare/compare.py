@@ -14,8 +14,10 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import difflib
+import functools
 import glob
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -142,21 +144,34 @@ def run(version: str, part: str, port: int, work: Path, profile: Path, browser: 
 RENAMED = {"haupt": "main", "ende": "final", "aufstieg": "trial", "eigener": "own", "zauber": "spells", "angriffe": "attacks", "physisch": "physical", "feuer": "fire",
            "kaelte": "cold", "blitz": "lightning", "flueche": "curses", "klassisch": "classic", "saphir": "sapphire", "bernstein": "amber", "rubin": "ruby"}
 
+# Header lines in gear.txt
+HEADERS = {"waffe:": "weapon:", "kopf:": "helmet:", "brust:": "body:", "amulett:": "amulet:", "hände:": "gloves:", "füße:": "boots:", "gürtel:": "belt:",
+           "leben flask:": "life flask:", "gold:": "gold:"}
 
-def values(x) -> list:
-    """The values of a JSON file without its field names, so that a renamed field is no difference."""
+
+def read_english(app: Path):
+    """Texts that the base version stored in German, in English: the function ls() of the base version itself."""
+    spec = importlib.util.spec_from_file_location("base_translation", app / "_app" / "translation.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    (getattr(module, "activate", None) or module.aktivieren)("en")
+    return functools.cache(lambda text: module.ls(text) if len(text) < 300 and "\n" not in text else text)
+
+
+def values(x, english) -> list:
+    """The values of a JSON file without its field names, so that a renamed field or a text stored in English is no difference."""
     if isinstance(x, dict):
-        return [values(v) for v in x.values()]
+        return [values(v, english) for v in x.values()]
     if isinstance(x, str):
-        return RENAMED.get(x) or re.sub(r"^aufstieg-(?=\d$)", "trial-", x)
-    return [values(v) for v in x] if isinstance(x, list) else x
+        return RENAMED.get(x) or re.sub(r"^aufstieg-(?=\d$)", "trial-", english(x))
+    return [values(v, english) for v in x] if isinstance(x, list) else x
 
 
 def lines(a: list[str], b: list[str]) -> list[str]:
     return [x for x in difflib.unified_diff(a, b, lineterm="", n=1) if not x.startswith(("---", "+++", "@@"))]
 
 
-def compare(a: dict, b: dict, lang: str, show: int) -> int:
+def compare(a: dict, b: dict, lang: str, show: int, english) -> int:
     """Prints the differences and returns how many there are."""
     found = 0
 
@@ -208,9 +223,9 @@ def compare(a: dict, b: dict, lang: str, show: int) -> int:
         if fa[name] != fb[name]:
             x, y = fa[name], fb[name]
             try:
-                x, y = (json.dumps(values(json.loads(t)), ensure_ascii=False, indent=1) for t in (x, y))
+                x, y = (json.dumps(values(json.loads(t), english), ensure_ascii=False, indent=1) for t in (x, y))
             except ValueError:
-                pass
+                x, y = ("\n".join(HEADERS.get(z.lower(), z) for z in t.split("\n")) for t in (x, y))
             if x != y:
                 report(f"file {name}", lines(x.splitlines(), y.splitlines()))
     return found
@@ -263,7 +278,7 @@ def main() -> int:
         results = dict(zip(jobs, pool.map(lambda j: run(*j[0], j[1], work, old if j[0][0] == "base" else profile, browser), zip(jobs, free_ports(len(jobs))))))
     if todo:
         known.write_text(json.dumps({**done, **{x: stamp for x in todo}}))
-    n = 0
+    n, english = 0, read_english(work / "base" / "app")
     for x in parts:
         base = results.get(("base", x)) or json.loads((work / f"base-{x}.json").read_text(encoding="utf-8"))
         new = results[("new", x)]
@@ -271,7 +286,7 @@ def main() -> int:
         if failed:
             print(f"[{x}] Steps that do not work in the base version, the scenario needs a correction:\n   " + "\n   ".join(failed))
         print(f"[{x}] {len(base['steps'])} steps, {sum(len(s['text']) for s in base['steps'])} texts, {sum(len(s['looks']) for s in base['steps'])} looks, {len(base['requests'])} requests to the AI")
-        n += compare(base, new, x, a.show)
+        n += compare(base, new, x, a.show, english)
     print(f"\n{n} difference(s)." if n else "\nNo difference.")
     return 1 if n else 0
 
