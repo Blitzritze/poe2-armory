@@ -5,6 +5,13 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.0.1 (2026-12-20)
+
+### Fixed
+
+- Deleting a character asks you once more before anything happens. Until now one click was enough
+- The message that the character is in the recycle bin stays until you close it
+
 ## 1.0.0 (2026-12-19)
 
 Hello Exiles! This is the first public version of PoE 2 Armory. It runs on your own PC, compares what you find with what you are wearing, and knows your build, your stash and your passive tree.

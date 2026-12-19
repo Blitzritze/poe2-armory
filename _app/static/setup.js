@@ -2,7 +2,7 @@
 // Setup (first start or new character) and choice of the character in the header.
 // Required: character, build, gear, character panel. Recommended: quests, passive tree, skills, stash.
 
-const SETUP = { st: null, classes: [], step: 0, new: false, profileStart: null, profileList: '', autoShown: false, running: false };
+const SETUP = { st: null, classes: [], step: 0, new: false, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false };
 const SETUP_STEPS = ['welcome', 'character', 'build', 'gear', 'character_panel', 'quests', 'tree', 'skills', 'stash', 'finished'];
 const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
@@ -23,7 +23,10 @@ const setupMark = id => {
 
 // ---------- Header: choice of the character, setup button, recognising a change of the profile ----------
 window.setupState = j => {
-  if (SETUP.profileStart && j.profile !== SETUP.profileStart) { location.reload(); return; } // another profile (here, in the overlay or via the game log)
+  if (SETUP.profileStart && j.profile !== SETUP.profileStart) { // another profile (here, in the overlay or via the game log)
+    if (!SETUP.deleting) location.reload(); // after deleting only when the message has been read
+    return;
+  }
   SETUP.profileStart = SETUP.profileStart || j.profile;
   const list = JSON.stringify(j.profiles);
   if (list !== SETUP.profileList) {
@@ -58,15 +61,18 @@ async function deleteCharacter() {
   const answer = await runDialog(L`<p>Which character do you want to delete?</p>
     <div class="quiet small ask-hint">The folder with gear, passive tree, stash and history goes to the recycle bin. If you put it back from there, the character is in this list again.</div>
     <div class="build-files">${list.map(p => `<label><input type="radio" name="character" value="${esc(p.folder)}"> <span>${esc(p.name)}</span> <span class="quiet small">${esc(p.class || '')}${p.level ? L(' · Level ') + esc(p.level) : ''}</span></label>`).join('')}</div>
-    <div class="button-group"><button class="button gold" value="delete" disabled>Delete</button><button class="button" value="">Cancel</button></div>`, d => {
+    <div class="button-group"><button class="button gold" value="delete" disabled>Delete …</button><button class="button" value="">Cancel</button></div>`, d => {
     d.addEventListener('change', e => { chosen = list.find(p => p.folder === e.target.value); d.querySelector('[value="delete"]').disabled = !chosen; });
   });
   if (answer !== 'delete' || !chosen) return;
+  if (!await askCareful(L`Really delete “${chosen.name}”?`, L('Delete'))) return;
+  SETUP.deleting = true;
   try {
     await api('/api/profiles', { action: 'delete', folder: chosen.folder });
     await showMessage(L`“${chosen.name}” is now in the recycle bin.`);
-    if (chosen.active) location.reload(); else poll(true);
-  } catch (err) { showMessage(err.message); }
+  } catch (err) { await showMessage(err.message); }
+  SETUP.deleting = false;
+  poll(true); // loads the page again if the active character was deleted
 }
 $('#setup-button').addEventListener('click', async () => {
   await loadSetup();

@@ -2,6 +2,7 @@
 // Questions and messages in the look of the app. Those of the browser do not fit the design, and the overlay window
 // cannot ask for text at all (Electron has no prompt()).
 //   await askYesNo(text, yes, no)   true, false or null (Esc or a click next to it)
+//   await askCareful(text, yes)     the same for something big: Enter means Cancel
 //   await askText(text, value)      the text or null. A number as value asks for a number
 //   showMessage(text)
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
@@ -21,7 +22,7 @@ const runDialog = (html, prepare) => new Promise(done => {
   if (input) input.select(); else (d.querySelector('[data-first]') || d.querySelector('button'))?.focus();
 });
 
-async function openDialog({ text, yes, no, value }) {
+async function openDialog({ text, yes, no, value, careful }) {
   const asksText = value !== undefined;
   let input;
   const answer = await runDialog(`<p></p>${asksText ? '<input type="text">' : ''}
@@ -29,6 +30,7 @@ async function openDialog({ text, yes, no, value }) {
     d.querySelector('p').textContent = text;
     d.querySelector('[value="yes"]').textContent = yes;
     if (no) d.querySelector('[value="no"]').textContent = no;
+    if (careful) d.querySelector('[value="no"]').dataset.first = '';
     input = d.querySelector('input');
     if (!input) return;
     if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
@@ -38,6 +40,7 @@ async function openDialog({ text, yes, no, value }) {
   return answer === 'yes' ? true : answer === 'no' ? false : null;
 }
 const askYesNo = (text, yes, no = L('Cancel')) => openDialog({ text, yes, no });
+const askCareful = (text, yes) => openDialog({ text, yes, no: L('Cancel'), careful: true });
 const askText = (text, value = '') => openDialog({ text, value, yes: L('OK'), no: L('Cancel') });
 const showMessage = text => openDialog({ text, yes: L('OK') });
 

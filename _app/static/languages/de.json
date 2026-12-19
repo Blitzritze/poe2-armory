@@ -790,6 +790,8 @@
     "Delete a character …": "Charakter löschen …",
     "Which character do you want to delete?": "Welchen Charakter möchtest du löschen?",
     "The folder with gear, passive tree, stash and history goes to the recycle bin. If you put it back from there, the character is in this list again.": "Der Ordner mit Ausrüstung, Passivbaum, Lager und Verlauf kommt in den Papierkorb. Holst du ihn von dort zurück, steht der Charakter wieder in dieser Liste.",
+    "Delete …": "Löschen …",
+    "Really delete “{0}”?": "„{0}“ wirklich löschen?",
     "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb.",
     "For models that write your language badly. The questions to the AI are always in English.": "Für Modelle, die deine Sprache schlecht schreiben. Die Fragen an die KI sind immer auf Englisch.",
     "The AI answers in English": "Die KI antwortet auf Englisch",
