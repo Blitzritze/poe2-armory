@@ -3616,7 +3616,7 @@ class Handler(BaseHTTPRequestHandler):
                 type_ = "image/webp" if name.endswith(".webp") else "application/json; charset=utf-8"
                 return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/window":
-                return self._json({**foreground(), "language": language(), "instance": f"{INSTANCE}-{C.dir.name}", "note": STATUS.get("note")})
+                return self._json({**foreground(), "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note")})
             if u.path == "/api/screenshot":  # the latest one, for the preview
                 return self._json({"screenshot": latest_screenshot()})
             if u.path == "/api/screenshot/image":

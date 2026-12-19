@@ -19,7 +19,7 @@ const usedByGame = hotkey => ({ F1: L('performance display'), F8: L('screenshot'
 let settings = { ...DEFAULTS, ...readSettings() };
 let win = null, tray = null;
 let hotkeyActive = false, hotkeyError = false, gameSeen = false, gameRect = null, shownAt = 0;
-let loaded = false, everConnected = false, lastConnection = Date.now(), instance = null;
+let loaded = false, everConnected = false, lastConnection = Date.now(), instance = null, profile = null;
 let toast = null, toastTimer = null, notificationId = null;
 let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount = 0, trackerHeight = 160;
 let autostartOn = false, languageSet = null;
@@ -147,7 +147,10 @@ async function tick() {
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
     if (f.instance && instance && f.instance !== instance) { loaded = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // app restarted
+    // Another character: a visible page loads itself again, but not while a message is open. A hidden one is made ready here
+    else if (f.profile && profile && f.profile !== profile && !win.isVisible()) loaded = false;
     if (f.instance) instance = f.instance;
+    profile = f.profile || profile;
     if (f.language && f.language !== languageSet) changeLanguage(f.language);
     if (!loaded) load();
   } catch {
