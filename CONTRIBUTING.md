@@ -18,6 +18,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 |---|---|
 | `_app\server.py` | Local web server, game log, clipboard and all API routes |
 | `_app\poeitem.py` | Reads item texts and compares items |
+| `_app\game_language.py` | Items from a game that is not in English |
 | `_app\gamedata.py`, `images.py` | Game data and images |
 | `_app\tree.py`, `tree_image.py` | Passive tree and reading it from screenshots |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |

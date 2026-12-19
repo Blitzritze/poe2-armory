@@ -1,0 +1,200 @@
+"""Items from a game that is not in English. german-items.json has real items, copied once in German and once in English, and the part of
+the dictionary they need. Nothing is loaded from the internet."""
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import game_language as gl  # noqa: E402
+import gamedata  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+
+DATA = json.loads((ROOT / "tests" / "german-items.json").read_text(encoding="utf-8"))
+NOT_NEEDED = re.compile(r"^(Right click|Used automatically|Place into|The sea|Flashes|Natural grace|\{)")  # descriptions, and the lines above the modifiers
+
+
+def lines(text):
+    return [re.sub(r"(?<=\d),(?=\d\d? )", ".", z.strip()) for z in text.split("\n") if z.strip() and z.strip() != poeitem.SEP]
+
+
+class Dictionary(unittest.TestCase):
+    def setUp(self):
+        self.old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
+        gamedata._CACHE["key"] = "?"
+        self.d = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"])))
+
+    def tearDown(self):
+        shutil.rmtree(gamedata.DIR, ignore_errors=True)
+        gamedata.DIR = self.old
+        gamedata._CACHE["key"] = "?"
+
+    def test_real_items(self):
+        for german, english in DATA["items"]:
+            found = gl.english(german, self.d, None)
+            a, b = poeitem.parse(found["text"]), poeitem.parse(english)
+            with self.subTest(b["name"]):
+                self.assertEqual(found["unknown"], [])
+                for k in ("class", "rarity", "ilvl", "requirements", "sockets", "skills", "runes", "flags", "quality"):
+                    self.assertEqual(a[k], b[k], k)
+                self.assertEqual([p[0] for p in a["properties"]], [p[0] for p in b["properties"]])
+                if b["rarity"] == "Unique":
+                    self.assertEqual((a["name"], a["base"]), (b["name"], b["base"]))
+                if b["rarity"] == "Rare":
+                    self.assertEqual(a["base"], b["base"])  # the invented name of a rare item stays German
+                for k in ("kind", "flags", "tier", "lines", "tags"):
+                    self.assertEqual([m[k] for m in a["mods"]], [m[k] for m in b["mods"]], k)
+                here = lines(found["text"])
+                skip = 4 if b["rarity"] in ("Rare", "Unique") else 3
+                self.assertEqual([z for z in lines(english)[skip:] if z not in here and not NOT_NEEDED.match(z)], [])
+
+    def test_and_back_for_the_display(self):
+        for german, _ in DATA["items"]:
+            found = gl.english(german, self.d, None)
+            shown = {self.d.shown(z) for m in poeitem.parse(found["text"])["mods"] for z in m["lines"]}
+            original = {gl.squeeze(z) for z in german.split("\n")}
+            self.assertEqual(shown - original, set())
+        self.assertEqual(self.d.shown("Evasion Rating"), "Ausweichwert")
+        self.assertEqual(self.d.shown("Exalted Orb"), "Erhabene Sphäre")
+        self.assertEqual(self.d.shown("Something else"), "Something else")
+
+    def test_unknown_lines_are_marked(self):
+        text = ("Gegenstandsklasse: Ringe\nSeltenheit: Selten\nErfundener Ring\nSaphirring\n--------\nGegenstandsstufe: 30\n--------\n"
+                "{ Suffix-Modifikator \"des Unbekannten\" (Level: 3) }\n12(10-15)% mehr Glück beim Würfeln")
+        found = gl.english(text, self.d, None)
+        self.assertEqual(found["unknown"], ["12(10-15)% mehr Glück beim Würfeln"])
+        self.assertIn("12(10-15)% mehr Glück beim Würfeln (untranslated)", found["text"])
+        self.assertEqual(poeitem.parse(found["text"])["base"], "Sapphire Ring")
+
+    def test_unknown_lines_outside_of_modifiers(self):
+        text = "Gegenstandsklasse: Ringe\nSeltenheit: Normal\nSaphirring\n--------\nNeue Eigenschaft: 12\n--------\nNur eine Geschichte."
+        self.assertEqual(gl.english(text, self.d, None)["unknown"], ["Neue Eigenschaft: 12"])
+
+    def test_names_of_a_text(self):
+        text = "Entangle mit Rapid Casting, dazu ein Exalted Orb. Blink"
+        self.assertEqual(gl.names_in(text, self.d), {"Entangle": "Umschlingung", "Rapid Casting": "Schnelles Zaubern", "Exalted Orb": "Erhabene Sphäre"})
+        self.assertNotIn("Entangle", gl.names_in(text, self.d, set()))
+
+    def test_words_for_search_strings(self):
+        self.assertIn("Item Class: Rings = Gegenstandsklasse: Ringe", gl.glossary(self.d))
+
+
+class Lines(unittest.TestCase):
+    def test_values_move_to_their_place(self):
+        p = gl.Patterns(samples=[["4초 동안 150 생명력 회복", "Recovers 150 Life over 4 Seconds"]])
+        self.assertEqual(p.options("3초 동안 920 생명력 회복"), ["Recovers 920 Life over 3 Seconds"])
+
+    def test_ranges_signs_and_decimals(self):
+        p = gl.Patterns([["#% zu Feuerwiderstand", "#% to Fire Resistance"], ["Fügt # bis # Feuerschaden pro 25 Stärke hinzu", "Adds # to # Fire Damage per 25 Strength"]])
+        self.assertEqual(p.options("+24(20-25)% zu Feuerwiderstand"), ["+24(20-25)% to Fire Resistance"])
+        self.assertEqual(p.options("-12(-15--10)% zu Feuerwiderstand"), ["-12(-15--10)% to Fire Resistance"])
+        self.assertEqual(p.options("3,5% zu Feuerwiderstand"), ["3.5% to Fire Resistance"])
+        self.assertEqual(p.options("Fügt 1 bis 2 Feuerschaden pro 25 Stärke hinzu"), ["Adds 1 to 2 Fire Damage per 25 Strength"])
+        self.assertEqual(p.options("Fügt 1 bis 2 Feuerschaden pro 20 Stärke hinzu"), [])  # another modifier
+
+    def test_wrong_mark_of_the_source(self):
+        """“increased” that is marked as “reduced” there must not turn around."""
+        local = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% erhöhter Schaden", "negate": True}]}, ensure_ascii=False)
+        english = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% increased Damage"}, {"string": "#% reduced Damage", "negate": True}]})
+        self.assertEqual(gl.read_stats(local, english), [["#% erhöhter Schaden", "#% increased Damage"]])
+
+    def test_singular_and_plural(self):
+        p = gl.Patterns(cards=[["Hält 3 Sekunde an", "Lasts 3 Second"]])
+        self.assertEqual(p.options("Hält 4 Sekunden an"), ["Lasts 4 Seconds"])
+        self.assertEqual(p.options("Hält 4 Stunden an"), [])
+
+
+class Recognising(unittest.TestCase):
+    def test_language_of_an_item(self):
+        self.assertEqual(gl.code_of("Item Class: Rings\nRarity: Rare"), "en")
+        self.assertEqual(gl.code_of("Gegenstandsklasse: Ringe\r\nSeltenheit: Selten"), "de")
+        self.assertEqual(gl.code_of("Classe d’objet : Bagues\nRareté: Rare"), "fr")
+        self.assertEqual(gl.code_of("物品種類: 戒指"), "zh")
+        self.assertIsNone(gl.code_of("just a text"))
+        self.assertIsNone(gl.code_of(""))
+
+    def test_unknown_language(self):
+        self.assertTrue(gl.is_unknown_language("Eşya Sınıfı: Yüzükler\nNadirlik: Nadir\nAd\n--------\nx"))
+        self.assertFalse(gl.is_unknown_language("Item Class: Rings\nRarity: Rare\nName\n--------\nx"))
+        self.assertFalse(gl.is_unknown_language("a: b\nno item\n--------"))
+
+    def test_settings_of_the_game(self):
+        self.assertEqual(gl.code_of_config("[DISPLAY]\r\nwidth=1\r\n[LANGUAGE]\r\nshow=true\r\nlanguage=de\r\n"), "de")
+        self.assertEqual(gl.code_of_config("[LANGUAGE]\nlanguage=pt-BR\n"), "pt")
+        self.assertEqual(gl.code_of_config("[LANGUAGE]\nlanguage=en\n[X]\nlanguage=de"), "en")
+        self.assertIsNone(gl.code_of_config("[LANGUAGE]\nlanguage=xx\n"))
+        self.assertIsNone(gl.code_of_config(""))
+
+    def test_messages_of_the_log(self):
+        self.assertEqual(gl.log_message(": Briarwen (Druidin) ist jetzt Stufe 47", ["Briarwen"]), ("level", "Briarwen", 47))
+        self.assertEqual(gl.log_message(": Briarwen（ドルイド）がレベル47になりました", ["Briarwen"]), ("level", "Briarwen", 47))
+        self.assertEqual(gl.log_message(": Briarwen wurde getötet.", ["Briarwen"]), ("death", "Briarwen", 0))
+        for other in (": Briarwen2 wurde getötet.", "Jemand: Briarwen wurde getötet.", ": Jemand (Hexe) ist jetzt Stufe 5", "@Von Briarwen: hallo", ": AFK"):
+            self.assertIsNone(gl.log_message(other, ["Briarwen"]), other)
+
+
+class Log(unittest.TestCase):
+    def test_console_without_the_characters(self):
+        import io
+        import translation
+        old, sys.stdout = sys.stdout, io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        try:
+            translation.report("指輪", stamp=False)
+            sys.stdout.flush()
+            self.assertEqual(sys.stdout.buffer.getvalue().strip(), b"??")
+        finally:
+            sys.stdout = old
+
+
+class Copying(unittest.TestCase):
+    """A German item on its way into the loot."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
+        self.old = {n: getattr(server, n) for n in ("BASE", "C", "OFFLINE", "beep")}
+        self.data = gamedata.DIR
+        server.BASE, server.C, server.OFFLINE, server.beep = self.dir, server.Paths(self.dir / "Briarwen"), True, lambda high=False: None
+        server.C.drops.unlink(missing_ok=True)
+        gamedata.DIR = self.dir / "game-data"
+        gamedata._CACHE["key"] = "?"
+        server._GAME.update(code="en", areas={})
+        gl._CACHE["de"] = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "loaded": "2999-01-01 00:00:00", "pages": ["Rings"]})
+
+    def tearDown(self):
+        gl._CACHE.clear()
+        for n, v in self.old.items():
+            setattr(server, n, v)
+        gamedata.DIR = self.data
+        gamedata._CACHE["key"] = "?"
+        server._GAME.update(code=None, areas={})
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_stored_in_english_shown_in_german(self):
+        real, gamedata.areas = gamedata.areas, lambda load=False, source=None: {"G3_town": "Ziggurat Encampment"}
+        try:
+            server.take_foreign("de", DATA["items"][1][0])
+            self.assertEqual(server.language_of_game(), "de")
+            text = server.read_drops()[0]["text"]
+            self.assertTrue(text.startswith("Item Class: Body Armours\nRarity: Rare\n"))
+            self.assertIn("Anchorite Garb", text)
+            shown = gl.texts_for({"drops": server.drops_with_comparison()}, server.dictionary())
+            self.assertEqual((shown["Anchorite Garb"], shown["Requires"]), ("Anachoret-Gewandung", "Erfordert"))
+            self.assertEqual(server.area_in_english("Zikkurat-Lager", "G3_town"), "Ziggurat Encampment")
+        finally:
+            gamedata.areas = real
+
+    def test_old_german_items_are_readable(self):
+        self.assertEqual(poeitem.parse(DATA["items"][0][0])["class"], "Staves")
+        gl._CACHE.clear()
+        self.assertIsNone(poeitem.parse(DATA["items"][0][0]))  # without the dictionary it is no item, but nothing breaks
+
+
+if __name__ == "__main__":
+    unittest.main()

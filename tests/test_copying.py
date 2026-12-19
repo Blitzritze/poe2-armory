@@ -81,6 +81,17 @@ class Copying(unittest.TestCase):
         group = next(s for s in server.read_skills()["skills"] if s["name"] == "Contagion")
         self.assertEqual([s["name"] for s in group["supports"]], ["Unleash"])
 
+    def test_other_languages_do_not_hold_up_the_clipboard(self):
+        """A German item waits for its translation in a queue, the next items are saved at once."""
+        german = "Gegenstandsklasse: Ringe\r\nSeltenheit: Selten\r\nPest-Griff\r\nSaphirring\r\n--------\r\nGegenstandsstufe: 38"
+        self.copy(german)
+        self.assertEqual(self.copy(ITEMS[0]), "Drops")
+        self.assertEqual((len(self.loot()), server.STATUS["translating"]), (1, 1))
+        self.assertEqual(server.FOREIGN.get_nowait(), ("de", german))
+        self.copy("Eşya Sınıfı: Yüzükler\r\nNadirlik: Nadir\r\nX\r\n--------\r\nY")
+        self.assertIn("cannot read the language", server.STATUS["note"]["text"])
+        self.assertEqual(len(self.loot()), 1)
+
     def test_one_copy_reported_twice(self):
         self.copy(GEM)
         server.STATUS["gem_mode"] = True

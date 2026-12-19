@@ -15,6 +15,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 - [Advisor](#advisor)
 - [AI providers](#ai-providers)
 - [Game data and images](#game-data-and-images)
+- [Language of the game](#language-of-the-game)
 - [Design and language](#design-and-language)
 - [Your files](#your-files)
 - [Command line](#command-line)
@@ -209,7 +210,7 @@ The **quest tracker** shows the open rewards of your act on top of the game. Dra
 - **OpenRouter** needs your own API key and costs what the provider charges.
 - **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
 
-**Language:** the questions to the AI are always English, so it judges by the same rules for everybody. It answers in the language of the app. Names of items, modifiers and skills stay as they are in the game. If a model writes your language badly, tick **The AI answers in English**.
+**Language:** the questions to the AI are always English, so it judges by the same rules for everybody. It answers in the language of the app. Names of items, modifiers and skills are the ones of your game. If a model writes your language badly, tick **The AI answers in English**.
 
 The **suitability test** checks with six fixed tasks whether a model uses the given numbers, follows the rules, repeats its verdicts and reads images. Passing does not mean that its reasons are always right.
 
@@ -223,6 +224,25 @@ Images are downloaded on the first start and when a new item appears. They are s
 
 > [!IMPORTANT]
 > The folders `icons`, `tree-data` and `game-data` in `_app` contain material from Grinding Gear Games and poe2db.tw. Do not include them when you pass the app on.
+
+## Language of the game
+
+You can play in any of these languages. There is nothing to set, the app recognises the language of a copied item.
+
+| Language | State |
+|---|---|
+| English, German | Checked with real items |
+| French, Spanish, Portuguese (Brazil), Russian, Thai, Korean, Japanese, Traditional Chinese | Works, but only checked against the modifier lists of poe2db.tw. Please compare the first items with the game. |
+
+With the first item, the app loads the texts of your language once, which takes about 15 seconds. You can go on copying in the meantime. After that it looks everything up on your PC.
+
+- **Stored in English, shown as in your game.** The comparison, your files and the AI use the English texts. The cards, the stash, your skills and the names in the answers of the AI appear as you know them.
+- **Rare items keep their invented name**, for example "Ungeheuerlicher Stecken", because you look for it under that name.
+- **Unknown lines are marked** with a "?" on the card and are missing from the comparison. Nothing is guessed.
+- **Search strings** only work in the language they were made for. The AI writes them for your game, and **Adapt with AI** converts older ones.
+- The app can be in another language than the game.
+
+If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) with the copied text of the item.
 
 ## Design and language
 

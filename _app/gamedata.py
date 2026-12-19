@@ -33,6 +33,7 @@ SUPPORTS_DAYS = 7
 GEM_NAMES_DAYS = 7
 NAMES_FORMAT = 1  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
+AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -195,7 +196,8 @@ def page_for(item: dict) -> str | None:
     if cl == "Jewels":
         header = f"{item.get('name', '')} {item.get('base', '')}"
         j = next((x for x in ("Ruby", "Emerald", "Sapphire", "Diamond") if x in header), None)
-        return j and ("Time-Lost_" if "Time-Lost" in header else "") + j
+        page = j and ("Time-Lost_" if "Time-Lost" in header else "") + j
+        return page if page in (data().get("pages") or {}) else None
     page = cl.replace(" ", "_")
     if cl in ARMOUR:
         reqs = [a for a in ("str", "dex", "int") if (item.get("requirements") or {}).get(a)]
@@ -239,12 +241,24 @@ def _index(page: str) -> dict:
     return ix
 
 
+def _by_text(ix: dict, g: int, mod: dict) -> list:
+    """Entries with the same text and the same range of values, whatever the modifier is called."""
+    text = _mod_text(mod)
+    return [e for (g2, _, t), entries in ix["order"].items() if g2 == g and t == _template(text) for e in entries if _numbers(e[4]) == _numbers(text)]
+
+
+def affix_name(item: dict, mod: dict, page: str) -> str | None:
+    """English name of a modifier from a game in another language. None if the text does not settle it."""
+    found = {e[0] for e in _by_text(_index(page), 1 if mod["kind"] == "prefix" else 2, mod)}
+    return found.pop() if len(found) == 1 else None
+
+
 def mod_info(item: dict, mod: dict, page: str) -> dict | None:
     """Classification of a mod: tier, number of tiers, best tier for this item level. None if it does not match."""
     if mod["kind"] not in ("prefix", "suffix") or not mod.get("name"):
         return None
     ix, g = _index(page), 1 if mod["kind"] == "prefix" else 2
-    candidates = ix["name"].get((g, mod["name"]), [])
+    candidates = ix["name"].get((g, mod["name"]), []) or _by_text(ix, g, mod)
     if not candidates:
         return None
     text = _mod_text(mod)
@@ -436,8 +450,22 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
     return gems, set(bases)
 
 
-def _base_items() -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(GEM_NAMES_URL, headers=UA), timeout=45) as r:
+def areas(load: bool = False, source=None) -> dict[str, str]:
+    """{internal name of an area: English name}. The game log has the internal name in every language. Only loaded if asked to."""
+    d = _read("areas.json", {})
+    age = (datetime.now() - datetime.strptime(d["time"], TIME_FORMAT)).days if d.get("time") else None
+    if load and (age is None or age >= GEM_NAMES_DAYS):
+        try:
+            found = {i: x["name"] for i, x in json.loads((source or _base_items)(AREAS_URL)).items() if x.get("name") and i != "NULL"}
+        except (OSError, ValueError):
+            return d.get("areas") or {}
+        d = {"time": datetime.now().strftime(TIME_FORMAT), "areas": found}
+        _write("areas.json", d)
+    return d.get("areas") or {}
+
+
+def _base_items(url: str = GEM_NAMES_URL) -> bytes:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=45) as r:
         raw = r.read()
         return gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw
 

@@ -29,8 +29,26 @@ async function api(path, data, retry = true) {
   }
   const j = await r.json().catch(() => ({ error: L`Response ${r.status}` }));
   if (!r.ok || j.error) throw new Error(LS(j.error) || L`Error ${r.status}`);
+  if (j.game_language && j.game_language !== gameLanguage) {
+    gameLanguage = j.game_language; IN_GAME = {}; NAMES = {}; NAMES_RX = null;
+    if (gameLanguage !== 'en') api('/api/stash-names').catch(() => {}); // also what is not in the stash yet
+  }
+  if (j.in_game) Object.assign(IN_GAME, j.in_game);
+  if (j.names) { Object.assign(NAMES, j.names); NAMES_RX = null; }
   return j;
 }
+// The app works with the English texts of the items. If the game runs in another language, the server sends the texts as they are there:
+// G('Evasion Rating') → “Ausweichwert”. Without an entry the English text stays.
+let gameLanguage = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
+// Names in an answer of the AI, which only knows the English ones: “Entangle” → “Umschlingung”
+function namesOfGame(t) {
+  const all = Object.keys(NAMES);
+  if (!all.length) return t;
+  NAMES_RX ??= new RegExp(`(?<![\\w'’-])(?:${all.sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|')})(?![\\w-])`, 'g');
+  return t.replace(NAMES_RX, n => NAMES[n.replace(/’/g, "'")] ?? n);
+}
+const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
+const LG = text => (G(text) === text ? L(text) : G(text)); // a word of the game that the app also has in its own language
 const loadJson = p => fetch(p).then(r => r.json());
 
 // ---------- Markdown (small, enough for the answers of the AI) ----------
@@ -39,7 +57,7 @@ function inline(t) {
     .replace(/~~([^~]+)~~/g, '<del>$1</del>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
 }
 // The AI writes its verdicts in English in every language, the app shows them in yours: “**Craft:** …” → “**Craften:** …”
-const aiText = t => (t || '').replace(/\*\*(Equip|Buy|Craft|Keep|Discard|Run|Reroll)(?=(?:\s*[:(=][^*\n]*)?\*\*(?![\w-]))/g, (m, verdict) => '**' + LS(verdict));
+const aiText = t => namesOfGame(t || '').replace(/\*\*(Equip|Buy|Craft|Keep|Discard|Run|Reroll)(?=(?:\s*[:(=][^*\n]*)?\*\*(?![\w-]))/g, (m, verdict) => '**' + LS(verdict));
 function md(text) {
   const rows = esc(text || '').split('\n');
   let html = '', list = null, table = null, code = false;
@@ -132,7 +150,7 @@ function tierSentence(it, i) {
   if (i.best == null) return L`Tier ${i.tier} of ${i.of}`;
   return i.best === i.tier
     ? L`Highest tier for item level ${it.ilvl}` + (i.next_from ? L`, T${i.tier - 1} needs item level ${i.next_from}` : L(' and overall'))
-    : L`Up to T${i.best} possible: ${range(i.best_text)}`;
+    : L`Up to T${i.best} possible: ${range(G(i.best_text))}`;
 }
 function tiersHtml(it) {
   const mods = it.mods.filter(m => m.info && m.info.fits), p = it.open_affixes;
@@ -140,12 +158,12 @@ function tiersHtml(it) {
   const best = mods.filter(m => m.info.best === m.info.tier).length;
   const open = p ? [p.prefix ? L`${p.prefix} prefix` : '', p.suffix ? L`${p.suffix} suffix` : ''].filter(Boolean).join(', ') : '';
   return L`<details class="more tiers"><summary>Mod tiers: ${best} of ${mods.length} at the maximum for item level ${it.ilvl}${open ? L` · open: ${open}` : ''}</summary>` +
-    mods.map(m => L`<div class="delta"><span>${esc(m.lines[0].replace(/\((-?[\d.,]+)-(-?[\d.,]+)\)/g, ''))}</span><span class="vn"><b class="${m.info.best === m.info.tier ? 'highest' : ''}">T${m.info.tier}/${m.info.of}</b> ${esc(tierSentence(it, m.info))}</span></div>`).join('') +
+    mods.map(m => L`<div class="delta"><span>${esc(G(m.lines[0]).replace(/\((-?[\d.,]+)-(-?[\d.,]+)\)/g, ''))}</span><span class="vn"><b class="${m.info.best === m.info.tier ? 'highest' : ''}">T${m.info.tier}/${m.info.of}</b> ${esc(tierSentence(it, m.info))}</span></div>`).join('') +
     L('<div class="quiet small">T1 is the best tier. Data: poe2db.tw, checked against the item text from the game.</div></details>');
 }
 function baseHtml(b) {
   if (!b) return '';
-  const z = k => L`${esc(b[k])} <span class="quiet">(from level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].join(', '))})</span>`;
+  const z = k => L`${esc(G(b[k]))} <span class="quiet">(from level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].map(G).join(', '))})</span>`;
   return L`<div class="var-info">Base: ${z('own')}. For your level there is ${z('best')}.</div>`;
 }
 function craftingHtml(c) {
@@ -154,60 +172,65 @@ function craftingHtml(c) {
   const title = [usable.length ? L`${usable.length} essence${usable.length > 1 ? 's' : ''}` : '', c.sockets.length ? L`runes/cores (${c.sockets.length})` : '',
     kn.length ? L`bones (${kn.length})` : ''].filter(Boolean).join(', ') || L('nothing suitable');
   return L`<details class="more crafting"><summary>From your stash: ${title}</summary>` +
-    c.essences.map(e => `<div class="delta${e.usable ? '' : ' quiet'}"><span>${iconImg([e.name], 'mini-image')}${esc(e.name)} (${fmt(e.amount)})</span><span class="vn">${e.usable ? `${esc(LS(e.kind))}: ${esc(range(e.text))}${e.unsure ? L(' · check in the game') : ''}` : esc(LS(e.reason))}</span></div>`).join('') +
+    c.essences.map(e => `<div class="delta${e.usable ? '' : ' quiet'}"><span>${iconImg([e.name], 'mini-image')}${esc(G(e.name))} (${fmt(e.amount)})</span><span class="vn">${e.usable ? `${esc(LS(e.kind))}: ${esc(range(G(e.text)))}${e.unsure ? L(' · check in the game') : ''}` : esc(LS(e.reason))}</span></div>`).join('') +
     (c.sockets.length ? L`<div class="small quiet tiers-divider">For sockets (item has ${c.socket_count}):</div>` : '') +
-    c.sockets.map(s => `<div class="delta"><span>${iconImg([s.name], 'mini-image')}${esc(s.name)} (${fmt(s.amount)})</span><span class="vn">${esc(s.text)}</span></div>`).join('') +
+    c.sockets.map(s => `<div class="delta"><span>${iconImg([s.name], 'mini-image')}${esc(G(s.name))} (${fmt(s.amount)})</span><span class="vn">${esc(G(s.text))}</span></div>`).join('') +
     (des ? L`<div class="small quiet tiers-divider">Desecration, 1 of 3 mods at the Well of Souls${kn.length ? ` (${esc(LS(des.affixes))})` : ''}:</div>` +
-      des.bones.map(k => `<div class="delta${k.usable ? '' : ' quiet'}"><span>${iconImg([k.name], 'mini-image')}${esc(k.name)} (${fmt(k.amount)})</span><span class="vn">${esc(LS(k.reason) || [L('works'), LS(k.addition)].filter(Boolean).join(' · '))}</span></div>`).join('') +
+      des.bones.map(k => `<div class="delta${k.usable ? '' : ' quiet'}"><span>${iconImg([k.name], 'mini-image')}${esc(G(k.name))} (${fmt(k.amount)})</span><span class="vn">${esc(LS(k.reason) || [L('works'), LS(k.addition)].filter(Boolean).join(' · '))}</span></div>`).join('') +
       (des.special.length ? L`<details class="more special"><summary>Special mods this can add (${des.special.length})</summary>` +
-        des.special.map(x => `<div class="delta"><span>${esc(LS(x.kind))}</span><span class="vn">${esc(range(x.text))}</span></div>`).join('') + '</details>' : '') : '') + '</details>';
+        des.special.map(x => `<div class="delta"><span>${esc(LS(x.kind))}</span><span class="vn">${esc(range(G(x.text)))}</span></div>`).join('') + '</details>' : '') : '') + '</details>';
+}
+// A line of an item from a game in another language that is not in the dictionary: shown as it is, with a mark
+function unknownLine(z, show = esc) {
+  const known = z.replace(/ \(untranslated\)$/, '');
+  return known === z ? show(z) : L`<span class="unknown-line" title="The app does not know this line yet. It is missing from the comparison.">${show(known)} ?</span>`;
 }
 function itemHtml(it) {
   if (!it) return '';
   const blocks = [];
-  const b1 = [`<div class="tt-grey">${esc(it.class)}</div>`];
+  const b1 = [`<div class="tt-grey">${esc(G(it.class))}</div>`];
   for (const [l, v] of it.properties) {
     const aug = /\(augmented\)/.test(v);
-    b1.push(`<div><span class="tt-grey">${esc(l)}: </span><span class="${aug ? 'tt-aug' : 'tt-white'}">${esc(v.replace(/\s*\((augmented|unmet)\)/g, ''))}</span></div>`);
+    b1.push(`<div><span class="tt-grey">${esc(G(l))}: </span><span class="${aug ? 'tt-aug' : 'tt-white'}">${esc(v.replace(/\s*\((augmented|unmet)\)/g, ''))}</span></div>`);
   }
   // Flasks and charms: the main values are free lines in the header (“Recovers 788 Life over 4 Seconds”, “Lasts 4 Seconds” …)
   if (/^(Life Flasks|Mana Flasks|Charms)$/.test(it.class)) {
     for (const z of it.other.filter(z => !/\.$/.test(z.trim()) && !/^Used when /.test(z))) {
-      b1.push(`<div class="${/\(augmented\)/.test(z) ? 'tt-aug' : 'tt-white'}">${esc(z.replace(/\s*\(augmented\)/g, ''))}</div>`);
+      b1.push(`<div class="${/\(augmented\)/.test(z) ? 'tt-aug' : 'tt-white'}">${esc(G(z).replace(/\s*\(augmented\)/g, ''))}</div>`);
     }
   }
-  if (it.quality != null) b1.push(`<div><span class="tt-grey">Quality: </span><span class="tt-aug">+${it.quality}%</span></div>`);
-  if (it.stack) b1.push(`<div><span class="tt-grey">Stack Size: </span><span class="tt-white">${esc(it.stack)}</span></div>`);
+  if (it.quality != null) b1.push(`<div><span class="tt-grey">${G('Quality')}: </span><span class="tt-aug">+${it.quality}%</span></div>`);
+  if (it.stack) b1.push(`<div><span class="tt-grey">${G('Stack Size')}: </span><span class="tt-white">${esc(it.stack)}</span></div>`);
   blocks.push(b1.join(''));
   const a = it.requirements || {};
-  const req = [a.level ? L`Level <span class="tt-white">${a.level}</span>` : null,
-    ...['str', 'dex', 'int'].filter(k => a[k]).map(k => `<span class="tt-white">${a[k]}</span> ${ATTR[k]}`)].filter(Boolean);
-  if (req.length) blocks.push(`<div class="tt-grey">Requires: ${req.join(', ')}</div>`);
+  const req = [a.level ? `${LG('Level')} <span class="tt-white">${a.level}</span>` : null,
+    ...['str', 'dex', 'int'].filter(k => a[k]).map(k => `<span class="tt-white">${a[k]}</span> ${G(ATTR[k])}`)].filter(Boolean);
+  if (req.length) blocks.push(`<div class="tt-grey">${G('Requires')}: ${req.join(', ')}</div>`);
   const b3 = [];
-  if (it.sockets) b3.push(`<div class="tt-grey">Sockets: <span class="tt-socket">${'◆'.repeat(it.sockets)}</span></div>`);
-  if (it.ilvl != null) b3.push(`<div class="tt-grey">Item Level: <span class="tt-white">${it.ilvl}</span></div>`);
+  if (it.sockets) b3.push(`<div class="tt-grey">${G('Sockets')}: <span class="tt-socket">${'◆'.repeat(it.sockets)}</span></div>`);
+  if (it.ilvl != null) b3.push(`<div class="tt-grey">${G('Item Level')}: <span class="tt-white">${it.ilvl}</span></div>`);
   if (b3.length) blocks.push(b3.join(''));
-  if (it.runes.length) blocks.push(it.runes.map(r => `<div class="tt-rune">${esc(r)}</div>`).join(''));
-  if (it.skills.length) blocks.push(it.skills.map(s => `<div class="tt-skill">Grants Skill: ${esc(s)}</div>`).join(''));
+  if (it.runes.length) blocks.push(it.runes.map(r => `<div class="tt-rune">${unknownLine(G(r))}</div>`).join(''));
+  if (it.skills.length) blocks.push(it.skills.map(s => `<div class="tt-skill">${G('Grants Skill')}: ${esc(G(s))}</div>`).join(''));
   const modHtml = m => {
     const kind = { prefix: 'P', suffix: 'S', implicit: 'Impl', unique: 'Unique' }[m.kind] || '';
     const flags = m.flags.map(f => ({ fractured: 'fractured', desecrated: L('desecrated'), crafted: L('Essence') }[f]));
     const i = m.info && m.info.fits ? m.info : null;
     const tag = [kind + (m.tier ? ' T' + m.tier + (i ? '/' + i.of : '') : ''), ...flags].filter(Boolean).join(' · ');
     const best = i && i.best === i.tier;
-    return m.lines.map((z, i) => `<div class="tt-mod ${m.kind} ${m.flags.join(' ')}">${withRange(z)}${i === 0 && tag ? `<span class="tag${best ? ' highest' : ''}"${i ? ` title="${esc(tierSentence(it, i))}"` : ''}>${esc(tag)}</span>` : ''}</div>`).join('');
+    return m.lines.map((z, i) => `<div class="tt-mod ${m.kind} ${m.flags.join(' ')}">${unknownLine(G(z), withRange)}${i === 0 && tag ? `<span class="tag${best ? ' highest' : ''}"${i ? ` title="${esc(tierSentence(it, i))}"` : ''}>${esc(tag)}</span>` : ''}</div>`).join('');
   };
   const impl = it.mods.filter(m => m.kind === 'implicit'), expl = it.mods.filter(m => m.kind !== 'implicit');
   if (impl.length) blocks.push(impl.map(modHtml).join(''));
   if (expl.length) blocks.push(expl.map(modHtml).join(''));
-  if (!it.mods.length && it.other.length) blocks.push(it.other.map(s => `<div class="tt-grey">${esc(s)}</div>`).join(''));
-  if (it.flags.length) blocks.push(`<div class="tt-fractured">${esc(it.flags.join(' · '))}</div>`);
-  return `<div class="tt ${rarityClass(it)}"><div class="tt-header"><div class="tt-name">${esc(it.name)}</div>` +
-    (it.base && it.base !== it.name ? `<div class="tt-name">${esc(it.base)}</div>` : '') +
+  if (!it.mods.length && it.other.length) blocks.push(it.other.map(s => `<div class="tt-grey">${unknownLine(G(s))}</div>`).join(''));
+  if (it.flags.length) blocks.push(`<div class="tt-fractured">${esc(it.flags.map(G).join(' · '))}</div>`);
+  return `<div class="tt ${rarityClass(it)}"><div class="tt-header"><div class="tt-name">${esc(G(it.name))}</div>` +
+    (it.base && it.base !== it.name ? `<div class="tt-name">${esc(G(it.base))}</div>` : '') +
     `</div><div class="tt-body">${blocks.join('<div class="tt-divider"></div>')}</div></div>`;
 }
 function nameTip(name, rows) {
-  return `<div class="tt rar-currency"><div class="tt-header"><div class="tt-name">${esc(name)}</div></div><div class="tt-body">${rows}</div></div>`;
+  return `<div class="tt rar-currency"><div class="tt-header"><div class="tt-name">${esc(G(name))}</div></div><div class="tt-body">${rows}</div></div>`;
 }
 
 // ---------- Header ----------
@@ -431,8 +454,8 @@ function renderGuideGear() {
   const g = S.guide_gear;
   $('#guide-gear').innerHTML = g
     ? L`<div class="quiet small">Guide: ${guideAct(g)} · ${esc(LS(g.source || ''))}</div>` +
-      `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(s.item || '')}</span>${levelNote(s.levels)}` +
-        (s.values.length ? `<div class="small">${s.values.map(esc).join(' · ')}</div>` : '') + buildOptional(s.optional) + buildNote(s.note) + '</div>').join('')}</div>` +
+      `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(G(s.item || ''))}</span>${levelNote(s.levels)}` +
+        (s.values.length ? `<div class="small">${s.values.map(z => esc(G(z))).join(' · ')}</div>` : '') + buildOptional(s.optional) + buildNote(s.note) + '</div>').join('')}</div>` +
       (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
     : L('<div class="quiet small">Not read in yet.</div>');
 }
@@ -500,11 +523,11 @@ function lootCard(d) {
     (fromVendor ? L(' · <span class="source-vendor">Vendor item</span>') : '') +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
-    ? L`previously “${esc(d.craft.name)}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(d.craft.name)}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;
+    ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;
   r += v.notes.map(h => `<div class="note">${esc(LS(h))}</div>`).join('');
   for (const va of v.variants) {
     const now = va.resi.filter(x => x.act === S.calculated.act), next = va.resi.filter(x => x.act === S.calculated.act + 1);
-    r += L`<div class="variant"><div class="var-title">Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(va.old_name) : L(' (empty)')}</div><div class="deltas">` +
+    r += L`<div class="variant"><div class="var-title">Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}</div><div class="deltas">` +
       va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
       now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
       (next.length ? L`<div class="quiet small">In Act ${S.calculated.act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
@@ -552,8 +575,8 @@ function keptCard(a) {
       va.warnings.map(w => `<div class="warning small">⚠ ${esc(LS(w))}</div>`).join('') + '</div>';
   }).join('');
   return `<div class="kept-card window"><div class="kept-header">${iconImg(it.icon_names, 'kept-icon')}` +
-    `<div><div class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(it.name)}</div>` +
-    L`<div class="quiet small">${esc(it.base && it.base !== it.name ? it.base + ' · ' : '')}kept since ${shortTime(a.time)}</div></div>` +
+    `<div><div class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</div>` +
+    L`<div class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) + ' · ' : '')}kept since ${shortTime(a.time)}</div></div>` +
     L`<span class="button-group">${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></span></div>` +
     (a.verdict ? L`<div><span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI now: ${esc(LS(a.verdict))}</span></div>` : '') +
     ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(aiText(a.reason_now || a.reason)))}</div>` : '') + variants + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
@@ -579,8 +602,8 @@ tooltipArea($('#kept'), el => { const k = el.closest('[data-kept-tip]'); const a
 async function askEquip(d, slot) {
   const va = (d.comparison?.variants || []).find(v => v.slot === slot), old = va?.old_name, reason = shortReason(aiText(va?.keep_old || '')).replace(/^[^:]*:\s*/, '');
   let box = null;
-  const answer = await runDialog(L`<p>Equip “${esc(d.item.name)}” as ${esc(LS(S.slot_label[slot]))}?</p>
-    ${old ? L`<label class="ask-check"><input type="checkbox" ${va.keep_old ? 'checked' : ''}> <span>Keep “${esc(old)}” in the stash</span></label>
+  const answer = await runDialog(L`<p>Equip “${esc(G(d.item.name))}” as ${esc(LS(S.slot_label[slot]))}?</p>
+    ${old ? L`<label class="ask-check"><input type="checkbox" ${va.keep_old ? 'checked' : ''}> <span>Keep “${esc(G(old))}” in the stash</span></label>
     <div class="quiet small ask-hint-check">${va.keep_old ? `${L('AI')}: ${esc(reason)}` : L('Otherwise it moves to the archive.')}</div>` : ''}
     <div class="button-group"><button class="button gold" value="yes">Equip</button><button class="button" value="">Cancel</button></div>`, x => { box = x.querySelector('input'); });
   return answer === 'yes' ? { keep_old: !!box?.checked } : null;
@@ -656,7 +679,7 @@ function stashHtml(t) {
       (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${stashIcon(s.mark)}</div>` : '');
   }).join('');
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>` +
-    (loose.length > reserve.length ? L`<div class="quiet small">No spare slot left for: ${esc(loose.slice(reserve.length).join(', '))}</div>` : '');
+    (loose.length > reserve.length ? L`<div class="quiet small">No spare slot left for: ${esc(loose.slice(reserve.length).map(G).join(', '))}</div>` : '');
 }
 const LIST_GROUPS = [
   [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n)], [L('Runes'), n => /Rune$/.test(n)],
@@ -672,7 +695,7 @@ function listHtml() {
   const groups = LIST_GROUPS.map(([name]) => [name, []]);
   for (const [n, v] of Object.entries(S.stash.items || {}).sort()) if (v.amount) groups[LIST_GROUPS.findIndex(([, f]) => f(n))][1].push([n, v]);
   return '<div class="list">' + groups.filter(([, l]) => l.length).map(([name, l]) => `<h4>${name}</h4>` + l.map(([n, v]) =>
-    `<div class="list-row">${stashIcon(n)}<span>${esc(n)}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}"></div>`).join('')).join('') + '</div>';
+    `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}"></div>`).join('')).join('') + '</div>';
 }
 function renderStash() {
   if (!LAYOUT || !S || $('#stash').contains(document.activeElement)) return;
@@ -760,7 +783,7 @@ function renderQuests() {
     const image = (S.quest_images || {})[q.id];
     return `<label class="${here ? 'quest-here' : ''}"><input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''}>` +
       `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done ? 'done' : ''}">` +
-      `${esc(LS(q.name.split(' (')[0]))} <span class="quiet">${esc(q.area || '')}</span> · <b>${esc(LS(q.reward || ''))}</b></span></label>`;
+      `${esc(LS(q.name.split(' (')[0]))} <span class="quiet">${esc(G(q.area || ''))}</span> · <b>${esc(LS(q.reward || ''))}</b></span></label>`;
   };
   let h = '';
   for (const [act, qs] of byAct) {

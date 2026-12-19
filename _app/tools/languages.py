@@ -19,7 +19,7 @@ APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
 INTERFACE = ["static/index.html", "static/tracker.html", "static/dialog.js", "static/build-file.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
              "static/campaign.js", "static/skills.js", "static/ai.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
-PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "images.py", "ai.py", "ai_accounts.py", "characters.py"]
+PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "images.py", "ai.py", "ai_accounts.py", "characters.py"]
 FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "addition", "affixes", "topic"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos"}
 CALLS = {"set_notification", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}

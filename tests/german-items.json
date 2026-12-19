@@ -1,0 +1,429 @@
+{
+ "items": [
+  [
+   "Gegenstandsklasse: Stäbe\nSeltenheit: Selten\nUngeheuerlicher Stecken\nDruidischer Stab\n--------\nErfordert: Stufe 17, 23 Int\n--------\nFassungen: S S \n--------\nGegenstandsstufe: 22\n--------\n80% erhöhter Zauberschaden (rune)\n--------\nGewährt Fertigkeit: Stufe 7 Zermalmende Erde\n--------\n{ Brüchig Präfix-Modifikator \"Quälender\" (Level: 4) — Physisch, Zauberer, Gemme }\n+2 zur Stufe aller physischen Zauber-Fertigkeiten\n{ Präfix-Modifikator \"Böswilliger\" (Level: 6) — Schaden, Elementar, Kälte }\nVerursacht 28(26-30)% des Schadens als extra Kälteschaden\n{ Präfix-Modifikator \"Letaler\" (Level: 5) — Schaden, Elementar, Blitz }\nVerursacht 33(31-36)% des Schadens als extra Blitzschaden\n{ Suffix-Modifikator \"des Wunders\" (Level: 6) — Attribut }\n+13(13-16) zu Intelligenz\n{ Entweiht Suffix-Modifikator \"des Talents\" (Level: 7) — Zauberer, Geschwindigkeit }\n15(14-18)% erhöhte Zaubergeschwindigkeit\n--------\nBrüchiger Gegenstand",
+   "Item Class: Staves\nRarity: Rare\nBehemoth Post\nDruidic Staff\n--------\nRequires: Level 17, 23 Int\n--------\nSockets: S S \n--------\nItem Level: 22\n--------\n80% increased Spell Damage (rune)\n--------\nGrants Skill: Level 7 Crushing Earth\n--------\n{ Fractured Prefix Modifier \"Torturous\" (Tier: 4) — Physical, Caster, Gem }\n+2 to Level of all Physical Spell Skills\n{ Prefix Modifier \"Malignant\" (Tier: 6) — Damage, Elemental, Cold }\nGain 28(26-30)% of Damage as Extra Cold Damage\n{ Prefix Modifier \"Lethal\" (Tier: 5) — Damage, Elemental, Lightning }\nGain 33(31-36)% of Damage as Extra Lightning Damage\n{ Suffix Modifier \"of the Prodigy\" (Tier: 6) — Attribute }\n+13(13-16) to Intelligence\n{ Desecrated Suffix Modifier \"of Talent\" (Tier: 7) — Caster, Speed }\n15(14-18)% increased Cast Speed\n--------\nFractured Item"
+  ],
+  [
+   "Gegenstandsklasse: Körperrüstungen\nSeltenheit: Selten\nFreudloses Hemd\nAnachoret-Gewandung\n--------\nAusweichwert: 161 (augmented)\nEnergieschild: 56 (augmented)\n--------\nErfordert: Stufe 33, 31 Ges , 31 Int\n--------\nFassungen: S S \n--------\nGegenstandsstufe: 34\n--------\n+24% zu Blitzwiderstand (rune)\n--------\n{ Brüchig Präfix-Modifikator \"Stämmige\" (Level: 9) — Leben }\n+68(60-79) zu maximalem Leben\n{ Entweiht Präfix-Modifikator \"Des Troubadours\" (Level: 4) — Leben, Ausweichen, Energieschild }\n22(21-26)% erhöhter Energieschild und Ausweichen\n+24(20-25) zu maximalem Leben\n{ Suffix-Modifikator \"der Windbö\" (Level: 7) — Elementar, Blitz, Widerstand }\n+13(11-15)% zu Blitzwiderstand\n{ Angefertigt Suffix-Modifikator \"des Salamanders\" (Level: 7) — Elementar, Feuer, Widerstand }\n+12(11-15)% zu Feuerwiderstand\n--------\nBrüchiger Gegenstand",
+   "Item Class: Body Armours\nRarity: Rare\nGrim Shroud\nAnchorite Garb\n--------\nEvasion Rating: 161 (augmented)\nEnergy Shield: 56 (augmented)\n--------\nRequires: Level 33, 31 Dex, 31 Int\n--------\nSockets: S S \n--------\nItem Level: 34\n--------\n+24% to Lightning Resistance (rune)\n--------\n{ Fractured Prefix Modifier \"Stout\" (Tier: 9) — Life }\n+68(60-79) to maximum Life\n{ Desecrated Prefix Modifier \"Troubadour's\" (Tier: 4) — Life, Evasion, Energy Shield }\n22(21-26)% increased Evasion and Energy Shield\n+24(20-25) to maximum Life\n{ Suffix Modifier \"of the Squall\" (Tier: 7) — Elemental, Lightning, Resistance }\n+13(11-15)% to Lightning Resistance\n{ Crafted Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+12(11-15)% to Fire Resistance\n--------\nFractured Item"
+  ],
+  [
+   "Gegenstandsklasse: Amulette\nSeltenheit: Einzigartig\nSiegel der Trittsicherheit\nJadeamulett\n--------\nErfordert: Stufe 8\n--------\nGegenstandsstufe: 41\n--------\n{ Impliziter Modifikator — Attribut }\n+12(10-15) zu Geschick\n--------\n{ Einzigartiger Modifikator — Leben }\n+60(40-60) zu maximalem Leben\n{ Einzigartiger Modifikator — Attribut }\n+15(10-15) zu Geschick\n{ Einzigartiger Modifikator }\n+1 Meter zur Ausweichrollen-Distanz\n{ Einzigartiger Modifikator }\n50% erhöhter Ausweichwert, wenn Ihr kürzlich die Ausweichrolle benutzt habt\n{ Einzigartiger Modifikator }\nFertigkeiten, die in die Luft springen, gewähren bei Eurer Landung Agilität — Nicht skalierbarer Wert\n--------\nNatürliche Anmut ist angeboren, nicht erworben.",
+   "Item Class: Amulets\nRarity: Unique\nSurefooted Sigil\nJade Amulet\n--------\nRequires: Level 8\n--------\nItem Level: 41\n--------\n{ Implicit Modifier — Attribute }\n+12(10-15) to Dexterity\n--------\n{ Unique Modifier — Life }\n+60(40-60) to maximum Life\n{ Unique Modifier — Attribute }\n+15(10-15) to Dexterity\n{ Unique Modifier }\n+1 metre to Dodge Roll distance\n{ Unique Modifier }\n50% increased Evasion Rating if you've Dodge Rolled Recently\n{ Unique Modifier }\nSkills which leap into the air grant Agility when you land — Unscalable Value\n--------\nNatural grace is born, not earned."
+  ],
+  [
+   "Gegenstandsklasse: Lebensfläschchen\nSeltenheit: Magisch\nSchwindelerregendes Kolossales Lebensfläschchen des Grüns\n--------\nRegeneriert 788 (augmented) Leben über 4 Sekunden\nVerbraucht 10 von 75 Füllungen bei Nutzung\nHat derzeit 75 Füllungen\n--------\nErfordert: Stufe 30\n--------\nGegenstandsstufe: 30\n--------\n{ Präfix-Modifikator \"Schwindelerregendes\" (Level: 4) — Leben, Mana }\n75(69-76)% erhöhte Lebenswiederherstellung\nEntfernt bei Nutzung 15% des wiederhergestellten Lebens vom Mana\n{ Suffix-Modifikator \"des Grüns\" (Level: 2) }\nErhält 0.20 Füllungen pro Sekunde\n--------\nTrinke mit Rechtsklick. Kann nur Füllungen haben, während es sich im Gürtel befindet. Füllt sich auf, wenn du Monster tötest oder Brunnen benutzt.",
+   "Item Class: Life Flasks\nRarity: Magic\nDizzying Colossal Life Flask of the Verdant\n--------\nRecovers 788 (augmented) Life over 4 Seconds\nConsumes 10 of 75 Charges on use\nCurrently has 75 Charges\n--------\nRequires: Level 30\n--------\nItem Level: 30\n--------\n{ Prefix Modifier \"Dizzying\" (Tier: 4) — Life, Mana }\n75(69-76)% increased Life Recovered\nRemoves 15% of Life Recovered from Mana when used\n{ Suffix Modifier \"of the Verdant\" (Tier: 2) }\nGains 0.20 Charges per Second\n--------\nRight click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+  ],
+  [
+   "Gegenstandsklasse: Phiolen\nSeltenheit: Magisch\nDes Untersuchers Gegengift-Phiole des Reichlichen\n--------\nHält 3,50 (augmented) Sekunden an\nVerbraucht 20 von 56 (augmented) Füllungen bei Nutzung\nHat derzeit 56 Füllungen\nGewährt Immunität gegenüber Gift\n--------\nErfordert: Stufe 25\n--------\nGegenstandsstufe: 38\n--------\n{ Impliziter Modifikator }\nWird benutzt, wenn Ihr vergiftet werdet\n--------\n{ Präfix-Modifikator \"Des Untersuchers\" (Level: 5) — Phiole }\n18(16-20)% verlängerte Dauer\n{ Suffix-Modifikator \"des Reichlichen\" (Level: 4) }\n40(39-46)% erhöhte maximale Füllungen\n--------\nWird automatisch benutzt, wenn die Bedingung erfüllt ist. Kann nur Füllungen haben, während es sich im Gürtel befindet. Füllt sich auf, wenn du Monster tötest oder Brunnen benutzt.",
+   "Item Class: Charms\nRarity: Magic\nInvestigator's Antidote Charm of the Plentiful\n--------\nLasts 3,50 (augmented) Seconds\nConsumes 20 of 56 (augmented) Charges on use\nCurrently has 56 Charges\nGrants Immunity to Poison\n--------\nRequires: Level 25\n--------\nItem Level: 38\n--------\n{ Implicit Modifier }\nUsed when you become Poisoned\n--------\n{ Prefix Modifier \"Investigator's\" (Tier: 5) — Charm }\n18(16-20)% increased Duration\n{ Suffix Modifier \"of the Plentiful\" (Tier: 4) }\n40(39-46)% increased maximum Charges\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+  ],
+  [
+   "Gegenstandsklasse: Juwelen\nSeltenheit: Magisch\nSummender Smaragd der Geschwindigkeit\n--------\nGegenstandsstufe: 22\n--------\n{ Präfix-Modifikator \"Summender\" (Level: 1) — Schaden, Elementar, Blitz }\n12(8-12)% erhöhter Blitzschaden\n{ Suffix-Modifikator \"der Geschwindigkeit\" (Level: 1) — Geschwindigkeit }\n2(1-2)% erhöhte Bewegungsgeschwindigkeit\n--------\nPlatziere das Juwel in einer zugewiesenen Fassung im Fertigkeitenbaum. Mit Rechtsklick kannst du es aus seiner Fassung entfernen.",
+   "Item Class: Jewels\nRarity: Magic\nHumming Emerald of Speed\n--------\nItem Level: 22\n--------\n{ Prefix Modifier \"Humming\" (Tier: 1) — Damage, Elemental, Lightning }\n12(8-12)% increased Lightning Damage\n{ Suffix Modifier \"of Speed\" (Tier: 1) — Speed }\n2(1-2)% increased Movement Speed\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket."
+  ],
+  [
+   "Gegenstandsklasse: Phiolen\nSeltenheit: Einzigartig\nValakos Gebrüll\nTopas-Phiole\n--------\nHält 4 Sekunden an\nVerbraucht 20 von 40 Füllungen bei Nutzung\nHat derzeit 0 Füllungen\n+25% zu Blitzwiderstand\n--------\nErfordert: Stufe 5\n--------\nGegenstandsstufe: 39\n--------\n{ Impliziter Modifikator }\nWird benutzt, wenn Ihr Blitzschaden durch einen Treffer erleidet\n--------\n{ Einzigartiger Modifikator }\n33(30-40)% erhöhte erhaltene Füllungen\n{ Einzigartiger Modifikator — Phiole }\nGewährt bei Nutzung eine Raserei-Ladung — Nicht skalierbarer Wert\n--------\nDas Meer rauscht, der Himmel donnert, zwei Schiffe geraten aneinander.\nLichtblitze offenbaren nur schwingende Äxte … und ein Grinsen.\n--------\nWird automatisch benutzt, wenn die Bedingung erfüllt ist. Kann nur Füllungen haben, während es sich im Gürtel befindet. Füllt sich auf, wenn du Monster tötest oder Brunnen benutzt.",
+   "Item Class: Charms\nRarity: Unique\nValako's Roar\nTopaz Charm\n--------\nLasts 4 Seconds\nConsumes 20 of 40 Charges on use\nCurrently has 0 Charges\n+25% to Lightning Resistance\n--------\nRequires: Level 5\n--------\nItem Level: 39\n--------\n{ Implicit Modifier }\nUsed when you take Lightning damage from a Hit\n--------\n{ Unique Modifier }\n33(30-40)% increased Charges gained\n{ Unique Modifier — Charm }\nGrants a Frenzy Charge on use — Unscalable Value\n--------\nThe sea swells, the sky thunders; two ships tilt at odds.\nFlashes of light show only swinging axes... and a grin.\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters."
+  ]
+ ],
+ "dictionary": {
+  "format": 1,
+  "code": "de",
+  "loaded": "2026-12-19 20:23:15",
+  "words": {
+   "ITEM_CLASS": "Gegenstandsklasse: ",
+   "RARITY": "Seltenheit: ",
+   "ITEM_LEVEL": "Gegenstandsstufe: ",
+   "REQUIRES": "Erfordert: ",
+   "SOCKETS": "Fassungen: ",
+   "QUALITY": "Qualität: ",
+   "GRANTS_SKILL": "Gewährt Fertigkeit: ",
+   "STACK_SIZE": "Stapelgröße: ",
+   "ARMOUR": "Rüstung: ",
+   "EVASION": "Ausweichwert: ",
+   "ENERGY_SHIELD": "Energieschild: ",
+   "PREFIX_MODIFIER": "Präfix-Modifikator",
+   "SUFFIX_MODIFIER": "Suffix-Modifikator",
+   "IMPLICIT_MODIFIER": "Impliziter Modifikator",
+   "UNIQUE_MODIFIER": "Einzigartiger Modifikator",
+   "FRACTURED_MODIFIER": "Brüchig",
+   "DESECRATED_MODIFIER": "Entweiht",
+   "CRAFTED_MODIFIER": "Angefertigt",
+   "FRACTURED_ITEM": "Brüchiger Gegenstand",
+   "CORRUPTED": "Verderbt",
+   "UNSCALABLE_VALUE": " — Nicht skalierbarer Wert",
+   "UNIDENTIFIED": "Nicht identifiziert",
+   "RARITY_NORMAL": "Normal",
+   "RARITY_MAGIC": "Magisch",
+   "RARITY_RARE": "Selten",
+   "RARITY_UNIQUE": "Einzigartig",
+   "RARITY_GEM": "Gemme",
+   "RARITY_CURRENCY": "Währung",
+   "TIER": "Level:",
+   "LEVEL": "Stufe",
+   "STR": [
+    "Stärke",
+    "Str"
+   ],
+   "DEX": [
+    "Geschick",
+    "Ges"
+   ],
+   "INT": [
+    "Intelligenz",
+    "Int"
+   ],
+   "ITEM_SUPERIOR": "^(.*) \\(hochwertig\\)$",
+   "PRICE_NOTE": "Hinweis: "
+  },
+  "words_en": {
+   "ITEM_CLASS": "Item Class: ",
+   "RARITY": "Rarity: ",
+   "ITEM_LEVEL": "Item Level: ",
+   "REQUIRES": "Requires: ",
+   "SOCKETS": "Sockets: ",
+   "QUALITY": "Quality: ",
+   "GRANTS_SKILL": "Grants Skill: ",
+   "STACK_SIZE": "Stack Size: ",
+   "ARMOUR": "Armour: ",
+   "EVASION": "Evasion Rating: ",
+   "ENERGY_SHIELD": "Energy Shield: ",
+   "PREFIX_MODIFIER": "Prefix Modifier",
+   "SUFFIX_MODIFIER": "Suffix Modifier",
+   "IMPLICIT_MODIFIER": "Implicit Modifier",
+   "UNIQUE_MODIFIER": "Unique Modifier",
+   "FRACTURED_MODIFIER": "Fractured",
+   "DESECRATED_MODIFIER": "Desecrated",
+   "CRAFTED_MODIFIER": "Crafted",
+   "FRACTURED_ITEM": "Fractured Item",
+   "CORRUPTED": "Corrupted",
+   "UNSCALABLE_VALUE": " — Unscalable Value",
+   "UNIDENTIFIED": "Unidentified",
+   "RARITY_NORMAL": "Normal",
+   "RARITY_MAGIC": "Magic",
+   "RARITY_RARE": "Rare",
+   "RARITY_UNIQUE": "Unique",
+   "RARITY_GEM": "Gem",
+   "RARITY_CURRENCY": "Currency",
+   "TIER": "Tier:",
+   "LEVEL": "Level",
+   "STR": [
+    "Strength",
+    "Str"
+   ],
+   "DEX": [
+    "Dexterity",
+    "Dex"
+   ],
+   "INT": [
+    "Intelligence",
+    "Int"
+   ],
+   "ITEM_SUPERIOR": "^Superior (.*)$",
+   "PRICE_NOTE": "Note: "
+  },
+  "names": [
+   [
+    "Anachoret-Gewandung",
+    "Anchorite Garb",
+    "ITEM",
+    "Body Armour"
+   ],
+   [
+    "Gegengift-Phiole",
+    "Antidote Charm",
+    "ITEM",
+    "Charm"
+   ],
+   [
+    "Kolossales Lebensfläschchen",
+    "Colossal Life Flask",
+    "ITEM",
+    "Flask"
+   ],
+   [
+    "Druidischer Stab",
+    "Druidic Staff",
+    "ITEM",
+    "Staff"
+   ],
+   [
+    "Smaragd",
+    "Emerald",
+    "ITEM",
+    "Jewel"
+   ],
+   [
+    "Jadeamulett",
+    "Jade Amulet",
+    "ITEM",
+    "Amulet"
+   ],
+   [
+    "Topas-Phiole",
+    "Topaz Charm",
+    "ITEM",
+    "Charm"
+   ],
+   [
+    "Siegel der Trittsicherheit",
+    "Surefooted Sigil",
+    "UNIQUE",
+    "Jade Amulet"
+   ],
+   [
+    "Valakos Gebrüll",
+    "Valako's Roar",
+    "UNIQUE",
+    "Topaz Charm"
+   ],
+   [
+    "Umschlingung",
+    "Entangle",
+    "GEM",
+    "Active Skill Gem"
+   ],
+   [
+    "Schnelles Zaubern I",
+    "Rapid Casting I",
+    "GEM",
+    "Support Skill Gem"
+   ],
+   [
+    "Erhabene Sphäre",
+    "Exalted Orb",
+    "ITEM",
+    "Currency"
+   ],
+   [
+    "Saphirring",
+    "Sapphire Ring",
+    "ITEM",
+    "Ring"
+   ]
+  ],
+  "stats": [
+   [
+    "# zu Geschick",
+    "# to Dexterity"
+   ],
+   [
+    "# zu Intelligenz",
+    "# to Intelligence"
+   ],
+   [
+    "# zur Stufe aller physischen Zauber-Fertigkeiten",
+    "# to Level of all Physical Spell Skills"
+   ],
+   [
+    "# zu maximalem Leben",
+    "# to maximum Life"
+   ],
+   [
+    "#% erhöhte Zaubergeschwindigkeit",
+    "#% increased Cast Speed"
+   ],
+   [
+    "#% erhöhte erhaltene Füllungen",
+    "#% increased Charges gained"
+   ],
+   [
+    "#% erhöhter Ausweichwert, wenn Ihr kürzlich die Ausweichrolle benutzt habt",
+    "#% increased Evasion Rating if you've Dodge Rolled Recently"
+   ],
+   [
+    "#% erhöhter Energieschild und Ausweichen",
+    "#% increased Evasion and Energy Shield"
+   ],
+   [
+    "#% erhöhte Lebenswiederherstellung",
+    "#% increased Life Recovered"
+   ],
+   [
+    "#% erhöhter Blitzschaden",
+    "#% increased Lightning Damage"
+   ],
+   [
+    "#% erhöhter Zauberschaden",
+    "#% increased Spell Damage"
+   ],
+   [
+    "#% erhöhte maximale Füllungen",
+    "#% increased maximum Charges"
+   ],
+   [
+    "#% zu Feuerwiderstand",
+    "#% to Fire Resistance"
+   ],
+   [
+    "#% zu Blitzwiderstand",
+    "#% to Lightning Resistance"
+   ],
+   [
+    "Verursacht #% des Schadens als extra Kälteschaden",
+    "Gain #% of Damage as Extra Cold Damage"
+   ],
+   [
+    "Verursacht #% des Schadens als extra Blitzschaden",
+    "Gain #% of Damage as Extra Lightning Damage"
+   ],
+   [
+    "Erhält # Füllungen pro Sekunde",
+    "Gains # Charges per Second"
+   ],
+   [
+    "Gewährt Fertigkeit: Stufe # Zermalmende Erde",
+    "Grants Skill: Level # Crushing Earth"
+   ],
+   [
+    "Gewährt bei Nutzung eine Raserei-Ladung",
+    "Grants a Frenzy Charge on use"
+   ],
+   [
+    "Entfernt bei Nutzung #% des wiederhergestellten Lebens vom Mana",
+    "Removes #% of Life Recovered from Mana when used"
+   ],
+   [
+    "Fertigkeiten, die in die Luft springen, gewähren bei Eurer Landung Agilität",
+    "Skills which leap into the air grant Agility when you land"
+   ],
+   [
+    "Wird benutzt, wenn Ihr vergiftet werdet",
+    "Used when you become Poisoned"
+   ],
+   [
+    "Wird benutzt, wenn Ihr Blitzschaden durch einen Treffer erleidet",
+    "Used when you take Lightning damage from a Hit"
+   ],
+   [
+    "#% verlängerte Dauer",
+    "#% increased Duration"
+   ],
+   [
+    "#% verlängerte Dauer",
+    "#% increased Duration"
+   ],
+   [
+    "# Meter zur Ausweichrollen-Distanz",
+    "# metres to Dodge Roll distance"
+   ],
+   [
+    "# Meter zur Ausweichrollen-Distanz",
+    "# metres to Dodge Roll distance"
+   ],
+   [
+    "# Meter zur Ausweichrollen-Distanz",
+    "# metre to Dodge Roll distance",
+    "one"
+   ],
+   [
+    "#% erhöhte Bewegungsgeschwindigkeit",
+    "#% increased Movement Speed"
+   ]
+  ],
+  "classes": {
+   "Gemme": "Gem",
+   "Fertigkeitengemmen": "Skill Gems",
+   "Stäbe": "Staves",
+   "Körperrüstungen": "Body Armours",
+   "Amulette": "Amulets",
+   "Ringe": "Rings",
+   "Gürtel": "Belts",
+   "Lebensfläschchen": "Life Flasks",
+   "Phiolen": "Charms",
+   "Stapelbare Währung": "Stackable Currency",
+   "Juwelen": "Jewels"
+  },
+  "tags": {
+   "Leben": "Life",
+   "Mana": "Mana",
+   "Ausweichen": "Evasion",
+   "Energieschild": "Energy Shield",
+   "Physisch": "Physical",
+   "Feuer": "Fire",
+   "Kälte": "Cold",
+   "Blitz": "Lightning",
+   "Zauberer": "Caster",
+   "Geschwindigkeit": "Speed",
+   "Attribut": "Attribute",
+   "Phiole": "Charm",
+   "Elementar": "Elemental",
+   "Widerstand": "Resistance",
+   "Schaden": "Damage",
+   "Gemme": "Gem"
+  },
+  "lines": [
+   [
+    "Regeneriert 50 Leben über 3 Sekunde",
+    "Recovers 50 Life over 3 Second"
+   ],
+   [
+    "Verbraucht 10 von 60 Füllungen bei Nutzung",
+    "Consumes 10 of 60 Charges on use"
+   ],
+   [
+    "Hat derzeit 60 Füllungen",
+    "Currently has 60 Charges"
+   ],
+   [
+    "Erfordert: Stufe 4",
+    "Requires: Level 4"
+   ],
+   [
+    "Hält 3 Sekunde an",
+    "Lasts 3 Second"
+   ],
+   [
+    "Gewährt Immunität gegenüber Gift",
+    "Grants Immunity to Poison"
+   ],
+   [
+    "Wird benutzt, wenn Ihr vergiftet werdet",
+    "Used when you become Poisoned"
+   ],
+   [
+    "+25% zu Feuerwiderstand",
+    "+25% to Fire Resistance"
+   ],
+   [
+    "+25% zu Blitzwiderstand",
+    "+25% to Lightning Resistance"
+   ],
+   [
+    "Wird benutzt, wenn Ihr Blitzschaden durch einen Treffer erleidet",
+    "Used when you take Lightning damage from a Hit"
+   ],
+   [
+    "(8-12)% erhöhte Zaubergeschwindigkeit",
+    "(8-12)% increased Cast Speed"
+   ],
+   [
+    "Erfordert: Stufe 11, 23 Int",
+    "Requires: Level 11, 23 Int"
+   ],
+   [
+    "Ausweichwert: 187",
+    "Evasion Rating: 187"
+   ],
+   [
+    "Energieschild: 74",
+    "Energy Shield: 74"
+   ],
+   [
+    "5% erhöhte Bewegungsgeschwindigkeit",
+    "5% increased Movement Speed"
+   ],
+   [
+    "+(60-80) zu maximalem Leben",
+    "+(60-80) to maximum Life"
+   ]
+  ],
+  "mods": [],
+  "pages": [],
+  "gems": {},
+  "magic": {}
+ }
+}

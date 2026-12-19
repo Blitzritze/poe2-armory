@@ -12,7 +12,7 @@ import translation
 
 SEP = "--------"
 _RANGE = re.compile(r"(?<=[\d.,])\(-?[\d.,]+--?[\d.,]+\)")
-_FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant)\)", re.I)
+_FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant|untranslated)\)", re.I)
 _MOD_HDR = re.compile(
     r'^\{\s*(?P<kind>[A-Za-z ]*?Modifier)\s*(?:"(?P<name>[^"]*)")?\s*'
     r"(?:\(Tier:\s*(?P<tier>\d+)\))?\s*(?:\u2014\s*(?P<tags>[^}]*?))?\s*\}$"
@@ -77,11 +77,16 @@ def read_price(note: str) -> dict | None:
     return {"kind": m.group(1).lower(), "quantity": round(amount, 3), "short": short, "name": MARKET_CURRENCY.get(short), "raw": note.strip()}
 
 
+to_english = lambda text: None  # noqa: E731 - set by server.py: English form of an item from a game in another language
+
+
 def parse(text: str) -> dict | None:
     """Takes a copied item text apart. Returns None if it is not a PoE item text."""
     text = (text or "").replace("\r\n", "\n").strip()
-    if not re.match(r"^(Item Class|Gegenstandsklasse):", text):
-        return None
+    if not text.startswith("Item Class:"):
+        text = to_english(text)  # only stored texts from before 1.0.0, new ones are translated when they are copied
+        if not text:
+            return None
     sections, cur = [], []
     for line in text.split("\n"):
         if line.strip() == SEP:
@@ -98,9 +103,9 @@ def parse(text: str) -> dict | None:
     }
     names = []
     for line in (l.strip() for l in sections[0] if l.strip()):
-        if line.startswith(("Item Class:", "Gegenstandsklasse:")):
+        if line.startswith("Item Class:"):
             item["class"] = line.split(":", 1)[1].strip()
-        elif line.startswith(("Rarity:", "Seltenheit:")):
+        elif line.startswith("Rarity:"):
             item["rarity"] = line.split(":", 1)[1].strip()
         else:
             names.append(line)

@@ -18,9 +18,9 @@ function renderCampaign() {
   const here = quests.filter(q => area && q.area === area && !q.done);
   const inAct = quests.filter(q => q.act === act && !q.done && !here.includes(q));
   const p = CAMPAIGN.next_point, h = CAMPAIGN.note;
-  const questRow = q => `<div class="camp-quest"><b>${esc(LS(q.name.split(' (')[0]))}</b> <span class="quiet">${esc(q.area || '')}</span><div class="small">${esc(LS(q.reward || ''))}</div></div>`;
+  const questRow = q => `<div class="camp-quest"><b>${esc(LS(q.name.split(' (')[0]))}</b> <span class="quiet">${esc(G(q.area || ''))}</span><div class="small">${esc(LS(q.reward || ''))}</div></div>`;
   $('#camp-now').innerHTML =
-    L`<div class="camp-area"><div><div class="quiet small">Area</div><div class="camp-large">${esc(area || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))}</div></div>` +
+    L`<div class="camp-area"><div><div class="quiet small">Area</div><div class="camp-large">${esc(G(area || '') || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))}</div></div>` +
     L`<div><div class="quiet small">Act</div><div class="camp-large">${act >= 7 ? L('Endgame') : act}</div></div>` +
     L`<div><div class="quiet small">Level</div><div class="camp-large">${esc(S.char.level)}</div></div></div>` +
     (here.length ? L`<h4>Still to get here</h4>${here.map(questRow).join('')}` : '') +
@@ -29,7 +29,7 @@ function renderCampaign() {
       ? `<div class="camp-point"><span class="tree-point ${esc(p.type)}"></span><div><b>${esc(p.name)}</b><div class="quiet small">${esc(p.value || '')}</div></div>` +
         L`<button class="button mini" id="camp-point" data-node="${esc(p.id)}" title="Allocated in the game? Then add it to the current tree here">✓ taken</button></div>`
       : L('<div class="quiet small">No suggestion (target tree empty or reached).</div>')) +
-    L`<h4>Deaths</h4><div class="small">${CAMPAIGN.deaths?.amount ? L`${CAMPAIGN.deaths.amount} in total, last in <b>${esc(CAMPAIGN.deaths.last.area || '?')}</b> ` +
+    L`<h4>Deaths</h4><div class="small">${CAMPAIGN.deaths?.amount ? L`${CAMPAIGN.deaths.amount} in total, last in <b>${esc(G(CAMPAIGN.deaths.last.area || '?'))}</b> ` +
       L`(${shortTime(CAMPAIGN.deaths.last.time)}, level ${esc(CAMPAIGN.deaths.last.level)}). The AI sees where you die.` : L('None recorded yet.')}</div>` +
     (h ? L`<div class="camp-note quiet small">Last notification (${esc(h.time.slice(11, 16))}): <b>${esc(LS(h.title))}</b> · ${esc(LS(h.text))}</div>` : '');
   renderSearches();
@@ -49,6 +49,7 @@ function renderSearches() {
     `<span class="search-source">${esc(LS(s.source))}</span></div>` +
     `<code class="search-string" title="${esc(s.string)}">${esc(s.string)}</code>` +
     (s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : '') +
+    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`) +
     L`<div class="button-group"><button class="button gold mini" data-search="copy" data-id="${s.id}">Copy</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
     L`<span class="quiet small">${s.string.length} characters</span></div></div>`).join('') || L('<div class="quiet small">No search strings yet.</div>');
@@ -69,6 +70,11 @@ $('#search-list').addEventListener('click', async e => {
     b.textContent = ok ? L('Copied ✓') : L('Error');
     setTimeout(() => { b.textContent = L('Copy'); }, 1800);
     return;
+  }
+  if (b.dataset.search === 'adapt') {
+    b.disabled = true; b.textContent = L('The AI is building the search string');
+    try { SEARCHES = (await api('/api/ai/search', { adapt: s.id })).strings; } catch (err) { showMessage(err.message); }
+    return renderSearches();
   }
   if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${s.name}”?`, L('Delete'))) {
     SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; renderSearches();

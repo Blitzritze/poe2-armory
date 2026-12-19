@@ -13,6 +13,7 @@ import ctypes.wintypes as wt
 import hashlib
 import json
 import os
+import queue
 import re
 import secrets
 import shutil
@@ -36,6 +37,7 @@ import campaign
 import ai
 import poeitem
 import gamedata
+import game_language
 import translation
 
 APP_DIR = Path(__file__).resolve().parent
@@ -45,7 +47,7 @@ TOKEN = secrets.token_hex(16)
 INSTANCE = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STATUS = {"logger": False, "old_logger": False, "stash_mode": False, "vendor_mode": False, "keep_mode": False, "gem_mode": False, "gem_target": None,
-          "last": None, "port": None, "area": None, "note": None}
+          "last": None, "port": None, "area": None, "note": None, "translating": 0}
 
 SLOT_HEADERS = {
     "weapon": "weapon", "offhand": "offhand", "helmet": "helmet", "body": "body", "amulet": "amulet",
@@ -212,9 +214,26 @@ def game_log_place() -> str | None:
         with open(GAME_LOG, "rb") as f:
             f.seek(max(0, st.st_size - 400_000))
             lines = f.read().decode("utf-8", "replace").splitlines()
-        names = [m.group(1) for z in lines if (m := re.search(r" Client \d+\] \[SCENE\] Set Source \[(.+)\]$", z))]
-        _LOG_CACHE.update(key=key, place=next((n for n in reversed(names) if n not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", n)), None))
+        place = area_id = None
+        for z in lines:
+            if m := re.search(r' Client \d+\] Generating level \d+ area "([^"]+)"', z):
+                area_id = m.group(1)
+            elif (m := re.search(r" Client \d+\] \[SCENE\] Set Source \[(.+)\]$", z)) and m.group(1) not in ("(null)", "(unknown)"):
+                name = area_in_english(m.group(1), area_id)
+                place = place if re.fullmatch(r"Act \d+", name) else name
+        _LOG_CACHE.update(key=key, place=place)
     return _LOG_CACHE["place"]
+
+
+def area_in_english(name: str, area_id: str | None) -> str:
+    """The log names an area in the language of the game, its internal name is the same everywhere. English names stay as they are."""
+    if language_of_game() == "en":
+        return name
+    known = gamedata.areas()
+    english = known.get(area_id or "", name) if name not in known.values() else name
+    if english != name:
+        _GAME["areas"][english] = name  # for the display
+    return english
 
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
@@ -224,7 +243,8 @@ _LEVEL_LINE = re.compile(r"^: (.+?) \((\w+)\) is now level (\d+)$")
 
 def set_notification(kind: str, title: str, text: str) -> None:
     """Notification for the overlay (small window on top of the game) and the interface."""
-    old = STATUS.get("note") or {}
+    old, d = STATUS.get("note") or {}, dictionary()
+    title = d.shown(title) if d else title
     STATUS["note"] = {"id": old.get("id", 0) + 1, "kind": kind, "title": title, "text": text, "time": now()}
 
 
@@ -475,14 +495,17 @@ def maps_text() -> str:
 
 def game_log_lines(lines: list[str], live: bool) -> None:
     name = read_char().get("name") or ""
-    last_level, last_area = None, None
+    last_level, last_area, area_id = None, None, None
     place = STATUS.get("area")
+    foreign_game = language_of_game() != "en"
     for z in lines:
         m = _LOG_LINE.match(z)
         if not m:
             continue
         msg = m.group(2)
         stamp = m.group(1).replace("/", "-")
+        if foreign_game and (x := game_language.log_message(msg, [name] + [n for n in character_names() if n != name])):
+            msg = f": {x[1]} (Class) is now level {x[2]}" if x[0] == "level" else f": {x[1]} has been slain."
         if live:  # Level-up or death of another character that is set up: switch to its profile
             foreign = _LEVEL_LINE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
             if foreign and foreign.group(1) != name and profile_for_name(foreign.group(1)):
@@ -497,6 +520,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
             continue
         generated = re.match(r'Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?', msg)
         if generated:
+            area_id = generated.group(2)
             map_area(stamp, generated.group(2), int(generated.group(1)), generated.group(3) or "")
             continue
         lv = _LEVEL_LINE.match(msg)
@@ -508,13 +532,14 @@ def game_log_lines(lines: list[str], live: bool) -> None:
             continue
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc and sc.group(1) not in ("(null)", "(unknown)"):
-            if not re.fullmatch(r"Act \d+", sc.group(1)):
-                place = sc.group(1)
+            scene = area_in_english(sc.group(1), area_id)
+            if not re.fullmatch(r"Act \d+", scene):
+                place = scene
                 map_scene(stamp, place)
             if live:
-                area_entered(sc.group(1), True)
+                area_entered(scene, True)
             else:
-                last_area = sc.group(1)
+                last_area = scene
     if last_level:  # at the start: catch up on what happened while the app was off (without a notification)
         level_reached(last_level, False)
     if last_area:
@@ -523,6 +548,9 @@ def game_log_lines(lines: list[str], live: bool) -> None:
 
 def game_log_loop() -> None:
     """Reads new lines of Client.txt every 2 seconds. Chat lines of other players are discarded, never stored."""
+    if language_of_game() != "en":
+        gamedata.areas(load=not OFFLINE)
+        _LOG_CACHE["key"] = None
     pos = None
     while True:
         try:
@@ -572,17 +600,25 @@ def read_searches() -> list[dict]:
 SYSTEM_SEARCH = "You create search strings for the search field at vendors and in the stash of Path of Exile 2. Answer only with JSON."
 
 
-def ai_search(wish: str) -> dict:
-    wish = wish.strip()[:300]
+def ai_search(wish: str, adapt: str | None = None) -> dict:
+    """adapt: id of a search string for a game in another language, it is replaced by one for the current language."""
+    old = next((s for s in read_searches() if s["id"] == adapt), None) if adapt else None
+    if old:
+        wish = f"Exactly the same items as this search string finds in a game in another language: {old['string']}"
+    wish = wish.strip()[:400]
     if not wish:
         raise RuntimeError("What should be searched for?")
-    examples = "\n".join(f"- {s['string']}  ({translation.english(s['name'])})" for s in read_searches()[:3])
+    code, d = language_of_game(), dictionary()
+    examples = "\n".join(f"- {s['string']}  ({translation.english(s['name'])})" for s in [s for s in read_searches() if s.get("game", "en") == code][:3])
     prompt = (context(state(), ("knowledge", "character", "gear")) +
               "\n\n# Task\nCreate a search string for the search field in Path of Exile 2 (vendor window or stash). "
               "Rules: terms in quotation marks are combined with AND; inside a term regex applies "
               "(| or, . any character, * + repetition, ^ start of a line, $ end of a line, \\d digit); a ! at the beginning of a "
               "term excludes it. The text of the item is searched (e.g. “Rarity: Rare”, “+25% to Fire Resistance”, "
-              "“Item Class: Rings”). At most 250 characters, as short as possible. Examples from the guide:\n" + examples +
+              "“Item Class: Rings”). At most 250 characters, as short as possible." + (" Examples from the guide:\n" + examples if examples else "") +
+              (f"\n\nThe player's game runs in {game_language.LANGUAGES[code]['english']}. The search field only finds the texts of that language, so the "
+               "search string must use them and no English text. These are the official texts (English = in the game). Use a short part of a text that "
+               f"is the same for every value. If a text is missing here, leave it out and say so in the explanation, never guess it:\n{game_language.glossary(d, wish)}" if d else "") +
               f"\n\nWhat the player wants: {wish}\n\nAnswer only with JSON: "
               '{"name": "short title", "string": "the search string", "explanation": "one sentence about what it finds"}')
     r = ask_ai(prompt, system=SYSTEM_SEARCH, json_answer=True)
@@ -594,9 +630,12 @@ def ai_search(wish: str) -> dict:
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
     entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:250],
-             "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now()}
+             "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now(), "game": code}
     with LOCK:
         everything = read_searches()
+        if old:
+            entry.update(name=old["name"], explanation=entry["explanation"], id=old["id"])
+            everything = [s for s in everything if s["id"] != old["id"]]
         everything.insert(0, entry)
         write_json(C.searches, {"strings": everything})
     return {"strings": read_searches(), "new": entry, "length": len(s)}
@@ -852,7 +891,7 @@ def set_slot(slot: str, text: str) -> str | None:
         lines.append(header)
         lines.extend(content)
     write(C.gear, nl.join(lines).rstrip() + nl)
-    return old_text if old_text and old_text.startswith(("Item Class", "Gegenstandsklasse")) else None
+    return old_text if game_language.code_of(old_text) else None
 
 
 # --- Character, stash ---------------------------------------------------------------------------
@@ -951,6 +990,110 @@ def beep(high=False):
         pass
 
 
+# --- Language of the game --------------------------------------------------------------------------------------------
+# An item from a game that is not in English is translated before it is saved (game_language.py), everything behind it only knows English.
+# The pages show the texts of the game again: every answer of the server brings the ones it needs along ("in_game").
+
+FOREIGN: queue.Queue = queue.Queue()
+_GAME: dict = {"code": None, "areas": {}}
+
+
+def language_of_game() -> str:
+    """Language of the last copied item, at the start of the app the one from the settings of the game."""
+    if _GAME["code"] is None:
+        code = ai._read().get("game_language")
+        _GAME["code"] = code if code in game_language.LANGUAGES else "en"
+    return _GAME["code"]
+
+
+def set_language_of_game(code: str) -> None:
+    if code == language_of_game():
+        return
+    with ai._LOCK:
+        ai._write({**ai._read(), "game_language": code})
+    _GAME.update(code=code, areas={})
+    _LOG_CACHE["key"] = None  # read the area again
+    translation.report(f"Language of the game: {'English' if code == 'en' else game_language.LANGUAGES[code]['name']}")
+
+
+def dictionary() -> "game_language.Dictionary | None":
+    """For the display and for search strings. None if the game is in English or nothing is loaded yet."""
+    return game_language.stored(language_of_game())
+
+
+def stored_item_in_english(text: str) -> str | None:
+    """Items from another language that were saved before the app could read them."""
+    d = game_language.stored(game_language.code_of(text))
+    return game_language.english(text, d, None)["text"] if d else None
+
+
+poeitem.to_english = stored_item_in_english
+
+
+def character_names() -> list[str]:
+    return [p["name"] for p in characters.profiles(BASE) if p.get("name")]
+
+
+def read_game_settings(folder: Path | None = None) -> None:
+    """At the start: in which language does the game run?"""
+    folder = folder or Path.home() / "Documents" / "My Games" / "Path of Exile 2"
+    try:
+        code = game_language.code_of_config(read(folder / "poe2_production_Config.ini"))
+        if code:
+            set_language_of_game(code)
+    except Exception as e:  # noqa: BLE001 - then the first copied item decides
+        translation.report(f"Language of the game: {e}")
+
+
+def prepare_language() -> None:
+    """Loads the dictionary at the start, so that it is there before the first item is copied."""
+    try:
+        game_language.load(language_of_game())
+    except Exception as e:  # noqa: BLE001 - tried again with the first copied item
+        translation.report(f"Language of the game: {e}")
+
+
+def no_downloads(url: str) -> str:
+    raise OSError(url)  # the app was started with --offline
+
+
+def take_foreign(code: str, text: str) -> None:
+    """Translates a copied item and saves it. If the dictionary is still missing, the items wait until it is loaded."""
+    if not game_language.stored(code):
+        title = f"Language of the game: {game_language.LANGUAGES[code]['name']}"
+        if code in game_language.CHECKED:
+            set_notification("language", title, "The app loads its texts once. Your items will be there in a moment.")
+        else:
+            set_notification("language", title, "The app loads its texts once. This language has not been checked with real items yet, please compare the first ones with the game.")
+    try:
+        found = game_language.read(text, code, no_downloads if OFFLINE else game_language._fetch)
+        gamedata.areas(load=not OFFLINE)
+    except RuntimeError as e:
+        translation.report(str(e))
+        set_notification("language", "Item not saved", "The texts of your game could not be loaded. Check the connection and copy the item again.")
+        return
+    set_language_of_game(code)
+    item = poeitem.parse(found["text"])
+    if not item:
+        return
+    take_item(item, found["text"])
+    if found["unknown"]:
+        translation.report(f"{item['name']}: not in the dictionary: {' | '.join(found['unknown'])[:300]}")
+        set_notification("language", item["name"], f"Lines the app does not know yet: {len(found['unknown'])}. They are marked on the card and missing from the comparison.")
+
+
+def foreign_loop() -> None:
+    while True:
+        code, text = FOREIGN.get()
+        try:
+            take_foreign(code, text)
+        except Exception as e:  # noqa: BLE001 - one item must never stop the others
+            translation.report(f"ERROR while translating: {e}")
+            set_notification("language", "Item not saved", "It could not be translated.")
+        finally:
+            STATUS["translating"] = max(0, STATUS["translating"] - 1)
+
+
 COPY_AGAIN_S = 1.0
 
 
@@ -1034,64 +1177,79 @@ def logger_loop():
         if not text or text == last and time.time() - last_at < COPY_AGAIN_S:
             continue
         last, last_at = text, time.time()
-        item = poeitem.parse(text)
-        if not item:
-            continue
         try:
-            # Gem mode: a skill gem starts a group, the supports that follow belong to it
-            if STATUS["gem_mode"] and gem_kind(item):
-                target = record_gem(item, text)
-                if not target.startswith("not assigned"):
-                    take_from_loot(text)
-                STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
-                translation.report(f"Gem: {item['name']} → {target}")
-                beep(high=not target.startswith("not assigned"))
-            # Gear mode (setup): equipped items go straight to the right slot
-            elif STATUS.get("gear_mode") and poeitem.slot_type(item["class"]) != "other":
-                slot = setup_slot(item)
-                if slot:
-                    with LOCK:
-                        set_slot(slot, text.replace("\r\n", "\n"))
-                    take_from_loot(text)
-                    add_to_history(f"{item['name']} recorded as {poeitem.SLOT_LABEL.get(slot, slot)} during setup.")
-                target = f"Gear: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "already recorded"
-                STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
-                translation.report(f"Setup: {item['name']} → {target}")
-                beep(high=bool(slot))
-            # Keep mode: items that are in the stash for later. Stackable things are stock, they do not belong here
-            elif STATUS["keep_mode"] and poeitem.stack_amount(item) is None:
-                target = keep_copied(item, text)
-                STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
-                translation.report(f"Keep: {item['name']} → {target}")
-                beep(high=target != "already kept")
-            # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
-            elif STATUS["stash_mode"] and poeitem.stack_amount(item) is not None:
-                set_stash(item["name"], poeitem.stack_amount(item), item["class"])
-                take_from_loot(text)
-                STATUS["last"] = {"time": now(), "name": item["name"], "target": "Stash"}
-                translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
-                beep(high=True)
-            elif (known := loot_again(text)) is not None:
-                STATUS["last"] = {"time": now(), "name": item["name"], "target": known}
-                translation.report(f"Loot: {item['name']} → {known}")
-                beep(high=known != "already in the loot")
-            else:
-                vendor = new_drop(text)
-                try:
-                    gamedata.remember_conflict(item)
-                except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
-                    translation.report(f"Check against the game data skipped: {e}")
-                STATUS["last"] = {"time": now(), "name": item["name"], "target": "Market" if item.get("price") else "Vendor" if vendor else "Drops"}
-                if endgame.is_waystone(item):
-                    w = endgame.waystone_check(item, focus())
-                    set_notification("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
-                                     + {"dangerous": "danger!", "caution": "be careful", "ok": "ok"}[w["verdict"]], endgame.waystone_short(w))
-                else:
-                    map_death_or_item("item", item["name"])
-                translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
-                beep()
+            code = game_language.code_of(text)
+            if code == "en":
+                set_language_of_game("en")
+                take_item(poeitem.parse(text), text)
+            elif code:
+                STATUS["translating"] += 1
+                FOREIGN.put((code, text))
+            elif game_language.is_unknown_language(text):
+                translation.report(f"Unknown language of the game: {text.strip().splitlines()[0][:80]}")
+                set_notification("language", "Item not saved", "The app cannot read the language of your game yet. These work: English, "
+                                 f"{', '.join(x['name'] for x in game_language.LANGUAGES.values())}.")
         except Exception as e:  # noqa: BLE001 - one item must never stop the logger
             translation.report(f"ERROR while saving: {e}")
+
+
+def take_item(item: dict, text: str) -> None:
+    """Saves a copied item. Where it belongs depends on the mode that is switched on."""
+    try:
+        # Gem mode: a skill gem starts a group, the supports that follow belong to it
+        if STATUS["gem_mode"] and gem_kind(item):
+            target = record_gem(item, text)
+            if not target.startswith("not assigned"):
+                take_from_loot(text)
+            STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+            translation.report(f"Gem: {item['name']} → {target}")
+            beep(high=not target.startswith("not assigned"))
+        # Gear mode (setup): equipped items go straight to the right slot
+        elif STATUS.get("gear_mode") and poeitem.slot_type(item["class"]) != "other":
+            slot = setup_slot(item)
+            if slot:
+                with LOCK:
+                    set_slot(slot, text.replace("\r\n", "\n"))
+                take_from_loot(text)
+                add_to_history(f"{item['name']} recorded as {poeitem.SLOT_LABEL.get(slot, slot)} during setup.")
+            target = f"Gear: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "already recorded"
+            STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+            translation.report(f"Setup: {item['name']} → {target}")
+            beep(high=bool(slot))
+        # Keep mode: items that are in the stash for later. Stackable things are stock, they do not belong here
+        elif STATUS["keep_mode"] and poeitem.stack_amount(item) is None:
+            target = keep_copied(item, text)
+            STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+            translation.report(f"Keep: {item['name']} → {target}")
+            beep(high=target != "already kept")
+        # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
+        elif STATUS["stash_mode"] and poeitem.stack_amount(item) is not None:
+            set_stash(item["name"], poeitem.stack_amount(item), item["class"])
+            take_from_loot(text)
+            STATUS["last"] = {"time": now(), "name": item["name"], "target": "Stash"}
+            translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
+            beep(high=True)
+        elif (known := loot_again(text)) is not None:
+            STATUS["last"] = {"time": now(), "name": item["name"], "target": known}
+            translation.report(f"Loot: {item['name']} → {known}")
+            beep(high=known != "already in the loot")
+        else:
+            vendor = new_drop(text)
+            try:
+                gamedata.remember_conflict(item)
+            except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
+                translation.report(f"Check against the game data skipped: {e}")
+            STATUS["last"] = {"time": now(), "name": item["name"], "target": "Market" if item.get("price") else "Vendor" if vendor else "Drops"}
+            if endgame.is_waystone(item):
+                w = endgame.waystone_check(item, focus())
+                set_notification("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
+                                 + {"dangerous": "danger!", "caution": "be careful", "ok": "ok"}[w["verdict"]], endgame.waystone_short(w))
+            else:
+                map_death_or_item("item", item["name"])
+            translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
+            beep()
+    except Exception as e:  # noqa: BLE001 - one item must never stop the logger
+        translation.report(f"ERROR while saving: {e}")
 
 
 def check_old_logger():
@@ -3017,8 +3175,14 @@ def drops_with_comparison() -> list[dict]:
     return out
 
 
+def stash_names() -> list[str]:
+    """Everything that has a place in the stash tabs of the app."""
+    return sorted({x["item"] for p in (STATIC / "layout").glob("*.json") for t in json.loads(p.read_text(encoding="utf-8")).get("tabs", [])
+                   for x in t.get("slots", []) if x.get("item")})
+
+
 def drops_hash() -> str:
-    parts = []
+    parts = [language_of_game()]
     for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, gamedata.DIR / "mods.json"):
         try:
             st = p.stat()
@@ -3031,6 +3195,38 @@ def drops_hash() -> str:
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp",
         ".svg": "image/svg+xml"}
+
+
+# Parts of an answer with items, gems or currency. Their texts are shown as they are in the game
+IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills"}
+
+
+# Texts of the AI. It only knows the English names, the player sees the ones of the game
+AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist"}
+
+
+def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
+    texts: list[str] = []
+
+    def walk(x, inside: bool = False) -> None:
+        if isinstance(x, str):
+            if inside:
+                texts.append(x)
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                walk(v, inside or k in AI_TEXTS)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v, inside)
+
+    walk(data)
+    if not any(texts):
+        return {}
+    own = None
+    if translation.answer_code() == "en":
+        s = read_skills()
+        own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
+    return game_language.names_in("\n".join(texts), d, own)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -3055,6 +3251,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, data, code=200):
+        if isinstance(data, dict) and not (IN_GAME | AI_TEXTS).isdisjoint(data) and (d := dictionary()):
+            data = {**data, "names": names_of_game(data, d), "in_game": {**game_language.texts_for({k: data[k] for k in IN_GAME if k in data}, d), **_GAME["areas"]}}
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def _file(self, p: Path):
@@ -3091,7 +3289,7 @@ class Handler(BaseHTTPRequestHandler):
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "progress": dict(ai.PROGRESS)},
-                    "language": language(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "language": language(), "game_language": language_of_game(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/drops":
@@ -3157,6 +3355,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/searches":
                 return self._json({"strings": read_searches()})
+            if u.path == "/api/stash-names":
+                return self._json({"stash": stash_names() if dictionary() else []})
             if u.path == "/api/tree":
                 return self._json(tree_answer(q.get("target", [None])[0]))
             if u.path == "/api/tree/data":
@@ -3383,7 +3583,7 @@ class Handler(BaseHTTPRequestHandler):
                     if d.get("action") == "new" and str(d.get("string") or "").strip():
                         everything.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Own search")[:80],
                                               "string": str(d["string"]).strip()[:250], "source": "your own", "explanation": "",
-                                              "created": now()})
+                                              "created": now(), "game": language_of_game()})
                     elif d.get("action") == "delete":
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
@@ -3391,7 +3591,7 @@ class Handler(BaseHTTPRequestHandler):
                     write_json(C.searches, {"strings": everything})
                 return self._json({"strings": everything})
             if u == "/api/ai/search":
-                return self._json(ai_search(str(d.get("extras") or "")))
+                return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt")))
             if u == "/api/tree/point":  # enter the next point towards the target as allocated (button in Campaign/notification)
                 with LOCK:
                     status = tree.read(C.tree)
@@ -3876,11 +4076,15 @@ def main():
         sys.exit(translation.ls("No free port found."))
 
     if not args.no_logger and os.name == "nt":
+        read_game_settings()
+        threading.Thread(target=foreign_loop, daemon=True).start()
         threading.Thread(target=logger_loop, daemon=True).start()
         threading.Thread(target=check_old_logger, daemon=True).start()
     if args.game_data:
         gamedata.DIR = Path(args.game_data).resolve()
     OFFLINE = args.offline
+    if not args.offline and language_of_game() != "en":
+        threading.Thread(target=prepare_language, daemon=True).start()
     if not args.offline:
         threading.Thread(target=check_loop, daemon=True).start()
     try:

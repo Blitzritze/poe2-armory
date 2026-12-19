@@ -172,7 +172,11 @@ OR = " \u2060or "  # between alternatives in a message. The invisible character 
 
 def report(text: str, stamp: bool = True) -> None:
     """A line in the log (armory.log or console), in the selected language."""
-    print((f"{datetime.now():%Y-%m-%d %H:%M:%S}  " if stamp else "") + ls(text))
+    line = (f"{datetime.now():%Y-%m-%d %H:%M:%S}  " if stamp else "") + ls(text)
+    try:
+        print(line)
+    except UnicodeEncodeError:  # a console without these characters, for example an item from a Japanese game
+        print(line.encode("ascii", "replace").decode("ascii"))
 
 
 def in_all_languages(text: str) -> list[str]:

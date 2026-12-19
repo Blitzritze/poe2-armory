@@ -326,6 +326,20 @@ Bilder in `patchnotes` werden nicht gebraucht.
 | `ai-history.md` | alle Antworten von Claude |
 | `archive\` | archivierte Drops, abgelegte Items, Sicherungen von `gear.txt` |
 
+## Spielsprache
+Du kannst auf Englisch, Deutsch, Französisch, Spanisch, Portugiesisch (Brasilien), Russisch, Thai, Koreanisch, Japanisch oder
+Traditionellem Chinesisch spielen. Einzustellen ist nichts, die App erkennt die Sprache am kopierten Item. Englisch und Deutsch sind
+mit echten Items geprüft, die anderen nur gegen die Werte-Listen von poe2db.tw: Vergleiche dort die ersten Items mit dem Spiel.
+
+Beim ersten Item lädt die App die Texte deiner Sprache einmalig (etwa 15 Sekunden, du kannst weiter kopieren). Danach schlägt sie alles auf
+deinem PC nach.
+- **Gespeichert auf Englisch, angezeigt wie im Spiel.** Vergleich, Dateien und KI arbeiten mit den englischen Texten. Karten, Lager, Skills und
+  die Namen in den Antworten der KI siehst du so wie im Spiel.
+- **Seltene Items behalten ihren Fantasienamen**, zum Beispiel „Ungeheuerlicher Stecken“, denn darunter suchst du sie.
+- **Unbekannte Zeilen** sind auf der Karte mit „?“ markiert und fehlen im Vergleich. Geraten wird nichts.
+- **Suchtexte** gehen nur in der Sprache, für die sie gemacht sind. Die KI schreibt sie für dein Spiel, **Mit KI anpassen** wandelt ältere um.
+- Die App kann eine andere Sprache haben als das Spiel.
+
 ## Weitere Sprache hinzufügen
 Steht auf Englisch in [languages.md](languages.md).
 

@@ -799,7 +799,10 @@
     "Copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them": "Kopierte Waffen, Rüstung und Schmuck kommen direkt zu den aufbewahrten Items im Reiter Beute: Sie liegen für später in deinem Lager, und die KI kennt sie",
     "Equip “{0}” as {1}?": "„{0}“ als {1} anlegen?",
     "Keep “{0}” in the stash": "„{0}“ im Lager aufbewahren",
-    "Otherwise it moves to the archive.": "Sonst wandert es ins Archiv."
+    "Otherwise it moves to the archive.": "Sonst wandert es ins Archiv.",
+    "The app does not know this line yet. It is missing from the comparison.": "Diese Zeile kennt die App noch nicht. Sie fehlt im Vergleich.",
+    "Your game runs in another language now, there this search finds nothing.": "Dein Spiel läuft jetzt in einer anderen Sprache, dort findet dieser Suchtext nichts.",
+    "Adapt with AI": "Mit KI anpassen"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1333,6 +1336,21 @@
     "already in the loot": "schon in der Beute",
     "already kept": "schon aufbewahrt",
     "Kept": "Aufbewahrt",
-    "Kept, updated": "Aufbewahrt, aktualisiert"
+    "Kept, updated": "Aufbewahrt, aktualisiert",
+    "Language of the game: {0}": "Spielsprache: {0}",
+    "The app loads its texts once. Your items will be there in a moment.": "Die App lädt die Texte dieser Sprache einmalig. Deine Items sind gleich da.",
+    "Item not saved": "Item nicht gespeichert",
+    "The texts of your game could not be loaded. Check the connection and copy the item again.": "Die Texte deiner Spielsprache konnten nicht geladen werden. Prüfe die Verbindung und kopiere das Item noch einmal.",
+    "{0}: not in the dictionary: {1}": "{0}: nicht im Wörterbuch: {1}",
+    "Lines the app does not know yet: {0}. They are marked on the card and missing from the comparison.": "Zeilen, die die App noch nicht kennt: {0}. Sie sind auf der Karte markiert und fehlen im Vergleich.",
+    "ERROR while translating: {0}": "FEHLER beim Übersetzen: {0}",
+    "It could not be translated.": "Es konnte nicht übersetzt werden.",
+    "Texts of the game ({0}) not loaded: {1}": "Texte des Spiels ({0}) nicht geladen: {1}",
+    "Unknown language of the game: {0}": "Unbekannte Spielsprache: {0}",
+    "The app cannot read the language of your game yet. These work: English, {0}.": "Die Sprache deines Spiels kann die App noch nicht lesen. Es gehen: English, {0}.",
+    "fixed words are missing: {0}": "feste Wörter fehlen: {0}",
+    "incomplete: {0} names, {1} modifiers": "unvollständig: {0} Namen, {1} Modifikatoren",
+    "only {0} item classes and {1} lines": "nur {0} Gegenstandsklassen und {1} Zeilen",
+    "The app loads its texts once. This language has not been checked with real items yet, please compare the first ones with the game.": "Die App lädt die Texte dieser Sprache einmalig. Sie ist noch nicht mit echten Items geprüft, vergleiche die ersten bitte mit dem Spiel."
   }
 }

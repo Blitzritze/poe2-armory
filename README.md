@@ -68,6 +68,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Follows your act, area and level, lists open quest rewards and shows a small quest tracker on top of the game. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
+| **Your game's language** | Play in English, German or one of [eight other languages](docs/guide.md#language-of-the-game). The app recognises it and shows items as they are in your game. |
 | **Advisor** | Answers questions about your character and knows your gear, tree, goals and the latest patch notes. |
 
 <table>
@@ -181,7 +182,7 @@ The built-in **suitability test** gives a model six tasks with known answers, so
 - **The AI provider you choose** receives item texts, your character data, your questions and the screenshots you want read. With a local model, nothing leaves your PC.
 - **The in-game chat is never sent anywhere.** The log file contains it, but the app only looks for areas, levels and deaths.
 - **API keys** are encrypted for your Windows account and never shown again.
-- **Downloads** come from poe2db.tw, poe2wiki.net, RePoE and GGG's passive tree export on GitHub. Start with `--offline` to switch the automatic ones off.
+- **Downloads** come from poe2db.tw, poe2wiki.net, RePoE, GGG's passive tree export and, if your game is not in English, Exiled Exchange 2 (both on GitHub). Start with `--offline` to switch the automatic ones off.
 
 The app does not automate anything in the game. Grinding Gear Games alone decides which tools are allowed, so use it at your own risk.
 
@@ -235,17 +236,18 @@ This is separate from the AI inside the app: that one is optional, and you choos
 
 ## Contributing
 
-What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example all languages of the game, updates with one click and Linux.
+What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example the app in more languages, updates with one click and Linux.
 
 Bug reports, ideas and translations are welcome. [CHANGELOG.md](CHANGELOG.md) lists what has changed. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
 
-The app speaks English and German. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
+The app itself speaks English and German. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
 
 ## Credits and legal
 
 - Modifier data, item images and patch notes: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0)
 - Gems, portraits and quests: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
-- Names of the gems in build files: [RePoE](https://repoe-fork.github.io/poe2/)
+- Names of the gems in build files and of the areas: [RePoE](https://repoe-fork.github.io/poe2/)
+- Item texts in the other languages of the game: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT)
 - Passive tree: [official export](https://github.com/grindinggear/poe2-skilltree-export) by Grinding Gear Games
 
 Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.

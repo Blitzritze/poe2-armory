@@ -159,6 +159,7 @@ main { padding: 26px 22px 50px; }
 .tt-grey { color: #8c8c8c !important; } .tt-white { color: #fff; } .tt-aug { color: var(--aug); }
 .tt-mod { color: var(--magic); } .tt-mod.implicit { color: var(--magic); } .tt-mod.fractured { color: var(--fractured); }
 .tt-mod.desecrated { color: var(--desecrated); } .tt-mod.crafted { color: var(--crafted); }
+.unknown-line { color: #d9a441; border-bottom: 1px dotted currentColor; }
 .tt-rune { color: var(--rune); } .tt-skill { color: #c8c8c8; } .tt-fractured { color: var(--fractured); font-style: italic; }
 .tt-socket { color: #9fd5ff; letter-spacing: 2px; }
 .tag { font-size: 10px; color: #6f6758; border: 1px solid #3a3226; border-radius: 2px; padding: 0 4px; margin-left: 5px; vertical-align: 1px; white-space: nowrap; }
