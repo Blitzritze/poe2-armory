@@ -729,7 +729,7 @@
     "Settings: design, language, vendor mode": "Einstellungen: Design, Sprache, Händler-Modus",
     "Vendor mode": "Händler-Modus",
     "The app reads in the game log when a vendor window opens and closes. Turn this off if you prefer to switch the vendor mode yourself.": "Die App liest im Spiel-Log, wann ein Händlerfenster auf- und zugeht. Ausschalten, wenn du den Händler-Modus lieber selbst umlegst.",
-    "Switch by itself (reads the game log)": "Automatisch umschalten (liest das Spiel-Log)"
+    "Switch by itself (reads the game log)": "Automatisch umschalten (Spiel-Log)"
   },
   "server": {
     "Equip": "Anlegen",
