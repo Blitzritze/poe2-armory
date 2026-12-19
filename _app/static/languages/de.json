@@ -724,12 +724,9 @@
     "Copy this tree": "Diesen Baum kopieren",
     "Start empty": "Leer anfangen",
     "Vendor item": "Händlerware",
-    "While this is on, copied items count as vendor items. The app switches it by itself when you open or close a vendor window, if that is turned on in the settings. If it is wrong, just click.": "Solange das an ist, gelten kopierte Items als Händlerware. Die App schaltet selbst um, wenn du ein Händlerfenster öffnest oder schließt, sofern das in den Einstellungen an ist. Liegt sie falsch, einfach klicken.",
     "Vendor": "Händler",
-    "Settings: design, language, vendor mode": "Einstellungen: Design, Sprache, Händler-Modus",
-    "Vendor mode": "Händler-Modus",
-    "The app reads in the game log when a vendor window opens and closes. Turn this off if you prefer to switch the vendor mode yourself.": "Die App liest im Spiel-Log, wann ein Händlerfenster auf- und zugeht. Ausschalten, wenn du den Händler-Modus lieber selbst umlegst.",
-    "Switch by itself (reads the game log)": "Automatisch umschalten (Spiel-Log)"
+    "Copied items count as vendor items: the AI says whether to buy them": "Kopierte Items gelten als Händlerware: Die KI sagt, ob sich der Kauf lohnt",
+    "Design and language": "Design und Sprache"
   },
   "server": {
     "Equip": "Anlegen",
@@ -868,7 +865,6 @@
     "Support for {0}": "Support für {0}",
     "Skill (now copy the supports)": "Skill (jetzt die Supports kopieren)",
     "Version {0}": "Version {0}",
-    "Wiki not reachable: {0}": "Wiki nicht erreichbar: {0}",
     "starting": "startet",
     "Page {0} of {1}": "Seite {0} von {1}",
     "fixed lists and skills": "feste Listen und Skills",
@@ -879,11 +875,6 @@
     "Towns and areas": "Städte und Gebiete",
     "Rules for waystones": "Regeln für Waystones",
     "Desecration bones": "Desecration-Knochen",
-    "{0} is missing in the wiki": "{0} fehlt im Wiki",
-    "{0}: app {1}, wiki {2}": "{0}: App {1}, Wiki {2}",
-    "{0}: item level limit app {1}, wiki {2}": "{0}: Item-Level-Grenze App {1}, Wiki {2}",
-    "{0}: new vendor outside the towns": "{0}: neuer Händler außerhalb der Städte",
-    "{0}: new town with vendors": "{0}: neue Stadt mit Händlern",
     "{0}: in the knowledge base {1}, according to the data {2}": "{0}: im Wissen {1}, laut Daten {2}",
     "{0}: app “{1}”, according to the data you get {2} there": "{0}: App „{1}“, laut Daten gibt es dort {2}",
     "{0}: app level {1}, according to the data {2}": "{0}: App Level {1}, laut Daten {2}",
@@ -896,8 +887,6 @@
     "nobody": "niemand",
     "GGG has released version {0}, the app uses {1}": "GGG hat Version {0} veröffentlicht, die App nutzt {1}",
     "could not be checked: {0}": "nicht prüfbar: {0}",
-    "Wiki page {0} not found": "Wiki-Seite {0} nicht gefunden",
-    "The wiki page “Vendor” has a different structure now": "Wiki-Seite „Vendor“ ist anders aufgebaut",
     "The quest list has a different structure now": "Quest-Liste ist anders aufgebaut",
     "The list of waystone mods has a different structure now": "Liste der Waystone-Mods ist anders aufgebaut",
     "Page {0} has a different structure now": "Seite {0} ist anders aufgebaut",
@@ -1162,7 +1151,6 @@
     "Image analysis is not set up: run Install.cmd.": "Die Bildauswertung ist nicht eingerichtet: Install.cmd ausführen.",
     "Overlay not installed: run Install.cmd.": "Overlay nicht installiert: Install.cmd ausführen.",
     "Game log: {0}": "Spiel-Log: {0}",
-    "not found (vendor detection off)": "nicht gefunden (Händler-Erkennung aus)",
     "Folder not found: {0}": "Ordner nicht gefunden: {0}",
     "No free port found.": "Kein freier Port gefunden.",
     "Could not check for a running Armory: {0}": "Prüfung auf eine laufende Armory fehlgeschlagen: {0}",
@@ -1241,6 +1229,8 @@
     "Mana per second": "Mana pro Sekunde",
     "instead of": "statt",
     "poe2db.tw not reachable: {0}": "poe2db.tw nicht erreichbar: {0}",
-    "saved: {0} (vendor item)": "gespeichert: {0} (Händlerware)"
+    "saved: {0} (vendor item)": "gespeichert: {0} (Händlerware)",
+    "Areas": "Gebiete",
+    "not found": "nicht gefunden"
   }
 }

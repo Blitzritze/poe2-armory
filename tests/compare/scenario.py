@@ -27,8 +27,6 @@ import items
 HERE = Path(__file__).resolve().parent
 TABS = ["Character", "Campaign", "Endgame", "Skills", "Passive Tree", "Stash", "Loot", "Advisor", "Archive"]
 START = "2026-12-18 12:00:00"
-# Controls with a new label since the base version, in English and German
-RENAMED = {"Design and language": ["Settings: design, language, vendor mode", "Einstellungen: Design, Sprache, Händler-Modus"]}
 
 
 # Reading a tree screenshot takes long and needs a lot of memory: one at a time, and the same script with the same image only once
@@ -278,7 +276,7 @@ class Run:
     # --- Actions ----------------------------------------------------------------------------------------------------
 
     def label(self, english: str, *values) -> list[str]:
-        out = ([english] if self.lang == "en" else self.labels.get(english) or [english]) + RENAMED.get(english, [])
+        out = [english] if self.lang == "en" else self.labels.get(english) or [english]
         for i, v in enumerate(values):
             out = [x.replace(f"{{{i}}}", str(v)) for x in out]
         return out

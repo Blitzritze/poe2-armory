@@ -43,7 +43,7 @@ LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
 INSTANCE = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-STATUS = {"logger": False, "old_logger": False, "stash_mode": False, "gem_mode": False, "gem_target": None,
+STATUS = {"logger": False, "old_logger": False, "stash_mode": False, "vendor_mode": False, "gem_mode": False, "gem_target": None,
           "last": None, "port": None, "area": None, "note": None}
 
 SLOT_HEADERS = {
@@ -166,56 +166,21 @@ def write_drops(entries: list[dict]) -> None:
 
 
 def new_drop(text: str) -> bool:
-    """Saves a copied item. Returns whether it is a vendor item according to the game log."""
+    """Saves a copied item. Returns whether it counts as a vendor item (vendor mode)."""
     # The clipboard has Windows line endings; inside the app texts are compared with \n, as when reading drops.txt.
-    e = {"time": now(), "text": text.replace("\r\n", "\n").strip(), "vendor": False}
-    item = poeitem.parse(e["text"])
-    # A price note means a market offer, not an NPC vendor. The result of a craft is always an item of your own.
-    if item and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"]) and not craft_origin(e, read_gear()[0]):
-        e["vendor"] = is_vendor_item(item, e["text"])
+    e = {"time": now(), "text": text.replace("\r\n", "\n").strip()}
+    e["vendor"] = STATUS["vendor_mode"] and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"])  # with a price note it is a market offer
     with LOCK, open(C.drops, "a", encoding="utf-8", newline="") as f:
         f.write(f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
     return e["vendor"]
 
 
-# --- Game log (Client.txt): area and vendor -------------------------------------------------------
-# The game writes area changes and lines spoken by NPCs to logs\Client.txt. Not every vendor speaks when you open the window
-# (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”) when it opens and another one
-# when it closes, stash and inventory do not. read_windows() follows them and switches the vendor mode: while it is on, copied items are
-# vendor items. You can correct it by hand or turn the automatic off. Which vendor it is does not matter.
-# Everything is only read locally; the AI gets at most the area, never lines of the chat.
+# --- Game log (Client.txt): area --------------------------------------------------------------------
+# The game writes area changes to logs\Client.txt. Everything is only read locally; the AI gets at most the area, never lines of the chat.
 
-TOWNS = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
-         "All That Remains", "The Ziggurat Refuge", "The Khari Bazaar", "The Refuge", "The Glade"}
-# Vendors in the towns (poe2wiki, “Vendor”). Some also talk in quest areas, so they only count in a town.
-TOWN_VENDORS = {"Renly", "Una", "Finn", "Shambrin", "Zarka", "Risu", "Oswald", "Servi", "Alva", "Dannig", "Rog", "Tujen",
-                "Cedrus", "Elwynian", "The Hooded One", "Tavakai", "Doryani", "Sekhema Asala", "Ange"}
-# Vendors outside the towns: they only speak when you click on them.
-FIELD_VENDORS = {"Torbik", "Gwendolyn Albright", "Sebastian Carroway", "Cauldron Keeper", "Servitor Marius", "Ruhaki"}
-# Gamblers only show hidden bases: whatever you copy there is already bought and therefore your own item.
-GAMBLERS = {("Clearfell Encampment", "Finn"), ("The Ardura Caravan", "Risu"), ("Ziggurat Encampment", "Alva"),
-            ("Kingsmarch", "Tujen"), ("The Hideaway", "The Hooded One"), ("All That Remains", "Sekhema Asala")}
-# Town → (weapons and armour, caster weapons/jewellery/flasks/charms, highest item level they sell), poe2wiki “Vendor”
-TOWN_GOODS = {
-    "Clearfell Encampment": ("Renly", "Una", 15), "The Ardura Caravan": ("Shambrin", "Zarka", 32),
-    "Ziggurat Encampment": ("Oswald", "Servi", 44), "Kingsmarch": ("Dannig", "Rog", 53),
-    "The Hideaway": ("Cedrus", "Elwynian", 60), "All That Remains": ("Tavakai", "Doryani", 64),
-    "The Ziggurat Refuge": ("Oswald", "Sebastian Carroway", 65)}
-GOODS_CASTER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Life Flasks", "Mana Flasks", "Charms"}
-GOODS_NEVER = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
-GOODS_BOTH = {"Belts", "Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
-VENDOR_WINDOW_S = 300     # after that a window no longer counts as open
-ARRIVAL_MS = 6000         # the signal also comes without a vendor when you enter an area
-SAME_MOMENT_MS = 60       # lines that belong together
-AFTER_EVENT_MS = 1500     # the signal that follows when an NPC has identified your items or a trade with a player has ended
-GOODS_ILVL_GAP = 12    # vendor items are close to the character level, much older ones are your own
 GAME_LOG: Path | None = None
 _LOG_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
-_WINDOW_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) (\d+) \w+ \[(?:INFO|WARN) Client (\d+)\] (.*)$")
-_EVENT_LINE = re.compile(r": (?:\d+ Items? identified|Trade (?:accepted|cancelled))")
-_LOG_TIME = "%Y/%m/%d %H:%M:%S"
-_LOG_CACHE: dict = {"key": None, "value": None}
-VENDOR_SET: dict | None = None  # vendor mode switched by hand, see read_windows()
+_LOG_CACHE: dict = {"key": None, "place": None}
 
 
 def find_game_log() -> Path | None:
@@ -232,125 +197,22 @@ def find_game_log() -> Path | None:
     return max(found, key=lambda k: k.stat().st_mtime) if found else None
 
 
-def is_town(place: str | None) -> bool:
-    return bool(place) and (place in TOWNS or "Hideout" in place)
-
-
-def game_log_state() -> dict:
-    """Area and NPC window from the end of Client.txt (cached), see read_windows()."""
-    auto, st = vendor_auto(), None
+def game_log_place() -> str | None:
+    """Current area from the end of Client.txt (cached)."""
     try:
         st = GAME_LOG.stat() if GAME_LOG else None
     except OSError:
-        pass
-    key = (st and (st.st_size, st.st_mtime_ns), auto, VENDOR_SET and VENDOR_SET["id"])
-    if _LOG_CACHE["key"] == key:
-        return _LOG_CACHE["value"]
-    lines = []
-    if st:
+        st = None
+    if not st:
+        return None
+    key = (st.st_size, st.st_mtime_ns)
+    if _LOG_CACHE["key"] != key:
         with open(GAME_LOG, "rb") as f:
             f.seek(max(0, st.st_size - 400_000))
             lines = f.read().decode("utf-8", "replace").splitlines()
-    value = read_windows(lines, auto, VENDOR_SET)
-    _LOG_CACHE.update(key=key, value=value)
-    return value
-
-
-def read_windows(lines: list[str], auto: bool = True, by_hand: dict | None = None) -> dict:
-    """Where you are and whether a vendor window is open.
-
-    place: current area. open, since: is an NPC window open, and since when. vendor: who has spoken in it. by_hand: you have set the
-    vendor mode yourself since the last signal. last: last line that was read.
-
-    A window leaves one signal when it opens and one when it closes, so they alternate. Some signals mean something else, no window is open
-    after them: entering an area, two at the same moment, the world map (“ENABLED”), identified items, a trade with a player. One case
-    cannot be told apart: if you go back from the goods to the question of the vendor and open the goods again, this looks like closing.
-    by_hand corrects that: {"after": last line at that time, "on": …, "time": …}. Without auto only by_hand counts, until you leave the area."""
-    place = vendor = since = at = None
-    arrival, event, last, world_map, set_by_hand = -ARRIVAL_MS, -AFTER_EVENT_MS, -SAME_MOMENT_MS - 1, False, False
-    for z in lines:
-        m = _WINDOW_LINE.match(z)
-        if not m:
-            continue
-        stamp, ms, client, msg = m.group(1), int(m.group(2)), m.group(3), m.group(4)
-        if by_hand and at == by_hand["after"] != (client, ms):  # the first line after your click
-            vendor, since, set_by_hand, by_hand = None, by_hand["time"] if by_hand["on"] else None, True, None
-        if at and client != at[0]:  # the game was started again: its clock starts anew
-            arrival, event, last, world_map = ms, ms - AFTER_EVENT_MS, ms - SAME_MOMENT_MS - 1, False
-        at = (client, ms)
-        sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
-        if sc:
-            name = sc.group(1)
-            if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name):
-                arrival, world_map = ms, False
-                if name != place:  # the area has changed: no window is open any more
-                    place, vendor, since, set_by_hand = name, None, None, False
-            continue
-        if not auto:
-            continue
-        if msg.startswith("Atlas input suspension "):
-            opens = not since and not (msg.endswith("ENABLED") or world_map or ms - last <= SAME_MOMENT_MS or ms - arrival < ARRIVAL_MS or ms - event < AFTER_EVENT_MS)
-            vendor, since, last, world_map, set_by_hand = None, stamp if opens else None, ms, msg.endswith("ENABLED"), False
-            continue
-        if _EVENT_LINE.match(msg):
-            event = ms
-            continue
-        npc = re.match(r"([A-Z][\w' ,-]{1,40}): ", msg)
-        if npc and (npc.group(1) in FIELD_VENDORS or (npc.group(1) in TOWN_VENDORS and is_town(place))):
-            vendor, since, set_by_hand = npc.group(1), stamp, False
-    if by_hand and at == by_hand["after"]:
-        vendor, since, set_by_hand = None, by_hand["time"] if by_hand["on"] else None, True
-    return {"place": place, "open": bool(since), "since": since, "vendor": vendor, "by_hand": set_by_hand, "last": at}
-
-
-def _log_time(stamp: str) -> datetime:
-    return datetime.strptime(stamp, _LOG_TIME)
-
-
-def vendor_auto() -> bool:
-    """Does the app switch the vendor mode by itself? Can be turned off in the settings."""
-    return ai._read().get("vendor_auto", True)
-
-
-def set_vendor_mode(on: bool) -> None:
-    """You switch the vendor mode yourself. It stays like this until the next signal in the game log or until you leave the area."""
-    global VENDOR_SET
-    VENDOR_SET = {"id": secrets.token_hex(4), "after": game_log_state()["last"], "on": on, "time": f"{datetime.now():{_LOG_TIME}}"}
-
-
-def vendor_mode() -> bool:
-    """While this is on, copied items count as vendor items."""
-    z = game_log_state()
-    if z["by_hand"] or not z["open"]:
-        return z["open"]
-    if (z["place"], z["vendor"]) in GAMBLERS or not (z["vendor"] or z["place"] in TOWN_GOODS):  # without a line, only the vendors of a town are known
-        return False
-    return (datetime.now() - _log_time(z["since"])).total_seconds() <= VENDOR_WINDOW_S
-
-
-def is_vendor_item(item: dict, text: str) -> bool:
-    """Does an item that was just copied belong to a vendor? Otherwise it is your own."""
-    if not vendor_mode() or is_own_item(text):
-        return False
-    z = game_log_state()
-    if z["by_hand"]:
-        return True
-    class_, goods = item["class"], TOWN_GOODS.get(z["place"] or "")
-    if class_ in GOODS_NEVER or "Gem" in class_:
-        return False
-    if not goods:
-        return True
-    if item.get("ilvl") and item["ilvl"] < min(int(read_char().get("level") or 0), goods[2]) - GOODS_ILVL_GAP:
-        return False
-    # Whoever has spoken only sells their own kind of goods
-    return z["vendor"] not in goods[:2] or class_ in GOODS_BOTH or z["vendor"] == goods[1 if class_ in GOODS_CASTER else 0]
-
-
-def is_own_item(text: str) -> bool:
-    """You wear exactly this item or have kept it."""
-    same = text.strip()
-    return any(it and it["text"].strip() == same for it in read_gear()[0].values()) or \
-        any(str(a.get("text", "")).replace("\r\n", "\n").strip() == same for a in read_kept())
+        names = [m.group(1) for z in lines if (m := re.search(r" Client \d+\] \[SCENE\] Set Source \[(.+)\]$", z))]
+        _LOG_CACHE.update(key=key, place=next((n for n in reversed(names) if n not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", n)), None))
+    return _LOG_CACHE["place"]
 
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
@@ -1134,7 +996,7 @@ def check_old_logger():
 
 # --- Images (images.py downloads and remembers them) ----------------------------------------------
 
-WIKI_API, WIKI_UA = images.WIKI_API, images.UA
+WIKI_UA = images.UA
 
 
 def portrait_names() -> list[str]:
@@ -1223,17 +1085,6 @@ def build_name() -> str:
         return n
     m = re.search(r"\((.+)\)\s*$", char.get("class", ""))
     return m.group(1) if m else (char.get("class") or "noch nicht eingerichtet")
-
-
-def wiki_page(title: str) -> tuple[str, int | None]:
-    import urllib.parse
-    import urllib.request
-    q = urllib.parse.urlencode({"action": "parse", "page": title, "prop": "wikitext|revid", "format": "json", "formatversion": "2"})
-    with urllib.request.urlopen(urllib.request.Request(f"{WIKI_API}?{q}", headers=WIKI_UA), timeout=15) as r:
-        j = json.loads(r.read())
-    if "parse" not in j:
-        raise RuntimeError(f"Wiki page {title} not found")
-    return j["parse"]["wikitext"], j["parse"].get("revid")
 
 
 def patch_evaluated(info: dict) -> tuple[str, int] | None:
@@ -1412,40 +1263,6 @@ RUNES_IN_KNOWLEDGE = [  # values that knowledge.md mentions
     ("Staves", "Iron Rune", "40% increased Spell Damage"), ("Staves", "Lesser Essence of Sorcery", "(38-43)% more Spell Damage")]
 
 
-def facts_vendors() -> list[str]:
-    wt = wiki_page("Vendor")[0]
-    place, wiki, field = None, {}, set()
-    for z in wt.splitlines():
-        m = re.match(r"In (?:the )?\[\[([^\]|]+)", z)
-        if m:
-            place = m.group(1)[0].upper() + m.group(1)[1:]
-            continue
-        if z.startswith("==") or z.startswith("Other vendors"):
-            place = None
-        m = re.match(r"\*\s*\[\[([^\]|]+)\]\].*?- (.+)", z)
-        if m and place:
-            kind = "weapons" if "Weapon" in m.group(2) else "caster" if "Caster" in m.group(2) else "gambler" if "Gambler" in m.group(2) else ""
-            wiki.setdefault(place, {})[kind] = m.group(1)
-        elif m:
-            field.add(m.group(1))
-    if len(wiki) < 5:
-        raise RuntimeError("The wiki page “Vendor” has a different structure now")
-    levels = {n: int(l) for n, l in re.findall(r"\|\|\s*\[\[([^\]|]+)\]\]\s*\|\|\s*(\d+)", wt)}
-    gambler, out = dict(GAMBLERS), []
-    for town, (weapons, caster, ilvl) in TOWN_GOODS.items():
-        w = wiki.get(town)
-        if not w:
-            out.append(f"{town} is missing in the wiki")
-            continue
-        for kind, app in (("weapons", weapons), ("caster", caster), ("gambler", gambler.get(town))):
-            if w.get(kind) != app:
-                out.append(f"{town}: app {app or 'nobody'}, wiki {w.get(kind) or 'nobody'}")
-        if gambler.get(town) in levels and levels[gambler[town]] != ilvl:
-            out.append(f"{town}: item level limit app {ilvl}, wiki {levels[gambler[town]]}")
-    out += [f"{n}: new vendor outside the towns" for n in sorted(field - FIELD_VENDORS - TOWN_VENDORS)]
-    return out + [f"{n}: new town with vendors" for n in sorted(set(wiki) - set(TOWN_GOODS))]
-
-
 def facts_runes() -> list[str]:
     pages, out = gamedata.data().get("pages") or {}, []
     for page, name, expected in RUNES_IN_KNOWLEDGE:
@@ -1496,22 +1313,18 @@ def facts_quests() -> list[str]:
 
 
 def facts_places() -> list[str]:
-    """Town levels and area names of the quests against the area lists of the acts."""
-    levels, out = {}, []
+    """Area names of the quests against the area lists of the acts."""
+    levels = set()
     for act in range(1, 7):
         t = _facts_page(f"Act_{act}")
         for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
             z = [gamedata.plain(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
             m = re.match(r"(\d+)\b", z[1]) if len(z) >= 2 else None  # there are symbols after the level
             if m and 0 < int(m.group(1)) <= 100:
-                levels.setdefault(_without_article(z[0]), int(m.group(1)))
+                levels.add(_without_article(z[0]))
     if len(levels) < 60:
         raise RuntimeError(f"only {len(levels)} areas found, has the page structure changed?")
-    for town, (_, _, ilvl) in TOWN_GOODS.items():
-        actual = levels.get(_without_article(town))
-        if actual and actual != ilvl:
-            out.append(f"{town}: app level {ilvl}, according to the data {actual}")
-    return out + [f"{q['name']}: area “{q['area']}” does not exist according to the data" for q in _quests_to_check()
+    return [f"{q['name']}: area “{q['area']}” does not exist according to the data" for q in _quests_to_check()
                   if q.get("area") and q.get("act", 9) <= 6 and not re.search(r"points|Punkte", q.get("reward") or "") and _without_article(q["area"]) not in levels]
 
 
@@ -1556,8 +1369,8 @@ def facts_tree() -> list[str]:
     return [f"GGG has released version {max(new, key=number)}, the app uses {tree.VERSION}"] if new else []
 
 
-FACTS = [("Vendors and towns", "poe2wiki.net", facts_vendors), ("Runes and essences in the knowledge base", "poe2db.tw", facts_runes),
-         ("Quest rewards", "poe2db.tw", facts_quests), ("Towns and areas", "poe2db.tw", facts_places),
+FACTS = [("Runes and essences in the knowledge base", "poe2db.tw", facts_runes),
+         ("Quest rewards", "poe2db.tw", facts_quests), ("Areas", "poe2db.tw", facts_places),
          ("Rules for waystones", "poe2db.tw", facts_waystones), ("Desecration bones", "poe2db.tw", facts_bones),
          ("Passive Tree", "GGG", facts_tree)]
 
@@ -2927,7 +2740,7 @@ class Handler(BaseHTTPRequestHandler):
                     "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "slot_label": poeitem.SLOT_LABEL, "status": STATUS, "drops_hash": drops_hash(),
-                    "game": {"log": bool(GAME_LOG), "place": game_log_state()["place"], "vendor": vendor_mode(), "vendor_auto": vendor_auto()},
+                    "game": {"log": bool(GAME_LOG), "place": game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
@@ -3271,12 +3084,8 @@ class Handler(BaseHTTPRequestHandler):
                     write_json(C.skills, sk)
                 return self._json(skills_answer())
             if u == "/api/vendor/mode":
-                if "auto" in d:
-                    with ai._LOCK:
-                        ai._write({**ai._read(), "vendor_auto": bool(d["auto"])})
-                else:
-                    set_vendor_mode(bool(d.get("on")))
-                return self._json({"on": vendor_mode(), "auto": vendor_auto()})
+                STATUS["vendor_mode"] = bool(d.get("on"))
+                return self._json({"ok": True, "vendor_mode": STATUS["vendor_mode"]})
             if u == "/api/stash/mode":
                 STATUS["stash_mode"] = bool(d.get("on"))
                 return self._json({"ok": True, "stash_mode": STATUS["stash_mode"]})
@@ -3383,7 +3192,7 @@ def switch_profile(folder: str, reason: str = "") -> None:
         d = characters.index(BASE)
         d["active"] = folder
         characters.write_index(BASE, d)
-        for k in ("stash_mode", "gem_mode", "gear_mode"):
+        for k in ("stash_mode", "vendor_mode", "gem_mode", "gear_mode"):
             STATUS[k] = False
         STATUS["gem_target"] = None
     try:
@@ -3666,7 +3475,7 @@ def main():
     C = Paths(characters.set_up(BASE, args.folder))
     global GAME_LOG
     GAME_LOG = Path(args.game_log) if args.game_log else find_game_log()
-    translation.report(f"Game log: {GAME_LOG or 'not found (vendor detection off)'}", stamp=False)
+    translation.report(f"Game log: {GAME_LOG or 'not found'}", stamp=False)
     if not C.dir.is_dir():
         sys.exit(translation.ls(f"Folder not found: {C.dir}"))
 

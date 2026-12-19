@@ -108,16 +108,9 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - **Aufbewahrte prüfen** (über der Liste „Aufbewahrt“): Claude prüft nur die aufbewahrten Items gegen deine getragene Ausrüstung
   und die Währung im Lager. Er sagt, ob du sie noch brauchst, ob sich weiteres Craften lohnt (womit genau) oder ob sie weg können.
   Passivbaum, Ziele und Verlauf bekommt er dabei nicht mit.
-- **Händler oder Drop**: Die App liest das Spiel-Log (`Path of Exile 2\logs\Client.txt`, wird automatisch gefunden,
-  sonst `--game-log <Pfad>`). Sie erkennt ein offenes Handelsfenster am Satz des Händlers oder, wenn er schweigt, an der
-  technischen Zeile, die jedes NPC-Fenster beim Öffnen und beim Schließen hinterlässt, und schaltet dann oben den
-  **Händler-Modus** um. Solange er an ist, gilt Kopiertes als Händlerware. Gehst du vom Handelsfenster zurück zur Abfrage und wählst noch einmal
-  „Buy or Sell items“, sieht das im Log wie Schließen aus: dann den Schalter anklicken. Automatik ausschalten: Farbpaletten-Symbol → „Automatisch
-  umschalten“. Dann zählt nur dein Klick, und beim Verlassen des Gebiets geht der Modus aus. Händlerware beurteilt Claude mit
-  „Kaufen“ oder „Weg“. Eigene Items bleiben Drops: Craft-Ergebnisse, getragene und aufbewahrte Items, Items mit deutlich
-  zu niedrigem Item-Level, Juwelen und Gems. Hast du den Modus selbst angeschaltet, zählt alles außer Getragenem und Aufbewahrtem. Beim Glücksspiel-Händler Kopiertes
-  ist schon gekauft und gilt als Drop. Irrt sich die App, auf der Karte „Ist ein Drop“ bzw. „Ist Händlerware“ klicken.
-  Gelesen wird nur lokal. An Claude geht höchstens der Ort, nie Chat-Zeilen.
+- **Händler oder Drop**: Vor dem Kopieren beim Händler oben den **Händler-Modus** einschalten und danach wieder aus. Solange er an ist, gilt
+  Kopiertes als Händlerware, und Claude beurteilt es mit „Kaufen“ oder „Weg“. Ein einzelnes Item korrigierst du auf der Karte mit
+  „Ist ein Drop“ bzw. „Ist Händlerware“.
 - **Bilder**: Die App holt alle Bilder selbst und behält sie in `_app/icons`. Beim ersten Start lädt sie im Hintergrund vor (Anzeige
   unten rechts, knapp eine Minute): zuerst deine eigenen Items, Skills und das Porträt, dann Klassen, Quests und den ganzen Stash.
   Was noch lädt, zeigt einen ruhigen Platzhalter; gibt es kein Bild, bleibt ein neutrales Zeichen. Neue Items werden beim ersten
@@ -137,11 +130,11 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   die Mod-Daten neu (Berater → Spieldaten, dort auch von Hand). Neue Daten gelten erst nach der Prüfung: genug Seiten, genug
   Mods, passend zu deinen eigenen Items. Sonst bleibt der alte Stand. Geänderte Werte und betroffene Items stehen im Bericht.
   Widerspricht ein kopiertes Item den Daten, hat das Spiel recht: Die App meldet es und zieht die nächste Prüfung vor.
-  Fest eingetragene Listen (Händler, Quests, Gebiete, Runen im Wissen, Waystone-Regeln, Passivbaum-Version) werden nur
+  Fest eingetragene Listen (Quests, Gebiete, Runen im Wissen, Waystone-Regeln, Passivbaum-Version) werden nur
   verglichen und gemeldet, nie still geändert. Quellen: poe2db.tw (CC BY-NC-SA 3.0), poe2wiki.net, GGG. Die Daten liegen in
   `_app/game-data` und gehören nicht in eine Weitergabe der App, jede Installation lädt sie selbst.
   Start mit `--offline` schaltet alle Abrufe von selbst ab.
-- **Sprache**: Englisch oder Deutsch, über das Farbpaletten-Symbol oben rechts („Einstellungen“), im Overlay unter ⚙. Gilt für Webseite,
+- **Sprache**: Englisch oder Deutsch, über das Farbpaletten-Symbol oben rechts („Design und Sprache“), im Overlay unter ⚙. Gilt für Webseite,
   Overlay, Quest-Tracker und Einblendungen zusammen. Standard ist Englisch, umstellen geht schon in der Einrichtung. Auch die KI
   antwortet in dieser Sprache, und die App liest ihre Urteile in allen Sprachen. Ältere Antworten, Ziele und Wissen bleiben so, wie sie
   geschrieben wurden. Eine englische Kurzanleitung steht in `docs/guide.md`.

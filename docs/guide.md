@@ -85,11 +85,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### Vendors and market
 
-While **Vendor mode** is on (at the top right), copied items count as vendor items and get **Buy** or **Discard**.
-
-The app switches it by itself: it reads in the game log when a vendor window opens and closes. One case looks the same there. If you go back from the goods to the vendor's menu and choose **Buy or Sell items** again, the app takes that for closing. Click the switch to correct it.
-
-If you prefer to do it yourself, open the settings (palette icon at the top right, in the overlay ⚙) and turn off **Switch by itself**. Then only your click counts, and leaving the area switches the mode off. You can also correct a single item with **Is a drop** or **Is a vendor item**.
+Switch on **Vendor mode** at the top right before you copy items from a vendor, and switch it off afterwards. While it is on, copied items count as vendor items and get **Buy** or **Discard**. You can correct a single item with **Is a drop** or **Is a vendor item**.
 
 An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip as** and **Bought: keep** subtract the price from your stash.
 
@@ -173,7 +169,7 @@ The **suitability test** checks with six fixed tasks whether a model uses the gi
 
 Modifier data is reloaded after each patch, daily for four days after that, and otherwise once a week. New data is only used if it passes several checks, including a comparison with your own items. Otherwise the old data stays. If an item from the game contradicts the data, the game is right, and the app checks again sooner.
 
-Fixed lists in the app, such as vendors, quests and waystone rules, are only compared and reported. They are never changed silently.
+Fixed lists in the app, such as quests and waystone rules, are only compared and reported. They are never changed silently.
 
 Images are downloaded on the first start and when a new item appears. They are stored in `_app\icons`.
 
@@ -182,7 +178,7 @@ Images are downloaded on the first start and when a new item appears. They are s
 
 ## Design and language
 
-The settings behind the palette icon at the top right (in the overlay: ⚙) switch between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
+The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
 
 The language applies to everything, including the answers of the AI. English is the default. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
 

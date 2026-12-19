@@ -216,6 +216,7 @@ function renderHeader() {
   lg.className = 'lamp' + (st.logger ? ' on' : '');
   lg.textContent = st.logger ? L('Logger') : L('Logger off');
   lg.title = st.last ? L`Last copied: ${st.last.name} → ${LS(st.last.target)} (${st.last.time.slice(11, 16)})` : L('Press Ctrl+Alt+C in the game');
+  $('#vendor-mode').checked = !!st.vendor_mode;
   $('#stash-mode').checked = !!st.stash_mode;
   $('#gem-mode').checked = !!st.gem_mode;
   const bl = S.images || {}, progress = $('#images-progress');
@@ -224,8 +225,6 @@ function renderHeader() {
   if (imagesLoading && !bl.running) retryImages();
   imagesLoading = !!bl.running;
   aiState(S.ai);
-  $('#vendor-mode').checked = !!S.game?.vendor;
-  $$('[data-vendor-auto]').forEach(x => { x.checked = !!S.game?.vendor_auto; });
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = st.old_logger

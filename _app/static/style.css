@@ -550,8 +550,6 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 html.overlay #design-button { display: none; }
 .dw-quit { margin-top: 14px; width: 100%; }
 
-.dw-languages { margin-bottom: 14px; }
-
 /* Questions and messages (dialog.js) */
 .ask { padding: 0; border: none; background: none; color: inherit; max-width: min(460px, 92vw); overflow: visible; -webkit-app-region: no-drag; }
 .ask::backdrop { background: rgba(0, 0, 0, .55); }

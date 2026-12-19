@@ -60,7 +60,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 |---|---|
 | **Loot check** | Compares every copied item with each slot it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
-| **Vendors and market** | Recognises vendor items from the game log and market offers from the price note, and checks whether your stash covers the price. |
+| **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot and suggests the next points. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Follows your act, area and level, lists open quest rewards and shows a small quest tracker on top of the game. |
@@ -175,7 +175,7 @@ The built-in **suitability test** gives a model six tasks with known answers, so
 - **It only reads.** The app uses the clipboard, the game's log file and screenshots you choose. It never presses keys in the game, reads its memory or changes its files.
 - **Your data stays on your PC** in plain, readable files, one folder per character.
 - **The AI provider you choose** receives item texts, your character data, your questions and the screenshots you want read. With a local model, nothing leaves your PC.
-- **The in-game chat is never sent anywhere.** The log file contains it, but the app only looks for areas, levels, deaths and vendors.
+- **The in-game chat is never sent anywhere.** The log file contains it, but the app only looks for areas, levels and deaths.
 - **API keys** are encrypted for your Windows account and never shown again.
 - **Downloads** come from poe2db.tw, poe2wiki.net and GGG's passive tree export on GitHub. Start with `--offline` to switch the automatic ones off.
 
@@ -200,7 +200,7 @@ The app does not automate anything in the game. Grinding Gear Games alone decide
 </details>
 
 <details>
-<summary><b>Vendors, areas or levels are not recognised</b></summary>
+<summary><b>Areas or levels are not recognised</b></summary>
 
 The app did not find the game log. Start it with the path to the file:
 
