@@ -7,22 +7,22 @@
   let settings = await ov.settings();
 
   const show = () => {
-    $('#ov-pin').classList.toggle('on', !!settings.angeheftet);
-    $('#ov-pin').title = settings.angeheftet ? L('Angeheftet: bleibt offen, auch wenn du ins Spiel klickst') : L('Anheften: Overlay bleibt offen, auch wenn du ins Spiel klickst');
-    $('#ov-hotkey').textContent = settings.taste.replace('Control', L('Strg')).replace('Shift', L('Umschalt')).replace(/\+/g, ' + ');
-    $('#ov-opacity').value = settings.deckkraft;
+    $('#ov-pin').classList.toggle('on', !!settings.pinned);
+    $('#ov-pin').title = settings.pinned ? L('Angeheftet: bleibt offen, auch wenn du ins Spiel klickst') : L('Anheften: Overlay bleibt offen, auch wenn du ins Spiel klickst');
+    $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Strg')).replace('Shift', L('Umschalt')).replace(/\+/g, ' + ');
+    $('#ov-opacity').value = settings.opacity;
     $('#ov-tracker').checked = settings.tracker !== false;
-    document.documentElement.style.setProperty('--glass', settings.deckkraft);
+    document.documentElement.style.setProperty('--glass', settings.opacity);
     $('#ov-close').title = L`Schließen (Esc oder ${$('#ov-hotkey').textContent})`;
-    $('#ov-status').innerHTML = settings.tasteFehler
+    $('#ov-status').innerHTML = settings.hotkeyError
       ? L`<span class="error">Die Taste ist von einem anderen Programm belegt. Bitte eine andere wählen.</span>`
-      : settings.spielGesehen ? L('<span class="good">Spiel erkannt, Taste bereit.</span>')
+      : settings.gameSeen ? L('<span class="good">Spiel erkannt, Taste bereit.</span>')
         : L('<span class="quiet">Das Spiel war noch nicht im Vordergrund. Die Taste wird belegt, sobald es aktiv ist.</span>');
   };
   show();
 
   $('#ov-close').addEventListener('click', () => ov.hide());
-  $('#ov-pin').addEventListener('click', async () => { settings = await ov.pin(!settings.angeheftet); show(); });
+  $('#ov-pin').addEventListener('click', async () => { settings = await ov.pin(!settings.pinned); show(); });
   $('#ov-settings').addEventListener('click', async () => {
     $('#ov-panel').hidden = !$('#ov-panel').hidden;
     $('#ov-settings').classList.toggle('on', !$('#ov-panel').hidden);
@@ -32,9 +32,9 @@
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
   $('#ov-tracker').addEventListener('change', async e => { settings = await ov.tracker(e.target.checked); show(); });
-  api('/api/autostart').then(r => { $('#ov-autostart').checked = r.an; }).catch(() => {});
+  api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
   $('#ov-autostart').addEventListener('change', async e => {
-    try { $('#ov-autostart').checked = (await api('/api/autostart', { an: e.target.checked })).an; } catch (err) { alert(err.message); }
+    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { alert(err.message); }
   });
   $('#ov-reset').addEventListener('click', () => ov.reset());
 
@@ -53,8 +53,8 @@
       let hotkey = KEY_NAMES[e.key] || (e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key);
       const parts = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', hotkey].filter(Boolean);
       const r = await ov.setHotkey(parts.join('+'));
-      if (r.ok) settings = r.einst;
-      $('#ov-hotkey-info').textContent = r.ok ? L('Gespeichert.') : r.fehler;
+      if (r.ok) settings = r.settings;
+      $('#ov-hotkey-info').textContent = r.ok ? L('Gespeichert.') : r.error;
       show();
     };
     addEventListener('keydown', capture, true);
@@ -62,7 +62,7 @@
 
   // Esc or the hotkey itself closes the overlay while it has the focus
   const matches = e => {
-    const parts = settings.taste.split('+'), k = parts.pop().toLowerCase();
+    const parts = settings.hotkey.split('+'), k = parts.pop().toLowerCase();
     if (e.ctrlKey !== parts.includes('Control') || e.altKey !== parts.includes('Alt') || e.shiftKey !== parts.includes('Shift')) return false;
     const c = e.code.toLowerCase();
     return e.key.toLowerCase() === k || c === k || c === 'key' + k || c === 'digit' + k || (k === 'plus' && e.key === '+');

@@ -334,7 +334,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-point.notable { width: 13px; height: 13px; background: #d9b36a; }
 .tree-point.keystone { width: 12px; height: 12px; background: #f0a35a; border-radius: 2px; transform: rotate(45deg); }
 .tree-point.jewel { background: #6fb6ff; }
-.tree-point.attribut { background: #b8a888; }
+.tree-point.attribute { background: #b8a888; }
 .tree-point.asc { background: #c77ce0; }
 .tree-status-block { padding: 4px 0 10px; margin-bottom: 8px; border-bottom: 1px solid #2e261b; display: grid; gap: 4px; justify-items: start; }
 .tree-status-block .row { width: 100%; }
@@ -455,10 +455,10 @@ input[type=checkbox] { accent-color: #b8914e; }
 .eg-h { margin: 12px 0 6px; color: var(--gold); font-variant: small-caps; font-weight: 600; }
 .eg-rules { display: flex; flex-wrap: wrap; gap: 4px; }
 .ws-rule { font-size: 12px; border-radius: 10px; padding: 0 8px; border: 1px solid; }
-.ws-rule.rot { color: #ff8a7a; border-color: #8a2f22; } .ws-rule.gelb { color: #f3cf6b; border-color: #7a6022; }
+.ws-rule.red { color: #ff8a7a; border-color: #8a2f22; } .ws-rule.yellow { color: #f3cf6b; border-color: #7a6022; }
 .ws-bonuses { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 8px; font-size: 13px; }
 .ws-mod { padding: 2px 0 2px 8px; border-left: 3px solid transparent; }
-.ws-mod.rot { border-left-color: #c0392b; color: #ffb3a8; } .ws-mod.gelb { border-left-color: #c9a227; color: #f3dd9b; }
+.ws-mod.red { border-left-color: #c0392b; color: #ffb3a8; } .ws-mod.yellow { border-left-color: #c9a227; color: #f3dd9b; }
 .verdict.ws-red { color: #ff8a7a; border-color: #c0392b; }
 /* narrower windows: more compact tabs, so that the header is not cut off */
 @media (max-width: 1650px) {

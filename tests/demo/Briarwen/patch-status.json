@@ -1,8 +1,8 @@
 {
-  "stand": "1.0.0c",
-  "stand_text": "1.0.0c Hotfix 2",
+  "status": "1.0.0c",
+  "status_text": "1.0.0c Hotfix 2",
   "wiki_revid": null,
-  "ausgewertet_dateien": [
+  "evaluated_files": [
     "1.0.0 Hotfix 2.md",
     "1.0.0 Hotfix 3.md",
     "1.0.0 Hotfix 4.md",
@@ -21,6 +21,6 @@
     "1.0.0c Hotfix.md",
     "1.0.0c Patch Notes.md"
   ],
-  "geprueft": null,
+  "checked": null,
   "wiki_hotfixes": 0
 }

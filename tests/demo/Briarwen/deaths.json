@@ -1,16 +1,16 @@
 {
-  "tode": [
+  "deaths": [
     {
-      "zeit": "2026-12-15 15:53:59",
-      "gebiet": "Sandswept Marsh",
+      "time": "2026-12-15 15:53:59",
+      "area": "Sandswept Marsh",
       "level": 39,
-      "akt": 3
+      "act": 3
     },
     {
-      "zeit": "2026-12-15 16:43:47",
-      "gebiet": "Jungle Ruins",
+      "time": "2026-12-15 16:43:47",
+      "area": "Jungle Ruins",
       "level": 39,
-      "akt": 3
+      "act": 3
     }
   ]
 }

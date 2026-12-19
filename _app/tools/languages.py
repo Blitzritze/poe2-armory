@@ -20,7 +20,7 @@ LANGUAGES = APP / "static" / "languages"
 INTERFACE = ["static/index.html", "static/tracker.html", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
              "static/campaign.js", "static/skills.js", "static/ai.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
 PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "tree.py", "tree_image.py", "gamedata.py", "images.py", "ai.py", "ai_accounts.py", "characters.py"]
-FIELDS = {"fehler", "tipp", "warum", "info", "hinweis", "plan", "titel", "grund", "zusatz", "platz", "thema"}  # dict keys whose values are displayed
+FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "addition", "affixes", "topic"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos"}
 CALLS = {"set_notification", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}
 CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2}  # column with the displayed text
@@ -74,7 +74,7 @@ def server_texts() -> dict[str, str]:
                 name = n.func.id if isinstance(n.func, ast.Name) else n.func.attr if isinstance(n.func, ast.Attribute) else ""
                 target = n.func.value if isinstance(n.func, ast.Attribute) else None
                 if name in CALLS or name == "append" and (isinstance(target, ast.Name) and target.id in LISTS or
-                                                         isinstance(target, ast.Subscript) and pattern(target.slice) == "hinweise"):
+                                                         isinstance(target, ast.Subscript) and pattern(target.slice) == "notes"):
                     for a in n.args:
                         add(a)
             elif isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name) and n.target.id in LISTS:

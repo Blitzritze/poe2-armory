@@ -1205,6 +1205,7 @@
     "unerwartete Bildadresse {0}": "unexpected image address {0}",
     "kein Bild erhalten": "no image received",
     "Profil {0}: {1} Dateien und Ordner haben jetzt englische Namen, Sicherung in archive/backups.": "Profile {0}: {1} files and folders now have English names, backup in archive/backups.",
+    "Profil {0}: {1} Dateien haben jetzt englische Feldnamen, Sicherung in archive/backups.": "Profile {0}: {1} files now have English field names, backup in archive/backups.",
     "Beendet.": "Quit."
   }
 }

@@ -9,30 +9,30 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-# (pattern, level, reason[, focus]). Level: rot = dangerous for this build, gelb = be careful
+# (pattern, level, reason[, focus]). Level: red = dangerous for this build, yellow = be careful
 # Based on the real waystone mods of 1.0 (poe2db); the regular check reports when a rule does not match any mod any more.
 WAYSTONE_RULES = [
     (r"less Recovery Rate of Life and Energy Shield|reduced Recovery Rate|cannot Regenerate|cannot Recharge",
-     "rot", "weniger Erholung von Leben/ES"),
-    (r"maximum Player Resistances|maximum .*Resistances?", "rot", "niedrigere maximale Resistenzen"),
-    (r"Cursed with (Elemental Weakness|Vulnerability|Despair)", "rot", "Fluch auf dir (Resis/Verteidigung sinken)"),
-    (r"reduced Extra Damage from Critical Hits", "rot",
+     "red", "weniger Erholung von Leben/ES"),
+    (r"maximum Player Resistances|maximum .*Resistances?", "red", "niedrigere maximale Resistenzen"),
+    (r"Cursed with (Elemental Weakness|Vulnerability|Despair)", "red", "Fluch auf dir (Resis/Verteidigung sinken)"),
+    (r"reduced Extra Damage from Critical Hits", "red",
      "Gegner nehmen weniger Crit-Schaden (dein Build setzt auf Crits)", {"crit"}),
-    (r"increased Ailment Threshold", "rot", "Gegner schwerer mit Ailments zu treffen (dein Build braucht sie)", {"ailments", "dot"}),
-    (r"Monsters are Armoured", "rot", "Gegner reduzieren physischen Schaden (dein Hauptschaden)", {"physisch"}),
-    (r"Damage as Extra", "gelb", "Gegner machen zusätzlichen Elementar-/Chaos-Schaden"),
-    (r"increased Monster Damage", "gelb", "Gegner machen mehr Schaden"),
-    (r"increased Attack, Cast and Movement Speed|Monsters have .*(Attack|Cast|Movement) Speed", "gelb", "Gegner sind schneller"),
-    (r"Monsters have .*(Critical Hit Chance|Critical Damage Bonus)", "gelb", "Gegner critten öfter/härter"),
-    (r"Monster Damage Penetrates", "gelb", "Gegner durchdringen deine Resistenzen"),
-    (r"Monster Elemental Resistances", "gelb", "Gegner haben mehr Resistenzen", {"feuer", "kaelte", "blitz"}),
-    (r"patches of .*Ground", "gelb", "schädlicher Boden"),
-    (r"additional Projectiles", "gelb", "zusätzliche Projektile"),
-    (r"less effect of Curses on Monsters", "gelb", "Flüche wirken schwächer auf Gegner", {"flueche"}),
-    (r"Cursed with", "gelb", "Fluch auf dir (langsamer oder weniger Schaden)"),
-    (r"more Monster Life|maximum Life as Extra", "gelb", "Gegner haben mehr Leben/ES"),
-    (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "gelb", "Gegner verursachen leichter Ailments"),
-    (r"reduced Flask Charges", "gelb", "Flasks laden langsamer"),
+    (r"increased Ailment Threshold", "red", "Gegner schwerer mit Ailments zu treffen (dein Build braucht sie)", {"ailments", "dot"}),
+    (r"Monsters are Armoured", "red", "Gegner reduzieren physischen Schaden (dein Hauptschaden)", {"physical"}),
+    (r"Damage as Extra", "yellow", "Gegner machen zusätzlichen Elementar-/Chaos-Schaden"),
+    (r"increased Monster Damage", "yellow", "Gegner machen mehr Schaden"),
+    (r"increased Attack, Cast and Movement Speed|Monsters have .*(Attack|Cast|Movement) Speed", "yellow", "Gegner sind schneller"),
+    (r"Monsters have .*(Critical Hit Chance|Critical Damage Bonus)", "yellow", "Gegner critten öfter/härter"),
+    (r"Monster Damage Penetrates", "yellow", "Gegner durchdringen deine Resistenzen"),
+    (r"Monster Elemental Resistances", "yellow", "Gegner haben mehr Resistenzen", {"fire", "cold", "lightning"}),
+    (r"patches of .*Ground", "yellow", "schädlicher Boden"),
+    (r"additional Projectiles", "yellow", "zusätzliche Projektile"),
+    (r"less effect of Curses on Monsters", "yellow", "Flüche wirken schwächer auf Gegner", {"curses"}),
+    (r"Cursed with", "yellow", "Fluch auf dir (langsamer oder weniger Schaden)"),
+    (r"more Monster Life|maximum Life as Extra", "yellow", "Gegner haben mehr Leben/ES"),
+    (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "yellow", "Gegner verursachen leichter Ailments"),
+    (r"reduced Flask Charges", "yellow", "Flasks laden langsamer"),
 ]
 WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Monsters", "Magic Monsters",
                     "Waystone Drop Chance", "Revives Available", "Waystone Tier")
@@ -45,7 +45,7 @@ def rules(focus: list[str] | None = None) -> list[tuple]:
 
 
 def is_waystone(item: dict | None) -> bool:
-    return bool(item) and "Waystone" in (item.get("klasse") or "")
+    return bool(item) and "Waystone" in (item.get("class") or "")
 
 
 def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
@@ -65,7 +65,7 @@ def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
         if b:
             bonuses[b.group(1)] = b.group(2)
             continue
-        if (not re.search(r"\d|Monsters|Players|Area|Map", z) or z in (item.get("name"), item.get("basis"))
+        if (not re.search(r"\d|Monsters|Players|Area|Map", z) or z in (item.get("name"), item.get("base"))
                 or z.endswith(".") or z in ("Corrupted", "Unidentified")):
             continue
         level, reason = None, None
@@ -73,20 +73,20 @@ def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
             if re.search(r[0], z, re.I):
                 level, reason = r[1], r[2]
                 break
-        mods.append({"text": z, "stufe": level, "grund": reason})
-    red = sum(1 for x in mods if x["stufe"] == "rot")
-    yellow = sum(1 for x in mods if x["stufe"] == "gelb")
-    verdict = "gefährlich" if red else "vorsicht" if yellow >= 2 else "ok"
-    return {"tier": tier, "boni": bonuses, "mods": mods, "rot": red, "gelb": yellow, "urteil": verdict}
+        mods.append({"text": z, "level": level, "reason": reason})
+    red = sum(1 for x in mods if x["level"] == "red")
+    yellow = sum(1 for x in mods if x["level"] == "yellow")
+    verdict = "dangerous" if red else "caution" if yellow >= 2 else "ok"
+    return {"tier": tier, "bonuses": bonuses, "mods": mods, "red": red, "yellow": yellow, "verdict": verdict}
 
 
 def waystone_short(w: dict) -> str:
     """One line for the notification on top of the game."""
-    reasons = list(dict.fromkeys(x["grund"] for x in w["mods"] if x["stufe"] == "rot"))
+    reasons = list(dict.fromkeys(x["reason"] for x in w["mods"] if x["level"] == "red"))
     if reasons:
-        return f"{w['rot']} gefährlich: " + " · ".join(reasons)
-    if w["gelb"]:
-        return f"{w['gelb']}× aufpassen: " + " · ".join(dict.fromkeys(x["grund"] for x in w["mods"] if x["stufe"] == "gelb"))
+        return f"{w['red']} gefährlich: " + " · ".join(reasons)
+    if w["yellow"]:
+        return f"{w['yellow']}× aufpassen: " + " · ".join(dict.fromkeys(x["reason"] for x in w["mods"] if x["level"] == "yellow"))
     return "Keine gefährlichen Mods für deinen Build erkannt."
 
 
@@ -99,12 +99,12 @@ def is_map(area_id: str) -> bool:
 
 def new_map(d: dict, area_id: str, level: int, stamp: str, seed: str = "") -> dict:
     name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", area_id[3:]).replace("_", " ").strip()
-    run = {"id": area_id, "seed": seed, "name": name, "stufe": level, "start": stamp, "ende": stamp, "sekunden": 0,
-           "tode": 0, "items": []}
-    d.setdefault("laeufe", []).append(run)
-    d["laeufe"] = d["laeufe"][-500:]
-    d["aktiv"] = True
-    d["drin_seit"] = stamp
+    run = {"id": area_id, "seed": seed, "name": name, "level": level, "start": stamp, "end": stamp, "seconds": 0,
+           "deaths": 0, "items": []}
+    d.setdefault("runs", []).append(run)
+    d["runs"] = d["runs"][-500:]
+    d["active"] = True
+    d["inside_since"] = stamp
     return run
 
 
@@ -118,29 +118,29 @@ def _seconds(a: str, b: str) -> int:
 
 def leave_map(d: dict, stamp: str) -> None:
     """Map left (hideout, town, another map): add the time spent in it."""
-    if d.get("drin_seit") and d.get("laeufe"):
-        run = d["laeufe"][-1]
-        run["sekunden"] += min(_seconds(d["drin_seit"], stamp), 3 * 3600)
-        run["ende"] = stamp
-    d["drin_seit"] = None
+    if d.get("inside_since") and d.get("runs"):
+        run = d["runs"][-1]
+        run["seconds"] += min(_seconds(d["inside_since"], stamp), 3 * 3600)
+        run["end"] = stamp
+    d["inside_since"] = None
 
 
 def enter_map(d: dict, stamp: str) -> None:
     """Back in the running map (e.g. portal from the hideout)."""
-    if d.get("laeufe") and d.get("aktiv") and not d.get("drin_seit"):
-        d["drin_seit"] = stamp
+    if d.get("runs") and d.get("active") and not d.get("inside_since"):
+        d["inside_since"] = stamp
 
 
 def is_running(d: dict, area_id: str, seed: str) -> bool:
     """Same map with the same seed = the same instance (return through a portal), not a new run."""
-    l = d.get("laeufe") or []
-    return bool(l) and d.get("aktiv") and l[-1]["id"] == area_id and l[-1].get("seed") == seed
+    l = d.get("runs") or []
+    return bool(l) and d.get("active") and l[-1]["id"] == area_id and l[-1].get("seed") == seed
 
 
 def statistics(d: dict, today: str) -> dict:
-    l = [x for x in d.get("laeufe", []) if x["start"].startswith(today)]
+    l = [x for x in d.get("runs", []) if x["start"].startswith(today)]
     n = len(l)
-    finished = [x["sekunden"] for x in l if x["sekunden"] > 0 and not (d.get("drin_seit") and x is d["laeufe"][-1])]
-    return {"heute": n, "schnitt_s": int(sum(finished) / len(finished)) if finished else 0,
-            "tode": sum(x["tode"] for x in l), "items": sum(len(x["items"]) for x in l),
-            "gesamt": len(d.get("laeufe", []))}
+    finished = [x["seconds"] for x in l if x["seconds"] > 0 and not (d.get("inside_since") and x is d["runs"][-1])]
+    return {"today": n, "average_s": int(sum(finished) / len(finished)) if finished else 0,
+            "deaths": sum(x["deaths"] for x in l), "items": sum(len(x["items"]) for x in l),
+            "total": len(d.get("runs", []))}

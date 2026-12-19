@@ -1,250 +1,250 @@
 {
- "aktualisiert": "2026-12-18 00:35:16",
- "hinweis": "",
+ "updated": "2026-12-18 00:35:16",
+ "note": "",
  "items": {
   "Orb of Transmutation": {
-   "anzahl": 41,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:04"
+   "amount": 41,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:04"
   },
   "Orb of Augmentation": {
-   "anzahl": 67,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-18 00:35:16"
+   "amount": 67,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-18 00:35:16"
   },
   "Regal Orb": {
-   "anzahl": 3,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:06"
+   "amount": 3,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:06"
   },
   "Exalted Orb": {
-   "anzahl": 13,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:07"
+   "amount": 13,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:07"
   },
   "Chaos Orb": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:07"
+   "amount": 1,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:07"
   },
   "Orb of Alchemy": {
-   "anzahl": 4,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:08"
+   "amount": 4,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:08"
   },
   "Artificer's Orb": {
-   "anzahl": 5,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:11"
+   "amount": 5,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:11"
   },
   "Arcanist's Etcher": {
-   "anzahl": 2,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:13"
+   "amount": 2,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:13"
   },
   "Armourer's Scrap": {
-   "anzahl": 14,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:12"
+   "amount": 14,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:12"
   },
   "Blacksmith's Whetstone": {
-   "anzahl": 15,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:12"
+   "amount": 15,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:12"
   },
   "Transmutation Shard": {
-   "anzahl": 5,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:18"
+   "amount": 5,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:18"
   },
   "Regal Shard": {
-   "anzahl": 8,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:17"
+   "amount": 8,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:17"
   },
   "Chance Shard": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:17"
+   "amount": 1,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:17"
   },
   "Artificer's Shard": {
-   "anzahl": 8,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:16"
+   "amount": 8,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:16"
   },
   "Lesser Essence of Enhancement": {
-   "anzahl": 2,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:22"
+   "amount": 2,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:22"
   },
   "Lesser Essence of Thawing": {
-   "anzahl": 0,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 02:00:54"
+   "amount": 0,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 02:00:54"
   },
   "Lesser Desert Rune": {
-   "anzahl": 5,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:25"
+   "amount": 5,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:25"
   },
   "Lesser Iron Rune": {
-   "anzahl": 5,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 14:19:16"
+   "amount": 5,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 14:19:16"
   },
   "Lesser Storm Rune": {
-   "anzahl": 2,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:34"
+   "amount": 2,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:34"
   },
   "Lesser Body Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:32"
+   "amount": 1,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:32"
   },
   "Lesser Glacial Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:30"
+   "amount": 1,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:30"
   },
   "Lesser Mind Rune": {
-   "anzahl": 3,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:35"
+   "amount": 3,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:35"
   },
   "Lesser Robust Rune": {
-   "anzahl": 2,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:29"
+   "amount": 2,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:29"
   },
   "Lesser Resolve Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:37"
+   "amount": 1,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:37"
   },
   "Lesser Rebirth Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:27"
+   "amount": 1,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:27"
   },
   "Lesser Inspiration Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:33"
+   "amount": 1,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:33"
   },
   "Lesser Stone Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:36"
+   "amount": 1,
+   "class": "Augment",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:36"
   },
   "Scroll of Wisdom": {
-   "anzahl": 78,
-   "klasse": "Stackable Currency",
-   "aktualisiert": "2026-12-17 20:16:15",
-   "geschaetzt": false
+   "amount": 78,
+   "class": "Stackable Currency",
+   "updated": "2026-12-17 20:16:15",
+   "estimated": false
   },
   "Iron Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "aktualisiert": "2026-12-17 14:19:16",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Augment",
+   "updated": "2026-12-17 14:19:16",
+   "estimated": false
   },
   "Glacial Rune": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "aktualisiert": "2026-12-17 20:16:34",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Augment",
+   "updated": "2026-12-17 20:16:34",
+   "estimated": false
   },
   "Sanguar Resin": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "geschaetzt": false,
-   "aktualisiert": "2026-12-17 20:16:19"
+   "amount": 1,
+   "class": "Stackable Currency",
+   "estimated": false,
+   "updated": "2026-12-17 20:16:19"
   },
   "Vaal Orb": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "aktualisiert": "2026-12-17 20:16:09",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Stackable Currency",
+   "updated": "2026-12-17 20:16:09",
+   "estimated": false
   },
   "Soul Core of Tacati": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "aktualisiert": "2026-12-17 12:44:22",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Augment",
+   "updated": "2026-12-17 12:44:22",
+   "estimated": false
   },
   "Soul Core of Opiloti": {
-   "anzahl": 1,
-   "klasse": "Augment",
-   "aktualisiert": "2026-12-17 12:44:23",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Augment",
+   "updated": "2026-12-17 12:44:23",
+   "estimated": false
   },
   "Lesser Essence of Insulation": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "aktualisiert": "2026-12-17 20:16:23",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Stackable Currency",
+   "updated": "2026-12-17 20:16:23",
+   "estimated": false
   },
   "Lesser Jeweller's Orb": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "aktualisiert": "2026-12-17 20:16:10",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Stackable Currency",
+   "updated": "2026-12-17 20:16:10",
+   "estimated": false
   },
   "Gemcutter's Prism": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "aktualisiert": "2026-12-17 20:16:14",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Stackable Currency",
+   "updated": "2026-12-17 20:16:14",
+   "estimated": false
   },
   "Lesser Essence of Command": {
-   "anzahl": 1,
-   "klasse": "Stackable Currency",
-   "aktualisiert": "2026-12-17 20:16:24",
-   "geschaetzt": false
+   "amount": 1,
+   "class": "Stackable Currency",
+   "updated": "2026-12-17 20:16:24",
+   "estimated": false
   },
   "Gnawed Jawbone": {
-   "anzahl": 2,
-   "klasse": "Stackable Currency"
+   "amount": 2,
+   "class": "Stackable Currency"
   },
   "Gnawed Rib": {
-   "anzahl": 2,
-   "klasse": "Stackable Currency"
+   "amount": 2,
+   "class": "Stackable Currency"
   },
   "Preserved Rib": {
-   "anzahl": 2,
-   "klasse": "Stackable Currency"
+   "amount": 2,
+   "class": "Stackable Currency"
   },
   "Gnawed Collarbone": {
-   "anzahl": 2,
-   "klasse": "Stackable Currency"
+   "amount": 2,
+   "class": "Stackable Currency"
   }
  }
 }

@@ -17,13 +17,104 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 INDEX_NAME = "armory-profiles.json"
 SETTINGS = "armory-settings.json"
 RESERVED = {"_app", "_tools", "docs", "patchnotes", "archiv", "archive"}
-# Until December 2026 the files had German names. Existing profiles are moved once at the start (umbenennen).
+# Until December 2026 the files had German names. Existing profiles are moved once at the start (rename_files).
 OLD_NAMES = {"ausruestung.txt": "gear.txt", "verlauf.md": "history.md", "ziele.json": "goals.json", "patch-stand.md": "patch-status.md",
              "patch-stand.json": "patch-status.json", "wissen.md": "knowledge.md", "lager.json": "stash.json",
              "passivbaum.json": "passive-tree.json", "aufbewahrt.json": "kept.json", "suchen.json": "search-strings.json", "Build.txt": "guide.txt",
              "tode.json": "deaths.json", "guide-ausruestung.json": "guide-gear.json", "ki-verlauf.md": "ai-history.md", "archiv": "archive", "bilder": "images",
              "archive/sicherung": "archive/backups", "archive/backups/taeglich": "archive/backups/daily", "archive/vor der App": "archive/before the app", "images/characterfenster.png": "images/character-panel.png",
              "charakter.json": "character.json"}  # last: as long as only the old file exists, the move is not finished
+
+
+# --- Fields of the data files ------------------------------------------------------------------------------
+# They had German names until December 2026 as well. A rule is {old name: new name} or {old name: (new name, rule for the content)};
+# [rule] applies to every entry of a list or of an object with free names; a function converts a value.
+
+def _words(**new):
+    return lambda v: new.get(v, v) if isinstance(v, str) else v
+
+
+def _trial(v):
+    return v.replace("aufstieg-", "trial-", 1) if isinstance(v, str) else v
+
+
+_FOCUS = _words(zauber="spells", angriffe="attacks", physisch="physical", feuer="fire", kaelte="cold", blitz="lightning", flueche="curses")
+_QUEST = {"id": ("id", _trial), "akt": "act", "belohnung": "reward", "erledigt": "done", "gebiet": "area", "leben": "life", "aus_guide": "from_guide",
+          "art": ("kind", _words(aufstieg="trial"))}
+_TREE = {"knoten": ("nodes", [_words(haupt="main")]), "attribute": "attributes", "geaendert": "changed", "quelle": "source", "bearbeitet": "edited"}
+_GUIDE = {"hinweise": "notes", "quelle": "source", "stand": "status", "slots": ("slots", [{"werte": "values"}])}
+_GEMS = {"erfasst": "recorded", "supports": ("supports", [{"erfasst": "recorded"}])}
+FIELDS = {
+    "character.json": {
+        "klasse": "class", "akt": "act", "basis_attribute": "base_attributes", "sonstige_resi": "other_resi", "relevante_waffen": "relevant_weapons",
+        "resi_malus": "resi_penalty", "resi_malus_bestaetigt": "resi_penalty_confirmed", "quests": ("quests", [_QUEST]), "modus": ("mode", {"handel": "trade"}),
+        "abgleich": ("sync", {"zeit": "time", "akt_ort": "place_act", "leben": "life", "leben_aus_ausruestung": "life_from_gear",
+                              "ausruestung_bei_abgleich": "gear_at_sync", "quest_bei_abgleich": "quest_at_sync", "resi_ungekappt": "resi_uncapped", "ort": "place"}),
+        "build": ("build", {"schwerpunkte": ("focus", [_FOCUS]), "schluesselwoerter": "keywords", "stand": "status", "unsicher": "unsure"}),
+        "einrichtung": ("setup", {"spaeter": "later", "bestaetigt": ("confirmed", {"charakter": "character", "ausruestung": "gear", "charakterfenster": "character_panel",
+                                                                                "baum": "tree", "lager": "stash"})})},
+    "goals.json": {"ziele": ("goals", [{"erledigt": "done", "erstellt": "created", "erledigt_am": "done_at"}])},
+    "kept.json": {"items": ("items", [{"zeit": "time", "gefunden": "found", "haendler": "vendor", "grund": "reason"}])},
+    "stash.json": {"aktualisiert": "updated", "hinweis": "note",
+                   "items": ("items", [{"anzahl": "amount", "klasse": "class", "geschaetzt": "estimated", "aktualisiert": "updated"}])},
+    "skills.json": {"skills": ("skills", [_GEMS]), "waffe": ("weapon", _GEMS), "geaendert": "changed"},
+    "search-strings.json": {"strings": ("strings", [{"quelle": "source", "erklaerung": "explanation", "erstellt": "created", "wunsch": "wish"}])},
+    "deaths.json": {"tode": ("deaths", [{"zeit": "time", "gebiet": "area", "akt": "act"}])},
+    "maps.json": {"laeufe": ("runs", [{"stufe": "level", "ende": "end", "sekunden": "seconds", "tode": "deaths", "szene": "scene"}]), "aktiv": "active",
+                  "drin_seit": "inside_since", "log_bis": "log_until"},
+    "endgame.json": {"checkliste": ("checklist", [{"warum": "why", "wichtig": "important", "erledigt": "done", "als_ziel": "as_goal"}]), "stand": "status"},
+    "guide-gear.json": {"akte": ("acts", [_GUIDE])},
+    "guide-gems.json": {"akte": ("acts", [_GUIDE])},
+    "patch-status.json": {"stand": "status", "stand_text": "status_text", "ausgewertet_dateien": "evaluated_files", "geprueft": "checked"},
+    "passive-tree.json": {"ist": ("current", _TREE), "ziel": ("target", _TREE), "ziele": ("targets", [_TREE]), "endziel": ("final_target", _words(ende="final"))},
+}
+SETTINGS_FIELDS = {
+    "armory-settings.json": {
+        "modell": "model", "sprache": "language",
+        "ki": ("ai", {"anbieter": ("provider", _words(eigener="own")), "modelle": ("models", {"eigener": "own"}), "kontext": "context", "eigene_url": "own_url",
+                      "tests": ("tests", [{"zeit": "time", "bestanden": "passed", "gesamt": "total", "sekunden": "seconds", "kontext": "context",
+                                           "punkte": ("points", [{"sekunden": "seconds"}])}])})},
+    "armory-profiles.json": {"aktiv": "active", "profile": ("profiles", [{"ordner": "folder", "erstellt": "created"}])},
+}
+
+
+def _convert(x, rule):
+    """x with the new names. Unknown fields stay; if the new name exists already, the old field stays as it is."""
+    if callable(rule):
+        return rule(x)
+    if isinstance(rule, list):
+        return [_convert(v, rule[0]) for v in x] if isinstance(x, list) else {k: _convert(v, rule[0]) for k, v in x.items()} if isinstance(x, dict) else x
+    if not isinstance(x, dict):
+        return x
+    out = {}
+    for k, v in x.items():
+        new, below = rule[k] if isinstance(rule.get(k), tuple) else (rule.get(k, k), None)
+        if new != k and new in x:
+            out[k] = v
+        else:
+            out[new] = _convert(v, below) if below else v
+    return out
+
+
+def convert_fields(folder: Path, rules: dict, backup: Path) -> int:
+    """Gives the fields of the data files their English names. Every file is replaced in one step, so an interrupted conversion goes on
+    at the next start. Before the first change the old files are copied to the backup folder."""
+    changed = {}
+    for name, rule in rules.items():
+        old = _read_json(folder / name, None)
+        new = _convert(old, rule)
+        if name == "armory-settings.json" and isinstance((new or {}).get("ai"), dict) and isinstance(new["ai"].get("tests"), dict):
+            new["ai"]["tests"] = {k.replace("eigener/", "own/", 1) if k.startswith("eigener/") else k: v for k, v in new["ai"]["tests"].items()}
+        if new != old:
+            changed[name] = new
+    if changed:
+        backup.mkdir(parents=True, exist_ok=True)
+        for p in folder.iterdir():
+            if p.is_file() and (p.name in changed or rules is FIELDS) and not (backup / p.name).exists():
+                shutil.copy2(p, backup / p.name)
+        for name, new in changed.items():
+            _write_json(folder / name, new)
+    return len(changed)
 
 
 def _read_json(p: Path, standard):
@@ -59,6 +150,7 @@ def _move(old: Path, new: Path) -> bool:
 def rename_settings(base: Path) -> None:
     _move(base / "armory-einstellungen.json", base / SETTINGS)
     _move(base / "armory-profile.json", base / INDEX_NAME)
+    convert_fields(base, SETTINGS_FIELDS, base / f"armory-backup_{datetime.now():%Y-%m-%d_%H%M%S}")
 
 
 def rename_files(folder: Path) -> int:
@@ -75,7 +167,7 @@ def rename_files(folder: Path) -> int:
 
 
 def index(base: Path) -> dict:
-    return _read_json(base / INDEX_NAME, {"aktiv": None, "profile": []})
+    return _read_json(base / INDEX_NAME, {"active": None, "profiles": []})
 
 
 def write_index(base: Path, d: dict) -> None:
@@ -88,42 +180,46 @@ def set_up(base: Path, folder: str | None) -> Path:
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and (n := rename_files(o)):
             translation.report(f"Profil {o.name}: {n} Dateien und Ordner haben jetzt englische Namen, Sicherung in archive/backups.")
+    for o in base.iterdir():
+        if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
+            if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):
+                translation.report(f"Profil {o.name}: {n} Dateien haben jetzt englische Feldnamen, Sicherung in archive/backups.")
     d = index(base)
-    known = {p["ordner"] for p in d["profile"]}
-    if not d["profile"]:  # first use with profiles: take over existing character folders
+    known = {p["folder"] for p in d["profiles"]}
+    if not d["profiles"]:  # first use with profiles: take over existing character folders
         for o in sorted(base.iterdir()):
             if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
-                d["profile"].append({"ordner": o.name, "erstellt": _now()})
-        known = {p["ordner"] for p in d["profile"]}
+                d["profiles"].append({"folder": o.name, "created": _now()})
+        known = {p["folder"] for p in d["profiles"]}
     if folder:
         p = Path(folder).resolve()
         if p.parent != base.resolve():
             raise SystemExit(translation.ls(f"--folder muss direkt in {base} liegen."))
         if p.name not in known:
-            d["profile"].append({"ordner": p.name, "erstellt": _now()})
-        d["aktiv"] = p.name
-    if not d["profile"]:  # brand-new installation: an empty profile, the setup fills it
+            d["profiles"].append({"folder": p.name, "created": _now()})
+        d["active"] = p.name
+    if not d["profiles"]:  # brand-new installation: an empty profile, the setup fills it
         new = create(base, translation.word("Neuer Charakter"), None)
-        d["profile"].append({"ordner": new.name, "erstellt": _now()})
-        d["aktiv"] = new.name
-    if d.get("aktiv") not in {p["ordner"] for p in d["profile"]} or not (base / d["aktiv"]).is_dir():
-        d["aktiv"] = next((p["ordner"] for p in d["profile"] if (base / p["ordner"]).is_dir()), None)
-    if not d["aktiv"]:
+        d["profiles"].append({"folder": new.name, "created": _now()})
+        d["active"] = new.name
+    if d.get("active") not in {p["folder"] for p in d["profiles"]} or not (base / d["active"]).is_dir():
+        d["active"] = next((p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()), None)
+    if not d["active"]:
         raise SystemExit(translation.ls("Kein Charakter-Ordner gefunden."))
     write_index(base, d)
-    return base / d["aktiv"]
+    return base / d["active"]
 
 
 def profiles(base: Path) -> list[dict]:
     d = index(base)
     out = []
-    for p in d["profile"]:
-        o = base / p["ordner"]
+    for p in d["profiles"]:
+        o = base / p["folder"]
         if not o.is_dir():
             continue
         c = _read_json(o / "character.json", {})
-        out.append({"ordner": p["ordner"], "name": c.get("name") or p["ordner"], "klasse": c.get("klasse", ""),
-                    "level": c.get("level"), "aktiv": p["ordner"] == d.get("aktiv")})
+        out.append({"folder": p["folder"], "name": c.get("name") or p["folder"], "class": c.get("class", ""),
+                    "level": c.get("level"), "active": p["folder"] == d.get("active")})
     return out
 
 
@@ -168,7 +264,7 @@ def patch_general(text: str) -> str:
 
 
 def create(base: Path, name: str, source: Path | None) -> Path:
-    """Creates a new character folder. quelle = previous profile (for general knowledge and patch status)."""
+    """Creates a new character folder. source = previous profile (for general knowledge and patch status)."""
     target = base / folder_for_name(base, name)
     target.mkdir(parents=True)
     knowledge = (source / "knowledge.md") if source else None
@@ -182,11 +278,11 @@ def create(base: Path, name: str, source: Path | None) -> Path:
             shutil.copy2(source / "patch-status.json", target / "patch-status.json")
     quests = _read_json(TEMPLATES / "quests.json", [])
     penalty = _read_json(source / "character.json", {}) if source else {}
-    char = {"name": "", "klasse": "", "level": 1, "akt": 1, "basis_attribute": {},
-            "sonstige_resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, "relevante_waffen": [],
-            "charm_slots_extra": 0, "resi_malus": penalty.get("resi_malus") or {"1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50, "7": -60},
-            "resi_malus_bestaetigt": penalty.get("resi_malus_bestaetigt") or [], "quests": quests,
-            "modus": {"handel": True, "hardcore": False}, "einrichtung": {"start": _now()}}
+    char = {"name": "", "class": "", "level": 1, "act": 1, "base_attributes": {},
+            "other_resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, "relevant_weapons": [],
+            "charm_slots_extra": 0, "resi_penalty": penalty.get("resi_penalty") or {"1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50, "7": -60},
+            "resi_penalty_confirmed": penalty.get("resi_penalty_confirmed") or [], "quests": quests,
+            "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}}
     _write_json(target / "character.json", char)
     w = translation.word
     (target / "history.md").write_text(f"# {w('Verlauf')}\n\n{w('Diese Datei schreibt die App (neueste Einträge oben).')}\n\n"

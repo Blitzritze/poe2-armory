@@ -9,10 +9,12 @@
 <link rel="stylesheet" href="/static/overlay.css">
 <link rel="stylesheet" href="/static/modern.css">
 <script>window.TOKEN = "__TOKEN__";
-try { const q = new URLSearchParams(location.search).get('design');  // ?design=modern-saphir sets the design directly
-  if (q) { const [t, p] = q.split('-'); localStorage.setItem('armory-design', JSON.stringify({ theme: t, palette: p || 'saphir' })); }
-  const d = JSON.parse(localStorage.getItem('armory-design') || '{}');  // design: klassisch | modern, accent colour
-  document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* default */ }
+try { const old = { klassisch: 'classic', bernstein: 'amber', smaragd: 'emerald', saphir: 'sapphire', rubin: 'ruby', eis: 'ice', graphit: 'graphite' }, name = x => old[x] || x;  // names until December 2026
+  const q = new URLSearchParams(location.search).get('design');  // ?design=modern-sapphire sets the design directly
+  if (q) { const [t, p] = q.split('-'); localStorage.setItem('armory-design', JSON.stringify({ theme: name(t), palette: name(p || 'sapphire') })); }
+  const d = JSON.parse(localStorage.getItem('armory-design') || '{}');  // design: classic | modern, accent colour
+  if (old[d.theme] || old[d.palette]) { d.theme = name(d.theme); d.palette = name(d.palette); localStorage.setItem('armory-design', JSON.stringify(d)); }
+  document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'sapphire'; } catch (e) { /* default */ }
 if (new URLSearchParams(location.search).has('overlay')) document.documentElement.classList.add('overlay');</script>
 </head>
 <body>
@@ -222,14 +224,14 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <canvas id="tree-canvas"></canvas>
         <div class="tree-bar">
           <div class="segment" id="tree-view" title="Was der Baum zeigt">
-            <button data-view="comparison" class="active">Vergleich</button><button data-view="ist">Ist</button><button data-view="ziel">Ziel</button>
+            <button data-view="comparison" class="active">Vergleich</button><button data-view="current">Ist</button><button data-view="target">Ziel</button>
           </div>
           <select id="tree-target" class="tree-target-choice" title="Welcher Ziel-Baum: der Guide hat einen pro Akt. Automatisch = Ziel deines aktuellen Akts, sonst der Endbaum."></select>
           <div class="segment" id="tree-edit" title="Bearbeiten: Klick verteilt den Weg zum Knoten, Klick auf einen verteilten Knoten nimmt ihn zurück">
-            <button data-edit="ist">Ist bearbeiten</button><button data-edit="ziel">Ziel bearbeiten</button>
+            <button data-edit="current">Ist bearbeiten</button><button data-edit="target">Ziel bearbeiten</button>
           </div>
           <div class="segment" id="tree-kind" hidden title="Neue Punkte zählen als …">
-            <button data-kind="haupt" class="active">Hauptpunkte</button><button data-kind="set1">Waffenset 1</button><button data-kind="set2">Waffenset 2</button>
+            <button data-kind="main" class="active">Hauptpunkte</button><button data-kind="set1">Waffenset 1</button><button data-kind="set2">Waffenset 2</button>
           </div>
           <button class="button small" id="tree-undo" disabled title="Rückgängig">↶ Rückgängig</button>
           <span class="tree-right">

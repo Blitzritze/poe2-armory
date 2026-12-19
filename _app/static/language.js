@@ -25,7 +25,7 @@ const Language = (() => {
   function piece(short, parts, tags, attribute) {
     const values = [];
     const key = short.replace(VALUE, (_, i) => `{${values.push(+i) - 1}}`).replace(/\s+/g, ' ').trim();
-    return { key, values, parts, tags, attribute, before: short.match(/^\s*/)[0], after: short.match(/\s*$/)[0] };
+    return { key, values, parts, tags, attributes: attribute, before: short.match(/^\s*/)[0], after: short.match(/\s*$/)[0] };
   }
   // Takes a tag apart into raw text and translatable attributes
   function splitTag(tag) {
@@ -74,7 +74,7 @@ const Language = (() => {
     if (typeof x === 'string') return fill(x, w);
     let t = catalog.texte[x.key], n = 0;
     if (!t) { missing.add(x.key); return all(x.parts, w); }
-    if (x.attribute) t = t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    if (x.attributes) t = t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     return x.before + insert(t, i => w[x.values[i]], whole => (x.tags[n] ? all(x.tags[n++], w) : whole)) + x.after;
   }
 
@@ -161,7 +161,7 @@ if (typeof module !== 'undefined') module.exports = Language;
 else {
   window.Language = Language;
   if (window.LANGUAGE) { // inserted by the server when it delivers the page
-    Language.activate(window.LANGUAGE.code, window.LANGUAGE.katalog);
+    Language.activate(window.LANGUAGE.code, window.LANGUAGE.catalog);
     document.documentElement.lang = window.LANGUAGE.code;
   }
 }

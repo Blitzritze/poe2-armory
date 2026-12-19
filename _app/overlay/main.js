@@ -14,7 +14,7 @@ const portFrom = argv => Number((argv.find(a => a.startsWith('--port=')) || '').
 let port = portFrom(process.argv) || 8737;
 const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 try { if (!fs.existsSync(SETTINGS_FILE)) fs.renameSync(path.join(__dirname, 'einstellungen.json'), SETTINGS_FILE); } catch { /* it never existed */ }  // name until December 2026
-const DEFAULTS = { taste: 'F2', deckkraft: 0.93, angeheftet: false, fenster: null, tracker: true, tracker_pos: null };
+const DEFAULTS = { hotkey: 'F2', opacity: 0.93, pinned: false, window: null, tracker: true, tracker_pos: null };
 const usedByGame = hotkey => ({ F1: L('Leistungsanzeige'), F8: L('Screenshot') })[hotkey];
 let settings = { ...DEFAULTS, ...readSettings() };
 let win = null, tray = null;
@@ -25,7 +25,7 @@ let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount =
 let autostartOn = false;
 const startTime = Date.now();
 
-// Language as set in the app (comes with every request to /api/fenster)
+// Language as set in the app (comes with every request to /api/window)
 function changeLanguage(code) {
   let k = null;
   if (code !== 'de' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(code)) {
@@ -35,10 +35,24 @@ function changeLanguage(code) {
   Language.activate(code, k);
   trayMenu();
 }
-function readSettings() { try { return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')); } catch { return {}; } }
+function readSettings() {
+  try {
+    const d = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')), result = {};
+    // Names until December 2026. The old file stays as settings.old.json; unknown fields are kept
+    const fields = { taste: 'hotkey', deckkraft: 'opacity', angeheftet: 'pinned', fenster: 'window' };
+    const values = { klassisch: 'classic', bernstein: 'amber', smaragd: 'emerald', saphir: 'sapphire', rubin: 'ruby', eis: 'ice', graphit: 'graphite' };
+    for (const [k, v] of Object.entries(d)) result[fields[k] in d ? k : fields[k] || k] = v;
+    if (d.design) result.design = { ...d.design, theme: values[d.design.theme] || d.design.theme, palette: values[d.design.palette] || d.design.palette };
+    if (JSON.stringify(result) !== JSON.stringify(d)) {
+      try { fs.copyFileSync(SETTINGS_FILE, path.join(__dirname, 'settings.old.json'), fs.constants.COPYFILE_EXCL); } catch { /* there is one already */ }
+      fs.writeFileSync(SETTINGS_FILE, JSON.stringify(result, null, 2));
+    }
+    return result;
+  } catch { return {}; }
+}
 function writeSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch { /* does not matter */ } }
 const baseUrl = () => `http://127.0.0.1:${port}`;
-const publicSettings = () => ({ taste: settings.taste, deckkraft: settings.deckkraft, angeheftet: settings.angeheftet, tracker: settings.tracker !== false, tasteFehler: hotkeyError, spielGesehen: gameSeen, port });
+const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (e, argv) => {
@@ -67,7 +81,7 @@ function createWindow() {
   win.webContents.on('did-finish-load', () => { loaded = true; });
   win.webContents.on('did-fail-load', () => { loaded = false; });
   let timer = null;
-  const rememberWindow = () => { clearTimeout(timer); timer = setTimeout(() => { settings.fenster = win.getBounds(); writeSettings(); }, 400); };
+  const rememberWindow = () => { clearTimeout(timer); timer = setTimeout(() => { settings.window = win.getBounds(); writeSettings(); }, 400); };
   win.on('moved', rememberWindow);
   win.on('resized', rememberWindow);
 }
@@ -81,7 +95,7 @@ function targetArea() {
   const d = gameRect
     ? screen.getDisplayMatching({ x: gameRect[0], y: gameRect[1], width: gameRect[2] - gameRect[0], height: gameRect[3] - gameRect[1] })
     : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const wa = d.workArea, f = settings.fenster;
+  const wa = d.workArea, f = settings.window;
   if (f && f.x < wa.x + wa.width - 100 && f.x + f.width > wa.x + 100 && f.y >= wa.y - 20 && f.y < wa.y + wa.height - 100) return f;
   const w = Math.round(wa.width * 0.74), h = Math.round(wa.height * 0.86);
   return { x: wa.x + Math.round((wa.width - w) / 2), y: wa.y + Math.round((wa.height - h) / 2), width: w, height: h };
@@ -104,7 +118,7 @@ async function focusGame() {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       if (!appToken) appToken = ((await (await fetch(baseUrl() + '/', { signal: AbortSignal.timeout(1500) })).text()).match(/window\.TOKEN = "([0-9a-f]+)"/) || [])[1];
-      const r = await fetch(baseUrl() + '/api/spiel-fokus', { method: 'POST', signal: AbortSignal.timeout(1500),
+      const r = await fetch(baseUrl() + '/api/game-focus', { method: 'POST', signal: AbortSignal.timeout(1500),
         headers: { 'Content-Type': 'application/json', 'X-Token': appToken || '' }, body: '{}' });
       if (r.status === 403) { appToken = null; continue; }  // app restarted: new token
       return (await r.json()).ok;
@@ -124,45 +138,45 @@ function isOwnPid(pid) {
   return pid === process.pid || app.getAppMetrics().some(m => m.pid === pid);
 }
 
-function releaseHotkey() { if (hotkeyActive) { globalShortcut.unregister(settings.taste); hotkeyActive = false; } }
+function releaseHotkey() { if (hotkeyActive) { globalShortcut.unregister(settings.hotkey); hotkeyActive = false; } }
 
 // Every 250 ms: is the game in front? Is the app still running?
 async function tick() {
   if (!win || win.isDestroyed()) return;
   let f = null;
   try {
-    const r = await fetch(baseUrl() + '/api/fenster', { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(baseUrl() + '/api/window', { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
-    if (f.instanz && instance && f.instanz !== instance) { loaded = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // app restarted
-    if (f.instanz) instance = f.instanz;
-    if (f.sprache && f.sprache !== Language.code) changeLanguage(f.sprache);
+    if (f.instance && instance && f.instance !== instance) { loaded = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // app restarted
+    if (f.instance) instance = f.instance;
+    if (f.language && f.language !== Language.code) changeLanguage(f.language);
     if (!loaded) load();
   } catch {
     if (everConnected && Date.now() - lastConnection > 20000) return app.quit();
     if (!everConnected && Date.now() - startTime > 180000) return app.quit();
   }
-  const gameInFront = !!(f && f.spiel);
+  const gameInFront = !!(f && f.game);
   if (f) gameWasInFront = gameInFront;
-  if (f && f.hinweis) {
-    if (notificationId !== null && f.hinweis.id !== notificationId) {
-      const viaTracker = f.hinweis.art === 'gebiet' && settings.tracker !== false;
+  if (f && f.note) {
+    if (notificationId !== null && f.note.id !== notificationId) {
+      const viaTracker = f.note.kind === 'area' && settings.tracker !== false;
       if (viaTracker) trackerClosed = false; // new area with an open reward: show the tracker again
-      else if (gameInFront && !win.isVisible()) showToast(f.hinweis, f.rechteck);
+      else if (gameInFront && !win.isVisible()) showToast(f.note, f.rect);
     }
-    notificationId = f.hinweis.id;
+    notificationId = f.note.id;
   } else if (f) notificationId = 0;
-  if (f && f.rechteck) gameRect = f.rechteck;
+  if (f && f.rect) gameRect = f.rect;
   if (gameInFront && !gameSeen) { gameSeen = true; trayMenu(); }
   if (gameInFront && !hotkeyActive) {
-    hotkeyActive = globalShortcut.register(settings.taste, toggleWindow);
+    hotkeyActive = globalShortcut.register(settings.hotkey, toggleWindow);
     if (hotkeyError !== !hotkeyActive) { hotkeyError = !hotkeyActive; trayMenu(); }
   }
   if (!gameInFront) releaseHotkey();
   // Another window became active (e.g. a click into the game): close, unless pinned
   if (!win || win.isDestroyed()) return;
   updateTracker(gameInFront, f);
-  if (f && win.isVisible() && !settings.angeheftet && Date.now() - shownAt > 500 && !isOwnPid(f.pid)) hideWindow();
+  if (f && win.isVisible() && !settings.pinned && Date.now() - shownAt > 500 && !isOwnPid(f.pid)) hideWindow();
 }
 
 // Quest tracker: open permanent rewards of the act, like the quest log in the game. Can be moved (header) and dismissed
@@ -192,10 +206,10 @@ async function updateTracker(gameInFront, f) {
   if (++trackerCount % 4 === 0 && everConnected) {
     try { trackerData = await (await fetch(baseUrl() + '/api/tracker', { signal: AbortSignal.timeout(1500) })).json(); } catch { /* later */ }
   }
-  const content = trackerData && ((trackerData.hier.length + trackerData.rest.length) > 0 || !!trackerData.map);
+  const content = trackerData && ((trackerData.here.length + trackerData.rest.length) > 0 || !!trackerData.map);
   const wanted = settings.tracker !== false && !trackerClosed && gameInFront && content && !(win && win.isVisible());
   if (wanted) {
-    if (!trackerWin || trackerWin.isDestroyed()) createTracker(f && f.rechteck);
+    if (!trackerWin || trackerWin.isDestroyed()) createTracker(f && f.rect);
     if (!trackerWin.isVisible()) { trackerWin.setAlwaysOnTop(true, 'screen-saver'); trackerWin.showInactive(); }
   } else if (trackerWin && !trackerWin.isDestroyed() && trackerWin.isVisible()) trackerWin.hide();
 }
@@ -220,7 +234,7 @@ function showToast(h, rect) {
     toast.setAlwaysOnTop(true, 'screen-saver');
     toast.setIgnoreMouseEvents(true);
   }
-  const ds = settings.design || {}, modern = ds.theme !== 'klassisch', [accent, rgb] = TOAST_COLOURS[ds.palette] || TOAST_COLOURS.saphir;
+  const ds = settings.design || {}, modern = ds.theme !== 'classic', [accent, rgb] = TOAST_COLOURS[ds.palette] || TOAST_COLOURS.sapphire;
   const style = modern
     ? `html,body{margin:0;background:transparent;overflow:hidden;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#d4d4dc}
       .k{margin:6px;padding:11px 16px 11px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden;
@@ -234,7 +248,7 @@ function showToast(h, rect) {
       .t{color:#ecd08e;font-weight:650;letter-spacing:.3px;margin-bottom:2px}.t::before{content:"◆ "}`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${style}
     .x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style></head><body><div class="k">
-    <div class="t">${escH(LS(h.titel))}</div><div class="x">${escH(LS(h.text))}</div></div></body></html>`;
+    <div class="t">${escH(LS(h.title))}</div><div class="x">${escH(LS(h.text))}</div></div></body></html>`;
   toast.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round(b.height * 0.08), width: w, height: height });
   toast.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => toast.showInactive()).catch(() => {});
   clearTimeout(toastTimer);
@@ -250,58 +264,58 @@ async function appPost(path, data) {
   return r.json();
 }
 async function readAutostart() {
-  try { autostartOn = !!(await (await fetch(baseUrl() + '/api/autostart')).json()).an; trayMenu(); } catch { /* later */ }
+  try { autostartOn = !!(await (await fetch(baseUrl() + '/api/autostart')).json()).on; trayMenu(); } catch { /* later */ }
 }
 
 function trayMenu() {
   if (!tray) return;
-  const status = hotkeyError ? L`${settings.taste} ist von einem anderen Programm belegt` : gameSeen ? L`${settings.taste} bereit` : L('Spiel noch nicht erkannt');
+  const status = hotkeyError ? L`${settings.hotkey} ist von einem anderen Programm belegt` : gameSeen ? L`${settings.hotkey} bereit` : L('Spiel noch nicht erkannt');
   tray.setToolTip(`PoE 2 Armory – Overlay\n${status}`);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: L`Overlay öffnen (${settings.taste})`, click: showWindow },
-    { label: L('Angeheftet'), type: 'checkbox', checked: settings.angeheftet, click: m => { settings.angeheftet = m.checked; writeSettings(); } },
+    { label: L`Overlay öffnen (${settings.hotkey})`, click: showWindow },
+    { label: L('Angeheftet'), type: 'checkbox', checked: settings.pinned, click: m => { settings.pinned = m.checked; writeSettings(); } },
     { label: L('Quest-Tracker über dem Spiel'), type: 'checkbox', checked: settings.tracker !== false, click: m => { settings.tracker = m.checked; trackerClosed = false; writeSettings(); } },
     { label: L('Im Browser öffnen'), click: () => shell.openExternal(baseUrl()) },
     { label: L('Mit Windows starten'), type: 'checkbox', checked: autostartOn,
-      click: m => appPost('/api/autostart', { an: m.checked }).then(r => { autostartOn = !!r.an; trayMenu(); }).catch(() => {}) },
+      click: m => appPost('/api/autostart', { on: m.checked }).then(r => { autostartOn = !!r.on; trayMenu(); }).catch(() => {}) },
     { type: 'separator' },
-    { label: L('Armory beenden'), click: () => appPost('/api/beenden', {}).catch(() => {}).finally(() => app.quit()) },
+    { label: L('Armory beenden'), click: () => appPost('/api/quit', {}).catch(() => {}).finally(() => app.quit()) },
   ]));
 }
 
 ipcMain.handle('ov:settings', () => publicSettings());
-// Design of the overlay page (klassisch/modern + accent colour): the notification on top of the game uses its colours
+// Design of the overlay page (classic/modern + accent colour): the notification on top of the game uses its colours
 const TOAST_COLOURS = {
-  bernstein: ['#f5b544', '245,181,68'], smaragd: ['#34d399', '52,211,153'], saphir: ['#60a5fa', '96,165,250'], amethyst: ['#a78bfa', '167,139,250'],
-  rubin: ['#fb7185', '251,113,133'], eis: ['#67e8f9', '103,232,249'], graphit: ['#e4e4e7', '228,228,231'],
+  amber: ['#f5b544', '245,181,68'], emerald: ['#34d399', '52,211,153'], sapphire: ['#60a5fa', '96,165,250'], amethyst: ['#a78bfa', '167,139,250'],
+  ruby: ['#fb7185', '251,113,133'], ice: ['#67e8f9', '103,232,249'], graphite: ['#e4e4e7', '228,228,231'],
 };
 ipcMain.handle('ov:design', (e, d) => {
-  const theme = d && d.theme === 'klassisch' ? 'klassisch' : 'modern', palette = d && TOAST_COLOURS[d.palette] ? d.palette : 'saphir';
+  const theme = d && d.theme === 'classic' ? 'classic' : 'modern', palette = d && TOAST_COLOURS[d.palette] ? d.palette : 'sapphire';
   if (!settings.design || settings.design.theme !== theme || settings.design.palette !== palette) { settings.design = { theme, palette }; writeSettings(); }
   return true;
 });
 ipcMain.handle('ov:hide', () => hideWindow());
 ipcMain.handle('ov:browser', () => shell.openExternal(baseUrl()));
-ipcMain.handle('ov:pin', (e, on) => { settings.angeheftet = !!on; writeSettings(); trayMenu(); return publicSettings(); });
-ipcMain.handle('ov:opacity', (e, v) => { settings.deckkraft = Math.min(1, Math.max(0.5, Number(v) || 0.93)); writeSettings(); return publicSettings(); });
+ipcMain.handle('ov:pin', (e, on) => { settings.pinned = !!on; writeSettings(); trayMenu(); return publicSettings(); });
+ipcMain.handle('ov:opacity', (e, v) => { settings.opacity = Math.min(1, Math.max(0.5, Number(v) || 0.93)); writeSettings(); return publicSettings(); });
 ipcMain.handle('ov:reset', () => {
-  settings.fenster = null; settings.tracker_pos = null; writeSettings();
+  settings.window = null; settings.tracker_pos = null; writeSettings();
   if (win && win.isVisible()) win.setBounds(targetArea());
   if (trackerWin && !trackerWin.isDestroyed()) { const p = trackerDefault(gameRect); trackerWin.setPosition(p.x, p.y); }
 });
 ipcMain.handle('ov:hotkey', (e, hotkey) => {
-  if (!/^((Control|Alt|Shift)\+){0,3}[^+]+$/.test(hotkey)) return { ok: false, fehler: L('Diese Taste geht nicht.') };
+  if (!/^((Control|Alt|Shift)\+){0,3}[^+]+$/.test(hotkey)) return { ok: false, error: L('Diese Taste geht nicht.') };
   const keyOnly = !hotkey.includes('+');
-  if (keyOnly && /^[A-Z0-9]$/.test(hotkey)) return { ok: false, fehler: L('Einzelne Buchstaben und Ziffern brauchst du im Spiel. Nimm eine F-Taste oder kombiniere mit Strg/Alt/Umschalt.') };
-  if (keyOnly && usedByGame(hotkey)) return { ok: false, fehler: L`${hotkey} ist im Spiel belegt (${usedByGame(hotkey)}).` };
-  if (hotkey === 'Escape' || hotkey === 'Control+Alt+C') return { ok: false, fehler: L('Diese Taste ist schon vergeben.') };
+  if (keyOnly && /^[A-Z0-9]$/.test(hotkey)) return { ok: false, error: L('Einzelne Buchstaben und Ziffern brauchst du im Spiel. Nimm eine F-Taste oder kombiniere mit Strg/Alt/Umschalt.') };
+  if (keyOnly && usedByGame(hotkey)) return { ok: false, error: L`${hotkey} ist im Spiel belegt (${usedByGame(hotkey)}).` };
+  if (hotkey === 'Escape' || hotkey === 'Control+Alt+C') return { ok: false, error: L('Diese Taste ist schon vergeben.') };
   releaseHotkey();
   let ok = false;
   try { ok = globalShortcut.register(hotkey, toggleWindow); } catch { ok = false; }
-  if (!ok) return { ok: false, fehler: L('Diese Taste ist schon von einem anderen Programm belegt oder ungültig.') };
+  if (!ok) return { ok: false, error: L('Diese Taste ist schon von einem anderen Programm belegt oder ungültig.') };
   globalShortcut.unregister(hotkey); // takt() registers it while the game is in front
-  settings.taste = hotkey; writeSettings(); trayMenu();
-  return { ok: true, einst: publicSettings() };
+  settings.hotkey = hotkey; writeSettings(); trayMenu();
+  return { ok: true, settings: publicSettings() };
 });
 
 app.whenReady().then(() => {

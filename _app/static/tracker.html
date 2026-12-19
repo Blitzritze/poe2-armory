@@ -6,11 +6,12 @@
 <script>window.TOKEN = "__TOKEN__";
 // Take over the design of the overlay (same origin, so the same localStorage)
 function setDesign() {
-  try { const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
-    document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'saphir'; } catch (e) { /* default */ }
+  try { const old = { klassisch: 'classic', bernstein: 'amber', smaragd: 'emerald', saphir: 'sapphire', rubin: 'ruby', eis: 'ice', graphit: 'graphite' }, d = JSON.parse(localStorage.getItem('armory-design') || '{}');  // names until December 2026
+    d.theme = old[d.theme] || d.theme; d.palette = old[d.palette] || d.palette;
+    document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'sapphire'; } catch (e) { /* default */ }
 }
 setDesign();
-addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign(); if (window.melden) reportHeight(); } });</script>
+addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign(); if (window.reportHeight) reportHeight(); } });</script>
 <style>
   /* Quest tracker on top of the game (small overlay window without focus). The header is the handle to move it. */
   html, body { margin: 0; background: transparent; overflow: hidden; user-select: none;
@@ -39,12 +40,12 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign();
   .collapsed .list { display: none; }
   /* modern design (accent colour as in the overlay) */
   html[data-theme="modern"] { --a: #f5b544; --a-rgb: 245, 181, 68; }
-  html[data-theme="modern"][data-palette="smaragd"] { --a: #34d399; --a-rgb: 52, 211, 153; }
-  html[data-theme="modern"][data-palette="saphir"] { --a: #60a5fa; --a-rgb: 96, 165, 250; }
+  html[data-theme="modern"][data-palette="emerald"] { --a: #34d399; --a-rgb: 52, 211, 153; }
+  html[data-theme="modern"][data-palette="sapphire"] { --a: #60a5fa; --a-rgb: 96, 165, 250; }
   html[data-theme="modern"][data-palette="amethyst"] { --a: #a78bfa; --a-rgb: 167, 139, 250; }
-  html[data-theme="modern"][data-palette="rubin"] { --a: #fb7185; --a-rgb: 251, 113, 133; }
-  html[data-theme="modern"][data-palette="eis"] { --a: #67e8f9; --a-rgb: 103, 232, 249; }
-  html[data-theme="modern"][data-palette="graphit"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; }
+  html[data-theme="modern"][data-palette="ruby"] { --a: #fb7185; --a-rgb: 251, 113, 133; }
+  html[data-theme="modern"][data-palette="ice"] { --a: #67e8f9; --a-rgb: 103, 232, 249; }
+  html[data-theme="modern"][data-palette="graphite"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; }
   html[data-theme="modern"] body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #d4d4dc; }
   html[data-theme="modern"] .frame { border-radius: 14px; border-color: rgba(255, 255, 255, .1);
     background: radial-gradient(300px 140px at 0 0, rgba(var(--a-rgb), .12), transparent 70%), rgba(14, 14, 18, .93); }
@@ -87,7 +88,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const bridge = window.tracker || { height() {}, close() {} };
 let data = null, text = '', fetchedAt = 0;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const mapSeconds = () => data.map.sekunden_jetzt + (data.map.drin ? Math.floor((Date.now() - fetchedAt) / 1000) : 0);
+const mapSeconds = () => data.map.seconds_now + (data.map.inside ? Math.floor((Date.now() - fetchedAt) / 1000) : 0);
 
 async function post(path, d, retry = true) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(d) });
@@ -98,23 +99,23 @@ async function post(path, d, retry = true) {
   return r.json();
 }
 const row = (q, here) => L`<label class="q${here ? ' here' : ''}"><input type="checkbox" data-id="${esc(q.id)}" title="Erledigt">` +
-  `<div><div class="name">${esc(LS(q.name.split(' (')[0]))}</div>${here ? '' : `<div class="area">${esc(q.gebiet || '')}</div>`}` +
-  `<div class="reward">${esc(LS(q.belohnung || ''))}</div></div></label>`;
+  `<div><div class="name">${esc(LS(q.name.split(' (')[0]))}</div>${here ? '' : `<div class="area">${esc(q.area || '')}</div>`}` +
+  `<div class="reward">${esc(LS(q.reward || ''))}</div></div></label>`;
 
 function render() {
   if (!data) return;
-  const quests = data.hier.length + data.rest.length > 0;
+  const quests = data.here.length + data.rest.length > 0;
   document.getElementById('title').innerHTML = quests || !data.map
-    ? L`Quest-Belohnungen <span>· Akt ${data.akt >= 7 ? L('Endgame') : esc(data.akt)}</span>` : 'Map';
+    ? L`Quest-Belohnungen <span>· Akt ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : 'Map';
   let h = '';
   if (data.map) {
     const m = data.map;
-    h += L`<div class="map${m.drin ? '' : ' pause'}"><div class="map-name">${esc(m.name)} <span>· Stufe ${esc(m.stufe)}</span></div>` +
-      L`<div class="map-values"><b id="timer">${mmss(mapSeconds())}</b>${m.drin ? '' : L(' pausiert')} · ${m.tode} Tod${m.tode === 1 ? '' : 'e'} · ${m.items} Items</div></div>`;
+    h += L`<div class="map${m.inside ? '' : ' pause'}"><div class="map-name">${esc(m.name)} <span>· Stufe ${esc(m.level)}</span></div>` +
+      L`<div class="map-values"><b id="timer">${mmss(mapSeconds())}</b>${m.inside ? '' : L(' pausiert')} · ${m.deaths} Tod${m.deaths === 1 ? '' : 'e'} · ${m.items} Items</div></div>`;
     if (!quests) { document.getElementById('list').innerHTML = h; reportHeight(); return; }
   }
-  if (data.hier.length) h += L`<div class="group here">Hier · ${esc(data.gebiet)}</div>` + data.hier.map(q => row(q, true)).join('');
-  if (data.rest.length) h += `<div class="group">${data.hier.length ? L('Sonst im Akt') : L('Offen im Akt')}</div>` + data.rest.map(q => row(q, false)).join('');
+  if (data.here.length) h += L`<div class="group here">Hier · ${esc(data.area)}</div>` + data.here.map(q => row(q, true)).join('');
+  if (data.rest.length) h += `<div class="group">${data.here.length ? L('Sonst im Akt') : L('Offen im Akt')}</div>` + data.rest.map(q => row(q, false)).join('');
   document.getElementById('list').innerHTML = h || L('<div class="empty">Alles erledigt.</div>');
   reportHeight();
 }
@@ -123,9 +124,9 @@ const reportHeight = () => requestAnimationFrame(() => bridge.height(Math.ceil(d
 async function load() {
   try {
     const fresh = await fetch('/api/tracker', { cache: 'no-store' }).then(r => r.json());
-    if (fresh.sprache && fresh.sprache !== Language.code) { location.reload(); return; }
-    const t = JSON.stringify({ ...fresh, map: fresh.map && { ...fresh.map, sekunden_jetzt: 0 } });  // the timer alone is no reason to draw again
-    if (fresh.map && data?.map && Math.abs(fresh.map.sekunden_jetzt - mapSeconds()) > 2) text = '';
+    if (fresh.language && fresh.language !== Language.code) { location.reload(); return; }
+    const t = JSON.stringify({ ...fresh, map: fresh.map && { ...fresh.map, seconds_now: 0 } });  // the timer alone is no reason to draw again
+    if (fresh.map && data?.map && Math.abs(fresh.map.seconds_now - mapSeconds()) > 2) text = '';
     if (t !== text) { text = t; data = fresh; fetchedAt = Date.now(); render(); }
   } catch { /* app not reachable */ }
 }

@@ -22,7 +22,7 @@ VERDICTS_WAYSTONE = ("Laufen", "Umrollen")
 TERMS = ("Waffe", "Offhand", "Helm", "Brust", "Handschuhe", "Stiefel", "Gürtel", "Amulett", "Lebens-Flask", "Mana-Flask", "Präfix", "Suffix",
          "Leben", "Feuer", "Kälte", "Blitz", "Stärke", "Geschick", "Intelligenz", "Resistenzen", "ungekappt", "Attribut-Falle", "Akt", "Lager",
          "Beute", "Händler", "Passivbaum", "Ist-Baum", "Ziel-Baum", "Aszendenz", "zerlegen", "Als Nächstes")
-_active: dict = {"code": "de", "katalog": {}}
+_active: dict = {"code": "de", "catalog": {}}
 
 
 @functools.cache
@@ -45,7 +45,7 @@ def languages() -> list[dict]:
 
 
 def activate(code: str) -> None:
-    _active.update(code=code, katalog={} if code == "de" else catalog(code))
+    _active.update(code=code, catalog={} if code == "de" else catalog(code))
 
 
 def code() -> str:
@@ -54,7 +54,7 @@ def code() -> str:
 
 def name() -> str:
     """Name of the language in an instruction to the AI, e.g. “Englisch (English)”."""
-    return "Deutsch" if code() == "de" else _active["katalog"].get("_ki_name") or _active["katalog"].get("_name") or code()
+    return "Deutsch" if code() == "de" else _active["catalog"].get("_ki_name") or _active["catalog"].get("_name") or code()
 
 
 def _look_up(k: dict, text: str) -> str:
@@ -63,7 +63,7 @@ def _look_up(k: dict, text: str) -> str:
 
 def word(text: str) -> str:
     """Fixed text in the selected language, German without a translation."""
-    return _look_up(_active["katalog"], text) or text
+    return _look_up(_active["catalog"], text) or text
 
 
 def _insert(target: str, value) -> str:
@@ -88,7 +88,7 @@ def ls(text: str, inner: bool = False) -> str:
     """A message with inserted values in the selected language, like LS() in language.js. Unknown texts stay as they are."""
     if code() == "de" or not text.strip():
         return text
-    if t := _look_up(_active["katalog"], text):
+    if t := _look_up(_active["catalog"], text):
         return t
 
     def by_pattern(only_player_texts: bool) -> str | None:

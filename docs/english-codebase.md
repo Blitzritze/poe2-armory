@@ -74,6 +74,11 @@ Use one English word per German word everywhere:
 | Taste | hotkey | Deckkraft | opacity |
 | angeheftet | pinned | Sicherung | backup |
 | Muster | pattern | Vorlage | template |
+| fertig (Anzahl) | finished | gesamt | total |
+| Schlüsselwörter | keywords | unsicher | unsure |
+| Punkte (Test, Fakten) | points | Laufen (Map) | run |
+| eingelesen | read in | erfasst | recorded |
+| Währung | currency | Sonstiges | other |
 
 Extend the table when you decide on further terms.
 
@@ -141,8 +146,17 @@ Extend the table when you decide on further terms.
 | 1 | Done. The comparison reports no difference, and the code without comments is identical |
 | 2 | Done. The comparison reports no difference |
 | 3 | Done. The comparison reports no difference. Bookmarks with the old tab names still work |
+| 4 | Done. With an old profile, the only difference is the line in the log about the conversion. With the converted `tests/demo` (`--profile new`) there is none |
 
-Next: phase 4.
+Next: phase 5.
+
+**How phase 4 treats old data**
+
+- `characters.py` converts the fields of a profile once at the start (`FIELDS`, `convert_fields`), after the files have got their English names. Before that, all files are copied to `archive/backups/before-english-fields_…`. The two settings files are copied to `armory-backup_…` in the main folder.
+- Tested with old field names, with old file names as well, after an interruption, with a second start, with unknown fields, and with files that contain both the old and the new name.
+- The overlay converts its `settings.json` and keeps the old file as `settings.old.json`. The browser converts `armory-design`.
+- The game data is loaded again once, the passive tree is built again from the files that are already there (`FORMAT = 2`). The images stay. Without an internet connection the app works as well, only the game data is missing until there is one.
+- The questions to the AI are still German, and so are the fields of its JSON answers. They are translated where an answer is read (`AI_FIELDS`, `FOCUS`).
 
 ## Findings
 
@@ -171,3 +185,7 @@ Next: phase 4.
 | `output_to_file` | Start with `Start Armory.cmd`: `_app/armory.log` is written |
 | `_dpapi`, `graphics_card` in `ai.py` | Save an API key and restart. The AI settings name the graphics card if it is too small |
 | Installation and sign-in in `ai_accounts.py` | Advisor → AI: install a program and sign in |
+**After the update**
+
+- A browser tab that stays open during the update has to be reloaded once, because it still uses the old routes.
+- Going back to an older version is only possible with the backups: the old version does not know the new field names.

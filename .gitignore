@@ -24,6 +24,7 @@
 /_app/.venv/
 /_app/overlay/node_modules/
 /_app/overlay/settings.json
+/_app/overlay/settings.old.json
 /_app/overlay/einstellungen.json
 /_app/armory*.log*
 __pycache__/

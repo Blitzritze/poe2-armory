@@ -69,7 +69,8 @@ def index() -> dict:
     global _index
     with _INDEX_LOCK:
         if _index is None:
-            _index = _read(DIR / "index.json", {})
+            old = {"datei": "file", "zeit": "time", "quelle": "source"}  # names until December 2026: the images stay, nobody has to load them again
+            _index = {n: {old.get(k, k): v for k, v in e.items()} for n, e in _read(DIR / "index.json", {}).items()}
         return _index
 
 
@@ -82,7 +83,7 @@ def save() -> None:
 
 def _remember(name: str, file: str | None, source: str | None, at_once: bool = True) -> None:
     with _INDEX_LOCK:
-        index()[name] = {"datei": file, "zeit": _now(), "v": 2, "quelle": source if file else None}
+        index()[name] = {"file": file, "time": _now(), "v": 2, "source": source if file else None}
         if at_once or time.monotonic() - _saved > 2:
             save()
 
@@ -90,7 +91,7 @@ def _remember(name: str, file: str | None, source: str | None, at_once: bool = T
 def existing(name: str) -> Path | None:
     with _INDEX_LOCK:
         e = index().get(name)
-    p = DIR / e["datei"] if e and e.get("datei") else None
+    p = DIR / e["file"] if e and e.get("file") else None
     return p if p and p.is_file() else None
 
 
@@ -99,8 +100,8 @@ def _does_not_exist(name: str) -> bool:
     with _INDEX_LOCK:
         e = index().get(name)
     try:
-        return bool(e) and not e.get("datei") and e.get("v") == 2 and \
-            datetime.strptime(e["zeit"], TIME_FORMAT) > datetime.now() - timedelta(days=SEARCH_AGAIN_DAYS)
+        return bool(e) and not e.get("file") and e.get("v") == 2 and \
+            datetime.strptime(e["time"], TIME_FORMAT) > datetime.now() - timedelta(days=SEARCH_AGAIN_DAYS)
     except (KeyError, ValueError):
         return False
 
@@ -140,7 +141,7 @@ def add_to_catalog(evaluations: list[dict]) -> None:
     """Takes in results of evaluate_page() and saves the catalog."""
     global _catalog
     v = catalog()
-    new = {"zeit": _now(), "items": dict(v["items"]), "skills": dict(v["skills"])}
+    new = {"time": _now(), "items": dict(v["items"]), "skills": dict(v["skills"])}
     for a in evaluations:
         for kind in ("items", "skills"):
             new[kind].update(a[kind])
@@ -314,7 +315,7 @@ def missing(names: list[str]) -> list[str]:
 def preload(names: list[str], progress=lambda i, n: None) -> dict:
     """Downloads all missing images in the given order, three at a time. What fails gets another chance later."""
     remaining = missing(names)
-    result = {"gesamt": len(remaining), "geladen": 0, "fehlt": 0, "fehler": 0}
+    result = {"total": len(remaining), "loaded": 0, "missing": 0, "errors": 0}
     finished = 0
     count_nodes = threading.Lock()
 
@@ -327,7 +328,7 @@ def preload(names: list[str], progress=lambda i, n: None) -> dict:
         except (OSError, ValueError):
             ok = False
         with count_nodes:
-            result["geladen" if ok else "fehler"] += 1
+            result["loaded" if ok else "errors"] += 1
             finished += 1
             progress(finished, len(remaining))
 
@@ -355,7 +356,7 @@ def preload(names: list[str], progress=lambda i, n: None) -> dict:
                     if addresses is not None and n.endswith("|portrait"):
                         _remember(n, None, None, at_once=False)
                     with count_nodes:
-                        result["fehlt" if addresses is not None else "fehler"] += 1
+                        result["missing" if addresses is not None else "errors"] += 1
                         finished += 1
             list(pool.map(lambda j: one(*j), jobs))
     progress(len(remaining), len(remaining))

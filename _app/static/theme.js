@@ -1,23 +1,23 @@
 'use strict';
-// Design: theme (modern | klassisch, the default is modern with saphir) and accent colour (palette, in the modern theme).
+// Design: theme (modern | classic, the default is modern with sapphire) and accent colour (palette, in the modern theme).
 // Stored per view in localStorage: browser and overlay choose separately, the quest tracker follows the overlay.
 // Setting it before the first drawing (against flickering) is a one-liner in the <head> of index.html.
 
 const DESIGN_PALETTES = [
-  { id: 'bernstein', name: L('Bernstein'), a: '#f5b544', b: '#f97316' },
-  { id: 'smaragd', name: L('Smaragd'), a: '#34d399', b: '#14b8a6' },
-  { id: 'saphir', name: L('Saphir'), a: '#60a5fa', b: '#818cf8' },
+  { id: 'amber', name: L('Bernstein'), a: '#f5b544', b: '#f97316' },
+  { id: 'emerald', name: L('Smaragd'), a: '#34d399', b: '#14b8a6' },
+  { id: 'sapphire', name: L('Saphir'), a: '#60a5fa', b: '#818cf8' },
   { id: 'amethyst', name: L('Amethyst'), a: '#a78bfa', b: '#e879f9' },
-  { id: 'rubin', name: L('Rubin'), a: '#fb7185', b: '#fb923c' },
-  { id: 'eis', name: L('Eis'), a: '#67e8f9', b: '#60a5fa' },
-  { id: 'graphit', name: L('Graphit'), a: '#e4e4e7', b: '#a1a1aa' },
+  { id: 'ruby', name: L('Rubin'), a: '#fb7185', b: '#fb923c' },
+  { id: 'ice', name: L('Eis'), a: '#67e8f9', b: '#60a5fa' },
+  { id: 'graphite', name: L('Graphit'), a: '#e4e4e7', b: '#a1a1aa' },
 ];
 
 function readDesign() {
   try {
     const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
-    return { theme: d.theme === 'klassisch' ? 'klassisch' : 'modern', palette: DESIGN_PALETTES.some(p => p.id === d.palette) ? d.palette : 'saphir' };
-  } catch { return { theme: 'modern', palette: 'saphir' }; }
+    return { theme: d.theme === 'classic' ? 'classic' : 'modern', palette: DESIGN_PALETTES.some(p => p.id === d.palette) ? d.palette : 'sapphire' };
+  } catch { return { theme: 'modern', palette: 'sapphire' }; }
 }
 
 function applyDesign(d) {
@@ -38,8 +38,8 @@ function setDesign(part) {
 // Language: applies to web page, overlay and quest tracker together, stored by the server
 function languageChoiceHtml() {
   const s = window.LANGUAGE;
-  if (!s || s.liste.length < 2) return '';
-  return L`<div class="dw-title">Sprache</div><div class="dw-languages">${s.liste.map(x =>
+  if (!s || s.list.length < 2) return '';
+  return L`<div class="dw-title">Sprache</div><div class="dw-languages">${s.list.map(x =>
     `<button class="dw-language ${x.code === s.code ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(x.code)}">${esc(x.name)}</button>`).join('')}</div>`;
 }
 
@@ -48,7 +48,7 @@ function designChoiceHtml() {
   return L`<div class="design-choice">
     <div class="dw-title">Design</div>
     <div class="dw-themes">
-      <button class="dw-theme ${!modern ? 'active' : ''}" data-dw-theme="klassisch">
+      <button class="dw-theme ${!modern ? 'active' : ''}" data-dw-theme="classic">
         <span class="dw-preview dw-classic"><i></i><i></i><i></i></span><b>Klassisch</b><small>angelehnt an das Spiel</small></button>
       <button class="dw-theme ${modern ? 'active' : ''}" data-dw-theme="modern">
         <span class="dw-preview dw-modern"><i></i><i></i><i></i></span><b>Modern</b><small>klar, mit Akzentfarbe</small></button>
@@ -69,9 +69,9 @@ function drawDesignChoice() {
 
 document.addEventListener('click', e => {
   const sp = e.target.closest('[data-language]');
-  if (sp) { api('/api/sprache', { code: sp.dataset.language }).then(() => location.reload()).catch(err => alert(err.message)); return; }
+  if (sp) { api('/api/language', { code: sp.dataset.language }).then(() => location.reload()).catch(err => alert(err.message)); return; }
   const out = e.target.closest('[data-quit]');  // without the overlay there is no tray icon, so it is here as well
-  if (out) { out.disabled = true; api('/api/beenden', {}).then(() => { out.textContent = L('Beendet. Du kannst diese Seite schließen.'); }).catch(err => { out.disabled = false; alert(err.message); }); return; }
+  if (out) { out.disabled = true; api('/api/quit', {}).then(() => { out.textContent = L('Beendet. Du kannst diese Seite schließen.'); }).catch(err => { out.disabled = false; alert(err.message); }); return; }
   const t = e.target.closest('[data-dw-theme]'), p = e.target.closest('[data-dw-palette]');
   if (t) return setDesign({ theme: t.dataset.dwTheme });
   if (p) return setDesign({ palette: p.dataset.dwPalette, theme: 'modern' });

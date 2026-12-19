@@ -20,20 +20,20 @@ NEW_WINDOW = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
 
 PROGRAMS = {
     "openai": {
-        "programm": "Codex CLI", "firma": "OpenAI", "konto": "ChatGPT", "exe": "codex.exe", "anmelden": ["login"],
-        "orte": [r"%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe", r"%APPDATA%\npm\node_modules\@openai\**\bin\codex.exe"],
-        "befehl": "irm https://chatgpt.com/codex/install.ps1 | iex", "seite": "https://github.com/openai/codex",
+        "program": "Codex CLI", "company": "OpenAI", "account": "ChatGPT", "exe": "codex.exe", "sign_in": ["login"],
+        "places": [r"%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe", r"%APPDATA%\npm\node_modules\@openai\**\bin\codex.exe"],
+        "command": "irm https://chatgpt.com/codex/install.ps1 | iex", "page": "https://github.com/openai/codex",
         "plan": "Ab ChatGPT Plus. Nach dem Limit pausiert es, außer du hast Credits gekauft: Die verbraucht ChatGPT dann von selbst."},
     "gemini": {
-        "programm": "Antigravity CLI", "firma": "Google", "konto": "Google", "exe": "agy.exe", "anmelden": ["login"],
-        "orte": [r"%LOCALAPPDATA%\agy\bin\agy.exe"],
-        "befehl": "irm https://antigravity.google/cli/install.ps1 | iex", "seite": "https://antigravity.google/docs/install",
+        "program": "Antigravity CLI", "company": "Google", "account": "Google", "exe": "agy.exe", "sign_in": ["login"],
+        "places": [r"%LOCALAPPDATA%\agy\bin\agy.exe"],
+        "command": "irm https://antigravity.google/cli/install.ps1 | iex", "page": "https://antigravity.google/docs/install",
         "plan": "Geht kostenlos mit Wochenlimit, mehr gibt es mit Google AI Pro oder Ultra. Gekauftes KI-Guthaben nutzt die App nie."},
     "mistral": {
-        "programm": "Vibe CLI", "firma": "Mistral", "konto": "Mistral", "exe": "vibe.exe", "anmelden": ["--setup"],
-        "orte": [r"%USERPROFILE%\.local\bin\vibe.exe"],
-        "befehl": 'irm https://astral.sh/uv/install.ps1 | iex; $env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"; uv tool install --python 3.14 mistral-vibe',
-        "seite": "https://docs.mistral.ai/vibe/code/cli",
+        "program": "Vibe CLI", "company": "Mistral", "account": "Mistral", "exe": "vibe.exe", "sign_in": ["--setup"],
+        "places": [r"%USERPROFILE%\.local\bin\vibe.exe"],
+        "command": 'irm https://astral.sh/uv/install.ps1 | iex; $env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"; uv tool install --python 3.14 mistral-vibe',
+        "page": "https://docs.mistral.ai/vibe/code/cli",
         "plan": "Kostenlos begrenzt, mehr mit Pro. Lass Pay-as-you-go in deinem Mistral-Konto aus, sonst kostet es nach dem Limit."},
 }
 # In case the program does not list its models: the ones from the provider's manual (as of December 2026)
@@ -57,7 +57,7 @@ def environment() -> dict[str, str]:
 
 def exe(a: str) -> str | None:
     p = PROGRAMS[a]
-    for place in p["orte"]:
+    for place in p["places"]:
         full = os.path.expandvars(place)
         if "**" in full:
             root, rest = full.split("**", 1)
@@ -72,7 +72,7 @@ def exe(a: str) -> str | None:
 def _start(a: str) -> list[str]:
     e = exe(a)
     if not e:
-        raise AiError(f"{PROGRAMS[a]['programm']} ist nicht installiert (Berater → KI).")
+        raise AiError(f"{PROGRAMS[a]['program']} ist nicht installiert (Berater → KI).")
     return [e]
 
 
@@ -87,13 +87,13 @@ def missing(a: str, fresh: bool = False) -> str | None:
     """None if installed and signed in with a subscription account, otherwise what is still missing."""
     p = PROGRAMS[a]
     if not installed(a):
-        return f"{p['programm']} ist nicht installiert."
+        return f"{p['program']} ist nicht installiert."
     if a == "mistral":
         return None  # Vibe cannot be asked for this, the first request shows whether the sign-in is missing
     old = _STATUS.get(a)
     if old and not fresh and time.monotonic() - old[0] < (60 if old[1] else 600):
         return old[1]
-    not_signed_in = f"Bei {p['konto']} nicht angemeldet."
+    not_signed_in = f"Bei {p['account']} nicht angemeldet."
     try:
         r = subprocess.run([*_start(a), "login", "status" if a == "openai" else "--status"], capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=25, stdin=subprocess.DEVNULL, env=environment(), creationflags=NO_WINDOW)
@@ -107,7 +107,7 @@ def missing(a: str, fresh: bool = False) -> str | None:
         else:
             what = not_signed_in
     except (OSError, subprocess.TimeoutExpired):
-        what = f"{p['programm']} antwortet nicht."
+        what = f"{p['program']} antwortet nicht."
     _STATUS[a] = (time.monotonic(), what)
     return what
 
@@ -115,21 +115,21 @@ def missing(a: str, fresh: bool = False) -> str | None:
 def sign_in(a: str) -> None:
     """Opens the sign-in of the provider in its own window."""
     _STATUS.pop(a, None)
-    subprocess.Popen([*_start(a), *PROGRAMS[a]["anmelden"]], env=environment(), cwd=str(Path.home()), creationflags=NEW_WINDOW)
+    subprocess.Popen([*_start(a), *PROGRAMS[a]["sign_in"]], env=environment(), cwd=str(Path.home()), creationflags=NEW_WINDOW)
 
 
 def install(a: str) -> None:
     """Starts the official installation command visibly in its own window, only on a click."""
     _STATUS.pop(a, None)
     ps = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
-    subprocess.Popen([str(ps), "-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-Command", PROGRAMS[a]["befehl"]],
+    subprocess.Popen([str(ps), "-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-Command", PROGRAMS[a]["command"]],
                      cwd=str(Path.home()), creationflags=NEW_WINDOW)
 
 
 def overview(a: str) -> dict:
     p = PROGRAMS[a]
-    return {**{k: p[k] for k in ("programm", "firma", "konto", "befehl", "seite", "plan")}, "installiert": installed(a), "fehlt": missing(a),
-            "status_unbekannt": a == "mistral"}
+    return {**{k: p[k] for k in ("program", "company", "account", "command", "page", "plan")}, "installed": installed(a), "missing": missing(a),
+            "status_unknown": a == "mistral"}
 
 
 def models(a: str) -> list[dict]:
@@ -143,14 +143,14 @@ def models(a: str) -> list[dict]:
                 for m in sorted(json.loads(r.stdout)["models"], key=lambda m: m.get("priority") or 0):
                     if m.get("visibility") == "list":
                         kinds = m.get("input_modalities")
-                        out.append({"id": m["slug"], "name": m.get("display_name") or m["slug"], "bild": "image" in kinds if kinds else None, "info": ""})
+                        out.append({"id": m["slug"], "name": m.get("display_name") or m["slug"], "image": "image" in kinds if kinds else None, "info": ""})
             else:  # “Orchestrator” starts further agents, nobody needs that here
                 for i in dict.fromkeys(re.findall(r"\bgemini-[\w.\-]*\w", r.stdout)):
                     if "orchestrator" not in i:
-                        out.append({"id": i, "name": i, "bild": None, "info": ""})
+                        out.append({"id": i, "name": i, "image": None, "info": ""})
         except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
             out = []
-    return out or [{"id": i, "name": i, "bild": True if a == "mistral" else None, "info": ""} for i in MODELS[a]]
+    return out or [{"id": i, "name": i, "image": True if a == "mistral" else None, "info": ""} for i in MODELS[a]]
 
 
 # --- Asking ----------------------------------------------------------------------------------------------------
@@ -159,13 +159,13 @@ def _error(a: str, text: str) -> AiError:
     p = PROGRAMS[a]
     text = re.sub(r"(sk|key|AIza|eyJ)[-_\w.*]{12,}", "•••", re.sub(r"\s+", " ", text or "")).strip()[-400:]
     if re.search(r"usage limit|rate.?limit|quota|too many requests|\b429\b|out of credits", text, re.I):
-        return AiError(f"Das Kontingent deines {p['konto']}-Kontos ist gerade aufgebraucht. Bitte später noch einmal. ({text})")
+        return AiError(f"Das Kontingent deines {p['account']}-Kontos ist gerade aufgebraucht. Bitte später noch einmal. ({text})")
     if re.search(r"not (logged|signed) in|log ?in|sign ?in|unauthori[sz]ed|authenticat|\b401\b|api key", text, re.I):
         _STATUS.pop(a, None)
-        return AiError(f"Bei {p['konto']} nicht angemeldet. Berater → KI → „Anmelden“. ({text})")
+        return AiError(f"Bei {p['account']} nicht angemeldet. Berater → KI → „Anmelden“. ({text})")
     if re.search(r"model", text, re.I) and re.search(r"not (found|supported|available|exist)|unknown|unsupported|does not exist|invalid", text, re.I):
-        return AiError(f"{p['konto']} kennt dieses Modell nicht oder dein Abo enthält es nicht. ({text})")
-    return AiError(f"{p['programm']} meldet einen Fehler: {text or 'keine Ausgabe'}")
+        return AiError(f"{p['account']} kennt dieses Modell nicht oder dein Abo enthält es nicht. ({text})")
+    return AiError(f"{p['program']} meldet einen Fehler: {text or 'keine Ausgabe'}")
 
 
 def _json_lines(text: str) -> list[dict]:
@@ -237,12 +237,12 @@ def _vibe(m: str, prompt: str, system: str, image: Path | None, work: Path, time
 
 
 def ask(a: str, m: str, prompt: str, system: str, image: Path | None, timeout: int) -> dict:
-    """A question via the subscription: {"antwort", "kosten", "dauer_ms", "token"}."""
+    """A question via the subscription: {"answer", "costs", "duration_ms", "token"}."""
     p = PROGRAMS[a]
     if what := missing(a):  # with every request as well: never with an API key
         raise AiError(f"{what} (Berater → KI)")
     if not m:
-        raise AiError(f"Für {p['konto']} ist noch kein Modell gewählt (Berater → KI).")
+        raise AiError(f"Für {p['account']} ist noch kein Modell gewählt (Berater → KI).")
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="armory-ai-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp) / "work"  # empty folder: the program gets to see nothing but the image
@@ -255,12 +255,12 @@ def ask(a: str, m: str, prompt: str, system: str, image: Path | None, timeout: i
             r = subprocess.run(cmd, input=stdin_text.encode("utf-8"), capture_output=True, timeout=timeout + 15,  # bytes: otherwise Windows changes the line breaks
                                cwd=str(work), env=environment(), creationflags=NO_WINDOW)
         except subprocess.TimeoutExpired:
-            raise AiError(f"{p['konto']} hat nach {timeout} s nicht geantwortet.") from None
+            raise AiError(f"{p['account']} hat nach {timeout} s nicht geantwortet.") from None
         except OSError as e:
-            raise AiError(f"{p['programm']} ließ sich nicht starten: {e}") from None
+            raise AiError(f"{p['program']} ließ sich nicht starten: {e}") from None
     out, err = (x.decode("utf-8", "replace").replace("\r\n", "\n") for x in (r.stdout, r.stderr))
     text, errors, token = (_read_codex(out) if a == "openai" else _read_agy(out) if a == "gemini" else
                            (out if r.returncode == 0 else "", "", [None, None]))
     if not text.strip():
         raise _error(a, errors or err or (out if a == "mistral" else ""))
-    return {"antwort": text.strip(), "kosten": None, "dauer_ms": round((time.monotonic() - start) * 1000), "token": token}
+    return {"answer": text.strip(), "costs": None, "duration_ms": round((time.monotonic() - start) * 1000), "token": token}

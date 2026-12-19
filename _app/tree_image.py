@@ -45,8 +45,8 @@ def line_mask(grey: Image.Image) -> np.ndarray:
 def align(data, edges, grey):
     W, H = grey.size
     L = line_mask(grey)
-    gx0, gy0, gx1, gy1 = data["grenzen"]
-    K = data["knoten"]
+    gx0, gy0, gx1, gy1 = data["bounds"]
+    K = data["nodes"]
     main_edges = [k for k in edges if not K[k[0]].get("a")]
     pk = [points(K, k, 40) for k in main_edges]
     # rough: 1/4 resolution, all scales, all offsets
@@ -100,7 +100,7 @@ def align(data, edges, grey):
 
 
 def colour_at(A, px, py):
-    """'gold' or 'violett' (some groups of nodes have their own line colour in the guide; both mean “allocated”)
+    """'gold' or 'violet' (some groups of nodes have their own line colour in the guide; both mean “allocated”)
     or None, within 5×5 pixels."""
     H, W, _ = A.shape
     x0, y0 = int(round(px)), int(round(py))
@@ -114,7 +114,7 @@ def colour_at(A, px, py):
                     return "gold"
                 if b > 150 and b - g > 60 and b - r > 45 and abs(int(r) - int(g)) < 40 and r > 60:
                     violet = True  # violet of the guide images (≈ 104, 95, 195), not the blue-turquoise glow of nodes
-    return "violett" if violet else None
+    return "violet" if violet else None
 
 
 def is_gold(A, px, py):
@@ -123,7 +123,7 @@ def is_gold(A, px, py):
 
 def recognise(data, edges, A, s, tx, ty, start):
     H, W, _ = A.shape
-    K = data["knoten"]
+    K = data["nodes"]
     values, violet = {}, set()
     for k in edges:
         if K[k[0]].get("a"):
@@ -134,7 +134,7 @@ def recognise(data, edges, A, s, tx, ty, start):
         if not q or not all(3 <= a < W - 3 and 3 <= b < H - 3 for a, b in q):
             continue
         f = [colour_at(A, a, b) for a, b in q]
-        g, v = f.count("gold") / len(q), f.count("violett") / len(q)
+        g, v = f.count("gold") / len(q), f.count("violet") / len(q)
         values[(k[0], k[1])] = max(g, v)
         if v > g:
             violet.add((k[0], k[1]))
@@ -220,20 +220,20 @@ def main():
     data = json.load(open(sys.argv[1], encoding="utf-8"))
     image = Image.open(sys.argv[2]).convert("RGB")
     start = sys.argv[3]
-    edges = data["kanten"]
+    edges = data["edges"]
     rough, fine = align(data, edges, image.convert("L"))
     if rough[0] < 0.09 or fine[0] < 0.12:
-        print(json.dumps({"fehler": "Im Screenshot wurde kein Passivbaum erkannt. Bitte den Baum im Spiel "
+        print(json.dumps({"error": "Im Screenshot wurde kein Passivbaum erkannt. Bitte den Baum im Spiel "
                                     "öffnen (P) und den ganzen Bildschirm oder den Baumbereich aufnehmen.",
-                          "guete": [rough[0], fine[0]]}))
+                          "quality_of_match": [rough[0], fine[0]]}))
         return
     _, s, tx, ty = fine
     A = np.asarray(image).astype(np.int32)
     nodes, n_edges, separated, kinds = recognise(data, edges, A, s, tx, ty, start)
     H, W = A.shape[:2]
     area = [(0 - tx) / s, (0 - ty) / s, (W - tx) / s, (H - ty) / s]
-    print(json.dumps({"knoten": nodes, "arten": kinds, "bereich": area, "massstab": s, "guete": [rough[0], fine[0]],
-                      "kanten_im_bild": n_edges, "abgetrennt": separated}))
+    print(json.dumps({"nodes": nodes, "kinds": kinds, "area_rect": area, "scale": s, "quality_of_match": [rough[0], fine[0]],
+                      "edges_in_image": n_edges, "separated": separated}))
 
 
 if __name__ == "__main__":

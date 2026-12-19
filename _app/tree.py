@@ -16,11 +16,12 @@ from collections import deque
 from pathlib import Path
 
 VERSION = "1.0.0"
+FORMAT = 2  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
 SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
 SPRITES = ("skills", "skills-disabled", "frame", "jewel")
-KINDS = ("haupt", "set1", "set2")
+KINDS = ("main", "set1", "set2")
 _LOCK = threading.Lock()
 _COMPACT: dict | None = None
 _GRAPH: dict | None = None
@@ -73,7 +74,7 @@ def _compress(d: dict) -> dict:
         if n.get("classStartIndex") is not None:
             t = "start"
         elif n.get("isAscendancyStart"):
-            t = "asz-start"
+            t = "asc-start"
         elif n.get("isKeystone"):
             t = "keystone"
         elif n.get("isJewelSocket"):
@@ -81,7 +82,7 @@ def _compress(d: dict) -> dict:
         elif n.get("isNotable"):
             t = "notable"
         elif n.get("isGenericAttribute"):
-            t = "attribut"
+            t = "attribute"
         else:
             t = "normal"
         e = {"x": round(n["x"], 1), "y": round(n["y"], 1), "n": clean(n.get("name") or ""), "t": t,
@@ -116,7 +117,7 @@ def _compress(d: dict) -> dict:
             edges.append(edge)
     # The game does not show nodes without any connection (notables for anointing, special sockets) in the tree
     connected = {x for e in edges for x in e[:2]}
-    nodes = {k: v for k, v in nodes.items() if k in connected or v["t"] in ("start", "asz-start")}
+    nodes = {k: v for k, v in nodes.items() if k in connected or v["t"] in ("start", "asc-start")}
     classes = []
     starts = {tuple(n.get("classStartIndex")): k for k, n in N.items() if n.get("classStartIndex") is not None}
     for i, c in enumerate(d["classes"]):
@@ -127,17 +128,18 @@ def _compress(d: dict) -> dict:
             s = next((k for k, n in N.items() if n.get("isAscendancyStart") and n.get("ascendancyId") == aid), None)
             if s:
                 asc.append({"id": aid, "name": clean(N[s].get("name") or aid), "start": s})
-        classes.append({"name": c["name"], "start": start, "aszendenzen": asc})
-    return {"version": VERSION, "grenzen": [d["min_x"], d["min_y"], d["max_x"], d["max_y"]],
-            "klassen": classes, "knoten": nodes, "kanten": edges}
+        classes.append({"name": c["name"], "start": start, "ascendancies": asc})
+    return {"version": VERSION, "format": FORMAT, "bounds": [d["min_x"], d["min_y"], d["max_x"], d["max_y"]],
+            "classes": classes, "nodes": nodes, "edges": edges}
 
 
 def compact() -> dict:
     global _COMPACT
     if _COMPACT is None:
         p = DIR / "compact.json"
-        if p.exists():
-            _COMPACT = json.loads(p.read_text(encoding="utf-8"))
+        known = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        if known.get("format") == FORMAT:
+            _COMPACT = known
         else:
             d = json.loads((DIR / "data.json").read_text(encoding="utf-8"))
             _COMPACT = _compress(d)
@@ -156,10 +158,10 @@ def find_class(text: str) -> tuple[dict | None, dict | None]:
     """Finds class and ascendancy of the tree data in “Druid / Oracle (…)”."""
     k = compact()
     t = (text or "").lower()
-    class_ = next((c for c in k["klassen"] if c["name"].lower() in t and c["aszendenzen"]), None)
+    class_ = next((c for c in k["classes"] if c["name"].lower() in t and c["ascendancies"]), None)
     asc = None
     if class_:
-        asc = next((a for a in class_["aszendenzen"] if a["name"].lower() in t), None)
+        asc = next((a for a in class_["ascendancies"] if a["name"].lower() in t), None)
     return class_, asc
 
 
@@ -167,7 +169,7 @@ def graph() -> dict:
     global _GRAPH
     if _GRAPH is None:
         nb: dict[str, set] = {}
-        for e in compact()["kanten"]:
+        for e in compact()["edges"]:
             nb.setdefault(e[0], set()).add(e[1])
             nb.setdefault(e[1], set()).add(e[0])
         _GRAPH = nb
@@ -176,7 +178,7 @@ def graph() -> dict:
 
 def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
     """Keeps only nodes that can be reached from the class start (or the ascendancy start)."""
-    nb, K = graph(), compact()["knoten"]
+    nb, K = graph(), compact()["nodes"]
     ok = set()
     for s in (start, asc_start):
         if not s:
@@ -196,7 +198,7 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
 def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8) -> list[str]:
     """Order of the target nodes that are still missing: always only nodes next to the current tree;
     first those that lead to the next missing notable the fastest."""
-    nb, K = graph(), compact()["knoten"]
+    nb, K = graph(), compact()["nodes"]
     missing = target - current
     important = {k for k in missing if K[k]["t"] in ("notable", "keystone", "jewel")}
 
@@ -229,17 +231,17 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
 # --- Status of the character --------------------------------------------------------------------
 
 def empty() -> dict:
-    return {"version": VERSION, "ist": {"knoten": {}, "attribute": {}}, "ziel": {"knoten": {}, "attribute": {}}, "ziele": {}}
+    return {"version": VERSION, "current": {"nodes": {}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}}
 
 
-# Target trees: one per act (1–6), the final tree (“ende” = stand["ziel"]) and your own targets (“e-…”, with a name,
-# e.g. “Endgame budget” / “Endgame expensive”). stand["endziel"] says which target applies if the act has none.
-TARGET_NAMES = {"1": "Akt 1", "2": "Akt 2", "3": "Akt 3", "4": "Akt 4", "5": "Akt 5", "6": "Akt 6", "ende": "Endbaum"}
+# Target trees: one per act (1–6), the final tree (“final” = status["target"]) and your own targets (“e-…”, with a name,
+# e.g. “Endgame budget” / “Endgame expensive”). status["final_target"] says which target applies if the act has none.
+TARGET_NAMES = {"1": "Akt 1", "2": "Akt 2", "3": "Akt 3", "4": "Akt 4", "5": "Akt 5", "6": "Akt 6", "final": "Endbaum"}
 
 
 def key_for_act(act: int) -> str:
     act = int(act or 1)
-    return str(act) if 1 <= act <= 6 else "ende"
+    return str(act) if 1 <= act <= 6 else "final"
 
 
 def is_own(key: str | None) -> bool:
@@ -247,38 +249,38 @@ def is_own(key: str | None) -> bool:
 
 
 def valid_key(status: dict, key: str | None) -> bool:
-    return key in TARGET_NAMES or (is_own(key) and key in status.get("ziele", {}))
+    return key in TARGET_NAMES or (is_own(key) and key in status.get("targets", {}))
 
 
 def target_name(status: dict, key: str) -> str:
     if is_own(key):
-        return status.get("ziele", {}).get(key, {}).get("name") or "Eigenes Ziel"
+        return status.get("targets", {}).get(key, {}).get("name") or "Eigenes Ziel"
     return TARGET_NAMES.get(key, "Endbaum")
 
 
 def final_target_key(status: dict) -> str:
-    k = status.get("endziel") or "ende"
-    return k if valid_key(status, k) else "ende"
+    k = status.get("final_target") or "final"
+    return k if valid_key(status, k) else "final"
 
 
 def active_target_key(status: dict, act: int) -> str:
     """Target of the current act if it has been read in, otherwise the final target (final tree or one of your own)."""
     k = key_for_act(act)
-    if k != "ende" and status.get("ziele", {}).get(k, {}).get("knoten"):
+    if k != "final" and status.get("targets", {}).get(k, {}).get("nodes"):
         return k
     return final_target_key(status)
 
 
 def get_target(status: dict, key: str) -> dict:
-    if key == "ende" or not valid_key(status, key):
-        return status["ziel"]
-    return status.setdefault("ziele", {}).setdefault(key, {"knoten": {}, "attribute": {}})
+    if key == "final" or not valid_key(status, key):
+        return status["target"]
+    return status.setdefault("targets", {}).setdefault(key, {"nodes": {}, "attributes": {}})
 
 
 def target_list(status: dict) -> list[dict]:
     """All targets to choose from: acts, final tree, your own."""
-    keys = list(TARGET_NAMES) + [k for k in status.get("ziele", {}) if is_own(k)]
-    return [{"key": k, "name": target_name(status, k), "eigen": is_own(k), "gefuellt": bool(get_target(status, k)["knoten"])}
+    keys = list(TARGET_NAMES) + [k for k in status.get("targets", {}) if is_own(k)]
+    return [{"key": k, "name": target_name(status, k), "own": is_own(k), "filled": bool(get_target(status, k)["nodes"])}
             for k in keys]
 
 
@@ -287,31 +289,31 @@ def read(p: Path) -> dict:
         d = json.loads(p.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return empty()
-    for kind in ("ist", "ziel"):
-        d.setdefault(kind, {}).setdefault("knoten", {})
-        d[kind].setdefault("attribute", {})
-    for z in d.setdefault("ziele", {}).values():
-        z.setdefault("knoten", {})
-        z.setdefault("attribute", {})
+    for kind in ("current", "target"):
+        d.setdefault(kind, {}).setdefault("nodes", {})
+        d[kind].setdefault("attributes", {})
+    for z in d.setdefault("targets", {}).values():
+        z.setdefault("nodes", {})
+        z.setdefault("attributes", {})
     return d
 
 
 def check(nodes: dict, attributes: dict) -> tuple[dict, dict]:
-    K = compact()["knoten"]
-    kn = {str(k): (v if v in KINDS else "haupt") for k, v in (nodes or {}).items()
-          if str(k) in K and K[str(k)]["t"] not in ("start", "asz-start")}
+    K = compact()["nodes"]
+    kn = {str(k): (v if v in KINDS else "main") for k, v in (nodes or {}).items()
+          if str(k) in K and K[str(k)]["t"] not in ("start", "asc-start")}
     at = {str(k): v for k, v in (attributes or {}).items() if str(k) in kn and v in ("str", "dex", "int")}
     return kn, at
 
 
 def _important(nodes: dict) -> set:
-    K = compact()["knoten"]
+    K = compact()["nodes"]
     return {k for k in nodes if K[k]["t"] in ("notable", "keystone") or (K[k].get("a") and K[k]["t"] == "notable")}
 
 
 def change_text(old: dict, new: dict) -> str:
     """Short text for the history about new or removed notables/keystones."""
-    K = compact()["knoten"]
+    K = compact()["nodes"]
     a, n = _important(old), _important(new)
     parts = []
     if n - a:
@@ -326,83 +328,83 @@ _NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
 
 def _totals(ids: list[str]) -> list[str]:
     """Adds up the values of small nodes: “+10% increased Spell Damage” ×3 -> “+30% increased Spell Damage”."""
-    K = compact()["knoten"]
+    K = compact()["nodes"]
     total: dict[str, dict] = {}
     for k in ids:
         for s in K[k]["s"]:
             numbers = _NUMBER.findall(s)
             if len(numbers) != 1:
-                e = total.setdefault(s, {"wert": None, "anz": 0})
-                e["anz"] += 1
+                e = total.setdefault(s, {"value": None, "count": 0})
+                e["count"] += 1
                 continue
             pattern = _NUMBER.sub("#", s, count=1)
-            e = total.setdefault(pattern, {"wert": 0.0, "anz": 0, "plus": numbers[0].startswith("+")})
-            e["wert"] += float(numbers[0])
-            e["anz"] += 1
+            e = total.setdefault(pattern, {"value": 0.0, "count": 0, "plus": numbers[0].startswith("+")})
+            e["value"] += float(numbers[0])
+            e["count"] += 1
     out = []
-    for pattern, e in sorted(total.items(), key=lambda x: -x[1]["anz"]):
-        if e["wert"] is None:
-            out.append(pattern + (f" (×{e['anz']})" if e["anz"] > 1 else ""))
+    for pattern, e in sorted(total.items(), key=lambda x: -x[1]["count"]):
+        if e["value"] is None:
+            out.append(pattern + (f" (×{e['count']})" if e["count"] > 1 else ""))
         else:
-            w = e["wert"]
+            w = e["value"]
             w = int(w) if w.is_integer() else round(w, 1)
             out.append(pattern.replace("#", f"{w:+}" if e["plus"] else str(w), 1))
     return out
 
 
 def count_nodes(nodes: dict) -> dict:
-    K = compact()["knoten"]
-    z = {"haupt": 0, "set1": 0, "set2": 0, "aszendenz": 0}
+    K = compact()["nodes"]
+    z = {"main": 0, "set1": 0, "set2": 0, "ascendancy": 0}
     for k, v in nodes.items():
-        z["aszendenz" if K[k].get("a") else v] += 1
+        z["ascendancy" if K[k].get("a") else v] += 1
     return z
 
 
-def overview(status: dict, class_text: str, target_key: str = "ende") -> dict:
+def overview(status: dict, class_text: str, target_key: str = "final") -> dict:
     """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
     k = compact()
-    K = k["knoten"]
+    K = k["nodes"]
     class_, asc = find_class(class_text)
     start = class_["start"] if class_ else None
     asc_start = asc["start"] if asc else None
-    current, target = status["ist"]["knoten"], get_target(status, target_key)["knoten"]
+    current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     order = next_nodes(set(current), set(target), start, asc_start) if start and target else []
     missing = sorted((x for x in set(target) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - set(target) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
-        "klasse": class_["name"] if class_ else None, "start": start,
-        "aszendenz": asc, "naechste": order, "fehlend": missing, "extra": extra,
-        "zaehler": {"ist": count_nodes(current), "ziel": count_nodes(target)},
-        "offen": len(set(target) - set(current)),
-        "ziel_key": target_key, "ziel_name": target_name(status, target_key),
-        "ziele_liste": target_list(status), "endziel": final_target_key(status),
+        "class": class_["name"] if class_ else None, "start": start,
+        "ascendancy": asc, "next": order, "missing": missing, "extra": extra,
+        "counts": {"current": count_nodes(current), "target": count_nodes(target)},
+        "open": len(set(target) - set(current)),
+        "target_key": target_key, "target_name": target_name(status, target_key),
+        "target_list": target_list(status), "final_target": final_target_key(status),
     }
 
 
 def summary(status: dict, class_text: str, act: int = 0) -> str:
     """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next."""
-    K = compact()["knoten"]
+    K = compact()["nodes"]
     key = active_target_key(status, act)
-    current, target = status["ist"], get_target(status, key)
-    if not current["knoten"] and not target["knoten"]:
+    current, target = status["current"], get_target(status, key)
+    if not current["nodes"] and not target["nodes"]:
         return "Noch nicht erfasst."
     u = overview(status, class_text, key)
     lines = []
 
     def tree_text(title: str, b: dict) -> None:
-        kn = b["knoten"]
+        kn = b["nodes"]
         z = count_nodes(kn)
-        info = f", Stand {b['geaendert']}" if b.get("geaendert") else ""
-        source = f", Grundlage: {b['quelle']}" if b.get("quelle") else ""
-        if b.get("bearbeitet"):
-            source += f", danach in der App angepasst (zuletzt {b['bearbeitet']})"
-        lines.append(f"## {title}: {z['haupt']} Hauptpunkte, Waffenset 1: {z['set1']}, Waffenset 2: {z['set2']}, "
-                     f"Aszendenz: {z['aszendenz']}{info}{source}")
+        info = f", Stand {b['changed']}" if b.get("changed") else ""
+        source = f", Grundlage: {b['source']}" if b.get("source") else ""
+        if b.get("edited"):
+            source += f", danach in der App angepasst (zuletzt {b['edited']})"
+        lines.append(f"## {title}: {z['main']} Hauptpunkte, Waffenset 1: {z['set1']}, Waffenset 2: {z['set2']}, "
+                     f"Aszendenz: {z['ascendancy']}{info}{source}")
         for kind, label in (("keystone", "Keystones"), ("notable", "Notables")):
             ids = sorted((k for k in kn if K[k]["t"] == kind and not K[k].get("a")), key=lambda k: K[k]["n"])
             if ids:
                 lines.append(f"{label}:")
-                lines.extend([f"- {K[k]['n']}{' [Waffenset ' + kn[k][-1] + ']' if kn[k] != 'haupt' else ''}: "
+                lines.extend([f"- {K[k]['n']}{' [Waffenset ' + kn[k][-1] + ']' if kn[k] != 'main' else ''}: "
                            f"{'; '.join(K[k]['s'])}" for k in ids])
         asc = sorted((k for k in kn if K[k].get("a") and K[k]["t"] == "notable"), key=lambda k: K[k]["n"])
         if asc:
@@ -411,32 +413,32 @@ def summary(status: dict, class_text: str, act: int = 0) -> str:
         small = [k for k in kn if K[k]["t"] in ("normal",) and not K[k].get("a")]
         if small:
             lines.append("Kleine Knoten zusammen: " + "; ".join(_totals(small)))
-        attr = [k for k in kn if K[k]["t"] == "attribut"]
+        attr = [k for k in kn if K[k]["t"] == "attribute"]
         if attr:
             chosen = {"str": 0, "dex": 0, "int": 0}
             for k in attr:
-                if b["attribute"].get(k) in chosen:
-                    chosen[b["attribute"][k]] += 5
-            remaining = sum(1 for k in attr if k not in b["attribute"])
+                if b["attributes"].get(k) in chosen:
+                    chosen[b["attributes"][k]] += 5
+            remaining = sum(1 for k in attr if k not in b["attributes"])
             lines.append(f"Attributknoten: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
                          f"Int +{chosen['int']}" + (f", {remaining} ohne bekannte Wahl" if remaining else "") + ")")
         jw = [k for k in kn if K[k]["t"] == "jewel"]
         if jw:
             lines.append(f"Juwel-Sockel verteilt: {len(jw)}")
 
-    if current["knoten"]:
+    if current["nodes"]:
         tree_text("Ist-Baum (tatsächlich verteilt)", current)
     else:
         lines.append("## Ist-Baum: noch nicht erfasst")
-    if target["knoten"]:
+    if target["nodes"]:
         tree_text(f"Ziel-Baum ({target_name(status, key)})", target)
-        lines.append(f"Noch fehlende Ziel-Knoten: {u['offen']}")
-        if u["fehlend"]:
-            lines.append("Fehlende Ziel-Notables/Keystones: " + ", ".join(K[k]["n"] for k in u["fehlend"]))
+        lines.append(f"Noch fehlende Ziel-Knoten: {u['open']}")
+        if u["missing"]:
+            lines.append("Fehlende Ziel-Notables/Keystones: " + ", ".join(K[k]["n"] for k in u["missing"]))
         if u["extra"]:
             lines.append("Verteilt, aber nicht im Ziel: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
-        if u["naechste"]:
-            lines.append("Nächste Punkte entlang des Ziels: " + ", ".join(K[k]["n"] for k in u["naechste"]))
+        if u["next"]:
+            lines.append("Nächste Punkte entlang des Ziels: " + ", ".join(K[k]["n"] for k in u["next"]))
     return "\n".join(lines)
 
 
@@ -447,16 +449,16 @@ def take_over(b: dict, recognised: list[str], area: list[float], start: str | No
     """Recognised nodes in the visible area replace what was there; outside of it everything stays, but only as long as it
     is still connected to the class start (as in the game). So if the new tree takes another path, the old branches outside
     the image are dropped. Ascendancy nodes are arranged differently in the screenshot and stay unchanged."""
-    K = compact()["knoten"]
+    K = compact()["nodes"]
     x0, y0, x1, y1 = area
     new = {}
-    for k, v in b["knoten"].items():
+    for k, v in b["nodes"].items():
         visible = x0 <= K[k]["x"] <= x1 and y0 <= K[k]["y"] <= y1
         if K[k].get("a") or not visible:
             new[k] = v
     for k in recognised:
-        if k in K and K[k]["t"] not in ("start", "asz-start") and not K[k].get("a"):
-            new[k] = b["knoten"].get(k, "haupt")
+        if k in K and K[k]["t"] not in ("start", "asc-start") and not K[k].get("a"):
+            new[k] = b["nodes"].get(k, "main")
     if start:
         ok = connected_nodes(set(new), start, asc_start)
         new = {k: v for k, v in new.items() if k in ok}

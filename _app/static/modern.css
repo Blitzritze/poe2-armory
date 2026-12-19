@@ -15,12 +15,12 @@ html[data-theme="modern"] {
   --good: #4ade80; --bad: #f87171; --warn: #fbbf24;
   --fire: #fb7a5a; --cold: #7cb8ff; --lightning: #fde047; --chaos: #d48cf5;
 }
-html[data-theme="modern"][data-palette="smaragd"] { --a: #34d399; --a-rgb: 52, 211, 153; --b: #14b8a6; }
-html[data-theme="modern"][data-palette="saphir"] { --a: #60a5fa; --a-rgb: 96, 165, 250; --b: #818cf8; }
+html[data-theme="modern"][data-palette="emerald"] { --a: #34d399; --a-rgb: 52, 211, 153; --b: #14b8a6; }
+html[data-theme="modern"][data-palette="sapphire"] { --a: #60a5fa; --a-rgb: 96, 165, 250; --b: #818cf8; }
 html[data-theme="modern"][data-palette="amethyst"] { --a: #a78bfa; --a-rgb: 167, 139, 250; --b: #e879f9; }
-html[data-theme="modern"][data-palette="rubin"] { --a: #fb7185; --a-rgb: 251, 113, 133; --b: #fb923c; }
-html[data-theme="modern"][data-palette="eis"] { --a: #67e8f9; --a-rgb: 103, 232, 249; --b: #60a5fa; }
-html[data-theme="modern"][data-palette="graphit"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; --b: #a1a1aa; }
+html[data-theme="modern"][data-palette="ruby"] { --a: #fb7185; --a-rgb: 251, 113, 133; --b: #fb923c; }
+html[data-theme="modern"][data-palette="ice"] { --a: #67e8f9; --a-rgb: 103, 232, 249; --b: #60a5fa; }
+html[data-theme="modern"][data-palette="graphite"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; --b: #a1a1aa; }
 
 /* ---------- Basics ---------- */
 html[data-theme="modern"] *:not(svg) { font-variant-caps: normal; }

@@ -1,189 +1,189 @@
 {
- "quelle": "Anordnung der Plätze wie im Spiel. Hintergründe selbst gezeichnet (tools/build_frames.py).",
+ "source": "Anordnung der Plätze wie im Spiel. Hintergründe selbst gezeichnet (tools/build_frames.py).",
  "tabs": [
   {
    "id": "currency",
-   "titel": "Währung",
-   "gruppe": null,
-   "seitenverhaeltnis": 0.9928,
+   "title": "Währung",
+   "group": null,
+   "aspect_ratio": 0.9928,
    "slots": [
     {
      "x": 22.115,
      "y": 46.778,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Chaos Orb",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.115,
      "y": 25.298,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Regal Orb",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.115,
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Orb of Transmutation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.183,
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Jeweller's Orb",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.322,
      "y": 25.298,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Hinekora's Lock",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.115,
      "y": 36.038,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Exalted Orb",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.115,
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Orb of Augmentation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.505,
      "y": 25.298,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Mirror of Kalandra",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.183,
      "y": 39.26,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Gemcutter's Prism",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.38,
      "y": 25.298,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Regal Orb",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.38,
      "y": 46.778,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Chaos Orb",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.38,
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Orb of Transmutation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.447,
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Jeweller's Orb",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.731,
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Divine Orb",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.38,
      "y": 36.038,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Exalted Orb",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.096,
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Orb of Chance",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.913,
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Fracturing Orb",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.38,
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Orb of Augmentation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.365,
      "y": 39.26,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Glassblower's Bauble",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 62.139,
      "y": 67.184,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Artificer's Shard"
     },
     {
@@ -191,7 +191,7 @@
      "y": 46.778,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Chaos Orb"
     },
     {
@@ -199,7 +199,7 @@
      "y": 25.298,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Regal Orb"
     },
     {
@@ -207,7 +207,7 @@
      "y": 67.184,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Chance Shard"
     },
     {
@@ -215,7 +215,7 @@
      "y": 67.184,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Regal Shard"
     },
     {
@@ -223,7 +223,7 @@
      "y": 28.52,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Armourer's Scrap"
     },
     {
@@ -231,7 +231,7 @@
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Artificer's Orb"
     },
     {
@@ -239,7 +239,7 @@
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Orb of Alchemy"
     },
     {
@@ -247,7 +247,7 @@
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Jeweller's Orb"
     },
     {
@@ -255,7 +255,7 @@
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Orb of Transmutation"
     },
     {
@@ -263,7 +263,7 @@
      "y": 67.184,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Transmutation Shard"
     },
     {
@@ -271,7 +271,7 @@
      "y": 28.52,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Blacksmith's Whetstone"
     },
     {
@@ -279,7 +279,7 @@
      "y": 53.222,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Scroll of Wisdom"
     },
     {
@@ -287,7 +287,7 @@
      "y": 28.52,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Arcanist's Etcher"
     },
     {
@@ -295,7 +295,7 @@
      "y": 36.038,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Exalted Orb"
     },
     {
@@ -303,7 +303,7 @@
      "y": 14.558,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Orb of Augmentation"
     },
     {
@@ -311,7 +311,7 @@
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Orb of Annulment"
     },
     {
@@ -319,7 +319,7 @@
      "y": 3.819,
      "w": 8.654,
      "h": 8.592,
-     "art": "item",
+     "kind": "item",
      "item": "Vaal Orb"
     },
     {
@@ -327,7 +327,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -335,7 +335,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -343,7 +343,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -351,7 +351,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -359,7 +359,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -367,7 +367,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -375,7 +375,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -383,7 +383,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -391,7 +391,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -399,7 +399,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -407,7 +407,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -415,7 +415,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -423,7 +423,7 @@
      "y": 88.663,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -431,7 +431,7 @@
      "y": 78.998,
      "w": 8.654,
      "h": 8.592,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -439,419 +439,419 @@
      "y": 37.351,
      "w": 13.822,
      "h": 26.492,
-     "art": "mulde",
+     "kind": "recess",
      "item": null
     }
    ]
   },
   {
    "id": "essence",
-   "titel": "Essenzen",
-   "gruppe": null,
-   "seitenverhaeltnis": 0.969,
+   "title": "Essenzen",
+   "group": null,
+   "aspect_ratio": 0.969,
    "slots": [
     {
      "x": 50.739,
      "y": 79.833,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Insanity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 50.739,
      "y": 70.167,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Horror",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.296,
      "y": 60.501,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Thawing",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.296,
      "y": 70.167,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Electricity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.296,
      "y": 50.835,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Ice",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 50.616,
      "y": 89.499,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of the Breach",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Sorcery",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Alacrity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of the Mind",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Haste",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Command",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Grounding",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Abrasion",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Seeking",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Enhancement",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of the Infinite",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 89.499,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Ruin",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Battle",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Flames",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Insulation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 30.172,
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of the Body",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.286,
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Perfect Essence of Opulence",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 41.749,
      "y": 79.833,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Delirium",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 41.749,
      "y": 89.499,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of the Abyss",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 41.749,
      "y": 70.167,
      "w": 7.882,
      "h": 7.637,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Hysteria",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 79.926,
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of the Infinite",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Ice",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Seeking",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Electricity",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Thawing",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Battle",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 89.499,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Ruin",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Sorcery",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Haste",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Opulence",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Alacrity",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Insulation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Abrasion",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.926,
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Command",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Grounding",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Flames",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of the Body",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of Enhancement",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 20.69,
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Essence of the Mind",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 11.823,
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Thawing"
     },
     {
@@ -859,7 +859,7 @@
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Insulation"
     },
     {
@@ -867,7 +867,7 @@
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Grounding"
     },
     {
@@ -875,7 +875,7 @@
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Opulence"
     },
     {
@@ -883,7 +883,7 @@
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Alacrity"
     },
     {
@@ -891,7 +891,7 @@
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Command"
     },
     {
@@ -899,7 +899,7 @@
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Seeking"
     },
     {
@@ -907,7 +907,7 @@
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Battle"
     },
     {
@@ -915,7 +915,7 @@
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Electricity"
     },
     {
@@ -923,7 +923,7 @@
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Ice"
     },
     {
@@ -931,7 +931,7 @@
      "y": 89.499,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Ruin"
     },
     {
@@ -939,7 +939,7 @@
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of the Body"
     },
     {
@@ -947,7 +947,7 @@
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Electricity"
     },
     {
@@ -955,7 +955,7 @@
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of the Mind"
     },
     {
@@ -963,7 +963,7 @@
      "y": 89.499,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Ruin"
     },
     {
@@ -971,7 +971,7 @@
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Flames"
     },
     {
@@ -979,7 +979,7 @@
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Flames"
     },
     {
@@ -987,7 +987,7 @@
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of the Body"
     },
     {
@@ -995,7 +995,7 @@
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of the Infinite"
     },
     {
@@ -1003,7 +1003,7 @@
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Ice"
     },
     {
@@ -1011,7 +1011,7 @@
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Enhancement"
     },
     {
@@ -1019,7 +1019,7 @@
      "y": 70.167,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of the Infinite"
     },
     {
@@ -1027,7 +1027,7 @@
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Battle"
     },
     {
@@ -1035,7 +1035,7 @@
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Enhancement"
     },
     {
@@ -1043,7 +1043,7 @@
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of the Mind"
     },
     {
@@ -1051,7 +1051,7 @@
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Haste"
     },
     {
@@ -1059,7 +1059,7 @@
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Sorcery"
     },
     {
@@ -1067,7 +1067,7 @@
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Essence of Abrasion"
     },
     {
@@ -1075,7 +1075,7 @@
      "y": 31.504,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Haste"
     },
     {
@@ -1083,7 +1083,7 @@
      "y": 21.838,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Sorcery"
     },
     {
@@ -1091,7 +1091,7 @@
      "y": 12.172,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Abrasion"
     },
     {
@@ -1099,7 +1099,7 @@
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Grounding"
     },
     {
@@ -1107,7 +1107,7 @@
      "y": 79.833,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Opulence"
     },
     {
@@ -1115,7 +1115,7 @@
      "y": 60.501,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Thawing"
     },
     {
@@ -1123,7 +1123,7 @@
      "y": 50.835,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Seeking"
     },
     {
@@ -1131,7 +1131,7 @@
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Insulation"
     },
     {
@@ -1139,7 +1139,7 @@
      "y": 2.506,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Command"
     },
     {
@@ -1147,7 +1147,7 @@
      "y": 41.169,
      "w": 8.128,
      "h": 7.876,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Essence of Alacrity"
     },
     {
@@ -1155,7 +1155,7 @@
      "y": 41.169,
      "w": 7.882,
      "h": 7.637,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -1163,7 +1163,7 @@
      "y": 50.835,
      "w": 7.882,
      "h": 7.637,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -1171,7 +1171,7 @@
      "y": 50.835,
      "w": 7.882,
      "h": 7.637,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -1179,7 +1179,7 @@
      "y": 41.169,
      "w": 7.882,
      "h": 7.637,
-     "art": "reserve",
+     "kind": "reserve",
      "item": null
     },
     {
@@ -1187,500 +1187,500 @@
      "y": 8.592,
      "w": 16.256,
      "h": 30.788,
-     "art": "mulde",
+     "kind": "recess",
      "item": null
     }
    ]
   },
   {
    "id": "runes",
-   "titel": "Runen",
-   "gruppe": "Augments",
-   "seitenverhaeltnis": 1.0972,
+   "title": "Runen",
+   "group": "Augments",
+   "aspect_ratio": 1.0972,
    "slots": [
     {
      "x": 89.222,
      "y": 26.281,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Stone Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.222,
      "y": 14.455,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Mind Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.222,
      "y": 2.628,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Storm Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 55.808,
      "y": 26.281,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Inspiration Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 55.808,
      "y": 14.455,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Body Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 55.808,
      "y": 2.628,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Glacial Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.395,
      "y": 26.281,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Rebirth Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.395,
      "y": 14.455,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Iron Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.222,
      "y": 38.108,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Resolve Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 55.808,
      "y": 38.108,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Adept Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.395,
      "y": 38.108,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Robust Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 22.395,
      "y": 2.628,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Desert Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 72.455,
      "y": 49.934,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Charging Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 39.042,
      "y": 49.934,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Ward Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.222,
      "y": 49.803,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Ward Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 62.635,
      "y": 49.803,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Charging Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.575,
      "y": 2.497,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Desert Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.21,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Rune of Nobility",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.575,
      "y": 37.976,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Robust Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.575,
      "y": 26.15,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Rebirth Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.401,
      "y": 37.976,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Resolve Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.874,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Rune of Leadership",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.431,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Rune of Alacrity",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 12.575,
      "y": 14.323,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Iron Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.653,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Greater Rune of Tithing",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.401,
      "y": 26.15,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Stone Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.988,
      "y": 37.976,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Adept Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.545,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Fenumus' Rune of Draining",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.988,
      "y": 26.15,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Inspiration Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.401,
      "y": 2.497,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Storm Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 89.102,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Countess Seske's Rune of Archery",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 89.102,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Farrul's Rune of the Chase",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 79.401,
      "y": 14.323,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Mind Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.766,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Fenumus' Rune of Spinning",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.431,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "The Greatwolf's Rune of Claws",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 89.102,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Lady Hestra's Rune of Winter",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.323,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Farrul's Rune of Grace",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.545,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Craiceann's Rune of Recovery",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.653,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Fenumus' Rune of Agony",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.874,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Saqawal's Rune of Erosion",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.874,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Thane Leld's Rune of Spring",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.766,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "The Greatwolf's Rune of Willpower",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.21,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Courtesan Mannan's Rune of Cruelty",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.323,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Thane Myrk's Rune of Summer",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.988,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Thane Grannell's Rune of Mastery",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.323,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Craiceann's Rune of Warding",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.988,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Saqawal's Rune of the Sky",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.653,
      "y": 87.648,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Saqawal's Rune of Memory",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.431,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Thane Girt's Rune of Wildness",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.21,
      "y": 75.821,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Hedgewitch Assandra's Rune of Wisdom",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.988,
      "y": 2.497,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Glacial Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.545,
      "y": 63.995,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Farrul's Rune of the Hunt",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.988,
      "y": 14.323,
      "w": 8.862,
      "h": 9.724,
-     "art": "item",
+     "kind": "item",
      "item": "Body Rune",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 19.641,
      "y": 49.934,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Ward Rune"
     },
     {
@@ -1688,7 +1688,7 @@
      "y": 49.934,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Charging Rune"
     },
     {
@@ -1696,7 +1696,7 @@
      "y": 38.108,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Robust Rune"
     },
     {
@@ -1704,7 +1704,7 @@
      "y": 14.455,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Iron Rune"
     },
     {
@@ -1712,7 +1712,7 @@
      "y": 26.281,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Rebirth Rune"
     },
     {
@@ -1720,7 +1720,7 @@
      "y": 2.628,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Desert Rune"
     },
     {
@@ -1728,7 +1728,7 @@
      "y": 38.108,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Resolve Rune"
     },
     {
@@ -1736,7 +1736,7 @@
      "y": 38.108,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Adept Rune"
     },
     {
@@ -1744,7 +1744,7 @@
      "y": 2.628,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Glacial Rune"
     },
     {
@@ -1752,7 +1752,7 @@
      "y": 26.281,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Stone Rune"
     },
     {
@@ -1760,7 +1760,7 @@
      "y": 14.455,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Mind Rune"
     },
     {
@@ -1768,7 +1768,7 @@
      "y": 2.628,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Storm Rune"
     },
     {
@@ -1776,7 +1776,7 @@
      "y": 26.281,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Inspiration Rune"
     },
     {
@@ -1784,518 +1784,518 @@
      "y": 14.455,
      "w": 8.623,
      "h": 9.461,
-     "art": "item",
+     "kind": "item",
      "item": "Lesser Body Rune"
     }
    ]
   },
   {
    "id": "kalguuran-runes",
-   "titel": "Kalguur-Runen",
-   "gruppe": "Augments",
-   "seitenverhaeltnis": 1.0904,
+   "title": "Kalguur-Runen",
+   "group": "Augments",
+   "aspect_ratio": 1.0904,
    "slots": [
     {
      "x": 34.976,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Ire of Aldur",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.793,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Betrayal of Aldur",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 24.159,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Breath of Aldur",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 67.428,
      "y": 2.883,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Armature",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.062,
      "y": 2.883,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Equinox",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 83.654,
      "y": 14.679,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Hollowing",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 78.245,
      "y": 2.883,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Obsession",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 72.837,
      "y": 14.679,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Bodyguards",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 78.245,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Astrid's Creativity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 67.428,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Masterwork Rune",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 56.611,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Serle's Triumph",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 13.341,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Passion of Aldur",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 34.976,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Thrud's Might",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 24.159,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Vorana's Carnage",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 13.341,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Kolr's Hunt",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 67.428,
      "y": 76.016,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Cadigan's Epiphany",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 2.524,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Uhtred's Sidereus",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 56.611,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Katla's Gloom",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.793,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Medved's Tending",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 89.062,
      "y": 87.811,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Aldur's Legacy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 24.038,
      "y": 62.91,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Vital Flame",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.221,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Animosity",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.404,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of the Horde",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.221,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of the Hunt",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.404,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Vitality",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.221,
      "y": 62.91,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Reach",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.404,
      "y": 62.91,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Consistency",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.404,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Splinters",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 34.856,
      "y": 62.91,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Confrontation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.038,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Detonation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.49,
      "y": 14.548,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Salvaging",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 34.856,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Shattering",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.038,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of the Titan",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.125,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of the Prism",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 88.942,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of the Blossom",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.673,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Prowess",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.221,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Blades",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 88.942,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Witchcraft",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.49,
      "y": 2.752,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Glancing",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.038,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Liberation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.49,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Accumulation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.673,
      "y": 14.548,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Annihilation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.673,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Renown",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 34.856,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Culmination",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.673,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Extraction",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 34.856,
      "y": 14.548,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Heart",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.308,
      "y": 51.114,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Rune of Foundations",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.125,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Decay",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.49,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Dueling",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 34.856,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Retaliation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.673,
      "y": 2.752,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Stability",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.308,
      "y": 39.318,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Mechanism",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.49,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Control",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 34.856,
      "y": 2.752,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Symbiosis",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.308,
      "y": 27.523,
      "w": 8.894,
      "h": 9.699,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rune of Discovery",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 2.524,
      "y": 14.679,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Desperation"
     },
     {
@@ -2303,7 +2303,7 @@
      "y": 2.883,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Reinforcement"
     },
     {
@@ -2311,7 +2311,7 @@
      "y": 2.883,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Protection"
     },
     {
@@ -2319,7 +2319,7 @@
      "y": 14.679,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Courage"
     },
     {
@@ -2327,7 +2327,7 @@
      "y": 2.883,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Disintegration"
     },
     {
@@ -2335,311 +2335,311 @@
      "y": 14.679,
      "w": 8.654,
      "h": 9.436,
-     "art": "item",
+     "kind": "item",
      "item": "Warding Rune of Nourishment"
     }
    ]
   },
   {
    "id": "soul-cores",
-   "titel": "Seelenkerne",
-   "gruppe": "Augments",
-   "seitenverhaeltnis": 1.1019,
+   "title": "Seelenkerne",
+   "group": "Augments",
+   "aspect_ratio": 1.1019,
    "slots": [
     {
      "x": 62.185,
      "y": 85.847,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Atziri's Soul Core of Inoculation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.576,
      "y": 85.847,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Atziri's Soul Core of Vitality",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.381,
      "y": 85.847,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Atziri's Soul Core of Alacrity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.772,
      "y": 85.847,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Atziri's Soul Core of Devotion",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 72.869,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Tzamoto's Soul Core of Ferocity",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.271,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Citaqualotl's Soul Core of Foulness",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.445,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Opiloti's Soul Core of Assault",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 29.652,
      "y": 70.238,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Munitions",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 72.869,
      "y": 70.238,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Thundering",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 62.065,
      "y": 70.238,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Squalls",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 51.261,
      "y": 70.238,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Abundance",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.25,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Malediction",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.271,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Rippling",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 83.673,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Uromoti's Soul Core of Attenuation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 13.445,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Automation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.25,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Guatelitzi's Soul Core of Endurance",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 18.848,
      "y": 70.238,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Quaking",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 8.043,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Atmohua's Soul Core of Retreat",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 40.456,
      "y": 70.238,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Snares",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.858,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Rallying",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.467,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Xipocado's Soul Core of Dominion",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.663,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Radiance",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 18.848,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Hayoxi's Soul Core of Heatproofing",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.054,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Targeting",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.663,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Tacati's Soul Core of Affliction",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.054,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Xopec's Soul Core of Power",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.858,
      "y": 42.857,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Estazunti's Soul Core of Convalescence",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.467,
      "y": 58.333,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Soul Core of Severing",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 62.065,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Quipolatl's Soul Core of Flow",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 40.456,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Topotante's Soul Core of Dampening",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 51.261,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Cholotl's Soul Core of War",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 29.652,
      "y": 30.952,
      "w": 8.884,
      "h": 9.788,
-     "art": "item",
+     "kind": "item",
      "item": "Zalatl's Soul Core of Insulation",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 83.794,
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Tzamoto"
     },
     {
@@ -2647,7 +2647,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Vizoma"
     },
     {
@@ -2655,7 +2655,7 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Topotante"
     },
     {
@@ -2663,7 +2663,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Zantipi"
     },
     {
@@ -2671,7 +2671,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Xopec"
     },
     {
@@ -2679,7 +2679,7 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Tacati"
     },
     {
@@ -2687,7 +2687,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Ticaba"
     },
     {
@@ -2695,7 +2695,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Quipolatl"
     },
     {
@@ -2703,7 +2703,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Cholotl"
     },
     {
@@ -2711,7 +2711,7 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Citaqualotl"
     },
     {
@@ -2719,7 +2719,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Azcapa"
     },
     {
@@ -2727,7 +2727,7 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Opiloti"
     },
     {
@@ -2735,7 +2735,7 @@
      "y": 15.608,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Atmohua"
     },
     {
@@ -2743,7 +2743,7 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Puhuarte"
     },
     {
@@ -2751,7 +2751,7 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Jiquani"
     },
     {
@@ -2759,230 +2759,230 @@
      "y": 3.704,
      "w": 8.643,
      "h": 9.524,
-     "art": "item",
+     "kind": "item",
      "item": "Soul Core of Zalatl"
     }
    ]
   },
   {
    "id": "idols",
-   "titel": "Idole",
-   "gruppe": "Augments",
-   "seitenverhaeltnis": 1.1017,
+   "title": "Idole",
+   "group": "Augments",
+   "aspect_ratio": 1.1017,
    "slots": [
     {
      "x": 56.835,
      "y": 81.374,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of the Pharisee",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 35.252,
      "y": 81.374,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of the Sycophant",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 13.669,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Greust",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 56.835,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Alira",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 78.417,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Silk",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 35.252,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Eramir",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 24.46,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Yeena",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 46.043,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Oak",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 46.043,
      "y": 81.374,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of the Martyr",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 67.626,
      "y": 61.162,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Kraityn",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 13.549,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Sirrius",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.132,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Grold",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.341,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Thruldana",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 18.945,
      "y": 20.608,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Stag Idol",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 51.319,
      "y": 20.608,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Panther Idol",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 78.297,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Eeshta",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 40.528,
      "y": 20.608,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Fox Idol",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 29.736,
      "y": 20.608,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Rabbit Idol",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 72.902,
      "y": 20.608,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Hawk Idol",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 67.506,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Maxarius",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 62.11,
      "y": 20.608,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Stoat Idol",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.923,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Ralakesh",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.715,
      "y": 40.819,
      "w": 8.873,
      "h": 9.775,
-     "art": "item",
+     "kind": "item",
      "item": "Idol of Egrin",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 19.065,
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Primate Idol"
     },
     {
@@ -2990,7 +2990,7 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Ox Idol"
     },
     {
@@ -2998,7 +2998,7 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Boar Idol"
     },
     {
@@ -3006,7 +3006,7 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Bear Idol"
     },
     {
@@ -3014,7 +3014,7 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Owl Idol"
     },
     {
@@ -3022,7 +3022,7 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Snake Idol"
     },
     {
@@ -3030,7 +3030,7 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Cat Idol"
     },
     {
@@ -3038,211 +3038,211 @@
      "y": 6.473,
      "w": 8.633,
      "h": 9.511,
-     "art": "item",
+     "kind": "item",
      "item": "Wolf Idol"
     }
    ]
   },
   {
    "id": "ancient-augments",
-   "titel": "Uralte Augments",
-   "gruppe": "Augments",
-   "seitenverhaeltnis": 1.1001,
+   "title": "Uralte Augments",
+   "group": "Augments",
+   "aspect_ratio": 1.1001,
    "slots": [
     {
      "x": 61.916,
      "y": 4.348,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Ulaman's Gaze",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.138,
      "y": 24.506,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Jiquani's Thesis",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 61.916,
      "y": 64.822,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Emergent Instinct",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.359,
      "y": 64.822,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Emergent Possibility",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.581,
      "y": 64.822,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Emergent Vigour",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 61.916,
      "y": 84.98,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Carved Tenacity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.749,
      "y": 44.664,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Raven-Touched Shard",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.138,
      "y": 64.822,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Emergent Protection",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.138,
      "y": 4.348,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Kurgal's Gaze",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.359,
      "y": 24.506,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Citaqualotl's Thesis",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.359,
      "y": 4.348,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Tecrod's Gaze",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.581,
      "y": 24.506,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Guatelitzi's Thesis",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.359,
      "y": 84.98,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Carved Majesty",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.138,
      "y": 84.98,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Carved Mischief",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.581,
      "y": 84.98,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Carved Cunning",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 61.916,
      "y": 24.506,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Quipolatl's Thesis",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.581,
      "y": 4.348,
      "w": 8.623,
      "h": 9.486,
-     "art": "item",
+     "kind": "item",
      "item": "Amanamu's Gaze",
-     "stufe": 2
+     "tier": 2
     }
    ]
   },
   {
    "id": "fragments",
-   "titel": "Fragmente",
-   "gruppe": null,
-   "seitenverhaeltnis": 1.0941,
+   "title": "Fragmente",
+   "group": null,
+   "aspect_ratio": 1.0941,
    "slots": [
     {
      "x": 36.081,
      "y": 9.281,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Crisis Fragment",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.639,
      "y": 9.281,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Weathered Crisis Fragment",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 55.436,
      "y": 9.281,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Faded Crisis Fragment",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 71.326,
      "y": 15.163,
      "w": 17.085,
      "h": 18.693,
-     "art": "item",
+     "kind": "item",
      "item": "Shattered Triskelion"
     },
     {
@@ -3250,7 +3250,7 @@
      "y": 24.575,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Breach Splinter"
     },
     {
@@ -3258,7 +3258,7 @@
      "y": 24.575,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Breachstone"
     },
     {
@@ -3266,16 +3266,16 @@
      "y": 24.575,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Origin Spark",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 11.589,
      "y": 36.34,
      "w": 17.085,
      "h": 18.693,
-     "art": "item",
+     "kind": "item",
      "item": "Breachlord Sac"
     },
     {
@@ -3283,16 +3283,16 @@
      "y": 36.34,
      "w": 17.085,
      "h": 18.693,
-     "art": "item",
+     "kind": "item",
      "item": "Origin Cradle",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 71.326,
      "y": 36.34,
      "w": 17.085,
      "h": 18.562,
-     "art": "item",
+     "kind": "item",
      "item": "The Triskelion Reforged"
     },
     {
@@ -3300,7 +3300,7 @@
      "y": 63.137,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "An Audience with the King"
     },
     {
@@ -3308,7 +3308,7 @@
      "y": 63.137,
      "w": 16.965,
      "h": 8.889,
-     "art": "item",
+     "kind": "item",
      "item": "Head of the King"
     },
     {
@@ -3316,7 +3316,7 @@
      "y": 63.137,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Call of the Shadows"
     },
     {
@@ -3324,7 +3324,7 @@
      "y": 63.137,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Simulacrum Splinter"
     },
     {
@@ -3332,7 +3332,7 @@
      "y": 63.137,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Simulacrum"
     },
     {
@@ -3340,7 +3340,7 @@
      "y": 63.137,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Raven's Reflection"
     },
     {
@@ -3348,7 +3348,7 @@
      "y": 63.137,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Kulemak's Invitation"
     },
     {
@@ -3356,7 +3356,7 @@
      "y": 80.784,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Deadly Fate"
     },
     {
@@ -3364,7 +3364,7 @@
      "y": 80.784,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Cowardly Fate"
     },
     {
@@ -3372,50 +3372,50 @@
      "y": 80.784,
      "w": 8.602,
      "h": 9.412,
-     "art": "item",
+     "kind": "item",
      "item": "Victorious Fate"
     }
    ]
   },
   {
    "id": "delirium",
-   "titel": "Delirium",
-   "gruppe": null,
-   "seitenverhaeltnis": 0.9988,
+   "title": "Delirium",
+   "group": null,
+   "aspect_ratio": 0.9988,
    "slots": [
     {
      "x": 39.496,
      "y": 8.993,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Simulacrum Splinter",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 52.461,
      "y": 8.993,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Simulacrum",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.858,
      "y": 19.784,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Raven's Reflection",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 10.204,
      "y": 31.655,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Diluted Liquid Guilt"
     },
     {
@@ -3423,7 +3423,7 @@
      "y": 31.655,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Diluted Liquid Ire"
     },
     {
@@ -3431,7 +3431,7 @@
      "y": 31.655,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Diluted Liquid Greed"
     },
     {
@@ -3439,70 +3439,70 @@
      "y": 31.655,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Liquid Disgust",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 70.708,
      "y": 31.655,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Liquid Despair",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 81.513,
      "y": 31.535,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Concentrated Liquid Fear",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 15.606,
      "y": 42.446,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Liquid Paranoia",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 26.411,
      "y": 42.446,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Liquid Envy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 65.306,
      "y": 42.326,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Concentrated Liquid Suffering",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 76.11,
      "y": 42.326,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Concentrated Liquid Isolation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 10.204,
      "y": 55.875,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Diluted Liquid Guilt"
     },
     {
@@ -3510,7 +3510,7 @@
      "y": 55.875,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Diluted Liquid Ire"
     },
     {
@@ -3518,7 +3518,7 @@
      "y": 55.875,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Diluted Liquid Greed"
     },
     {
@@ -3526,124 +3526,124 @@
      "y": 55.875,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Liquid Disgust",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 70.708,
      "y": 55.875,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Liquid Despair",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 81.513,
      "y": 55.875,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Concentrated Liquid Fear",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 15.606,
      "y": 66.667,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Liquid Paranoia",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 26.411,
      "y": 66.667,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Liquid Envy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 65.306,
      "y": 66.667,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Concentrated Liquid Suffering",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 76.11,
      "y": 66.667,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Concentrated Liquid Isolation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 12.365,
      "y": 80.695,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Potent Liquid Melancholy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 23.409,
      "y": 80.695,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Potent Liquid Ferocity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 34.574,
      "y": 80.695,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Potent Liquid Contempt",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 56.543,
      "y": 80.695,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Potent Liquid Melancholy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 67.587,
      "y": 80.695,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Potent Liquid Ferocity",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 78.752,
      "y": 80.695,
      "w": 8.643,
      "h": 8.633,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Potent Liquid Contempt",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.6,
      "y": 37.2,
      "w": 9.1,
      "h": 8.95,
-     "art": "mulde",
+     "kind": "recess",
      "item": null
     },
     {
@@ -3651,7 +3651,7 @@
      "y": 48.0,
      "w": 9.1,
      "h": 8.95,
-     "art": "mulde",
+     "kind": "recess",
      "item": null
     },
     {
@@ -3659,23 +3659,23 @@
      "y": 58.8,
      "w": 9.1,
      "h": 8.95,
-     "art": "mulde",
+     "kind": "recess",
      "item": null
     }
    ]
   },
   {
    "id": "ritual",
-   "titel": "Ritual",
-   "gruppe": null,
-   "seitenverhaeltnis": 1.0048,
+   "title": "Ritual",
+   "group": null,
+   "aspect_ratio": 1.0048,
    "slots": [
     {
      "x": 45.585,
      "y": 8.633,
      "w": 8.711,
      "h": 9.233,
-     "art": "item",
+     "kind": "item",
      "item": "An Audience with the King"
     },
     {
@@ -3683,16 +3683,16 @@
      "y": 27.098,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Sinistral Coronation",
-     "marke": "Regal Orb"
+     "mark": "Regal Orb"
     },
     {
      "x": 27.327,
      "y": 27.098,
      "w": 8.711,
      "h": 8.513,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Dextral Coronation"
     },
     {
@@ -3700,25 +3700,25 @@
      "y": 27.098,
      "w": 8.711,
      "h": 8.034,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Corruption",
-     "marke": "Vaal Orb"
+     "mark": "Vaal Orb"
     },
     {
      "x": 63.962,
      "y": 27.098,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Sinistral Alchemy",
-     "marke": "Orb of Alchemy"
+     "mark": "Orb of Alchemy"
     },
     {
      "x": 73.031,
      "y": 27.098,
      "w": 8.711,
      "h": 8.513,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Dextral Alchemy"
     },
     {
@@ -3726,16 +3726,16 @@
      "y": 45.324,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Sinistral Exaltation",
-     "marke": "Exalted Orb"
+     "mark": "Exalted Orb"
     },
     {
      "x": 27.446,
      "y": 45.324,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Dextral Exaltation"
     },
     {
@@ -3743,7 +3743,7 @@
      "y": 45.324,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Greater Exaltation"
     },
     {
@@ -3751,16 +3751,16 @@
      "y": 45.324,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Sinistral Annulment",
-     "marke": "Orb of Annulment"
+     "mark": "Orb of Annulment"
     },
     {
      "x": 63.962,
      "y": 45.324,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Dextral Annulment"
     },
     {
@@ -3768,7 +3768,7 @@
      "y": 45.324,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Greater Annulment"
     },
     {
@@ -3776,16 +3776,16 @@
      "y": 63.669,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Sinistral Erasure",
-     "marke": "Chaos Orb"
+     "mark": "Chaos Orb"
     },
     {
      "x": 27.327,
      "y": 63.789,
      "w": 8.234,
      "h": 8.034,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Dextral Erasure"
     },
     {
@@ -3793,7 +3793,7 @@
      "y": 63.789,
      "w": 8.711,
      "h": 8.034,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Whittling"
     },
     {
@@ -3801,7 +3801,7 @@
      "y": 63.789,
      "w": 8.711,
      "h": 8.513,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Resurgence"
     },
     {
@@ -3809,7 +3809,7 @@
      "y": 63.789,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Amelioration"
     },
     {
@@ -3817,7 +3817,7 @@
      "y": 63.789,
      "w": 8.711,
      "h": 8.034,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Refreshment"
     },
     {
@@ -3825,7 +3825,7 @@
      "y": 82.014,
      "w": 8.234,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of the Hunt"
     },
     {
@@ -3833,7 +3833,7 @@
      "y": 82.014,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Answered Prayers"
     },
     {
@@ -3841,7 +3841,7 @@
      "y": 82.014,
      "w": 8.234,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Secret Compartments"
     },
     {
@@ -3849,50 +3849,50 @@
      "y": 82.014,
      "w": 8.711,
      "h": 8.753,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Reinforcements"
     }
    ]
   },
   {
    "id": "breach-catalysts",
-   "titel": "Katalysatoren",
-   "gruppe": "Breach",
-   "seitenverhaeltnis": 1.1023,
+   "title": "Katalysatoren",
+   "group": "Breach",
+   "aspect_ratio": 1.1023,
    "slots": [
     {
      "x": 40.843,
      "y": 7.039,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Breach Splinter",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.687,
      "y": 7.039,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Breachstone",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 42.048,
      "y": 18.991,
      "w": 17.108,
      "h": 18.991,
-     "art": "item",
+     "kind": "item",
      "item": "Breachlord Sac",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 19.157,
      "y": 43.825,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Flesh Catalyst"
     },
     {
@@ -3900,7 +3900,7 @@
      "y": 43.825,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Neural Catalyst"
     },
     {
@@ -3908,7 +3908,7 @@
      "y": 43.825,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Adaptive Catalyst"
     },
     {
@@ -3916,7 +3916,7 @@
      "y": 43.825,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Uul-Netol's Catalyst"
     },
     {
@@ -3924,7 +3924,7 @@
      "y": 43.825,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Xoph's Catalyst"
     },
     {
@@ -3932,7 +3932,7 @@
      "y": 43.825,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Tul's Catalyst"
     },
     {
@@ -3940,7 +3940,7 @@
      "y": 55.777,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Esh's Catalyst"
     },
     {
@@ -3948,7 +3948,7 @@
      "y": 55.777,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Chayula's Catalyst"
     },
     {
@@ -3956,7 +3956,7 @@
      "y": 55.777,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Carapace Catalyst"
     },
     {
@@ -3964,7 +3964,7 @@
      "y": 55.777,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Reaver Catalyst"
     },
     {
@@ -3972,7 +3972,7 @@
      "y": 55.777,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Sibilant Catalyst"
     },
     {
@@ -3980,7 +3980,7 @@
      "y": 55.777,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Skittering Catalyst"
     },
     {
@@ -3988,7 +3988,7 @@
      "y": 71.315,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Flesh Catalyst"
     },
     {
@@ -3996,7 +3996,7 @@
      "y": 71.315,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Neural Catalyst"
     },
     {
@@ -4004,7 +4004,7 @@
      "y": 71.315,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Adaptive Catalyst"
     },
     {
@@ -4012,7 +4012,7 @@
      "y": 71.315,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Uul-Netol's Catalyst"
     },
     {
@@ -4020,7 +4020,7 @@
      "y": 71.315,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Xoph's Catalyst"
     },
     {
@@ -4028,7 +4028,7 @@
      "y": 71.315,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Tul's Catalyst"
     },
     {
@@ -4036,7 +4036,7 @@
      "y": 83.4,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Esh's Catalyst"
     },
     {
@@ -4044,7 +4044,7 @@
      "y": 83.4,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Chayula's Catalyst"
     },
     {
@@ -4052,7 +4052,7 @@
      "y": 83.4,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Carapace Catalyst"
     },
     {
@@ -4060,7 +4060,7 @@
      "y": 83.4,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Reaver Catalyst"
     },
     {
@@ -4068,7 +4068,7 @@
      "y": 83.4,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Sibilant Catalyst"
     },
     {
@@ -4076,23 +4076,23 @@
      "y": 83.4,
      "w": 8.675,
      "h": 9.562,
-     "art": "item",
+     "kind": "item",
      "item": "Refined Skittering Catalyst"
     }
    ]
   },
   {
    "id": "breach-wombgifts",
-   "titel": "Wombgifts",
-   "gruppe": "Breach",
-   "seitenverhaeltnis": 1.1124,
+   "title": "Wombgifts",
+   "group": "Breach",
+   "aspect_ratio": 1.1124,
    "slots": [
     {
      "x": 26.278,
      "y": 4.101,
      "w": 7.729,
      "h": 9.259,
-     "art": "auswahl",
+     "kind": "choice",
      "item": "Lavish Wombgift"
     },
     {
@@ -4100,7 +4100,7 @@
      "y": 4.101,
      "w": 7.61,
      "h": 9.259,
-     "art": "auswahl",
+     "kind": "choice",
      "item": "Ornate Wombgift"
     },
     {
@@ -4108,7 +4108,7 @@
      "y": 4.101,
      "w": 7.729,
      "h": 9.259,
-     "art": "auswahl",
+     "kind": "choice",
      "item": "Banded Wombgift"
     },
     {
@@ -4116,7 +4116,7 @@
      "y": 4.101,
      "w": 7.729,
      "h": 9.259,
-     "art": "auswahl",
+     "kind": "choice",
      "item": "Signet Wombgift"
     },
     {
@@ -4124,7 +4124,7 @@
      "y": 4.101,
      "w": 7.729,
      "h": 9.259,
-     "art": "auswahl",
+     "kind": "choice",
      "item": "Revelatory Wombgift"
     },
     {
@@ -4132,687 +4132,687 @@
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 3.805,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 11.534,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 19.263,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 26.992,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 34.721,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 42.449,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 50.178,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 57.907,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 65.636,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 73.365,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 81.094,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 23.545,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 32.143,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 40.741,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 49.339,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 57.937,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 66.534,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 75.132,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     },
     {
      "x": 88.823,
      "y": 83.73,
      "w": 7.372,
      "h": 8.201,
-     "art": "zelle"
+     "kind": "cell"
     }
    ]
   },
   {
    "id": "expedition",
-   "titel": "Expedition",
-   "gruppe": null,
-   "seitenverhaeltnis": 1.0036,
+   "title": "Expedition",
+   "group": null,
+   "aspect_ratio": 1.0036,
    "slots": [
     {
      "x": 19.093,
      "y": 8.024,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Expedition Logbook"
     },
     {
@@ -4820,7 +4820,7 @@
      "y": 8.024,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Aldur's Saga"
     },
     {
@@ -4828,214 +4828,214 @@
      "y": 8.024,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Medved's Saga",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.313,
      "y": 8.024,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Vorana's Saga",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 62.053,
      "y": 8.024,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Uhtred's Saga",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 72.792,
      "y": 8.024,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Olroth's Saga",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 32.1,
      "y": 28.743,
      "w": 16.945,
      "h": 17.006,
-     "art": "item",
+     "kind": "item",
      "item": "Shattered Triskelion",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 51.432,
      "y": 28.743,
      "w": 16.826,
      "h": 17.006,
-     "art": "item",
+     "kind": "item",
      "item": "The Triskelion Reforged",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 8.353,
      "y": 41.437,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Runic Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 83.532,
      "y": 41.437,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Transcendent Alloy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.833,
      "y": 50.06,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Blazing Flux",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.573,
      "y": 50.06,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Chilling Flux",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.313,
      "y": 50.06,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Crackling Flux",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 62.053,
      "y": 50.06,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Void Flux",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 8.353,
      "y": 52.216,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Adaptive Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 19.093,
      "y": 52.216,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Protective Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 72.792,
      "y": 52.216,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Mystic Alloy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 83.532,
      "y": 52.216,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Celestial Alloy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 13.723,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Expansive Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 24.463,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Swift Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 35.203,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Cyclonic Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 45.943,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Prismatic Alloy",
-     "stufe": 1
+     "tier": 1
     },
     {
      "x": 56.683,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "The Runebinder's Alloy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 67.422,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Sovereign Alloy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 78.162,
      "y": 62.994,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "The Runefather's Alloy",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.573,
      "y": 75.928,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Verisium"
     },
     {
@@ -5043,7 +5043,7 @@
      "y": 75.928,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Exceptional Verisium"
     },
     {
@@ -5051,60 +5051,60 @@
      "y": 86.707,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Medved's Crest of the Circle",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 40.573,
      "y": 86.707,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Vorana's Crest of the Scythe",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 51.313,
      "y": 86.707,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Uhtred's Crest of the Chalice",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 62.053,
      "y": 86.707,
      "w": 8.592,
      "h": 8.623,
-     "art": "item",
+     "kind": "item",
      "item": "Olroth's Crest of the Sun",
-     "stufe": 2
+     "tier": 2
     }
    ]
   },
   {
    "id": "abyss",
-   "titel": "Abyss",
-   "gruppe": null,
-   "seitenverhaeltnis": 1.0024,
+   "title": "Abyss",
+   "group": null,
+   "aspect_ratio": 1.0024,
    "slots": [
     {
      "x": 45.509,
      "y": 8.643,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Kulemak's Invitation",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.509,
      "y": 24.61,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Preserved Cranium"
     },
     {
@@ -5112,7 +5112,7 @@
      "y": 35.174,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Gnawed Jawbone"
     },
     {
@@ -5120,7 +5120,7 @@
      "y": 35.174,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Preserved Jawbone"
     },
     {
@@ -5128,16 +5128,16 @@
      "y": 35.174,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Jawbone",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 29.701,
      "y": 45.858,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Gnawed Collarbone"
     },
     {
@@ -5145,7 +5145,7 @@
      "y": 45.858,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Preserved Collarbone"
     },
     {
@@ -5153,25 +5153,25 @@
      "y": 45.738,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Collarbone",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 61.437,
      "y": 45.738,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Altered Collarbone",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 34.97,
      "y": 56.423,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Gnawed Rib"
     },
     {
@@ -5179,7 +5179,7 @@
      "y": 56.423,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Preserved Rib"
     },
     {
@@ -5187,16 +5187,16 @@
      "y": 56.303,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Ancient Rib",
-     "stufe": 2
+     "tier": 2
     },
     {
      "x": 45.509,
      "y": 66.987,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Preserved Vertebrae"
     },
     {
@@ -5204,7 +5204,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Abyssal Echoes"
     },
     {
@@ -5212,7 +5212,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of the Sovereign"
     },
     {
@@ -5220,7 +5220,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of the Liege"
     },
     {
@@ -5228,7 +5228,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of the Blackblooded"
     },
     {
@@ -5236,7 +5236,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Putrefaction"
     },
     {
@@ -5244,7 +5244,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Light"
     },
     {
@@ -5252,7 +5252,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Sinistral Necromancy"
     },
     {
@@ -5260,7 +5260,7 @@
      "y": 82.713,
      "w": 8.623,
      "h": 8.643,
-     "art": "item",
+     "kind": "item",
      "item": "Omen of Dextral Necromancy"
     }
    ]

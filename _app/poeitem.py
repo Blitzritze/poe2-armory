@@ -45,7 +45,7 @@ def slot_type(class_: str) -> str:
         return SLOT_FOR_CLASS[class_]
     if any(w in class_ for w in _WEAPON_WORDS):
         return "weapon"
-    return "sonstiges"
+    return "other"
 
 
 def _num(s: str) -> float:
@@ -72,7 +72,7 @@ def read_price(note: str) -> dict | None:
         return None
     amount = _decimal(m.group(2)) / (int(m.group(3)) if m.group(3) else 1)
     short = m.group(4).lower()
-    return {"art": m.group(1).lower(), "menge": round(amount, 3), "kurz": short, "name": MARKET_CURRENCY.get(short), "roh": note.strip()}
+    return {"kind": m.group(1).lower(), "quantity": round(amount, 3), "short": short, "name": MARKET_CURRENCY.get(short), "raw": note.strip()}
 
 
 def parse(text: str) -> dict | None:
@@ -90,23 +90,23 @@ def parse(text: str) -> dict | None:
     sections.append(cur)
 
     item = {
-        "klasse": "", "seltenheit": "", "name": "", "basis": "", "ilvl": None, "qualitaet": None,
-        "anforderungen": {}, "sockel": 0, "eigenschaften": [], "skills": [], "runen": [], "mods": [],
-        "flags": [], "stack": None, "sonstiges": [], "text": text, "preis": None,
+        "class": "", "rarity": "", "name": "", "base": "", "ilvl": None, "quality": None,
+        "requirements": {}, "sockets": 0, "properties": [], "skills": [], "runes": [], "mods": [],
+        "flags": [], "stack": None, "other": [], "text": text, "price": None,
     }
     names = []
     for line in (l.strip() for l in sections[0] if l.strip()):
         if line.startswith(("Item Class:", "Gegenstandsklasse:")):
-            item["klasse"] = line.split(":", 1)[1].strip()
+            item["class"] = line.split(":", 1)[1].strip()
         elif line.startswith(("Rarity:", "Seltenheit:")):
-            item["seltenheit"] = line.split(":", 1)[1].strip()
+            item["rarity"] = line.split(":", 1)[1].strip()
         else:
             names.append(line)
-    if item["seltenheit"] in ("Rare", "Unique") and len(names) >= 2:
-        item["name"], item["basis"] = names[0], names[1]
+    if item["rarity"] in ("Rare", "Unique") and len(names) >= 2:
+        item["name"], item["base"] = names[0], names[1]
     else:
         item["name"] = names[0] if names else "?"
-        item["basis"] = item["name"] if item["seltenheit"] == "Normal" else ""
+        item["base"] = item["name"] if item["rarity"] == "Normal" else ""
 
     for sec in sections[1:]:
         mod = None
@@ -120,53 +120,53 @@ def parse(text: str) -> dict | None:
                 kind = ("implicit" if "implicit" in header_kind else "prefix" if "prefix" in header_kind
                         else "suffix" if "suffix" in header_kind else "unique" if "unique" in header_kind else "mod")
                 mod = {
-                    "art": kind,
+                    "kind": kind,
                     "flags": [f for f in ("fractured", "desecrated", "crafted") if f in header_kind],
                     "name": m.group("name") or "",
                     "tier": int(m.group("tier")) if m.group("tier") else None,
                     "tags": (m.group("tags") or "").strip(),
-                    "zeilen": [],
+                    "lines": [],
                 }
                 item["mods"].append(mod)
                 continue
             if mod is not None:
-                mod["zeilen"].append(line)
+                mod["lines"].append(line)
                 continue
             if line.startswith("Requires:"):
                 req = _FLAGS.sub("", line)
                 lv = re.search(r"Level (\d+)", req)
                 if lv:
-                    item["anforderungen"]["level"] = int(lv.group(1))
+                    item["requirements"]["level"] = int(lv.group(1))
                 for n, a in re.findall(r"(\d+) (Str|Dex|Int)\b", req):
-                    item["anforderungen"][a.lower()] = int(n)
+                    item["requirements"][a.lower()] = int(n)
             elif line.startswith("Sockets:"):
-                item["sockel"] = len(line.split(":", 1)[1].split())
+                item["sockets"] = len(line.split(":", 1)[1].split())
             elif line.startswith("Item Level:"):
                 item["ilvl"] = int(_num(line))
             elif line.startswith("Quality:"):
-                item["qualitaet"] = int(_num(line))
+                item["quality"] = int(_num(line))
             elif line.startswith("Stack Size:"):
                 item["stack"] = line.split(":", 1)[1].strip()
             elif line.startswith("Grants Skill:"):
                 item["skills"].append(line.split(":", 1)[1].strip())
             elif line.endswith("(rune)"):
-                item["runen"].append(line[: -len("(rune)")].strip())
+                item["runes"].append(line[: -len("(rune)")].strip())
             elif line in _FLAG_LINES:
                 item["flags"].append(line)
             elif line.startswith("Note:"):
-                item["preis"] = read_price(line.split(":", 1)[1])
+                item["price"] = read_price(line.split(":", 1)[1])
             elif re.match(r"^[A-Z][A-Za-z ]+: \S", line):
                 label, val = line.split(":", 1)
-                item["eigenschaften"].append([label.strip(), val.strip()])
+                item["properties"].append([label.strip(), val.strip()])
             else:
-                item["sonstiges"].append(line)
-    item["icon_namen"] = icon_names(item)
+                item["other"].append(line)
+    item["icon_names"] = icon_names(item)
     return item
 
 
 def icon_names(item: dict) -> list[str]:
     """Names under which the wiki has an inventory icon (the most likely one first)."""
-    rarity, name, base = item["seltenheit"], item["name"], item["basis"]
+    rarity, name, base = item["rarity"], item["name"], item["base"]
     if rarity == "Unique":
         return [n for n in (name, base) if n]
     if rarity == "Rare":
@@ -176,9 +176,9 @@ def icon_names(item: dict) -> list[str]:
     candidates = []
     rest = name
     for m in item["mods"]:
-        if m["art"] == "prefix" and m["name"] and rest.startswith(m["name"] + " "):
+        if m["kind"] == "prefix" and m["name"] and rest.startswith(m["name"] + " "):
             rest = rest[len(m["name"]) + 1:]
-        if m["art"] == "suffix" and m["name"] and rest.endswith(" " + m["name"]):
+        if m["kind"] == "suffix" and m["name"] and rest.endswith(" " + m["name"]):
             rest = rest[: -len(m["name"]) - 1]
     if rest != name:
         candidates.append(rest)
@@ -269,25 +269,25 @@ def values(item: dict | None) -> dict:
     w: dict = {}
     if not item:
         return w
-    cl = item["klasse"]
+    cl = item["class"]
     type_ = slot_type(cl)
-    if type_ in ("flask", "charm", "sonstiges"):
+    if type_ in ("flask", "charm", "other"):
         return w
     local = cl in ARMOUR_CLASSES or type_ == "offhand"
     if local:
-        for label, val in item["eigenschaften"]:
+        for label, val in item["properties"]:
             key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es"}.get(label)
             if key:
                 w[key] = int(_num(val))
     if cl == "Sceptres":
-        for label, val in item["eigenschaften"]:
+        for label, val in item["properties"]:
             if label == "Spirit":
                 w["spirit"] = w.get("spirit", 0) + int(_num(val))
     if type_ == "weapon":
         w.update({k: v for k, v in weapon_values(item).items() if v})
-    lines = [l for m in item["mods"] for l in m["zeilen"]] + item["runen"]
+    lines = [l for m in item["mods"] for l in m["lines"]] + item["runes"]
     if not item["mods"]:
-        lines += item["sonstiges"]  # Ctrl+C without Alt: the mods have no header line
+        lines += item["other"]  # Ctrl+C without Alt: the mods have no header line
     for raw in lines:
         line = clean(raw)
         for rx, f in _PATTERNS:
@@ -305,14 +305,14 @@ def values(item: dict | None) -> dict:
     return w
 
 
-WEAPON_KEYS = ("dps", "dps_phys", "dps_ele", "dps_chaos", "aps", "crit_waffe")
+WEAPON_KEYS = ("dps", "dps_phys", "dps_ele", "dps_chaos", "aps", "crit_weapon")
 
 
 def weapon_values(item: dict) -> dict:
     """Damage of an attack weapon from its properties (they already include the local mods). Caster weapons have none."""
     phys = ele = chaos = 0.0
     aps = crit = 0.0
-    for label, val in item.get("eigenschaften", []):
+    for label, val in item.get("properties", []):
         if label.endswith("Damage"):
             total_avg = sum((_decimal(a) + _decimal(b)) / 2 for a, b in re.findall(r"(\d+(?:[.,]\d+)?)-(\d+(?:[.,]\d+)?)", val))
             if label.startswith("Physical"):
@@ -328,7 +328,7 @@ def weapon_values(item: dict) -> dict:
     if not aps or not (phys or ele or chaos):
         return {}
     return {"dps_phys": round(phys * aps, 1), "dps_ele": round(ele * aps, 1), "dps_chaos": round(chaos * aps, 1),
-            "dps": round((phys + ele + chaos) * aps, 1), "aps": round(aps, 2), "crit_waffe": round(crit, 2)}
+            "dps": round((phys + ele + chaos) * aps, 1), "aps": round(aps, 2), "crit_weapon": round(crit, 2)}
 
 
 # --- More stats: every mod line that is not a fixed stat, added up by its pattern ---------------------
@@ -351,15 +351,15 @@ def mod_template(line: str) -> tuple[str, list[float]]:
 
 
 def more_stats(item: dict | None) -> dict[str, list[float]]:
-    """All mod lines of a piece of gear that are not already part of the fixed stats (werte)."""
+    """All mod lines of a piece of gear that are not already part of the fixed stats (values)."""
     out: dict[str, list[float]] = {}
-    if not item or slot_type(item["klasse"]) in ("flask", "charm", "sonstiges"):
+    if not item or slot_type(item["class"]) in ("flask", "charm", "other"):
         return out
-    cl, type_ = item["klasse"], slot_type(item["klasse"])
+    cl, type_ = item["class"], slot_type(item["class"])
     local_def = cl in ARMOUR_CLASSES or type_ == "offhand"
-    lines = [l for m in item["mods"] for l in m["zeilen"]] + item["runen"]
+    lines = [l for m in item["mods"] for l in m["lines"]] + item["runes"]
     if not item["mods"]:
-        lines += item["sonstiges"]
+        lines += item["other"]
     for raw in lines:
         line = re.sub(r"\s+—\s+Unscalable Value$", "", clean(raw))
         if not line or line.endswith(".") or any(rx.match(line) for rx, _ in _PATTERNS) or any(rx.match(line) for rx, _ in _GLOBAL_DEF):
@@ -394,7 +394,7 @@ def total(equip: dict) -> dict:
 
 
 def penalty(char: dict, act: int) -> int:
-    return int(char.get("resi_malus", {}).get(str(act), -10 * (act - 1)))
+    return int(char.get("resi_penalty", {}).get(str(act), -10 * (act - 1)))
 
 
 def quest_bonuses(char: dict) -> dict:
@@ -402,28 +402,28 @@ def quest_bonuses(char: dict) -> dict:
     out["spirit"] = 0
     out["life"] = 0
     for q in char.get("quests", []):
-        if q.get("erledigt"):
+        if q.get("done"):
             for k, v in (q.get("resi") or {}).items():
                 out[k] = out.get(k, 0) + v
             out["spirit"] += q.get("spirit", 0)
-            out["life"] += q.get("leben", 0)
+            out["life"] += q.get("life", 0)
     return out
 
 
 def resi_in_act(t: dict, char: dict, act: int) -> dict:
     q = quest_bonuses(char)
-    extra = char.get("sonstige_resi", {})
+    extra = char.get("other_resi", {})
     pen = penalty(char, act)
     out = {}
     for e in ELEMENTS:
         unc = t.get("res_" + e, 0) + q.get(e, 0) + extra.get(e, 0) + (pen if e != "chaos" else 0)
-        out[e] = {"wert": min(RESI_CAP, unc), "ungekappt": unc}
+        out[e] = {"value": min(RESI_CAP, unc), "uncapped": unc}
     return out
 
 
 def calculate(equip: dict, char: dict) -> dict:
     t = total(equip)
-    base = char.get("basis_attribute", {})
+    base = char.get("base_attributes", {})
     attr = {a: base.get(a, 0) + t.get(a, 0) for a in ATTRS}
     level = char.get("level", 1)
     reqs = []
@@ -431,39 +431,39 @@ def calculate(equip: dict, char: dict) -> dict:
         it = equip.get(slot)
         if not it:
             continue
-        for a, need in it.get("anforderungen", {}).items():
+        for a, need in it.get("requirements", {}).items():
             have = level if a == "level" else attr.get(a, 0)
-            reqs.append({"slot": slot, "name": it["name"], "attr": a, "braucht": need, "hat": have,
-                         "ok": have >= need, "marge": have - need})
+            reqs.append({"slot": slot, "name": it["name"], "attr": a, "needs": need, "has": have,
+                         "ok": have >= need, "margin": have - need})
     # Skill gems have attribute requirements as well (passed on by the server as char["_gems"]).
     # Their level requirement grows with the gem and is always met in the game, so only attributes.
     for g in char.get("_gems", []):
-        for a, need in g.get("anforderungen", {}).items():
+        for a, need in g.get("requirements", {}).items():
             if a in ATTRS:
                 have = attr.get(a, 0)
-                reqs.append({"slot": "gem", "name": g["name"], "attr": a, "braucht": need, "hat": have,
-                             "ok": have >= need, "marge": have - need})
-    act = int(char.get("akt", 1))
-    sync = char.get("abgleich") or {}
+                reqs.append({"slot": "gem", "name": g["name"], "attr": a, "needs": need, "has": have,
+                             "ok": have >= need, "margin": have - need})
+    act = int(char.get("act", 1))
+    sync = char.get("sync") or {}
     q = quest_bonuses(char)
-    gear_then = sync.get("ausruestung_bei_abgleich") or {}
-    q_old = sync.get("quest_bei_abgleich") or {}
+    gear_then = sync.get("gear_at_sync") or {}
+    q_old = sync.get("quest_at_sync") or {}
     life = None
-    if sync.get("leben") is not None and sync.get("leben_aus_ausruestung") is not None:
+    if sync.get("life") is not None and sync.get("life_from_gear") is not None:
         # +12 Life per level-up: confirmed in the game (level 36 → 37: 862 → 874)
-        life = (sync["leben"] + (t["life_eq"] - sync["leben_aus_ausruestung"])
+        life = (sync["life"] + (t["life_eq"] - sync["life_from_gear"])
                 + 12 * (level - sync.get("level", level)) + (q["life"] - q_old.get("life", q["life"])))
 
     def carry_on(field, delta):
         return sync[field] + delta if sync.get(field) is not None else None
 
     return {
-        "summe": t, "attribute": attr, "anforderungen": reqs, "akt": act,
-        "resi": resi_in_act(t, char, act), "resi_naechster": resi_in_act(t, char, act + 1),
-        "leben_geschaetzt": life, "quest": q,
-        "es_geschaetzt": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
-        "mana_geschaetzt": carry_on("mana", t.get("mana", 0) - gear_then.get("mana", t.get("mana", 0))),
-        "spirit_geschaetzt": carry_on("spirit", t.get("spirit", 0) - gear_then.get("spirit", t.get("spirit", 0))
+        "total": t, "attributes": attr, "requirements": reqs, "act": act,
+        "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, act + 1),
+        "life_estimated": life, "quest": q,
+        "es_estimated": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
+        "mana_estimated": carry_on("mana", t.get("mana", 0) - gear_then.get("mana", t.get("mana", 0))),
+        "spirit_estimated": carry_on("spirit", t.get("spirit", 0) - gear_then.get("spirit", t.get("spirit", 0))
                                       + q["spirit"] - q_old.get("spirit", q["spirit"])),
     }
 
@@ -478,19 +478,19 @@ DELTA_KEYS = [
     ("regen", "Leben-Regeneration/s", ""), ("str", "Stärke", ""), ("dex", "Geschick", ""),
     ("int", "Intelligenz", ""), ("charm_slots", "Charm-Slots", ""),
     ("dps", "Waffen-DPS gesamt", ""), ("dps_phys", "Physischer DPS", ""), ("dps_ele", "Elementar-DPS", ""),
-    ("dps_chaos", "Chaos-DPS", ""), ("aps", "Angriffe pro Sekunde", ""), ("crit_waffe", "Krit-Chance der Waffe", "%"),
+    ("dps_chaos", "Chaos-DPS", ""), ("aps", "Angriffe pro Sekunde", ""), ("crit_weapon", "Krit-Chance der Waffe", "%"),
 ]
 ATTR_NAME = {"str": "Str", "dex": "Dex", "int": "Int", "level": "Level"}
 ELEM_NAME = {"fire": "Feuer", "cold": "Kälte", "lightning": "Blitz", "chaos": "Chaos"}
 
 
 def category_of(item: dict) -> str:
-    type_ = slot_type(item["klasse"])
+    type_ = slot_type(item["class"])
     if type_ in ("flask", "charm"):
         return type_
-    if type_ == "sonstiges":
-        return "waehrung" if item.get("stack") or item["seltenheit"] == "Currency" else "sonstiges"
-    return "ausruestung"
+    if type_ == "other":
+        return "currency" if item.get("stack") or item["rarity"] == "Currency" else "other"
+    return "gear"
 
 
 # --- Flasks and charms ------------------------------------------------------------------------------
@@ -510,64 +510,64 @@ def _fc_lines(item: dict) -> tuple[list[str], list[str]]:
     """(lines with properties/effects without a mod header, mod lines). With Ctrl+C without Alt the mods are among the free lines."""
     without = lambda z: re.sub(r"\s+—\s+Unscalable Value$", "", clean(z))  # noqa: E731 - an addition of the advanced copy
     # Sentences with a full stop at the end are hints or lore (uniques), not an effect
-    free = [without(z) for z in item["sonstiges"] if not clean(z).endswith(".")]
-    mods = [without(z) for m in item["mods"] for z in m["zeilen"]]
+    free = [without(z) for z in item["other"] if not clean(z).endswith(".")]
+    mods = [without(z) for m in item["mods"] for z in m["lines"]]
     return free, mods
 
 
 def flask_values(item: dict) -> dict:
     free, mods = _fc_lines(item)
-    w = {"art": "mana" if "Mana" in item["klasse"] else "life", "menge": None, "dauer": None, "pro_sek": None,
-         "verbrauch": None, "max": None, "nutzungen": None, "laden_pro_sek": 0.0, "sofort": 0,
-         "qualitaet": item.get("qualitaet") or 0, "level": item["anforderungen"].get("level"), "mods": [], "nachteile": []}
+    w = {"kind": "mana" if "Mana" in item["class"] else "life", "quantity": None, "duration": None, "per_s": None,
+         "cost": None, "max": None, "uses": None, "charges_per_s": 0.0, "instant": 0,
+         "quality": item.get("quality") or 0, "level": item["requirements"].get("level"), "mods": [], "drawbacks": []}
     for z in free + mods:
         if m := re.match(rf"Recovers {_DECIMAL} (Life|Mana) over {_DECIMAL} Seconds?", z):
-            w["menge"], w["dauer"] = _decimal(m.group(1)), _decimal(m.group(3))
+            w["quantity"], w["duration"] = _decimal(m.group(1)), _decimal(m.group(3))
         elif m := re.match(rf"Consumes {_DECIMAL} of {_DECIMAL} Charges", z):
-            w["verbrauch"], w["max"] = _decimal(m.group(1)), _decimal(m.group(2))
+            w["cost"], w["max"] = _decimal(m.group(1)), _decimal(m.group(2))
         elif m := re.search(r"Gains (\d+(?:[.,]\d+)?) Charges? per Second", z):
-            w["laden_pro_sek"] += _decimal(m.group(1))
+            w["charges_per_s"] += _decimal(m.group(1))
         if m := re.search(r"(\d+)% of (?:the )?Recovery (?:is )?applied Instantly", z, re.I):
-            w["sofort"] = int(m.group(1))
+            w["instant"] = int(m.group(1))
         elif re.search(r"\bInstant Recovery\b|Recovery is Instant", z, re.I):
-            w["sofort"] = 100
-    if w["menge"] and w["dauer"]:
-        w["pro_sek"] = round(w["menge"] / w["dauer"], 1)
-    if w["verbrauch"] and w["max"]:
-        w["nutzungen"] = int(w["max"] // w["verbrauch"])
+            w["instant"] = 100
+    if w["quantity"] and w["duration"]:
+        w["per_s"] = round(w["quantity"] / w["duration"], 1)
+    if w["cost"] and w["max"]:
+        w["uses"] = int(w["max"] // w["cost"])
     rest = [z for z in (mods if mods else free) if z and not _FC_OWN.match(z)]
     w["mods"] = [z for z in rest if not _FC_DRAWBACK.search(z)]
-    w["nachteile"] = [z for z in rest if _FC_DRAWBACK.search(z)]
+    w["drawbacks"] = [z for z in rest if _FC_DRAWBACK.search(z)]
     return w
 
 
 def charm_type(item: dict) -> str:
-    for s in (item.get("basis") or "", item["name"]):
+    for s in (item.get("base") or "", item["name"]):
         if m := re.search(r"\b([A-Z][a-z]+) Charm\b", s):
             return m.group(1) + " Charm"
-    return item.get("basis") or item["name"]
+    return item.get("base") or item["name"]
 
 
 def charm_values(item: dict) -> dict:
     free, mods = _fc_lines(item)
-    w = {"typ": charm_type(item), "dauer": None, "verbrauch": None, "max": None, "nutzungen": None, "laden_pro_sek": 0.0,
-         "ausloeser": "", "wirkung": [], "mods": [], "nachteile": [], "level": item["anforderungen"].get("level")}
+    w = {"type": charm_type(item), "duration": None, "cost": None, "max": None, "uses": None, "charges_per_s": 0.0,
+         "trigger": "", "effect": [], "mods": [], "drawbacks": [], "level": item["requirements"].get("level")}
     for z in free + mods:
         if m := re.match(rf"Lasts {_DECIMAL} Seconds?", z):
-            w["dauer"] = _decimal(m.group(1))
+            w["duration"] = _decimal(m.group(1))
         elif m := re.match(rf"Consumes {_DECIMAL} of {_DECIMAL} Charges", z):
-            w["verbrauch"], w["max"] = _decimal(m.group(1)), _decimal(m.group(2))
+            w["cost"], w["max"] = _decimal(m.group(1)), _decimal(m.group(2))
         elif m := re.search(r"Gains (\d+(?:[.,]\d+)?) Charges? per Second", z):
-            w["laden_pro_sek"] += _decimal(m.group(1))
-        elif z.startswith("Used when ") and not w["ausloeser"]:
-            w["ausloeser"] = z
-    if w["verbrauch"] and w["max"]:
-        w["nutzungen"] = int(w["max"] // w["verbrauch"])
+            w["charges_per_s"] += _decimal(m.group(1))
+        elif z.startswith("Used when ") and not w["trigger"]:
+            w["trigger"] = z
+    if w["cost"] and w["max"]:
+        w["uses"] = int(w["max"] // w["cost"])
     # Effect = property lines in the header (e.g. “+25% to Fire Resistance”); mods = everything from the mod blocks
-    w["wirkung"] = [z for z in free if z and not _FC_OWN.match(z) and z not in mods]
+    w["effect"] = [z for z in free if z and not _FC_OWN.match(z) and z not in mods]
     rest = [z for z in mods if z and not _FC_OWN.match(z)]
     w["mods"] = [z for z in rest if not _FC_DRAWBACK.search(z)]
-    w["nachteile"] = [z for z in rest if _FC_DRAWBACK.search(z)]
+    w["drawbacks"] = [z for z in rest if _FC_DRAWBACK.search(z)]
     return w
 
 
@@ -576,8 +576,8 @@ def _fc_delta(deltas: list, key: str, label: str, a, b, unit: str = "", lower_is
         return
     a, b = a or 0, b or 0
     if round(b - a, 2) != 0:
-        deltas.append({"key": key, "label": label, "vorher": a, "nachher": b, "delta": round(b - a, 2),
-                       "einheit": unit, "niedriger_besser": lower_is_better})
+        deltas.append({"key": key, "label": label, "before": a, "after": b, "delta": round(b - a, 2),
+                       "unit": unit, "lower_is_better": lower_is_better})
 
 
 def _fc_compare_mods(new: list[str], old: list[str]) -> list[str]:
@@ -595,27 +595,27 @@ def _fc_level(warn: list, w: dict, char: dict) -> None:
 
 def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
     new = flask_values(item)
-    slot = "flask2" if new["art"] == "mana" else "flask1"
+    slot = "flask2" if new["kind"] == "mana" else "flask1"
     old_item = equip.get(slot)
-    old = flask_values(old_item) if old_item and slot_type(old_item["klasse"]) == "flask" else None
+    old = flask_values(old_item) if old_item and slot_type(old_item["class"]) == "flask" else None
     a = old or {}
     deltas, warn, infos = [], [], []
-    resource = "Mana" if new["art"] == "mana" else "Leben"
-    _fc_delta(deltas, "menge", f"{resource} pro Nutzung", a.get("menge"), new["menge"])
-    _fc_delta(deltas, "dauer", "Dauer", a.get("dauer"), new["dauer"], " s", lower_is_better=True)
-    _fc_delta(deltas, "pro_sek", f"{resource} pro Sekunde", a.get("pro_sek"), new["pro_sek"])
-    _fc_delta(deltas, "sofort", "Sofort erholt", a.get("sofort"), new["sofort"], "%")
-    _fc_delta(deltas, "verbrauch", "Ladungen pro Nutzung", a.get("verbrauch"), new["verbrauch"], lower_is_better=True)
+    resource = "Mana" if new["kind"] == "mana" else "Leben"
+    _fc_delta(deltas, "quantity", f"{resource} pro Nutzung", a.get("quantity"), new["quantity"])
+    _fc_delta(deltas, "duration", "Dauer", a.get("duration"), new["duration"], " s", lower_is_better=True)
+    _fc_delta(deltas, "per_s", f"{resource} pro Sekunde", a.get("per_s"), new["per_s"])
+    _fc_delta(deltas, "instant", "Sofort erholt", a.get("instant"), new["instant"], "%")
+    _fc_delta(deltas, "cost", "Ladungen pro Nutzung", a.get("cost"), new["cost"], lower_is_better=True)
     _fc_delta(deltas, "max", "Max. Ladungen", a.get("max"), new["max"])
-    _fc_delta(deltas, "nutzungen", "Nutzungen (volle Flask)", a.get("nutzungen"), new["nutzungen"])
-    _fc_delta(deltas, "laden_pro_sek", "Ladungen pro Sekunde", a.get("laden_pro_sek"), new["laden_pro_sek"])
-    _fc_delta(deltas, "qualitaet", "Qualität", a.get("qualitaet"), new["qualitaet"], "%")
-    warn += [f"Nachteil: {z}" for z in new["nachteile"]]
-    infos += [f"Nachteil fällt weg: {z}" for z in a.get("nachteile", []) if z not in new["nachteile"]]
+    _fc_delta(deltas, "uses", "Nutzungen (volle Flask)", a.get("uses"), new["uses"])
+    _fc_delta(deltas, "charges_per_s", "Ladungen pro Sekunde", a.get("charges_per_s"), new["charges_per_s"])
+    _fc_delta(deltas, "quality", "Qualität", a.get("quality"), new["quality"], "%")
+    warn += [f"Nachteil: {z}" for z in new["drawbacks"]]
+    infos += [f"Nachteil fällt weg: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
     infos += _fc_compare_mods(new["mods"], a.get("mods", []))
     _fc_level(warn, new, char)
-    return [{"slot": slot, "slot_label": SLOT_LABEL[slot], "alt_name": old_item["name"] if old_item else None,
-             "deltas": deltas, "resi": [], "warnungen": warn, "infos": infos, "werte": new}]
+    return [{"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
+             "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new}]
 
 
 def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
@@ -624,35 +624,35 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
     slots = (values(belt).get("charm_slots", 0) if belt else 0) + int(char.get("charm_slots_extra", 0) or 0)
     slots = max(1, min(3, slots))
     equipped = {s: equip.get(s) for s in ("charm1", "charm2", "charm3")}
-    same = [s for s, it in equipped.items() if it and charm_type(it) == new["typ"]]
+    same = [s for s, it in equipped.items() if it and charm_type(it) == new["type"]]
     variants = []
     for slot in ("charm1", "charm2", "charm3")[:slots]:
         old_item = equipped[slot]
         old = charm_values(old_item) if old_item else None
         a = old or {}
         deltas, warn, infos = [], [], []
-        _fc_delta(deltas, "dauer", "Dauer", a.get("dauer"), new["dauer"], " s")
-        _fc_delta(deltas, "verbrauch", "Ladungen pro Nutzung", a.get("verbrauch"), new["verbrauch"], lower_is_better=True)
+        _fc_delta(deltas, "duration", "Dauer", a.get("duration"), new["duration"], " s")
+        _fc_delta(deltas, "cost", "Ladungen pro Nutzung", a.get("cost"), new["cost"], lower_is_better=True)
         _fc_delta(deltas, "max", "Max. Ladungen", a.get("max"), new["max"])
-        _fc_delta(deltas, "nutzungen", "Nutzungen (voll)", a.get("nutzungen"), new["nutzungen"])
-        _fc_delta(deltas, "laden_pro_sek", "Ladungen pro Sekunde", a.get("laden_pro_sek"), new["laden_pro_sek"])
-        if old and a.get("typ") != new["typ"]:
-            infos.append(f"Anderer Charm: {a.get('typ')} → {new['typ']} (andere Wirkung, Werte nur bedingt vergleichbar)")
-            infos.append(f"Wirkung neu: {'; '.join(new['wirkung']) or '–'} · bisher: {'; '.join(a.get('wirkung', [])) or '–'}")
-        elif new["wirkung"] != a.get("wirkung", new["wirkung"]):
-            infos.append(f"Wirkung: {'; '.join(a.get('wirkung', [])) or '–'} → {'; '.join(new['wirkung']) or '–'}")
-        if old and new["ausloeser"] != a.get("ausloeser"):
-            infos.append(f"Auslöser: {new['ausloeser'] or '–'} (bisher: {a.get('ausloeser') or '–'})")
-        warn += [f"Nachteil: {z}" for z in new["nachteile"]]
-        infos += [f"Nachteil fällt weg: {z}" for z in a.get("nachteile", []) if z not in new["nachteile"]]
+        _fc_delta(deltas, "uses", "Nutzungen (voll)", a.get("uses"), new["uses"])
+        _fc_delta(deltas, "charges_per_s", "Ladungen pro Sekunde", a.get("charges_per_s"), new["charges_per_s"])
+        if old and a.get("type") != new["type"]:
+            infos.append(f"Anderer Charm: {a.get('type')} → {new['type']} (andere Wirkung, Werte nur bedingt vergleichbar)")
+            infos.append(f"Wirkung neu: {'; '.join(new['effect']) or '–'} · bisher: {'; '.join(a.get('effect', [])) or '–'}")
+        elif new["effect"] != a.get("effect", new["effect"]):
+            infos.append(f"Wirkung: {'; '.join(a.get('effect', [])) or '–'} → {'; '.join(new['effect']) or '–'}")
+        if old and new["trigger"] != a.get("trigger"):
+            infos.append(f"Auslöser: {new['trigger'] or '–'} (bisher: {a.get('trigger') or '–'})")
+        warn += [f"Nachteil: {z}" for z in new["drawbacks"]]
+        infos += [f"Nachteil fällt weg: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
         infos += _fc_compare_mods(new["mods"], a.get("mods", []))
         others_same = [s for s in same if s != slot]
         if others_same:
-            warn.append(f"Du trägst schon einen {new['typ']} ({', '.join(SLOT_LABEL[s] for s in others_same)}): "
+            warn.append(f"Du trägst schon einen {new['type']} ({', '.join(SLOT_LABEL[s] for s in others_same)}): "
                         "zwei gleiche Charms lösen gleichzeitig aus.")
         _fc_level(warn, new, char)
-        variants.append({"slot": slot, "slot_label": SLOT_LABEL[slot], "alt_name": old_item["name"] if old_item else None,
-                         "deltas": deltas, "resi": [], "warnungen": warn, "infos": infos, "werte": new})
+        variants.append({"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
+                         "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new})
     # matching slot first: same type, otherwise an empty slot
     variants.sort(key=lambda v: (0 if v["slot"] in same else 1 if not equipped[v["slot"]] else 2))
     return variants
@@ -660,73 +660,73 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
 
 
 def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
-    """What happens if the drop is equipped instead of the current item. haendler: the item is still with the vendor."""
+    """What happens if the drop is equipped instead of the current item. vendor: the item is still with the vendor."""
     category = category_of(item)
-    res = {"kategorie": category, "hinweise": [], "varianten": []}
-    if item["seltenheit"] == "Normal" and category == "ausruestung":
-        res["hinweise"].append("Weiße Basis: nur als Crafting-Basis interessant.")
-    if (item["sockel"] or item.get("qualitaet")) and category == "ausruestung" and not vendor:
-        res["hinweise"].append("Hat Sockel/Qualität: zerlegen statt verkaufen.")
+    res = {"category": category, "notes": [], "variants": []}
+    if item["rarity"] == "Normal" and category == "gear":
+        res["notes"].append("Weiße Basis: nur als Crafting-Basis interessant.")
+    if (item["sockets"] or item.get("quality")) and category == "gear" and not vendor:
+        res["notes"].append("Hat Sockel/Qualität: zerlegen statt verkaufen.")
     if category == "flask":
-        res["varianten"] = compare_flask(item, equip, char)
-        res["werte"] = res["varianten"][0]["werte"]
+        res["variants"] = compare_flask(item, equip, char)
+        res["values"] = res["variants"][0]["values"]
         return res
     if category == "charm":
-        res["varianten"] = compare_charm(item, equip, char)
-        res["werte"] = res["varianten"][0]["werte"] if res["varianten"] else charm_values(item)
+        res["variants"] = compare_charm(item, equip, char)
+        res["values"] = res["variants"][0]["values"] if res["variants"] else charm_values(item)
         return res
-    if category != "ausruestung":
+    if category != "gear":
         return res
 
-    type_ = slot_type(item["klasse"])
-    cl = item["klasse"]
-    relevant = set(char.get("relevante_waffen", []))
+    type_ = slot_type(item["class"])
+    cl = item["class"]
+    relevant = set(char.get("relevant_weapons", []))
     weapon = equip.get("weapon")
     if type_ == "weapon" and relevant and cl not in relevant:
         if cl == "Sceptres":
-            res["hinweise"].append("Sceptre: Einhand-Waffe mit Spirit, laut Guide nicht die Waffe deines Builds.")
+            res["notes"].append("Sceptre: Einhand-Waffe mit Spirit, laut Guide nicht die Waffe deines Builds.")
         else:
-            res["hinweise"].append(f"{cl}: laut Guide keine Waffe deines Builds.")
+            res["notes"].append(f"{cl}: laut Guide keine Waffe deines Builds.")
     if cl == "Quivers":
-        res["hinweise"].append("Köcher: nur zusammen mit einem Bogen nutzbar.")
-    elif type_ == "offhand" and weapon and weapon["klasse"] in TWO_HANDED:
-        res["hinweise"].append("Geht nicht: deine Waffe ist zweihändig.")
+        res["notes"].append("Köcher: nur zusammen mit einem Bogen nutzbar.")
+    elif type_ == "offhand" and weapon and weapon["class"] in TWO_HANDED:
+        res["notes"].append("Geht nicht: deine Waffe ist zweihändig.")
 
     before = calculate(equip, char)
     level = char.get("level", 1)
     for slot in (["ring1", "ring2"] if type_ == "ring" else [type_]):
         new = dict(equip)
         new[slot] = item
-        if slot == "weapon" and item["klasse"] in TWO_HANDED:
+        if slot == "weapon" and item["class"] in TWO_HANDED:
             new["offhand"] = None
         after = calculate(new, char)
         deltas = []
         for k, label, unit in DELTA_KEYS:
-            a, b = before["summe"].get(k, 0), after["summe"].get(k, 0)
+            a, b = before["total"].get(k, 0), after["total"].get(k, 0)
             if round(b - a, 2) != 0:
-                deltas.append({"key": k, "label": label, "vorher": a, "nachher": b,
-                               "delta": round(b - a, 2), "einheit": unit})
+                deltas.append({"key": k, "label": label, "before": a, "after": b,
+                               "delta": round(b - a, 2), "unit": unit})
         resi = []
-        for act_key, act in (("resi", before["akt"]), ("resi_naechster", before["akt"] + 1)):
+        for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):
             for e in ELEMENTS:
-                a, b = before[act_key][e]["wert"], after[act_key][e]["wert"]
-                ua, ub = before[act_key][e]["ungekappt"], after[act_key][e]["ungekappt"]
+                a, b = before[act_key][e]["value"], after[act_key][e]["value"]
+                ua, ub = before[act_key][e]["uncapped"], after[act_key][e]["uncapped"]
                 if ua != ub:
-                    resi.append({"akt": act, "element": e, "name": ELEM_NAME[e], "vorher": a, "nachher": b,
-                                 "ungekappt_vorher": ua, "ungekappt_nachher": ub})
+                    resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
+                                 "uncapped_before": ua, "uncapped_after": ub})
         warn = []
-        old_ok = {(x["slot"], x["attr"]) for x in before["anforderungen"] if x["ok"]}
-        for x in after["anforderungen"]:
+        old_ok = {(x["slot"], x["attr"]) for x in before["requirements"] if x["ok"]}
+        for x in after["requirements"]:
             if x["ok"]:
                 continue
             if x["slot"] == slot:
                 if x["attr"] == "level":
-                    warn.append(f"Braucht Level {x['braucht']} (du: {level}).")
+                    warn.append(f"Braucht Level {x['needs']} (du: {level}).")
                 else:
-                    warn.append(f"Braucht {x['braucht']} {ATTR_NAME[x['attr']]}, du hättest nur {x['hat']}.")
+                    warn.append(f"Braucht {x['needs']} {ATTR_NAME[x['attr']]}, du hättest nur {x['has']}.")
             elif (x["slot"], x["attr"]) in old_ok:
                 warn.append(f"{ATTR_NAME[x['attr']]}-Falle: {SLOT_LABEL[x['slot']]} ({x['name']}) braucht "
-                            f"{x['braucht']}, du hättest nur noch {x['hat']}.")
+                            f"{x['needs']}, du hättest nur noch {x['has']}.")
         if type_ == "belt":
             charms = sum(1 for s in ("charm1", "charm2", "charm3") if equip.get(s))
             slots_new = values(item).get("charm_slots", 0) + int(char.get("charm_slots_extra", 1))
@@ -734,34 +734,35 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
                 warn.append(f"Nur {slots_new} Charm-Slots, du trägst {charms} Charms.")
         old = equip.get(slot)
         w_before, w_after = more_total(equip), more_total(new)
-        more = [{"label": k.replace("#", "x"), "vorher": w_before.get(k, [0] * len(w_after.get(k, [0]))),
-                 "nachher": w_after.get(k, [0] * len(w_before.get(k, [0])))}
+        more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
+                 "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}
                 for k in sorted(set(w_before) | set(w_after)) if w_before.get(k) != w_after.get(k)]
-        res["varianten"].append({
-            "slot": slot, "slot_label": SLOT_LABEL[slot], "alt_name": old["name"] if old else None,
-            "deltas": deltas, "resi": resi, "warnungen": warn, "weitere": more,
+        res["variants"].append({
+            "slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old["name"] if old else None,
+            "deltas": deltas, "resi": resi, "warnings": warn, "more": more,
         })
     return res
 
 
 def comparison_text(item: dict, v: dict) -> str:
     """Short version for the prompt of the AI."""
-    out = [f"Kategorie: {v['kategorie']}"] + [f"Hinweis: {h}" for h in v["hinweise"]]
-    for var in v["varianten"]:
-        out.append(f"Statt {var['slot_label']} ({var['alt_name'] or 'leer'}):")
+    word = {"gear": "ausruestung", "currency": "waehrung", "other": "sonstiges"}.get(v["category"], v["category"])  # the prompts are German
+    out = [f"Kategorie: {word}"] + [f"Hinweis: {h}" for h in v["notes"]]
+    for var in v["variants"]:
+        out.append(f"Statt {var['slot_label']} ({var['old_name'] or 'leer'}):")
         for d in var["deltas"]:
-            out.append(f"  {d['label']}: {d['vorher']:g} -> {d['nachher']:g} ({d['delta']:+g}{d['einheit']})"
-                       + (" (weniger ist besser)" if d.get("niedriger_besser") else ""))
+            out.append(f"  {d['label']}: {d['before']:g} -> {d['after']:g} ({d['delta']:+g}{d['unit']})"
+                       + (" (weniger ist besser)" if d.get("lower_is_better") else ""))
         for i in var.get("infos", []):
             out.append(f"  {i}")
-        if var.get("weitere"):
+        if var.get("more"):
             out.append("  Weitere Werte (Summe über alle getragenen Teile; ob sie zählen, hängt vom Build ab):")
             fmt = lambda xs: "–".join(f"{x:g}" for x in xs)  # noqa: E731
-            for x in var["weitere"]:
-                out.append(f"    {x['label']}: {fmt(x['vorher'])} -> {fmt(x['nachher'])}")
+            for x in var["more"]:
+                out.append(f"    {x['label']}: {fmt(x['before'])} -> {fmt(x['after'])}")
         for r in var["resi"]:
-            out.append(f"  {r['name']} in Akt {r['akt']}: {r['vorher']} -> {r['nachher']} "
-                       f"(ungekappt {r['ungekappt_vorher']} -> {r['ungekappt_nachher']})")
-        for w in var["warnungen"]:
+            out.append(f"  {r['name']} in Akt {r['act']}: {r['before']} -> {r['after']} "
+                       f"(ungekappt {r['uncapped_before']} -> {r['uncapped_after']})")
+        for w in var["warnings"]:
             out.append(f"  WARNUNG: {w}")
     return "\n".join(out)

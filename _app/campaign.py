@@ -31,12 +31,12 @@ def quests_from_guide(text: str) -> list[dict]:
             continue
         if " — " in z:
             area, quest = (s.strip() for s in z.split(" — ", 1))
-            current = {"akt": act, "gebiet": area, "quest": quest, "belohnung": []}
+            current = {"act": act, "area": area, "quest": quest, "reward": []}
             out.append(current)
         elif current is not None:
-            current["belohnung"].append(z)
+            current["reward"].append(z)
     for q in out:
-        q["belohnung"] = ", ".join(q["belohnung"])
+        q["reward"] = ", ".join(q["reward"])
     names = {q["quest"] for q in out}
     return [q for q in out if DOUBLE_IN_GUIDE.get(q["quest"]) not in names]
 
@@ -52,37 +52,37 @@ def merge_quests(existing: list[dict], guide: list[dict]) -> tuple[list[dict], b
     changed = False
     rank = {}
     for n, g in enumerate(guide):
-        hit = next((q for q in out if q.get("akt") == g["akt"] and g["quest"].lower() in q["name"].lower()), None)
+        hit = next((q for q in out if q.get("act") == g["act"] and g["quest"].lower() in q["name"].lower()), None)
         if hit is None:
-            hit = {"id": _slug(g["quest"]), "akt": g["akt"], "name": f"{g['quest']} ({g['gebiet']})",
-                   "belohnung": g["belohnung"], "erledigt": False, "aus_guide": True}
+            hit = {"id": _slug(g["quest"]), "act": g["act"], "name": f"{g['quest']} ({g['area']})",
+                   "reward": g["reward"], "done": False, "from_guide": True}
             while any(q["id"] == hit["id"] for q in out):
                 hit["id"] += "-2"
             out.append(hit)
             changed = True
-        if hit.get("gebiet") != g["gebiet"]:
-            hit["gebiet"] = g["gebiet"]
+        if hit.get("area") != g["area"]:
+            hit["area"] = g["area"]
             changed = True
         rank[hit["id"]] = n
-    in_order = sorted(out, key=lambda q: (q.get("akt", 99), rank.get(q["id"], 999)))
+    in_order = sorted(out, key=lambda q: (q.get("act", 99), rank.get(q["id"], 999)))
     return in_order, changed or [q["id"] for q in in_order] != [q["id"] for q in existing]
 
 
 # Ascendancy trials (poe2wiki “Ascendancy class”, “Trial of the Sekhemas”, “Trial of Chaos”): 4 stages with 2 points each.
 # Stages 1 and 2 in the campaign (the first trial, then the other one), 3 and 4 in the endgame.
 TRIALS = [
-    {"id": "aufstieg-1", "akt": 2, "gebiet": "Trial of the Sekhemas", "art": "aufstieg",
+    {"id": "trial-1", "act": 2, "area": "Trial of the Sekhemas", "kind": "trial",
      "name": "Aufstieg 1: Trial of the Sekhemas (Balbala's Barya aus dem Traitor's Passage) oder Trial of Chaos in Akt 3",
-     "belohnung": "2 Aszendenz-Punkte"},
-    {"id": "aufstieg-2", "akt": 3, "gebiet": "The Temple of Chaos", "art": "aufstieg",
+     "reward": "2 Aszendenz-Punkte"},
+    {"id": "trial-2", "act": 3, "area": "The Temple of Chaos", "kind": "trial",
      "name": "Aufstieg 2: die andere Prüfung, z. B. Trial of Chaos (Chimeral Inscribed Ultimatum von Xyclucian in den Chimeral Wetlands)",
-     "belohnung": "2 Aszendenz-Punkte"},
-    {"id": "aufstieg-3", "akt": 7, "gebiet": None, "art": "aufstieg",
+     "reward": "2 Aszendenz-Punkte"},
+    {"id": "trial-3", "act": 7, "area": None, "kind": "trial",
      "name": "Aufstieg 3: Trial of Chaos mit 7 Räumen (ab Level 55) oder Trial of the Sekhemas ab Gebietsstufe 60",
-     "belohnung": "2 Aszendenz-Punkte"},
-    {"id": "aufstieg-4", "akt": 7, "gebiet": None, "art": "aufstieg",
+     "reward": "2 Aszendenz-Punkte"},
+    {"id": "trial-4", "act": 7, "area": None, "kind": "trial",
      "name": "Aufstieg 4: Trial of Chaos mit 10 Räumen (ab Level 65) oder Trial of the Sekhemas ab Gebietsstufe 75",
-     "belohnung": "2 Aszendenz-Punkte"},
+     "reward": "2 Aszendenz-Punkte"},
 ]
 
 
@@ -93,14 +93,14 @@ def add_trials(quests: list[dict], asc_points: int) -> tuple[list[dict], bool]:
     for i, a in enumerate(TRIALS, 1):
         q = next((x for x in out if x["id"] == a["id"]), None)
         if q is None:
-            q = {**a, "erledigt": False}
+            q = {**a, "done": False}
             out.append(q)
             changed = True
-        if asc_points >= 2 * i and not q.get("erledigt"):
-            q["erledigt"] = True
+        if asc_points >= 2 * i and not q.get("done"):
+            q["done"] = True
             changed = True
     if changed:
-        out.sort(key=lambda q: q.get("akt", 99))  # stable: the order within the act stays
+        out.sort(key=lambda q: q.get("act", 99))  # stable: the order within the act stays
     return out, changed
 
 
@@ -108,7 +108,7 @@ def area_act(area: str, quests: list[dict]) -> int | None:
     """Act of an area: a town or a quest area from the guide."""
     if area in TOWN_ACT:
         return TOWN_ACT[area]
-    return next((q["akt"] for q in quests if q.get("gebiet") == area), None)
+    return next((q["act"] for q in quests if q.get("area") == area), None)
 
 
 def regex_from_guide(text: str) -> list[str]:
@@ -134,6 +134,6 @@ def quest_images(quests: list[dict]) -> dict[str, str]:
         hit = sorted((q["name"].find(w), b) for w, b in QUEST_IMAGES if w in q["name"])
         if hit:
             out[q["id"]] = hit[0][1]
-        elif "Passive Skill Points" in (q.get("belohnung") or ""):
+        elif "Passive Skill Points" in (q.get("reward") or ""):
             out[q["id"]] = BOOK
     return out

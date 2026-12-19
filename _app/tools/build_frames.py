@@ -165,7 +165,7 @@ def lines(slots: list[dict], h: int) -> list[float]:
 def stash(tab: dict) -> None:
     stone, accent, motif = TABS[tab["id"]]
     b = 880
-    h = round(b / tab["seitenverhaeltnis"])
+    h = round(b / tab["aspect_ratio"])
     f = Surface(b, h, stone, sum(map(ord, tab["id"])))
     fine, rough = f.noise(9, 4), f.noise(150, 5)
     chisel = f.noise(20, 4, (2.6, .5) if motif != "kristall" else (2.4, .6))
@@ -252,12 +252,12 @@ def stash(tab: dict) -> None:
         zx, zy = f.x / 38, f.y / 33
         hexa = np.abs(((zx + np.floor(zy) % 2 * .5) % 1) - .5) + np.abs((zy % 1) - .5) * .7
         f.height += np.where(d > 14, np.clip((hexa - .42) * 7, 0, 1) * -1.5, 0)
-    d = recesses(f, [s for s in tab["slots"] if s["art"] != "zelle"])  # recess with a fine ledge around the slots
+    d = recesses(f, [s for s in tab["slots"] if s["kind"] != "zelle"])  # recess with a fine ledge around the slots
     f.deepen(d, 3.4, 1.4)
     f.ledge(d, 1.7, 2.4, [c * 1.25 for c in stone], .25)
     f.colour *= (1 - .34 / (1 + np.exp(np.clip(d, -30, 30))))[..., None]
     if tab["id"] == "breach-wombgifts":
-        z = [s for s in tab["slots"] if s["art"] == "zelle"]
+        z = [s for s in tab["slots"] if s["kind"] == "zelle"]
         d = f.rectangle(min(s["x"] for s in z) / 100 * b - 4, min(s["y"] for s in z) / 100 * h - 4,
                         max(s["x"] + s["w"] for s in z) / 100 * b + 4, max(s["y"] + s["h"] for s in z) / 100 * h + 4, 3)
         f.ledge(d, 2.4, 3, (104, 140, 40), .6); f.glow_at(np.exp(-(d / 7) ** 2) * .22, accent)
@@ -487,7 +487,7 @@ def svg(name: str, content: str, colours=("#e9dcc0", "#8f7a56"), field=48) -> No
 
 L = 'fill="none" stroke="url(#v)" stroke-width='
 VALUES = {
-    "leben": ('<path d="M24 42C10 31 5 24 5 16.500 5 10 10 6 15.500 6c3.700 0 6.700 2 8.500 5 1.800-3 4.800-5 8.500-5C38 6 43 10 43 16.500 43 24 38 31 24 42z"/><path d="M13 14c1-2 2.500-3 4.500-3" fill="none" stroke="#fff6" stroke-width="2.500"/>', ("#f08a7c", "#8e2a24")),
+    "life": ('<path d="M24 42C10 31 5 24 5 16.500 5 10 10 6 15.500 6c3.700 0 6.700 2 8.500 5 1.800-3 4.800-5 8.500-5C38 6 43 10 43 16.500 43 24 38 31 24 42z"/><path d="M13 14c1-2 2.500-3 4.500-3" fill="none" stroke="#fff6" stroke-width="2.500"/>', ("#f08a7c", "#8e2a24")),
     "es": ('<path d="M24 4l17 6v13c0 10-7 17-17 21C14 40 7 33 7 23V10z"/><path d="M24 10l11 4v9c0 7-4.500 11.500-11 14.500z" fill="#0005"/>', ("#a6ece8", "#2f7f86")),
     "mana": ('<path d="M24 4c7 10 12 17 12 24a12 12 0 01-24 0c0-7 5-14 12-24z"/><path d="M18 28a6 6 0 006 6" fill="none" stroke="#fff8" stroke-width="2.500"/>', ("#9cb4ff", "#2c3f9c")),
     "spirit": (f'<circle cx="24" cy="24" r="8"/><ellipse cx="24" cy="24" rx="20" ry="7.500" transform="rotate(-32 24 24)" {L}"2.500"/><ellipse cx="24" cy="24" rx="20" ry="7.500" transform="rotate(32 24 24)" {L}"2.500"/>', ("#ffd9a0", "#b4703c")),

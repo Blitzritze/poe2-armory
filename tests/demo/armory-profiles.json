@@ -1,9 +1,9 @@
 {
- "aktiv": "Briarwen",
- "profile": [
+ "active": "Briarwen",
+ "profiles": [
   {
-   "ordner": "Briarwen",
-   "erstellt": "2026-12-01 10:00:00"
+   "folder": "Briarwen",
+   "created": "2026-12-01 10:00:00"
   }
  ]
 }
