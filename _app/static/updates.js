@@ -69,7 +69,9 @@ async function installUpdate(version) {
     await new Promise(r => setTimeout(r, 700));
     try {
       const u = await api('/api/update');
-      if (gone && !u.step) return location.reload(); // back again: the new version, or the old one if the new one did not start
+      // Back again: the new version, or the old one if the new one did not start. The restart can be so short that this window did not
+      // notice it. But the step is only empty without an error after a restart
+      if (!u.step && (gone || !u.error)) return location.reload();
       gone = 0;
       if (u.error) { d.remove(); return showMessage(LS(u.error)); }
       step.textContent = UPDATE_STEP[u.step] || UPDATE_STEP.download;
