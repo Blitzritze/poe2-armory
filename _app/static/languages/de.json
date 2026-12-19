@@ -17,9 +17,7 @@
     "Loot": "Beute",
     "Advisor": "Berater",
     "Archive": "Archiv",
-    "Copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute",
     "mode": "-Modus",
-    "Record gems: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Gems erfassen: im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.",
     "Gem": "Gem",
     "Pin: the overlay stays open even when you click into the game": "Anheften: Das Overlay bleibt offen, auch wenn du ins Spiel klickst",
     "Overlay settings": "Overlay-Einstellungen",
@@ -710,7 +708,6 @@
     "Start empty": "Leer anfangen",
     "Vendor item": "Händlerware",
     "Vendor": "Händler",
-    "Copied items count as vendor items: the AI says whether to buy them": "Kopierte Items gelten als Händlerware: Die KI sagt, ob sich der Kauf lohnt",
     "Design and language": "Design und Sprache",
     "Reads your values from a screenshot of the character panel (Win+Shift+S)": "Liest deine Werte aus einem Screenshot vom Charakterfenster (Win+Shift+S)",
     "A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.": "Ein Screenshot vom Gem-Bereich des Guides (Win+Shift+S). Oder ein Bild hier mit Strg+V einfügen.",
@@ -796,7 +793,6 @@
     "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb.",
     "For models that write your language badly. The questions to the AI are always in English.": "Für Modelle, die deine Sprache schlecht schreiben. Die Fragen an die KI sind immer auf Englisch.",
     "The AI answers in English": "Die KI antwortet auf Englisch",
-    "Copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them": "Kopierte Waffen, Rüstung und Schmuck kommen direkt zu den aufbewahrten Items im Reiter Beute: Sie liegen für später in deinem Lager, und die KI kennt sie",
     "Equip “{0}” as {1}?": "„{0}“ als {1} anlegen?",
     "Keep “{0}” in the stash": "„{0}“ im Lager aufbewahren",
     "Otherwise it moves to the archive.": "Sonst wandert es ins Archiv.",
@@ -836,7 +832,11 @@
     "Close": "Schließen",
     "Version {0}": "Version {0}",
     "Check for updates": "Nach Updates suchen",
-    "Check when the app starts": "Beim Start der App suchen"
+    "Check when the app starts": "Beim Start der App suchen",
+    "Vendor mode: copied items count as vendor items: the AI says whether to buy them": "Händler-Modus: Kopierte Items gelten als Händlerware: Die KI sagt, ob sich der Kauf lohnt",
+    "Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them": "Aufbewahren-Modus: Kopierte Waffen, Rüstung und Schmuck kommen direkt zu den aufbewahrten Items im Reiter Beute: Sie liegen für später in deinem Lager, und die KI kennt sie",
+    "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Lager-Modus: Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute",
+    "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Gem-Modus: Im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe."
   },
   "server": {
     "Equip": "Anlegen",

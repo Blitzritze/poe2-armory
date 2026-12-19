@@ -26,29 +26,29 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="character" title="Character"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/></svg><span class="lbl">Character</span></button>
-    <button data-tab="campaign" title="Campaign"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.8"/><path d="M5.5 4.2h11.2l-2.2 4.3 2.2 4.3H5.5"/></svg><span class="lbl">Campaign</span></button>
-    <button data-tab="endgame" title="Endgame"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="lbl">Endgame</span></button>
-    <button data-tab="skills" title="Skills"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="lbl">Skills</span></button>
-    <button data-tab="tree" title="Passive Tree"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passive Tree</span></button>
-    <button data-tab="stash" title="Stash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Stash</span></button>
-    <button data-tab="loot" title="Loot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Loot</span> <span class="counter" id="loot-count"></span></button>
-    <button data-tab="advisor" title="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Advisor</span> <span class="counter" id="advisor-new"></span></button>
-    <button data-tab="archive" title="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
+    <button data-tab="character" aria-label="Character"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/></svg><span class="lbl">Character</span></button>
+    <button data-tab="campaign" aria-label="Campaign"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.8"/><path d="M5.5 4.2h11.2l-2.2 4.3 2.2 4.3H5.5"/></svg><span class="lbl">Campaign</span></button>
+    <button data-tab="endgame" aria-label="Endgame"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="lbl">Endgame</span></button>
+    <button data-tab="skills" aria-label="Skills"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="lbl">Skills</span></button>
+    <button data-tab="tree" aria-label="Passive Tree"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passive Tree</span></button>
+    <button data-tab="stash" aria-label="Stash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Stash</span></button>
+    <button data-tab="loot" aria-label="Loot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Loot</span> <span class="counter" id="loot-count"></span></button>
+    <button data-tab="advisor" aria-label="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Advisor</span> <span class="counter" id="advisor-new"></span></button>
+    <button data-tab="archive" aria-label="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
   </nav>
   <div class="status">
     <span id="logger" class="lamp"></span>
-    <label class="switch" title="Copied items count as vendor items: the AI says whether to buy them">
-      <input type="checkbox" id="vendor-mode"><span class="track"></span><span>Vendor<span class="ov-long"> mode</span></span>
+    <label class="switch mode" title="Vendor mode: copied items count as vendor items: the AI says whether to buy them">
+      <input type="checkbox" id="vendor-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6L5.6 4h12.8L20 9.6"/><path d="M4 9.6a2.66 2.66 0 005.33 0 2.66 2.66 0 005.34 0 2.66 2.66 0 005.33 0"/><path d="M5.6 12.4V20h12.8v-7.6M10 20v-4.6h4V20"/></svg><span class="mode-name">Vendor<span class="ov-long"> mode</span></span>
     </label>
-    <label class="switch" title="Copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them">
-      <input type="checkbox" id="keep-mode"><span class="track"></span><span>Keep<span class="ov-long"> mode</span></span>
+    <label class="switch mode" title="Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them">
+      <input type="checkbox" id="keep-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11V9.4A4.4 4.4 0 017.9 5h8.2a4.4 4.4 0 014.4 4.4V11"/><path d="M3.5 11h17v8.4h-17z"/><path d="M10 11v3.2h4V11"/></svg><span class="mode-name">Keep<span class="ov-long"> mode</span></span>
     </label>
-    <label class="switch" title="Copied currency, runes and essences go to the stash with their stack size instead of to the loot">
-      <input type="checkbox" id="stash-mode"><span class="track"></span><span>Stash<span class="ov-long"> mode</span></span>
+    <label class="switch mode" title="Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot">
+      <input type="checkbox" id="stash-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6.4" rx="6.8" ry="2.9"/><path d="M5.2 6.4v5.5c0 1.6 3 2.9 6.8 2.9s6.8-1.3 6.8-2.9V6.4"/><path d="M5.2 11.9v5.5c0 1.6 3 2.9 6.8 2.9s6.8-1.3 6.8-2.9v-5.5"/></svg><span class="mode-name">Stash<span class="ov-long"> mode</span></span>
     </label>
-    <label class="switch" title="Record gems: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.">
-      <input type="checkbox" id="gem-mode"><span class="track"></span><span>Gem<span class="ov-long"> mode</span></span>
+    <label class="switch mode" title="Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.">
+      <input type="checkbox" id="gem-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="mode-name">Gem<span class="ov-long"> mode</span></span>
     </label>
     <button class="design-button" id="design-button" title="Design and language">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 100 17.6c1 0 1.6-.8 1.6-1.6 0-1.2-1-1.5-1-2.5 0-.9.7-1.5 1.6-1.5h2.2a4.4 4.4 0 004.4-4.4c0-4.3-3.9-7.6-8.8-7.6z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.3" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></svg>

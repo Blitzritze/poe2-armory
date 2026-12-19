@@ -73,6 +73,11 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-ligh
 .switch input:checked + .track { background: #5d4423; }
 .switch input:checked + .track::after { left: 16px; background: #f0d79a; }
 .switch:has(input:checked) { color: var(--gold); }
+/* The four modes in the header: a symbol, with its name if there is room. A mode that is on glows */
+.mode { gap: 6px; padding: 4px 8px; border: 1px solid #3d3122; border-radius: 5px; transition: color .15s, border-color .15s, background .15s; }
+.mode svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mode:hover { color: var(--text); border-color: #6b5636; }
+.mode:has(input:checked) { color: #1a130a; background: var(--gold); border-color: var(--gold); box-shadow: 0 0 12px rgba(240, 200, 110, .35); }
 #banner:not(:empty) { margin: 12px 22px 0; padding: 8px 14px; border: 1px solid #8a5a22; background: #2a1a0b; color: #f1cf91; border-radius: 3px; }
 
 main { padding: 26px 22px 50px; }
@@ -476,7 +481,14 @@ input[type=checkbox] { accent-color: #b8914e; }
   html[data-theme="classic"]:not(.overlay) .tabs button { padding: 8px 8px 7px; font-size: 14px; letter-spacing: 0; }
   html[data-theme="classic"]:not(.overlay) .status { gap: 8px; }
 }
-@media (max-width: 1300px) { html[data-theme="classic"]:not(.overlay) .status .switch > span:last-child { display: none; } }
+/* Not enough room for the names: only the symbols, and the name as soon as the mouse is there */
+@media (max-width: 1500px) {
+  html[data-theme="classic"]:not(.overlay) .mode { position: relative; }
+  html[data-theme="classic"]:not(.overlay) .mode .mode-name { display: none; }
+  html[data-theme="classic"]:not(.overlay) .mode:hover .mode-name { display: block; position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 80; padding: 4px 10px; border-radius: 6px;
+    background: #15110c; border: 1px solid var(--bronze); color: var(--text); font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); pointer-events: none; }
+  html[data-theme="classic"]:not(.overlay) .mode .ov-long { display: inline; }
+}
 
 /* Choice of the character below the brand */
 .brand { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 6px; }
