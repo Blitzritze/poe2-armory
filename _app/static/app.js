@@ -903,10 +903,13 @@ async function showArchive(name) {
 $('#archive-list').addEventListener('click', e => { const b = e.target.closest('[data-file]'); if (b) showArchive(b.dataset.file); });
 
 // ---------- Updating ----------
+// Reloading the page would lose something: a dialog or the setup is open, the AI is answering or you are typing
+const isBusy = () => !!document.querySelector('dialog[open], body.setup-open, .thinking') ||
+  (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !!document.activeElement.value);
 async function poll(force) {
   try {
     const j = await api('/api/state');
-    if (j.language && j.language !== Language.code) { location.reload(); return; } // changed in another window
+    if (j.language && j.language !== Language.code && !isBusy()) { location.reload(); return; } // changed in another window or in the game
     if (window.setupState) window.setupState(j);
     const txt = JSON.stringify(j);
     if (force || txt !== stateText) {

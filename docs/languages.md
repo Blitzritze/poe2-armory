@@ -19,6 +19,8 @@ A language is one file in `_app\static\languages`. It covers the web app, the ov
 
 4. Restart the app and choose the language under **Design and language**.
 
+Use the same code as the app has for the language of the game: `fr`, `es`, `pt`, `ru`, `th`, `ko`, `ja` or `zh`. Then the app switches to it on its own when somebody plays in that language.
+
 ## What to watch out for
 
 **The keys are the English texts of the app.** Some have an addition after a `|`, for example `Archive|button`. It tells you where the text appears, because the same English text can need two translations. Leave the addition out of your translation.

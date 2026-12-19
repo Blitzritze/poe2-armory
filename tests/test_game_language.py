@@ -16,6 +16,7 @@ import game_language as gl  # noqa: E402
 import gamedata  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
+import translation  # noqa: E402
 
 DATA = json.loads((ROOT / "tests" / "german-items.json").read_text(encoding="utf-8"))
 NOT_NEEDED = re.compile(r"^(Right click|Used automatically|Place into|The sea|Flashes|Natural grace|\{)")  # descriptions, and the lines above the modifiers
@@ -216,7 +217,6 @@ class Recognising(unittest.TestCase):
 class Log(unittest.TestCase):
     def test_console_without_the_characters(self):
         import io
-        import translation
         old, sys.stdout = sys.stdout, io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
         try:
             translation.report("指輪", stamp=False)
@@ -278,6 +278,29 @@ class Copying(unittest.TestCase):
             self.assertEqual(server.language_of_game(), "de")
         finally:
             server.GAME_SETTINGS = old
+
+    def test_language_of_the_app(self):
+        """Automatic: as in the game, English if the app does not have that language. A language you choose yourself counts more."""
+        old = server._LANGUAGE
+        try:
+            server.settings_file().unlink(missing_ok=True)
+            server._LANGUAGE = None
+            self.assertEqual((server.language_choice(), server.language()), ("auto", "en"))
+            for game, app in (("de", "de"), ("es", "en"), ("de", "de"), ("en", "en")):
+                server.set_language_of_game(game)
+                self.assertEqual(server.language(), app, game)
+            server.set_language("de")
+            server.set_language_of_game("fr")
+            self.assertEqual((server.language_choice(), server.language()), ("de", "de"))
+            server.set_language("auto")
+            self.assertEqual(server.language(), "en")
+            server.set_language_of_game("de")
+            self.assertEqual((server.language(), json.loads(server.language_for_page())["choice"]), ("de", "auto"))
+            with self.assertRaises(RuntimeError):
+                server.set_language("xx")
+        finally:
+            server._LANGUAGE = old
+            translation.activate(old or "en")
 
     def test_old_german_items_are_readable(self):
         self.assertEqual(poeitem.parse(DATA["items"][0][0])["class"], "Staves")

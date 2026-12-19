@@ -144,8 +144,9 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - **Sprache der KI**: Die Fragen an die KI sind immer auf Englisch, sie antwortet direkt in der Sprache der App. Item-, Mod- und Skill-Namen bleiben wie
   im Spiel. Schreibt ein Modell schlechtes Deutsch, hilft der Haken „Die KI antwortet auf Englisch“ im KI-Fenster.
 - **Sprache**: Englisch oder Deutsch, über das Farbpaletten-Symbol oben rechts („Design und Sprache“), im Overlay unter ⚙. Gilt für Webseite,
-  Overlay, Quest-Tracker und Einblendungen zusammen. Standard ist Englisch, umstellen geht schon in der Einrichtung. Auch die KI
-  antwortet in dieser Sprache, und die App liest ihre Urteile in allen Sprachen. Ältere Antworten, Ziele und Wissen bleiben so, wie sie
+  Overlay, Quest-Tracker und Einblendungen zusammen. Standard ist „Automatisch (wie im Spiel)“: Spielst du auf Deutsch, ist die App deutsch.
+  Gibt es sie in der Sprache deines Spiels noch nicht, ist sie englisch. Eine eigene Auswahl hat Vorrang, so geht auch ein englisches Spiel
+  mit deutscher App. Umstellen geht schon in der Einrichtung. Auch die KI antwortet in dieser Sprache, und die App liest ihre Urteile in allen Sprachen. Ältere Antworten, Ziele und Wissen bleiben so, wie sie
   geschrieben wurden. Eine englische Kurzanleitung steht in `docs/guide.md`.
 - **KI wählen**: Berater → Fenster „KI“ → „Anbieter und Modell“. Gilt für alles (Beute, Fragen, Screenshots) und alle Profile,
   gespeichert in `armory-settings.json`. Die Einstellung von Claude Code selbst hat keinen Einfluss auf die App.
@@ -341,7 +342,7 @@ deinem PC nach.
 - **Unbekannte Zeilen** sind auf der Karte mit „?“ markiert und fehlen im Vergleich. Geraten wird nichts. Nur in der
   Beschreibung eines Skill-Gems kann eine Zeile ohne Markierung in deiner Sprache stehen, mit ihr wird nichts berechnet.
 - **Suchtexte** gehen nur in der Sprache, für die sie gemacht sind. Die KI schreibt sie für dein Spiel, **Mit KI anpassen** wandelt ältere um.
-- Die App kann eine andere Sprache haben als das Spiel.
+- Die App richtet sich nach der Sprache des Spiels, außer du wählst unter „Design und Sprache“ selbst eine.
 
 ## Weitere Sprache hinzufügen
 Steht auf Englisch in [languages.md](languages.md).

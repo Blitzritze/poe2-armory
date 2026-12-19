@@ -803,7 +803,9 @@
     "The app does not know this line yet. It is missing from the comparison.": "Diese Zeile kennt die App noch nicht. Sie fehlt im Vergleich.",
     "Your game runs in another language now, there this search finds nothing.": "Dein Spiel läuft jetzt in einer anderen Sprache, dort findet dieser Suchtext nichts.",
     "Adapt with AI": "Mit KI anpassen",
-    "Being translated: {0}": "Wird übersetzt: {0}"
+    "Being translated: {0}": "Wird übersetzt: {0}",
+    "Automatic (as in the game)": "Automatisch (wie im Spiel)",
+    "The app uses the language of your game. If it is not available in that language yet, it is in English.": "Die App nimmt die Sprache deines Spiels. Gibt es sie in dieser Sprache noch nicht, ist sie auf Englisch."
   },
   "server": {
     "Equip": "Anlegen",

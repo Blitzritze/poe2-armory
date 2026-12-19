@@ -39,8 +39,9 @@ function setDesign(part) {
 function languageChoiceHtml() {
   const s = window.LANGUAGE;
   if (!s || s.list.length < 2) return '';
-  return L`<div class="dw-title">Language</div><div class="dw-languages">${s.list.map(x =>
-    `<button class="dw-language ${x.code === s.code ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(x.code)}">${esc(x.name)}</button>`).join('')}</div>`;
+  return L`<div class="dw-title">Language</div><div class="dw-languages">
+    <button class="dw-language ${s.choice === 'auto' ? 'active' : ''}" data-language="auto" title="The app uses the language of your game. If it is not available in that language yet, it is in English.">Automatic (as in the game)</button>${s.list.map(x =>
+    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(x.code)}">${esc(x.name)}</button>`).join('')}</div>`;
 }
 
 function designChoiceHtml() {

@@ -240,7 +240,7 @@ What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects
 
 Bug reports, ideas and translations are welcome. [CHANGELOG.md](CHANGELOG.md) lists what has changed. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
 
-The app itself speaks English and German. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
+The app itself speaks English and German and follows the language of your game. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
 
 ## Credits and legal
 

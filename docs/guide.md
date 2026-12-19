@@ -240,7 +240,7 @@ The app loads the texts of your language once, as soon as you change it in the g
 - **Rare items keep their invented name**, for example "Ungeheuerlicher Stecken", because you look for it under that name.
 - **Unknown lines are marked** with a "?" on the card and are missing from the comparison. Nothing is guessed. Only the description of a skill gem can contain a line in your language without a mark, because nothing is calculated with it.
 - **Search strings** only work in the language they were made for. The AI writes them for your game, and **Adapt with AI** converts older ones.
-- The app can be in another language than the game.
+- The app follows the language of the game, unless you choose [another one](#design-and-language).
 
 If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) with the copied text of the item.
 
@@ -248,7 +248,7 @@ If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) wi
 
 The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
 
-The language applies to everything, including the answers of the AI. English is the default. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
+The language applies to everything, including the answers of the AI. **Automatic (as in the game)** is the default: if you play in German, the app is in German. If the app is not available in the language of your game yet, it is in English. A language you choose yourself counts more, so you can play in English and use the app in German. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
 
 ## Your files
 

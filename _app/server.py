@@ -1015,8 +1015,11 @@ def set_language_of_game(code: str) -> None:
         return
     with ai._LOCK:
         ai._write({**ai._read(), "game_language": code})
+    global _LANGUAGE
     _GAME.update(code=code, areas={})
     _LOG_CACHE["key"] = None  # read the area again
+    _LANGUAGE = None  # the language of the app can depend on it
+    language()
     translation.report(f"Language of the game: {'English' if code == 'en' else game_language.LANGUAGES[code]['name']}")
     if code != "en" and STATUS["port"]:  # at the start of the app main() does it
         threading.Thread(target=prepare_language, daemon=True).start()
@@ -1758,18 +1761,21 @@ ai.settings_file = settings_file
 # server (static/language.js). In which language the AI writes and how the app reads that is up to translation.py.
 
 _LANGUAGE: str | None = None
+AUTOMATIC = "auto"  # as in the game. This is the default, a language you choose yourself counts more
 language_list = translation.languages
 
 
+def language_choice() -> str:
+    """What is selected: “auto” or a language."""
+    return ai._read().get("language") or AUTOMATIC
+
+
 def language() -> str:
-    """The selected language. The default is English, it can already be changed in the setup."""
+    """The language of the app. English if the app does not have the one of the game yet."""
     global _LANGUAGE
     if _LANGUAGE is None:
-        found = [s["code"] for s in language_list()]
-        code = ai._read().get("language")
-        if not code:
-            code = translation.DEFAULT
-        _LANGUAGE = code if code in found else translation.DEFAULT
+        code = language_of_game() if language_choice() == AUTOMATIC else language_choice()
+        _LANGUAGE = code if code in [s["code"] for s in language_list()] else translation.DEFAULT
         translation.activate(_LANGUAGE)
         translation.answers_english(bool(ai._read().get("answers_english")))
     return _LANGUAGE
@@ -1777,17 +1783,17 @@ def language() -> str:
 
 def set_language(code: str) -> None:
     global _LANGUAGE
-    if code not in [s["code"] for s in language_list()]:
+    if code not in [AUTOMATIC] + [s["code"] for s in language_list()]:
         raise RuntimeError("Unknown language.")
     with ai._LOCK:
         ai._write({**ai._read(), "language": code})
-    _LANGUAGE = code
-    translation.activate(code)
+    _LANGUAGE = None
+    language()
 
 
 def language_for_page() -> bytes:
     code = language()
-    data = {"code": code, "list": language_list(), "own": None if code == translation.DEFAULT else translation.catalog(code),
+    data = {"code": code, "choice": language_choice(), "list": language_list(), "own": None if code == translation.DEFAULT else translation.catalog(code),
             "german": None if code == "de" else translation.catalog("de")}  # for texts that the app stored until December 2026
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/").encode("utf-8")
 
@@ -4091,6 +4097,9 @@ def main():
     args = ap.parse_args()
     BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
     characters.rename_settings(BASE)
+    watch = not args.no_logger and os.name == "nt"
+    if watch:
+        read_game_settings()
     language()  # before the first profile: it is created in this language
     C = Paths(characters.set_up(BASE, args.folder))
     global GAME_LOG
@@ -4118,8 +4127,7 @@ def main():
     if not server:
         sys.exit(translation.ls("No free port found."))
 
-    if not args.no_logger and os.name == "nt":
-        read_game_settings()
+    if watch:
         threading.Thread(target=foreign_loop, daemon=True).start()
         threading.Thread(target=logger_loop, daemon=True).start()
         threading.Thread(target=check_old_logger, daemon=True).start()
