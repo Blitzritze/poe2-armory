@@ -85,7 +85,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### Vendors and market
 
-The app reads in the game log whether a vendor window is open and which vendor it is, and shows the name at the top. Some vendors, such as Oswald, usually say nothing when you open their window. The app then takes the type of the first item you copy to tell who it is. Vendor items get **Buy** or **Discard**. If it is wrong, click **Is a drop** or **Is a vendor item**.
+The app reads in the game log whether a vendor window is open and shows **Vendor open** at the top. Which vendor it is makes no difference. Vendor items get **Buy** or **Discard**. If it is wrong, click **Is a drop** or **Is a vendor item**.
 
 An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip as** and **Bought: keep** subtract the price from your stash.
 

@@ -232,8 +232,7 @@ main { padding: 26px 22px 50px; }
 .cmp-header .button.mini { margin-left: auto; }
 .source-vendor { color: var(--gold); }
 .button.mini { padding: 0 7px; font-size: 11.5px; line-height: 18px; }
-.game-area { font-size: 13px; color: var(--quiet); max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.game-area.vendor { color: var(--gold); text-shadow: 0 0 6px #d9b36a66; }
+.game-area { font-size: 13px; color: var(--gold); text-shadow: 0 0 6px #d9b36a66; max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .variant { padding: 8px 0 10px; border-top: 1px solid #2e261b; }
 .variant:first-of-type { border-top: none; }
 .var-title { font-variant: small-caps; color: var(--white); margin-bottom: 4px; }

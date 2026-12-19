@@ -119,8 +119,9 @@ def parse_patch(name: str | None) -> tuple[str, int] | None:
     return (m.group(1).lower(), int(m.group(3) or 1) if m.group(2) else 0) if m else None
 
 
-def patch_name(version: str, hotfix: int) -> str:
-    return version + ("" if not hotfix else " Hotfix" if hotfix == 1 else f" Hotfix {hotfix}")
+def patch_name(version: str, hotfix: int, after: int = 0) -> str:
+    """“1.0.0c Hotfix 5”; with the last known hotfix all new ones: “1.0.0c Hotfix 3–5”."""
+    return version + ("" if not hotfix else " Hotfix" if hotfix == 1 else f" Hotfix {after + 1}–{hotfix}" if after and hotfix > after + 1 else f" Hotfix {hotfix}")
 
 
 def patch_order(patch: tuple[str, int]) -> tuple:

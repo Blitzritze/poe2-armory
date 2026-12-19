@@ -224,12 +224,7 @@ function renderHeader() {
   if (imagesLoading && !bl.running) retryImages();
   imagesLoading = !!bl.running;
   aiState(S.ai);
-  const sp = S.game || {}, gameEl = $('#game');
-  gameEl.hidden = !sp.log || !sp.vendor;
-  gameEl.className = 'game-area' + (sp.vendor ? ' vendor' : '');
-  gameEl.textContent = sp.vendor ? L`Vendor: ${sp.vendor}` : (sp.place || '');
-  gameEl.title = sp.vendor ? L('According to the game log a vendor window is open: copied items count as vendor items.')
-    : L('Current area according to the game log. If you open a vendor, copied items count as vendor items.');
+  $('#game').hidden = !S.game?.vendor;
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = st.old_logger
@@ -489,12 +484,12 @@ function lootCard(d) {
   const it = d.item, v = d.comparison;
   if (!it) return `<div class="loot-card"><pre>${esc(d.text)}</pre></div>`;
   if (d.waystone) return waystoneCard(d);
-  const market = d.market, fromVendor = !market && d.vendor !== null && d.vendor !== undefined, forSale = fromVendor || !!market;
+  const market = d.market, fromVendor = !market && d.vendor, forSale = fromVendor || !!market;
   let r = `<div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category}` +
     (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '') +
     ` · ${wikiLink(wikiName(it))}` +
     (market ? ` · ${marketChip(market)}` : '') +
-    (fromVendor ? L` · <span class="source-vendor">Vendor item${d.vendor ? L(' from ') + esc(d.vendor) : ''}</span>` : '') +
+    (fromVendor ? L(' · <span class="source-vendor">Vendor item</span>') : '') +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
     ? L`previously “${esc(d.craft.name)}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(d.craft.name)}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;

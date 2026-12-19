@@ -37,7 +37,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <button data-tab="archive" title="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
   </nav>
   <div class="status">
-    <span id="game" class="game-area" hidden></span>
+    <span id="game" class="game-area" title="According to the game log a vendor window is open: copied items count as vendor items." hidden>Vendor open</span>
     <span id="logger" class="lamp"></span>
     <label class="switch" title="Copied currency, runes and essences go to the stash with their stack size instead of to the loot">
       <input type="checkbox" id="stash-mode"><span class="track"></span><span>Stash<span class="ov-long"> mode</span></span>

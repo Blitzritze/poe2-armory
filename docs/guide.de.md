@@ -62,7 +62,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 ## Aufbau (jede Information steht genau einmal)
 | Bereich | Inhalt |
 |---|---|
-| Kopfleiste | Charakterauswahl, Logger-Lampe, Lager- und Gem-Modus, bei offenem Handel „Händler: Name“ |
+| Kopfleiste | Charakterauswahl, Logger-Lampe, Lager- und Gem-Modus, bei offenem Handel „Händler offen“ |
 | Charakter | Charakterfenster (Werte, Abgleich) und Inventar (Ausrüstung) wie im Spiel, darunter die Build-Übersicht: Resis im nächsten Akt, knappste Anforderungen, Summen aus der Ausrüstung. Blaue Werte haben sich seit dem letzten Abgleich verändert (Tooltip zeigt alt → neu). |
 | Kampagne | Gebiet, Akt und Level aus dem Spiel-Log, was es hier noch zu holen gibt, nächster Passivpunkt, Quest-Belohnungen, Such-Strings |
 | Skills | Skill-Gems mit Supports wie im Skill-Fenster (G), erfasst im Gem-Modus |
@@ -110,12 +110,12 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   Passivbaum, Ziele und Verlauf bekommt er dabei nicht mit.
 - **Händler oder Drop**: Die App liest das Spiel-Log (`Path of Exile 2\logs\Client.txt`, wird automatisch gefunden,
   sonst `--game-log <Pfad>`). Sie erkennt ein offenes Handelsfenster am Satz des Händlers oder, wenn er schweigt, an der
-  technischen Zeile, die jedes NPC-Fenster beim Öffnen und beim Schließen hinterlässt. Welcher Händler es ist, sagt in Städten die Item-Art: Waffen und
-  Rüstung (z. B. Oswald) oder Zauberwaffen, Schmuck, Flasks und Charms (z. B. Servi). Händlerware beurteilt Claude mit
+  technischen Zeile, die jedes NPC-Fenster beim Öffnen und beim Schließen hinterlässt. Solange es offen ist, steht oben
+  „Händler offen“, und Kopiertes gilt als Händlerware. Welcher Händler es ist, spielt keine Rolle. Händlerware beurteilt Claude mit
   „Kaufen“ oder „Weg“. Eigene Items bleiben Drops: Craft-Ergebnisse, getragene und aufbewahrte Items, Items mit deutlich
   zu niedrigem Item-Level, Juwelen und Gems sowie gemischte Stapel ohne Händler-Satz. Beim Glücksspiel-Händler Kopiertes
   ist schon gekauft und gilt als Drop. Irrt sich die App, auf der Karte „Ist ein Drop“ bzw. „Ist Händlerware“ klicken.
-  Gelesen wird nur lokal. An Claude gehen höchstens Händlername und Ort, nie Chat-Zeilen.
+  Gelesen wird nur lokal. An Claude geht höchstens der Ort, nie Chat-Zeilen.
 - **Bilder**: Die App holt alle Bilder selbst und behält sie in `_app/icons`. Beim ersten Start lädt sie im Hintergrund vor (Anzeige
   unten rechts, knapp eine Minute): zuerst deine eigenen Items, Skills und das Porträt, dann Klassen, Quests und den ganzen Stash.
   Was noch lädt, zeigt einen ruhigen Platzhalter; gibt es kein Bild, bleibt ein neutrales Zeichen. Neue Items werden beim ersten

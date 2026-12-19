@@ -136,15 +136,14 @@ def put_in_archive(entries: list[tuple[str, str]]) -> None:
 _DROP_HDR = re.compile(r"^===== (.+?) =====[ \t]*\r?$", re.M)
 
 
-def _split_header(header: str) -> tuple[str, str | None]:
-    """'2026-12-17 00:15:48 · Vendor: Servi' -> (time, name of the vendor); a vendor without a name -> ''."""
+def _split_header(header: str) -> tuple[str, bool]:
+    """'2026-12-17 00:15:48 · Vendor' -> (time, is it a vendor item). Older entries also name the vendor: 'Vendor: Servi'."""
     stamp, _, rest = header.strip().partition(" · ")
-    return stamp, (rest.partition(": ")[2] if rest.startswith(tuple(translation.in_all_languages("Vendor"))) else None)
+    return stamp, rest.startswith(tuple(translation.in_all_languages("Vendor")))
 
 
 def drop_header(e: dict) -> str:
-    h = e.get("vendor")
-    return e["time"] + ("" if h is None else f" · {translation.word('Vendor')}" + (f": {h}" if h else ""))
+    return e["time"] + (f" · {translation.word('Vendor')}" if e.get("vendor") else "")
 
 
 def read_drops() -> list[dict]:
@@ -166,14 +165,14 @@ def write_drops(entries: list[dict]) -> None:
                            for e in entries))
 
 
-def new_drop(text: str) -> str | None:
-    """Saves a copied item. Returns the vendor if it is a vendor item according to the game log."""
+def new_drop(text: str) -> bool:
+    """Saves a copied item. Returns whether it is a vendor item according to the game log."""
     # The clipboard has Windows line endings; inside the app texts are compared with \n, as when reading drops.txt.
-    e = {"time": now(), "text": text.replace("\r\n", "\n").strip(), "vendor": None}
+    e = {"time": now(), "text": text.replace("\r\n", "\n").strip(), "vendor": False}
     item = poeitem.parse(e["text"])
     # A price note means a market offer, not an NPC vendor. The result of a craft is always an item of your own.
     if item and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"]) and not craft_origin(e, read_gear()[0]):
-        e["vendor"] = recognise_vendor(item, e["text"], e["time"])
+        e["vendor"] = is_vendor_item(item, e["text"], e["time"])
     with LOCK, open(C.drops, "a", encoding="utf-8", newline="") as f:
         f.write(f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
     return e["vendor"]
@@ -183,16 +182,14 @@ def new_drop(text: str) -> str | None:
 # The game writes area changes and lines spoken by NPCs to logs\Client.txt. Not every vendor speaks when you open the window
 # (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”) when it opens and another one
 # when it closes, stash and inventory do not. read_windows() follows them: is a window open right now, and did the vendor speak?
-# From this, the item type and the item level recognise_vendor() works out vendor items and names.
-# Everything is only read locally; the AI gets at most the name of the vendor and the area, never lines of the chat.
+# From this, the item type and the item level is_vendor_item() works out what comes from a vendor. Which vendor it is does not matter.
+# Everything is only read locally; the AI gets at most the area, never lines of the chat.
 
 TOWNS = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
          "All That Remains", "The Ziggurat Refuge", "The Khari Bazaar", "The Refuge", "The Glade"}
 # Vendors in the towns (poe2wiki, “Vendor”). Some also talk in quest areas, so they only count in a town.
 TOWN_VENDORS = {"Renly", "Una", "Finn", "Shambrin", "Zarka", "Risu", "Oswald", "Servi", "Alva", "Dannig", "Rog", "Tujen",
                 "Cedrus", "Elwynian", "The Hooded One", "Tavakai", "Doryani", "Sekhema Asala", "Ange"}
-# Vendors who hardly ever speak, while the other one in their town always does: a silent window there is theirs.
-SILENT_VENDORS = {"Ziggurat Encampment": "Oswald", "The Ziggurat Refuge": "Oswald"}
 # Vendors outside the towns: they only speak when you click on them.
 FIELD_VENDORS = {"Torbik", "Gwendolyn Albright", "Sebastian Carroway", "Cauldron Keeper", "Servitor Marius", "Ruhaki"}
 # Gamblers only show hidden bases: whatever you copy there is already bought and therefore your own item.
@@ -204,11 +201,11 @@ TOWN_GOODS = {
     "Ziggurat Encampment": ("Oswald", "Servi", 44), "Kingsmarch": ("Dannig", "Rog", 53),
     "The Hideaway": ("Cedrus", "Elwynian", 60), "All That Remains": ("Tavakai", "Doryani", 64),
     "The Ziggurat Refuge": ("Oswald", "Sebastian Carroway", 65)}
-GOODS_CASTER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Belts", "Life Flasks", "Mana Flasks", "Charms"}
+GOODS_CASTER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Life Flasks", "Mana Flasks", "Charms"}
 GOODS_NEVER = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
-GOODS_UNCLEAR = {"Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
-VENDOR_WINDOW_S = 300  # the vendor has spoken and the window is still open
-SIGNAL_WINDOW_S = 20     # a silent window: in practice vendor items are copied 3 to 13 s after it opens
+GOODS_UNCLEAR = {"Belts", "Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
+VENDOR_WINDOW_S = 300  # a window is open
+SIGNAL_WINDOW_S = 20     # only the last signal: in practice vendor items are copied 3 to 13 s after a window opens
 ARRIVAL_MS = 6000         # the signal also comes without a vendor when you enter an area
 SAME_MOMENT_MS = 60       # lines that belong together
 AFTER_EVENT_MS = 1500     # the signal that follows when an NPC has identified your items or a trade with a player has ended
@@ -322,17 +319,9 @@ def goods_kind(class_: str) -> str:
             else "unclear" if class_ in GOODS_UNCLEAR else "weapons")
 
 
-def vendor_name(place: str | None, class_: str, speaker: str | None) -> str:
-    """Who sells this item here? In towns the item type decides, otherwise the last speaker ('' = unknown)."""
-    goods, kind = TOWN_GOODS.get(place or ""), goods_kind(class_)
-    if goods and kind in ("weapons", "caster"):
-        return goods[0 if kind == "weapons" else 1]
-    return speaker if speaker and (place, speaker) not in GAMBLERS else ""
-
-
 def vendor_window(now_: datetime) -> str | None:
     """'certain': the window of a vendor who has spoken is open. 'open': a silent window is open for sure. 'signal': a silent window
-    opened or closed just now. None: no trade."""
+    is probably open or closed just now. None: no trade."""
     z = game_log_state()
     age = lambda stamp: (now_ - _log_time(stamp)).total_seconds()  # noqa: E731
     if z["vendor"]:
@@ -341,11 +330,11 @@ def vendor_window(now_: datetime) -> str | None:
         return None
     if z["sure"]:
         return "open" if z["opened"] and -60 <= age(z["opened"]) <= VENDOR_WINDOW_S else None
-    return "signal" if z["signal_time"] and -60 <= age(z["signal_time"]) <= SIGNAL_WINDOW_S else None
+    return "signal" if z["signal_time"] and -60 <= age(z["signal_time"]) <= (VENDOR_WINDOW_S if z["opened"] else SIGNAL_WINDOW_S) else None
 
 
-def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
-    """Name of the vendor of an item that was just copied, '' = unknown vendor, None = your own item."""
+def is_vendor_item(item: dict, text: str, stamp: str) -> bool:
+    """Does an item that was just copied belong to a vendor? Otherwise it is your own."""
     z, dt = game_log_state(), datetime.strptime(stamp, _TIME_FORMAT)
     k = _CHAIN
     new_signal = bool(k and z["signal_time"] and _log_time(z["signal_time"]) > k["last"])
@@ -353,21 +342,21 @@ def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
     trade = vendor_window(dt)
     if not trade and not running:
         k.clear()
-        return None
+        return False
     if is_own_item(text):
-        return None
+        return False
     known = trade in ("certain", "open")
     if running and k.get("own"):
         if not known:
             k["last"] = dt  # the same batch of your own items goes on
-            return None
+            return False
         running = False  # a vendor has spoken in the meantime: new batch
     kind, goods = goods_kind(item["class"]), TOWN_GOODS.get(z["place"] or "")
     limit = min(int(read_char().get("level") or 0), goods[2]) - GOODS_ILVL_GAP if goods else 0
     fits = kind != "never" and not (item.get("ilvl") and item["ilvl"] < limit)
     if fits and trade == "certain" and goods and kind != "unclear":
         # Whoever has just spoken has the window open, and only sells their own kind of goods.
-        fits = z["vendor"] not in goods[:2] or vendor_name(z["place"], item["class"], None) == z["vendor"]
+        fits = z["vendor"] not in goods[:2] or z["vendor"] == goods[0 if kind == "weapons" else 1]
     if fits and running and kind != "unclear" and k["kind"] not in ("unclear", kind):
         fits = not goods
     if not fits:
@@ -377,7 +366,7 @@ def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
                 dissolve_chain()
             k.clear()
             k.update(place=z["place"], kind="", own=True, certain=False, last=dt, entries=[])
-        return None
+        return False
     if not running:
         k.clear()
         k.update(place=z["place"], kind=kind, certain=known, entries=[])
@@ -385,7 +374,7 @@ def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
         k["kind"] = kind
     k["last"] = dt
     k["entries"].append((stamp, text))
-    return vendor_name(z["place"], item["class"], z["vendor"] or SILENT_VENDORS.get(z["place"]))
+    return True
 
 
 def is_own_item(text: str) -> bool:
@@ -404,24 +393,14 @@ def dissolve_chain() -> None:
         if any((e["time"], e["text"]) in gone for e in everything):
             for e in everything:
                 if (e["time"], e["text"]) in gone:
-                    e["vendor"] = None
+                    e["vendor"] = False
             write_drops(everything)
 
 
-def vendor_now() -> str | None:
-    """Vendor for the header while the window is open: the speaker, the silent vendor of the town or the seller of the items copied just now."""
-    z, dt = game_log_state(), datetime.now()
-    if z["vendor"]:
-        return z["vendor"] if vendor_window(dt) == "certain" else None
-    if z["sure"] and not z["opened"]:
-        return None
-    age = lambda t: (dt - t).total_seconds()  # noqa: E731
-    k = _CHAIN
-    if k and k["place"] == z["place"] and z["place"] in TOWN_GOODS and k["kind"] in ("weapons", "caster") \
-            and not (z["signal_time"] and _log_time(z["signal_time"]) > k["last"]) and age(k["last"]) <= (VENDOR_WINDOW_S if z["opened"] else SIGNAL_WINDOW_S):
-        return TOWN_GOODS[z["place"]][0 if k["kind"] == "weapons" else 1]
-    # Until the first item is copied, a silent window counts as the one of the silent vendor
-    return SILENT_VENDORS.get(z["place"]) if z["opened"] and age(_log_time(z["opened"])) <= VENDOR_WINDOW_S else None
+def vendor_open() -> bool:
+    """For the header: would an item you copy now count as a vendor item?"""
+    trade = vendor_window(datetime.now())
+    return trade in ("certain", "open") or trade == "signal" and bool(game_log_state()["opened"])
 
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
@@ -835,7 +814,7 @@ def archived_drops() -> list[dict]:
         for i in range(1, len(parts), 2):
             header, text = parts[i].strip(), parts[i + 1].replace("\r\n", "\n").strip()
             stamp, vendor = _split_header(header)
-            if text and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", stamp) and (header == stamp or vendor is not None):
+            if text and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", stamp) and (header == stamp or vendor):
                 out.append({"time": stamp, "text": text})
     return out
 
@@ -1168,20 +1147,19 @@ def logger_loop():
                 translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
                 beep(high=True)
             else:
-                h = new_drop(text)
+                vendor = new_drop(text)
                 try:
                     gamedata.remember_conflict(item)
                 except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
                     translation.report(f"Check against the game data skipped: {e}")
-                STATUS["last"] = {"time": now(), "name": item["name"],
-                                     "target": "Market" if item.get("price") else f"Vendor {h}".strip() if h is not None else "Drops"}
+                STATUS["last"] = {"time": now(), "name": item["name"], "target": "Market" if item.get("price") else "Vendor" if vendor else "Drops"}
                 if endgame.is_waystone(item):
                     w = endgame.waystone_check(item, focus())
                     set_notification("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
                                      + {"dangerous": "danger!", "caution": "be careful", "ok": "ok"}[w["verdict"]], endgame.waystone_short(w))
                 else:
                     map_death_or_item("item", item["name"])
-                translation.report(f"saved: {item['name']}" + (f" (vendor {h})" if h else ""))
+                translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
                 beep()
         except OSError as e:
             translation.report(f"ERROR while saving: {e}")
@@ -1341,7 +1319,7 @@ def patch_status() -> dict:
     w, done = STATUS.get("patch_web") or {}, patch_evaluated(info)
     found = w.get("found", [])
     if done:
-        new += [{"source": "web", "name": gamedata.patch_name(v, h), "version": v, "hotfix": h, "after": done[1] if v == done[0] else None}
+        new += [{"source": "web", "name": gamedata.patch_name(v, h, done[1] if v == done[0] else 0), "version": v, "hotfix": h, "after": done[1] if v == done[0] else None}
                 for v, h in found if gamedata.patch_order((v, h)) > gamedata.patch_order(done)]
     return {"status": gamedata.patch_name(*done) if done else None, "latest": gamedata.patch_name(*found[-1]) if found else None, "new": new,
             "checked": w.get("time"), "error": STATUS.get("patch_error")}
@@ -1968,9 +1946,9 @@ def ai_check(ids: list[str]) -> dict:
     for i, d in enumerate(drops, 1):
         item = poeitem.parse(d["text"])
         market = market_info(item)
-        v = poeitem.compare(item, z["equip"], z["char"], d["vendor"] is not None or bool(market)) if item else {"category": "?", "notes": [], "variants": []}
+        v = poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)) if item else {"category": "?", "notes": [], "variants": []}
         where = (f" (Markt, Preis {market['display']})" if market else
-                 (" (Händlerware" + (f" bei {d['vendor']}" if d["vendor"] else "") + ")") if d["vendor"] is not None else "")
+                 " (Händlerware)" if d["vendor"] else "")
         block = (f"## Item {i}: {item['name'] if item else '?'}{where}\n```\n{d['text']}\n```\n"
                  f"Vergleich der App:\n{poeitem.comparison_text(item, v) if item else ''}")
         if market:
@@ -2926,7 +2904,7 @@ def drops_with_comparison() -> list[dict]:
         h = craft_origin(d, z["equip"], archive) if item and not market else None
         out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": gamedata.crafting(item, stash),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
-                    "comparison": poeitem.compare(item, z["equip"], z["char"], d["vendor"] is not None or bool(market)) if item else None,
+                    "comparison": poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)) if item else None,
                     "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,
                     "verdict": ai_verdict(item["name"], d["time"]) if item else None,
                     "waystone": endgame.waystone_check(item, focus()) if endgame.is_waystone(item) else None})
@@ -2999,7 +2977,7 @@ class Handler(BaseHTTPRequestHandler):
                     "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "slot_label": poeitem.SLOT_LABEL, "status": STATUS, "drops_hash": drops_hash(),
-                    "game": {"log": bool(GAME_LOG), "place": game_log_state()["place"], "vendor": vendor_now()},
+                    "game": {"log": bool(GAME_LOG), "place": game_log_state()["place"], "vendor": vendor_open()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
@@ -3116,7 +3094,7 @@ class Handler(BaseHTTPRequestHandler):
                     write_drops([e for e in everything if e["id"] not in ids])
                     if gone:
                         names = [(poeitem.parse(e["text"]) or {}).get("name", "?") for e in gone]
-                        nh = sum(1 for e in gone if e["vendor"] is not None)
+                        nh = sum(1 for e in gone if e["vendor"])
                         kind = " and ".join(x for x in (f"{len(gone) - nh} drop(s)" if len(gone) > nh else "",
                                                         f"{nh} vendor item(s)" if nh else "") if x)
                         add_to_history(f"{kind} archived: " + ", ".join(names[:8]) + (" …" if len(names) > 8 else ""))
@@ -3173,8 +3151,7 @@ class Handler(BaseHTTPRequestHandler):
                     e = next((x for x in everything if x["id"] == d.get("id")), None)
                     if not e:
                         return self._json({"error": "Item not found."}, 400)
-                    it, sz = poeitem.parse(e["text"]), game_log_state()
-                    e["vendor"] = vendor_name(sz["place"], it["class"] if it else "", sz["vendor"]) if d.get("vendor") else None
+                    e["vendor"] = bool(d.get("vendor"))
                     _CHAIN.clear()  # your correction counts, the app does not change this batch any more
                     write_drops(everything)
                 return self._json({"ok": True})

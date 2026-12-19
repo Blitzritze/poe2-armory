@@ -96,7 +96,7 @@ html[data-theme="modern"] .track::after { top: 2px; left: 2px; width: 12px; heig
 html[data-theme="modern"] .switch input:checked + .track { background: var(--a); }
 html[data-theme="modern"] .switch input:checked + .track::after { left: 14px; background: #0b0b0e; }
 html[data-theme="modern"] .switch:has(input:checked) { color: var(--m-white); border-color: rgba(var(--a-rgb), .35); }
-html[data-theme="modern"] .game-area.vendor { color: var(--a); border-color: rgba(var(--a-rgb), .4); text-shadow: none; }
+html[data-theme="modern"] .game-area { color: var(--a); border-color: rgba(var(--a-rgb), .4); text-shadow: none; }
 html[data-theme="modern"] #banner:not(:empty) { margin: 14px 26px 0; border-radius: 12px; background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .3); color: #fcd58a; }
 html[data-theme="modern"] #banner a { color: var(--a); }
 /* medium width: only the active tab shows its name, the others show the icon (name as tooltip); narrow: only icons */

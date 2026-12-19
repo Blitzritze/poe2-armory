@@ -188,9 +188,7 @@
     "Last copied: {0} → {1} ({2})": "Zuletzt kopiert: {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "Im Spiel Strg+Alt+C drücken",
     "{0}: {1} of {2}": "{0}: {1} von {2}",
-    "Vendor: {0}": "Händler: {0}",
     "According to the game log a vendor window is open: copied items count as vendor items.": "Laut Spiel-Log ist gerade ein Handelsfenster offen: Kopierte Items gelten als Händlerware.",
-    "Current area according to the game log. If you open a vendor, copied items count as vendor items.": "Aktuelles Gebiet laut Spiel-Log. Öffnest du einen Händler, gelten kopierte Items als Händlerware.",
     "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "Der alte Item-Logger (PowerShell-Fenster) läuft noch. Bitte schließen, sonst landen Items doppelt in der Beute.",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "Die App wurde neu gestartet. <a>Seite neu laden</a>, damit alles auf dem neuesten Stand ist.",
     "Synced on {0}": "Abgeglichen am {0}",
@@ -257,8 +255,6 @@
     "Price note: {0}": "Preisnotiz: {0}",
     "Market · {0}": "Markt · {0}",
     "Last AI verdict on this item": "Letztes Urteil der KI zu diesem Item",
-    "Vendor item{0}": "Händlerware{0}",
-    "from": "bei",
     "In case the app got it wrong": "Falls die App sich geirrt hat",
     "Is a drop": "Ist ein Drop",
     "Is a vendor item": "Ist Händlerware",
@@ -728,7 +724,9 @@
     "OK": "OK",
     "Equip": "Anlegen",
     "Copy this tree": "Diesen Baum kopieren",
-    "Start empty": "Leer anfangen"
+    "Start empty": "Leer anfangen",
+    "Vendor open": "Händler offen",
+    "Vendor item": "Händlerware"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1239,6 +1237,7 @@
     "Life per second": "Leben pro Sekunde",
     "Mana per second": "Mana pro Sekunde",
     "instead of": "statt",
-    "poe2db.tw not reachable: {0}": "poe2db.tw nicht erreichbar: {0}"
+    "poe2db.tw not reachable: {0}": "poe2db.tw nicht erreichbar: {0}",
+    "saved: {0} (vendor item)": "gespeichert: {0} (Händlerware)"
   }
 }
