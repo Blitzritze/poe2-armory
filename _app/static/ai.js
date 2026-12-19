@@ -2,164 +2,164 @@
 // AI settings in the advisor: provider, key, model, local AI (Ollama) and suitability test.
 // Keys are only sent to the server. It merely reports whether one is stored.
 
-const KI = { d: null, zeigt: '', modelle: {}, lief: false };
-const kiAnbieter = id => KI.d.liste.find(x => x.id === id);
+const AI = { d: null, shown: '', modelle: {}, wasRunning: false };
+const aiProvider = id => AI.d.liste.find(x => x.id === id);
 
 // Local AI: a general note and, if known, why it will be especially tight on this PC
-const kiLokalText = h => h ? L`<b>Lokale KI: keine guten Auswertungen erwarten</b><span>Das gilt besonders für Modelle unter ${h.min}B und Grafikkarten unter ${h.vram} GB. ` +
+const aiLocalText = h => h ? L`<b>Lokale KI: keine guten Auswertungen erwarten</b><span>Das gilt besonders für Modelle unter ${h.min}B und Grafikkarten unter ${h.vram} GB. ` +
   L`${h.gruende.map(x => esc(LS(x))).join(' ')}</span><span>Die Zahlen im Vergleich rechnet die App selbst, die stimmen trotzdem.</span>` : '';
 
 // With every update of the app: active AI, warning and running download or test
-function kiState(k) {
+function aiState(k) {
   if (!k) return;
-  $('#ki-aktiv').textContent = k.name;
-  $('#ki-aktiv').title = k.anbieter;
-  $('#ki-zeile').textContent = k.fehlt ? L`KI: ${LS(k.fehlt)}` : L`KI: ${k.name}${k.lokal ? L(' (lokal)') : ''}`;
-  $('#ki-warnung').hidden = !!k.getestet;
-  $('#ki-warnung-lokal').innerHTML = kiLokalText(k.lokal_hinweis);
+  $('#ai-active').textContent = k.name;
+  $('#ai-active').title = k.anbieter;
+  $('#ai-line').textContent = k.fehlt ? L`KI: ${LS(k.fehlt)}` : L`KI: ${k.name}${k.lokal ? L(' (lokal)') : ''}`;
+  $('#ai-warning').hidden = !!k.getestet;
+  $('#ai-warning-local').innerHTML = aiLocalText(k.lokal_hinweis);
   const l = k.lauf || {};
-  $('#ki-lauf').innerHTML = l.laeuft ? `<span class="denkt">${esc(LS(l.text))}</span><div class="ki-balken"><i style="width:${l.prozent || 0}%"></i></div>`
-    : l.fehler ? `<span class="fehler">${esc(LS(l.fehler))}</span>` : l.text ? `<span class="leise">${esc(LS(l.text))}</span>`
-    : k.fehlt ? `<span class="warnung">${esc(LS(k.fehlt))}</span>` : '';
-  if (KI.lief && !l.laeuft) ladeKi();
-  KI.lief = !!l.laeuft;
+  $('#ai-progress').innerHTML = l.laeuft ? `<span class="thinking">${esc(LS(l.text))}</span><div class="ai-progress"><i style="width:${l.prozent || 0}%"></i></div>`
+    : l.fehler ? `<span class="error">${esc(LS(l.fehler))}</span>` : l.text ? `<span class="quiet">${esc(LS(l.text))}</span>`
+    : k.fehlt ? `<span class="warning">${esc(LS(k.fehlt))}</span>` : '';
+  if (AI.wasRunning && !l.laeuft) loadAi();
+  AI.wasRunning = !!l.laeuft;
 }
 
-async function ladeKi(frisch) {
+async function loadAi(fresh) {
   try {
-    KI.d = frisch || await api('/api/ki');
-    KI.zeigt = KI.zeigt || KI.d.anbieter;
-    renderKi();
-  } catch (e) { kiMeldung(e.message, 'fehler'); }
+    AI.d = fresh || await api('/api/ki');
+    AI.shown = AI.shown || AI.d.anbieter;
+    renderAi();
+  } catch (e) { aiMessage(e.message, 'error'); }
 }
-const kiMeldung = (t, kl = 'leise') => { $('#ki-meldung').innerHTML = t ? `<span class="${kl}">${esc(t)}</span>` : ''; };
-async function kiTun(daten, ok) {
-  kiMeldung(L('Einen Moment …'), 'denkt');
-  try { await ladeKi(await api('/api/ki', { anbieter: KI.zeigt, ...daten })); kiMeldung(ok || '', 'gut'); poll(true); return true; } catch (e) { kiMeldung(e.message, 'fehler'); return false; }
+const aiMessage = (t, cls = 'quiet') => { $('#ai-message').innerHTML = t ? `<span class="${cls}">${esc(t)}</span>` : ''; };
+async function aiDo(data, ok) {
+  aiMessage(L('Einen Moment …'), 'thinking');
+  try { await loadAi(await api('/api/ki', { anbieter: AI.shown, ...data })); aiMessage(ok || '', 'good'); poll(true); return true; } catch (e) { aiMessage(e.message, 'error'); return false; }
 }
 
-const kiBild = b => b === true ? L(' · liest Bilder') : b === false ? L(' · ohne Bilder') : '';
-function kiModellFeld(a) {
-  const l = KI.modelle[a.id];
-  const liste = (l || []).map(m => `<option value="${esc(m.id)}">${esc([m.name !== m.id ? m.name : '', LS(m.info)].filter(Boolean).join(' · ') + kiBild(m.bild))}</option>`).join('');
-  return L`<label class="ki-feld">Modell<input id="ki-modell" list="ki-modelle" value="${esc(a.modell)}" placeholder="${l ? L('tippen oder auswählen') : L('erst „Modelle laden“')}" autocomplete="off" spellcheck="false"></label>
-    <datalist id="ki-modelle">${liste}</datalist>
-    <div class="ki-reihe"><button class="knopf klein" data-ki="modelle">Modelle laden</button>${l ? L`<span class="leise">${l.length} verfügbar</span>` : ''}</div>`;
+const aiImages = b => b === true ? L(' · liest Bilder') : b === false ? L(' · ohne Bilder') : '';
+function aiModelField(a) {
+  const l = AI.modelle[a.id];
+  const list = (l || []).map(m => `<option value="${esc(m.id)}">${esc([m.name !== m.id ? m.name : '', LS(m.info)].filter(Boolean).join(' · ') + aiImages(m.bild))}</option>`).join('');
+  return L`<label class="ai-field">Modell<input id="ai-model" list="ai-models" value="${esc(a.modell)}" placeholder="${l ? L('tippen oder auswählen') : L('erst „Modelle laden“')}" autocomplete="off" spellcheck="false"></label>
+    <datalist id="ai-models">${list}</datalist>
+    <div class="ai-row"><button class="button small" data-ai="modelle">Modelle laden</button>${l ? L`<span class="quiet">${l.length} verfügbar</span>` : ''}</div>`;
 }
 
 // ChatGPT, Gemini, Mistral: the program of the provider works in the background, it is paid for with the subscription
-function kiAbo(a) {
-  const o = a.abo, l = KI.modelle[a.id] || [];
-  const knopf = (was, text, gold) => `<button class="knopf klein${gold ? ' gold' : ''}" data-ki="${was}">${esc(text)}</button>`;
-  let h = L`<div class="leise klein">Läuft über dein ${esc(o.konto)}-Konto, ohne API-Kosten. ${esc(LS(o.plan))}</div>`;
+function aiSubscription(a) {
+  const o = a.abo, l = AI.modelle[a.id] || [];
+  const button = (what, text, gold) => `<button class="button small${gold ? ' gold' : ''}" data-ai="${what}">${esc(text)}</button>`;
+  let h = L`<div class="quiet small">Läuft über dein ${esc(o.konto)}-Konto, ohne API-Kosten. ${esc(LS(o.plan))}</div>`;
   if (!o.installiert) {
-    return h + L`<div class="hinweis klein">Dafür braucht die App einmalig das kostenlose Programm „${esc(o.programm)}“ von ${esc(o.firma)}. Es arbeitet unsichtbar im Hintergrund, so wie Claude Code.</div>
-      <div class="ki-reihe">${knopf('abo_installieren', L`${o.programm} installieren`, true)}${knopf('abo_pruefen', L('Erneut prüfen'))}</div>
-      <div class="leise klein">Der Knopf öffnet ein Fenster mit dem offiziellen Befehl: <code class="ki-befehl">${esc(o.befehl)}</code> <a href="${esc(o.seite)}" target="_blank" rel="noopener">Anleitung</a></div>`;
+    return h + L`<div class="note small">Dafür braucht die App einmalig das kostenlose Programm „${esc(o.programm)}“ von ${esc(o.firma)}. Es arbeitet unsichtbar im Hintergrund, so wie Claude Code.</div>
+      <div class="ai-row">${button('abo_installieren', L`${o.programm} installieren`, true)}${button('abo_pruefen', L('Erneut prüfen'))}</div>
+      <div class="quiet small">Der Knopf öffnet ein Fenster mit dem offiziellen Befehl: <code class="ai-command">${esc(o.befehl)}</code> <a href="${esc(o.seite)}" target="_blank" rel="noopener">Anleitung</a></div>`;
   }
-  if (o.fehlt) return h + `<div class="ki-reihe">${knopf('abo_anmelden', L`Bei ${o.konto} anmelden`, true)}${knopf('abo_pruefen', L('Erneut prüfen'))}</div>`;
+  if (o.fehlt) return h + `<div class="ai-row">${button('abo_anmelden', L`Bei ${o.konto} anmelden`, true)}${button('abo_pruefen', L('Erneut prüfen'))}</div>`;
   if (a.modell && !l.some(m => m.id === a.modell)) l.unshift({ id: a.modell, name: a.modell, bild: null });
-  h += L`<label class="ki-feld">Modell<select id="ki-modell"><option value="">bitte wählen</option>${l.map(m =>
-    `<option value="${esc(m.id)}" ${m.id === a.modell ? 'selected' : ''}>${esc(m.name)}${kiBild(m.bild)}</option>`).join('')}</select></label>`;
-  return h + `<div class="ki-reihe">${knopf('abo_anmelden', o.status_unbekannt ? L`Bei ${o.konto} anmelden` : L('Konto wechseln'))}` +
-    `${o.status_unbekannt ? L('<span class="leise klein">Ob du angemeldet bist, zeigt der Eignungstest.</span>') : ''}</div>`;
+  h += L`<label class="ai-field">Modell<select id="ai-model"><option value="">bitte wählen</option>${l.map(m =>
+    `<option value="${esc(m.id)}" ${m.id === a.modell ? 'selected' : ''}>${esc(m.name)}${aiImages(m.bild)}</option>`).join('')}</select></label>`;
+  return h + `<div class="ai-row">${button('abo_anmelden', o.status_unbekannt ? L`Bei ${o.konto} anmelden` : L('Konto wechseln'))}` +
+    `${o.status_unbekannt ? L('<span class="quiet small">Ob du angemeldet bist, zeigt der Eignungstest.</span>') : ''}</div>`;
 }
 
-function kiOllama(a) {
-  const o = KI.d.ollama, l = KI.modelle.ollama || [];
+function aiOllama(a) {
+  const o = AI.d.ollama, l = AI.modelle.ollama || [];
   let h = '';
   if (!o.installiert && !o.laeuft) {
-    h += L('<div class="hinweis">Ollama ist nicht installiert. Es ist kostenlos: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>. Danach hier weitermachen.</div>');
+    h += L('<div class="note">Ollama ist nicht installiert. Es ist kostenlos: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>. Danach hier weitermachen.</div>');
   } else if (!o.laeuft) {
-    h += L('<div class="ki-reihe"><button class="knopf klein gold" data-ki="ollama_starten">Ollama starten</button><span class="leise">installiert, läuft gerade nicht</span></div>');
+    h += L('<div class="ai-row"><button class="button small gold" data-ai="ollama_starten">Ollama starten</button><span class="quiet">installiert, läuft gerade nicht</span></div>');
   } else {
-    h += l.length ? L`<label class="ki-feld">Modell<select id="ki-modell"><option value="">bitte wählen</option>${l.map(m =>
-      `<option value="${esc(m.id)}" ${m.id === a.modell ? 'selected' : ''}>${esc(m.id)} · ${esc(LS(m.info))}${kiBild(m.bild)}</option>`).join('')}</select></label>` : L('<div class="leise">Noch kein Modell geladen.</div>');
-    const fehlt = o.empfohlen.filter(e => !l.some(m => m.id === e.id));
-    if (fehlt.length) h += L('<div class="leise" style="margin-top:6px">Herunterladen:</div>') + fehlt.map(e =>
-      `<div class="ki-reihe"><button class="knopf klein" data-ki="ollama_laden" data-modell="${esc(e.id)}">${esc(e.id)}</button><span class="leise">${esc(e.groesse)}, ${esc(LS(e.info))}</span></div>`).join('');
-    h += L('<div class="ki-reihe"><input id="ki-ollama-name" placeholder="anderes Modell, z. B. gemma4:e4b" spellcheck="false"><button class="knopf klein" data-ki="ollama_laden">Laden</button></div>');
+    h += l.length ? L`<label class="ai-field">Modell<select id="ai-model"><option value="">bitte wählen</option>${l.map(m =>
+      `<option value="${esc(m.id)}" ${m.id === a.modell ? 'selected' : ''}>${esc(m.id)} · ${esc(LS(m.info))}${aiImages(m.bild)}</option>`).join('')}</select></label>` : L('<div class="quiet">Noch kein Modell geladen.</div>');
+    const missing = o.empfohlen.filter(e => !l.some(m => m.id === e.id));
+    if (missing.length) h += L('<div class="quiet" style="margin-top:6px">Herunterladen:</div>') + missing.map(e =>
+      `<div class="ai-row"><button class="button small" data-ai="ollama_laden" data-model="${esc(e.id)}">${esc(e.id)}</button><span class="quiet">${esc(e.groesse)}, ${esc(LS(e.info))}</span></div>`).join('');
+    h += L('<div class="ai-row"><input id="ai-ollama-name" placeholder="anderes Modell, z. B. gemma4:e4b" spellcheck="false"><button class="button small" data-ai="ollama_laden">Laden</button></div>');
   }
   return h;
 }
-const kiKontext = () => L`<label class="ki-feld" title="So viel Text passt in eine Anfrage. Mehr braucht mehr Grafikspeicher und Zeit. Was nicht passt, lässt die App weg und sagt es dir.">Kontextlänge
-  <select id="ki-kontext">${KI.d.kontext_stufen.map(k => L`<option value="${k}" ${k === KI.d.kontext ? 'selected' : ''}>${fmt(k)} Token${k === 16384 ? L(' (empfohlen)') : ''}</option>`).join('')}</select></label>`;
+const aiContext = () => L`<label class="ai-field" title="So viel Text passt in eine Anfrage. Mehr braucht mehr Grafikspeicher und Zeit. Was nicht passt, lässt die App weg und sagt es dir.">Kontextlänge
+  <select id="ai-context">${AI.d.kontext_stufen.map(k => L`<option value="${k}" ${k === AI.d.kontext ? 'selected' : ''}>${fmt(k)} Token${k === 16384 ? L(' (empfohlen)') : ''}</option>`).join('')}</select></label>`;
 
-function renderKi() {
-  if (!KI.d) return;
-  const d = KI.d, a = kiAnbieter(KI.zeigt), aktiv = a.id === d.anbieter;
-  $('#ki-anbieter').innerHTML = d.liste.map(x => `<option value="${x.id}" ${x.id === KI.zeigt ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.anbieter ? L(' · aktiv') : ''}</option>`).join('');
-  let h = a.hinweis ? `<div class="leise klein">${esc(LS(a.hinweis))}</div>` : '';
-  if (a.lokal_hinweis && !aktiv) h += `<div class="ki-warnung" role="note">${kiLokalText(a.lokal_hinweis)}</div>`; // if active, it is already shown at the top
+function renderAi() {
+  if (!AI.d) return;
+  const d = AI.d, a = aiProvider(AI.shown), active = a.id === d.anbieter;
+  $('#ai-provider').innerHTML = d.liste.map(x => `<option value="${x.id}" ${x.id === AI.shown ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.anbieter ? L(' · aktiv') : ''}</option>`).join('');
+  let h = a.hinweis ? `<div class="quiet small">${esc(LS(a.hinweis))}</div>` : '';
+  if (a.lokal_hinweis && !active) h += `<div class="ai-warning" role="note">${aiLocalText(a.lokal_hinweis)}</div>`; // if active, it is already shown at the top
   if (a.id === 'claude') {
-    h += L`<label class="ki-feld">Modell<select id="ki-modell">${(KI.modelle.claude || []).map(m => `<option value="${m.id}" ${m.id === a.modell ? 'selected' : ''}>${esc(LS(m.name))}</option>`).join('')}</select></label>`;
+    h += L`<label class="ai-field">Modell<select id="ai-model">${(AI.modelle.claude || []).map(m => `<option value="${m.id}" ${m.id === a.modell ? 'selected' : ''}>${esc(LS(m.name))}</option>`).join('')}</select></label>`;
   } else if (a.art === 'abo') {
-    h += kiAbo(a);
+    h += aiSubscription(a);
   } else if (a.art === 'ollama') {
-    h += kiOllama(a) + (d.ollama.laeuft ? kiKontext() : '');
+    h += aiOllama(a) + (d.ollama.laeuft ? aiContext() : '');
   } else {
-    if (a.id === 'eigener') h += L`<label class="ki-feld">Adresse<input id="ki-url" value="${esc(a.url)}" spellcheck="false"></label>`;
-    h += L`<label class="ki-feld">API-Schlüssel${a.braucht_schluessel ? '' : L(' (falls nötig)')}<input id="ki-schluessel" type="password" autocomplete="off" placeholder="${a.schluessel ? L('gespeichert, zum Ersetzen neu eingeben') : L('hier einfügen')}"></label>
-      <div class="ki-reihe"><button class="knopf klein" data-ki="schluessel">Speichern</button>${a.schluessel ? L('<button class="knopf klein" data-ki="schluessel_weg">Schlüssel löschen</button>') : ''}` +
-      `${a.seite ? L`<a class="klein" href="${esc(a.seite)}" target="_blank" rel="noopener">Schlüssel erstellen</a>` : ''}</div>` + kiModellFeld(a);
-    if (a.id === 'eigener') h += kiKontext();
+    if (a.id === 'eigener') h += L`<label class="ai-field">Adresse<input id="ai-url" value="${esc(a.url)}" spellcheck="false"></label>`;
+    h += L`<label class="ai-field">API-Schlüssel${a.braucht_schluessel ? '' : L(' (falls nötig)')}<input id="ai-key" type="password" autocomplete="off" placeholder="${a.schluessel ? L('gespeichert, zum Ersetzen neu eingeben') : L('hier einfügen')}"></label>
+      <div class="ai-row"><button class="button small" data-ai="schluessel">Speichern</button>${a.schluessel ? L('<button class="button small" data-ai="schluessel_weg">Schlüssel löschen</button>') : ''}` +
+      `${a.seite ? L`<a class="small" href="${esc(a.seite)}" target="_blank" rel="noopener">Schlüssel erstellen</a>` : ''}</div>` + aiModelField(a);
+    if (a.id === 'eigener') h += aiContext();
   }
-  h += a.lokal ? L`<div class="leise klein">Nichts verlässt deinen PC. Ein lokales Modell teilt sich die Grafikkarte mit dem Spiel: Während einer Prüfung kann PoE 2 ruckeln. Nach einer Minute ohne Anfrage gibt ${a.art === 'ollama' ? L('Ollama den Speicher') : L('der Server je nach Einstellung den Speicher')} wieder frei.</div>`
-    : L`<div class="leise klein">Charakterdaten, Items, Screenshots zum Einlesen und deine Fragen gehen an ${esc(LS(a.name).split(' (')[0])}.${a.id === 'claude' ? '' : a.art === 'abo' ? L(' Es gelten die Datenschutzregeln des Anbieters.') : L(' Es gelten die Preise und Datenschutzregeln des Anbieters.')} Der Spiel-Chat wird nie mitgeschickt.</div>`;
-  const einrichten = a.abo && (!a.abo.installiert || a.abo.fehlt); // install and sign in first, then offer “use”
-  h += `<div class="ki-reihe">${aktiv ? L('<span class="gut">Wird gerade benutzt</span>') : einrichten ? '' : L`<button class="knopf gold klein" data-ki="benutzen">${esc(LS(a.name).split(' (')[0])} benutzen</button>`}${a.fehlt && !(a.abo && !a.abo.installiert) ? `<span class="warnung klein">${esc(LS(a.fehlt))}</span>` : ''}</div>`;
-  $('#ki-felder').innerHTML = h;
-  renderKiTest();
-  if (a.id === 'claude' && !KI.modelle.claude) kiModelle();
-  else if (a.id === 'ollama' && d.ollama.laeuft && !KI.modelle.ollama) kiModelle();
-  else if (a.art === 'abo' && a.abo.installiert && !a.abo.fehlt && !KI.modelle[a.id]) kiModelle();
+  h += a.lokal ? L`<div class="quiet small">Nichts verlässt deinen PC. Ein lokales Modell teilt sich die Grafikkarte mit dem Spiel: Während einer Prüfung kann PoE 2 ruckeln. Nach einer Minute ohne Anfrage gibt ${a.art === 'ollama' ? L('Ollama den Speicher') : L('der Server je nach Einstellung den Speicher')} wieder frei.</div>`
+    : L`<div class="quiet small">Charakterdaten, Items, Screenshots zum Einlesen und deine Fragen gehen an ${esc(LS(a.name).split(' (')[0])}.${a.id === 'claude' ? '' : a.art === 'abo' ? L(' Es gelten die Datenschutzregeln des Anbieters.') : L(' Es gelten die Preise und Datenschutzregeln des Anbieters.')} Der Spiel-Chat wird nie mitgeschickt.</div>`;
+  const needsSetup = a.abo && (!a.abo.installiert || a.abo.fehlt); // install and sign in first, then offer “use”
+  h += `<div class="ai-row">${active ? L('<span class="good">Wird gerade benutzt</span>') : needsSetup ? '' : L`<button class="button gold small" data-ai="benutzen">${esc(LS(a.name).split(' (')[0])} benutzen</button>`}${a.fehlt && !(a.abo && !a.abo.installiert) ? `<span class="warning small">${esc(LS(a.fehlt))}</span>` : ''}</div>`;
+  $('#ai-fields').innerHTML = h;
+  renderAiTest();
+  if (a.id === 'claude' && !AI.modelle.claude) loadAiModels();
+  else if (a.id === 'ollama' && d.ollama.laeuft && !AI.modelle.ollama) loadAiModels();
+  else if (a.art === 'abo' && a.abo.installiert && !a.abo.fehlt && !AI.modelle[a.id]) loadAiModels();
 }
 
-async function kiModelle() {
-  const a = KI.zeigt;
-  try { KI.modelle[a] = (await api('/api/ki', { aktion: 'modelle', anbieter: a })).modelle; renderKi(); return true; } catch (e) { KI.modelle[a] = null; kiMeldung(e.message, 'fehler'); return false; }
+async function loadAiModels() {
+  const a = AI.shown;
+  try { AI.modelle[a] = (await api('/api/ki', { aktion: 'modelle', anbieter: a })).modelle; renderAi(); return true; } catch (e) { AI.modelle[a] = null; aiMessage(e.message, 'error'); return false; }
 }
 
-function renderKiTest() {
-  const d = KI.d, t = d.tests[`${d.anbieter}/${d.modell}`];
-  $('#ki-test-inhalt').innerHTML = L`<div class="leise">Sechs feste Aufgaben mit bekannter Lösung zeigen, ob sich ${esc(d.name)} für die App eignet: Zahlen übernehmen, Regeln einhalten, gleiche Urteile, langer Text, Bild lesen. ` +
+function renderAiTest() {
+  const d = AI.d, t = d.tests[`${d.anbieter}/${d.modell}`];
+  $('#ai-test-content').innerHTML = L`<div class="quiet">Sechs feste Aufgaben mit bekannter Lösung zeigen, ob sich ${esc(d.name)} für die App eignet: Zahlen übernehmen, Regeln einhalten, gleiche Urteile, langer Text, Bild lesen. ` +
     `${['ollama', 'eigener'].includes(d.anbieter) ? L('16 Anfragen, je nach Modell und Grafikkarte einige Minuten') : L('Sechs Anfragen, zusammen etwa 55.000 Token')}.</div>` +
-    L`<div class="ki-reihe"><button class="knopf klein gold" data-ki="testen" ${d.fehlt ? 'disabled' : ''}>${esc(d.name)} testen</button></div>` +
-    (t ? L`<div><b class="${t.bestanden === t.gesamt ? 'gut' : ''}">${t.bestanden} von ${t.gesamt} bestanden</b> <span class="leise">am ${zeitKurz(t.zeit)}, ${fmt(t.sekunden)} s${t.kontext ? L`, ${fmt(t.kontext)} Token Kontext` : ''}</span></div>` +
-      t.punkte.map(p => `<div class="ki-punkt"><span class="${p.ok ? 'ja' : 'nein'}">${p.ok ? '✓' : '✗'}</span> ${esc(LS(p.name))} <span class="leise">(${esc(LS(p.detail))})</span></div>`).join('') +
-      (t.bestanden < t.gesamt ? L('<div class="hinweis">Nicht alles bestanden: Prüfe Urteile und eingelesene Werte dieser KI selbst nach.</div>') : '') : '');
+    L`<div class="ai-row"><button class="button small gold" data-ai="testen" ${d.fehlt ? 'disabled' : ''}>${esc(d.name)} testen</button></div>` +
+    (t ? L`<div><b class="${t.bestanden === t.gesamt ? 'good' : ''}">${t.bestanden} von ${t.gesamt} bestanden</b> <span class="quiet">am ${shortTime(t.zeit)}, ${fmt(t.sekunden)} s${t.kontext ? L`, ${fmt(t.kontext)} Token Kontext` : ''}</span></div>` +
+      t.punkte.map(p => `<div class="ai-item"><span class="${p.ok ? 'yes' : 'no'}">${p.ok ? '✓' : '✗'}</span> ${esc(LS(p.name))} <span class="quiet">(${esc(LS(p.detail))})</span></div>`).join('') +
+      (t.bestanden < t.gesamt ? L('<div class="note">Nicht alles bestanden: Prüfe Urteile und eingelesene Werte dieser KI selbst nach.</div>') : '') : '');
 }
 
-$('#ki-einst').addEventListener('toggle', e => { if (e.target.open) ladeKi(); });
-$('#ki-test').addEventListener('toggle', e => { if (e.target.open) ladeKi(); });
-$('#ki-anbieter').addEventListener('change', e => { KI.zeigt = e.target.value; kiMeldung(''); renderKi(); });
-$('#ki-felder').addEventListener('change', async e => {
+$('#ai-settings').addEventListener('toggle', e => { if (e.target.open) loadAi(); });
+$('#ai-test').addEventListener('toggle', e => { if (e.target.open) loadAi(); });
+$('#ai-provider').addEventListener('change', e => { AI.shown = e.target.value; aiMessage(''); renderAi(); });
+$('#ai-fields').addEventListener('change', async e => {
   const v = e.target.value.trim();
-  if (e.target.id === 'ki-modell' && v) await kiTun({ aktion: 'modell', modell: v }, L`Modell gemerkt: ${v}`);
-  else if (e.target.id === 'ki-kontext') await kiTun({ aktion: 'kontext', kontext: +v }, L('Kontextlänge gespeichert.'));
-  else if (e.target.id === 'ki-url' && v) { KI.modelle.eigener = null; await kiTun({ aktion: 'url', url: v }, L('Adresse gespeichert.')); }
+  if (e.target.id === 'ai-model' && v) await aiDo({ aktion: 'modell', modell: v }, L`Modell gemerkt: ${v}`);
+  else if (e.target.id === 'ai-context') await aiDo({ aktion: 'kontext', kontext: +v }, L('Kontextlänge gespeichert.'));
+  else if (e.target.id === 'ai-url' && v) { AI.modelle.eigener = null; await aiDo({ aktion: 'url', url: v }, L('Adresse gespeichert.')); }
 });
-$('#ki-fenster').addEventListener('click', async e => {
-  const b = e.target.closest('[data-ki]');
+$('#ai-window').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ai]');
   if (!b) return;
-  const was = b.dataset.ki;
+  const what = b.dataset.ai;
   b.disabled = true;
   try {
-    if (was === 'schluessel') {
-      const v = $('#ki-schluessel').value.trim();
-      if (!v) return kiMeldung(L('Bitte erst den Schlüssel einfügen.'), 'warnung');
-      if (await kiTun({ aktion: 'schluessel', schluessel: v }, L('Schlüssel verschlüsselt gespeichert.'))) { if (await kiModelle()) kiMeldung(L('Schlüssel gespeichert und angenommen. Jetzt ein Modell wählen.'), 'gut'); }
-    } else if (was === 'schluessel_weg') { KI.modelle[KI.zeigt] = null; await kiTun({ aktion: 'schluessel', schluessel: '' }, L('Schlüssel gelöscht.')); }
-    else if (was === 'abo_installieren') await kiTun({ aktion: was }, L('Installation läuft im neuen Fenster. Ist sie fertig, auf „Erneut prüfen“ klicken.'));
-    else if (was === 'abo_anmelden') { KI.modelle[KI.zeigt] = null; await kiTun({ aktion: was }, L('Melde dich im neuen Fenster an und klick danach auf „Erneut prüfen“.')); }
-    else if (was === 'abo_pruefen') await kiTun({ aktion: was }, '');
-    else if (was === 'modelle') { kiMeldung(L('Lade Modelle …'), 'denkt'); if (await kiModelle()) kiMeldung(''); }
-    else if (was === 'ollama_starten') { KI.modelle.ollama = null; if (await kiTun({ aktion: was }, L('Ollama läuft.'))) await kiModelle(); }
-    else if (was === 'ollama_laden') {
-      const m = b.dataset.modell || $('#ki-ollama-name').value.trim();
-      if (!m) return kiMeldung(L('Bitte einen Modellnamen eingeben.'), 'warnung');
-      KI.modelle.ollama = null; await kiTun({ aktion: was, modell: m }, L('Der Download läuft, du kannst weiterspielen.'));
-    } else if (was === 'testen') await kiTun({ aktion: was, anbieter: KI.d.anbieter }, '');
-    else if (was === 'benutzen') await kiTun({ aktion: was }, L('Gilt ab der nächsten Anfrage, für alle Profile.'));
+    if (what === 'schluessel') {
+      const v = $('#ai-key').value.trim();
+      if (!v) return aiMessage(L('Bitte erst den Schlüssel einfügen.'), 'warning');
+      if (await aiDo({ aktion: 'schluessel', schluessel: v }, L('Schlüssel verschlüsselt gespeichert.'))) { if (await loadAiModels()) aiMessage(L('Schlüssel gespeichert und angenommen. Jetzt ein Modell wählen.'), 'good'); }
+    } else if (what === 'schluessel_weg') { AI.modelle[AI.shown] = null; await aiDo({ aktion: 'schluessel', schluessel: '' }, L('Schlüssel gelöscht.')); }
+    else if (what === 'abo_installieren') await aiDo({ aktion: what }, L('Installation läuft im neuen Fenster. Ist sie fertig, auf „Erneut prüfen“ klicken.'));
+    else if (what === 'abo_anmelden') { AI.modelle[AI.shown] = null; await aiDo({ aktion: what }, L('Melde dich im neuen Fenster an und klick danach auf „Erneut prüfen“.')); }
+    else if (what === 'abo_pruefen') await aiDo({ aktion: what }, '');
+    else if (what === 'modelle') { aiMessage(L('Lade Modelle …'), 'thinking'); if (await loadAiModels()) aiMessage(''); }
+    else if (what === 'ollama_starten') { AI.modelle.ollama = null; if (await aiDo({ aktion: what }, L('Ollama läuft.'))) await loadAiModels(); }
+    else if (what === 'ollama_laden') {
+      const m = b.dataset.model || $('#ai-ollama-name').value.trim();
+      if (!m) return aiMessage(L('Bitte einen Modellnamen eingeben.'), 'warning');
+      AI.modelle.ollama = null; await aiDo({ aktion: what, modell: m }, L('Der Download läuft, du kannst weiterspielen.'));
+    } else if (what === 'testen') await aiDo({ aktion: what, anbieter: AI.d.anbieter }, '');
+    else if (what === 'benutzen') await aiDo({ aktion: what }, L('Gilt ab der nächsten Anfrage, für alle Profile.'));
   } finally { b.disabled = false; }
 });

@@ -12,101 +12,101 @@
 // If a translation is missing or empty, the English text appears. To check or to add a language: python tools/languages.py
 // Used in the browser, in the quest tracker and in the overlay program (Node).
 
-const Sprache = (() => {
+const Language = (() => {
   const INLINE = /^(b|strong|em|code|kbd|a|br)$/i; // belong to the sentence, all other tags separate pieces of text
   const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>/g;
-  const ATTRIBUT = /\b(title|placeholder|aria-label|label|alt)=("([^"]*)"|'([^']*)')/g;
-  const WERT = /\uE000(\d+)\uE001/g; // place of an inserted value
-  const hatText = s => /\p{L}/u.test(s.replace(/<[^>]*>/g, '').replace(WERT, '').replace(/&\w+;/g, ''));
-  let katalog = null, muster = [];
-  const speicher = new WeakMap(), texte = new Map(), vomServer = new Map(), fehlend = new Set();
+  const ATTRIBUTE = /\b(title|placeholder|aria-label|label|alt)=("([^"]*)"|'([^']*)')/g;
+  const VALUE = /\uE000(\d+)\uE001/g; // place of an inserted value
+  const hasText = s => /\p{L}/u.test(s.replace(/<[^>]*>/g, '').replace(VALUE, '').replace(/&\w+;/g, ''));
+  let catalog = null, patterns = [];
+  const cache = new WeakMap(), texts = new Map(), fromServer = new Map(), missing = new Set();
 
   // Piece of text → key with numbered placeholders. teile: the original (for missing translations), tags: its inline tags
-  function stueck(kurz, teile, tags, attribut) {
-    const werte = [];
-    const key = kurz.replace(WERT, (_, i) => `{${werte.push(+i) - 1}}`).replace(/\s+/g, ' ').trim();
-    return { key, werte, teile, tags, attribut, vor: kurz.match(/^\s*/)[0], nach: kurz.match(/\s*$/)[0] };
+  function piece(short, parts, tags, attribute) {
+    const values = [];
+    const key = short.replace(VALUE, (_, i) => `{${values.push(+i) - 1}}`).replace(/\s+/g, ' ').trim();
+    return { key, values, parts, tags, attribute, before: short.match(/^\s*/)[0], after: short.match(/\s*$/)[0] };
   }
   // Takes a tag apart into raw text and translatable attributes
-  function tagZerlegen(tag) {
-    const aus = [];
+  function splitTag(tag) {
+    const out = [];
     let pos = 0;
-    for (const m of tag.matchAll(ATTRIBUT)) {
-      const wert = m[3] ?? m[4];
-      if (!hatText(wert)) continue;
+    for (const m of tag.matchAll(ATTRIBUTE)) {
+      const value = m[3] ?? m[4];
+      if (!hasText(value)) continue;
       const ab = m.index + m[1].length + 2;
-      aus.push(tag.slice(pos, ab), stueck(wert.replace(/&quot;/g, '"').replace(/&amp;/g, '&'), [wert], [], true));
-      pos = ab + wert.length;
+      out.push(tag.slice(pos, ab), piece(value.replace(/&quot;/g, '"').replace(/&amp;/g, '&'), [value], [], true));
+      pos = ab + value.length;
     }
-    aus.push(tag.slice(pos));
-    return aus;
+    out.push(tag.slice(pos));
+    return out;
   }
   // Takes a template apart into raw text and translatable pieces
-  function zerlegen(vorlage) {
-    const s = vorlage.map((t, i) => (i < vorlage.length - 1 ? `${t}\uE000${i}\uE001` : t)).join('');
-    const aus = [];
-    let kurz = '', teile = [], tags = [], pos = 0;
-    const text = t => { kurz += t; teile.push(t); };
-    const abschliessen = () => {
-      aus.push(...(hatText(kurz) ? [stueck(kurz, teile, tags)] : teile));
-      kurz = ''; teile = []; tags = [];
+  function split(template) {
+    const s = template.map((t, i) => (i < template.length - 1 ? `${t}\uE000${i}\uE001` : t)).join('');
+    const out = [];
+    let short = '', parts = [], tags = [], pos = 0;
+    const text = t => { short += t; parts.push(t); };
+    const finish = () => {
+      out.push(...(hasText(short) ? [piece(short, parts, tags)] : parts));
+      short = ''; parts = []; tags = [];
     };
     for (const m of s.matchAll(TAG)) {
       text(s.slice(pos, m.index));
       pos = m.index + m[0].length;
-      const tag = m[2] ? tagZerlegen(m[0]) : [m[0]];
+      const tag = m[2] ? splitTag(m[0]) : [m[0]];
       if (m[2] && INLINE.test(m[2])) {
-        kurz += `<${m[1]}${m[2].toLowerCase()}>`;
-        teile.push(...tag);
+        short += `<${m[1]}${m[2].toLowerCase()}>`;
+        parts.push(...tag);
         if (!m[1]) tags.push(tag);
-      } else { abschliessen(); aus.push(...tag); }
+      } else { finish(); out.push(...tag); }
     }
     text(s.slice(pos));
-    abschliessen();
-    return aus;
+    finish();
+    return out;
   }
 
-  const fuellen = (s, w) => s.replace(WERT, (_, i) => String(w[i]));
-  const einsetzen = (t, wert, tag) => t.replace(/\{(\d+)([?!])([^{}]*)\}|\{(\d+)(=?)\}|<(b|strong|em|code|kbd|a|br)>/g, (ganz, n, art, zusatz, m, roh, name) =>
-    name ? tag(ganz) : art ? ((art === '?') === !!String(wert(+n) ?? '') ? zusatz : '') : String(wert(+m, roh)));
-  const alle = (teile, w) => teile.map(y => zeichnen(y, w)).join('');
-  function zeichnen(x, w) {
-    if (typeof x === 'string') return fuellen(x, w);
-    let t = katalog.texte[x.key], n = 0;
-    if (!t) { fehlend.add(x.key); return alle(x.teile, w); }
-    if (x.attribut) t = t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    return x.vor + einsetzen(t, i => w[x.werte[i]], ganz => (x.tags[n] ? alle(x.tags[n++], w) : ganz)) + x.nach;
+  const fill = (s, w) => s.replace(VALUE, (_, i) => String(w[i]));
+  const insert = (t, value, tag) => t.replace(/\{(\d+)([?!])([^{}]*)\}|\{(\d+)(=?)\}|<(b|strong|em|code|kbd|a|br)>/g, (whole, n, kind, addition, m, raw, name) =>
+    name ? tag(whole) : kind ? ((kind === '?') === !!String(value(+n) ?? '') ? addition : '') : String(value(+m, raw)));
+  const all = (parts, w) => parts.map(y => draw(y, w)).join('');
+  function draw(x, w) {
+    if (typeof x === 'string') return fill(x, w);
+    let t = catalog.texte[x.key], n = 0;
+    if (!t) { missing.add(x.key); return all(x.parts, w); }
+    if (x.attribute) t = t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return x.before + insert(t, i => w[x.values[i]], whole => (x.tags[n] ? all(x.tags[n++], w) : whole)) + x.after;
   }
 
   function L(x, ...w) {
     if (Array.isArray(x)) {
-      if (!katalog) { let s = x[0]; for (let i = 0; i < w.length; i++) s += String(w[i]) + x[i + 1]; return s; }
-      let z = speicher.get(x);
-      if (!z) speicher.set(x, z = zerlegen(x));
-      return alle(z, w);
+      if (!catalog) { let s = x[0]; for (let i = 0; i < w.length; i++) s += String(w[i]) + x[i + 1]; return s; }
+      let z = cache.get(x);
+      if (!z) cache.set(x, z = split(x));
+      return all(z, w);
     }
-    if (!katalog || typeof x !== 'string') return x;
-    let z = texte.get(x);
-    if (!z) texte.set(x, z = zerlegen([x]));
-    return alle(z, w);
+    if (!catalog || typeof x !== 'string') return x;
+    let z = texts.get(x);
+    if (!z) texts.set(x, z = split([x]));
+    return all(z, w);
   }
 
-  function LS(x, still = false) {
-    if (!katalog || typeof x !== 'string' || !x.trim()) return x;
-    if (vomServer.has(x)) return vomServer.get(x);
-    const nachMuster = liste => {
-      for (const p of liste) {
+  function LS(x, inner = false) {
+    if (!catalog || typeof x !== 'string' || !x.trim()) return x;
+    if (fromServer.has(x)) return fromServer.get(x);
+    const byPattern = list => {
+      for (const p of list) {
         const m = x.match(p.rx);
-        if (m) return einsetzen(p.t, (i, roh) => { const w = m[p.werte.indexOf(i) + 1] ?? ''; return roh ? w : LS(w, true); }, g => g);
+        if (m) return insert(p.t, (i, raw) => { const w = m[p.values.indexOf(i) + 1] ?? ''; return raw ? w : LS(w, true); }, g => g);
       }
       return null;
     };
-    let r = katalog.server[x] || katalog.texte[x] || nachMuster(muster.filter(p => p.t.includes('=}'))); // texts by the player first
+    let r = catalog.server[x] || catalog.texte[x] || byPattern(patterns.filter(p => p.t.includes('=}'))); // texts by the player first
     if (r == null && x.includes(', ')) { // enumeration: only if every part can be translated, otherwise it would tear sentences apart
       const z = x.split(', ').map(y => [y, LS(y, true)]);
       if (z.every(([y, n]) => y !== n)) r = z.map(y => y[1]).join(', ');
     }
-    r = r ?? nachMuster(muster);
+    r = r ?? byPattern(patterns);
     // combined texts: part by part, only used if something could be translated
     for (const t of [' · ', ', ']) {
       if (r != null || !x.includes(t)) continue;
@@ -114,54 +114,54 @@ const Sprache = (() => {
       if (z !== x) r = z;
     }
     // “A oder B” only in inserted values: whole sentences by the player must not be translated halfway
-    if (r == null && still && x.includes(' oder ') && !/[.!?] /.test(x) && katalog.server.oder) r = x.split(' oder ').map(y => LS(y, true)).join(` ${katalog.server.oder} `);
-    if (r == null && still) r = x.replace(/\b(\d\d)\.(\d\d)\. (?=\d\d:\d\d)/g, (_, t, mo) => `${new Date(2000, mo - 1, t).toLocaleDateString(sprache.locale, { day: 'numeric', month: 'short' })} `); // “17.12. 18:38”
-    if (r == null) { fehlend.add('LS: ' + x); r = x; }
-    if (vomServer.size > 5000) vomServer.clear();
-    vomServer.set(x, r);
+    if (r == null && inner && x.includes(' oder ') && !/[.!?] /.test(x) && catalog.server.oder) r = x.split(' oder ').map(y => LS(y, true)).join(` ${catalog.server.oder} `);
+    if (r == null && inner) r = x.replace(/\b(\d\d)\.(\d\d)\. (?=\d\d:\d\d)/g, (_, t, mo) => `${new Date(2000, mo - 1, t).toLocaleDateString(language.locale, { day: 'numeric', month: 'short' })} `); // “17.12. 18:38”
+    if (r == null) { missing.add('LS: ' + x); r = x; }
+    if (fromServer.size > 5000) fromServer.clear();
+    fromServer.set(x, r);
     return r;
   }
 
   // Activates a language file (null = German)
-  function setzen(code, k) {
-    sprache.code = code || 'de';
-    katalog = k ? { texte: k.texte || {}, server: k.server || {} } : null;
-    sprache.locale = k ? k._locale || code : 'de-DE';
-    vomServer.clear(); fehlend.clear();
-    muster = !k ? [] : Object.entries(katalog.server).filter(([s, t]) => t && /\{\d+\}/.test(s)).map(([s, t]) => {
-      const werte = [];
-      const rx = s.split(/(\{\d+\})/).map(y => (/^\{\d+\}$/.test(y) ? (werte.push(+y.slice(1, -1)), '(.*?)') : y.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
-      return { rx: new RegExp(`^${rx}$`, 's'), werte, t, laenge: s.replace(/\{\d+\}/g, '').length };
-    }).sort((a, b) => b.laenge - a.laenge); // the most precise pattern first
+  function activate(code, k) {
+    language.code = code || 'de';
+    catalog = k ? { texte: k.texte || {}, server: k.server || {} } : null;
+    language.locale = k ? k._locale || code : 'de-DE';
+    fromServer.clear(); missing.clear();
+    patterns = !k ? [] : Object.entries(catalog.server).filter(([s, t]) => t && /\{\d+\}/.test(s)).map(([s, t]) => {
+      const values = [];
+      const rx = s.split(/(\{\d+\})/).map(y => (/^\{\d+\}$/.test(y) ? (values.push(+y.slice(1, -1)), '(.*?)') : y.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+      return { rx: new RegExp(`^${rx}$`, 's'), values, t, size: s.replace(/\{\d+\}/g, '').length };
+    }).sort((a, b) => b.size - a.size); // the most precise pattern first
   }
 
   // Fills up a language file with the English one (normally the server does that, the overlay program reads the files itself)
-  const mischen = (en, k) => ({ ...k, ...Object.fromEntries(['texte', 'server'].map(t => [t, { ...en[t], ...Object.fromEntries(Object.entries(k[t] || {}).filter(x => x[1])) }])) });
+  const merge = (en, k) => ({ ...k, ...Object.fromEntries(['texte', 'server'].map(t => [t, { ...en[t], ...Object.fromEntries(Object.entries(k[t] || {}).filter(x => x[1])) }])) });
 
   // “2026-12-18 11:20:05” → “18.12. 11:20”, in other languages their usual notation
-  function zeitKurz(z) {
+  function shortTime(z) {
     z = String(z ?? '');
-    if (!katalog) return `${z.slice(8, 10)}.${z.slice(5, 7)}. ${z.slice(11, 16)}`;
+    if (!catalog) return `${z.slice(8, 10)}.${z.slice(5, 7)}. ${z.slice(11, 16)}`;
     const d = new Date(+z.slice(0, 4), +z.slice(5, 7) - 1, +z.slice(8, 10));
-    return `${isNaN(d) ? z.slice(0, 10) : d.toLocaleDateString(sprache.locale, { day: 'numeric', month: 'short' })} ${z.slice(11, 16)}`;
+    return `${isNaN(d) ? z.slice(0, 10) : d.toLocaleDateString(language.locale, { day: 'numeric', month: 'short' })} ${z.slice(11, 16)}`;
   }
 
   // Translates the fixed texts of the page. Has to run before other scripts remember elements.
-  function seite(...auswahl) {
-    if (!katalog) return;
-    for (const el of document.querySelectorAll(auswahl.join(','))) el.innerHTML = L(el.innerHTML);
+  function page(...selectors) {
+    if (!catalog) return;
+    for (const el of document.querySelectorAll(selectors.join(','))) el.innerHTML = L(el.innerHTML);
   }
 
-  const sprache = { code: 'de', locale: 'de-DE', L, LS, zeitKurz, setzen, seite, mischen, fehlend, zerlegen };
-  return sprache;
+  const language = { code: 'de', locale: 'de-DE', L, LS, shortTime, activate, page, merge, missing, split };
+  return language;
 })();
-const { L, LS, zeitKurz } = Sprache;
+const { L, LS, shortTime } = Language;
 
-if (typeof module !== 'undefined') module.exports = Sprache;
+if (typeof module !== 'undefined') module.exports = Language;
 else {
-  window.Sprache = Sprache;
-  if (window.SPRACHE) { // inserted by the server when it delivers the page
-    Sprache.setzen(window.SPRACHE.code, window.SPRACHE.katalog);
-    document.documentElement.lang = window.SPRACHE.code;
+  window.Language = Language;
+  if (window.LANGUAGE) { // inserted by the server when it delivers the page
+    Language.activate(window.LANGUAGE.code, window.LANGUAGE.katalog);
+    document.documentElement.lang = window.LANGUAGE.code;
   }
 }

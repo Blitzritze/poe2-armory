@@ -1,98 +1,98 @@
 'use strict';
 // Campaign: where you are right now (game log), what is still to get here, the next passive point and search strings.
 
-let KP = null, SUCH = [];
+let CAMPAIGN = null, SEARCHES = [];
 
-async function ladeKampagne() {
+async function loadCampaign() {
   try {
-    [KP, SUCH] = await Promise.all([api('/api/kampagne'), api('/api/suchen').then(j => j.strings)]);
-    renderKampagne();
-  } catch (e) { $('#kamp-jetzt').innerHTML = `<div class="fehler">${esc(e.message)}</div>`; }
+    [CAMPAIGN, SEARCHES] = await Promise.all([api('/api/kampagne'), api('/api/suchen').then(j => j.strings)]);
+    renderCampaign();
+  } catch (e) { $('#camp-now').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
-window.ladeKampagne = ladeKampagne;
+window.loadCampaign = loadCampaign;
 
-function renderKampagne() {
-  if (!KP || !S) return;
-  const gebiet = KP.gebiet || S.spiel?.ort, akt = S.berechnet.akt;
+function renderCampaign() {
+  if (!CAMPAIGN || !S) return;
+  const area = CAMPAIGN.gebiet || S.spiel?.ort, act = S.berechnet.akt;
   const quests = S.char.quests || [];
-  const hier = quests.filter(q => gebiet && q.gebiet === gebiet && !q.erledigt);
-  const imAkt = quests.filter(q => q.akt === akt && !q.erledigt && !hier.includes(q));
-  const p = KP.naechster, h = KP.hinweis;
-  const questZeile = q => `<div class="kamp-quest"><b>${esc(LS(q.name.split(' (')[0]))}</b> <span class="leise">${esc(q.gebiet || '')}</span><div class="klein">${esc(LS(q.belohnung || ''))}</div></div>`;
-  $('#kamp-jetzt').innerHTML =
-    L`<div class="kamp-ort"><div><div class="leise klein">Gebiet</div><div class="kamp-gross">${esc(gebiet || (KP.log ? L('noch unbekannt') : L('Spiel-Log nicht gefunden')))}</div></div>` +
-    L`<div><div class="leise klein">Akt</div><div class="kamp-gross">${akt >= 7 ? L('Endgame') : akt}</div></div>` +
-    L`<div><div class="leise klein">Level</div><div class="kamp-gross">${esc(S.char.level)}</div></div></div>` +
-    (hier.length ? L`<h4>Hier noch zu holen</h4>${hier.map(questZeile).join('')}` : '') +
-    L`<h4>${hier.length ? L('Sonst noch offen') : L('Noch offen')} in Akt ${akt} (${imAkt.length})</h4>` + (imAkt.map(questZeile).join('') || L('<div class="leise klein">Nichts weiter.</div>')) +
+  const here = quests.filter(q => area && q.gebiet === area && !q.erledigt);
+  const inAct = quests.filter(q => q.akt === act && !q.erledigt && !here.includes(q));
+  const p = CAMPAIGN.naechster, h = CAMPAIGN.hinweis;
+  const questRow = q => `<div class="camp-quest"><b>${esc(LS(q.name.split(' (')[0]))}</b> <span class="quiet">${esc(q.gebiet || '')}</span><div class="small">${esc(LS(q.belohnung || ''))}</div></div>`;
+  $('#camp-now').innerHTML =
+    L`<div class="camp-area"><div><div class="quiet small">Gebiet</div><div class="camp-large">${esc(area || (CAMPAIGN.log ? L('noch unbekannt') : L('Spiel-Log nicht gefunden')))}</div></div>` +
+    L`<div><div class="quiet small">Akt</div><div class="camp-large">${act >= 7 ? L('Endgame') : act}</div></div>` +
+    L`<div><div class="quiet small">Level</div><div class="camp-large">${esc(S.char.level)}</div></div></div>` +
+    (here.length ? L`<h4>Hier noch zu holen</h4>${here.map(questRow).join('')}` : '') +
+    L`<h4>${here.length ? L('Sonst noch offen') : L('Noch offen')} in Akt ${act} (${inAct.length})</h4>` + (inAct.map(questRow).join('') || L('<div class="quiet small">Nichts weiter.</div>')) +
     L`<h4>Nächster Passivpunkt</h4>` + (p
-      ? `<div class="kamp-punkt"><span class="baum-punkt ${esc(p.typ)}"></span><div><b>${esc(p.name)}</b><div class="leise klein">${esc(p.wert || '')}</div></div>` +
-        L`<button class="knopf mini" id="kamp-punkt" data-knoten="${esc(p.id)}" title="Im Spiel verteilt? Dann hier in den Ist-Baum eintragen">✓ genommen</button></div>`
-      : L('<div class="leise klein">Kein Vorschlag (Ziel-Baum leer oder erreicht).</div>')) +
-    L`<h4>Tode</h4><div class="klein">${KP.tode?.anzahl ? L`${KP.tode.anzahl} insgesamt, zuletzt in <b>${esc(KP.tode.letzter.gebiet || '?')}</b> ` +
-      L`(${zeitKurz(KP.tode.letzter.zeit)}, Level ${esc(KP.tode.letzter.level)}). Die KI sieht, wo du stirbst.` : L('Noch keine erfasst.')}</div>` +
-    (h ? L`<div class="kamp-hinweis leise klein">Letzte Meldung (${esc(h.zeit.slice(11, 16))}): <b>${esc(LS(h.titel))}</b> · ${esc(LS(h.text))}</div>` : '');
-  renderSuchen();
+      ? `<div class="camp-point"><span class="tree-point ${esc(p.typ)}"></span><div><b>${esc(p.name)}</b><div class="quiet small">${esc(p.wert || '')}</div></div>` +
+        L`<button class="button mini" id="camp-point" data-node="${esc(p.id)}" title="Im Spiel verteilt? Dann hier in den Ist-Baum eintragen">✓ genommen</button></div>`
+      : L('<div class="quiet small">Kein Vorschlag (Ziel-Baum leer oder erreicht).</div>')) +
+    L`<h4>Tode</h4><div class="small">${CAMPAIGN.tode?.anzahl ? L`${CAMPAIGN.tode.anzahl} insgesamt, zuletzt in <b>${esc(CAMPAIGN.tode.letzter.gebiet || '?')}</b> ` +
+      L`(${shortTime(CAMPAIGN.tode.letzter.zeit)}, Level ${esc(CAMPAIGN.tode.letzter.level)}). Die KI sieht, wo du stirbst.` : L('Noch keine erfasst.')}</div>` +
+    (h ? L`<div class="camp-note quiet small">Letzte Meldung (${esc(h.zeit.slice(11, 16))}): <b>${esc(LS(h.titel))}</b> · ${esc(LS(h.text))}</div>` : '');
+  renderSearches();
 }
 
-$('#kamp-jetzt').addEventListener('click', async e => {
-  const b = e.target.closest('#kamp-punkt');
+$('#camp-now').addEventListener('click', async e => {
+  const b = e.target.closest('#camp-point');
   if (!b) return;
   b.disabled = true;
-  try { await api('/api/baum/punkt', { knoten: b.dataset.knoten }); } catch (err) { alert(err.message); }
-  ladeKampagne();
+  try { await api('/api/baum/punkt', { knoten: b.dataset.node }); } catch (err) { alert(err.message); }
+  loadCampaign();
 });
 
 // ---------- Search strings ----------
-function renderSuchen() {
-  $('#such-liste').innerHTML = SUCH.map(s => `<div class="such-eintrag"><div class="such-kopf"><b>${esc(LS(s.name))}</b>` +
-    `<span class="such-quelle">${esc(LS(s.quelle))}</span></div>` +
-    `<code class="such-string" title="${esc(s.string)}">${esc(s.string)}</code>` +
-    (s.erklaerung ? `<div class="leise klein">${esc(LS(s.erklaerung))}</div>` : '') +
-    L`<div class="knopfgruppe"><button class="knopf gold mini" data-such="kopieren" data-id="${s.id}">Kopieren</button>` +
-    L`<button class="knopf mini" data-such="loeschen" data-id="${s.id}">Löschen</button>` +
-    L`<span class="leise klein">${s.string.length} Zeichen</span></div></div>`).join('') || L('<div class="leise klein">Noch keine Such-Strings.</div>');
+function renderSearches() {
+  $('#search-list').innerHTML = SEARCHES.map(s => `<div class="search-entry"><div class="search-header"><b>${esc(LS(s.name))}</b>` +
+    `<span class="search-source">${esc(LS(s.quelle))}</span></div>` +
+    `<code class="search-string" title="${esc(s.string)}">${esc(s.string)}</code>` +
+    (s.erklaerung ? `<div class="quiet small">${esc(LS(s.erklaerung))}</div>` : '') +
+    L`<div class="button-group"><button class="button gold mini" data-search="kopieren" data-id="${s.id}">Kopieren</button>` +
+    L`<button class="button mini" data-search="loeschen" data-id="${s.id}">Löschen</button>` +
+    L`<span class="quiet small">${s.string.length} Zeichen</span></div></div>`).join('') || L('<div class="quiet small">Noch keine Such-Strings.</div>');
 }
-async function kopieren(text) {
+async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fallback below */ }
   const t = Object.assign(document.createElement('textarea'), { value: text });
   document.body.append(t); t.select();
   const ok = document.execCommand('copy'); t.remove();
   return ok;
 }
-$('#such-liste').addEventListener('click', async e => {
-  const b = e.target.closest('[data-such]');
-  const s = b && SUCH.find(x => x.id === b.dataset.id);
+$('#search-list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-search]');
+  const s = b && SEARCHES.find(x => x.id === b.dataset.id);
   if (!s) return;
-  if (b.dataset.such === 'kopieren') {
-    const ok = await kopieren(s.string);
+  if (b.dataset.search === 'kopieren') {
+    const ok = await copyText(s.string);
     b.textContent = ok ? L('Kopiert ✓') : L('Fehler');
     setTimeout(() => { b.textContent = L('Kopieren'); }, 1800);
     return;
   }
-  if (b.dataset.such === 'loeschen' && confirm(L`„${s.name}“ löschen?`)) {
-    SUCH = (await api('/api/suchen', { aktion: 'loeschen', id: s.id })).strings; renderSuchen();
+  if (b.dataset.search === 'loeschen' && confirm(L`„${s.name}“ löschen?`)) {
+    SEARCHES = (await api('/api/suchen', { aktion: 'loeschen', id: s.id })).strings; renderSearches();
   }
 });
-$('#such-ki').addEventListener('click', async e => {
-  const wunsch = $('#such-wunsch').value.trim();
-  if (!wunsch) return $('#such-wunsch').focus();
+$('#search-ai').addEventListener('click', async e => {
+  const wish = $('#search-wish').value.trim();
+  if (!wish) return $('#search-wish').focus();
   e.target.disabled = true;
-  $('#such-meldung').innerHTML = L('<span class="denkt">Die KI baut den Suchtext</span>');
+  $('#search-message').innerHTML = L('<span class="thinking">Die KI baut den Suchtext</span>');
   try {
-    const r = await api('/api/ai/suche', { wunsch });
-    SUCH = r.strings; $('#such-wunsch').value = '';
-    $('#such-meldung').innerHTML = L`<span class="gut">Neu: ${esc(r.neu.name)}</span> <span class="leise">(${r.laenge} Zeichen). Im Spiel testen: Leuchten die richtigen Items auf?</span>`;
-    renderSuchen();
-  } catch (err) { $('#such-meldung').innerHTML = `<span class="fehler">${esc(err.message)}</span>`; }
+    const r = await api('/api/ai/suche', { wunsch: wish });
+    SEARCHES = r.strings; $('#search-wish').value = '';
+    $('#search-message').innerHTML = L`<span class="good">Neu: ${esc(r.neu.name)}</span> <span class="quiet">(${r.laenge} Zeichen). Im Spiel testen: Leuchten die richtigen Items auf?</span>`;
+    renderSearches();
+  } catch (err) { $('#search-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
   e.target.disabled = false;
 });
-$('#such-wunsch').addEventListener('keydown', e => { if (e.key === 'Enter') $('#such-ki').click(); });
-$('#such-plus').addEventListener('click', async () => {
-  const string = $('#such-string').value.trim();
+$('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#search-ai').click(); });
+$('#search-add').addEventListener('click', async () => {
+  const string = $('#search-string').value.trim();
   if (!string) return;
-  SUCH = (await api('/api/suchen', { aktion: 'neu', name: $('#such-name').value.trim(), string })).strings;
-  $('#such-name').value = ''; $('#such-string').value = ''; renderSuchen();
+  SEARCHES = (await api('/api/suchen', { aktion: 'neu', name: $('#search-name').value.trim(), string })).strings;
+  $('#search-name').value = ''; $('#search-string').value = ''; renderSearches();
 });
 
-if ($('#tab-kampagne').classList.contains('aktiv')) ladeKampagne();
+if ($('#tab-campaign').classList.contains('active')) loadCampaign();

@@ -140,8 +140,9 @@ Extend the table when you decide on further terms.
 | 0 | Done. `tests/compare` compares two versions of the app, [tests/README.md](../tests/README.md) explains how. The self-test reports both deliberate mistakes |
 | 1 | Done. The comparison reports no difference, and the code without comments is identical |
 | 2 | Done. The comparison reports no difference |
+| 3 | Done. The comparison reports no difference. Bookmarks with the old tab names still work |
 
-Next: phase 3.
+Next: phase 4.
 
 ## Findings
 

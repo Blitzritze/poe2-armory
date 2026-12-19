@@ -1,21 +1,21 @@
 /* Overlay view (Electron window on top of the game): modern, slim glass design.
    Only applies with <html class="overlay">, the normal browser view stays unchanged. */
 html.overlay {
-  --glas: .93;
-  --ov-schrift: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --ov-rand: rgba(217, 179, 106, .28);
-  --ov-linie: rgba(255, 255, 255, .08);
-  --ov-flaeche: rgba(255, 255, 255, .035);
+  --glass: .93;
+  --ov-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ov-border: rgba(217, 179, 106, .28);
+  --ov-line: rgba(255, 255, 255, .08);
+  --ov-surface: rgba(255, 255, 255, .035);
   --ov-gold: #ecd08e;
 }
 html.overlay { background: transparent !important; }
 html.overlay, html.overlay body { height: 100%; overflow: hidden; }
 html.overlay body {
-  display: flex; flex-direction: column; margin: 0; font: 14px/1.45 var(--ov-schrift); color: #d6ccbb;
-  border-radius: 14px; border: 1px solid var(--ov-rand);
+  display: flex; flex-direction: column; margin: 0; font: 14px/1.45 var(--ov-font); color: #d6ccbb;
+  border-radius: 14px; border: 1px solid var(--ov-border);
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(217, 179, 106, calc(var(--glas) * .10)), transparent 70%),
-    linear-gradient(180deg, rgba(21, 18, 15, var(--glas)), rgba(9, 8, 7, var(--glas))) !important;
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(217, 179, 106, calc(var(--glass) * .10)), transparent 70%),
+    linear-gradient(180deg, rgba(21, 18, 15, var(--glass)), rgba(9, 8, 7, var(--glass))) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
 }
 html.overlay ::selection { background: rgba(217, 179, 106, .35); }
@@ -25,108 +25,108 @@ html.overlay ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 
 html.overlay ::-webkit-scrollbar-track { background: transparent; }
 
 /* Header = handle to move the window */
-html.overlay .kopfleiste {
+html.overlay .topbar {
   -webkit-app-region: drag; user-select: none;
   grid-template-columns: auto 1fr auto auto; gap: 14px; padding: 9px 12px 9px 18px;
-  background: linear-gradient(rgba(255, 255, 255, .045), rgba(255, 255, 255, 0)); border-bottom: 1px solid var(--ov-linie); box-shadow: none;
+  background: linear-gradient(rgba(255, 255, 255, .045), rgba(255, 255, 255, 0)); border-bottom: 1px solid var(--ov-line); box-shadow: none;
 }
-html.overlay .kopfleiste button, html.overlay .kopfleiste input, html.overlay .kopfleiste select,
-html.overlay .kopfleiste label, html.overlay .kopfleiste .lampe, html.overlay .kopfleiste .spiel-ort { -webkit-app-region: no-drag; }
-html.overlay .marke .plakette.gross {
+html.overlay .topbar button, html.overlay .topbar input, html.overlay .topbar select,
+html.overlay .topbar label, html.overlay .topbar .lamp, html.overlay .topbar .game-area { -webkit-app-region: no-drag; }
+html.overlay .brand .plate.large {
   background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; color: var(--ov-gold);
-  font: 650 15px var(--ov-schrift); letter-spacing: .4px; font-variant: normal;
+  font: 650 15px var(--ov-font); letter-spacing: .4px; font-variant: normal;
 }
-html.overlay .marke .plakette.gross::before { content: "◆"; margin-right: 8px; color: #b8914e; font-size: 11px; vertical-align: 2px; }
-html.overlay .reiter { align-self: center; gap: 2px; }
-html.overlay .reiter button {
+html.overlay .brand .plate.large::before { content: "◆"; margin-right: 8px; color: #b8914e; font-size: 11px; vertical-align: 2px; }
+html.overlay .tabs { align-self: center; gap: 2px; }
+html.overlay .tabs button {
   padding: 5px 14px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: #b5aa96;
-  font: 550 13.5px var(--ov-schrift); font-variant: normal; letter-spacing: .1px; text-shadow: none;
+  font: 550 13.5px var(--ov-font); font-variant: normal; letter-spacing: .1px; text-shadow: none;
 }
-html.overlay .reiter button:hover { background: rgba(255, 255, 255, .06); color: #f1e8d6; }
-html.overlay .reiter button.aktiv { background: rgba(217, 179, 106, .16); border-color: rgba(217, 179, 106, .45); color: #f6e1a8; }
+html.overlay .tabs button:hover { background: rgba(255, 255, 255, .06); color: #f1e8d6; }
+html.overlay .tabs button.active { background: rgba(217, 179, 106, .16); border-color: rgba(217, 179, 106, .45); color: #f6e1a8; }
 html.overlay .status { padding: 0; gap: 12px; font-size: 12.5px; }
-html.overlay .akt-wahl { font-variant: normal; font-size: 12.5px; color: #cdb98c; }
-html.overlay .zaehler:not(:empty) { background: #b4462c; font-variant: normal; }
+html.overlay .act-choice { font-variant: normal; font-size: 12.5px; color: #cdb98c; }
+html.overlay .counter:not(:empty) { background: #b4462c; font-variant: normal; }
 html.overlay #banner:not(:empty) { margin: 8px 14px 0; border-radius: 10px; }
 
 /* Content */
 html.overlay main { flex: 1; min-height: 0; overflow: auto; padding: 18px 18px 26px; }
-html.overlay .fenster {
-  background: var(--ov-flaeche); border: 1px solid var(--ov-linie); border-radius: 12px; box-shadow: none; padding: 14px 16px;
+html.overlay .window {
+  background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: 12px; box-shadow: none; padding: 14px 16px;
 }
-html.overlay .fenster::before, html.overlay .fenster::after { display: none; }
-html.overlay .plakette-titel { text-align: left; margin: 0 0 10px; }
-html.overlay .plakette {
+html.overlay .window::before, html.overlay .window::after { display: none; }
+html.overlay .plate-title { text-align: left; margin: 0 0 10px; }
+html.overlay .plate {
   background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; color: var(--ov-gold);
-  font: 650 11.5px var(--ov-schrift); letter-spacing: 1.3px; text-transform: uppercase; font-variant: normal;
+  font: 650 11.5px var(--ov-font); letter-spacing: 1.3px; text-transform: uppercase; font-variant: normal;
 }
-html.overlay .knopf {
+html.overlay .button {
   border-radius: 8px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .13); box-shadow: none;
-  font: 550 13px var(--ov-schrift); font-variant: normal; letter-spacing: 0; color: #e6dccb; padding: 5px 13px;
+  font: 550 13px var(--ov-font); font-variant: normal; letter-spacing: 0; color: #e6dccb; padding: 5px 13px;
 }
-html.overlay .knopf:hover:not(:disabled) { background: rgba(255, 255, 255, .11); border-color: rgba(217, 179, 106, .5); }
-html.overlay .knopf.gold { background: linear-gradient(#f1da9f, #c99f57); color: #241808; border-color: transparent; text-shadow: none; }
-html.overlay .knopf.klein { padding: 3px 10px; font-size: 12.5px; }
-html.overlay .knopf.mini { padding: 0 8px; font-size: 11.5px; line-height: 20px; }
+html.overlay .button:hover:not(:disabled) { background: rgba(255, 255, 255, .11); border-color: rgba(217, 179, 106, .5); }
+html.overlay .button.gold { background: linear-gradient(#f1da9f, #c99f57); color: #241808; border-color: transparent; text-shadow: none; }
+html.overlay .button.small { padding: 3px 10px; font-size: 12.5px; }
+html.overlay .button.mini { padding: 0 8px; font-size: 11.5px; line-height: 20px; }
 html.overlay input, html.overlay select, html.overlay textarea {
-  border-radius: 8px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .13); font-family: var(--ov-schrift);
+  border-radius: 8px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .13); font-family: var(--ov-font);
 }
 html.overlay input:focus, html.overlay select:focus, html.overlay textarea:focus { outline: 2px solid rgba(217, 179, 106, .55); outline-offset: 0; }
 /* otherwise the opened menu inherits the half-transparent background and turns grey */
-html.overlay option, html.overlay optgroup { background: #1c1813; color: #e8e1d3; font-family: var(--ov-schrift); }
+html.overlay option, html.overlay optgroup { background: #1c1813; color: #e8e1d3; font-family: var(--ov-font); }
 html.overlay option:checked { background: #4a3a22; color: #fff; }
 html.overlay .md h1, html.overlay .md h2, html.overlay .md h3, html.overlay .md h4,
-html.overlay .build h4, html.overlay .vergleich h4, html.overlay #baum-diff h4, html.overlay .liste h4 { font-variant: normal; font-weight: 650; letter-spacing: .2px; }
-html.overlay .ki-antwort:not(:empty) { border-radius: 10px; background: rgba(0, 0, 0, .3); border-color: rgba(217, 179, 106, .3); }
-html.overlay .tt, html.overlay .tooltip { font-family: var(--schrift); }
+html.overlay .build h4, html.overlay .comparison h4, html.overlay #tree-diff h4, html.overlay .list h4 { font-variant: normal; font-weight: 650; letter-spacing: .2px; }
+html.overlay .ai-answer:not(:empty) { border-radius: 10px; background: rgba(0, 0, 0, .3); border-color: rgba(217, 179, 106, .3); }
+html.overlay .tt, html.overlay .tooltip { font-family: var(--font); }
 html.overlay .segment { border-radius: 999px; border-color: rgba(255, 255, 255, .13); background: rgba(10, 9, 8, .85); }
-html.overlay .segment button { font: 550 12.5px var(--ov-schrift); padding: 4px 12px; }
-html.overlay .segment button.aktiv { background: rgba(217, 179, 106, .22); color: #f6e1a8; }
-html.overlay .baum-flaeche { height: calc(100vh - 128px); padding: 0; }
-html.overlay .baum-titel { font-variant: normal; font-weight: 650; font-size: 14px; }
-html.overlay .sreiter { font-variant: normal; font-family: var(--ov-schrift); }
-html.overlay .buehne { grid-template-columns: repeat(auto-fit, minmax(520px, 820px)); }
+html.overlay .segment button { font: 550 12.5px var(--ov-font); padding: 4px 12px; }
+html.overlay .segment button.active { background: rgba(217, 179, 106, .22); color: #f6e1a8; }
+html.overlay .tree-area { height: calc(100vh - 128px); padding: 0; }
+html.overlay .tree-title { font-variant: normal; font-weight: 650; font-size: 14px; }
+html.overlay .stab { font-variant: normal; font-family: var(--ov-font); }
+html.overlay .stage { grid-template-columns: repeat(auto-fit, minmax(520px, 820px)); }
 
 /* Window buttons and settings */
-.ov-knoepfe { display: flex; gap: 4px; -webkit-app-region: no-drag; }
-.ov-knoepfe[hidden] { display: none; }
-.ov-knoepfe button {
+.ov-buttons { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+.ov-buttons[hidden] { display: none; }
+.ov-buttons button {
   width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; cursor: pointer;
   background: transparent; border: 1px solid transparent; color: #b5aa96;
 }
-.ov-knoepfe button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
-.ov-knoepfe button.an { background: rgba(217, 179, 106, .2); border-color: rgba(217, 179, 106, .5); color: var(--ov-gold); }
-#ov-zu:hover { background: rgba(196, 64, 48, .55); }
-.ov-knoepfe svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ov-buttons button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.ov-buttons button.on { background: rgba(217, 179, 106, .2); border-color: rgba(217, 179, 106, .5); color: var(--ov-gold); }
+#ov-close:hover { background: rgba(196, 64, 48, .55); }
+.ov-buttons svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ov-panel { position: fixed; top: 54px; right: 14px; width: 360px; z-index: 60; display: grid; gap: 10px;
   -webkit-app-region: no-drag; background: rgba(18, 16, 13, .98) !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .6) !important; }
 .ov-panel[hidden] { display: none; }
-.ov-panel .zeile { align-items: center; }
-#ov-taste.wartet { background: rgba(217, 179, 106, .25); color: #fff; }
-#ov-deck { width: 160px; accent-color: #c99f57; }
-html.overlay .build { font-family: var(--ov-schrift); }
-html.overlay .auf-titel { font: 650 12px var(--ov-schrift); letter-spacing: 1.3px; text-transform: uppercase; color: var(--ov-gold); }
-html.overlay .auf-name { font-variant: normal; font-weight: 600; font-size: 15px; }
+.ov-panel .row { align-items: center; }
+#ov-hotkey.waiting { background: rgba(217, 179, 106, .25); color: #fff; }
+#ov-opacity { width: 160px; accent-color: #c99f57; }
+html.overlay .build { font-family: var(--ov-font); }
+html.overlay .kept-title { font: 650 12px var(--ov-font); letter-spacing: 1.3px; text-transform: uppercase; color: var(--ov-gold); }
+html.overlay .kept-name { font-variant: normal; font-weight: 600; font-size: 15px; }
 
 /* Choice of the character and setup in the overlay */
-html.overlay .marke { flex-direction: row; gap: 10px; padding: 0; }
-html.overlay .profil-zeile select { font-size: 12.5px; max-width: 210px; }
+html.overlay .brand { flex-direction: row; gap: 10px; padding: 0; }
+html.overlay .profile-row select { font-size: 12.5px; max-width: 210px; }
 /* Header: one line; if it gets too tight, the status (act, logger, modes) moves to a second line as a whole.
    The window buttons always stay at the top right. */
-html.overlay .kopfleiste { display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; position: relative; padding-right: 120px; }
-html.overlay .reiter { flex: 1 1 auto; justify-content: center; }
+html.overlay .topbar { display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; position: relative; padding-right: 120px; }
+html.overlay .tabs { flex: 1 1 auto; justify-content: center; }
 html.overlay .status { margin-left: auto; }
-html.overlay .ov-knoepfe { position: absolute; top: 8px; right: 12px; }
-html.overlay .kopfleiste { column-gap: 12px; padding-right: 112px; }
-html.overlay .reiter button { padding: 5px 11px; }
+html.overlay .ov-buttons { position: absolute; top: 8px; right: 12px; }
+html.overlay .topbar { column-gap: 12px; padding-right: 112px; }
+html.overlay .tabs button { padding: 5px 11px; }
 html.overlay .status { gap: 10px; }
-html.overlay .profil-zeile select { max-width: 180px; }
-html.overlay .ov-lang { display: none; }  /* “Stash mode” → “Stash”, so that the bar stays on one line */
-html.overlay .marke .plakette.gross, html.overlay .status .lampe, html.overlay .status .schalter, html.overlay .akt-wahl { white-space: nowrap; }
-html.overlay .status .spiel-ort { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.overlay .ein { background: rgba(8, 7, 6, .72); border-radius: 14px; }
-html.overlay .ein-fenster { font-family: var(--ov-schrift); border-color: var(--ov-rand); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
+html.overlay .profile-row select { max-width: 180px; }
+html.overlay .ov-long { display: none; }  /* “Stash mode” → “Stash”, so that the bar stays on one line */
+html.overlay .brand .plate.large, html.overlay .status .lamp, html.overlay .status .switch, html.overlay .act-choice { white-space: nowrap; }
+html.overlay .status .game-area { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.overlay .setup { background: rgba(8, 7, 6, .72); border-radius: 14px; }
+html.overlay .setup-window { font-family: var(--ov-font); border-color: var(--ov-border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
   background: linear-gradient(180deg, rgba(26, 22, 17, .97), rgba(12, 11, 9, .97)); }
-html.overlay .ein-inhalt h2, html.overlay .ein-inhalt h3, html.overlay .ein-inhalt h4, html.overlay .ein-hero h1, html.overlay .ein-nav-kopf {
-  font-variant: normal; font-family: var(--ov-schrift); color: var(--ov-gold); }
-html.overlay .ein-hero h1 { font-size: 26px; }
+html.overlay .setup-content h2, html.overlay .setup-content h3, html.overlay .setup-content h4, html.overlay .setup-hero h1, html.overlay .setup-nav-header {
+  font-variant: normal; font-family: var(--ov-font); color: var(--ov-gold); }
+html.overlay .setup-hero h1 { font-size: 26px; }

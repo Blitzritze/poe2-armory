@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PoE 2 Armory</title>
-<script>window.SPRACHE = __SPRACHE__;</script>
+<script>window.LANGUAGE = __LANGUAGE__;</script>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/overlay.css">
 <link rel="stylesheet" href="/static/modern.css">
@@ -16,127 +16,127 @@ try { const q = new URLSearchParams(location.search).get('design');  // ?design=
 if (new URLSearchParams(location.search).has('overlay')) document.documentElement.classList.add('overlay');</script>
 </head>
 <body>
-<header class="kopfleiste">
-  <div class="marke"><span class="plakette gross">PoE 2 Armory</span>
-    <div class="profil-zeile">
-      <select id="profil" title="Charakter wechseln oder einen neuen anlegen"></select>
-      <button class="knopf mini" id="einrichtung-knopf" hidden title="Einrichtung fortsetzen: was der App noch fehlt">Einrichtung</button>
+<header class="topbar">
+  <div class="brand"><span class="plate large">PoE 2 Armory</span>
+    <div class="profile-row">
+      <select id="profile" title="Charakter wechseln oder einen neuen anlegen"></select>
+      <button class="button mini" id="setup-button" hidden title="Einrichtung fortsetzen: was der App noch fehlt">Einrichtung</button>
     </div>
   </div>
-  <nav class="reiter" id="tabs">
-    <button data-tab="charakter" title="Charakter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/></svg><span class="lbl">Charakter</span></button>
-    <button data-tab="kampagne" title="Kampagne"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.8"/><path d="M5.5 4.2h11.2l-2.2 4.3 2.2 4.3H5.5"/></svg><span class="lbl">Kampagne</span></button>
+  <nav class="tabs" id="tabs">
+    <button data-tab="character" title="Charakter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/></svg><span class="lbl">Charakter</span></button>
+    <button data-tab="campaign" title="Kampagne"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.8"/><path d="M5.5 4.2h11.2l-2.2 4.3 2.2 4.3H5.5"/></svg><span class="lbl">Kampagne</span></button>
     <button data-tab="endgame" title="Endgame"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="lbl">Endgame</span></button>
     <button data-tab="skills" title="Skills"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="lbl">Skills</span></button>
-    <button data-tab="baum" title="Passivbaum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passivbaum</span></button>
-    <button data-tab="lager" title="Lager"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Lager</span></button>
-    <button data-tab="beute" title="Beute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Beute</span> <span class="zaehler" id="beute-zahl"></span></button>
-    <button data-tab="berater" title="Berater"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Berater</span> <span class="zaehler" id="berater-neu"></span></button>
-    <button data-tab="archiv" title="Archiv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archiv</span></button>
+    <button data-tab="tree" title="Passivbaum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passivbaum</span></button>
+    <button data-tab="stash" title="Lager"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Lager</span></button>
+    <button data-tab="loot" title="Beute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Beute</span> <span class="counter" id="loot-count"></span></button>
+    <button data-tab="advisor" title="Berater"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Berater</span> <span class="counter" id="advisor-new"></span></button>
+    <button data-tab="archive" title="Archiv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archiv</span></button>
   </nav>
   <div class="status">
-    <span id="spiel" class="spiel-ort" hidden></span>
-    <span id="logger" class="lampe"></span>
-    <label class="schalter" title="Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute">
-      <input type="checkbox" id="lagermodus"><span class="schiene"></span><span>Lager<span class="ov-lang">-Modus</span></span>
+    <span id="game" class="game-area" hidden></span>
+    <span id="logger" class="lamp"></span>
+    <label class="switch" title="Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute">
+      <input type="checkbox" id="stash-mode"><span class="track"></span><span>Lager<span class="ov-long">-Modus</span></span>
     </label>
-    <label class="schalter" title="Gems erfassen: im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.">
-      <input type="checkbox" id="gemmodus"><span class="schiene"></span><span>Gem<span class="ov-lang">-Modus</span></span>
+    <label class="switch" title="Gems erfassen: im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.">
+      <input type="checkbox" id="gem-mode"><span class="track"></span><span>Gem<span class="ov-long">-Modus</span></span>
     </label>
-    <button class="design-knopf" id="design-knopf" title="Design und Sprache">
+    <button class="design-button" id="design-button" title="Design und Sprache">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 100 17.6c1 0 1.6-.8 1.6-1.6 0-1.2-1-1.5-1-2.5 0-.9.7-1.5 1.6-1.5h2.2a4.4 4.4 0 004.4-4.4c0-4.3-3.9-7.6-8.8-7.6z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.3" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></svg>
     </button>
   </div>
-  <div class="ziehflaeche" aria-hidden="true"></div>
-  <div class="ov-knoepfe" id="ov-knoepfe" hidden>
+  <div class="drag-area" aria-hidden="true"></div>
+  <div class="ov-buttons" id="ov-buttons" hidden>
     <button id="ov-pin" title="Anheften: Das Overlay bleibt offen, auch wenn du ins Spiel klickst">
       <svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-3.5-3.5L4 22l-.5-.5L9 16l-3.5-3.5L7 11l4.5.5 4-4z"/></svg></button>
-    <button id="ov-einst" title="Overlay-Einstellungen">
+    <button id="ov-settings" title="Overlay-Einstellungen">
       <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm8.6 4.9l1.9 1.5-2 3.4-2.3-.9a7.6 7.6 0 01-2 1.2L16 21h-4l-.4-2.4a7.6 7.6 0 01-2-1.2l-2.3.9-2-3.4 1.9-1.5a7.7 7.7 0 010-2.4L5.3 9.5l2-3.4 2.3.9a7.6 7.6 0 012-1.2L12 3h4l.4 2.4a7.6 7.6 0 012 1.2l2.3-.9 2 3.4-1.9 1.5a7.7 7.7 0 010 2.4z" transform="translate(-2 0)"/></svg></button>
-    <button id="ov-zu" title="Schließen (Esc oder Taste)">
+    <button id="ov-close" title="Schließen (Esc oder Taste)">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="ov-panel fenster" id="ov-panel" hidden>
-    <div class="zeile"><span>Taste zum Öffnen und Schließen</span><button class="knopf klein" id="ov-taste"></button></div>
-    <div class="leise klein" id="ov-taste-info">Klicken, dann die neue Taste oder Kombination drücken.</div>
-    <div class="klein" id="ov-status"></div>
-    <div class="zeile"><span>Deckkraft</span><input type="range" id="ov-deck" min="0.55" max="1" step="0.01"></div>
-    <label class="schalter" title="Offene Quest-Belohnungen deines Akts über dem Spiel, wie das Quest-Log. Verschieben an der Kopfzeile, × blendet ihn bis zum nächsten Gebiet mit Belohnung aus.">
-      <input type="checkbox" id="ov-tracker"><span class="schiene"></span>Quest-Tracker über dem Spiel</label>
-    <label class="schalter" title="Die App startet unsichtbar beim Anmelden und wartet im Infobereich der Taskleiste aufs Spiel.">
-      <input type="checkbox" id="ov-autostart"><span class="schiene"></span>Mit Windows starten</label>
+  <div class="ov-panel window" id="ov-panel" hidden>
+    <div class="row"><span>Taste zum Öffnen und Schließen</span><button class="button small" id="ov-hotkey"></button></div>
+    <div class="quiet small" id="ov-hotkey-info">Klicken, dann die neue Taste oder Kombination drücken.</div>
+    <div class="small" id="ov-status"></div>
+    <div class="row"><span>Deckkraft</span><input type="range" id="ov-opacity" min="0.55" max="1" step="0.01"></div>
+    <label class="switch" title="Offene Quest-Belohnungen deines Akts über dem Spiel, wie das Quest-Log. Verschieben an der Kopfzeile, × blendet ihn bis zum nächsten Gebiet mit Belohnung aus.">
+      <input type="checkbox" id="ov-tracker"><span class="track"></span>Quest-Tracker über dem Spiel</label>
+    <label class="switch" title="Die App startet unsichtbar beim Anmelden und wartet im Infobereich der Taskleiste aufs Spiel.">
+      <input type="checkbox" id="ov-autostart"><span class="track"></span>Mit Windows starten</label>
     <div id="ov-design"></div>
-    <div class="knopfgruppe"><button class="knopf klein" id="ov-browser">Im Browser öffnen</button>
-      <button class="knopf klein" id="ov-reset">Größe und Position zurücksetzen</button></div>
+    <div class="button-group"><button class="button small" id="ov-browser">Im Browser öffnen</button>
+      <button class="button small" id="ov-reset">Größe und Position zurücksetzen</button></div>
   </div>
 </header>
 <div id="banner"></div>
-<div id="bilder-lauf" class="bilder-lauf" role="status" hidden></div>
+<div id="images-progress" class="images-progress" role="status" hidden></div>
 <div id="design-panel" class="design-panel" hidden></div>
 
 <main>
   <!-- Character: character panel on the left, inventory on the right, build overview below -->
-  <section id="tab-charakter" class="tab">
-    <div class="buehne">
-      <div class="fensterspalte">
-        <div id="charfenster" class="charfenster"></div>
-        <div class="fensterleiste">
-          <span id="char-stand" class="leise"></span>
-          <label class="akt-wahl" title="Bestimmt den Resi-Malus (Akt 2: −10 %, Akt 3: −20 % …). Die App setzt ihn selbst, sobald du im Spiel die Stadt eines neuen Akts betrittst.">Akt
-            <select id="akt">
+  <section id="tab-character" class="tab">
+    <div class="stage">
+      <div class="window-column">
+        <div id="char-panel" class="char-panel"></div>
+        <div class="window-bar">
+          <span id="char-status" class="quiet"></span>
+          <label class="act-choice" title="Bestimmt den Resi-Malus (Akt 2: −10 %, Akt 3: −20 % …). Die App setzt ihn selbst, sobald du im Spiel die Stadt eines neuen Akts betrittst.">Akt
+            <select id="act">
               <option value="1">1</option><option value="2">2</option><option value="3">3</option>
               <option value="4">4</option><option value="5">5</option><option value="6">6</option>
               <option value="7">Endgame</option>
             </select>
           </label>
-          <span class="knopfgruppe">
-            <button class="knopf" id="char-screenshot" title="Liest den neuesten Screenshot vom Charakterfenster (Win+Shift+S)">Screenshot einlesen</button>
-            <button class="knopf" id="char-zuruecksetzen">Zurücksetzen</button>
-            <button class="knopf gold" id="char-uebernehmen" disabled>Übernehmen</button>
+          <span class="button-group">
+            <button class="button" id="char-screenshot" title="Liest den neuesten Screenshot vom Charakterfenster (Win+Shift+S)">Screenshot einlesen</button>
+            <button class="button" id="char-reset">Zurücksetzen</button>
+            <button class="button gold" id="char-apply" disabled>Übernehmen</button>
           </span>
         </div>
-        <div id="char-hinweis" class="hinweisfeld"></div>
+        <div id="char-note" class="note-field"></div>
       </div>
-      <div class="fensterspalte">
-        <div id="inventar" class="inventar"></div>
-        <div class="fensterleiste"><span class="leise">Item anfassen für Details. Tauschen geht über die Beute.</span></div>
+      <div class="window-column">
+        <div id="inventory" class="inventory"></div>
+        <div class="window-bar"><span class="quiet">Item anfassen für Details. Tauschen geht über die Beute.</span></div>
       </div>
     </div>
-    <div class="fenster build">
-      <div class="plakette-titel"><span class="plakette">Build-Übersicht</span></div>
+    <div class="window build">
+      <div class="plate-title"><span class="plate">Build-Übersicht</span></div>
       <div id="build"></div>
     </div>
-    <div class="fenster guide-gear">
-      <div class="plakette-titel"><span class="plakette">Ausrüstung laut Guide</span></div>
+    <div class="window guide-gear">
+      <div class="plate-title"><span class="plate">Ausrüstung laut Guide</span></div>
       <div id="guide-gear"></div>
-      <div class="fensterleiste"><span class="leise klein">Im Guide den Bereich „Equipment“ für deinen Akt öffnen, Screenshot (Win+Shift+S), dann einlesen oder hier mit Strg+V einfügen.</span>
-        <button class="knopf klein" id="gear-shot">Guide-Screenshot einlesen</button></div>
-      <div id="gear-meldung" class="klein"></div>
+      <div class="window-bar"><span class="quiet small">Im Guide den Bereich „Equipment“ für deinen Akt öffnen, Screenshot (Win+Shift+S), dann einlesen oder hier mit Strg+V einfügen.</span>
+        <button class="button small" id="gear-shot">Guide-Screenshot einlesen</button></div>
+      <div id="gear-message" class="small"></div>
     </div>
   </section>
 
   <!-- Campaign: where you are, what there is to get here, quest rewards, search strings -->
-  <section id="tab-kampagne" class="tab">
-    <div class="kampagne">
-      <div class="fenster">
-        <div class="plakette-titel"><span class="plakette">Jetzt</span></div>
-        <div id="kamp-jetzt"></div>
+  <section id="tab-campaign" class="tab">
+    <div class="campaign">
+      <div class="window">
+        <div class="plate-title"><span class="plate">Jetzt</span></div>
+        <div id="camp-now"></div>
       </div>
-      <div class="kamp-spalte">
-      <div class="fenster">
-        <div class="plakette-titel"><span class="plakette">Such-Strings</span></div>
-        <div class="leise klein">Kopieren, dann im Spiel im Händlerfenster oder Lager ins Suchfeld einfügen (Strg+V). Passende Items leuchten auf.</div>
-        <div class="such-neu"><input id="such-wunsch" type="text" placeholder="Was suchst du? z. B. „Ringe mit Blitz-Resi und Leben“">
-          <button id="such-ki" class="knopf gold klein">Mit KI erstellen</button></div>
-        <div id="such-meldung" class="klein"></div>
-        <div id="such-liste"></div>
-        <details class="such-eigen"><summary>Eigenen Suchtext speichern</summary>
-          <div class="such-neu"><input id="such-name" type="text" placeholder="Name"><input id="such-string" type="text" placeholder='z. B. "Rings" "Lightning Res"'>
-            <button id="such-plus" class="knopf klein">Speichern</button></div></details>
+      <div class="camp-column">
+      <div class="window">
+        <div class="plate-title"><span class="plate">Such-Strings</span></div>
+        <div class="quiet small">Kopieren, dann im Spiel im Händlerfenster oder Lager ins Suchfeld einfügen (Strg+V). Passende Items leuchten auf.</div>
+        <div class="search-new"><input id="search-wish" type="text" placeholder="Was suchst du? z. B. „Ringe mit Blitz-Resi und Leben“">
+          <button id="search-ai" class="button gold small">Mit KI erstellen</button></div>
+        <div id="search-message" class="small"></div>
+        <div id="search-list"></div>
+        <details class="search-own"><summary>Eigenen Suchtext speichern</summary>
+          <div class="search-new"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='z. B. "Rings" "Lightning Res"'>
+            <button id="search-add" class="button small">Speichern</button></div></details>
       </div>
-      <div class="fenster">
-        <div class="plakette-titel"><span class="plakette">Quest-Belohnungen</span></div>
-        <div class="leise klein">Aus deinem Guide. Betrittst du ein Gebiet mit offener Belohnung, meldet sich das Overlay. Erledigtes abhaken.</div>
+      <div class="window">
+        <div class="plate-title"><span class="plate">Quest-Belohnungen</span></div>
+        <div class="quiet small">Aus deinem Guide. Betrittst du ein Gebiet mit offener Belohnung, meldet sich das Overlay. Erledigtes abhaken.</div>
         <div id="quests" class="quests"></div>
       </div>
       </div>
@@ -145,35 +145,35 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 
   <!-- Endgame: ready for maps?, checklist, map tracker, waystone rules -->
   <section id="tab-endgame" class="tab">
-    <div class="kampagne">
-      <div class="kamp-spalte">
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Bereit für die Maps?</span></div>
-          <div id="eg-pruef"></div>
+    <div class="campaign">
+      <div class="camp-column">
+        <div class="window">
+          <div class="plate-title"><span class="plate">Bereit für die Maps?</span></div>
+          <div id="eg-checks"></div>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Checkliste</span></div>
-          <div class="fensterleiste oben" style="margin:0 0 8px"><span id="eg-liste-stand" class="leise klein"></span>
-            <button class="knopf gold klein" id="eg-ki" title="Die KI erstellt aus deinem ganzen Stand eine Liste, was du vor den Maps erledigen solltest">Checkliste mit KI erstellen</button></div>
-          <div id="eg-meldung" class="klein"></div>
-          <div id="eg-liste"></div>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Checkliste</span></div>
+          <div class="window-bar top" style="margin:0 0 8px"><span id="eg-list-status" class="quiet small"></span>
+            <button class="button gold small" id="eg-ai" title="Die KI erstellt aus deinem ganzen Stand eine Liste, was du vor den Maps erledigen solltest">Checkliste mit KI erstellen</button></div>
+          <div id="eg-message" class="small"></div>
+          <div id="eg-list"></div>
         </div>
       </div>
-      <div class="kamp-spalte">
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Map-Tracker</span></div>
-          <div id="eg-map-jetzt"></div>
-          <div id="eg-map-stat" class="klein" style="margin:10px 0"></div>
-          <div id="eg-map-liste"></div>
-          <div class="leise klein">Aus dem Spiel-Log: Map betreten startet die Uhr, Versteck oder Stadt pausiert sie, die nächste Map beginnt einen neuen Lauf. Tode und kopierte Items (Strg+Alt+C) während der Map werden mitgezählt.</div>
+      <div class="camp-column">
+        <div class="window">
+          <div class="plate-title"><span class="plate">Map-Tracker</span></div>
+          <div id="eg-map-now"></div>
+          <div id="eg-map-stat" class="small" style="margin:10px 0"></div>
+          <div id="eg-map-list"></div>
+          <div class="quiet small">Aus dem Spiel-Log: Map betreten startet die Uhr, Versteck oder Stadt pausiert sie, die nächste Map beginnt einen neuen Lauf. Tode und kopierte Items (Strg+Alt+C) während der Map werden mitgezählt.</div>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Waystones</span></div>
-          <div class="klein">Waystone im Spiel mit <b>Strg+Alt+C</b> kopieren: Über dem Spiel erscheint sofort die Einschätzung, in der Beute die Karte mit allen Mods. „KI fragen“ urteilt <b>Laufen</b>, <b>Umrollen</b> oder <b>Weg</b>.</div>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Waystones</span></div>
+          <div class="small">Waystone im Spiel mit <b>Strg+Alt+C</b> kopieren: Über dem Spiel erscheint sofort die Einschätzung, in der Beute die Karte mit allen Mods. „KI fragen“ urteilt <b>Laufen</b>, <b>Umrollen</b> oder <b>Weg</b>.</div>
           <h4 class="eg-h">Gefährlich (rot) und aufpassen (gelb) für deinen Build</h4>
-          <div id="eg-regeln" class="eg-regeln"></div>
-          <div class="knopfgruppe" style="margin-top:10px"><button class="knopf klein" id="eg-such" title="Die KI baut einen Such-String, der Waystones mit gefährlichen Mods ausblendet (landet in Kampagne → Such-Strings)">Such-String: Waystones ohne gefährliche Mods</button></div>
-          <div id="eg-such-meldung" class="klein"></div>
+          <div id="eg-rules" class="eg-rules"></div>
+          <div class="button-group" style="margin-top:10px"><button class="button small" id="eg-search" title="Die KI baut einen Such-String, der Waystones mit gefährlichen Mods ausblendet (landet in Kampagne → Such-Strings)">Such-String: Waystones ohne gefährliche Mods</button></div>
+          <div id="eg-search-message" class="small"></div>
         </div>
       </div>
     </div>
@@ -181,200 +181,200 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 
   <!-- Skills: skill gems with supports as in the skill panel -->
   <section id="tab-skills" class="tab">
-    <div class="skills-buehne">
-      <div id="skills-fenster" class="skillfenster"></div>
-      <aside class="seitenspalte">
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Erfassen</span></div>
+    <div class="skills-stage">
+      <div id="skills-panel" class="skill-panel"></div>
+      <aside class="side-column">
+        <div class="window">
+          <div class="plate-title"><span class="plate">Erfassen</span></div>
           <div id="skills-status"></div>
-          <details class="notiz"><summary>So geht’s</summary>
-            <ol class="skills-anleitung klein">
+          <details class="notice"><summary>So geht’s</summary>
+            <ol class="skills-guide small">
               <li><b>Gem-Modus</b> einschalten.</li>
               <li>Im Spiel das Skill-Fenster öffnen (G) und einen Skill-Gem mit <b>Strg+Alt+C</b> kopieren.</li>
               <li>Danach seine Supports aus der Tasche kopieren. Sie gehören zu diesem Skill, bis der nächste Skill-Gem kommt.</li>
               <li>Fertig: Gem-Modus ausschalten. Kopierte Items gehen dann wieder in die Beute.</li>
             </ol>
-            <div class="leise klein">Einen Skill aktualisieren: ihn erneut kopieren, die danach kopierten Supports ersetzen seine alten. Der Waffen-Skill kommt aus deiner Waffe, seine Supports erfasst du über „Supports erfassen“.</div>
+            <div class="quiet small">Einen Skill aktualisieren: ihn erneut kopieren, die danach kopierten Supports ersetzen seine alten. Der Waffen-Skill kommt aus deiner Waffe, seine Supports erfasst du über „Supports erfassen“.</div>
           </details>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Guide</span></div>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Guide</span></div>
           <div id="skills-guide"></div>
-          <div class="knopfgruppe" style="margin-top:8px">
-            <button class="knopf klein" id="guide-shot" title="Neuester Screenshot vom Gem-Bereich des Guides (Win+Shift+S). Oder ein Bild hier mit Strg+V einfügen.">Guide-Screenshot einlesen</button>
-            <button class="knopf gold klein" id="guide-ki" title="Die KI vergleicht deine Skills und Supports mit dem Guide für deinen Akt">Mit Guide abgleichen</button>
+          <div class="button-group" style="margin-top:8px">
+            <button class="button small" id="guide-shot" title="Neuester Screenshot vom Gem-Bereich des Guides (Win+Shift+S). Oder ein Bild hier mit Strg+V einfügen.">Guide-Screenshot einlesen</button>
+            <button class="button gold small" id="guide-ai" title="Die KI vergleicht deine Skills und Supports mit dem Guide für deinen Akt">Mit Guide abgleichen</button>
           </div>
-          <div id="guide-meldung" class="klein"></div>
-          <div id="ki-skills" class="ki-antwort md"></div>
+          <div id="guide-message" class="small"></div>
+          <div id="ai-skills" class="ai-answer md"></div>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Verwalten</span></div>
-          <div id="skills-liste"></div>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Verwalten</span></div>
+          <div id="skills-list"></div>
         </div>
       </aside>
     </div>
   </section>
 
   <!-- Passive tree: official tree, current and target -->
-  <section id="tab-baum" class="tab">
-    <div class="baum-buehne">
-      <div class="baum-flaeche fenster">
-        <canvas id="baum-canvas"></canvas>
-        <div class="baum-leiste">
-          <div class="segment" id="baum-ansicht" title="Was der Baum zeigt">
-            <button data-ansicht="vergleich" class="aktiv">Vergleich</button><button data-ansicht="ist">Ist</button><button data-ansicht="ziel">Ziel</button>
+  <section id="tab-tree" class="tab">
+    <div class="tree-stage">
+      <div class="tree-area window">
+        <canvas id="tree-canvas"></canvas>
+        <div class="tree-bar">
+          <div class="segment" id="tree-view" title="Was der Baum zeigt">
+            <button data-view="comparison" class="active">Vergleich</button><button data-view="ist">Ist</button><button data-view="ziel">Ziel</button>
           </div>
-          <select id="baum-ziel" class="baum-zielwahl" title="Welcher Ziel-Baum: der Guide hat einen pro Akt. Automatisch = Ziel deines aktuellen Akts, sonst der Endbaum."></select>
-          <div class="segment" id="baum-edit" title="Bearbeiten: Klick verteilt den Weg zum Knoten, Klick auf einen verteilten Knoten nimmt ihn zurück">
+          <select id="tree-target" class="tree-target-choice" title="Welcher Ziel-Baum: der Guide hat einen pro Akt. Automatisch = Ziel deines aktuellen Akts, sonst der Endbaum."></select>
+          <div class="segment" id="tree-edit" title="Bearbeiten: Klick verteilt den Weg zum Knoten, Klick auf einen verteilten Knoten nimmt ihn zurück">
             <button data-edit="ist">Ist bearbeiten</button><button data-edit="ziel">Ziel bearbeiten</button>
           </div>
-          <div class="segment" id="baum-art" hidden title="Neue Punkte zählen als …">
-            <button data-art="haupt" class="aktiv">Hauptpunkte</button><button data-art="set1">Waffenset 1</button><button data-art="set2">Waffenset 2</button>
+          <div class="segment" id="tree-kind" hidden title="Neue Punkte zählen als …">
+            <button data-kind="haupt" class="active">Hauptpunkte</button><button data-kind="set1">Waffenset 1</button><button data-kind="set2">Waffenset 2</button>
           </div>
-          <button class="knopf klein" id="baum-undo" disabled title="Rückgängig">↶ Rückgängig</button>
-          <span class="baum-rechts">
-            <input id="baum-suche" type="search" placeholder="Knoten suchen …"><span id="baum-treffer" class="leise klein"></span>
-            <button class="knopf klein" id="baum-einpassen" title="Ansicht auf deinen Baum einpassen">Einpassen</button>
+          <button class="button small" id="tree-undo" disabled title="Rückgängig">↶ Rückgängig</button>
+          <span class="tree-right">
+            <input id="tree-search" type="search" placeholder="Knoten suchen …"><span id="tree-hits" class="quiet small"></span>
+            <button class="button small" id="tree-fit" title="Ansicht auf deinen Baum einpassen">Einpassen</button>
           </span>
         </div>
-        <div class="baum-legende">
+        <div class="tree-legend">
           <span><i style="background:#e8c56b"></i>Ist verteilt</span><span><i class="ring" style="border-color:#5aaaff"></i>fehlt laut Ziel</span>
           <span><i class="ring" style="border-color:#ff9a3c"></i>nicht im Ziel</span><span><i style="background:#ef7560"></i>Set 1</span><span><i style="background:#5fd18c"></i>Set 2</span>
-          <span id="baum-asz"></span>
+          <span id="tree-asc"></span>
         </div>
-        <div id="baum-laden" class="baum-laden" hidden>Lade Passivbaum …</div>
+        <div id="tree-loading" class="tree-loading" hidden>Lade Passivbaum …</div>
       </div>
-      <aside class="baum-seite">
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Nächste Punkte</span></div>
-          <div id="baum-naechste"></div>
+      <aside class="tree-sidebar">
+        <div class="window">
+          <div class="plate-title"><span class="plate">Nächste Punkte</span></div>
+          <div id="tree-next"></div>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Stand</span></div>
-          <div id="baum-stand"></div>
-          <div class="leise klein">Screenshot: Im Spiel den Baum öffnen (P), Win+Shift+S. Oder ein Bild hier mit Strg+V einfügen. Erkannt werden die golden leuchtenden Wege.</div>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Stand</span></div>
+          <div id="tree-status"></div>
+          <div class="quiet small">Screenshot: Im Spiel den Baum öffnen (P), Win+Shift+S. Oder ein Bild hier mit Strg+V einfügen. Erkannt werden die golden leuchtenden Wege.</div>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Unterschiede</span></div>
-          <div id="baum-diff"></div>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Unterschiede</span></div>
+          <div id="tree-diff"></div>
         </div>
       </aside>
     </div>
   </section>
 
   <!-- Stash: stash window as in the game -->
-  <section id="tab-lager" class="tab">
-    <div class="stash-rahmen fenster">
-      <div class="plakette-titel"><span class="plakette">Stash</span></div>
-      <div id="lager-tabs" class="stash-reiter"></div>
-      <div id="lager-untertabs" class="stash-unterreiter"></div>
-      <div id="lager" class="stash-flaeche"></div>
-      <div class="fensterleiste">
-        <span id="lager-info" class="leise"></span>
-        <button class="knopf klein" id="lager-ansicht">Als Liste</button>
+  <section id="tab-stash" class="tab">
+    <div class="stash-frame window">
+      <div class="plate-title"><span class="plate">Stash</span></div>
+      <div id="stash-tabs" class="stash-tabs"></div>
+      <div id="stash-subtabs" class="stash-subtabs"></div>
+      <div id="stash" class="stash-area"></div>
+      <div class="window-bar">
+        <span id="stash-info" class="quiet"></span>
+        <button class="button small" id="stash-view">Als Liste</button>
       </div>
     </div>
   </section>
 
   <!-- Loot: new items with comparison -->
-  <section id="tab-beute" class="tab">
-    <div class="fensterleiste oben">
-      <span id="beute-info" class="leise"></span>
-      <span class="knopfgruppe">
-        <button id="alle-pruefen" class="knopf gold">Alle mit KI prüfen</button>
-        <button id="gesamt-beute" class="knopf" title="Ohne neue Drops: die KI prüft alles neu, also aufbewahrte Items, Ausrüstung, Passivbaum, Währung und Ziele">Alles neu prüfen</button>
-        <button id="alle-archiv" class="knopf">Alle archivieren</button>
+  <section id="tab-loot" class="tab">
+    <div class="window-bar top">
+      <span id="loot-info" class="quiet"></span>
+      <span class="button-group">
+        <button id="all-check" class="button gold">Alle mit KI prüfen</button>
+        <button id="overall-loot" class="button" title="Ohne neue Drops: die KI prüft alles neu, also aufbewahrte Items, Ausrüstung, Passivbaum, Währung und Ziele">Alles neu prüfen</button>
+        <button id="all-archive" class="button">Alle archivieren</button>
       </span>
     </div>
-    <div id="ki-sammel" class="ki-antwort md"></div>
-    <div id="beute-liste"></div>
-    <div id="aufbewahrt" class="aufbewahrt" hidden>
-      <div class="auf-leiste"><h3 class="auf-titel">Aufbewahrt <span class="leise klein">· liegt in deinem Lager, die KI kennt diese Items</span></h3>
-        <button id="auf-pruefen" class="knopf gold klein" title="Nur die aufbewahrten Items: die KI prüft sie gegen deine Ausrüstung und deine Währung (anlegen, weiter craften, aufheben oder weg)">Aufbewahrte prüfen</button></div>
-      <div id="ki-auf" class="ki-antwort md"></div>
-      <div id="auf-liste" class="auf-raster"></div>
+    <div id="ai-all" class="ai-answer md"></div>
+    <div id="loot-list"></div>
+    <div id="kept" class="kept" hidden>
+      <div class="kept-bar"><h3 class="kept-title">Aufbewahrt <span class="quiet small">· liegt in deinem Lager, die KI kennt diese Items</span></h3>
+        <button id="kept-check" class="button gold small" title="Nur die aufbewahrten Items: die KI prüft sie gegen deine Ausrüstung und deine Währung (anlegen, weiter craften, aufheben oder weg)">Aufbewahrte prüfen</button></div>
+      <div id="ai-kept" class="ai-answer md"></div>
+      <div id="kept-list" class="kept-grid"></div>
     </div>
   </section>
 
   <!-- Advisor: AI, goals, quests -->
-  <section id="tab-berater" class="tab">
-    <div class="berater">
-      <aside class="seitenspalte">
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Ziele</span></div>
-          <div id="ziele" class="ziele"></div>
-          <div class="ziel-neu"><input id="ziel-text" type="text" placeholder="Neues Ziel, z. B. „Topaz Charm besorgen“">
-            <button class="knopf klein" id="ziel-plus">Neu</button></div>
-          <div class="leise klein">Offene Ziele bekommt die KI bei jeder Frage mit. Erledigte landen im Verlauf.</div>
+  <section id="tab-advisor" class="tab">
+    <div class="advisor">
+      <aside class="side-column">
+        <div class="window">
+          <div class="plate-title"><span class="plate">Ziele</span></div>
+          <div id="goals" class="goals"></div>
+          <div class="goal-new"><input id="goal-text" type="text" placeholder="Neues Ziel, z. B. „Topaz Charm besorgen“">
+            <button class="button small" id="goal-add">Neu</button></div>
+          <div class="quiet small">Offene Ziele bekommt die KI bei jeder Frage mit. Erledigte landen im Verlauf.</div>
         </div>
-        <div class="fenster" id="ki-fenster">
-          <div class="plakette-titel"><span class="plakette">KI</span></div>
-          <div class="zeile"><span>Aktiv</span><span class="wert" id="ki-aktiv"></span></div>
-          <div id="ki-warnung" class="ki-warnung" role="note" hidden><b>EXPERIMENTELL – nicht getestet</b>
-            <span>Kann zu Inkonsistenz, falschen Berechnungen oder falschen Schlussfolgerungen führen.</span><span id="ki-warnung-lokal"></span></div>
-          <div id="ki-lauf" class="klein"></div>
-          <details class="wissen" id="ki-einst"><summary>Anbieter und Modell</summary>
-            <label class="ki-feld">Anbieter<select id="ki-anbieter"></select></label>
-            <div id="ki-felder"></div><div id="ki-meldung" class="klein"></div></details>
-          <details class="wissen" id="ki-test"><summary>Eignungstest</summary><div id="ki-test-inhalt" class="klein"></div></details>
+        <div class="window" id="ai-window">
+          <div class="plate-title"><span class="plate">KI</span></div>
+          <div class="row"><span>Aktiv</span><span class="value" id="ai-active"></span></div>
+          <div id="ai-warning" class="ai-warning" role="note" hidden><b>EXPERIMENTELL – nicht getestet</b>
+            <span>Kann zu Inkonsistenz, falschen Berechnungen oder falschen Schlussfolgerungen führen.</span><span id="ai-warning-local"></span></div>
+          <div id="ai-progress" class="small"></div>
+          <details class="knowledge" id="ai-settings"><summary>Anbieter und Modell</summary>
+            <label class="ai-field">Anbieter<select id="ai-provider"></select></label>
+            <div id="ai-fields"></div><div id="ai-message" class="small"></div></details>
+          <details class="knowledge" id="ai-test"><summary>Eignungstest</summary><div id="ai-test-content" class="small"></div></details>
         </div>
-        <div class="fenster">
-          <div class="plakette-titel"><span class="plakette">Patch-Stand</span></div>
-          <div class="zeile"><span>Stand</span><span class="wert" id="patch-stand"></span></div>
-          <div id="patch-neu" class="klein"></div>
-          <div class="knopfgruppe" style="margin-top:8px">
-            <button class="knopf klein" id="patch-pruefen">Jetzt prüfen</button>
-            <button class="knopf gold klein" id="patch-auswerten" hidden>Mit KI auswerten</button>
+        <div class="window">
+          <div class="plate-title"><span class="plate">Patch-Stand</span></div>
+          <div class="row"><span>Stand</span><span class="value" id="patch-status"></span></div>
+          <div id="patch-new" class="small"></div>
+          <div class="button-group" style="margin-top:8px">
+            <button class="button small" id="patch-check">Jetzt prüfen</button>
+            <button class="button gold small" id="patch-evaluate" hidden>Mit KI auswerten</button>
           </div>
-          <div id="patch-meldung" class="klein"></div>
-          <details class="wissen"><summary>Zusammenfassung</summary><div id="patch-md" class="md"></div></details>
-          <div class="leise klein">Neue Patches findet die App im Wiki. Alternativ: Patch Notes als Datei in den Ordner „patchnotes“ legen.</div>
-          <div class="zeile sd-kopf"><span>Spieldaten</span><span class="wert" id="sd-stand"></span></div>
-          <div id="sd-info" class="klein"></div>
-          <button class="knopf klein" id="sd-pruefen" title="Lädt die Mod-Daten neu und gleicht die festen Listen der App ab. Dauert etwa eine Minute.">Spieldaten prüfen</button>
-          <details class="wissen" id="sd-details"><summary>Was geprüft wurde</summary><div id="sd-liste" class="klein"></div></details>
-          <div class="leise klein">Mod-Stufen, Essenzen und Runen von <a href="https://poe2db.tw/us/" target="_blank" rel="noopener">poe2db.tw</a> (CC BY-NC-SA 3.0, Spielinhalte © GGG). Geprüft wird nach jedem Patch und jede Woche.</div>
+          <div id="patch-message" class="small"></div>
+          <details class="knowledge"><summary>Zusammenfassung</summary><div id="patch-md" class="md"></div></details>
+          <div class="quiet small">Neue Patches findet die App im Wiki. Alternativ: Patch Notes als Datei in den Ordner „patchnotes“ legen.</div>
+          <div class="row sd-header"><span>Spieldaten</span><span class="value" id="sd-status"></span></div>
+          <div id="sd-info" class="small"></div>
+          <button class="button small" id="sd-check" title="Lädt die Mod-Daten neu und gleicht die festen Listen der App ab. Dauert etwa eine Minute.">Spieldaten prüfen</button>
+          <details class="knowledge" id="sd-details"><summary>Was geprüft wurde</summary><div id="sd-list" class="small"></div></details>
+          <div class="quiet small">Mod-Stufen, Essenzen und Runen von <a href="https://poe2db.tw/us/" target="_blank" rel="noopener">poe2db.tw</a> (CC BY-NC-SA 3.0, Spielinhalte © GGG). Geprüft wird nach jedem Patch und jede Woche.</div>
         </div>
       </aside>
-      <div class="fenster gespraech">
-        <div class="plakette-titel"><span class="plakette">Berater</span></div>
-        <div class="frage-box">
-          <textarea id="frage" rows="3" placeholder="Frag die KI etwas zu deinem Charakter, z. B. „Was sollte ich vor Akt 4 noch erledigen?“ (Strg+Enter)"></textarea>
-          <div class="frage-knoepfe"><button id="frage-senden" class="knopf gold">Fragen</button>
-            <button id="gesamt-berater" class="knopf" title="Ohne neue Drops: die KI prüft alles neu, also aufbewahrte Items, Ausrüstung, Passivbaum, Währung und Ziele">Alles neu prüfen</button>
-            <div class="leise klein ki-zeile" id="ki-zeile"></div></div>
+      <div class="window conversation">
+        <div class="plate-title"><span class="plate">Berater</span></div>
+        <div class="question-box">
+          <textarea id="question" rows="3" placeholder="Frag die KI etwas zu deinem Charakter, z. B. „Was sollte ich vor Akt 4 noch erledigen?“ (Strg+Enter)"></textarea>
+          <div class="question-buttons"><button id="question-send" class="button gold">Fragen</button>
+            <button id="overall-advisor" class="button" title="Ohne neue Drops: die KI prüft alles neu, also aufbewahrte Items, Ausrüstung, Passivbaum, Währung und Ziele">Alles neu prüfen</button>
+            <div class="quiet small ai-line" id="ai-line"></div></div>
         </div>
-        <div id="antwort-neu" class="ki-antwort md"></div>
-        <div id="ki-verlauf" class="md"></div>
-        <details class="wissen"><summary>Was die KI über Build und Regeln weiß</summary><div id="wissen" class="md"></div></details>
+        <div id="answer-new" class="ai-answer md"></div>
+        <div id="ai-history" class="md"></div>
+        <details class="knowledge"><summary>Was die KI über Build und Regeln weiß</summary><div id="knowledge" class="md"></div></details>
       </div>
     </div>
   </section>
 
   <!-- Archive: history and files -->
-  <section id="tab-archiv" class="tab">
-    <div class="archiv">
-      <aside class="fenster seitenspalte">
-        <div class="plakette-titel"><span class="plakette">Archiv</span></div>
-        <div id="archiv-liste" class="archiv-liste"></div>
+  <section id="tab-archive" class="tab">
+    <div class="archive">
+      <aside class="window side-column">
+        <div class="plate-title"><span class="plate">Archiv</span></div>
+        <div id="archive-list" class="archive-list"></div>
       </aside>
-      <div class="fenster"><div class="plakette-titel"><span class="plakette" id="archiv-titel">Verlauf</span></div><div id="archiv-inhalt" class="archiv-inhalt"></div></div>
+      <div class="window"><div class="plate-title"><span class="plate" id="archive-title">Verlauf</span></div><div id="archive-content" class="archive-content"></div></div>
     </div>
   </section>
 </main>
 <div id="tooltip" class="tooltip"></div>
 <!-- Setup: overview and steps for a new character (filled by setup.js) -->
-<div id="einrichtung" class="ein" hidden>
-  <div class="ein-fenster">
-    <nav class="ein-nav" id="ein-nav"></nav>
-    <div class="ein-haupt">
-      <div class="ein-inhalt" id="ein-inhalt"></div>
-      <div class="ein-fuss" id="ein-fuss"></div>
+<div id="setup" class="setup" hidden>
+  <div class="setup-window">
+    <nav class="setup-nav" id="setup-nav"></nav>
+    <div class="setup-main">
+      <div class="setup-content" id="setup-content"></div>
+      <div class="setup-footer" id="setup-footer"></div>
     </div>
   </div>
 </div>
 <script src="/static/language.js"></script>
-<script>Sprache.seite('header', 'main');</script>
+<script>Language.page('header', 'main');</script>
 <script src="/static/app.js"></script>
 <script src="/static/tree.js"></script>
 <script src="/static/skills.js"></script>

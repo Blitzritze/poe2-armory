@@ -2928,7 +2928,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"not found", "text/plain")
         body = p.read_bytes()
         if p.suffix == ".html":
-            body = body.replace(b"__TOKEN__", TOKEN.encode()).replace(b"__SPRACHE__", language_for_page())
+            body = body.replace(b"__TOKEN__", TOKEN.encode()).replace(b"__LANGUAGE__", language_for_page())
         self._send(200, body, MIME.get(p.suffix.lower(), "application/octet-stream"))
 
     def do_GET(self):

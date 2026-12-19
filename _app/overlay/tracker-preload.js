@@ -3,6 +3,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tracker', {
-  hoehe: h => ipcRenderer.send('tr:hoehe', Number(h) || 0),
-  schliessen: () => ipcRenderer.send('tr:schliessen'),
+  height: h => ipcRenderer.send('tr:height', Number(h) || 0),
+  close: () => ipcRenderer.send('tr:close'),
 });
