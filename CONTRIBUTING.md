@@ -33,6 +33,7 @@ Names, comments and the texts in the code are English. The translations are in `
 
 - **Everything is written in English.** Names, comments, texts in the code, log messages, file names, documentation and commit messages.
 - **Every text is translated.** A change that adds or alters a visible text also updates every file in `_app\static\languages`. This covers the web app, the overlay, the quest tracker and the log.
+- **Every change that players notice** gets a line in [CHANGELOG.md](CHANGELOG.md), under **New**, **Changed** or **Fixed**. Write it for players: what is different, not how it was built.
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
 - **No interference with the game.** No key presses, no reading of memory, no changes to its files.
 - **No prices and no crafting odds.** There is no reliable source for them.

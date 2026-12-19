@@ -94,32 +94,33 @@ function renderGuide() {
   const gv = SKILLS.guide || {};
   $('#skills-guide').innerHTML = gv.act
     ? L`<div class="small">Guide gems for <b>Act ${esc(gv.act)}</b>${String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
-      ` · <span class="quiet">${esc(LS(gv.source || ''))}, ${esc((gv.status || '').slice(8, 10))}.${esc((gv.status || '').slice(5, 7))}.</span></div>` +
+      ` · <span class="quiet">${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</span></div>` +
       (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(s)}</span>`).join(' ')}</div>` : '') +
       (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Everything matches the guide.</div>') : '') +
       (gv.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(gv.notes)}</div></details>` : '')
     : L('<div class="quiet small">No guide gems yet. Open the “Skill Gems” section in the guide, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</div>');
 }
-async function readGuide(image, button) {
+async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
   if (button) button.disabled = true;
   try {
-    SKILLS = await api('/api/skills/guide', { act: S.calculated.act, image: image });
+    SKILLS = await api('/api/skills/guide', { act: S.calculated.act, ...picture });
     $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} skills for Act ${SKILLS.read_in.act} read in.</span>`;
     renderSkills();
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
 }
-$('#guide-shot').addEventListener('click', e => readGuide(null, e.target));
+$('#guide-shot').addEventListener('click', async e => {
+  const picture = await chooseScreenshot(L('It should show the section “Skill Gems” of your guide.'));
+  if (picture) readGuide(picture, e.target);
+});
 $('#guide-ai').addEventListener('click', e => askAi($('#ai-skills'), '/api/ai/skills', {}, e.target));
 addEventListener('paste', e => {
   if (!$('#tab-skills').classList.contains('active')) return;
-  const file = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  const r = new FileReader();
-  r.onload = () => readGuide(r.result, $('#guide-shot'));
-  r.readAsDataURL(file);
+  pictureData(file).then(image => readGuide({ image }, $('#guide-shot')));
 });
 $('#skills-panel').addEventListener('click', e => {
   const t = e.target.closest('[data-tip]');

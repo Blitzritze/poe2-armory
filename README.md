@@ -139,7 +139,7 @@ The setup opens by itself and asks for your character, your build, your gear and
 | `Ctrl+Alt+C` | Copies the item under your cursor. It appears in **Loot**, already compared. |
 | `F2` | Opens and closes the overlay. You can change the key in the overlay under ⚙. |
 | `Esc` | Closes the overlay. |
-| `Win+Shift+S`, then `Ctrl+V` | Takes a screenshot of a passive tree or a guide and pastes it into the matching tab. |
+| `Win+Shift+S` | Takes a screenshot of your character panel, a passive tree or a guide. Click the screenshot button in the matching tab to read it, or paste it there with `Ctrl+V`. |
 
 The AI always answers with one of these verdicts:
 
@@ -234,7 +234,7 @@ This is separate from the AI inside the app: that one is optional, and you choos
 
 What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example all languages of the game, updates with one click and Linux.
 
-Bug reports, ideas and translations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
+Bug reports, ideas and translations are welcome. [CHANGELOG.md](CHANGELOG.md) lists what has changed. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
 
 The app speaks English and German. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
 

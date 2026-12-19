@@ -334,7 +334,7 @@ $('#char-apply').addEventListener('click', async () => {
     str: charField('str'), dex: charField('dex'), int: charField('int'),
     armour_pct: charField('armour'), evasion_pct: charField('evasion'), block_pct: charField('block'),
     resi_uncapped: Object.fromEntries(Object.keys(ELEM).map(e => [e, charField(e)])),
-    use_image: !!charSource, source: charSource,
+    use_image: !!charSource,
   };
   if ([d.str, d.dex, d.int].some(x => x == null)) return showMessage(L('Str, Dex and Int are required.'));
   try {
@@ -350,10 +350,11 @@ $('#char-apply').addEventListener('click', async () => {
 });
 $('#char-reset').addEventListener('click', () => { charSource = null; charPlaceAct = null; $('#char-note').innerHTML = ''; renderCharacter(true); });
 $('#char-screenshot').addEventListener('click', async e => {
-  const k = e.target;
+  const k = e.target, picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
+  if (!picture) return;
   k.disabled = true; k.textContent = L('AI is reading …');
   try {
-    const r = await api('/api/ai/screenshot', {});
+    const r = await api('/api/ai/screenshot', picture);
     const w = r.values, ru = w.resi_uncapped || w.resi || {};
     const setField = (f, v) => { const inp = $(`#char-panel input[data-field="${f}"]`); if (inp && v != null) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } };
     if (w.is_character_panel !== false) {
@@ -362,7 +363,7 @@ $('#char-screenshot').addEventListener('click', async e => {
       charSource = r.source; charPlaceAct = w.act || null;
     }
     $('#char-note').innerHTML = (w.is_character_panel === false
-      ? L('<span class="warning">According to the AI, the latest screenshot does not show the character panel.</span>')
+      ? L('<span class="warning">According to the AI, this picture does not show the character panel.</span>')
       : L('<span class="note">Read in. Changed values glow gold. Please check them and click “Apply”.</span>')) +
       `<div class="quiet small">${esc(LS(r.source))}</div><img src="/api/image?name=${encodeURIComponent(r.image)}&t=${Date.now()}" alt="">`;
   } catch (err) { showMessage(L('Reading failed: ') + err.message); }
@@ -430,25 +431,26 @@ function renderGuideGear() {
       (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
     : L('<div class="quiet small">Not read in yet.</div>');
 }
-async function readGear(image, button) {
+async function readGear(picture, button) {
   $('#gear-message').innerHTML = L('<span class="thinking">The AI is reading the gear from the image</span>');
   if (button) button.disabled = true;
   try {
-    const r = await api('/api/guide/gear', { act: S.calculated.act, image: image });
+    const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture });
     $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${esc(LS(r.read_in.act))} read in.</span>`;
     poll(true);
   } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
 }
-$('#gear-shot').addEventListener('click', e => readGear(null, e.target));
+$('#gear-shot').addEventListener('click', async e => {
+  const picture = await chooseScreenshot(L('It should show the section “Equipment” of your guide.'));
+  if (picture) readGear(picture, e.target);
+});
 addEventListener('paste', e => {
   if (!$('#tab-character').classList.contains('active')) return;
-  const file = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  const r = new FileReader();
-  r.onload = () => readGear(r.result, $('#gear-shot'));
-  r.readAsDataURL(file);
+  pictureData(file).then(image => readGear({ image }, $('#gear-shot')));
 });
 
 // ---------- Loot ----------

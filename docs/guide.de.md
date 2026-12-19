@@ -165,7 +165,9 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - **Charakter-Tab**: Das Charakterfenster im Stil des Spiels, selbst gezeichnet. Name, Porträt und Spielmodus kommen aus dem Profil.
   Die App rechnet die Werte live: Attribute und Resis aus der Ausrüstung, Leben/ES/Mana/Spirit fortgeschrieben ab dem letzten Abgleich
   (+12 Leben pro Level, Quests, getauschte Items). Weicht etwas vom Spiel ab: Wert anklicken, ändern, „Übernehmen“.
-  Oder einen Screenshot vom Charakterfenster machen (Win+Shift+S) und „Neuesten Screenshot einlesen“: Claude füllt die Felder, du prüfst und übernimmst.
+  Oder einen Screenshot vom Charakterfenster machen (Win+Shift+S) und „Screenshot einlesen“: Claude füllt die Felder, du prüfst und übernimmst.
+  Jeder Knopf zum Einlesen fragt erst, welches Bild es sein soll: der neueste Screenshot (mit Vorschau), eine Datei oder ein Bild per Strg+V.
+  Machst du währenddessen einen neuen Screenshot, erscheint er von selbst.
   Hier stehen auch die Quest-Belohnungen zum Abhaken.
 
 ## Kampagne

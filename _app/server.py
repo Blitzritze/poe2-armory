@@ -1819,31 +1819,73 @@ def ai_question(question: str) -> dict:
     return r
 
 
-def latest_screenshot() -> Path | None:
-    """The latest screenshot from the Windows screenshot folder or directly in the character folder.
-    The images in images\\ (skill tree, stash …) are left out on purpose, only as a last resort
-    the character panel that was used last."""
-    candidates = []
-    for d in (C.dir, Path.home() / "Pictures" / "Screenshots"):
-        if d.exists():
-            candidates += [p for p in d.iterdir() if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")]
-    if candidates:
-        return max(candidates, key=lambda p: p.stat().st_mtime)
-    old = C.images / "character-panel.png"
-    return old if old.exists() else None
+IMAGE_MAX = 25 * 1024 * 1024
+
+
+def _windows_folder(key: str, default: Path) -> Path:
+    """Where Windows really keeps a folder: Pictures is often in OneDrive."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as h:
+            return Path(os.path.expandvars(winreg.QueryValueEx(h, key)[0]))
+    except (ImportError, OSError):
+        return default
+
+
+def screenshot_folders() -> list[Path]:
+    """Screenshots of Windows (Win+Shift+S) and of the game (F8)."""
+    pictures = _windows_folder("My Pictures", Path.home() / "Pictures")
+    documents = _windows_folder("Personal", Path.home() / "Documents")
+    return [_windows_folder("{B7BEDE81-DF94-4682-A7D8-57A52620B86F}", pictures / "Screenshots"), pictures / "Screenshots",
+            pictures / "Path of Exile 2", documents / "My Games" / "Path of Exile 2" / "Screenshots"]
+
+
+def screenshot_id(p: Path) -> str:
+    """The interface only gets this instead of a path, and can only ask for files from these folders."""
+    return hashlib.sha1(str(p).encode()).hexdigest()[:16]
+
+
+def find_screenshot(wanted: str | None = None) -> Path | None:
+    """The screenshot with this id, without one the latest."""
+    found = [p for d in dict.fromkeys(screenshot_folders()) if d.is_dir() for p in d.iterdir()
+             if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp") and p.is_file()]
+    if wanted:
+        return next((p for p in found if screenshot_id(p) == wanted), None)
+    return max(found, key=lambda p: p.stat().st_mtime, default=None)
+
+
+def latest_screenshot() -> dict | None:
+    p = find_screenshot()
+    return {"id": screenshot_id(p), "name": p.name, "time": f"{datetime.fromtimestamp(p.stat().st_mtime):{_TIME_FORMAT}}"} if p else None
+
+
+def take_picture(d: dict, target: Path) -> str:
+    """Copies the picture you have chosen to target and returns where it comes from.
+
+    d contains "image" (data URL, with "name" if it is a file) or "screenshot" (id); without both it is the latest screenshot."""
+    target.parent.mkdir(exist_ok=True)
+    if d.get("image"):
+        raw = base64.b64decode(str(d["image"]).split(",", 1)[-1])
+        if len(raw) > IMAGE_MAX:
+            raise RuntimeError("The image is too large.")
+        target.write_bytes(raw)
+        name = Path(str(d.get("name") or "")).name[:80]
+        return f"File {name}" if name else f"pasted image from {datetime.now():%d.%m. %H:%M}"
+    p = find_screenshot(d.get("screenshot"))
+    if not p:
+        raise RuntimeError("No screenshot found. Press Win+Shift+S in the game or choose a file.")
+    shutil.copy2(p, target)
+    name = p.name.removeprefix("Screenshot ")  # this is what Windows calls them
+    return f"Screenshot {name} from {datetime.fromtimestamp(p.stat().st_mtime):%d.%m. %H:%M}"
 
 
 # Fields in the answer of the AI → fields of the app
 AI_FIELDS = {"ist_charakterfenster": "is_character_panel", "ort": "place", "akt": "act", "leben": "life", "resi_ungekappt": "resi_uncapped"}
 
 
-def ai_screenshot() -> dict:
-    source = latest_screenshot()
-    if not source:
-        raise RuntimeError("No screenshot found.")
-    C.images.mkdir(exist_ok=True)
+def ai_screenshot(picture: dict) -> dict:
     target = C.images / "_import.png"
-    shutil.copy2(source, target)
+    source = take_picture(picture, target)
     prompt = (
         "Das Bild sollte das Charakterfenster aus "
         "Path of Exile 2 sein. Antworte ausschließlich mit einem JSON-Objekt, ohne Text davor oder danach:\n"
@@ -1860,7 +1902,7 @@ def ai_screenshot() -> dict:
     if not m:
         raise RuntimeError("The AI did not deliver any values: " + r["answer"][:300])
     values = {AI_FIELDS.get(k, k): v for k, v in json.loads(m.group(0)).items()}
-    return {"values": values, "source": str(source), "image": "images/_import.png"}
+    return {"values": values, "source": source, "image": "images/_import.png"}
 
 
 # --- Skills and supports -----------------------------------------------------------------------
@@ -2055,22 +2097,10 @@ def guide_comparison(groups: list[dict], act: int) -> dict:
             "missing_skills": missing_skills, "notes": g.get("notes") or ""}
 
 
-def read_guide_gems(act: int | None, image_b64: str | None) -> dict:
+def read_guide_gems(act: int | None, picture: dict) -> dict:
     """The AI reads the list of gems from a screenshot of the guide (skill gems of an act)."""
-    C.images.mkdir(exist_ok=True)
     target = C.images / "_guide_gems.png"
-    if image_b64:
-        raw = base64.b64decode(image_b64.split(",", 1)[-1])
-        if len(raw) > TREE_IMAGE_MAX:
-            raise RuntimeError("The image is too large.")
-        target.write_bytes(raw)
-        source = f"pasted image from {datetime.now():%d.%m. %H:%M}"
-    else:
-        q = latest_tree_screenshot()
-        if not q:
-            raise RuntimeError("No screenshot found.")
-        shutil.copy2(q, target)
-        source = f"Screenshot {q.name}"
+    source = take_picture(picture, target)
     prompt = (
         "Das Bild sollte die Skill-Gems eines Build-Guides "
         "für Path of Exile 2 zeigen (Skill-Gems mit ihren Support-Gems, oft für einen bestimmten Akt). "
@@ -2118,22 +2148,10 @@ def guide_gear_text(act: int) -> str:
                       for s in g.get("slots", [])) + (f"\nHinweise: {g['notes']}" if g.get("notes") else ""))
 
 
-def read_guide_gear(act: int | None, image_b64: str | None) -> dict:
+def read_guide_gear(act: int | None, picture: dict) -> dict:
     """The AI reads the recommended gear from a screenshot of the guide (section Equipment of an act)."""
-    C.images.mkdir(exist_ok=True)
     target = C.images / "_guide_gear.png"
-    if image_b64:
-        raw = base64.b64decode(image_b64.split(",", 1)[-1])
-        if len(raw) > TREE_IMAGE_MAX:
-            raise RuntimeError("The image is too large.")
-        target.write_bytes(raw)
-        source = f"pasted image from {datetime.now():%d.%m. %H:%M}"
-    else:
-        q = latest_tree_screenshot()
-        if not q:
-            raise RuntimeError("No screenshot found.")
-        shutil.copy2(q, target)
-        source = f"Screenshot {q.name}"
+    source = take_picture(picture, target)
     prompt = (
         "Das Bild sollte die empfohlene Ausrüstung eines "
         "Build-Guides für Path of Exile 2 zeigen (Slots mit Item-Art oder Unique und gewünschten Werten, oft für einen Akt). "
@@ -2226,7 +2244,6 @@ def skills_text(z: dict) -> str:
 # --- Passive tree -------------------------------------------------------------------------------
 
 IMAGE_PY = APP_DIR / ".venv" / "Scripts" / "python.exe"
-TREE_IMAGE_MAX = 25 * 1024 * 1024
 
 
 def tree_text(z: dict) -> str:
@@ -2285,16 +2302,7 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
     return tree_answer(target_key if kind == "target" else None)
 
 
-def latest_tree_screenshot() -> Path | None:
-    """Windows screenshots (Win+Shift+S) and screenshots of the game (F8)."""
-    folder = [Path.home() / "Pictures" / "Screenshots", Path.home() / "Pictures" / "Path of Exile 2",
-              Path.home() / "Documents" / "My Games" / "Path of Exile 2" / "Screenshots"]
-    candidates = [p for d in folder if d.is_dir() for p in d.iterdir()
-                  if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp")]
-    return max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None
-
-
-def tree_screenshot(kind: str, image_b64: str | None = None, target_key: str | None = None) -> dict:
+def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> dict:
     """Recognises allocated nodes in a screenshot and puts them into the current or the target tree."""
     if kind not in ("current", "target"):
         raise RuntimeError("Unknown tree.")
@@ -2303,20 +2311,8 @@ def tree_screenshot(kind: str, image_b64: str | None = None, target_key: str | N
     class_, _ = tree.find_class(read_char().get("class", ""))
     if not class_:
         raise RuntimeError("The character’s class is unknown.")
-    C.images.mkdir(exist_ok=True)
     target = C.images / "_tree.png"
-    if image_b64:
-        raw = base64.b64decode(image_b64.split(",", 1)[-1], validate=False)
-        if len(raw) > TREE_IMAGE_MAX:
-            raise RuntimeError("The image is too large.")
-        target.write_bytes(raw)
-        source = f"pasted image from {datetime.now():%d.%m. %H:%M}"
-    else:
-        q = latest_tree_screenshot()
-        if not q:
-            raise RuntimeError("No screenshot found. Open the tree in the game (P) and press Win+Shift+S.")
-        shutil.copy2(q, target)
-        source = f"Screenshot {q.name} from {datetime.fromtimestamp(q.stat().st_mtime):%d.%m. %H:%M}"
+    source = take_picture(picture, target)
     r = subprocess.run([str(IMAGE_PY), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
                         str(target), class_["start"]], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=180, creationflags=NO_WINDOW)
@@ -2605,9 +2601,6 @@ def sync_character(d: dict) -> dict:
                 file_stamp = datetime.fromtimestamp(current.stat().st_mtime).strftime("%Y-%m-%d_%H%M")
                 os.replace(current, C.archive / f"character-panel_{file_stamp}.png")
             os.replace(image, current)
-            source = Path(d.get("source") or "")
-            if source.parent == C.dir and source.exists():
-                source.unlink()
         return char
 
 
@@ -2686,7 +2679,7 @@ def drops_hash() -> str:
 
 
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-        ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+        ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp",
         ".svg": "image/svg+xml"}
 
 
@@ -2832,6 +2825,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/window":
                 return self._json({**foreground(), "language": language(), "instance": f"{INSTANCE}-{C.dir.name}", "note": STATUS.get("note")})
+            if u.path == "/api/screenshot":  # the latest one, for the preview
+                return self._json({"screenshot": latest_screenshot()})
+            if u.path == "/api/screenshot/image":
+                p = find_screenshot(q.get("id", ["-"])[0])
+                return self._file(p) if p else self._send(404, b"not found", "text/plain")
             if u.path == "/api/image":
                 p = (C.dir / q.get("name", [""])[0]).resolve()
                 if C.dir not in p.parents or p.suffix.lower() not in (".png", ".jpg", ".jpeg"):
@@ -3018,9 +3016,9 @@ class Handler(BaseHTTPRequestHandler):
                 quit_soon()
                 return self._json({"ok": True})
             if u == "/api/guide/gear":
-                return self._json(read_guide_gear(d.get("act"), d.get("image")))
+                return self._json(read_guide_gear(d.get("act"), d))
             if u == "/api/skills/guide":
-                return self._json(read_guide_gems(d.get("act"), d.get("image")))
+                return self._json(read_guide_gems(d.get("act"), d))
             if u == "/api/ai/skills":
                 return self._json(ai_skills())
             if u == "/api/searches":
@@ -3111,7 +3109,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/ai/patch":
                 return self._json(evaluate_patch())
             if u == "/api/ai/screenshot":
-                return self._json(ai_screenshot())
+                return self._json(ai_screenshot(d))
             if u == "/api/tree":
                 return self._json(save_tree(str(d.get("kind")), d.get("nodes") or {}, d.get("attributes") or {},
                                             target_key=d.get("target")))
@@ -3145,7 +3143,7 @@ class Handler(BaseHTTPRequestHandler):
                     write_json(C.tree, status)
                 return self._json(tree_answer(key))
             if u == "/api/tree/screenshot":
-                return self._json(tree_screenshot(str(d.get("kind")), d.get("image"), d.get("target")))
+                return self._json(tree_screenshot(str(d.get("kind")), d, d.get("target")))
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
             return self._json({"error": str(e)}, 500)

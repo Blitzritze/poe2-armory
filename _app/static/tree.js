@@ -541,19 +541,25 @@ page.addEventListener('click', async e => {
   const take = e.target.closest('[data-take]');
   if (take) { allocate('current', take.dataset.take); return; }
   const shot = e.target.closest('[data-screenshot]');
-  if (shot) return readScreenshot(shot.dataset.screenshot, null, shot);
+  if (shot) {
+    const kind = shot.dataset.screenshot, picture = await chooseScreenshot(kind === 'current'
+      ? L('It should show your passive tree (P), zoomed out, with the starting point in the picture.')
+      : L('It should show the passive tree of your guide.'));
+    if (picture) readScreenshot(kind, picture, shot);
+    return;
+  }
   const paste = e.target.closest('[data-paste]');
-  if (paste) { const image = TREE.pasted; TREE.pasted = null; if (paste.dataset.paste) return readScreenshot(paste.dataset.paste, image, paste); renderTreePage(); return; }
+  if (paste) { const image = TREE.pasted; TREE.pasted = null; if (paste.dataset.paste) return readScreenshot(paste.dataset.paste, { image }, paste); renderTreePage(); return; }
   const z = e.target.closest('[data-node]');
   if (z) centreOn(z.dataset.node);
 });
 
-async function readScreenshot(kind, image, button) {
+async function readScreenshot(kind, picture, button) {
   TREE.message = L('<span class="thinking">Reading the passive tree from the image (about 10 seconds)</span>');
   renderTreePage();
   if (button) button.disabled = true;
   try {
-    const a = await api('/api/tree/screenshot', { kind: kind, image: image, target: kind === 'target' ? targetKey() : undefined });
+    const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? targetKey() : undefined });
     const before = a.import.before;
     TREE.undo.push({ kind: kind, target: targetKey(), nodes: Object.fromEntries(before.map(k => [k, treeOf(kind).nodes[k] || 'main'])), attributes: { ...treeOf(kind).attributes } });
     $('#tree-undo').disabled = false;
@@ -576,12 +582,10 @@ async function readScreenshot(kind, image, button) {
 // Image from the clipboard (Win+Shift+S, then Ctrl+V in the tree tab)
 addEventListener('paste', e => {
   if (!$('#tab-tree').classList.contains('active')) return;
-  const file = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  const r = new FileReader();
-  r.onload = () => { TREE.pasted = r.result; TREE.message = ''; renderTreePage(); };
-  r.readAsDataURL(file);
+  pictureData(file).then(image => { TREE.pasted = image; TREE.message = ''; renderTreePage(); });
 });
 
 // ---------- Connection to app.js ----------

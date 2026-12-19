@@ -202,7 +202,7 @@ const SETUP_PAGES = {
       The app calculates your base attributes and resistances from the difference to your recorded gear, so record the gear
       first, then this.</p>
       ${setupDone('gear') ? '' : L('<div class="warning small">Your gear is not fully recorded yet. The sync uses what is there now.</div>')}
-      <button class="button small" data-setup="screenshot">Read latest screenshot</button>
+      <button class="button small" data-setup="screenshot">Read screenshot</button>
       <span id="setup-shot" class="small"></span>
       <div class="setup-form setup-values">${SETUP_FIELDS.map(([f, t]) => `<label>${t}<input type="number" data-value="${f}" value="${esc(value(f))}"></label>`).join('')}</div>
       <p class="quiet small">Enter uncapped resistances: if the game shows a second value in brackets, use that one.</p>
@@ -329,11 +329,13 @@ $('#setup').addEventListener('click', async e => {
     if (a === 'confirm') { await setField({ action: 'confirm', id: b.dataset.id }); return setupGo(SETUP.step + 1); }
     if (a === 'quests-until') { await setField({ action: 'quests_until', act: +b.dataset.act }); return renderSetup(); }
     if (a === 'screenshot') {
+      const picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
+      if (!picture) return;
       b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot …</span>');
       try {
-        const r = await api('/api/ai/screenshot', {});
+        const r = await api('/api/ai/screenshot', picture);
         const w = r.values, ru = w.resi_uncapped || w.resi || {};
-        if (w.is_character_panel === false) { $('#setup-shot').innerHTML = L('<span class="warning">According to the AI, the latest screenshot does not show the character panel.</span>'); return; }
+        if (w.is_character_panel === false) { $('#setup-shot').innerHTML = L('<span class="warning">According to the AI, this picture does not show the character panel.</span>'); return; }
         for (const [f, v] of Object.entries({ level: w.level, str: w.str, dex: w.dex, int: w.int, life: w.life, es: w.es, mana: w.mana, spirit: w.spirit, ...ru })) {
           const inp = $(`#setup-content input[data-value="${f}"]`);
           if (inp && v != null) inp.value = v;
@@ -348,7 +350,7 @@ $('#setup').addEventListener('click', async e => {
       const d = { level: w('level'), act: SETUP.st.character.act, place_act: SETUP.st.character.act, str: w('str'), dex: w('dex'), int: w('int'),
         life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
         resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
-        use_image: !!SETUP.source, source: SETUP.source };
+        use_image: !!SETUP.source };
       if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
       b.disabled = true;
       await api('/api/sync', d);

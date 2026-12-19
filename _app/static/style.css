@@ -566,6 +566,12 @@ html.overlay #design-button { display: none; }
 .ask p { margin: 0 0 16px; font-size: 15.5px; color: var(--white); white-space: pre-line; overflow-wrap: anywhere; }
 .ask input { width: 100%; margin: -4px 0 16px; padding: 7px 10px; font-size: 15px; }
 .ask .button-group { display: flex; justify-content: flex-end; }
+.ask-hint { margin: -10px 0 12px; max-width: 460px; }
+.ask-shot { display: grid; place-items: center; width: min(520px, 84vw); height: min(300px, 42vh); padding: 6px; border: 1px solid var(--bronze); border-radius: 6px; background: #0006; }
+.ask-shot img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.ask-none { padding: 20px; text-align: center; max-width: 320px; }
+.ask-name { margin: 8px 0 16px; min-height: 1.4em; }
+.ask:has(.ask-shot) { max-width: none; }
 .design-panel { position: fixed; top: 72px; right: 18px; z-index: 70; width: 360px; padding: 16px;
   background: #15110c; border: 1px solid var(--bronze); border-radius: 6px; box-shadow: 0 18px 50px #000c; }
 .dw-title { font-size: 12px; color: var(--quiet); margin: 2px 0 8px; letter-spacing: .06em; text-transform: uppercase; }

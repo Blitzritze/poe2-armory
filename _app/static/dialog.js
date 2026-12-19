@@ -4,31 +4,99 @@
 //   await askYesNo(text, yes, no)   true, false or null (Esc or a click next to it)
 //   await askText(text, value)      the text or null. A number as value asks for a number
 //   showMessage(text)
+//   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
-const openDialog = ({ text, yes, no, value }) => new Promise(done => {
-  const d = document.createElement('dialog'), asksText = value !== undefined;
+// Shows a <dialog> and waits until it is closed. Returns the value of the button, '' for Esc or a click next to it
+const runDialog = (html, prepare) => new Promise(done => {
+  const d = document.createElement('dialog');
   d.className = 'ask';
-  // The first button of the form is the one for Enter
-  d.innerHTML = `<form method="dialog" class="window"><p></p>${asksText ? '<input type="text">' : ''}
-    <div class="button-group"><button class="button gold" value="yes"></button>${no ? '<button class="button" value="no"></button>' : ''}</div></form>`;
-  d.querySelector('p').textContent = text;
-  d.querySelector('[value="yes"]').textContent = yes;
-  if (no) d.querySelector('[value="no"]').textContent = no;
-  const input = d.querySelector('input');
-  if (input) {
-    if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
-    input.value = value;
-  }
+  d.innerHTML = `<form method="dialog" class="window">${html}</form>`;  // the first button is the one for Enter
   d.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });  // only closes the dialog, not the overlay
   d.addEventListener('mousedown', e => { if (e.target === d) d.close(''); });
-  d.addEventListener('close', () => {
-    d.remove();
-    done(asksText ? (d.returnValue === 'yes' ? input.value : null) : d.returnValue === 'yes' ? true : d.returnValue === 'no' ? false : null);
-  });
+  d.addEventListener('close', () => { d.remove(); done(d.returnValue); });
+  prepare(d);
   document.body.append(d);
   d.showModal();
-  if (input) input.select(); else d.querySelector('[value="yes"]').focus();
+  const input = d.querySelector('input:not([type="file"])');
+  if (input) input.select(); else d.querySelector('button')?.focus();
 });
+
+async function openDialog({ text, yes, no, value }) {
+  const asksText = value !== undefined;
+  let input;
+  const answer = await runDialog(`<p></p>${asksText ? '<input type="text">' : ''}
+    <div class="button-group"><button class="button gold" value="yes"></button>${no ? '<button class="button" value="no"></button>' : ''}</div>`, d => {
+    d.querySelector('p').textContent = text;
+    d.querySelector('[value="yes"]').textContent = yes;
+    if (no) d.querySelector('[value="no"]').textContent = no;
+    input = d.querySelector('input');
+    if (!input) return;
+    if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
+    input.value = value;
+  });
+  if (asksText) return answer === 'yes' ? input.value : null;
+  return answer === 'yes' ? true : answer === 'no' ? false : null;
+}
 const askYesNo = (text, yes, no = L('Cancel')) => openDialog({ text, yes, no });
 const askText = (text, value = '') => openDialog({ text, value, yes: L('OK'), no: L('Cancel') });
 const showMessage = text => openDialog({ text, yes: L('OK') });
+
+// ---------- Screenshots ----------
+const readFile = blob => new Promise((ok, failed) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result); r.onerror = () => failed(r.error);
+  r.readAsDataURL(blob);
+});
+// The providers of the AI only take PNG and JPEG, everything else the browser can show becomes a PNG
+async function pictureData(blob) {
+  const image = await createImageBitmap(blob);  // fails if it is not a picture
+  if (/^image\/(png|jpeg)$/.test(blob.type)) return readFile(blob);
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width; canvas.height = image.height;
+  canvas.getContext('2d').drawImage(image, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+const pastedPicture = e => [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+
+// Asks which picture to read: the latest screenshot, a file or one that is pasted. hint: what should be visible on it
+async function chooseScreenshot(hint) {
+  let latest = null, picture = null, timer = null;
+  const answer = await runDialog(L`<p>Which screenshot do you want to read?</p><div class="quiet small ask-hint">${esc(hint)}</div>
+    <div class="ask-shot"><img alt=""><div class="ask-none quiet">No screenshot yet. Press Win+Shift+S now and it shows up here.</div></div>
+    <div class="small ask-name"></div>
+    <div class="button-group"><button class="button gold" value="latest">Use this one</button>
+    <button class="button" type="button" data-file>Choose a file …</button><button class="button" value="">Cancel</button></div>
+    <input type="file" accept="image/*" hidden>`, d => {
+    const image = d.querySelector('img'), file = d.querySelector('input'), use = d.querySelector('[value="latest"]');
+    const take = async blob => {
+      try { picture = { image: await pictureData(blob), name: blob.name }; d.close('file'); }
+      catch { d.querySelector('.ask-name').innerHTML = L('<span class="error">This file is not a picture the app can read.</span>'); }
+    };
+    // A screenshot you take while the dialog is open shows up by itself
+    const refresh = async () => {
+      const s = (await loadJson('/api/screenshot').catch(() => ({ screenshot: latest }))).screenshot;
+      if (s && s.id === latest?.id && s.time === latest.time) return;
+      const first = !latest;
+      latest = s;
+      image.hidden = use.hidden = !s; d.querySelector('.ask-none').hidden = !!s;
+      if (s && first) use.focus();
+      if (s) image.src = `/api/screenshot/image?id=${s.id}&t=${encodeURIComponent(s.time)}`;
+      d.querySelector('.ask-name').textContent = s ? `${s.name} · ${shortTime(s.time)}` : '';
+    };
+    image.hidden = use.hidden = true;
+    refresh(); timer = setInterval(refresh, 1500);
+    d.querySelector('[data-file]').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => { if (file.files[0]) take(file.files[0]); });
+    d.addEventListener('paste', e => {
+      const f = pastedPicture(e);
+      if (!f) return;
+      e.preventDefault(); e.stopPropagation();
+      take(new Blob([f], { type: f.type }));  // without a name: it was pasted
+    });
+  });
+  clearInterval(timer);
+  if (answer === 'file') return picture;
+  if (answer !== 'latest' || !latest) return null;
+  if (!/\.bmp$/i.test(latest.name)) return { screenshot: latest.id };
+  return { image: await pictureData(await (await fetch(`/api/screenshot/image?id=${latest.id}`)).blob()), name: latest.name };
+}

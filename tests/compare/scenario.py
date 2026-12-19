@@ -27,6 +27,8 @@ import items
 HERE = Path(__file__).resolve().parent
 TABS = ["Character", "Campaign", "Endgame", "Skills", "Passive Tree", "Stash", "Loot", "Advisor", "Archive"]
 START = "2026-12-18 12:00:00"
+# Controls with a new label since the base version, in English and German
+RENAMED = {"Read latest screenshot": ["Read screenshot", "Screenshot einlesen"]}
 
 
 # Reading a tree screenshot takes long and needs a lot of memory: one at a time, and the same script with the same image only once
@@ -197,10 +199,10 @@ class Run:
         d = self.page.locator("dialog[open]")
         if not d.count():
             return False
-        field, buttons = d.locator("input"), d.locator("button")
+        field, buttons = d.locator("input:not([type=file])"), d.locator("button").locator("visible=true")
         kind = "prompt" if field.count() else "confirm" if buttons.count() > 1 else "alert"
         value = field.input_value() if field.count() else ""
-        self.notes.append(f"{kind}: {d.locator('p').inner_text()}" + (f" [{value}]" if value else ""))
+        self.notes.append(f"{kind}: {d.locator('p').first.inner_text()}" + (f" [{value}]" if value else ""))
         a = self.answers.pop(0) if self.answers else True
         if isinstance(a, str) and field.count():
             field.fill(a)
@@ -276,7 +278,7 @@ class Run:
     # --- Actions ----------------------------------------------------------------------------------------------------
 
     def label(self, english: str, *values) -> list[str]:
-        out = [english] if self.lang == "en" else self.labels.get(english) or [english]
+        out = ([english] if self.lang == "en" else self.labels.get(english) or [english]) + RENAMED.get(english, [])
         for i, v in enumerate(values):
             out = [x.replace(f"{{{i}}}", str(v)) for x in out]
         return out
@@ -734,7 +736,7 @@ class Run:
         self.step("setup: gear mode off and on", page(3), lambda: self.page.locator(f"{dialog} button").locator("visible=true").nth(n).click())
         self.step("setup: clear a slot", self.say(True), self.click("Clear slot", nth=2))
         self.step("setup: everything recorded", self.click("Everything recorded"))
-        self.step("setup: read the screenshot", page(4), self.click("Read latest screenshot"))
+        self.step("setup: read the screenshot", page(4), self.click("Read latest screenshot", tags=f"{dialog} button"))
         self.step("setup: apply", self.fill_at(fields, 0, "43"), self.click("Apply", tags="body > div button"))
         self.step("setup: quests", page(5), lambda: self.page.locator(f"{dialog} input[type=checkbox]").locator("visible=true").nth(12).click())
         self.step("setup: all quests before this act", self.click("Tick off everything before Act {0}", 4))

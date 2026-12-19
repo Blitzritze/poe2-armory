@@ -93,9 +93,13 @@ An item copied from the market has a price note and becomes a market offer. The 
 
 The character panel and inventory, followed by the build overview: resistances in the next act, the requirements with the smallest margin, and totals from your gear.
 
-The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S` and click **Read screenshot**. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
+The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **Read screenshot** and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
 
 **Gear according to the guide** reads a screenshot of the gear section of your guide. The AI then knows what the guide wants for each slot.
+
+### Reading screenshots
+
+Every button that reads a screenshot first asks which one. It shows the latest screenshot from Windows or the game, and one you take in the meantime appears by itself. **Use this one** reads it, **Choose a file …** takes any other picture, and `Ctrl+V` pastes one.
 
 ## Skills
 
@@ -114,7 +118,7 @@ Levels are shown as in the game, including the bonuses from your gear. The requi
 
 **Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
 
-- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot → Current**. You can also paste an image with `Ctrl+V`. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
+- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot → Current** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
 - **Targets:** one for each act, one final tree and as many of your own as you like. With the automatic setting the app uses the target of your current act.
 - **Edit by hand:** **Edit current** or **Edit target**, then click as in the game. Right-click an attribute node to choose the attribute. Undo is always possible.
 - **Next points** suggests the nodes that bring you to the next notable. ✓ adds a point once you have taken it.
