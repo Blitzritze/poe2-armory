@@ -149,7 +149,7 @@ Extend the table when you decide on further terms.
 | 4 | Done. With an old profile, the only difference is the line in the log about the conversion. With the converted `tests/demo` (`--profile new`) there is none |
 | 5 | Done. The remaining differences are listed below |
 
-Next: test on Windows (see [Findings](#findings)), then phase 6 in the branch `english-prompts`.
+Tested on Windows (see [Findings](#findings)). Next: try it in the game, merge, then phase 6 in the branch `english-prompts`.
 
 **How phase 4 treats old data**
 
@@ -171,28 +171,29 @@ Next: test on Windows (see [Findings](#findings)), then phase 6 in the branch `e
 
 - `characters.py` contains two text rules written for one early profile (they mention a guide author by name). Keep them working, and suggest a general solution here.
 
-**Bugs that were there before and still are.** Nothing of this was changed.
+**Bugs that were there before.** They were found during the work and fixed after it, in a commit of their own:
 
-- `stop_old_instances` looks for `--ordner` in the command line. The start files do not use this option any more, so an old instance is not recognised.
-- Loot: if the list is drawn again while the AI is still answering, its answer is lost and "The AI is thinking" stays.
-- Passive tree: a click during the regular refresh can be overwritten by the older answer of the server.
-- `drops_hash` ignores `character.json`. After a change of level or act, the comparisons in the loot tab stay old until something else changes.
-- "Remove support" only shows "Unknown action.": the button sends `remove-support`, the server expects `remove_support`.
-- `tracker.html` asks for `window.reportHeight`, but `reportHeight` is a `const` and therefore never part of `window`. The tracker does not adapt its height right after a change of the design.
-- Two texts of the setup say different things in English and German: where to find the guide images ("Character and Skills tabs" and "Reiter Kampagne"), and the instructions for the passive tree.
+- A second start did not stop the instance that was already running, because `stop_old_instances` looked for an option that the start files do not use any more. Now the program on the port is asked whether it is the Armory.
+- With several connections at once Windows refused some of them, and the page stayed half empty. The server now has a longer queue (`request_queue_size`).
+- The answer of the AI was lost if the loot list was drawn again in the meantime.
+- A click in the passive tree could be overwritten by an older answer of the server.
+- The comparisons in the loot tab stayed old after a change of level or act.
+- "Remove support" only showed "Unknown action.".
+- The tracker did not adapt its height after a change of the design.
+- Two German texts of the setup described buttons that are somewhere else now.
 
-**Only renamed, not tested, because it needs Windows.** Please try these on Windows:
+**Tested on Windows 11** with Python 3.14, on copies:
 
-| Place | How to try it |
+| Place | Result |
 |---|---|
-| `logger_loop`, `_clip_api`, `clip_text`, `beep`, `check_old_logger` in `server.py` | Copy an item in the game with Ctrl+Alt+C: it appears in the loot tab, and there is a sound |
-| `foreground`, `focus_game` | F2 opens the overlay only while the game is in front, and the game gets the keyboard back |
-| `start_overlay`, `stop_old_overlays` | Start the app twice: only one overlay stays |
-| `set_autostart` | Switch the automatic start on and off. The shortcut in the startup folder has the right target |
-| `SingleServer.server_bind`, `stop_old_instances` | Start the app twice on the same port |
-| `output_to_file` | Start with `Start Armory.cmd`: `_app/armory.log` is written |
-| `_dpapi`, `graphics_card` in `ai.py` | Save an API key and restart. The AI settings name the graphics card if it is too small |
-| Installation and sign-in in `ai_accounts.py` | Advisor → AI: install a program and sign in |
+| Windows-only functions in `server.py`, `ai.py`, `ai_accounts.py` | Same syntax tree as before apart from names and texts. The logger with gear, gem and stash mode, the shortcut for the automatic start, the key storage and the graphics card were run as well |
+| `Start Armory.cmd`, `output_to_file`, starting twice, `stop_old_overlays` | Work, only one app and one overlay stay |
+| Overlay program | Settings are converted, hotkeys are checked, the language changes while it runs. The window itself was not shown |
+| Conversion of a real profile | Every value is still there, the backup is identical, a second start changes nothing |
+| All tabs with a real profile, both designs, browser and overlay view, English and German | Same text and look as before, no JavaScript errors |
+| Reading tree screenshots, loading the game data again | Same result as before |
+
+Still to be tried in the game: F2 opens the overlay and gives the keyboard back, and Ctrl+Alt+C saves an item. Installing and signing in to the AI programs was not tried either.
 
 **After the update**
 

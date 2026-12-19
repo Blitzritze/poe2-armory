@@ -572,12 +572,13 @@ $('#kept').addEventListener('click', async e => {
 tooltipArea($('#kept'), el => { const k = el.closest('[data-kept-tip]'); const a = k && kept.find(x => x.id === k.dataset.keptTip); return a ? itemHtml(a.item) : null; });
 
 async function askAi(el, path, data, button) {
+  const show = html => { (document.getElementById(el.id) || el).innerHTML = html; };  // the list may have been drawn again in the meantime
   el.innerHTML = L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>');
   if (button) button.disabled = true;
   try {
     const r = await api(path, data);
-    el.innerHTML = md(r.answer) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`;
-  } catch (e) { el.innerHTML = L`<div class="error">Error: ${esc(e.message)}</div>`; }
+    show(md(r.answer) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`);
+  } catch (e) { show(L`<div class="error">Error: ${esc(e.message)}</div>`); }
   if (button) button.disabled = false;
 }
 $('#loot-list').addEventListener('click', async e => {

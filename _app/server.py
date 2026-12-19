@@ -2737,6 +2737,7 @@ class SingleServer(ThreadingHTTPServer):
     """With SO_REUSEADDR Windows would allow two servers on the same port: requests would then go to the old
     or the new one at random, and both clipboard loggers would save every item."""
     allow_reuse_address = False
+    request_queue_size = 128  # a browser opens several connections at once; with the default of 5 Windows refuses some of them
 
     def server_bind(self):
         if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -2749,6 +2750,16 @@ class SingleServer(ThreadingHTTPServer):
         if isinstance(sys.exc_info()[1], (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
             return
         super().handle_error(request, client_address)
+
+
+def _is_armory(port: int) -> bool:
+    """Does the program on this port answer with the page of this app?"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as r:
+            return b"<title>PoE 2 Armory</title>" in r.read(4000)
+    except (OSError, ValueError):
+        return False
 
 
 def stop_old_instances(port: int) -> list[int]:
@@ -2772,7 +2783,7 @@ def stop_old_instances(port: int) -> list[int]:
                                  creationflags=NO_WINDOW).stdout or ""
         except (OSError, subprocess.SubprocessError, LookupError):
             continue
-        if "server.py" in cmd and "--ordner" in cmd:
+        if "server.py" in cmd and _is_armory(port):
             subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
             stopped.append(pid)
     if stopped:
@@ -2895,7 +2906,7 @@ def drops_with_comparison() -> list[dict]:
 
 def drops_hash() -> str:
     parts = []
-    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, gamedata.DIR / "mods.json"):
+    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, gamedata.DIR / "mods.json"):
         try:
             st = p.stat()
             parts.append(f"{st.st_size}-{st.st_mtime_ns}")

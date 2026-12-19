@@ -80,7 +80,7 @@ function renderSkills() {
   $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(LS(x.name))}</b>` +
     `<span class="quiet small">${x.weapon ? L('Weapon') : L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} supports`}</span></div>` +
     `<div class="sk-supports">${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(s.name)}` +
-      L`<button title="Remove support" data-sk="remove-support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
+      L`<button title="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
       L('<span class="quiet small">no supports recorded</span>')}</div>` +
     (deviations(x.name) ? `<div class="sk-supports">${deviations(x.name)}</div>` : '') +
     ((x.recommended || []).length ? L`<details class="more sk-recommended"><summary>Supports recommended by the game</summary>` +

@@ -11,7 +11,7 @@ function setDesign() {
     document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'sapphire'; } catch (e) { /* default */ }
 }
 setDesign();
-addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign(); if (window.reportHeight) reportHeight(); } });</script>
+addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign(); if (typeof reportHeight === 'function') reportHeight(); } });</script>
 <style>
   /* Quest tracker on top of the game (small overlay window without focus). The header is the handle to move it. */
   html, body { margin: 0; background: transparent; overflow: hidden; user-select: none;

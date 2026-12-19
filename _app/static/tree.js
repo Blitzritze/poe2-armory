@@ -587,8 +587,10 @@ addEventListener('paste', e => {
 window.showTree = () => { loadTree(); setTimeout(draw, 0); };
 setInterval(async () => {
   if (!TREE.ready || !$('#tab-tree').classList.contains('active') || TREE.saveTimer || TREE.saving || document.hidden) return;
+  const before = TREE.status;
   try {
     const a = await api(treePath());
+    if (TREE.status !== before || TREE.saveTimer || TREE.saving) return;  // a click in the meantime is newer than this answer
     if (JSON.stringify(a.status) !== JSON.stringify(TREE.status) || a.target_key !== TREE.info?.target_key) { TREE.status = a.status; TREE.info = a; renderTreePage(); draw(); }
   } catch { /* app not reachable: the header shows that already */ }
 }, 3000);
