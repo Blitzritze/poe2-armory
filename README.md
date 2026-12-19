@@ -175,6 +175,7 @@ The built-in **suitability test** gives a model six tasks with known answers, so
 ## Privacy and fair play
 
 - **It only reads.** The app uses the clipboard, the game's log file and screenshots you choose. It never presses keys in the game, reads its memory or changes its files.
+- **The clipboard is only read while the game is in front**, right after you copy something there. What you copy in other programs is never looked at.
 - **Your data stays on your PC** in plain, readable files, one folder per character.
 - **The AI provider you choose** receives item texts, your character data, your questions and the screenshots you want read. With a local model, nothing leaves your PC.
 - **The in-game chat is never sent anywhere.** The log file contains it, but the app only looks for areas, levels and deaths.
@@ -197,6 +198,7 @@ The app does not automate anything in the game. Grinding Gear Games alone decide
 <summary><b>Ctrl+Alt+C does not add the item</b></summary>
 
 - The **Logger** light at the top must be green.
+- Path of Exile 2 must be the window in front. Items copied in a browser are not picked up.
 - With **Stash mode** or **Gem mode** on, matching items go to those tabs instead of Loot. With **Vendor mode** on, they count as vendor items.
 - Copying the same item twice in a row counts once.
 </details>
@@ -246,7 +248,9 @@ The app speaks English and German. A new language is a single file, and [docs/la
 
 Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.
 
-This project is not affiliated with or endorsed by Grinding Gear Games or Anthropic. Path of Exile is a trademark of Grinding Gear Games, and the game content in the screenshots belongs to them.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+It is not affiliated with Anthropic either. Path of Exile is a trademark of Grinding Gear Games, and the game content in the screenshots belongs to them.
 
 ## License
 

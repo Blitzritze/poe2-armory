@@ -735,7 +735,15 @@
     "It should show the section “Equipment” of your guide.": "Darauf sollte der Bereich „Equipment“ deines Guides zu sehen sein.",
     "It should show the section “Skill Gems” of your guide.": "Darauf sollte der Bereich „Skill Gems“ deines Guides zu sehen sein.",
     "It should show your passive tree (P), zoomed out, with the starting point in the picture.": "Darauf sollte dein Passivbaum (P) zu sehen sein, herausgezoomt und mit dem Startpunkt im Bild.",
-    "It should show the passive tree of your guide.": "Darauf sollte der Passivbaum deines Guides zu sehen sein."
+    "It should show the passive tree of your guide.": "Darauf sollte der Passivbaum deines Guides zu sehen sein.",
+    "What the app looks at": "Was die App liest",
+    "Only while the game is in front, right after you copy something there. Anything that is not an item is dropped.": "Nur solange das Spiel vorne ist, direkt nachdem du dort etwas kopierst. Was kein Item ist, wird verworfen.",
+    "Area, level, deaths and maps. The chat is never stored or sent.": "Gebiet, Level, Tode und Maps. Der Chat wird nie gespeichert oder verschickt.",
+    "Only the ones you choose.": "Nur die, die du auswählst.",
+    "Everything stays on your PC. Only the AI you choose gets item texts and your character data, and only when you ask it.": "Alles bleibt auf deinem PC. Nur die KI, die du auswählst, bekommt Item-Texte und deine Charakterdaten, und nur wenn du sie fragst.",
+    "<b>Clipboard</b>": "<b>Zwischenablage</b>",
+    "<b>Game log</b>": "<b>Spiel-Log</b>",
+    "<b>Screenshots</b>": "<b>Screenshots</b>"
   },
   "server": {
     "Equip": "Anlegen",

@@ -100,7 +100,7 @@ function renderSetup() {
       return `<button class="setup-nav-p ${i === SETUP.step ? 'active' : ''}" data-setup="go" data-i="${i}" ${locked ? 'disabled' : ''}>` +
         `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span>${SETUP_TITLES[s]}</span>` +
         `${pf ? L('<span class="setup-required">Required</span>') : ''}</button>`;
-    }).join('') + L`<div class="setup-nav-legend quiet small">● required, open · ✓ done · ○ recommended</div>`;
+    }).join('') + L`<div class="setup-nav-legend quiet small">● required, open · ✓ done · ○ recommended</div>` + `<div class="legal" translate="no">${esc($('#legal').textContent)}</div>`;
   $('#setup-content').innerHTML = SETUP_PAGES[id]();
   const last = SETUP.step === SETUP_STEPS.length - 1;
   $('#setup-footer').innerHTML = `<button class="button small" data-setup="later">${SETUP.new ? L('Cancel') : L('Continue later')}</button><span class="setup-gap"></span>` +
@@ -134,7 +134,12 @@ const SETUP_PAGES = {
         </div></div>
         <div><h3>What I need from you</h3><ul class="setup-list">${required.map(row).join('')}</ul>
           <h3>Recommended, can also be done later</h3><ul class="setup-list">${recommended.map(row).join('')}</ul></div>
-      </div>`;
+      </div>
+      <h3>What the app looks at</h3><ul class="setup-list setup-list-tight setup-reads">
+        <li><b>Clipboard</b><span>Only while the game is in front, right after you copy something there. Anything that is not an item is dropped.</span></li>
+        <li><b>Game log</b><span>Area, level, deaths and maps. The chat is never stored or sent.</span></li>
+        <li><b>Screenshots</b><span>Only the ones you choose.</span></li>
+      </ul><p class="quiet small">Everything stays on your PC. Only the AI you choose gets item texts and your character data, and only when you ask it.</p>`;
   },
 
   character() {

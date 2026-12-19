@@ -514,6 +514,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .setup-list { list-style: none; margin: 0; padding: 0; }
 .setup-list li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid #241d15; }
 .setup-list-tight li { padding: 3px 0; }
+.setup-reads li { grid-template-columns: 110px 1fr; padding: 5px 0; }
 kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid #5a4a33; border-bottom-width: 2px; border-radius: 3px;
   background: #1d1710; font: 12px/18px "Segoe UI", system-ui, sans-serif; color: var(--white); text-align: center; }
 .setup-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 18px; max-width: 900px; margin: 6px 0 12px; }
@@ -558,6 +559,11 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .design-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html.overlay #design-button { display: none; }
 .dw-quit { margin-top: 14px; width: 100%; }
+
+/* The notice of Grinding Gear Games */
+.legal { color: var(--quiet); font-size: 12px; text-align: center; padding: 22px 12px 4px; }
+.setup-nav .legal { text-align: left; padding: 4px 10px 0; font-size: 11.5px; }
+.design-panel .legal, .ov-panel .legal { text-align: left; padding: 12px 0 0; }
 
 /* Questions and messages (dialog.js) */
 .ask { padding: 0; border: none; background: none; color: inherit; max-width: min(460px, 92vw); overflow: visible; -webkit-app-region: no-drag; }

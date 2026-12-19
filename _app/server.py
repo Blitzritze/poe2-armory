@@ -914,14 +914,18 @@ def beep(high=False):
 
 
 def logger_loop():
+    """Waits for items copied in the game. The rules of Grinding Gear Games (pathofexile.com/developer/docs#policy) allow one look at the
+    clipboard per key press. What you copy in another program is none of our business: without the game in front it is not read at all."""
     u, k = _clip_api()
-    seq = u.GetClipboardSequenceNumber()
-    last = clip_text(u, k)
+    seq, last = u.GetClipboardSequenceNumber(), None
     STATUS["logger"] = True
     while True:
         time.sleep(0.15)
         n = u.GetClipboardSequenceNumber()
         if n == seq:
+            continue
+        if not foreground()["game"]:
+            seq = n
             continue
         time.sleep(0.06)
         text = clip_text(u, k)

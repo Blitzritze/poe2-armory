@@ -58,7 +58,7 @@ function designChoiceHtml() {
       `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
     ${languageChoiceHtml()}
-  </div>`;
+  </div>` + `<div class="legal" translate="no">${esc(document.getElementById('legal').textContent)}</div>`;
 }
 
 function drawDesignChoice() {

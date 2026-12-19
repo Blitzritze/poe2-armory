@@ -35,7 +35,7 @@ Names, comments and the texts in the code are English. The translations are in `
 - **Every text is translated.** A change that adds or alters a visible text also updates every file in `_app\static\languages`. This covers the web app, the overlay, the quest tracker and the log.
 - **Every change that players notice** gets a line in [CHANGELOG.md](CHANGELOG.md), under **New**, **Changed** or **Fixed**. Write it for players: what is different, not how it was built.
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
-- **No interference with the game.** No key presses, no reading of memory, no changes to its files.
+- **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
 - **No prices and no crafting odds.** There is no reliable source for them.
 - **Private stays private.** Nothing from the game's chat may leave the PC.
 - **No extra Python packages** for the app itself. Only reading tree screenshots needs numpy, scipy and Pillow.
@@ -50,5 +50,5 @@ Names, comments and the texts in the code are English. The translations are in `
    python server.py --base C:\path\to\test-folder --port 8790 --no-overlay --no-logger
    ```
 
-2. Run `python tools\languages.py`. It must end with "Everything is translated."
+2. Run `python tools\languages.py`. It must end with "Everything is translated." Then run `python -m unittest discover tests` in the main folder.
 3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).
