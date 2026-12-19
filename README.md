@@ -9,6 +9,7 @@
   <img src="https://img.shields.io/badge/Windows-11-2b6cb0" alt="Windows 11">
   <img src="https://img.shields.io/badge/Python-3.12+-3776ab" alt="Python 3.12 or newer">
   <img src="https://img.shields.io/badge/runs-on_your_PC-2f855a" alt="Runs on your PC">
+  <a href="#built-with-claude"><img src="https://img.shields.io/badge/built_with-Claude-d97757" alt="Built with Claude"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6b46c1" alt="MIT license"></a>
 </p>
 
@@ -37,6 +38,7 @@
 - [Choosing an AI](#choosing-an-ai)
 - [Privacy and fair play](#privacy-and-fair-play)
 - [Troubleshooting](#troubleshooting)
+- [Built with Claude](#built-with-claude)
 - [Contributing](#contributing)
 - [Credits and legal](#credits-and-legal)
 - [License](#license)
@@ -148,7 +150,7 @@ The AI always answers with one of these verdicts:
 
 If you follow a **Keep**, click the button of the same name. The app remembers the item and tells you when it becomes useful or outdated.
 
-Switch on **Stash mode** to record your currency and **Gem mode** to record your skills, both at the top right. Everything else is in the [guide](docs/guide.md).
+Three switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md).
 
 ## Choosing an AI
 
@@ -216,6 +218,18 @@ python server.py --game-log "D:\Games\Path of Exile 2\logs\Client.txt"
 Start the app with **`Start Armory (console).cmd`** to see all messages. Otherwise they are in `_app\armory.log`. Check the log for personal data before you share it, because it contains item and character names and folder paths.
 </details>
 
+## Built with Claude
+
+This app was programmed with AI, and that should be no secret. [Claude](https://claude.com/product/claude-code), the AI from Anthropic, wrote the code, the tests and this documentation in Claude Code. The ideas, the decisions and the testing in the game come from [Blitzritze](https://github.com/Blitzritze), who plays with the app.
+
+What that means for you:
+
+- The commits name Claude as co-author, so you can see where it was involved.
+- The calculations are fixed rules in the code, not guesses by an AI. They were checked against item texts from the game and against poe2db.tw.
+- Mistakes are still possible. If a number looks wrong, please [report it](CONTRIBUTING.md#reporting-a-bug) with the item text.
+
+This is separate from the AI inside the app: that one is optional, and you choose it yourself.
+
 ## Contributing
 
 Bug reports, ideas and translations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
@@ -230,7 +244,7 @@ The app speaks English and German. A new language is a single file, and [docs/la
 
 Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.
 
-This project is not affiliated with or endorsed by Grinding Gear Games. Path of Exile is a trademark of Grinding Gear Games, and the game content in the screenshots belongs to them.
+This project is not affiliated with or endorsed by Grinding Gear Games or Anthropic. Path of Exile is a trademark of Grinding Gear Games, and the game content in the screenshots belongs to them.
 
 ## License
 

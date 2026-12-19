@@ -28,7 +28,7 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-ligh
 .plate { display: inline-block; padding: 2px 18px; font-variant: small-caps; letter-spacing: .6px; font-weight: 600;
   color: #2a1d0c; background: linear-gradient(#f5e6b8 0%, #d7b56e 45%, #b08646 100%); border: 1px solid #5d4423;
   border-radius: 3px; box-shadow: 0 0 0 1px #00000080, 0 2px 6px #000c, inset 0 1px 0 #fff6, inset 0 -2px 3px #6b4a1e66; text-shadow: 0 1px 0 #f7e9c088; }
-.plate.large { font-size: 19px; padding: 3px 22px; }
+.plate.large { font-size: 19px; padding: 3px 22px; white-space: nowrap; }
 .plate-title { text-align: center; margin: -14px 0 10px; position: relative; z-index: 1; }
 
 /* Windows with a bronze frame */
@@ -462,9 +462,18 @@ input[type=checkbox] { accent-color: #b8914e; }
 .verdict.ws-red { color: #ff8a7a; border-color: #c0392b; }
 /* narrower windows: more compact tabs, so that the header is not cut off */
 @media (max-width: 1650px) {
-  .tabs button { padding: 8px 11px 7px; font-size: 15px; }
+  .tabs button { padding: 8px 11px 7px; font-size: 15px; white-space: nowrap; }
   .status { gap: 10px; }
 }
+/* The header of the classic design on narrow windows: everything stays on one line */
+@media (max-width: 1440px) {
+  html[data-theme="classic"]:not(.overlay) .topbar { gap: 10px; padding-inline: 14px; }
+  html[data-theme="classic"]:not(.overlay) .plate.large { font-size: 16px; padding: 3px 12px; }
+  html[data-theme="classic"]:not(.overlay) .tabs { gap: 2px; }
+  html[data-theme="classic"]:not(.overlay) .tabs button { padding: 8px 8px 7px; font-size: 14px; letter-spacing: 0; }
+  html[data-theme="classic"]:not(.overlay) .status { gap: 8px; }
+}
+@media (max-width: 1260px) { html[data-theme="classic"]:not(.overlay) .status .switch > span:last-child { display: none; } }
 
 /* Choice of the character below the brand */
 .brand { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 6px; }

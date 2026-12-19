@@ -103,7 +103,8 @@ html[data-theme="modern"] #banner a { color: var(--a); }
   html[data-theme="modern"]:not(.overlay) .tabs button:not(.active) .lbl { display: none; }
   html[data-theme="modern"]:not(.overlay) .tabs button:not(.active) { padding: 7px 10px; }
 }
-@media (max-width: 1150px) { html[data-theme="modern"]:not(.overlay) .tabs .lbl { display: none; } html[data-theme="modern"]:not(.overlay) .status .switch > span:last-child { display: none; } }
+@media (max-width: 1270px) { html[data-theme="modern"]:not(.overlay) .status .switch > span:last-child { display: none; } }
+@media (max-width: 1150px) { html[data-theme="modern"]:not(.overlay) .tabs .lbl { display: none; } }
 
 /* ---------- Cards, titles, buttons ---------- */
 html[data-theme="modern"] .window {
