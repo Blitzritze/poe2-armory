@@ -83,10 +83,29 @@ class Format(Case):
             self.assertEqual(build_file.target_keys(name), expected, name)
 
 
+    def suggest(self, *files):
+        """files: (name, tree or None, level range of the tree)"""
+        return build_file.suggest([({"passives": [{"id": "id2", **({"level_interval": v[0]} if v else {})}] if has_tree else []}, n, n) for n, has_tree, *v in files])
+
     def test_several_files_for_one_act(self):
         """“Act 1” before “Acts 1–2”. The second file for an act: a target of its own with a tree, otherwise left out."""
-        self.assertEqual(build_file.assign([(["1", "2"], False), (["1"], False), (["1"], True), (["2"], False), (None, True), (None, False)]),
-                         [["skip"], ["1"], ["new"], ["2"], ["final"], ["skip"]])
+        self.assertEqual(self.suggest(("Akt 1–2 · B", 0), ("Akt 1 · A", 0), ("Akt 1 · C", 1), ("Akt 2", 0), ("X", 1), ("Y", 0), ("Act 6", 1)), ["skip", "1", "new", "2", "final", "skip", "6"])
+
+    def test_variants(self):
+        """What is called Endgame comes before files that do not say it."""
+        self.assertEqual(self.suggest(("Act 4 - R", 1), ("Acts 5 & 6 - R", 1), ("Cheap - R", 1), ("Endgame - R", 1), ("God Tier - R", 1)), ["4", "5,6", "new", "final", "new"])
+
+    def test_parts_for_different_levels(self):
+        self.assertEqual(self.suggest(("1-30 - [1.0] - C", 1), ("31-40 - [1.0] - C", 1), ("65+ - [1.0] - C", 1), ("T15 Maps (2Div) - [1.0] - C", 1)), ["level:1", "level:31", "level:65", "new"])  # mobalytics
+        self.assertEqual(self.suggest(("Guide Leveling - Campaign", 1, [1, 100]), ("Guide Leveling - Late", 1, [92, 100]), ("Guide Leveling - Mid", 1, [80, 100])), ["level:1", "level:92", "level:80"])  # Maxroll
+        self.assertEqual(self.suggest(("G - Early", 1, [1, 100]), ("G - Hybrid Endgame", 1, [70, 100])), ["level:1", "level:70"])
+        self.assertEqual(self.suggest(("Akt 4", 1, [0, 100]), ("Mapping", 1, [0, 100])), ["4", "final"])
+        self.assertEqual(self.suggest(("Act 1", 1), ("31-40 - C", 1), ("65+ - C", 1)), ["1", "new", "level:65"], "acts and parts of the campaign do not mix")
+
+    def test_levels_in_names(self):
+        for name, expected in (("1-30 - Guide", 1), ("65+ - Guide", 65), ("lvl 1-14 - 0.5.5 Guide", 1), ("Guide (Level 31-40)", 31), ("Acolyte - Level 99 - Name", None), ("T15+ Maps", None), ("Giga (100+ Div)", None),
+                               ("[1.0] Guide", None), ("1-100 Guide", None)):
+            self.assertEqual(build_file.start_level({}, name), expected, name)
 
 
 class Passives(Case):
@@ -111,7 +130,7 @@ class Passives(Case):
                                ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}", None)):
             t = self.passives("id2", {"id": "id3", "additional_text": text})
             self.assertEqual(t["attributes"], {"3": expected} if expected else {}, text)
-        self.assertEqual((t["steps"], t["notes"], t["open_attributes"]), ({"3": 2}, {}, 1))
+        self.assertEqual((t["steps"], t["notes"], t["open_attributes"]), ([[0, 100, {"3": 2}]], {}, 1))
 
     def test_one_file_for_the_whole_campaign(self):
         """The same node has one entry for each part of the campaign, later in a weapon set."""
@@ -125,8 +144,21 @@ class Passives(Case):
         status = tree.empty()
         status["target"] = {"nodes": dict.fromkeys("2349", "main"), "attributes": {}}
         self.assertEqual(tree.overview(status, "Druid / Oracle")["next"][0], "9")
-        status["target"]["steps"] = {"2": 1, "3": 2, "9": 3, "4": 4}
-        self.assertEqual(tree.overview(status, "Druid / Oracle")["next"], ["2", "3", "9", "4"])
+        status["target"]["steps"] = [[0, 30, {"2": 1, "3": 2, "9": 3, "4": 4}], [31, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]
+        self.assertEqual([tree.overview(status, "Druid / Oracle", level=v)["next"] for v in (10, 40, None)], [["2", "3", "9", "4"], ["9", "2", "3", "4"], ["9", "2", "3", "4"]])
+
+    def test_not_part_of_the_tree(self):
+        """Rewards of quests and notables from an amulet cost no points."""
+        t = self.passives("id2", "id3", "id5", "id4", "QuestFlagRewardPassiveTattoo1_", "DeliriumAnoint_Dominion")
+        self.assertEqual((len(t["nodes"]), t["unknown"], t["instilled"]), (4, [], []))
+        t = build_file.passives({"passives": ["id2", "id3", "id9"]}, self.class_, None)
+        self.assertEqual((sorted(t["nodes"]), t["instilled"], t["loose"]), (["2", "3"], ["Node 9"], []))
+
+    def test_class_without_ascendancy(self):
+        druid, witch = TREE["classes"]
+        self.assertEqual(build_file.class_of({"passives": ["id2", "id3"]}, witch), (druid, None))
+        self.assertEqual(build_file.class_of({"passives": []}, witch), (witch, None))
+        self.assertEqual(build_file.class_of({"ascendancy": "Witch1"}, druid)[0], witch)
 
     def test_twice_without_second_list(self):
         t = self.passives("id2", "id3", "id2", "id4")
@@ -191,6 +223,7 @@ class Gear(Case):
 
     def test_texts_of_every_site(self):
         for text, expected in (
+                ("Withered Wand\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{<b>{Required:}\r\n1. # to Level\r\n\r\n<b>{Optional:}\r\n1. # to Mana}", ("Withered Wand", ["# to Level"], "", ["# to Mana"])),
                 ("Voltaic Staff\n1. 14% increased Cast Speed\n2. +1 to Level\n\nAny staff for <red>{now}", ("Voltaic Staff", ["14% increased Cast Speed", "+1 to Level"], "Any staff for now")),  # mobalytics
                 ("Crone Knife (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Damage (local)\r\n2. # to Accuracy}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{GET ONE}",
                  ("Crone Knife (Dex/Int Base)", ["#% increased Damage", "# to Accuracy"], "GET ONE")),  # Maxroll
@@ -202,7 +235,7 @@ class Gear(Case):
                 ("<silver>{Any Two Handed Mace}\n\n<grey>{Stat Priority\n-------------------\n1. Physical dps}", ("Any Two Handed Mace", ["Physical dps"], "")),  # example of GGG
                 ("Stone Charm", ("Stone Charm", [], "")), ("Any ring with life", ("", ["Any ring with life"], ""))):
             s = self.slots({"additional_text": text})[0]
-            self.assertEqual((s["item"], s["values"], s.get("note", "")), expected, text)
+            self.assertEqual((s["item"], s["values"], s.get("note", ""), s.get("optional", [])), (*expected, [])[:4], text)
 
     def test_names_of_the_slots(self):
         for id_, x, expected in (("Flask1", 0, "Life Flask"), ("Flask1", 1, "Mana Flask"), ("Flask1", 2, "Charm 1"), ("Charm1", 0, "Charm 1"), ("Trinket1", 3, "Charm 2"), ("Weapon2", 0, "Weapon (set 2)"),
@@ -211,6 +244,7 @@ class Gear(Case):
 
     def test_uniques_and_levels(self):
         self.assertEqual(self.slots({"unique_name": "Headhunter", "level_interval": [40, 100]}, {}), [{"slot": "Weapon", "unique": True, "item": "Headhunter", "values": [], "levels": [40, 100]}])
+        self.assertEqual(self.slots({"unique_name": "Prism", "additional_text": "Vaal Cuirass (Str Base)\n\n1. +8 to Spirit"})[0]["values"], ["+8 to Spirit"], "the base of a unique is not a mod")
 
     def test_only_what_fits_the_level(self):
         s = [{"slot": "Weapon", "item": "A", "levels": [0, 9]}, {"slot": "Weapon", "item": "B", "levels": [10, 49]}, {"slot": "Weapon", "item": "C", "levels": [50, 100]}, {"slot": "Belt", "item": "D", "levels": [30, 49]},
@@ -230,7 +264,7 @@ class Import(Case):
 
     def test_check_changes_nothing(self):
         r = server.check_build_files([self.file("Act 1", 2, 3), self.file("Whole build", 2), self.file("Another one", 2)])
-        self.assertEqual([b["keys"] for b in r["builds"]], [["1"], ["final"], ["new"]])
+        self.assertEqual([b["target"] for b in r["builds"]], ["1", "final", "new"])
         self.assertEqual(self.stored(), [None, None, None])
 
     def test_import_and_undo(self):
@@ -260,11 +294,54 @@ class Import(Case):
         server.import_build_files([self.file("Act 1", 2)], ["skills"])
         self.assertEqual([x is None for x in self.stored()], [True, False, True])
 
-    def test_own_target_only_has_a_tree(self):
+    def test_own_target(self):
+        """Its gems and gear are used as soon as it is the final target."""
         server.import_build_files([{**self.file("Budget", 2), "target": "new"}], self.ALL)
         t, gems, gear = self.stored()
-        self.assertEqual([(z["name"], list(z["nodes"])) for z in t["targets"].values()], [("Budget", ["2"])])
-        self.assertEqual((gems, gear), (None, None))
+        key = next(iter(t["targets"]))
+        self.assertEqual((t["targets"][key]["name"], list(t["targets"][key]["nodes"]), list(gems["acts"]), list(gear["acts"])), ("Budget", ["2"], [key], [key]))
+        self.assertIsNone(server.guide_gear_for(7))
+        t["final_target"] = key
+        server.write_json(server.C.tree, t)
+        self.assertEqual((server.guide_gear_for(7)["name"], server.guide_comparison([], 3, 10)["name"]), ("Budget", "Budget"))
+
+    def test_parts_for_different_levels(self):
+        """They become one target, which takes the place of the acts."""
+        server.import_build_files([self.file("Act 1", 2)], self.ALL)
+        before = self.stored()
+        files = [self.file("1-30 - Guide of X", 2, 3), self.file("31-64 - Guide of X", 2, 3, 4), self.file("65+ - Guide of X", 2, 3, 5)]
+        r = server.check_build_files(files)
+        self.assertEqual(([b["target"] for b in r["builds"]], r["give_way"]), (["level:1", "level:31", "level:65"], True))
+        server.import_build_files(files, self.ALL)
+        t, gems, gear = self.stored()
+        self.assertEqual((t["targets"], list(gems["acts"]), list(gear["acts"]), t["target"]["source"]), ({}, ["final"], ["final"], "Build file Guide of X"))
+        at = lambda v: ("".join(sorted(tree.at_level(t["target"], v)[0])), [g["item"] for g in build_file.current(gear["acts"]["final"]["slots"], v)])  # noqa: E731
+        self.assertEqual([at(v) for v in (1, 30, 31, 100)], [("23", ["1-30 - Guide of X"])] * 2 + [("234", ["31-64 - Guide of X"]), ("235", ["65+ - Guide of X"])])
+        self.assertTrue(all(x["same"] for x in server.check_build_files(files)["builds"][0]["now"].values()))
+        server.undo_build_files()
+        self.assertEqual(self.stored(), before)
+
+    def test_gems_of_a_part_start_later(self):
+        """The tree of the second part applies from level 70, its gems from level 80: until then the gems of the first part apply."""
+        e = lambda k, a: {"id": f"id{k}", "level_interval": [a, 100]}  # noqa: E731
+        server.import_build_files([self.file("G - Hybrid", passives=[e(2, 50)], skills=["x/SkillGemEntangle"]), self.file("G - Late", passives=[e(3, 70)], skills=[{"id": "x/SkillGemThunderstorm", "level_interval": [80, 100]}])], self.ALL)
+        skills = self.stored()[1]["acts"]["final"]["skills"]
+        self.assertEqual([(s["skill"], s["levels"]) for s in skills], [("Entangle", [50, 79]), ("Thunderstorm", [80, 100])])
+
+    def test_no_endgame_gear_in_the_campaign(self):
+        """The guide has a tree for act 1 but no gear: what it wants in the endgame does not count yet."""
+        server.import_build_files([self.file("Act 1", 2, inventory_slots=[]), self.file("Endgame", 2)], self.ALL)
+        self.assertEqual([server.guide_gear_for(a) and server.guide_gear_for(a)["act"] for a in (1, 2, 7)], [None, "final", "final"])
+
+    def test_parts_only_for_the_endgame(self):
+        server.import_build_files([self.file("Act 1", 2)], self.ALL)
+        server.import_build_files([self.file("55-79 - Guide of X", 2, 3), self.file("80+ - Guide of X", 2, 4)], self.ALL)
+        self.assertEqual(list(self.stored()[0]["targets"]), ["1"], "the targets of the acts stay")
+
+    def test_file_without_a_tree(self):
+        server.import_build_files([self.file("Act 3", description="Take Raw Power first")], self.ALL)
+        self.assertEqual(server.tree.read(server.C.tree)["targets"], {})
+        self.assertEqual(server.guide_gems_for(3)[1]["no_tree"], True)
 
     def test_left_out(self):
         files = [{**self.file("Act 1", 2), "target": "skip"}, self.file("Act 2", 2)]
@@ -291,7 +368,7 @@ class Import(Case):
         (server.build_folder() / "Act 3.build").write_text(self.file("Act 3", 2)["text"], encoding="utf-8")
         f = server.build_files()["files"]
         self.assertEqual([x["name"] for x in f], ["Act 3"])
-        self.assertEqual(server.check_build_files([{"id": f[0]["id"]}])["builds"][0]["keys"], ["3"])
+        self.assertEqual(server.check_build_files([{"id": f[0]["id"]}])["builds"][0]["target"], "3")
         with self.assertRaises(RuntimeError):
             server.check_build_files([{"id": "../../character.json"}])
 

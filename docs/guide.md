@@ -103,22 +103,32 @@ Many guides offer a file for the game's build planner (`*.build`), often one for
 
 1. Click **Read build file** in the setup or in the Character, Skills or Passive Tree tab.
 2. Choose one or more files. Files in `Documents\My Games\Path of Exile 2\BuildPlanner` show up by themselves.
-3. Check the preview. It shows what each file contains, what it replaces and what could not be read. The act comes from the name of the file, and you can change it. If several files are for the same act, choose the one you need now.
+3. Check the preview. It shows what each file contains, what it replaces and what could not be read. You can change what each file is for:
+
+   | For | When |
+   |---|---|
+   | An act, several acts or the whole campaign | The name says so, for example “Act 3” |
+   | From level … | The files are parts of one build, for example “31-40” or a tree that applies from level 55. Read them in together. They become one target, which changes by itself when you level. |
+   | Endgame or the whole build | Everything else |
+   | Your own target | Variants such as “Cheap” and “God Tier”. Its gems and gear count as soon as you make it your final target in the Passive Tree tab. |
+   | Do not read in | There is already another file for the same act |
+
 4. Click **Read in**. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
 
 Every site fills the files in its own way. These have been checked with real files, Path of Building with the code of its export:
 
 | Source | What the app gets |
 |---|---|
-| mobalytics | One file for each act or variant: tree, gems with supports, gear with mods |
-| Maxroll | One file for the whole campaign: the order of the points, gems and gear for each level range |
+| mobalytics | One file for each act, level range or variant: tree, gems with supports, gear with mods |
+| Maxroll, Vitablo | One file for each part of the build: the order of the points, gems, gear with required and optional mods |
 | Path of Building 2 | Tree with the chosen attributes, gems and your items |
 | poe.ninja | Tree and gems of a character, no gear |
-| Buildschmiede | Gems and gear. Its files have no tree yet, and the supports are only text |
+| Buildschmiede | Gems and gear. Its files have no tree yet, and the supports are only text. The app shows what the guide writes about the tree. |
 
 - **Level ranges:** the app only counts what applies at your level as missing, and shows the gear for your level.
 - **Order:** if the guide gives one, **Next points** follows it.
 - **Attributes:** some files do not say which attribute to choose for attribute nodes. The attributes you have already chosen stay.
+- **Left out:** rewards of quests, and notables that probably come from an amulet. They cost no points.
 - **Older versions of the game:** Grinding Gear Games has changed the tree. The preview tells you when parts of a tree are not connected.
 
 If a guide has no build file, use screenshots.

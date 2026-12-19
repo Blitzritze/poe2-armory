@@ -252,11 +252,15 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - Die Vorschau zeigt pro Datei den Inhalt, was ersetzt wird und was nicht lesbar war. Den Akt erkennt die App am Namen, ändern geht dort.
 - **Rückgängig** stellt alles wieder her, auch später im selben Dialog. Was du seitdem geändert hast, bleibt.
 - Pro Akt gibt es ein Ziel. Hast du mehrere Dateien für denselben Akt (z. B. von der Buildschmiede), wähle die, die du gerade brauchst.
+- Dateien für verschiedene Level („31-40“, „65+“, bei Maxroll „Campaign“, „Early Mapping“, „Late“) am besten zusammen einlesen. Sie werden zu
+  einem Ziel, das beim Leveln von selbst wechselt.
+- Varianten wie „Cheap“ und „God Tier“ werden eigene Ziele. Ihre Gems und Ausrüstung gelten, sobald du das Ziel im Passivbaum als Endziel festlegst.
 - Gibt der Guide Level an („ab Level 31“), zählt nur als fehlend, was auf deinem Level gilt, und die Ausrüstung passt zu deinem Level.
 - Gibt der Guide eine Reihenfolge vor (Maxroll), richten sich die „Nächsten Punkte“ danach.
 - Nicht jede Datei sagt, welches Attribut die Attributknoten geben sollen. Schon gewählte Attribute bleiben.
-- Geprüft mit echten Dateien von mobalytics, Maxroll, poe.ninja und der Buildschmiede, bei Path of Building 2 anhand des Quellcodes. Die Dateien der
-  Buildschmiede enthalten noch keinen Baum, und die Supports stehen dort nur als Text.
+- Quest-Belohnungen und Notables, die vermutlich von einem Amulett kommen, zählen nicht zum Baum.
+- Geprüft mit echten Dateien von mobalytics, Maxroll, Vitablo, poe.ninja und der Buildschmiede, bei Path of Building 2 anhand des Quellcodes. Die Dateien der
+  Buildschmiede enthalten noch keinen Baum, und die Supports stehen dort nur als Text. Die App zeigt im Passivbaum, was der Guide dazu schreibt.
 - Dateien aus Version 0.5 passen nicht mehr ganz, weil GGG den Baum geändert hat. Die Vorschau sagt, wenn Teile nicht verbunden sind.
 - mobalytics hängt an den Baum eine zweite Liste mit Attributknoten an, auch solche, die nicht mehr zum Baum gehören. Die App lässt sie aus und sagt es.
 

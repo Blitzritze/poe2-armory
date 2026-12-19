@@ -391,6 +391,12 @@ def at_level(target: dict, level: int | None) -> tuple[dict, dict, set]:
     return due, later, over
 
 
+def steps_at(target: dict, level: int | None) -> dict:
+    """Order of the nodes according to the guide ({node: number}). Files for different levels each have their own: [[from, to, order], …]"""
+    parts = target.get("steps") or []
+    return next((s for a, b, s in parts if level is not None and a <= level <= b), parts[-1][2] if parts else {})
+
+
 def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None) -> dict:
     """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
     k = compact()
@@ -401,7 +407,7 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
-    order = next_nodes(set(current), set(due), start, asc_start, steps=get_target(status, target_key).get("steps")) if start and due else []
+    order = next_nodes(set(current), set(due), start, asc_start, steps=steps_at(get_target(status, target_key), level)) if start and due else []
     missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {

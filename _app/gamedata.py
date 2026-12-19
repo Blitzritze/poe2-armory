@@ -31,6 +31,7 @@ BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other typ
 BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
 SUPPORTS_DAYS = 7
 GEM_NAMES_DAYS = 7
+NAMES_FORMAT = 1  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
@@ -417,6 +418,7 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
     They come from the data of the game that RePoE exports after every patch (the wiki was behind for 21 gems). It is loaded when a gem
     is unknown or after a week, because patches rename gems. Without a connection the stored names stay in use."""
     d, now = _read("names.json", {}), datetime.now()
+    d = d if d.get("format") == NAMES_FORMAT else {}
     gems, bases = d.get("gems") or {}, d.get("bases") or []
     age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
     missing = {i.rsplit("/", 1)[-1] for i in wanted} - set(gems)
@@ -427,10 +429,10 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
             if not gems:
                 raise RuntimeError(f"The names of the gems could not be loaded: {e}")
             return gems, set(bases)
-        everything = {i: x for i, x in everything.items() if x.get("name") and not x["name"].startswith("[DNT")}
+        everything = {i: {"name": x["name"].removesuffix(": {0}")} for i, x in everything.items() if x.get("name") and not x["name"].startswith("[DNT")}  # “Spectre: {0}”
         gems = {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if re.search(r"/S(?:kill|upport)Gem\w+$", i)}
         bases = sorted({x["name"] for i, x in everything.items() if re.match(r"Metadata/Items/(?:Armours|Weapons|Wands|Staves|Amulets?|Rings?|Belts?|Flasks|Charms|Quivers|Jewels)\b", i)})
-        _write("names.json", {"time": now.strftime(TIME_FORMAT), "gems": gems, "bases": bases})
+        _write("names.json", {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": gems, "bases": bases})
     return gems, set(bases)
 
 

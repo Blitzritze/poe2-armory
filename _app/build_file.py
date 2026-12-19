@@ -6,6 +6,7 @@ The format is marked as experimental. Whatever is missing, unknown or looks diff
 from __future__ import annotations
 
 import json
+import os.path
 import re
 
 import tree
@@ -83,16 +84,30 @@ def merge(stages: list[list]) -> list[list]:
     return out
 
 
+def class_of(d: dict, own: dict | None) -> tuple[dict | None, dict | None]:
+    """Class and ascendancy of a build. Without an ascendancy it is the class whose start the tree is connected to, your own class first."""
+    classes, id_ = tree.compact()["classes"], str(d.get("ascendancy") or "")
+    for c in classes:
+        for a in c["ascendancies"]:
+            if a["id"] == id_:
+                return c, a
+    nodes = {tree.node_ids().get(str(x.get("id"))) for x in entries(d, "passives")} & set(tree.compact()["nodes"])
+    connected = lambda c: len(tree.connected_nodes(nodes, c["start"], None))  # noqa: E731
+    best = max([*([own] if own else []), *classes], key=connected, default=None)  # the first one of equal ones
+    return (best if nodes and connected(best) else own), None
+
+
 def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
     """Target tree: nodes with their weapon set, level ranges, order and notes of the guide."""
     K, ids = tree.compact()["nodes"], tree.node_ids()
     found, unknown = [], []
     for x in entries(d, "passives"):
-        k = ids.get(str(x.get("id")))
+        id_ = str(x.get("id"))
+        k = ids.get(id_)
         if k in K:
             found.append((k, x))
-        else:
-            unknown.append(str(x.get("id"))[:60])
+        elif not id_.startswith(("QuestFlag", "DeliriumAnoint")):  # rewards of quests and notables that only exist on amulets are not part of the tree
+            unknown.append(id_[:60])
     if not found and not unknown:
         return None
     # mobalytics adds a second list at the end: every attribute node somebody ever chose an attribute for, also those that are not allocated
@@ -131,8 +146,12 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
         if any(a > 1 or b < 100 for a, b, _ in s):
             ranges[k] = s
     loose = set(nodes) - tree.connected_nodes(set(nodes), class_["start"], asc["start"] if asc else None) if class_ else set()
-    return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": steps, "notes": notes, "leftover": leftover,
-            "unknown": list(dict.fromkeys(unknown)), "loose": sorted(K[k]["n"] for k in loose),
+    # One or two notables far away from the tree: you get them from an amulet, not with points
+    instilled = sorted(K[k]["n"] for k in loose) if 0 < len(loose) <= 2 < len(nodes) and all(K[k]["t"] == "notable" for k in loose) else []
+    if instilled:
+        nodes, loose = {k: v for k, v in nodes.items() if k not in loose}, set()
+    return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": [[0, 100, steps]] if steps else [], "notes": notes, "leftover": leftover,
+            "unknown": list(dict.fromkeys(unknown)), "loose": sorted(K[k]["n"] for k in loose), "instilled": instilled,
             "open_attributes": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
 
 
@@ -183,10 +202,10 @@ def is_item(row: str, bases: set[str]) -> bool:
     return name in bases or not re.search(r"[\d%:]", row) and any(" ".join(words[i:j]) in bases for i in range(len(words)) for j in range(i + 2, len(words) + 1))
 
 
-def item_text(text: str, bases: set[str]) -> tuple[str, list[str], str]:
-    """Item, wanted mods and note. The format has no fields for them, so every site writes its own kind of text:
+def item_text(text: str, bases: set[str]) -> tuple[str, list[str], list[str], str]:
+    """Item, wanted mods, optional mods and note. The format has no fields for them, so every site writes its own kind of text:
     mobalytics  base, numbered mods, an empty line, notes
-    Maxroll     base, “Stat Priority” and “Notes” with a line of dashes below
+    Maxroll     base, “Stat Priority” (sometimes with “Required:” and “Optional:”) and “Notes” with a line of dashes below
     Path of Building  name, base, an empty line, mods without numbers"""
     rows = [r.strip().removesuffix(" (local)") for r in text.split("\n")]
     rows = [r for r in rows if not re.match(r"(?:Rarity|Item Level|Quality|LevelReq|Implicits|Sockets): ?", r)]  # text of an item from Path of Building
@@ -199,20 +218,23 @@ def item_text(text: str, bases: set[str]) -> tuple[str, list[str], str]:
         rows = rows[known + 1:]
     elif len(rows) > 1 and len(rows[0]) <= 60 and (not rows[1] or re.match(r"1[.)]\s", rows[1])):
         item = rows.pop(0)
-    values, notes, in_notes, numbered = [], [], False, False
+    values, optional, notes = [], [], []
+    part, numbered = values, False
     for i, r in enumerate(rows):
         following = rows[i + 1] if i + 1 < len(rows) else ""
         if re.fullmatch(r"-{4,}", following):  # a headline
-            in_notes = bool(re.match(r"notes?\b|hinweise", r, re.I))
+            part = notes if re.match(r"notes?\b|hinweise", r, re.I) else values
         elif re.fullmatch(r"-{4,}", r):
             continue
+        elif r in ("Required:", "Optional:"):
+            part = values if r == "Required:" else optional
         elif not r:
-            in_notes = in_notes or numbered
+            part = notes if numbered and part is values else part
         else:
             m = re.match(r"\d{1,2}[.)]\s+(.*)", r)
             numbered = numbered or bool(m)
-            (notes if in_notes else values).append(m[1] if m else r)
-    return item, values[:14], "\n".join(notes)[:600]
+            part.append(m[1] if m else r)
+    return item, values[:14], optional[:10], "\n".join(notes)[:600]
 
 
 def gear(d: dict, bases: set[str] = frozenset()) -> list[dict]:
@@ -223,12 +245,16 @@ def gear(d: dict, bases: set[str] = frozenset()) -> list[dict]:
         names = SLOTS.get(key, [key[:30]])
         nr = x.get("slot_x") if isinstance(x.get("slot_x"), int) else 0
         unique = plain(x.get("unique_name"), 80)
-        item, values, note = item_text(plain(x.get("additional_text"), 2500), bases)
+        item, values, optional, note = item_text(plain(x.get("additional_text"), 2500), bases)
         e = {"slot": names[nr] if 0 <= nr < len(names) else f"{names[0]} {nr + 1}"}
         if unique:
             e["unique"] = True
-            item, values = unique, [v for v in ([item] if item != unique else []) + values if v]
+            if item and unique not in item and not is_item(item, bases):  # its base is clear anyway
+                values.insert(0, item)
+            item = unique
         e.update(item=item, values=values)
+        if optional:
+            e["optional"] = optional
         if note:
             e["note"] = note
         if levels(x):
@@ -265,14 +291,88 @@ def target_keys(*names: str) -> list[str] | None:
     return None
 
 
-def assign(wanted: list[tuple[list[str] | None, bool]]) -> list[list[str]]:
-    """Targets for several files: every act only once. wanted: (what the name says, is there a tree). A second file for the same act becomes a
-    target of its own if it has a tree, otherwise it is left out until you choose it."""
-    out, taken = [None] * len(wanted), set()
-    for i in sorted(range(len(wanted)), key=lambda i: len(wanted[i][0] or ["final"])):  # “Act 1” before “Acts 1–2”
-        keys = wanted[i][0] or ["final"]
-        out[i] = ["new"] if taken & set(keys) and wanted[i][1] else ["skip"] if taken & set(keys) else keys
-        taken |= set(out[i])
+_LEVEL = r"(?:lvl|level|lv|stufe)\.?"
+_LEVELS = re.compile(rf"\W*(?:{_LEVEL}\s*)?(\d{{1,2}})\s*(?:[-–]\s*(\d{{1,3}})(?![\d.])|\+)", re.I)  # at the beginning of a name: “31-40 - Guide”
+
+
+def start_level(d: dict, *names: str) -> int | None:
+    """First level a file is made for, if it is a part of a build: “31-40 - Guide”, “65+ - Guide”, “lvl 1-14” or a tree that only applies from level 55."""
+    for n in names:
+        m = _LEVELS.match(n) or re.search(rf"\b{_LEVEL}\s*(\d{{1,2}})\s*[-–]\s*(\d{{1,3}})(?![\d.])", n, re.I)
+        if m and int(m[1]) < int(m[2] or 100) <= 100 and (int(m[1]) > 1 or int(m[2] or 100) < 100):
+            return max(1, int(m[1]))
+    starts = [(levels(x) or [0])[0] for x in entries(d, "passives")]
+    return min(starts) if starts and min(starts) > 1 else None
+
+
+CAMPAIGN_LEVEL = 50  # a part that starts below belongs to the campaign
+
+
+def suggest(files: list[tuple[dict, str, str]]) -> list[str]:
+    """Target for each file (content, name of the build, name of the file): "3", "5,6", "final", "level:31" (part of a build that changes with
+    your level), "new" (a target of its own) or "skip". Every target only once."""
+    named = [target_keys(title, name) for _, title, name in files]
+    acts = [k if k and k != CAMPAIGN and k != ["final"] else None for k in named]
+    start = [None if a else start_level(d, title, name) for a, (d, title, name) in zip(acts, files)]
+    if any(start):  # the part for the beginning often only says “Campaign” or “Early”, its tree applies from level 1
+        for i, (d, _, _) in enumerate(files):
+            from_one = any("level_interval" in x for x in entries(d, "passives"))
+            if not acts[i] and not start[i] and (named[i] == CAMPAIGN or named[i] is None and from_one):
+                start[i] = 1
+    out, taken = [""] * len(files), set()
+
+    def take(i: int, target: str, needs: set[str]) -> None:
+        free = not needs & taken
+        out[i] = target if free else "new" if entries(files[i][0], "passives") else "skip"
+        taken.update(needs if free else ())
+    for i in sorted((i for i, a in enumerate(acts) if a), key=lambda i: len(acts[i])):  # “Act 1” before “Acts 1–2”
+        take(i, ",".join(acts[i]), set(acts[i]))
+    if taken:
+        taken.add("acts")
+    for i, s in enumerate(start):
+        if s:
+            take(i, f"level:{s}", {f"level:{s}"} | ({"acts"} if s < CAMPAIGN_LEVEL and "acts" in taken else set()))
+    if any(x.startswith("level:") for x in out):
+        taken.update(["final"] + (CAMPAIGN if min(s for s in start if s) < CAMPAIGN_LEVEL else []))
+    for i in sorted((i for i, x in enumerate(out) if not x), key=lambda i: named[i] is None):  # files that say it before those that do not
+        take(i, ",".join(named[i] or ["final"]), set(named[i] or ["final"]))
+    return out
+
+
+def within(interval: list[int] | None, a: int, b: int) -> list[int] | None:
+    lo, hi = max(a, (interval or [0, 100])[0]), min(b, (interval or [0, 100])[1])
+    return [lo, hi] if lo <= hi else None
+
+
+def combine(parts: list[tuple[int, dict]], level: int) -> dict:
+    """Makes one build from the parts for different levels. Each applies until the next one starts. level: your current level"""
+    parts = sorted(parts, key=lambda p: p[0])
+
+    def spans(starts: list[int | None]) -> list[tuple[int, int] | None]:
+        """Range of each part: until the next one that has something. None: there is nothing in this file."""
+        return [None if a is None else (0 if a <= 1 else a, next((b - 1 for b in starts[i + 1:] if b is not None), 100)) for i, a in enumerate(starts)]
+    names = [_LEVELS.sub("", b["name"], count=1) if _LEVELS.match(b["name"]) else b["name"] for _, b in parts]
+    common = max(os.path.commonprefix(names), os.path.commonprefix([n[::-1] for n in names])[::-1], key=len).strip(" -–·|(")
+    out = {**parts[0][1], "name": common if len(common) > 5 else names[0], "skills": [], "gear": [], "tree": None}
+    for part in ("skills", "gear"):  # can start later than the tree: until then the part before applies
+        starts = [max(a, min((x.get("levels") or [0])[0] for x in b[part])) if b[part] else None for a, b in parts]
+        for (_, b), span_ in zip(parts, spans(starts)):
+            if span_:
+                out[part] += [{**x, "levels": within(x.get("levels"), *span_)} for x in b[part] if within(x.get("levels"), *span_)]
+    stages, steps, notes, attributes = {}, [], {}, {}
+    for (_, b), span_ in zip(parts, spans([a if b["tree"] else None for a, b in parts])):
+        if not span_:
+            continue
+        (a, end), t = span_, b["tree"]
+        for k, kind in t["nodes"].items():
+            stages.setdefault(k, []).extend([*w, x] for lo, hi, x in t["levels"].get(k) or [[0, 100, kind]] if (w := within([lo, hi], a, end)))
+        steps += [[a, end, s] for _, _, s in t["steps"]]
+        notes.update(t["notes"])
+        attributes = {**attributes, **t["attributes"]} if a <= level else {**t["attributes"], **attributes}  # what applies now goes first
+    stages = {k: merge(s) for k, s in stages.items() if s}
+    if stages:
+        out["tree"] = {"nodes": {k: s[-1][2] for k, s in stages.items()}, "levels": {k: s for k, s in stages.items() if s != [[0, 100, s[0][2]]]}, "steps": steps, "notes": notes,
+                       "attributes": attributes}
     return out
 
 
@@ -295,6 +395,7 @@ def as_text(builds: list[dict]) -> str:
             out.append("## Gear")
             out += [f"- {g['slot']}{span(g.get('levels'))}: {g['item'] or '?'}" + (" (unique)" if g.get("unique") else "") +
                     (f" - {'; '.join(g['values'])}" if g["values"] else "") +
+                    (f"; optional: {'; '.join(g['optional'])}" if g.get("optional") else "") +
                     (f" ({' '.join(g['note'].split())})" if g.get("note") else "") for g in b["gear"]]
         if b["tree"]:
             big = sorted({K[k]["n"] for k in b["tree"]["nodes"] if K[k]["t"] in ("notable", "keystone")})

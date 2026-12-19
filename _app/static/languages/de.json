@@ -739,7 +739,6 @@
     "Read build file": "Build-Datei einlesen",
     "Acts 5 and 6": "Akt 5 und 6",
     "Endgame or the whole build": "Endgame oder der ganze Build",
-    "Your own target (only the tree)": "Eigenes Ziel (nur der Baum)",
     "from level {0}": "ab Level {0}",
     "level {0} to {1}": "Level {0} bis {1}",
     "Which build files do you want to read?": "Welche Build-Dateien sollen eingelesen werden?",
@@ -760,7 +759,6 @@
     "For": "Für",
     "by {0}": "von {0}",
     "nothing in the file": "nichts in der Datei",
-    "not for your own targets": "nicht bei eigenen Zielen",
     "Show content": "Inhalt anzeigen",
     "Notables": "Notables",
     "Read in these build files?": "Diese Build-Dateien einlesen?",
@@ -786,7 +784,13 @@
     "The whole campaign": "Die ganze Kampagne",
     "Do not read in": "Nicht einlesen",
     "There is one target for each act. If you have several files for the same act, choose the one you need now.": "Pro Akt gibt es ein Ziel. Hast du mehrere Dateien für denselben Akt, wähle die, die du gerade brauchst.",
-    "According to the guide, {0} more points follow, the first from level {1}.": "Laut Guide kommen noch {0} weitere Punkte, die ersten ab Level {1}."
+    "According to the guide, {0} more points follow, the first from level {1}.": "Laut Guide kommen noch {0} weitere Punkte, die ersten ab Level {1}.",
+    "From level …": "Ab Level …",
+    "Your own target": "Eigenes Ziel",
+    "Optional: {0}": "Optional: {0}",
+    "The files for different levels become one target. It changes by itself when you reach the next level.": "Die Dateien für verschiedene Level werden zu einem Ziel. Es wechselt von selbst, sobald du das nächste Level erreichst.",
+    "It takes the place of your targets for the acts.": "Es tritt an die Stelle deiner Ziele für die Akte.",
+    "The build file of your guide has no tree. This is what it says:": "Die Build-Datei deines Guides enthält keinen Baum. Das steht darin:"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1309,6 +1313,8 @@
     "Unknown gems, skipped: {0}": "Unbekannte Gems, ausgelassen: {0}",
     "Two files have the same target. Please choose a different one for each file.": "Zwei Dateien haben dasselbe Ziel. Bitte wähle für jede Datei ein anderes.",
     "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Die Supports stehen nur als Text da. Die App zeigt den Text, kann ihn aber nicht mit deinen Gems vergleichen.",
-    "Not connected to the start: {0} ({1} in total). The file may be from an older version of the game.": "Nicht mit dem Start verbunden: {0} (insgesamt {1}). Vielleicht ist die Datei aus einer älteren Spielversion."
+    "Not connected to the start: {0} ({1} in total). The file may be from an older version of the game.": "Nicht mit dem Start verbunden: {0} (insgesamt {1}). Vielleicht ist die Datei aus einer älteren Spielversion.",
+    "Left out, because they are not connected to the tree and probably come from an amulet: {0}": "Ausgelassen, weil sie nicht mit dem Baum verbunden sind und vermutlich von einem Amulett kommen: {0}",
+    "There is no passive tree in this file. Use a screenshot of the guide for it.": "In dieser Datei steht kein Passivbaum. Nimm dafür einen Screenshot des Guides."
   }
 }

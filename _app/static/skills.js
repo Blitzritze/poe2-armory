@@ -73,8 +73,8 @@ function renderSkills() {
   const deviations = name => {
     const v = (gv.skills || []).find(s => s.skill === name);
     if (!v) return '';
-    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv.act)}) this support belongs here">+ ${esc(n)}</span>`).join('') +
-      v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (${guideAct(gv.act)})">${esc(n)} not in the guide</span>`).join('');
+    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv)}) this support belongs here">+ ${esc(n)}</span>`).join('') +
+      v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (${guideAct(gv)})">${esc(n)} not in the guide</span>`).join('');
   };
   renderGuide();
   $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(LS(x.name))}</b>` +
@@ -93,7 +93,7 @@ function renderSkills() {
 function renderGuide() {
   const gv = SKILLS.guide || {};
   $('#skills-guide').innerHTML = gv.act
-    ? L`<div class="small">Guide gems for <b>${guideAct(gv.act)}</b>${gv.act !== 'final' && String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
+    ? L`<div class="small">Guide gems for <b>${guideAct(gv)}</b>${/^\d$/.test(gv.act) && String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
       ` · <span class="quiet">${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</span></div>` +
       (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(s)}</span>`).join(' ')}</div>` : '') +
       (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Everything matches the guide.</div>') : '') +
