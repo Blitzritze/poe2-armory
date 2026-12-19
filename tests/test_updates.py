@@ -1,0 +1,184 @@
+"""Updates: what is offered, what may be unpacked, and that everything can be undone. Nothing is loaded from the internet."""
+import io
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+import urllib.error
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import updates  # noqa: E402
+
+LOG = """# Changelog
+## 1.2.0 (2027-01-05)
+### Fixed
+- A
+- B, over
+  two lines
+### Important
+- Read this
+## 1.1.0 (2027-01-02)
+Short text.
+### New
+- **C**
+## 1.0.0 (not released yet)
+First."""
+
+
+class Changelog(unittest.TestCase):
+    def test_reading(self):
+        a, b, c = updates.read_changelog(LOG)
+        self.assertEqual((a["version"], a["date"], a["sections"]), ("1.2.0", "2027-01-05", [["Important", ["Read this"]], ["Fixed", ["A", "B, over two lines"]]]))
+        self.assertEqual((b["text"], b["sections"], c["text"]), ("Short text.", [["New", ["**C**"]]], "First."))
+
+    def test_all_versions_in_between(self):
+        german = "## 1.1.0 (2.1.2027)\n### New\n- Deutsch"
+        found = updates.changes({"en": LOG, "de": german}, "de", "1.0.0", "1.2.0")
+        self.assertEqual([(v["version"], v["date"]) for v in found], [("1.2.0", "2027-01-05"), ("1.1.0", "2.1.2027")])  # not translated: English
+        self.assertEqual(updates.changes({"en": LOG}, "fr", "1.2.0", "1.2.0"), [])
+
+    def test_the_files_of_this_repository(self):
+        english, german = (updates.read_changelog((ROOT / n).read_text(encoding="utf-8")) for n in ("CHANGELOG.md", "CHANGELOG.de.md"))
+        self.assertEqual(english[0]["version"], updates.VERSION)
+        for v in german:
+            e = next(x for x in english if x["version"] == v["version"])
+            self.assertEqual([(n, len(i)) for n, i in v["sections"]], [(n, len(i)) for n, i in e["sections"]], "the same entries in both languages")
+
+
+class Looking(unittest.TestCase):
+    def offer(self, *releases):
+        def source(url):
+            if url.startswith(updates.RELEASES):
+                return json.dumps([{"tag_name": t, "draft": d, "prerelease": p, "html_url": "page", "assets": [{"name": n, "browser_download_url": f"{t}/{n}"} for n in names]}
+                                   for t, d, p, names in releases]).encode()
+            v = url.split("/")[0][1:]
+            return json.dumps({"version": v, "programs": "x", "app": {"name": "a.zip"}, "full": {"name": "f.zip"}}).encode()
+        return updates.look("1.0.0", source)
+
+    def test_the_newest_complete_version(self):
+        files = ("update.json", "a.zip", "f.zip")
+        found = self.offer(("v1.2.0", False, False, files), ("v1.10.0", False, False, files), ("v2.0.0", True, False, files), ("v3.0.0", False, True, files),
+                           ("v1.11.0", False, False, ("a.zip",)), ("v4.0.0-beta", False, False, files), ("other", False, False, files))
+        self.assertEqual(found["version"], "1.10.0")
+        self.assertIsNone(self.offer(("v1.0.0", False, False, files), ("v0.9.0", False, False, files)))
+        self.assertIsNone(self.offer())
+
+    def test_nothing_published(self):
+        def source(url):
+            raise urllib.error.HTTPError(url, 404, "", {}, io.BytesIO())
+        self.assertIsNone(updates.look("1.0.0", source))
+
+
+class Installing(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.base = self.dir / "app"
+        for f, text in {"_app/server.py": "old", "_app/gone.py": "old", "_app/static/a.js": "same", "README.md": "old", "_app/icons/own.png": "downloaded",
+                        "_app/overlay/settings.json": "mine", "Druid/character.json": "mine", "armory-settings.json": "mine", "_programs/current.txt": "p1\n",
+                        "_programs/p1/python/python.exe": "1"}.items():
+            self.write(self.base / f, text)
+        self.write(self.base / "_app" / updates.MANIFEST, json.dumps({"version": "1.0.0", "programs": "p1", "files": {f: "" for f in ("_app/server.py", "_app/gone.py", "_app/static/a.js", "README.md")}}))
+        self.before = self.content()
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    @staticmethod
+    def write(p, text):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def content(self):
+        return {p.relative_to(self.base).as_posix(): p.read_text(encoding="utf-8") for p in self.base.rglob("*") if p.is_file() and updates.WORK not in p.parts}
+
+    def package(self, files, programs="p1", change=lambda m: None, extra=()):
+        folder = self.dir / "build" / "PoE 2 Armory"
+        shutil.rmtree(folder.parent, ignore_errors=True)
+        for f, text in files.items():
+            self.write(folder / f, text)
+        m = {"version": "1.1.0", "programs": programs, "files": {f: updates.sha256(folder / f) for f in files if not f.startswith(updates.PROGRAMS)}}
+        change(m)
+        self.write(folder / "_app" / updates.MANIFEST, json.dumps(m))
+        archive = self.dir / "p.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            for p in folder.rglob("*"):
+                if p.is_file():
+                    z.write(p, f"{folder.name}/{p.relative_to(folder).as_posix()}")
+            for name in extra:
+                z.writestr(name, "x")
+        return archive
+
+    NEW = {"_app/server.py": "new", "_app/static/a.js": "same", "_app/added.py": "new", "README.md": "new"}
+
+    def test_new_files_and_back(self):
+        root = updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new")
+        updates.put_in_place(self.base, root)
+        now = self.content()
+        self.assertEqual((now["_app/server.py"], now["_app/added.py"], "_app/gone.py" in now), ("new", "new", False))
+        for f in ("_app/icons/own.png", "_app/overlay/settings.json", "Druid/character.json", "armory-settings.json"):
+            self.assertEqual(now[f], self.before[f], "data is never touched")
+        updates.restore(self.base)
+        self.assertEqual(self.content(), self.before)
+        self.assertEqual((updates.failed(self.base), updates.result(self.base)["ok"]), ("1.1.0", False))
+        updates.mark_seen(self.base)
+        self.assertIsNone(updates.result(self.base))
+
+    def test_new_programs_and_back(self):
+        root = updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new")
+        self.assertEqual(updates.download_kind(self.base, {"programs": "p2"}), "full")
+        updates.put_in_place(self.base, root)
+        self.assertEqual((updates.current_programs(self.base), updates.python_of(self.base, window=True).read_text()), ("p2", "2"))
+        updates.restore(self.base)
+        self.assertEqual((updates.current_programs(self.base), updates.download_kind(self.base, {"programs": "p1"})), ("p1", "app"))
+
+    def test_interrupted_in_the_middle(self):
+        root = updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new")
+        real, count = updates._put, []
+
+        def put(a, b):
+            count.append(b)
+            if len(count) == 3:
+                raise PermissionError("locked")
+            real(a, b)
+        updates._put = put
+        try:
+            with self.assertRaises(PermissionError):
+                updates.put_in_place(self.base, root)
+        finally:
+            updates._put = real
+        self.assertEqual(self.content(), self.before)
+
+    def test_packages_that_are_refused(self):
+        target = self.base / updates.WORK / "new"
+        for name, archive in (("changed file", lambda: self.package(self.NEW, change=lambda m: m["files"].update({"README.md": "0" * 64}))),
+                              ("character folder", lambda: self.package({**self.NEW, "Druid/character.json": "x"})),
+                              ("way out of the folder", lambda: self.package(self.NEW, extra=["PoE 2 Armory/_app/../../evil.py"])),
+                              ("way out, programs", lambda: self.package(self.NEW, extra=["PoE 2 Armory/_programs/../evil.py"])),
+                              ("no app in it", lambda: self.package({"README.md": "x"}))):
+            with self.subTest(name), self.assertRaises(RuntimeError):
+                updates.unpack(archive(), target)
+        self.assertEqual(self.content(), self.before)
+
+    def test_damaged_download(self):
+        file = self.dir / "file"
+        file.write_bytes(b"12345")
+        good = {"size": 5, "sha256": updates.sha256(file)}
+        updates.download(file.as_uri(), self.dir / "copy", good)
+        for wrong in ({**good, "size": 4}, {**good, "size": 6}, {**good, "sha256": "0" * 64}):
+            with self.assertRaises(RuntimeError):
+                updates.download(file.as_uri(), self.dir / "copy", wrong)
+            self.assertFalse((self.dir / "copy").exists())
+
+    def test_folder_from_git(self):
+        self.assertEqual(updates.kind(self.base), "package")
+        (self.base / ".git").mkdir()
+        self.assertEqual(updates.kind(self.base), "git")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -130,13 +130,13 @@ class Run:
         shutil.copy2(HERE.parent / "client.txt", self.game_log)
         self.clock.write_text(START)
         try:
-            import numpy, PIL, scipy  # noqa: F401, E401 - only for reading tree screenshots
+            import numpy, PIL  # noqa: F401, E401 - only for reading tree screenshots
             exe = self.app / "_app" / ".venv" / "Scripts" / "python.exe"
             exe.parent.mkdir(parents=True, exist_ok=True)
             exe.write_text(READER.format(python=sys.executable, cache=str(self.work.parent / "trees")), encoding="utf-8")
             exe.chmod(0o755)
         except ImportError:
-            print("numpy, scipy or Pillow is missing: tree screenshots are not compared")
+            print("numpy or Pillow is missing: tree screenshots are not compared")
 
     @staticmethod
     def shot(p: Path, data: bytes, when: int) -> None:

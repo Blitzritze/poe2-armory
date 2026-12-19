@@ -18,7 +18,7 @@ const runDialog = (html, prepare) => new Promise(done => {
   document.body.append(d);
   d.showModal();
   const input = d.querySelector('input:not([type="file"], [type="checkbox"], [type="radio"], [data-level])');
-  if (input) input.select(); else d.querySelector('button')?.focus();
+  if (input) input.select(); else (d.querySelector('[data-first]') || d.querySelector('button'))?.focus();
 });
 
 async function openDialog({ text, yes, no, value }) {

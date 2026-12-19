@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Reads allocated nodes from a screenshot of the passive tree (game or guide page).
 
-Runs in its own environment _app\\.venv (numpy, scipy, Pillow), called by the server:
+Runs in its own environment _app\\.venv (numpy, Pillow), called by the server:
     .venv\\Scripts\\python.exe tree_image.py <compact.json> <image> <start node>
 Output: JSON on stdout.
 
@@ -15,12 +15,49 @@ from __future__ import annotations
 import heapq
 import json
 import math
+import os
 import sys
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy.signal import fftconvolve
+
+
+def _fast_size(n):
+    """Next size the Fourier transform is quick with: only the factors 2, 3 and 5."""
+    while True:
+        m = n
+        for f in (2, 3, 5):
+            while m % f == 0:
+                m //= f
+        if m == 1:
+            return n
+        n += 1
+
+
+class Finder:
+    """Where does a small image fit best into a bigger one? Cross-correlation by Fourier transform, only where it lies completely inside.
+    (SciPy has the same, but is ten times as big as everything else here together.)"""
+
+    def __init__(self, small):
+        self.small, self.known = small[::-1, ::-1], {}
+
+    def __call__(self, big):
+        h, w = self.small.shape
+        size = (_fast_size(big.shape[0] + h - 1), _fast_size(big.shape[1] + w - 1))
+        if size not in self.known:  # in the fine search all images have the same size
+            self.known = {size: np.fft.rfft2(self.small, size)}
+        known = self.known.get(size)
+        c = np.fft.irfft2(np.fft.rfft2(big, size) * (np.fft.rfft2(self.small, size) if known is None else known), size)
+        return c[h - 1:big.shape[0], w - 1:big.shape[1]]
+
+    def sums(self, big):
+        """Sum of every section of the size of the small image."""
+        h, w = self.small.shape
+        s = np.zeros((big.shape[0] + 1, big.shape[1] + 1))
+        s[1:, 1:] = big.cumsum(0, dtype=np.float64).cumsum(1)
+        return s[h:, w:] - s[:-h, w:] - s[h:, :-w] + s[:-h, :-w]
 
 
 def points(K, edge, step):
@@ -54,8 +91,9 @@ def align(data, edges, grey):
     Lk = L[:H // F * F, :W // F * F].reshape(H // F, F, W // F, F).max(axis=(1, 3))
     Lz = Lk - Lk.mean()
     nL = math.sqrt(float((Lz ** 2).sum())) + 1e-9
-    best = []
-    for s in np.exp(np.linspace(math.log(0.03), math.log(0.4), 60)):
+    find = Finder(Lz)
+
+    def at_scale(s):
         sk = s / F
         w, h = int((gx1 - gx0) * sk) + 2, int((gy1 - gy0) * sk) + 2
         im = Image.new("L", (max(w, Lk.shape[1] + 1), max(h, Lk.shape[0] + 1)), 0)
@@ -64,20 +102,22 @@ def align(data, edges, grey):
             dr.line([((x - gx0) * sk, (y - gy0) * sk) for x, y in p], fill=255, width=1)
         E = np.asarray(im, np.float32) / 255
         Ez = E - E.mean()
-        c = fftconvolve(Ez, Lz[::-1, ::-1], mode="valid")
-        e2 = fftconvolve(Ez ** 2, np.ones_like(Lz), mode="valid")
+        c = find(Ez)
+        e2 = find.sums(Ez ** 2)
         sc = c / (np.sqrt(np.maximum(e2, 1e-6)) * nL)
         i = np.unravel_index(int(np.argmax(sc)), sc.shape)
-        best.append((float(sc[i]), float(s), -gx0 * s - i[1] * F, -gy0 * s - i[0] * F))
-    best.sort(reverse=True)
-    rough = best[0]
+        return float(sc[i]), float(s), -gx0 * s - i[1] * F, -gy0 * s - i[0] * F
+
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:  # numpy calculates in parallel here
+        rough = max(pool.map(at_scale, np.exp(np.linspace(math.log(0.03), math.log(0.4), 60))))
     # fine: full resolution around the best match
     pk = [points(K, k, 25) for k in main_edges]
     Lz = L - L.mean()
     nL = math.sqrt(float((Lz ** 2).sum())) + 1e-9
+    find = Finder(Lz)
     pad = 24
-    fine = None
-    for f in np.arange(0.96, 1.0401, 0.004):
+
+    def near(f):
         s = rough[1] * f
         # the centre of the image should stay at the same place of the tree when scaling
         mx, my = (W / 2 - rough[2]) / rough[1], (H / 2 - rough[3]) / rough[1]
@@ -90,12 +130,13 @@ def align(data, edges, grey):
                 dr.line(q, fill=255, width=2)
         E = np.asarray(im, np.float32) / 255
         Ez = E - E.mean()
-        c = fftconvolve(Ez, Lz[::-1, ::-1], mode="valid")
+        c = find(Ez)
         n = math.sqrt(float((Ez ** 2).sum())) * nL + 1e-9
         i = np.unravel_index(int(np.argmax(c)), c.shape)
-        value = float(c[i]) / n
-        if fine is None or value > fine[0]:
-            fine = (value, float(s), tx + pad - i[1], ty + pad - i[0])
+        return float(c[i]) / n, float(s), tx + pad - i[1], ty + pad - i[0]
+
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        fine = max(pool.map(near, np.arange(0.96, 1.0401, 0.004)), key=lambda x: x[0])
     return rough, fine
 
 

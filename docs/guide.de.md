@@ -278,6 +278,17 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 Aus der Build-Datei (siehe oben). Gibt es keine: Im Charakter-Reiter unter der Build-Übersicht einen Screenshot vom Bereich „Equipment“ des Guides für deinen Akt einlesen (oder Strg+V).
 Claude liest aus, was pro Slot empfohlen wird (`guide-gear.json`). Claude bekommt das bei Fragen, Checks und „Aufbewahrte prüfen“ mit.
 
+## Updates
+Beim Start und danach einmal am Tag fragt die App auf GitHub nach, ob es eine neue Version gibt. Über dich wird dabei nichts gesendet. Gibt es eine,
+steht oben ein Hinweis. Ein Klick zeigt, was sich geändert hat, erst **Jetzt aktualisieren** installiert etwas. Unter dem Farbpaletten-Symbol
+kannst du selbst suchen, **Was ist neu** noch einmal lesen oder die Suche abschalten.
+1. Die neue Version wird geladen und geprüft. Meist sind das etwa 2 MB, nur bei einer neuen Version von Python oder Overlay das ganze Paket.
+2. Deine Daten werden je Charakter nach `archive\backups\before <Version>` gesichert, die ersetzten App-Dateien liegen in `_update`.
+3. Die App ersetzt ihre eigenen Dateien und startet neu. Charakterordner, Einstellungen, Bilder und Spieldaten bleiben unberührt.
+4. Antwortet die neue Version nach 90 Sekunden nicht, kommt die alte von selbst zurück.
+
+Einen mit Git geklonten Ordner lässt die App in Ruhe und sagt nur Bescheid (`git pull`).
+
 ## Sicherung
 Einmal pro Tag kopiert die App alle Datendateien des Charakter-Ordners nach `archive\backups\daily\<Datum>`. Die letzten 14 Tage bleiben.
 
@@ -352,7 +363,7 @@ Steht auf Englisch in [languages.md](languages.md).
 
 ## Technik
 Python 3 ohne Zusatzpakete (`server.py`, `poeitem.py`, `tree.py`, `ai.py` und `ai_accounts.py` für die KI-Anbieter, `translation.py` für die Antwortsprache) und eine einfache HTML-Oberfläche (`static\`).
-Nur die Bildauswertung des Passivbaums (`tree_image.py`) braucht numpy, scipy und Pillow, in einer eigenen Umgebung `_app\.venv`.
+Nur die Bildauswertung des Passivbaums (`tree_image.py`) braucht numpy und Pillow, in einer eigenen Umgebung `_app\.venv`.
 Das Overlay ist ein kleines Electron-Programm in `_app\overlay` (lädt nur `http://127.0.0.1:<port>/?overlay=1`). Neu einrichten: `Install.cmd`.
 Claude wird über Claude Code im Hintergrund aufgerufen (`claude -p`, ohne Werkzeuge; zum Screenshot-Lesen nur mit dem Read-Werkzeug).
 Dabei gehen der Item-Text und dein Charakter-Kontext an Anthropic, genau wie im Chat. Bei anderen Anbietern gehen sie dorthin,

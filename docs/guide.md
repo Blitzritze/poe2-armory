@@ -17,6 +17,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 - [Game data and images](#game-data-and-images)
 - [Language of the game](#language-of-the-game)
 - [Design and language](#design-and-language)
+- [Updates](#updates)
 - [Your files](#your-files)
 - [Command line](#command-line)
 
@@ -251,6 +252,19 @@ If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) wi
 The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
 
 The language applies to everything, including the answers of the AI. **Automatic (as in the game)** is the default: if you play in German, the app is in German. If the app is not available in the language of your game yet, it is in English. A language you choose yourself counts more, so you can play in English and use the app in German. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
+
+## Updates
+
+The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off under the palette icon (in the overlay: ⚙), where you also find **Check for updates** and **What is new**.
+
+What happens after **Update now**:
+
+1. The app downloads the new version and compares its checksums. Usually this is about 2 MB. Only if Python or the overlay has a new version, it is the whole package.
+2. It copies your data files to `archive\backups\before <version>` of each character and keeps the replaced app files in `_update`.
+3. It replaces its own files and restarts. Character folders, settings, images and game data are not touched.
+4. If the new version does not answer within 90 seconds, the old files come back and the old version starts again.
+
+If you cloned the repository with Git, the app only tells you about new versions. Use `git pull` then.
 
 ## Your files
 

@@ -59,6 +59,7 @@ function designChoiceHtml() {
       `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
     ${languageChoiceHtml()}
+    ${updateChoiceHtml()}
   </div>` + `<div class="legal" translate="no">${esc(document.getElementById('legal').textContent)}</div>`;
 }
 
@@ -66,6 +67,7 @@ function drawDesignChoice() {
   for (const box of [document.getElementById('design-panel'), document.getElementById('ov-design')]) {
     if (box) box.innerHTML = designChoiceHtml() + (box.id === 'design-panel' ? L('<button class="button small dw-quit" data-quit>Quit Armory</button>') : '');
   }
+  fillUpdateChoice();
 }
 
 document.addEventListener('click', e => {

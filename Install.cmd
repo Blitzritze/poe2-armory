@@ -13,7 +13,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [1/2] Passive tree screenshots: installing numpy, scipy and Pillow ...
+echo [1/2] Passive tree screenshots: installing numpy and Pillow ...
 if not exist .venv\Scripts\python.exe python -m venv .venv
 .venv\Scripts\python.exe -m pip install --quiet --disable-pip-version-check -r requirements.txt
 if errorlevel 1 (

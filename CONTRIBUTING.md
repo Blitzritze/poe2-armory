@@ -26,7 +26,8 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\translation.py` | Languages on the server |
 | `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
 | `_app\overlay` | Electron window that shows the app on top of the game |
-| `_app\tools` | Tools for languages and for drawing the frames |
+| `_app\updates.py` | Looking for a new version and installing it |
+| `_app\tools` | Tools for languages, for drawing the frames and for building the package |
 
 Names, comments and the texts in the code are English. The translations are in `_app\static\languages`, see [docs/languages.md](docs/languages.md). The questions to the AI are English too, the AI only answers in the language of the app.
 
@@ -39,7 +40,7 @@ Names, comments and the texts in the code are English. The translations are in `
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
 - **No prices and no crafting odds.** There is no reliable source for them.
 - **Private stays private.** Nothing from the game's chat may leave the PC.
-- **No extra Python packages** for the app itself. Only reading tree screenshots needs numpy, scipy and Pillow.
+- **No extra Python packages** for the app itself. Only reading tree screenshots needs numpy and Pillow.
 - **No game files in the repository.** Each installation downloads images and data itself.
 
 ## Before a pull request
@@ -53,3 +54,11 @@ Names, comments and the texts in the code are English. The translations are in `
 
 2. Run `python tools\languages.py`. It must end with "Everything is translated." Then run `python -m unittest discover tests` in the main folder.
 3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).
+
+## Publishing a version
+
+1. Write what has changed for players into `CHANGELOG.md`, with the date, and translate it in `CHANGELOG.de.md`. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
+2. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog.
+3. Push a tag like `v1.2.3`. GitHub runs the tests, builds the package, starts it once and publishes the release.
+
+To try a package before: `python _app\tools\package.py build`, then `python _app\tools\try_package.py build`. The versions of Python, its packages and Electron are in `_app\tools\runtime.json` with their checksums. Changing one of them makes the next update bigger, because players then need the whole package.

@@ -1,0 +1,106 @@
+'use strict';
+// Updates: the hint at the top, the dialog with everything that has changed, and “What is new” later. Nothing is installed without a click.
+
+const SECTION_NAME = { Important: L('Important'), New: L('New'), Changed: L('Changed'), Fixed: L('Fixed') };
+const UPDATE_STEP = { download: L('Downloading'), check: L('Checking the download'), backup: L('Backing up your characters'), replace: L('Replacing the files'), restart: L('Restarting') };
+const megabytes = n => (n < 1e6 ? '< 1' : Math.round(n / 1e6)) + ' MB';
+
+// The entries of CHANGELOG.md, written for players
+function changesHtml(versions) {
+  return versions.map(v => `<section class="change"><h4>${esc(v.version)}${v.date ? ` <span class="quiet small">${esc(v.date)}</span>` : ''}</h4>` +
+    (v.text ? `<p>${inline(esc(v.text)).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')}</p>` : '') +
+    v.sections.map(([name, items]) => `<div class="change-${name.toLowerCase()}"><b>${SECTION_NAME[name]}</b><ul>${items.map(z => `<li>${inline(esc(z))}</li>`).join('')}</ul></div>`).join('') + '</section>').join('');
+}
+
+// Called with every state from the server (app.js)
+function renderUpdate(u) {
+  const hint = $('#update-hint');
+  const dismissed = sessionStorage.getItem('update-later') === u?.available || u?.failed === u?.available;
+  hint.hidden = !u?.available || dismissed || !!u.step;
+  if (!hint.hidden) hint.innerHTML = L`<span>Version <b>${esc(u.available)}</b> is available.</span> <button class="button gold mini" data-update="show">See what has changed</button> <button class="button mini" data-update="later">Later</button>`;
+  if (u?.result && !renderUpdate.told) {
+    renderUpdate.told = true;
+    updateResult(u.result);
+  }
+}
+
+// After the restart: did it work?
+async function updateResult(r) {
+  const versions = r.ok ? (await api('/api/changelog').catch(() => ({ versions: [] }))).versions.filter(v => newer(v.version, r.from)) : [];
+  await runDialog(r.ok
+    ? L`<h3>Updated to version ${esc(r.to)}</h3><div class="changes">${changesHtml(versions)}</div><div class="button-group"><button class="button gold" value="">OK</button></div>`
+    : L`<h3>The update did not work</h3><p>Version ${esc(r.to)} did not start, so version ${esc(r.from)} is back. Your characters and settings are unchanged.</p><div class="button-group"><button class="button gold" value="">OK</button></div>`,
+  d => d.classList.add('wide'));
+  api('/api/update', { action: 'seen' }).catch(() => {});
+}
+const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
+
+async function showUpdate() {
+  let u;
+  try { u = await api('/api/update'); } catch (e) { return showMessage(e.message); }
+  if (!u.available) return showMessage(u.error ? LS(u.error) : L`You have the newest version (${u.version}).`);
+  const important = u.changes.some(v => v.sections.some(([name]) => name === 'Important'));
+  const button = u.kind === 'git'
+    ? L('<p class="note">This folder was cloned with Git, so the app leaves it alone. Get the new version with <code>git pull</code>.</p>')
+    : L`<p class="quiet small">Download: ${megabytes(u.size)}. Your characters and settings are backed up first and stay as they are. The app then restarts by itself.${u.kind === 'source' ? L(' If the new version needs other packages, run Install.cmd again.') : ''}</p>`;
+  const answer = await runDialog(L`<h3>Update</h3><p>Installed: <b>${esc(u.version)}</b> · New: <b>${esc(u.available)}</b></p>
+    ${important ? L('<p class="note">Please read the section “Important”.</p>') : ''}
+    <div class="changes">${changesHtml(u.changes) || L('<p class="quiet">No description.</p>')}</div>${button}
+    <div class="button-group">${u.kind === 'git' ? '' : L('<button class="button gold" value="install">Update now</button>')}<button class="button" value="later" data-first>Later</button></div>`, d => d.classList.add('wide'));
+  if (answer === 'install') installUpdate(u.available);
+}
+
+async function installUpdate(version) {
+  try { await api('/api/update', { action: 'install' }); } catch (e) { return showMessage(e.message); }
+  const d = document.createElement('dialog');
+  d.className = 'ask';
+  d.innerHTML = L`<div class="window"><h3>Update to ${esc(version)}</h3><p class="thinking" id="update-step"></p><progress max="100"></progress><p class="quiet small">Please leave the app open. It comes back by itself.</p></div>`;
+  d.addEventListener('cancel', e => e.preventDefault());
+  document.body.append(d);
+  d.showModal();
+  const step = d.querySelector('#update-step'), bar = d.querySelector('progress');
+  for (let gone = 0; ;) {
+    await new Promise(r => setTimeout(r, 700));
+    try {
+      const u = await api('/api/update');
+      if (gone && !u.step) return location.reload(); // back again: the new version, or the old one if the new one did not start
+      gone = 0;
+      if (u.error) { d.remove(); return showMessage(LS(u.error)); }
+      step.textContent = UPDATE_STEP[u.step] || UPDATE_STEP.download;
+      if (u.step === 'download') bar.value = u.percent; else bar.removeAttribute('value');
+    } catch {
+      gone++;
+      step.textContent = UPDATE_STEP.restart;
+      bar.removeAttribute('value');
+      if (gone > 260) { d.remove(); return showMessage(L('The app does not answer. Please start it again with “Start Armory.cmd”.')); }
+    }
+  }
+}
+
+async function showChangelog() {
+  try {
+    const c = await api('/api/changelog');
+    await runDialog(L`<h3>What is new</h3><div class="changes">${changesHtml(c.versions)}</div><div class="button-group"><button class="button gold" value="">Close</button></div>`, d => d.classList.add('wide'));
+  } catch (e) { showMessage(e.message); }
+}
+
+// In the panel “Design and language”
+const updateChoiceHtml = () => L`<div class="dw-title">Version ${esc(window.LANGUAGE.version)}</div>
+  <div class="dw-update"><button class="button small" data-update="check">Check for updates</button><button class="button small" data-update="new">What is new</button>
+  <label class="small"><input type="checkbox" data-update="at-start"> <span>Check when the app starts</span></label></div>`;
+const fillUpdateChoice = () => api('/api/update').then(u => $$('[data-update="at-start"]').forEach(x => { x.checked = u.at_start; })).catch(() => {});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-update]');
+  if (!b) return;
+  const what = b.dataset.update;
+  if (what === 'show') showUpdate();
+  if (what === 'later') { sessionStorage.setItem('update-later', S.update.available); renderUpdate(S.update); }
+  if (what === 'new') showChangelog();
+  if (what === 'at-start') api('/api/update', { action: 'at_start', on: b.checked }).catch(err => showMessage(err.message));
+  if (what === 'check') {
+    b.disabled = true;
+    try { await api('/api/update', { action: 'check' }); sessionStorage.removeItem('update-later'); await showUpdate(); } catch (err) { showMessage(err.message); }
+    b.disabled = false;
+  }
+});

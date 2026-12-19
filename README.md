@@ -35,6 +35,7 @@
 - [Themes](#themes)
 - [Quick start](#quick-start)
 - [Using it in the game](#using-it-in-the-game)
+- [Updates](#updates)
 - [Choosing an AI](#choosing-an-ai)
 - [Privacy and fair play](#privacy-and-fair-play)
 - [Troubleshooting](#troubleshooting)
@@ -113,21 +114,30 @@ Switch with the palette icon at the top right, or under ⚙ in the overlay. The 
 
 ## Quick start
 
-**You need**
+You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is in the package. An AI is optional, see [Choosing an AI](#choosing-an-ai).
 
-| Requirement | Notes |
-|---|---|
-| Windows | Tested on Windows 11. |
-| [Python](https://www.python.org/downloads/) 3.12 or newer | Tick **Add python.exe to PATH** in the installer. |
-| [Node.js](https://nodejs.org/) | Only for the overlay. Without it you use the app in the browser. |
-| An AI | Optional, see [Choosing an AI](#choosing-an-ai). |
-
-**Install**
-
-1. [Download the ZIP](https://github.com/Blitzritze/poe2-armory/archive/refs/heads/main.zip) and unpack it into a folder of its own.
-2. Run **`Install.cmd`** once. It installs the packages for reading tree screenshots and the overlay.
-3. Run **`Start Armory.cmd`**. The app starts without a window and puts an icon in the system tray. Without the overlay it opens your browser instead.
+1. Open the [latest release](https://github.com/Blitzritze/poe2-armory/releases/latest) and download **`PoE2-Armory-….zip`** (about 180 MB, not the one with `-app`).
+2. Right-click the file, choose **Properties**, tick **Unblock** and click **OK**. Then unpack it into a folder of its own, for example in Documents.
+3. Run **`Start Armory.cmd`**. The app starts without a window and puts an icon in the system tray.
 4. Press `F2` in the game, or open <http://127.0.0.1:8737>.
+
+<details>
+<summary><b>Windows warns about the file</b></summary>
+
+The package is not signed, because a certificate costs money every year. If you skip **Unblock** in step 2, Windows can show "Windows protected your PC". Click **More info** and then **Run anyway**.
+
+You do not have to trust this blindly: the package is [built by GitHub](.github/workflows/release.yml) from the code in this repository, and `SHA256SUMS.txt` in the release has its checksum. It needs no administrator rights and installs nothing. To remove it, delete the folder.
+</details>
+
+<details>
+<summary><b>Start from the source code instead</b></summary>
+
+For this you need [Python](https://www.python.org/downloads/) 3.12 or newer (tick **Add python.exe to PATH**) and, for the overlay, [Node.js](https://nodejs.org/).
+
+1. Clone this repository or [download the code](https://github.com/Blitzritze/poe2-armory/archive/refs/heads/main.zip).
+2. Run **`Install.cmd`** once. It installs the packages for reading tree screenshots and the overlay.
+3. Run **`Start Armory.cmd`**. Without the overlay it opens your browser.
+</details>
 
 The setup opens by itself and asks for your character, your build, your gear and your character panel. Until then the app has nothing to compare with. On the first start it downloads item images and game data in the background.
 
@@ -153,6 +163,12 @@ The AI always answers with one of these verdicts:
 If you follow a **Keep**, click the button of the same name. The app remembers the item and tells you when it becomes useful or outdated.
 
 Four switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Keep mode** for gear in your stash that you want to keep, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md).
+
+## Updates
+
+When the app starts, it looks for a new version on GitHub. If there is one, a line at the top tells you. Click it to see what has changed, and then decide between **Update now** and **Later**. Nothing is installed without your click.
+
+Your characters and settings are backed up first and stay as they are. If the new version does not start, the old one comes back by itself. Under the palette icon you can check by hand, read **What is new** again or switch the check off.
 
 ## Choosing an AI
 
@@ -193,7 +209,7 @@ The app does not automate anything in the game. Grinding Gear Games alone decide
 
 - Run the game in **Windowed** or **Windowed Fullscreen** mode. The overlay cannot appear over exclusive fullscreen.
 - If the game runs as administrator, start the app as administrator too.
-- If the tray icon is missing, the overlay is not installed. Install Node.js and run `Install.cmd` again.
+- If the tray icon is missing and you started from the source code, the overlay is not installed. Install Node.js and run `Install.cmd` again.
 </details>
 
 <details>
@@ -236,7 +252,7 @@ This is separate from the AI inside the app: that one is optional, and you choos
 
 ## Contributing
 
-What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example the app in more languages, updates with one click and Linux.
+What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example the app in more languages and Linux.
 
 Bug reports, ideas and translations are welcome. [CHANGELOG.md](CHANGELOG.md) lists what has changed. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
 

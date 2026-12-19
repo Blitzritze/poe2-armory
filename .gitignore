@@ -6,7 +6,8 @@
 !/docs/
 !/tests/
 !/README.md
-!/CHANGELOG.md
+!/CHANGELOG*.md
+!/.github/
 !/LICENSE
 !/CONTRIBUTING.md
 !/.gitignore

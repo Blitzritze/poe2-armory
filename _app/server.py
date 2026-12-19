@@ -39,6 +39,7 @@ import poeitem
 import gamedata
 import game_language
 import translation
+import updates
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC = APP_DIR / "static"
@@ -1851,7 +1852,7 @@ def language_for_page() -> bytes:
     code, own = language(), translation.catalog(language())
     words = own.get("_same_as_game") or {} if same_as_game() else {}
     own = {**{k: v for k, v in own.items() if k != "_same_as_game"}, **{part: {**own.get(part, {}), **words.get(part, {})} for part in ("texts", "server")}}
-    data = {"code": code, "key": language_key(), "choice": language_choice(), "list": language_list(), "own": None if code == translation.DEFAULT else own,
+    data = {"version": updates.VERSION, "code": code, "key": language_key(), "choice": language_choice(), "list": language_list(), "own": None if code == translation.DEFAULT else own,
             "german": None if code == "de" and not words else {k: v for k, v in translation.catalog("de").items() if k != "_same_as_game"}}  # for texts that the app stored until December 2026
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/").encode("utf-8")
 
@@ -2860,7 +2861,10 @@ def skills_text(z: dict) -> str:
 
 # --- Passive tree -------------------------------------------------------------------------------
 
-IMAGE_PY = APP_DIR / ".venv" / "Scripts" / "python.exe"
+def image_python() -> Path:
+    """The Python with numpy and Pillow: in a package the one the app runs with, otherwise the environment that Install.cmd creates."""
+    own = updates.python_of(BASE, window=True)
+    return own if updates.kind(BASE) == "package" and own.exists() else APP_DIR / ".venv" / "Scripts" / "python.exe"
 
 
 def tree_text(z: dict) -> str:
@@ -2925,14 +2929,14 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
     """Recognises allocated nodes in a screenshot and puts them into the current or the target tree."""
     if kind not in ("current", "target"):
         raise RuntimeError("Unknown tree.")
-    if not IMAGE_PY.exists():
+    if not image_python().exists():
         raise RuntimeError("Image analysis is not set up: run Install.cmd.")
     class_, _ = tree.find_class(read_char().get("class", ""))
     if not class_:
         raise RuntimeError("The character’s class is unknown.")
     target = C.images / "_tree.png"
     source = take_picture(picture, target)
-    r = subprocess.run([str(IMAGE_PY), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
+    r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
                         str(target), class_["start"]], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=180, creationflags=NO_WINDOW)
     try:
@@ -3028,8 +3032,9 @@ def focus_game() -> bool:
 
 def start_overlay() -> bool:
     """False if it is not installed."""
-    exe = APP_DIR / "overlay" / "node_modules" / "electron" / "dist" / "electron.exe"
-    if not exe.exists():
+    places = [BASE / updates.PROGRAMS / (updates.current_programs(BASE) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
+    exe = next((p / "electron.exe" for p in places if (p / "electron.exe").exists()), None)
+    if not exe:
         translation.report("Overlay not installed: run Install.cmd.", stamp=False)
         return False
     stop_old_overlays()
@@ -3080,6 +3085,101 @@ def make_backup() -> Path | None:
     return target
 
 
+def backup_before_update(version: str) -> None:
+    """Copies the data files of all characters to archive\\backups\\before <version>, and the settings next to them."""
+    for p in characters.profiles(BASE):
+        folder = BASE / p["folder"]
+        target = folder / "archive" / "backups" / f"before {version}"
+        target.mkdir(parents=True, exist_ok=True)
+        for f in [*folder.iterdir(), settings_file()]:
+            if f.is_file() and f.suffix.lower() in (".json", ".md", ".txt") and not f.name.endswith(".tmp"):
+                shutil.copy2(f, target / f.name)
+
+
+# --- Updates ----------------------------------------------------------------------------------------
+
+UPDATE: dict = {"found": None, "checked": None, "step": None, "percent": 0, "error": None}
+UPDATE_CHECK_H = 24
+
+
+def update_status() -> dict:
+    """For every page: the hint at the top and what the dialog needs to know."""
+    found = UPDATE["found"]
+    return {"version": updates.VERSION, "available": found and found["version"], "failed": updates.failed(BASE), "step": UPDATE["step"], "percent": UPDATE["percent"],
+            "error": UPDATE["error"], "result": updates.result(BASE)}
+
+
+def update_details() -> dict:
+    """For the dialog: what has changed since the installed version, and how big the download is."""
+    found, how = UPDATE["found"], updates.kind(BASE)
+    d = {**update_status(), "kind": how, "checked": UPDATE["checked"], "at_start": ai._read().get("update_check", True) is not False}
+    if found:
+        info = found["info"]
+        d.update(changes=updates.changes(info.get("changelog") or {}, language(), updates.VERSION, found["version"]), page=found["page"],
+                 size=info[updates.download_kind(BASE, info)]["size"])
+    return d
+
+
+def own_changelog() -> list[dict]:
+    """What is new in the installed version and the ones before."""
+    logs = {code: read(APP_DIR.parent / name) for code, name in (("en", "CHANGELOG.md"), (language(), f"CHANGELOG.{language()}.md")) if code == "en" or name != "CHANGELOG.en.md"}
+    return updates.changes(logs, language(), "0.0.0", updates.VERSION)
+
+
+def look_for_update() -> None:
+    UPDATE["error"] = None
+    try:
+        UPDATE["found"] = updates.look()
+        UPDATE["checked"] = now()
+    except (OSError, ValueError, KeyError) as e:
+        UPDATE["error"] = "GitHub cannot be reached. Please try again later."
+        translation.report(f"Looking for updates: {e}")
+
+
+def update_loop() -> None:
+    """Looks shortly after the start and then once a day, if it is not switched off."""
+    time.sleep(8)
+    while True:
+        if ai._read().get("update_check", True) is not False:
+            look_for_update()
+        time.sleep(UPDATE_CHECK_H * 3600)
+
+
+def install_update() -> None:
+    """After a click on “Update now”. Runs in its own thread, the dialog shows the progress."""
+    found = UPDATE["found"]
+    if updates.kind(BASE) == "git":
+        raise RuntimeError("This folder was cloned with Git. Get the new version with “git pull”.")
+    if not found:
+        raise RuntimeError("There is no newer version.")
+    if UPDATE["step"]:
+        raise RuntimeError("The update is already running.")
+    UPDATE.update(step="download", percent=0, error=None)
+
+    def run() -> None:
+        try:
+            info = found["info"]
+            entry = info[updates.download_kind(BASE, info)]
+            archive = BASE / updates.WORK / "download" / entry["name"]
+            updates.download(found["files"][entry["name"]], archive, entry, lambda p: UPDATE.update(percent=p))
+            UPDATE.update(step="check", percent=100)
+            root = updates.unpack(archive, BASE / updates.WORK / "new")
+            UPDATE["step"] = "backup"
+            backup_before_update(found["version"])
+            UPDATE["step"] = "replace"
+            updates.put_in_place(BASE, root)
+            UPDATE["step"] = "restart"
+            translation.report(f"Update to {found['version']} installed, restarting.")
+            args = [a for a in sys.argv[1:] if a not in ("--no-browser", "--kein-browser")] + ["--no-browser"]
+            updates.restart(BASE, STATUS["port"], found["version"], args)
+            time.sleep(1.5)  # so that the page still gets this step
+            os._exit(0)
+        except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
+            translation.report(f"Update failed: {e}")
+            UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {e}")
+    threading.Thread(target=run, daemon=True).start()
+
+
 def backup_loop() -> None:
     while True:
         try:
@@ -3099,13 +3199,24 @@ def set_autostart(on: bool) -> bool:
     if not on:
         AUTOSTART_LNK.unlink(missing_ok=True)
         return False
-    pyw = Path(sys.executable).with_name("pythonw.exe")
+    pyw = updates.python_of(BASE)
     args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASE}" --no-browser'
     ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TARGET); $s.TargetPath = $env:PROG; "
           "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:FOLDER; $s.Description = 'PoE 2 Armory'; $s.Save()")
     environment = {**os.environ, "TARGET": str(AUTOSTART_LNK), "PROG": str(pyw), "ARGS": args, "FOLDER": str(APP_DIR)}
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=environment, capture_output=True, timeout=30, creationflags=NO_WINDOW)
     return AUTOSTART_LNK.exists()
+
+
+def refresh_autostart() -> None:
+    """An update can bring another Python in another folder. Then the shortcut for starting with Windows has to follow."""
+    if os.name != "nt" or updates.kind(BASE) != "package" or not AUTOSTART_LNK.exists():
+        return
+    programs = str(BASE / updates.PROGRAMS).lower()
+    content = AUTOSTART_LNK.read_bytes()
+    text = (content.decode("utf-16-le", "ignore") + content[1:].decode("utf-16-le", "ignore") + content.decode("latin-1")).lower()
+    if programs in text and (updates.current_programs(BASE) or "") not in text:
+        set_autostart(True)
 
 
 def quit_soon() -> None:
@@ -3407,7 +3518,7 @@ class Handler(BaseHTTPRequestHandler):
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "progress": dict(ai.PROGRESS)},
-                    "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/drops":
@@ -3474,6 +3585,12 @@ class Handler(BaseHTTPRequestHandler):
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/searches":
                 return self._json({"strings": read_searches()})
+            if u.path == "/api/version":
+                return self._json({"version": updates.VERSION})
+            if u.path == "/api/update":
+                return self._json(update_details())
+            if u.path == "/api/changelog":
+                return self._json({"version": updates.VERSION, "versions": own_changelog()})
             if u.path == "/api/stash-names":
                 return self._json({"stash": stash_names() if dictionary() else []})
             if u.path == "/api/tree":
@@ -3679,6 +3796,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"language": language()})
             if u == "/api/autostart":
                 return self._json({"on": set_autostart(bool(d.get("on")))})
+            if u == "/api/update":
+                action = d.get("action")
+                if action == "check":
+                    look_for_update()
+                elif action == "install":
+                    install_update()
+                elif action == "at_start":
+                    with ai._LOCK:
+                        ai._write({**ai._read(), "update_check": bool(d.get("on"))})
+                elif action == "seen":
+                    updates.mark_seen(BASE)
+                return self._json(update_details())
             if u == "/api/quit":
                 translation.report("Quit.")
                 quit_soon()
@@ -3838,7 +3967,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def output_to_file() -> None:
     """Without a console window (pythonw) there is no stdout: messages and errors go to _app\\armory.log."""
-    if sys.stdout is not None and sys.stderr is not None:
+    if sys.stdout is not None and sys.stderr is not None and Path(sys.executable).stem.lower() != "pythonw":  # after an update it has one that leads nowhere
         return
     log = APP_DIR / "armory.log"
     if log.exists() and log.stat().st_size > 2_000_000:
@@ -4165,6 +4294,7 @@ def main():
     ap.add_argument("--no-overlay", "--kein-overlay", dest="no_overlay", action="store_true", help="do not start the overlay")
     ap.add_argument("--offline", action="store_true", help="no automatic downloads (patch notes, game data, images)")
     ap.add_argument("--game-data", "--spieldaten", dest="game_data", help="other folder for the game data (for tests)")
+    ap.add_argument("--releases", help="other address for the list of versions (for tests)")
     ap.add_argument("--game-log", "--spiel-log", dest="game_log", help="path to Path of Exile 2\\logs\\Client.txt (default: found automatically)")
     args = ap.parse_args()
     BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
@@ -4206,6 +4336,15 @@ def main():
     if args.game_data:
         gamedata.DIR = Path(args.game_data).resolve()
     OFFLINE = args.offline
+    if args.releases:
+        updates.RELEASES = args.releases
+    try:
+        updates.tidy_up(BASE)
+        refresh_autostart()
+    except OSError as e:
+        translation.report(f"Cleaning up after the update: {e}")
+    if not args.offline:
+        threading.Thread(target=update_loop, daemon=True).start()
     if not args.offline and language_of_game() != "en":
         threading.Thread(target=prepare_language, daemon=True).start()
     if not args.offline:

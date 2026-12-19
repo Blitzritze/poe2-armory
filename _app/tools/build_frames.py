@@ -1,6 +1,6 @@
 """Draws the app's own backgrounds: stone slabs, ledges and arches as a relief with light and shadow.
 
-Everything is computed from height maps and noise, no game image is used. Needs numpy, scipy and Pillow from _app/.venv:
+Everything is computed from height maps and noise, no game image is used. Needs numpy, Pillow and scipy (only for this tool: pip install scipy) in _app/.venv:
     .venv/Scripts/python.exe tools/build_frames.py [Name …]      # without a name: all
 Output: static/frames/*.webp. Slots, dimmed icons and labels come from CSS and HTML.
 """
