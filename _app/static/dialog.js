@@ -4,7 +4,8 @@
 //   await askYesNo(text, yes, no)   true, false or null (Esc or a click next to it)
 //   await askWithName(text, name, yes)   true or false. The button only works when the name has been typed
 //   await askText(text, value)      the text or null. A number as value asks for a number
-//   showMessage(text)
+//   showMessage(text)               stays until OK or Esc
+//   await showWork(text, work)      one window that says what happens and then the result, work() returns its text
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
 // Shows a <dialog> and waits until it is closed. Returns the value of the button, '' for Esc or a click next to it
@@ -12,8 +13,11 @@ const runDialog = (html, prepare) => new Promise(done => {
   const d = document.createElement('dialog');
   d.className = 'ask';
   d.innerHTML = `<form method="dialog" class="window">${html}</form>`;  // the first button is the one for Enter
-  d.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });  // only closes the dialog, not the overlay
-  d.addEventListener('mousedown', e => { if (e.target === d) d.close(''); });
+  d.addEventListener('keydown', e => {
+    if (e.key === 'Escape') e.stopPropagation();  // only closes the dialog, not the overlay
+    if (e.key === 'Enter' && e.repeat) e.preventDefault();  // a key that is still held down from the last window is no answer
+  });
+  d.addEventListener('mousedown', e => { if (e.target === d && !('stay' in d.dataset)) d.close(''); });
   d.addEventListener('close', () => { d.remove(); done(d.returnValue); });
   prepare(d);
   document.body.append(d);
@@ -30,6 +34,7 @@ async function openDialog({ text, yes, no, value }) {
     d.querySelector('p').textContent = text;
     d.querySelector('[value="yes"]').textContent = yes;
     if (no) d.querySelector('[value="no"]').textContent = no;
+    if (!no) d.dataset.stay = '';  // a message: a click next to it does not close it
     input = d.querySelector('input');
     if (!input) return;
     if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
@@ -47,6 +52,20 @@ const askWithName = async (text, name, yes) => await runDialog(L`<p>${esc(text)}
   const plain = t => t.normalize('NFC').trim().toLowerCase();
   d.querySelector('input').addEventListener('input', e => { d.querySelector('[value="yes"]').disabled = plain(e.target.value) !== plain(name); });
 }) === 'yes';
+async function showWork(text, work) {
+  const result = work();
+  await runDialog(L('<p class="thinking"></p><div class="button-group"><button class="button gold" value="ok" disabled>OK</button></div>'), d => {
+    const p = d.querySelector('p'), ok = d.querySelector('button');
+    d.dataset.stay = '';
+    p.textContent = text;
+    d.addEventListener('keydown', e => { if (e.key === 'Escape' && ok.disabled) e.preventDefault(); });
+    result.catch(e => e.message).then(t => {
+      p.textContent = t; p.className = '';
+      setTimeout(() => { ok.disabled = false; ok.focus(); }, 500);  // a click that was meant for the window before does not close it
+    });
+  });
+  await result.catch(() => {});
+}
 
 // ---------- Screenshots ----------
 const readFile = blob => new Promise((ok, failed) => {

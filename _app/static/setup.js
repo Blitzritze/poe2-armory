@@ -67,10 +67,10 @@ async function deleteCharacter() {
   if (answer !== 'delete' || !chosen) return;
   if (!await askWithName(L`Really delete “${chosen.name}”?`, chosen.name, L('Delete'))) return;
   SETUP.deleting = true;
-  try {
+  await showWork(L`“${chosen.name}” goes to the recycle bin`, async () => {
     await api('/api/profiles', { action: 'delete', folder: chosen.folder });
-    await showMessage(L`“${chosen.name}” is now in the recycle bin.`);
-  } catch (err) { await showMessage(err.message); }
+    return L`“${chosen.name}” is now in the recycle bin.`;
+  });
   SETUP.deleting = false;
   poll(true); // loads the page again if the active character was deleted
 }

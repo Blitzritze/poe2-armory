@@ -793,6 +793,7 @@
     "Delete …": "Löschen …",
     "Type the name to confirm:": "Gib zur Bestätigung den Namen ein:",
     "Really delete “{0}”?": "„{0}“ wirklich löschen?",
+    "“{0}” goes to the recycle bin": "„{0}“ kommt in den Papierkorb",
     "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb.",
     "For models that write your language badly. The questions to the AI are always in English.": "Für Modelle, die deine Sprache schlecht schreiben. Die Fragen an die KI sind immer auf Englisch.",
     "The AI answers in English": "Die KI antwortet auf Englisch",
