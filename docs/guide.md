@@ -85,7 +85,11 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### Vendors and market
 
-The app reads in the game log whether a vendor window is open and shows **Vendor open** at the top. Which vendor it is makes no difference. Vendor items get **Buy** or **Discard**. If it is wrong, click **Is a drop** or **Is a vendor item**.
+While **Vendor mode** is on (at the top right), copied items count as vendor items and get **Buy** or **Discard**.
+
+The app switches it by itself: it reads in the game log when a vendor window opens and closes. One case looks the same there. If you go back from the goods to the vendor's menu and choose **Buy or Sell items** again, the app takes that for closing. Click the switch to correct it.
+
+If you prefer to do it yourself, open the settings (palette icon at the top right, in the overlay ⚙) and turn off **Switch by itself**. Then only your click counts, and leaving the area switches the mode off. You can also correct a single item with **Is a drop** or **Is a vendor item**.
 
 An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip as** and **Bought: keep** subtract the price from your stash.
 
@@ -178,7 +182,7 @@ Images are downloaded on the first start and when a new item appears. They are s
 
 ## Design and language
 
-The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
+The settings behind the palette icon at the top right (in the overlay: ⚙) switch between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
 
 The language applies to everything, including the answers of the AI. English is the default. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
 

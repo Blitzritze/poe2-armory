@@ -21,7 +21,6 @@
     "mode": "-Modus",
     "Record gems: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Gems erfassen: im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.",
     "Gem": "Gem",
-    "Design and language": "Design und Sprache",
     "Pin: the overlay stays open even when you click into the game": "Anheften: Das Overlay bleibt offen, auch wenn du ins Spiel klickst",
     "Overlay settings": "Overlay-Einstellungen",
     "Close (Esc or hotkey)": "Schließen (Esc oder Taste)",
@@ -188,7 +187,6 @@
     "Last copied: {0} → {1} ({2})": "Zuletzt kopiert: {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "Im Spiel Strg+Alt+C drücken",
     "{0}: {1} of {2}": "{0}: {1} von {2}",
-    "According to the game log a vendor window is open: copied items count as vendor items.": "Laut Spiel-Log ist gerade ein Handelsfenster offen: Kopierte Items gelten als Händlerware.",
     "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "Der alte Item-Logger (PowerShell-Fenster) läuft noch. Bitte schließen, sonst landen Items doppelt in der Beute.",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "Die App wurde neu gestartet. <a>Seite neu laden</a>, damit alles auf dem neuesten Stand ist.",
     "Synced on {0}": "Abgeglichen am {0}",
@@ -725,8 +723,13 @@
     "Equip": "Anlegen",
     "Copy this tree": "Diesen Baum kopieren",
     "Start empty": "Leer anfangen",
-    "Vendor open": "Händler offen",
-    "Vendor item": "Händlerware"
+    "Vendor item": "Händlerware",
+    "While this is on, copied items count as vendor items. The app switches it by itself when you open or close a vendor window, if that is turned on in the settings. If it is wrong, just click.": "Solange das an ist, gelten kopierte Items als Händlerware. Die App schaltet selbst um, wenn du ein Händlerfenster öffnest oder schließt, sofern das in den Einstellungen an ist. Liegt sie falsch, einfach klicken.",
+    "Vendor": "Händler",
+    "Settings: design, language, vendor mode": "Einstellungen: Design, Sprache, Händler-Modus",
+    "Vendor mode": "Händler-Modus",
+    "The app reads in the game log when a vendor window opens and closes. Turn this off if you prefer to switch the vendor mode yourself.": "Die App liest im Spiel-Log, wann ein Händlerfenster auf- und zugeht. Ausschalten, wenn du den Händler-Modus lieber selbst umlegst.",
+    "Switch by itself (reads the game log)": "Automatisch umschalten (liest das Spiel-Log)"
   },
   "server": {
     "Equip": "Anlegen",

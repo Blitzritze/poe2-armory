@@ -84,7 +84,7 @@ html[data-theme="modern"] .tabs .ico {
 html[data-theme="modern"] .tabs button.active .ico { color: var(--a); }
 html[data-theme="modern"] .counter:not(:empty) { background: #ef4444; color: #fff; border-radius: 999px; font: 650 11px/18px var(--m-font); min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; text-align: center; }
 html[data-theme="modern"] .status { gap: 8px; padding: 0; margin-left: auto; }
-html[data-theme="modern"] .lamp, html[data-theme="modern"] .switch, html[data-theme="modern"] .game-area {
+html[data-theme="modern"] .lamp, html[data-theme="modern"] .switch {
   display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px;
   background: rgba(255, 255, 255, .03); border: 1px solid var(--m-line); color: var(--m-quiet); white-space: nowrap;
 }
@@ -96,7 +96,6 @@ html[data-theme="modern"] .track::after { top: 2px; left: 2px; width: 12px; heig
 html[data-theme="modern"] .switch input:checked + .track { background: var(--a); }
 html[data-theme="modern"] .switch input:checked + .track::after { left: 14px; background: #0b0b0e; }
 html[data-theme="modern"] .switch:has(input:checked) { color: var(--m-white); border-color: rgba(var(--a-rgb), .35); }
-html[data-theme="modern"] .game-area { color: var(--a); border-color: rgba(var(--a-rgb), .4); text-shadow: none; }
 html[data-theme="modern"] #banner:not(:empty) { margin: 14px 26px 0; border-radius: 12px; background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .3); color: #fcd58a; }
 html[data-theme="modern"] #banner a { color: var(--a); }
 /* medium width: only the active tab shows its name, the others show the icon (name as tooltip); narrow: only icons */
@@ -394,7 +393,7 @@ html[data-theme="modern"].overlay .profile-row { grid-column: 2; grid-row: 1; al
 html[data-theme="modern"].overlay .drag-area { display: block; grid-column: 3; grid-row: 1; -webkit-app-region: drag; }
 html[data-theme="modern"].overlay .status { grid-column: 4; grid-row: 1; align-self: center; margin: 0 8px 0 0; gap: 6px; }
 html[data-theme="modern"].overlay .status > * { -webkit-app-region: no-drag; }
-html[data-theme="modern"].overlay .lamp, html[data-theme="modern"].overlay .switch, html[data-theme="modern"].overlay .game-area { padding: 3px 10px; font-size: 12px; }
+html[data-theme="modern"].overlay .lamp, html[data-theme="modern"].overlay .switch { padding: 3px 10px; font-size: 12px; }
 html[data-theme="modern"].overlay .ov-buttons { grid-column: 5; grid-row: 1; position: static; align-self: center; margin-right: 10px; }
 html[data-theme="modern"].overlay .ov-buttons button { border-radius: 10px; color: var(--m-quiet); }
 html[data-theme="modern"].overlay .ov-buttons button:hover { background: rgba(255, 255, 255, .07); color: var(--m-white); }

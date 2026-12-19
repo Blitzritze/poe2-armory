@@ -17,7 +17,7 @@ A language is one file in `_app\static\languages`. It covers the web app, the ov
    python tools\languages.py
    ```
 
-4. Restart the app and choose the language under **Design and language**.
+4. Restart the app and choose the language in the settings (palette icon at the top right).
 
 ## What to watch out for
 

@@ -31,7 +31,7 @@ html.overlay .topbar {
   background: linear-gradient(rgba(255, 255, 255, .045), rgba(255, 255, 255, 0)); border-bottom: 1px solid var(--ov-line); box-shadow: none;
 }
 html.overlay .topbar button, html.overlay .topbar input, html.overlay .topbar select,
-html.overlay .topbar label, html.overlay .topbar .lamp, html.overlay .topbar .game-area { -webkit-app-region: no-drag; }
+html.overlay .topbar label, html.overlay .topbar .lamp { -webkit-app-region: no-drag; }
 html.overlay .brand .plate.large {
   background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; color: var(--ov-gold);
   font: 650 15px var(--ov-font); letter-spacing: .4px; font-variant: normal;
@@ -126,7 +126,6 @@ html.overlay .status { gap: 10px; }
 html.overlay .profile-row select { max-width: 180px; }
 html.overlay .ov-long { display: none; }  /* “Stash mode” → “Stash”, so that the bar stays on one line */
 html.overlay .brand .plate.large, html.overlay .status .lamp, html.overlay .status .switch, html.overlay .act-choice { white-space: nowrap; }
-html.overlay .status .game-area { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.overlay .setup { background: rgba(8, 7, 6, .72); border-radius: 14px; }
 html.overlay .setup-window { font-family: var(--ov-font); border-color: var(--ov-border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
   background: linear-gradient(180deg, rgba(26, 22, 17, .97), rgba(12, 11, 9, .97)); }

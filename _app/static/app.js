@@ -224,7 +224,8 @@ function renderHeader() {
   if (imagesLoading && !bl.running) retryImages();
   imagesLoading = !!bl.running;
   aiState(S.ai);
-  $('#game').hidden = !S.game?.vendor;
+  $('#vendor-mode').checked = !!S.game?.vendor;
+  $$('[data-vendor-auto]').forEach(x => { x.checked = !!S.game?.vendor_auto; });
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = st.old_logger
@@ -232,6 +233,7 @@ function renderHeader() {
     : S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
 $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
+$('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });
 $('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
 $('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
 async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }

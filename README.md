@@ -195,7 +195,7 @@ The app does not automate anything in the game. Grinding Gear Games alone decide
 <summary><b>Ctrl+Alt+C does not add the item</b></summary>
 
 - The **Logger** light at the top must be green.
-- With **Stash mode** or **Gem mode** on, matching items go to those tabs instead of Loot.
+- With **Stash mode** or **Gem mode** on, matching items go to those tabs instead of Loot. With **Vendor mode** on, they count as vendor items.
 - Copying the same item twice in a row counts once.
 </details>
 

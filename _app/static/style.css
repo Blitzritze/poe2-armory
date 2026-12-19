@@ -64,6 +64,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-ligh
 .lamp::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #5a1c14; box-shadow: 0 0 0 1px #000; }
 .lamp.on::before { background: #6fd26f; box-shadow: 0 0 6px #6fd26f, 0 0 0 1px #000; }
 .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--quiet); user-select: none; }
+.status .switch, .status .lamp { white-space: nowrap; }
+@media (max-width: 1800px) { .status .ov-long { display: none; } }
 .switch input { display: none; }
 .track { width: 30px; height: 15px; border-radius: 8px; background: #2a2219; border: 1px solid #4a3a25; position: relative; }
 .track::after { content: ""; position: absolute; top: 1px; left: 1px; width: 11px; height: 11px; border-radius: 50%; background: #8a7b63; transition: .15s; }
@@ -232,7 +234,6 @@ main { padding: 26px 22px 50px; }
 .cmp-header .button.mini { margin-left: auto; }
 .source-vendor { color: var(--gold); }
 .button.mini { padding: 0 7px; font-size: 11.5px; line-height: 18px; }
-.game-area { font-size: 13px; color: var(--gold); text-shadow: 0 0 6px #d9b36a66; max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .variant { padding: 8px 0 10px; border-top: 1px solid #2e261b; }
 .variant:first-of-type { border-top: none; }
 .var-title { font-variant: small-caps; color: var(--white); margin-bottom: 4px; }
@@ -548,6 +549,8 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .design-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html.overlay #design-button { display: none; }
 .dw-quit { margin-top: 14px; width: 100%; }
+
+.dw-languages { margin-bottom: 14px; }
 
 /* Questions and messages (dialog.js) */
 .ask { padding: 0; border: none; background: none; color: inherit; max-width: min(460px, 92vw); overflow: visible; -webkit-app-region: no-drag; }

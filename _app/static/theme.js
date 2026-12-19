@@ -58,6 +58,9 @@ function designChoiceHtml() {
       `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
     ${languageChoiceHtml()}
+    <div class="dw-title">Vendor mode</div>
+    <label class="switch" title="The app reads in the game log when a vendor window opens and closes. Turn this off if you prefer to switch the vendor mode yourself.">
+      <input type="checkbox" data-vendor-auto ${S?.game?.vendor_auto ? 'checked' : ''}><span class="track"></span>Switch by itself (reads the game log)</label>
   </div>`;
 }
 
@@ -67,6 +70,9 @@ function drawDesignChoice() {
   }
 }
 
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-vendor-auto]')) api('/api/vendor/mode', { auto: e.target.checked }).then(() => poll(true)).catch(err => showMessage(err.message));
+});
 document.addEventListener('click', e => {
   const sp = e.target.closest('[data-language]');
   if (sp) { api('/api/language', { code: sp.dataset.language }).then(() => location.reload()).catch(err => showMessage(err.message)); return; }

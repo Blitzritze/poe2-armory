@@ -37,15 +37,17 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <button data-tab="archive" title="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
   </nav>
   <div class="status">
-    <span id="game" class="game-area" title="According to the game log a vendor window is open: copied items count as vendor items." hidden>Vendor open</span>
     <span id="logger" class="lamp"></span>
+    <label class="switch" title="While this is on, copied items count as vendor items. The app switches it by itself when you open or close a vendor window, if that is turned on in the settings. If it is wrong, just click.">
+      <input type="checkbox" id="vendor-mode"><span class="track"></span><span>Vendor<span class="ov-long"> mode</span></span>
+    </label>
     <label class="switch" title="Copied currency, runes and essences go to the stash with their stack size instead of to the loot">
       <input type="checkbox" id="stash-mode"><span class="track"></span><span>Stash<span class="ov-long"> mode</span></span>
     </label>
     <label class="switch" title="Record gems: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.">
       <input type="checkbox" id="gem-mode"><span class="track"></span><span>Gem<span class="ov-long"> mode</span></span>
     </label>
-    <button class="design-button" id="design-button" title="Design and language">
+    <button class="design-button" id="design-button" title="Settings: design, language, vendor mode">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 100 17.6c1 0 1.6-.8 1.6-1.6 0-1.2-1-1.5-1-2.5 0-.9.7-1.5 1.6-1.5h2.2a4.4 4.4 0 004.4-4.4c0-4.3-3.9-7.6-8.8-7.6z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.3" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></svg>
     </button>
   </div>

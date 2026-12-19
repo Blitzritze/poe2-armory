@@ -172,7 +172,7 @@ def new_drop(text: str) -> bool:
     item = poeitem.parse(e["text"])
     # A price note means a market offer, not an NPC vendor. The result of a craft is always an item of your own.
     if item and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"]) and not craft_origin(e, read_gear()[0]):
-        e["vendor"] = is_vendor_item(item, e["text"], e["time"])
+        e["vendor"] = is_vendor_item(item, e["text"])
     with LOCK, open(C.drops, "a", encoding="utf-8", newline="") as f:
         f.write(f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
     return e["vendor"]
@@ -181,8 +181,8 @@ def new_drop(text: str) -> bool:
 # --- Game log (Client.txt): area and vendor -------------------------------------------------------
 # The game writes area changes and lines spoken by NPCs to logs\Client.txt. Not every vendor speaks when you open the window
 # (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”) when it opens and another one
-# when it closes, stash and inventory do not. read_windows() follows them: is a window open right now, and did the vendor speak?
-# From this, the item type and the item level is_vendor_item() works out what comes from a vendor. Which vendor it is does not matter.
+# when it closes, stash and inventory do not. read_windows() follows them and switches the vendor mode: while it is on, copied items are
+# vendor items. You can correct it by hand or turn the automatic off. Which vendor it is does not matter.
 # Everything is only read locally; the AI gets at most the area, never lines of the chat.
 
 TOWNS = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
@@ -203,9 +203,8 @@ TOWN_GOODS = {
     "The Ziggurat Refuge": ("Oswald", "Sebastian Carroway", 65)}
 GOODS_CASTER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Life Flasks", "Mana Flasks", "Charms"}
 GOODS_NEVER = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
-GOODS_UNCLEAR = {"Belts", "Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
-VENDOR_WINDOW_S = 300  # a window is open
-SIGNAL_WINDOW_S = 20     # only the last signal: in practice vendor items are copied 3 to 13 s after a window opens
+GOODS_BOTH = {"Belts", "Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
+VENDOR_WINDOW_S = 300     # after that a window no longer counts as open
 ARRIVAL_MS = 6000         # the signal also comes without a vendor when you enter an area
 SAME_MOMENT_MS = 60       # lines that belong together
 AFTER_EVENT_MS = 1500     # the signal that follows when an NPC has identified your items or a trade with a player has ended
@@ -214,8 +213,9 @@ GAME_LOG: Path | None = None
 _LOG_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
 _WINDOW_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) (\d+) \w+ \[(?:INFO|WARN) Client (\d+)\] (.*)$")
 _EVENT_LINE = re.compile(r": (?:\d+ Items? identified|Trade (?:accepted|cancelled))")
+_LOG_TIME = "%Y/%m/%d %H:%M:%S"
 _LOG_CACHE: dict = {"key": None, "value": None}
-_CHAIN: dict = {}  # vendor items copied in one go: place, kind, certain, last (datetime), entries
+VENDOR_SET: dict | None = None  # vendor mode switched by hand, see read_windows()
 
 
 def find_game_log() -> Path | None:
@@ -238,143 +238,112 @@ def is_town(place: str | None) -> bool:
 
 def game_log_state() -> dict:
     """Area and NPC window from the end of Client.txt (cached), see read_windows()."""
-    empty = read_windows([])
-    if not GAME_LOG:
-        return empty
+    auto, st = vendor_auto(), None
     try:
-        st = GAME_LOG.stat()
+        st = GAME_LOG.stat() if GAME_LOG else None
     except OSError:
-        return empty
-    key = (st.st_size, st.st_mtime_ns)
+        pass
+    key = (st and (st.st_size, st.st_mtime_ns), auto, VENDOR_SET and VENDOR_SET["id"])
     if _LOG_CACHE["key"] == key:
         return _LOG_CACHE["value"]
-    with open(GAME_LOG, "rb") as f:
-        f.seek(max(0, st.st_size - 400_000))
-        lines = f.read().decode("utf-8", "replace").splitlines()
-    value = read_windows(lines)
+    lines = []
+    if st:
+        with open(GAME_LOG, "rb") as f:
+            f.seek(max(0, st.st_size - 400_000))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    value = read_windows(lines, auto, VENDOR_SET)
     _LOG_CACHE.update(key=key, value=value)
     return value
 
 
-def read_windows(lines: list[str]) -> dict:
-    """Where you are and whether an NPC window is open.
+def read_windows(lines: list[str], auto: bool = True, by_hand: dict | None = None) -> dict:
+    """Where you are and whether a vendor window is open.
 
-    place: current area. vendor, vendor_time: who has spoken in this window. opened: when the window opened without a word, otherwise None.
-    signal_time: last signal of a window. sure: the last window opened with a line of its vendor and only a few signals came since then.
+    place: current area. open, since: is an NPC window open, and since when. vendor: who has spoken in it. by_hand: you have set the
+    vendor mode yourself since the last signal. last: last line that was read.
 
-    A window leaves one signal when it opens and one when it closes, so they alternate. In a log of five days this was right for every
-    window after one in which the vendor spoke, and for nine out of ten others. Some signals mean something else, no window is open after them:
-    entering an area, two at the same moment, the world map (“ENABLED”), identified items, a trade with a player."""
-    place = vendor = vendor_time = opened = signal = None
-    client, arrival, event, last, count, world_map = None, -ARRIVAL_MS, -AFTER_EVENT_MS, -SAME_MOMENT_MS, 0, False
-    spoke = False  # a window has opened with a line of its vendor, and only plain signals came since then
+    A window leaves one signal when it opens and one when it closes, so they alternate. Some signals mean something else, no window is open
+    after them: entering an area, two at the same moment, the world map (“ENABLED”), identified items, a trade with a player. One case
+    cannot be told apart: if you go back from the goods to the question of the vendor and open the goods again, this looks like closing.
+    by_hand corrects that: {"after": last line at that time, "on": …, "time": …}. Without auto only by_hand counts, until you leave the area."""
+    place = vendor = since = at = None
+    arrival, event, last, world_map, set_by_hand = -ARRIVAL_MS, -AFTER_EVENT_MS, -SAME_MOMENT_MS - 1, False, False
     for z in lines:
         m = _WINDOW_LINE.match(z)
         if not m:
             continue
-        stamp, ms, number, msg = m.group(1), int(m.group(2)), m.group(3), m.group(4)
-        if number != client:  # the game was started again: its clock starts anew
-            client, arrival, event, last, world_map = number, ms, ms - AFTER_EVENT_MS, ms - SAME_MOMENT_MS - 1, False
-        if msg.startswith("Atlas input suspension "):
-            was_open = bool(vendor or opened)
-            together, last = ms - last <= SAME_MOMENT_MS, ms
-            vendor = vendor_time = opened = None
-            if msg.endswith("ENABLED") or world_map or ms - arrival < ARRIVAL_MS or ms - event < AFTER_EVENT_MS:
-                world_map, spoke = msg.endswith("ENABLED"), False
-                continue
-            signal = stamp
-            if together:
-                spoke = False
-                continue
-            count += 1
-            if not was_open:
-                opened = stamp
-            continue
+        stamp, ms, client, msg = m.group(1), int(m.group(2)), m.group(3), m.group(4)
+        if by_hand and at == by_hand["after"] != (client, ms):  # the first line after your click
+            vendor, since, set_by_hand, by_hand = None, by_hand["time"] if by_hand["on"] else None, True, None
+        if at and client != at[0]:  # the game was started again: its clock starts anew
+            arrival, event, last, world_map = ms, ms - AFTER_EVENT_MS, ms - SAME_MOMENT_MS - 1, False
+        at = (client, ms)
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc:
             name = sc.group(1)
             if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name):
                 arrival, world_map = ms, False
                 if name != place:  # the area has changed: no window is open any more
-                    place, vendor, vendor_time, opened, signal, spoke = name, None, None, None, None, False
+                    place, vendor, since, set_by_hand = name, None, None, False
+            continue
+        if not auto:
+            continue
+        if msg.startswith("Atlas input suspension "):
+            opens = not since and not (msg.endswith("ENABLED") or world_map or ms - last <= SAME_MOMENT_MS or ms - arrival < ARRIVAL_MS or ms - event < AFTER_EVENT_MS)
+            vendor, since, last, world_map, set_by_hand = None, stamp if opens else None, ms, msg.endswith("ENABLED"), False
             continue
         if _EVENT_LINE.match(msg):
             event = ms
             continue
         npc = re.match(r"([A-Z][\w' ,-]{1,40}): ", msg)
         if npc and (npc.group(1) in FIELD_VENDORS or (npc.group(1) in TOWN_VENDORS and is_town(place))):
-            vendor, vendor_time, opened = npc.group(1), stamp, None
-            if ms - last <= SAME_MOMENT_MS:
-                spoke, count = True, 0
-    return {"place": place, "vendor": vendor, "vendor_time": vendor_time, "opened": opened, "signal_time": signal, "sure": spoke and count <= 2}
+            vendor, since, set_by_hand = npc.group(1), stamp, False
+    if by_hand and at == by_hand["after"]:
+        vendor, since, set_by_hand = None, by_hand["time"] if by_hand["on"] else None, True
+    return {"place": place, "open": bool(since), "since": since, "vendor": vendor, "by_hand": set_by_hand, "last": at}
 
 
 def _log_time(stamp: str) -> datetime:
-    return datetime.strptime(stamp, "%Y/%m/%d %H:%M:%S")
+    return datetime.strptime(stamp, _LOG_TIME)
 
 
-def goods_kind(class_: str) -> str:
-    """Who sells this type of item: 'weapons' (weapons and armour), 'caster' (caster items), 'unclear' or 'never' (nobody)."""
-    return ("caster" if class_ in GOODS_CASTER else "never" if class_ in GOODS_NEVER or "Gem" in class_
-            else "unclear" if class_ in GOODS_UNCLEAR else "weapons")
+def vendor_auto() -> bool:
+    """Does the app switch the vendor mode by itself? Can be turned off in the settings."""
+    return ai._read().get("vendor_auto", True)
 
 
-def vendor_window(now_: datetime) -> str | None:
-    """'certain': the window of a vendor who has spoken is open. 'open': a silent window is open for sure. 'signal': a silent window
-    is probably open or closed just now. None: no trade."""
+def set_vendor_mode(on: bool) -> None:
+    """You switch the vendor mode yourself. It stays like this until the next signal in the game log or until you leave the area."""
+    global VENDOR_SET
+    VENDOR_SET = {"id": secrets.token_hex(4), "after": game_log_state()["last"], "on": on, "time": f"{datetime.now():{_LOG_TIME}}"}
+
+
+def vendor_mode() -> bool:
+    """While this is on, copied items count as vendor items."""
     z = game_log_state()
-    age = lambda stamp: (now_ - _log_time(stamp)).total_seconds()  # noqa: E731
-    if z["vendor"]:
-        return "certain" if (z["place"], z["vendor"]) not in GAMBLERS and -60 <= age(z["vendor_time"]) <= VENDOR_WINDOW_S else None
-    if z["place"] not in TOWN_GOODS:  # without a line, only the vendors of a town are known
-        return None
-    if z["sure"]:
-        return "open" if z["opened"] and -60 <= age(z["opened"]) <= VENDOR_WINDOW_S else None
-    return "signal" if z["signal_time"] and -60 <= age(z["signal_time"]) <= (VENDOR_WINDOW_S if z["opened"] else SIGNAL_WINDOW_S) else None
+    if z["by_hand"] or not z["open"]:
+        return z["open"]
+    if (z["place"], z["vendor"]) in GAMBLERS or not (z["vendor"] or z["place"] in TOWN_GOODS):  # without a line, only the vendors of a town are known
+        return False
+    return (datetime.now() - _log_time(z["since"])).total_seconds() <= VENDOR_WINDOW_S
 
 
-def is_vendor_item(item: dict, text: str, stamp: str) -> bool:
+def is_vendor_item(item: dict, text: str) -> bool:
     """Does an item that was just copied belong to a vendor? Otherwise it is your own."""
-    z, dt = game_log_state(), datetime.strptime(stamp, _TIME_FORMAT)
-    k = _CHAIN
-    new_signal = bool(k and z["signal_time"] and _log_time(z["signal_time"]) > k["last"])
-    running = bool(k) and k["place"] == z["place"] and not new_signal and (dt - k["last"]).total_seconds() <= SIGNAL_WINDOW_S
-    trade = vendor_window(dt)
-    if not trade and not running:
-        k.clear()
+    if not vendor_mode() or is_own_item(text):
         return False
-    if is_own_item(text):
+    z = game_log_state()
+    if z["by_hand"]:
+        return True
+    class_, goods = item["class"], TOWN_GOODS.get(z["place"] or "")
+    if class_ in GOODS_NEVER or "Gem" in class_:
         return False
-    known = trade in ("certain", "open")
-    if running and k.get("own"):
-        if not known:
-            k["last"] = dt  # the same batch of your own items goes on
-            return False
-        running = False  # a vendor has spoken in the meantime: new batch
-    kind, goods = goods_kind(item["class"]), TOWN_GOODS.get(z["place"] or "")
-    limit = min(int(read_char().get("level") or 0), goods[2]) - GOODS_ILVL_GAP if goods else 0
-    fits = kind != "never" and not (item.get("ilvl") and item["ilvl"] < limit)
-    if fits and trade == "certain" and goods and kind != "unclear":
-        # Whoever has just spoken has the window open, and only sells their own kind of goods.
-        fits = z["vendor"] not in goods[:2] or z["vendor"] == goods[0 if kind == "weapons" else 1]
-    if fits and running and kind != "unclear" and k["kind"] not in ("unclear", kind):
-        fits = not goods
-    if not fits:
-        if not known and not (running and k["certain"]):
-            # Mixed batch without a line from a vendor: these are your own items, copied shortly after a window was closed.
-            if running:
-                dissolve_chain()
-            k.clear()
-            k.update(place=z["place"], kind="", own=True, certain=False, last=dt, entries=[])
+    if not goods:
+        return True
+    if item.get("ilvl") and item["ilvl"] < min(int(read_char().get("level") or 0), goods[2]) - GOODS_ILVL_GAP:
         return False
-    if not running:
-        k.clear()
-        k.update(place=z["place"], kind=kind, certain=known, entries=[])
-    elif k["kind"] == "unclear":
-        k["kind"] = kind
-    k["last"] = dt
-    k["entries"].append((stamp, text))
-    return True
+    # Whoever has spoken only sells their own kind of goods
+    return z["vendor"] not in goods[:2] or class_ in GOODS_BOTH or z["vendor"] == goods[1 if class_ in GOODS_CASTER else 0]
 
 
 def is_own_item(text: str) -> bool:
@@ -382,25 +351,6 @@ def is_own_item(text: str) -> bool:
     same = text.strip()
     return any(it and it["text"].strip() == same for it in read_gear()[0].values()) or \
         any(str(a.get("text", "")).replace("\r\n", "\n").strip() == same for a in read_kept())
-
-
-def dissolve_chain() -> None:
-    """The items just marked as vendor items are your own after all."""
-    gone = set(_CHAIN.get("entries", []))
-    _CHAIN.clear()
-    with LOCK:
-        everything = read_drops()
-        if any((e["time"], e["text"]) in gone for e in everything):
-            for e in everything:
-                if (e["time"], e["text"]) in gone:
-                    e["vendor"] = False
-            write_drops(everything)
-
-
-def vendor_open() -> bool:
-    """For the header: would an item you copy now count as a vendor item?"""
-    trade = vendor_window(datetime.now())
-    return trade in ("certain", "open") or trade == "signal" and bool(game_log_state()["opened"])
 
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
@@ -2977,7 +2927,7 @@ class Handler(BaseHTTPRequestHandler):
                     "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "slot_label": poeitem.SLOT_LABEL, "status": STATUS, "drops_hash": drops_hash(),
-                    "game": {"log": bool(GAME_LOG), "place": game_log_state()["place"], "vendor": vendor_open()},
+                    "game": {"log": bool(GAME_LOG), "place": game_log_state()["place"], "vendor": vendor_mode(), "vendor_auto": vendor_auto()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
@@ -3152,7 +3102,6 @@ class Handler(BaseHTTPRequestHandler):
                     if not e:
                         return self._json({"error": "Item not found."}, 400)
                     e["vendor"] = bool(d.get("vendor"))
-                    _CHAIN.clear()  # your correction counts, the app does not change this batch any more
                     write_drops(everything)
                 return self._json({"ok": True})
             if u == "/api/drops/equip":
@@ -3321,6 +3270,13 @@ class Handler(BaseHTTPRequestHandler):
                     sk["changed"] = now()
                     write_json(C.skills, sk)
                 return self._json(skills_answer())
+            if u == "/api/vendor/mode":
+                if "auto" in d:
+                    with ai._LOCK:
+                        ai._write({**ai._read(), "vendor_auto": bool(d["auto"])})
+                else:
+                    set_vendor_mode(bool(d.get("on")))
+                return self._json({"on": vendor_mode(), "auto": vendor_auto()})
             if u == "/api/stash/mode":
                 STATUS["stash_mode"] = bool(d.get("on"))
                 return self._json({"ok": True, "stash_mode": STATUS["stash_mode"]})
