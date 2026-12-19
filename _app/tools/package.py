@@ -135,7 +135,7 @@ def main() -> None:
     info = {"version": version, "programs": programs, "changelog": logs,
             **{kind: {"name": p.name, "size": p.stat().st_size, "sha256": sha256(p)} for kind, p in (("app", small), ("full", big))}}
     (out / "update.json").write_text(json.dumps(info, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    (out / "SHA256SUMS.txt").write_text("".join(f"{info[k]['sha256']}  {info[k]['name']}\n" for k in ("app", "full")), encoding="ascii")
+    (out / "SHA256SUMS.txt").write_text("".join(f"{info[k]['sha256']}  {info[k]['name']}\n" for k in ("app", "full")), encoding="ascii", newline="\n")  # sha256sum -c fails with the line ends of Windows
     notes = next(v for v in updates.read_changelog(logs["en"]) if v["version"] == version)  # text of the release on GitHub
     (out / "notes.md").write_text("\n\n".join([notes["text"]] + [f"### {n}\n" + "\n".join(f"- {z}" for z in items) for n, items in notes["sections"]]
                                               + [f"**Download:** `{big.name}`, unpack it and run `Start Armory.cmd`. The other files are for the update button."]).strip() + "\n", encoding="utf-8")
