@@ -580,7 +580,7 @@ html.overlay #design-button { display: none; }
 .ask:has(.ask-shot) { max-width: none; }
 
 /* Build files (build-file.js) */
-.ask input[type="checkbox"] { width: auto; margin: 0; }
+.ask input[type="checkbox"], .ask input[type="radio"] { width: auto; margin: 0; }
 .build-files { display: grid; gap: 2px; max-height: 40vh; overflow-y: auto; margin-bottom: 10px; }
 .build-files label, .build-parts label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; padding: 4px 2px; }
 .build-files label span:first-of-type { flex: 1; overflow-wrap: anywhere; }

@@ -29,7 +29,8 @@ window.setupState = j => {
   if (list !== SETUP.profileList) {
     SETUP.profileList = list;
     $('#profile').innerHTML = j.profiles.map(p => `<option value="${esc(p.folder)}" ${p.active ? 'selected' : ''}>${esc(p.name)}` +
-      `${p.level ? L(' · Level ') + esc(p.level) : ''}</option>`).join('') + L('<option value="__new">＋ New character …</option>');
+      `${p.level ? L(' · Level ') + esc(p.level) : ''}</option>`).join('') + L('<option value="__new">＋ New character …</option>') +
+      (j.profiles.length > 1 ? L('<option value="__delete">Delete a character …</option>') : '');
   }
   const e = j.setup || {};
   const k = $('#setup-button');
@@ -47,9 +48,26 @@ window.setupState = j => {
 $('#profile').addEventListener('change', async e => {
   const v = e.target.value;
   if (v === '__new') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
+  if (v === '__delete') { e.target.value = SETUP.profileStart; deleteCharacter(); return; }
   try { await api('/api/profiles', { action: 'switch', folder: v }); location.reload(); }
   catch (err) { showMessage(err.message); e.target.value = SETUP.profileStart; }
 });
+async function deleteCharacter() {
+  const list = JSON.parse(SETUP.profileList);
+  let chosen = null;
+  const answer = await runDialog(L`<p>Which character do you want to delete?</p>
+    <div class="quiet small ask-hint">The folder with gear, passive tree, stash and history goes to the recycle bin. If you put it back from there, the character is in this list again.</div>
+    <div class="build-files">${list.map(p => `<label><input type="radio" name="character" value="${esc(p.folder)}"> <span>${esc(p.name)}</span> <span class="quiet small">${esc(p.class || '')}${p.level ? L(' · Level ') + esc(p.level) : ''}</span></label>`).join('')}</div>
+    <div class="button-group"><button class="button gold" value="delete" disabled>Delete</button><button class="button" value="">Cancel</button></div>`, d => {
+    d.addEventListener('change', e => { chosen = list.find(p => p.folder === e.target.value); d.querySelector('[value="delete"]').disabled = !chosen; });
+  });
+  if (answer !== 'delete' || !chosen) return;
+  try {
+    await api('/api/profiles', { action: 'delete', folder: chosen.folder });
+    await showMessage(L`“${chosen.name}” is now in the recycle bin.`);
+    if (chosen.active) location.reload(); else poll(true);
+  } catch (err) { showMessage(err.message); }
+}
 $('#setup-button').addEventListener('click', async () => {
   await loadSetup();
   const remaining = SETUP_STEPS.findIndex(id => setupStep(id) && !setupStep(id).done);

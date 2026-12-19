@@ -47,6 +47,8 @@ You can stop at any time with **Continue later**. The header shows how many step
 
 A new profile takes over only what applies to every character: mechanics, crafting rules, your preferences and the patch status without its build section.
 
+**Delete a character …** at the end of the list moves the folder of a character to the recycle bin. If you put it back from there, the character is in the list again.
+
 ## Overlay
 
 - `F2` opens and closes it. `Esc` or a click into the game closes it too, unless it is pinned. The game gets the keyboard back immediately.

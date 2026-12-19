@@ -27,6 +27,8 @@ Wurde die App neu gestartet, lädt sich das Overlay von selbst neu. Im Browser e
     Schwerpunkte und Schlüsselwörter), **Ausrüstung** (Ausrüstungs-Modus: getragene Items mit Strg+Alt+C kopieren, sie landen
     direkt im richtigen Platz), **Charakterfenster** (Werte eintragen oder Screenshot einlesen lassen).
   - Empfohlen: Quest-Belohnungen, Passivbaum, Skills, Lager.
+- **Charakter löschen …** am Ende der Auswahl schiebt den Ordner eines Charakters in den Papierkorb. Holst du ihn von dort zurück, steht der Charakter
+  wieder in der Liste. Der einzige Charakter lässt sich nicht löschen.
 - Ein neues Profil übernimmt vom bisherigen nur Allgemeines: Mechanik, Crafting-Regeln, deine Vorlieben, Patch-Stand ohne Build-Teil,
   Resi-Malus, dazu die Quest-Liste der Kampagne aus `_app\templates`.
 - Fehlt noch ein Pflichtpunkt, zeigt die Kopfleiste „Einrichtung n/8“. Sie öffnet sich beim Start von selbst, bis du „Später weitermachen“ wählst.

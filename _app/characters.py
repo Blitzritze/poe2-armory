@@ -5,9 +5,11 @@ folder. A new profile gets the general parts of knowledge.md and patch-status.md
 """
 from __future__ import annotations
 
+import ctypes
 import json
 import re
 import shutil
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -210,8 +212,41 @@ def set_up(base: Path, folder: str | None) -> Path:
     return base / d["active"]
 
 
+def recycle(folder: Path) -> None:
+    """Moves a folder to the recycle bin of Windows. Elsewhere it goes to “_deleted” next to the character folders."""
+    if sys.platform != "win32":
+        target = folder.parent / "_deleted" / f"{folder.name}_{datetime.now():%Y-%m-%d_%H%M%S}"
+        target.parent.mkdir(exist_ok=True)
+        shutil.move(folder, target)
+        return
+
+    class Operation(ctypes.Structure):  # SHFILEOPSTRUCTW
+        _fields_ = [("hwnd", ctypes.c_void_p), ("wFunc", ctypes.c_uint), ("pFrom", ctypes.c_wchar_p), ("pTo", ctypes.c_wchar_p), ("fFlags", ctypes.c_ushort),
+                    ("fAnyOperationsAborted", ctypes.c_int), ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", ctypes.c_wchar_p)]
+    # Delete with undo, without questions. Only if Windows could not put it into the recycle bin (too big, switched off) it still asks
+    flags = 0x0040 | 0x0010 | 0x0004 | 0x0400 | 0x4000  # ALLOWUNDO, NOCONFIRMATION, SILENT, NOERRORUI, WANTNUKEWARNING
+    op = Operation(None, 3, str(folder.resolve()) + "\0", None, flags, 0, None, None)  # ends with two zeros: one path
+    result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if result or op.fAnyOperationsAborted or folder.exists():
+        raise RuntimeError(f"The folder could not be moved to the recycle bin ({result}). Please close programs that use it and try again.")
+
+
+def delete(base: Path, folder: str) -> None:
+    """Deletes a profile. The list remembers the folder: if you put it back from the recycle bin, the character is there again."""
+    recycle(base / folder)
+    d = index(base)
+    d["profiles"] = [p for p in d["profiles"] if p["folder"] != folder]
+    d["deleted"] = [f for f in d.get("deleted", []) if f != folder] + [folder]
+    write_index(base, d)
+
+
 def profiles(base: Path) -> list[dict]:
     d = index(base)
+    if back := [f for f in d.get("deleted", []) if (base / f / "character.json").exists()]:
+        known = {p["folder"] for p in d["profiles"]}
+        d["profiles"] += [{"folder": f, "created": _now()} for f in back if f not in known]
+        d["deleted"] = [f for f in d["deleted"] if f not in back]
+        write_index(base, d)
     out = []
     for p in d["profiles"]:
         o = base / p["folder"]

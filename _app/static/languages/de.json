@@ -790,7 +790,11 @@
     "Optional: {0}": "Optional: {0}",
     "The files for different levels become one target. It changes by itself when you reach the next level.": "Die Dateien für verschiedene Level werden zu einem Ziel. Es wechselt von selbst, sobald du das nächste Level erreichst.",
     "It takes the place of your targets for the acts.": "Es tritt an die Stelle deiner Ziele für die Akte.",
-    "The build file of your guide has no tree. This is what it says:": "Die Build-Datei deines Guides enthält keinen Baum. Das steht darin:"
+    "The build file of your guide has no tree. This is what it says:": "Die Build-Datei deines Guides enthält keinen Baum. Das steht darin:",
+    "Delete a character …": "Charakter löschen …",
+    "Which character do you want to delete?": "Welchen Charakter möchtest du löschen?",
+    "The folder with gear, passive tree, stash and history goes to the recycle bin. If you put it back from there, the character is in this list again.": "Der Ordner mit Ausrüstung, Passivbaum, Lager und Verlauf kommt in den Papierkorb. Holst du ihn von dort zurück, steht der Charakter wieder in dieser Liste.",
+    "“{0}” is now in the recycle bin.": "„{0}“ ist jetzt im Papierkorb."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1103,7 +1107,6 @@
     "Unknown slot.": "Slot unbekannt.",
     "Unknown item or slot.": "Item oder Slot unbekannt.",
     "Unknown slot.|setup": "Unbekannter Slot.",
-    "The active profile cannot be removed.": "Das aktive Profil kann nicht entfernt werden.",
     "Entry not found.": "Punkt nicht gefunden.",
     "This node is not connected to your tree.": "Dieser Knoten grenzt nicht an deinen Baum.",
     "Skill not found.": "Skill nicht gefunden.",
@@ -1315,6 +1318,9 @@
     "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Die Supports stehen nur als Text da. Die App zeigt den Text, kann ihn aber nicht mit deinen Gems vergleichen.",
     "Not connected to the start: {0} ({1} in total). The file may be from an older version of the game.": "Nicht mit dem Start verbunden: {0} (insgesamt {1}). Vielleicht ist die Datei aus einer älteren Spielversion.",
     "Left out, because they are not connected to the tree and probably come from an amulet: {0}": "Ausgelassen, weil sie nicht mit dem Baum verbunden sind und vermutlich von einem Amulett kommen: {0}",
-    "There is no passive tree in this file. Use a screenshot of the guide for it.": "In dieser Datei steht kein Passivbaum. Nimm dafür einen Screenshot des Guides."
+    "There is no passive tree in this file. Use a screenshot of the guide for it.": "In dieser Datei steht kein Passivbaum. Nimm dafür einen Screenshot des Guides.",
+    "This is your only character. Create another one first.": "Das ist dein einziger Charakter. Lege zuerst einen anderen an.",
+    "The folder could not be moved to the recycle bin ({0}). Please close programs that use it and try again.": "Der Ordner konnte nicht in den Papierkorb verschoben werden ({0}). Bitte schließe Programme, die ihn benutzen, und versuche es noch einmal.",
+    "Profile deleted, its folder is in the recycle bin: {0}": "Profil gelöscht, der Ordner liegt im Papierkorb: {0=}"
   }
 }

@@ -3217,12 +3217,8 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/profiles":
                 if d.get("action") == "switch":
                     switch_profile(str(d.get("folder") or ""))
-                elif d.get("action") == "remove":
-                    if d.get("folder") == C.dir.name:
-                        return self._json({"error": "The active profile cannot be removed."}, 400)
-                    idx = characters.index(BASE)
-                    idx["profiles"] = [p for p in idx["profiles"] if p["folder"] != d.get("folder")]
-                    characters.write_index(BASE, idx)
+                elif d.get("action") == "delete":
+                    delete_profile(str(d.get("folder") or ""))
                 else:
                     return self._json({"error": "Unknown action."}, 400)
                 return self._json({"profiles": characters.profiles(BASE), "active": C.dir.name})
@@ -3455,6 +3451,21 @@ def switch_profile(folder: str, reason: str = "") -> None:
     name = read_char().get("name") or folder
     translation.report(f"Profile: {name}" + (f" ({translation.ls(reason)})" if reason else ""))
     set_notification("profile", f"Character: {name}", reason or "Profile switched.")
+
+
+def delete_profile(folder: str) -> None:
+    """Moves the folder of a character to the recycle bin. If it is the active one, the app switches to another one first."""
+    everything = characters.profiles(BASE)
+    p = next((p for p in everything if p["folder"] == folder), None)
+    if not p:
+        raise RuntimeError("Profile not found.")
+    if len(everything) < 2:
+        raise RuntimeError("This is your only character. Create another one first.")
+    if p["active"]:
+        switch_profile(next(x["folder"] for x in everything if not x["active"]))
+    with LOCK:
+        characters.delete(BASE, folder)
+    translation.report(f"Profile deleted, its folder is in the recycle bin: {p['name']}")
 
 
 def profile_for_name(name: str) -> str | None:

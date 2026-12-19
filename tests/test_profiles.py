@@ -1,0 +1,79 @@
+"""Deleting characters: the folder goes to the recycle bin (here to a folder next to it) and comes back from there."""
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import characters  # noqa: E402
+import server  # noqa: E402
+
+
+class Delete(unittest.TestCase):
+    def setUp(self):
+        self.old = (server.BASE, server.C, characters.recycle, dict(server.STATUS))
+        self.base, self.bin = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        for n in ("A", "B", "C"):
+            shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.base / n)
+        characters.write_index(self.base, {"active": "A", "profiles": [{"folder": n, "created": ""} for n in "ABC"]})
+        server.BASE, server.C = self.base, server.Paths(self.base / "A")
+        characters.recycle = lambda folder: shutil.move(folder, self.bin / folder.name)
+
+    def tearDown(self):
+        server.BASE, server.C, characters.recycle, status = self.old
+        server.STATUS.clear()
+        server.STATUS.update(status)
+        shutil.rmtree(self.base)
+        shutil.rmtree(self.bin)
+
+    def list(self):
+        return "".join(p["folder"].lower() if not p["active"] else p["folder"] for p in characters.profiles(self.base))
+
+    def test_another_character(self):
+        server.delete_profile("B")
+        self.assertEqual((self.list(), (self.bin / "B" / "character.json").exists(), (self.base / "B").exists()), ("Ac", True, False))
+
+    def test_active_character(self):
+        server.delete_profile("A")
+        self.assertEqual((self.list(), server.C.dir.name), ("Bc", "B"))
+
+    def test_the_last_one_stays(self):
+        server.delete_profile("A")
+        server.delete_profile("B")
+        with self.assertRaises(RuntimeError):
+            server.delete_profile("C")
+        self.assertTrue((self.base / "C" / "character.json").exists())
+
+    def test_only_folders_of_the_list(self):
+        (self.base / "docs").mkdir()
+        for name in ("docs", "", ".", "..", "../" + self.bin.name, "a/../B", str(self.bin)):
+            with self.assertRaises(RuntimeError):
+                server.delete_profile(name)
+        self.assertEqual((self.list(), (self.base / "docs").exists(), self.bin.exists()), ("Abc", True, True))
+
+    def test_put_back(self):
+        server.delete_profile("B")
+        shutil.move(self.bin / "B", self.base / "B")
+        self.assertEqual(self.list(), "Acb")
+        self.assertEqual(characters.index(self.base)["deleted"], [])
+
+    def test_not_while_the_ai_is_working(self):
+        server.STATUS["ai_active"] = True
+        with self.assertRaises(RuntimeError):
+            server.delete_profile("A")
+        self.assertEqual(self.list(), "Abc")
+
+    def test_folder_in_use(self):
+        def recycle(folder):
+            raise RuntimeError("in use")
+        characters.recycle = recycle
+        with self.assertRaises(RuntimeError):
+            server.delete_profile("B")
+        self.assertEqual(self.list(), "Abc", "the character stays in the list if the folder is still there")
+
+
+if __name__ == "__main__":
+    unittest.main()
