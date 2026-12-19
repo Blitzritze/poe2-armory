@@ -40,9 +40,10 @@ Each character has its own folder next to `_app`. You switch characters at the t
 | Step | Required | What to do |
 |---|---|---|
 | Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
-| Build | yes | Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. |
+| AI | no | Choose a [provider](#ai-providers), install its program and sign in. Or continue without an AI. |
+| Build | yes | Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. Without an AI, choose your weapons and what your damage is based on. |
 | Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
-| Character panel | yes | Enter your values or have a screenshot read |
+| Character panel | yes | Enter your values or have the AI read a screenshot |
 | Quests, passive tree, skills, stash | no | Makes the answers better |
 
 You can stop at any time with **Continue later**. The header shows how many steps are done.
@@ -201,9 +202,9 @@ The **quest tracker** shows the open rewards of your act on top of the game. Dra
 
 ## AI providers
 
-**Advisor → AI → Provider and model** applies to all features and characters.
+Choose one in the setup or under **Advisor → AI → Provider and model**. It applies to all features and characters. Without an AI, the comparison, the crafting help, the passive tree and the campaign work as usual. Buttons that need one tell you so.
 
-- **Claude** runs through Claude Code. Install it and sign in once.
+- **Claude** runs through Claude Code. You can install it and sign in from the AI window. It needs Claude Pro or higher.
 - **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in from the AI window. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
   - ChatGPT pauses, unless you have bought credits.
   - With Google, the app never uses purchased AI credits.

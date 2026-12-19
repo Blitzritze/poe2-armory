@@ -557,12 +557,18 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .setup-ok.empty { border-left-color: #3a2f21; background: none; color: var(--quiet); }
 .setup-unsure { margin: 2px 0 0; padding-left: 18px; font-size: 13px; color: var(--quiet); }
 .setup-chip { display: inline-block; margin-left: 6px; padding: 0 8px; border: 1px solid #5d4a2e; border-radius: 10px; font-size: 12px; color: var(--gold); }
+.setup-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.setup-choice label { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border: 1px solid #3a2f21; border-radius: 14px; color: var(--text); font-size: 13.5px; cursor: pointer; }
+.setup-choice label:has(:checked) { border-color: var(--gold); color: var(--white); }
+.setup-ai { max-width: 620px; margin: 4px 0 14px; }
+.setup-ai #ai-settings { border: none; padding: 0; margin: 0; background: none; }
+.setup-ai #ai-settings > summary, .setup-ai #ai-progress > .warning { display: none; } /* what is missing stands at the buttons */
 .setup-details { margin: 8px 0; max-width: 900px; }
 .setup-details summary { cursor: pointer; color: var(--gold); }
 .setup-details .md { margin-top: 8px; padding: 8px 12px; border: 1px solid #2e261b; background: rgba(0, 0, 0, .2); font-size: 14px; }
 .setup-quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 24px; margin: 8px 0 14px; }
 .setup-quest { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
-@media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 180px 1fr; } }
+@media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 180px 1fr; } .setup-required { display: none; } }
 
 /* Only visible in the modern design (see modern.css) */
 .tabs .ico, .drag-area { display: none; }

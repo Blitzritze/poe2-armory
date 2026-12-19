@@ -53,8 +53,9 @@ function aiSubscription(a) {
   const button = (what, text, gold) => `<button class="button small${gold ? ' gold' : ''}" data-ai="${what}">${esc(text)}</button>`;
   let h = L`<div class="quiet small">Uses your ${esc(o.account)} account, no API costs. ${esc(LS(o.plan))}</div>`;
   if (!o.installed) {
-    return h + L`<div class="note small">For this the app needs the free program “${esc(o.program)}” by ${esc(o.company)}, installed once. It
-      works invisibly in the background, just like Claude Code.</div>
+    return h + (a.id === 'claude' ? L`<div class="note small">For this the app needs the free program “${esc(o.program)}” by ${esc(o.company)}, installed once. It works invisibly in the background.</div>`
+      : L`<div class="note small">For this the app needs the free program “${esc(o.program)}” by ${esc(o.company)}, installed once. It
+      works invisibly in the background, just like Claude Code.</div>`) + L`
       <div class="ai-row">${button('subscription_install', L`Install ${o.program}`, true)}${button('subscription_check', L('Check again'))}</div>
       <div class="quiet small">The button opens a window with the official command: <code class="ai-command">${esc(o.command)}</code>
       <a href="${esc(o.page)}" target="_blank" rel="noopener">Instructions</a></div>`;
@@ -91,12 +92,12 @@ const aiContext = () => L`<label class="ai-field" title="This much text fits int
 function renderAi() {
   if (!AI.d) return;
   const d = AI.d, a = aiProvider(AI.shown), active = a.id === d.provider;
-  $('#ai-provider').innerHTML = d.list.map(x => `<option value="${x.id}" ${x.id === AI.shown ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.provider ? L(' · active') : ''}</option>`).join('');
+  $('#ai-provider').innerHTML = d.list.map(x => `<option value="${x.id}" ${x.id === AI.shown ? 'selected' : ''}>${esc(LS(x.name))}${x.id === d.provider && !x.missing ? L(' · active') : ''}</option>`).join('');
   let h = a.note ? `<div class="quiet small">${esc(LS(a.note))}</div>` : '';
   if (a.local_note && !active) h += `<div class="ai-warning" role="note">${aiLocalText(a.local_note)}</div>`; // if active, it is already shown at the top
-  if (a.id === 'claude') {
+  if (a.id === 'claude' && !a.subscription.missing) {
     h += L`<label class="ai-field">Model<select id="ai-model">${(AI.models.claude || []).map(m => `<option value="${m.id}" ${m.id === a.model ? 'selected' : ''}>${esc(LS(m.name))}</option>`).join('')}</select></label>`;
-  } else if (a.kind === 'subscription') {
+  } else if (a.kind === 'subscription' || a.id === 'claude') {
     h += aiSubscription(a);
   } else if (a.kind === 'ollama') {
     h += aiOllama(a) + (d.ollama.running ? aiContext() : '');
@@ -111,10 +112,10 @@ function renderAi() {
     : L`<div class="quiet small">Character data, items, screenshots to read in and your questions are sent to ${esc(LS(a.name).split(' (')[0])}.${a.id === 'claude' ? '' : a.kind === 'subscription' ? L(' The provider’s privacy rules apply.') : L(' The provider’s prices and privacy rules apply.')} The game chat is never sent.</div>`;
   if (window.LANGUAGE.code !== 'en') h += L`<label class="ai-check" title="For models that write your language badly. The questions to the AI are always in English."><input type="checkbox" id="ai-answers" ${d.answers_english ? 'checked' : ''}> The AI answers in English</label>`;
   const needsSetup = a.subscription && (!a.subscription.installed || a.subscription.missing); // install and sign in first, then offer “use”
-  h += `<div class="ai-row">${active ? L('<span class="good">Currently in use</span>') : needsSetup ? '' : L`<button class="button gold small" data-ai="use">Use ${esc(LS(a.name).split(' (')[0])}</button>`}${a.missing && !(a.subscription && !a.subscription.installed) ? `<span class="warning small">${esc(LS(a.missing))}</span>` : ''}</div>`;
+  h += `<div class="ai-row">${active && !a.missing ? L('<span class="good">Currently in use</span>') : active || needsSetup ? '' : L`<button class="button gold small" data-ai="use">Use ${esc(LS(a.name).split(' (')[0])}</button>`}${a.missing && !(a.subscription && !a.subscription.installed) ? `<span class="warning small">${esc(LS(a.missing))}</span>` : ''}</div>`;
   $('#ai-fields').innerHTML = h;
   renderAiTest();
-  if (a.id === 'claude' && !AI.models.claude) loadAiModels();
+  if (a.id === 'claude' && !a.subscription.missing && !AI.models.claude) loadAiModels();
   else if (a.id === 'ollama' && d.ollama.running && !AI.models.ollama) loadAiModels();
   else if (a.kind === 'subscription' && a.subscription.installed && !a.subscription.missing && !AI.models[a.id]) loadAiModels();
 }
@@ -144,7 +145,7 @@ $('#ai-fields').addEventListener('change', async e => {
   else if (e.target.id === 'ai-context') await aiDo({ action: 'context', context: +v }, L('Context length saved.'));
   else if (e.target.id === 'ai-url' && v) { AI.models.own = null; await aiDo({ action: 'url', url: v }, L('Address saved.')); }
 });
-$('#ai-window').addEventListener('click', async e => {
+const aiClick = async e => {
   const b = e.target.closest('[data-ai]');
   if (!b) return;
   const what = b.dataset.ai;
@@ -167,4 +168,5 @@ $('#ai-window').addEventListener('click', async e => {
     } else if (what === 'test') await aiDo({ action: what, provider: AI.d.provider }, '');
     else if (what === 'use') await aiDo({ action: what }, L('Applies from the next request on, for all profiles.'));
   } finally { b.disabled = false; }
-});
+};
+for (const box of ['#ai-window', '#setup']) $(box).addEventListener('click', aiClick); // the setup borrows the settings, see setup.js

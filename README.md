@@ -171,7 +171,7 @@ Your characters and settings are backed up first and stay as they are. If the ne
 
 ## Choosing an AI
 
-Go to **Advisor → AI → Provider and model**. The choice applies to everything in the app.
+The setup asks you once. Later you find the choice under **Advisor → AI → Provider and model**. It applies to everything in the app. You can also use the app without an AI.
 
 | Provider | How you pay | Status |
 |---|---|---|

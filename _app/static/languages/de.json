@@ -454,7 +454,6 @@
     "e.g. Lightning Arrow Deadeye, bow, crits, life + evasion": "z. B. Lightning Arrow Deadeye, Bogen, Crits, Leben + Evasion",
     "Link to the guide (optional, just as a note)": "Link zum Guide (optional, nur zum Merken)",
     "https://…": "https://…",
-    "No AI connected yet: {0} You can choose a provider in the Advisor under “AI”, including a free local one.": "Noch keine KI verbunden: {0} Im Berater unter „KI“ kannst du einen Anbieter wählen, auch einen kostenlosen lokalen.",
     "Evaluate again (e.g. another guide)": "Neu auswerten (z. B. anderer Guide)",
     "Enter guide": "Guide eingeben",
     "Open the inventory in the game (<kbd>I</kbd>).": "Im Spiel das Inventar öffnen (<kbd>I</kbd>).",
@@ -841,7 +840,22 @@
     "Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them": "Aufbewahren-Modus: Kopierte Waffen, Rüstung und Schmuck kommen direkt zu den aufbewahrten Items im Reiter Beute: Sie liegen für später in deinem Lager, und die KI kennt sie",
     "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Lager-Modus: Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute",
     "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Gem-Modus: Im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.",
-    "Known issues": "Bekannte Probleme"
+    "Known issues": "Bekannte Probleme",
+    "No AI is set up yet.": "Es ist noch keine KI eingerichtet.",
+    "This needs an AI, and none is ready yet. {0}": "Dafür braucht es eine KI, und es ist noch keine bereit. {0}",
+    "Set up an AI": "KI einrichten",
+    "You are using the app without an AI. You can change that here at any time.": "Du nutzt die App ohne KI. Das kannst du hier jederzeit ändern.",
+    "Continue without an AI": "Ohne KI weitermachen",
+    "Enter it yourself instead": "Lieber selbst eingeben",
+    "So that items can be rated, the app needs to know your build. Without an AI, enter the most important things yourself. With one, it reads them from your guide.": "Damit Items bewertet werden können, muss die App deinen Build kennen. Ohne KI gibst du das Wichtigste selbst ein. Mit KI liest sie es aus deinem Guide.",
+    "Open the character panel in the game (<kbd>C</kbd>) and enter the values. The app calculates your base attributes and resistances from the difference to your recorded gear, so record the gear first, then this.": "Öffne im Spiel das Charakterfenster (<kbd>C</kbd>) und trag die Werte ein. Aus der Differenz zur erfassten Ausrüstung berechnet die App deine Grundwerte und Resistenzen, deshalb erst die Ausrüstung, dann das hier.",
+    "Name of the build": "Name des Builds",
+    "Which weapons do you use?": "Welche Waffen benutzt du?",
+    "What is your damage based on?": "Worauf baut dein Schaden auf?",
+    "Save build": "Build speichern",
+    "The target tree, the gems and the gear are read in. Now enter the rest here.": "Zielbaum, Gems und Ausrüstung sind eingelesen. Gib jetzt hier noch den Rest ein.",
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Dafür braucht die App einmalig das kostenlose Programm „{0}“ von {1}. Es arbeitet unsichtbar im Hintergrund.",
+    "The AI explains what an item means for your build, reads guides and screenshots, and answers questions. You use an account you may already have, for example Claude, or a free model on your own PC. The comparison with your gear, the crafting help, the passive tree and the campaign work without it.": "Die KI erklärt, was ein Item für deinen Build bedeutet, liest Guides und Screenshots und beantwortet Fragen. Du nutzt dafür ein Konto, das du vielleicht schon hast, zum Beispiel Claude, oder ein kostenloses Modell auf deinem eigenen PC. Der Vergleich mit deiner Ausrüstung, die Craft-Hilfe, der Passivbaum und die Kampagne funktionieren auch ohne."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1015,7 +1029,6 @@
     "no bases on the page": "keine Basen auf der Seite",
     "only {0} instead of {1} mods": "nur {0} statt {1} Mods",
     "The name links the game log to this profile (level-ups, deaths, act). The class determines the passive tree.": "Der Name verbindet das Spiel-Log mit diesem Profil (Level-ups, Tode, Akt). Die Klasse bestimmt den Passivbaum.",
-    "Without a build the AI does not know which mods matter to you and which items are useless.": "Ohne Build weiß die KI nicht, welche Mods für dich zählen und welche Items nutzlos sind.",
     "{0} of 10 slots": "{0} von 10 Plätzen",
     "Every drop is compared with what you are wearing: resistances, life, attribute requirements.": "Jeder Drop wird mit dem verglichen, was du trägst: Resis, Leben, Attribut-Anforderungen.",
     "Synced {0} at level {1}": "Abgleich {0} bei Level {1}",
@@ -1405,7 +1418,11 @@
     "The download is damaged. Please try again.": "Der Download ist beschädigt. Bitte versuch es noch einmal.",
     "Unexpected file in the package: {0}": "Unerwartete Datei im Paket: {0}",
     "The package is incomplete: {0}": "Das Paket ist unvollständig: {0}",
-    "The package does not contain the new programs.": "Das Paket enthält die neuen Programme nicht."
+    "The package does not contain the new programs.": "Das Paket enthält die neuen Programme nicht.",
+    "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Sie erklärt, was ein Item für deinen Build bedeutet, liest Guides und Screenshots und beantwortet Fragen.",
+    "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Ohne Build wissen die App und die KI nicht, welche Mods dir wichtig sind und welche Items nutzlos sind.",
+    "Please give the build a name.": "Bitte gib dem Build einen Namen.",
+    "Needs Claude Pro or higher, the free plan is not enough.": "Braucht Claude Pro oder höher, das kostenlose Konto reicht nicht."
   },
   "_same_as_game": {
     "texts": {

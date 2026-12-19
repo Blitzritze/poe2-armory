@@ -110,6 +110,11 @@ def _ai_settings() -> dict:
     return _read().get("ai") or {}
 
 
+def declined() -> bool:
+    """The player wants to use the app without an AI. Forgotten as soon as there is one."""
+    return bool(_ai_settings().get("declined")) and not_ready() is not None
+
+
 def provider() -> str:
     a = _ai_settings().get("provider")
     return a if a in PROVIDERS else "claude"
@@ -563,7 +568,7 @@ def not_ready(a: str | None = None) -> str | None:
     """None if the provider looks ready, otherwise what is still missing."""
     a = a or provider()
     if a == "claude":
-        return None if Path(claude_exe()).exists() or shutil.which("claude") else "Claude Code is not installed."
+        return ai_accounts.missing(a)
     if PROVIDERS[a]["kind"] == "subscription" and (what := ai_accounts.missing(a)):
         return what
     if PROVIDERS[a]["kind"] == "openai" and not PROVIDERS[a].get("key_optional") and a not in _key_file():
@@ -648,7 +653,7 @@ def overview() -> dict:
             "local_note": local_note(provider()), "tested": tested(), "answers_english": translation.answers_english(), "context": context_length(), "context_steps": CONTEXT_STEPS,
             "list": [{"id": i, "name": x["name"], "kind": x["kind"], "local": is_local(i), "local_note": local_note(i), "model": model(i), "note": x.get("note", ""),
                        "page": x.get("page"), "key": i in keys, "needs_key": x["kind"] == "openai" and not x.get("key_optional"),
-                       "url": address(i) if i == "own" else None, "subscription": ai_accounts.overview(i) if x["kind"] == "subscription" else None, "missing": not_ready(i)} for i, x in PROVIDERS.items()],
+                       "url": address(i) if i == "own" else None, "subscription": ai_accounts.overview(i) if i in ai_accounts.PROGRAMS else None, "missing": not_ready(i)} for i, x in PROVIDERS.items()],
             "tests": {x.split("|")[0]: v for x, v in (k.get("tests") or {}).items() if x.split("|")[1:] == [TEST_VERSION, translation.answer_code()]}, "progress": dict(PROGRESS)}
 
 

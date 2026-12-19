@@ -19,6 +19,11 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEW_WINDOW = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
 
 PROGRAMS = {
+    "claude": {  # ai.py asks it, here it is only installed and signed in
+        "program": "Claude Code", "company": "Anthropic", "account": "Claude", "exe": "claude", "sign_in": ["auth", "login", "--claudeai"],
+        "places": [r"%USERPROFILE%\.local\bin\claude.exe"],
+        "command": "irm https://claude.ai/install.ps1 | iex", "page": "https://code.claude.com/docs/en/setup",
+        "plan": "Needs Claude Pro or higher, the free plan is not enough."},
     "openai": {
         "program": "Codex CLI", "company": "OpenAI", "account": "ChatGPT", "exe": "codex.exe", "sign_in": ["login"],
         "places": [r"%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe", r"%APPDATA%\npm\node_modules\@openai\**\bin\codex.exe"],
@@ -57,6 +62,8 @@ def environment() -> dict[str, str]:
 
 def exe(a: str) -> str | None:
     p = PROGRAMS[a]
+    if a == "claude" and (found := shutil.which("claude")):
+        return found
     for place in p["places"]:
         full = os.path.expandvars(place)
         if "**" in full:
@@ -94,6 +101,9 @@ def missing(a: str, fresh: bool = False) -> str | None:
     if old and not fresh and time.monotonic() - old[0] < (60 if old[1] else 600):
         return old[1]
     not_signed_in = f"Not signed in to {p['account']}."
+    if a == "claude":
+        _STATUS[a] = (time.monotonic(), None if _claude_signed_in() else not_signed_in)
+        return _STATUS[a][1]
     try:
         r = subprocess.run([*_start(a), "login", "status" if a == "openai" else "--status"], capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=25, stdin=subprocess.DEVNULL, env=environment(), creationflags=NO_WINDOW)
@@ -110,6 +120,17 @@ def missing(a: str, fresh: bool = False) -> str | None:
         what = f"{p['program']} is not responding."
     _STATUS[a] = (time.monotonic(), what)
     return what
+
+
+def _claude_signed_in() -> bool:
+    """Only a clear “no” counts: older versions do not know the question, and the first request shows it as well.
+    The answer also contains the account of the player. Nothing of it is kept."""
+    try:
+        r = subprocess.run([*_start("claude"), "auth", "status"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
+                           stdin=subprocess.DEVNULL, env=environment(), creationflags=NO_WINDOW)
+        return json.loads(r.stdout).get("loggedIn") is not False
+    except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
+        return True
 
 
 def sign_in(a: str) -> None:

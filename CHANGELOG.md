@@ -5,6 +5,18 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.0.2 (2026-12-20)
+
+### New
+
+- The setup has a step for the AI: choose a provider, install its program and sign in, or continue without an AI
+- Claude Code can be installed from the app, and the app tells you when you are not signed in
+- You can enter your build yourself. Until now the setup could not be finished without an AI
+
+### Fixed
+
+- Buttons that need an AI ended in an error when there was none. Now they say what is missing and lead to the choice
+
 ## 1.0.1 (2026-12-20)
 
 ### Fixed

@@ -1,12 +1,12 @@
 'use strict';
 // Setup (first start or new character) and choice of the character in the header.
-// Required: character, build, gear, character panel. Recommended: quests, passive tree, skills, stash.
+// Required: character, build, gear, character panel. Recommended: AI, quests, passive tree, skills, stash.
 
-const SETUP = { st: null, classes: [], step: 0, new: false, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false };
-const SETUP_STEPS = ['welcome', 'character', 'build', 'gear', 'character_panel', 'quests', 'tree', 'skills', 'stash', 'finished'];
-const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
+const SETUP = { st: null, classes: [], step: 0, new: false, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false, ai: '' };
+const SETUP_STEPS = ['welcome', 'character', 'ai', 'build', 'gear', 'character_panel', 'quests', 'tree', 'skills', 'stash', 'finished'];
+const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
-const SETUP_DURATION = { character: L('1 minute'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
+const SETUP_DURATION = { character: L('1 minute'), ai: L('2 minutes'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
 const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'flask1', 'flask2', 'charm1', 'charm2', 'charm3'];
 const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', 'Energy Shield'],
   ['mana', 'Mana'], ['spirit', 'Spirit'], ['fire', L('Fire res')], ['cold', L('Cold res')], ['lightning', L('Lightning res')], ['chaos', L('Chaos res')]];
@@ -28,6 +28,9 @@ window.setupState = j => {
     return;
   }
   SETUP.profileStart = SETUP.profileStart || j.profile;
+  const ai = JSON.stringify([j.ai.missing, j.ai.name, j.ai.declined]); // installed, signed in or chosen while its step is open
+  if (SETUP.ai && SETUP.ai !== ai && !$('#setup').hidden && SETUP_STEPS[SETUP.step] === 'ai') loadSetup().then(renderSetup).catch(() => {});
+  SETUP.ai = ai;
   const list = JSON.stringify(j.profiles);
   if (list !== SETUP.profileList) {
     SETUP.profileList = list;
@@ -97,6 +100,7 @@ async function openSetup(step = 0, fresh = false) {
 async function closeSetup(later) {
   if (SETUP.st?.mode) await api('/api/setup', { action: 'mode', on: false }).catch(() => {});
   if (later && !SETUP.new) await api('/api/setup', { action: 'later', value: true }).catch(() => {});
+  aiSettingsTo(null);
   $('#setup').hidden = true;
   document.body.classList.remove('setup-open');
   SETUP.new = false;
@@ -115,8 +119,16 @@ async function setupGo(i) {
   $('#setup-content').scrollTop = 0;
 }
 
+// The step “AI” borrows the settings from the advisor instead of having its own ones
+function aiSettingsTo(place) {
+  const box = $('#ai-choice'), details = $('#ai-settings');
+  if (place) { place.append(box); details.open = true; } else if (!$('#ai-window').contains(box)) { $('#ai-test').before(box); details.open = false; }
+}
+const showAiStep = () => { const i = SETUP_STEPS.indexOf('ai'); $('#setup').hidden ? openSetup(i) : setupGo(i); };
+
 function renderSetup() {
   const id = SETUP_STEPS[SETUP.step];
+  aiSettingsTo(null); // before the page is drawn again, otherwise they would be gone
   $('#setup-nav').innerHTML = `<div class="setup-nav-header">${SETUP.new ? L('New character') : L('Setup')}</div>` +
     SETUP_STEPS.map((s, i) => {
       const locked = SETUP.new && i > 1;
@@ -133,6 +145,7 @@ function renderSetup() {
       : `<button class="button ${id === 'welcome' ? 'gold' : ''}" data-setup="next" ${SETUP.new && SETUP.step >= 1 ? `disabled title="${L('Create the character first')}"` : ''}>` +
         `${id === 'welcome' ? L('Let’s go') : setupStep(id) && !setupStep(id).done ? L('Skip') : L('Next')}</button>`);
   if (id === 'character') setupClassChoice();
+  if (id === 'ai') aiSettingsTo($('#setup-ai'));
 }
 
 // ---------- Pages ----------
@@ -187,26 +200,41 @@ const SETUP_PAGES = {
       <button class="button gold" data-setup="character">${SETUP.new ? L('Create character') : L('Save')}</button> <span id="setup-message" class="small"></span>`;
   },
 
+  ai() {
+    const k = S?.ai || {};
+    return L`<h2>AI</h2><p class="setup-text">The AI explains what an item means for your build, reads guides and screenshots, and answers questions. You use an
+      account you may already have, for example Claude, or a free model on your own PC. The comparison with your gear, the crafting help, the passive tree
+      and the campaign work without it.</p>
+      ${k.missing ? k.declined ? L('<div class="setup-ok empty">You are using the app without an AI. You can change that here at any time.</div>') : ''
+        : `<div class="setup-ok">✓ <b>${esc(k.name)}</b> <span class="quiet small">${esc(LS(k.provider))}</span></div>`}
+      <div id="setup-ai" class="setup-ai"></div>
+      ${k.missing && !k.declined ? L('<button class="button" data-setup="no-ai">Continue without an AI</button>') : ''}`;
+  },
+
   build() {
-    const b = SETUP.st.build;
+    const b = SETUP.st.build, ready = !S?.ai?.missing;
     const finished = b ? L`<div class="setup-ok"><b>Set up: ${esc(b.name)}</b> ${(b.focus || []).map(x => `<span class="setup-chip">${esc(SETUP_FOCUS[x] || x)}</span>`).join('')} ${(b.weapons || []).length ? L`<div class="quiet small">Weapons: ${b.weapons.map(esc).join(', ')}</div>` : ''} ${b.unsure?.length ? L`<div class="quiet small" style="margin-top:6px">The AI could not tell this for sure from your input:</div>
           <ul class="setup-unsure">${b.unsure.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
-        ${SETUP.st.build_text ? L`<details class="setup-details"><summary>What the AI remembers about the build</summary><div class="md">${md(SETUP.st.build_text)}</div></details>` : ''}` : '';
+        ${SETUP.st.build_text && !b.by_hand ? L`<details class="setup-details"><summary>What the AI remembers about the build</summary><div class="md">${md(SETUP.st.build_text)}</div></details>` : ''}` : '';
     return L`<h2>Build</h2><div class="setup-mode setup-build-file"><span><b>Does your guide offer a build file?</b>
       Many guides have one for the build planner of the game (*.build), often one for each act. The app reads the target tree,
-      the gems and the gear from it, without an AI.</span><button class="button gold" data-setup="build-file">Read build file</button></div>
+      the gems and the gear from it, without an AI.</span><button class="button gold" data-setup="build-file">Read build file</button></div>` + (ready ? L`
       <p class="setup-text">So that items can be rated, the AI also needs to know your build. Paste the text of your guide, for example from
       mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the
       build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is
-      useless.</p>${S?.ai?.missing ? L`<div class="note">No AI connected yet: ${esc(LS(S.ai.missing))} You can choose a provider in the Advisor under “AI”, including a free local one.</div>` : ''}${finished}
+      useless.</p>${finished}
       <details class="setup-details" ${b ? '' : 'open'}><summary>${b ? L('Evaluate again (e.g. another guide)') : L('Enter guide')}</summary>
         <label class="setup-block">Guide text<textarea id="setup-guide-text" rows="9" placeholder="Paste the copied guide here …"></textarea></label>
         <label class="setup-block">Or describe it briefly<textarea id="setup-description" rows="3" placeholder="e.g. Lightning Arrow Deadeye, bow, crits, life + evasion"></textarea></label>
         <label class="setup-block">Link to the guide (optional, just as a note)<input id="setup-link" placeholder="https://…"></label>
         <button class="button gold" data-setup="build" ${SETUP.running ? 'disabled' : ''}>Evaluate with AI</button> <span id="setup-message" class="small"></span>
       </details>
+      <details class="setup-details"><summary>Enter it yourself instead</summary>${setupBuildForm(b)}</details>
       <p class="quiet small">Without a build file, the gear, the gems and the tree of the guide can be read in later from screenshots in the
-      Character, Skills and Passive Tree tabs.</p>`;
+      Character, Skills and Passive Tree tabs.</p>` : L`
+      <p class="setup-text">So that items can be rated, the app needs to know your build. Without an AI, enter the most important things yourself. With one, it
+      reads them from your guide. <button class="button mini" data-setup="to-ai">Set up an AI</button></p>${finished}
+      ${setupBuildForm(b)} <span id="setup-message" class="small"></span>`);
   },
 
   gear() {
@@ -228,14 +256,15 @@ const SETUP_PAGES = {
   },
 
   character_panel() {
-    const a = SETUP.st.sync || {}, ru = a.resi_uncapped || {};
+    const a = SETUP.st.sync || {}, ru = a.resi_uncapped || {}, ready = !S?.ai?.missing;
     const value = f => f === 'level' ? SETUP.st.character.level : ru[f] ?? a[f] ?? '';
-    return L`<h2>Character panel</h2><p class="setup-text">Open the character panel in the game (<kbd>C</kbd>) and enter the values.
+    return (ready ? L`<h2>Character panel</h2><p class="setup-text">Open the character panel in the game (<kbd>C</kbd>) and enter the values.
       Faster: take a screenshot (<kbd>PrtSc</kbd> or <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and let the AI read it.
       The app calculates your base attributes and resistances from the difference to your recorded gear, so record the gear
-      first, then this.</p>
+      first, then this.</p>` : L`<h2>Character panel</h2><p class="setup-text">Open the character panel in the game (<kbd>C</kbd>) and enter the values. The app calculates your base
+      attributes and resistances from the difference to your recorded gear, so record the gear first, then this.</p>`) + L`
       ${setupDone('gear') ? '' : L('<div class="warning small">Your gear is not fully recorded yet. The sync uses what is there now.</div>')}
-      <button class="button small" data-setup="screenshot">Read screenshot</button>
+      ${ready ? L('<button class="button small" data-setup="screenshot">Read screenshot</button>') : ''}
       <span id="setup-shot" class="small"></span>
       <div class="setup-form setup-values">${SETUP_FIELDS.map(([f, t]) => `<label>${t}<input type="number" data-value="${f}" value="${esc(value(f))}"></label>`).join('')}</div>
       <p class="quiet small">Enter uncapped resistances: if the game shows a second value in brackets, use that one.</p>
@@ -293,6 +322,16 @@ const SETUP_PAGES = {
   },
 };
 
+// The build without an AI: what the comparison and the waystone check need
+function setupBuildForm(b) {
+  const c = SETUP.st.character, has = (list, x) => (list || []).includes(x) ? 'checked' : '';
+  const choice = (name, list, chosen, text) => `<div class="setup-choice">${list.map(x => `<label><input type="checkbox" name="${name}" value="${esc(x)}" ${has(chosen, x)}> ${esc(text(x))}</label>`).join('')}</div>`;
+  return L`<label class="setup-block">Name of the build<input id="setup-build-name" maxlength="80" value="${esc(b?.name || [c.ascendancy || c.class].filter(Boolean).join(''))}" spellcheck="false"></label>
+    <div class="setup-block"><div>Which weapons do you use?</div>${choice('setup-weapon', SETUP.st.weapon_classes, b?.weapons, G)}</div>
+    <div class="setup-block"><div>What is your damage based on?</div>${choice('setup-focus', Object.keys(SETUP_FOCUS), b?.focus, x => SETUP_FOCUS[x])}</div>
+    <button class="button gold" data-setup="build-by-hand">Save build</button>`;
+}
+
 function setupInfo(id, title, content, tab) {
   const s = setupStep(id);
   return L`<h2>${title}</h2><p class="setup-text">${esc(LS(s?.why || ''))}</p>${content}
@@ -346,13 +385,16 @@ $('#setup').addEventListener('click', async e => {
       if (!d.name) return setupMessage(L('Please enter the name.'));
       b.disabled = true;
       await setField(d);
-      if (SETUP.new) { sessionStorage.setItem('setup-step', '2'); location.reload(); return; } // the new profile is active now
+      if (SETUP.new) { // the new profile is active now
+        sessionStorage.setItem('setup-step', SETUP_STEPS.indexOf(S.ai.missing && !S.ai.declined ? 'ai' : 'build')); location.reload(); return;
+      }
       return setupGo(SETUP.step + 1);
     }
     if (a === 'build-file') {
       const r = await importBuildFiles();
       if (!r) return;
       await loadSetup(); renderSetup();
+      if (!$('#setup-guide-text')) return setupMessage(L('The target tree, the gems and the gear are read in. Now enter the rest here.'), 'good');
       $('.setup-details:has(#setup-guide-text)').open = true;
       $('#setup-guide-text').value = SETUP.buildFile = r.text;
       if (r.link) $('#setup-link').value = r.link;
@@ -367,11 +409,19 @@ $('#setup').addEventListener('click', async e => {
       try { await setField(d); } finally { SETUP.running = false; }
       return renderSetup();
     }
+    if (a === 'to-ai') return showAiStep();
+    if (a === 'no-ai') { await api('/api/ai', { action: 'decline' }); await poll(true); await loadSetup(); return setupGo(SETUP.step + 1); }
+    if (a === 'build-by-hand') {
+      const chosen = name => [...document.querySelectorAll(`#setup input[name="${name}"]:checked`)].map(x => x.value);
+      await setField({ action: 'build_by_hand', name: $('#setup-build-name').value, weapons: chosen('setup-weapon'), focus: chosen('setup-focus') });
+      return setupGo(SETUP.step + 1);
+    }
     if (a === 'mode') { await setField({ action: 'mode', on: !SETUP.st.mode }); return renderSetup(); }
     if (a === 'clear') { await setField({ action: 'clear_slot', slot: b.dataset.slot }); return renderSetup(); }
     if (a === 'confirm') { await setField({ action: 'confirm', id: b.dataset.id }); return setupGo(SETUP.step + 1); }
     if (a === 'quests-until') { await setField({ action: 'quests_until', act: +b.dataset.act }); return renderSetup(); }
     if (a === 'screenshot') {
+      if (!await aiReady()) return;
       const picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
       if (!picture) return;
       b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot …</span>');

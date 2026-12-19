@@ -1,0 +1,97 @@
+"""The setup without an AI: going on without one, entering the build by hand, and what the app knows about Claude Code."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import ai  # noqa: E402
+import ai_accounts  # noqa: E402
+import server  # noqa: E402
+
+BY_HAND = {"action": "build_by_hand", "name": " Lightning  Arrow ", "weapons": ["Bows", "Frying Pans"], "focus": ["lightning", "nonsense", "crit"]}
+
+
+class Setup(unittest.TestCase):
+    def setUp(self):
+        self.old = (server.BASE, server.C, ai.settings_file)
+        self.base = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.base / "A")
+        server.BASE, server.C = self.base, server.Paths(self.base / "A")
+        ai.settings_file = lambda: self.base / "armory-settings.json"
+        self.missing = mock.patch.object(ai_accounts, "missing", lambda a, fresh=False: "Claude Code is not installed.")
+        self.missing.start()
+
+    def tearDown(self):
+        self.missing.stop()
+        server.BASE, server.C, ai.settings_file = self.old
+        shutil.rmtree(self.base)
+
+    def step(self, name):
+        return next(s for s in server.setup_status()["steps"] if s["id"] == name)
+
+    def without_build(self):
+        c = json.loads(server.C.character.read_text(encoding="utf-8"))
+        c.pop("build", None)
+        c["relevant_weapons"] = []
+        server.C.character.write_text(json.dumps(c), encoding="utf-8")
+        server.C.knowledge.write_text("# Knowledge\n\n## Build (not set up yet)\n- nothing\n\n## Mechanics\n- stays\n", encoding="utf-8")
+
+    def test_going_on_without_an_ai(self):
+        self.assertFalse(self.step("ai")["done"])
+        self.assertFalse(self.step("ai")["required"])
+        server.ai_action({"action": "decline"})
+        self.assertTrue(self.step("ai")["done"])
+        with mock.patch.object(ai_accounts, "missing", lambda a, fresh=False: None):  # installed later: the decision is history
+            self.assertFalse(ai.declined())
+            self.assertIn("Claude", self.step("ai")["info"])
+            server.ai_action({"action": "use", "provider": "claude"})
+        self.assertFalse(ai.declined())
+
+    def test_build_by_hand(self):
+        self.without_build()
+        self.assertFalse(self.step("build")["done"])
+        server.setup_action(BY_HAND)
+        c = json.loads(server.C.character.read_text(encoding="utf-8"))
+        self.assertEqual((c["build"]["name"], c["build"]["focus"], c["relevant_weapons"]), ("Lightning Arrow", ["crit", "lightning"], ["Bows"]))
+        self.assertTrue(self.step("build")["done"])
+        server.setup_action({**BY_HAND, "name": "Other", "weapons": ["Spears"]})
+        text = server.C.knowledge.read_text(encoding="utf-8")
+        self.assertEqual((text.count("## Build"), "Spears" in text, "Bows" in text, "- stays" in text), (1, True, False, True))
+
+    def test_the_summary_of_an_ai_stays(self):
+        before = "# Knowledge\n\n## Build: Plant Oracle\n- What the AI has read in the guide\n\n## Mechanics\n- stays\n"
+        server.C.knowledge.write_text(before, encoding="utf-8")
+        server.setup_action(BY_HAND)
+        self.assertEqual(server.C.knowledge.read_text(encoding="utf-8"), before)
+        self.assertFalse(server.setup_status()["build"]["by_hand"])
+
+    def test_a_build_needs_a_name(self):
+        with self.assertRaises(RuntimeError):
+            server.setup_action({**BY_HAND, "name": "  "})
+
+
+class ClaudeCode(unittest.TestCase):
+    def ask(self, output, installed=True):
+        with mock.patch.object(ai_accounts, "exe", lambda a: "claude" if installed else None), mock.patch.dict(ai_accounts._STATUS, clear=True), \
+                mock.patch.object(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, output, "")):
+            return ai_accounts.missing("claude")
+
+    def test_sign_in(self):
+        self.assertIsNone(self.ask('{"loggedIn": true, "email": "somebody"}'))
+        self.assertEqual(self.ask('{"loggedIn": false}'), "Not signed in to Claude.")
+        self.assertEqual(self.ask("", installed=False), "Claude Code is not installed.")
+
+    def test_an_old_version_is_not_locked_out(self):
+        for output in ("error: unknown command 'auth'", "", "[]"):
+            self.assertIsNone(self.ask(output))
+
+
+if __name__ == "__main__":
+    unittest.main()

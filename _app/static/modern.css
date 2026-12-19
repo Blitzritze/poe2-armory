@@ -373,6 +373,8 @@ html[data-theme="modern"] .setup-card { background: var(--m-f2); border-color: v
 html[data-theme="modern"] .setup-slot { border-radius: 10px; border-color: var(--m-line2); }
 html[data-theme="modern"] .setup-slot.full { border-color: rgba(var(--a-rgb), .4); background: rgba(var(--a-rgb), .05); }
 html[data-theme="modern"] .setup-mode { border-radius: 10px; border-color: var(--m-line2); }
+html[data-theme="modern"] .setup-choice label { border-color: var(--m-line2); }
+html[data-theme="modern"] .setup-choice label:has(:checked) { border-color: var(--a); background: rgba(var(--a-rgb), .12); }
 html[data-theme="modern"] .setup-ok { border-radius: 0 10px 10px 0; background: rgba(74, 222, 128, .06); }
 html[data-theme="modern"] .setup-chip { color: var(--a); border-color: rgba(var(--a-rgb), .4); }
 

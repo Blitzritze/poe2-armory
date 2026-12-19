@@ -17,6 +17,7 @@ let S = null, stateText = '', dropsHash = null, drops = [], kept = [], instanceS
 let FIELDS = null, INVENTORY = null, LAYOUT = null;
 
 async function api(path, data, retry = true) {
+  if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
   const opt = data === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(data),
   };
@@ -383,6 +384,7 @@ $('#char-apply').addEventListener('click', async () => {
 });
 $('#char-reset').addEventListener('click', () => { charSource = null; charPlaceAct = null; $('#char-note').innerHTML = ''; renderCharacter(true); });
 $('#char-screenshot').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const k = e.target, picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
   if (!picture) return;
   k.disabled = true; k.textContent = L('AI is reading …');
@@ -621,7 +623,14 @@ async function askEquip(d, slot) {
   return answer === 'yes' ? { keep_old: !!box?.checked } : null;
 }
 
+// Without an AI, every button that needs one explains what is missing and leads to the choice (setup.js)
+async function aiReady() {
+  if (!S?.ai?.missing) return true;
+  if (await askYesNo(L`This needs an AI, and none is ready yet. ${LS(S.ai.missing)}`, L('Set up an AI'))) showAiStep();
+  return false;
+}
 async function askAi(el, path, data, button) {
+  if (!await aiReady()) return;
   const show = html => { (document.getElementById(el.id) || el).innerHTML = html; };  // the list may have been drawn again in the meantime
   el.innerHTML = L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>');
   if (button) button.disabled = true;

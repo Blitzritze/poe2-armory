@@ -1979,7 +1979,9 @@ def ai_action(d: dict) -> dict:
     if act == "use":
         if ai.not_ready(a):
             raise RuntimeError(f"Not ready yet: {ai.not_ready(a)}")
-        ai.save_settings(provider=a)
+        ai.save_settings(provider=a, declined=False)
+    elif act == "decline":
+        ai.save_settings(declined=bool(d.get("on", True)))
     elif act == "model":
         ai.set_model(a, str(d.get("model") or ""))
     elif act == "key":
@@ -1995,7 +1997,7 @@ def ai_action(d: dict) -> dict:
             ai._write({**ai._read(), "answers_english": bool(d.get("on"))})
         translation.answers_english(bool(d.get("on")))
     elif act in ("subscription_install", "subscription_sign_in", "subscription_check"):
-        if ai.PROVIDERS[a]["kind"] != "subscription":
+        if a not in ai.ai_accounts.PROGRAMS:
             raise RuntimeError("This provider does not use a subscription.")
         {"subscription_install": ai.ai_accounts.install, "subscription_sign_in": ai.ai_accounts.sign_in}.get(act, lambda x: ai.ai_accounts.missing(x, fresh=True))(a)
     elif act == "models":
@@ -3519,7 +3521,7 @@ class Handler(BaseHTTPRequestHandler):
                     "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False},
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
-                           "tested": ai.tested(), "progress": dict(ai.PROGRESS)},
+                           "tested": ai.tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined()},
                     "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
@@ -3988,7 +3990,7 @@ FOCUS = ("spells", "attacks", "minions", "totems", "crit", "physical", "fire", "
 WEAPON_CLASSES = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
                   "Spears", "One Hand Maces", "Two Hand Maces", "One Hand Swords", "Two Hand Swords", "One Hand Axes",
                   "Two Hand Axes", "Flails", "Daggers", "Claws", "Shields", "Bucklers", "Traps")
-STEP_IDS = ("character", "build", "gear", "character_panel", "quests", "tree", "skills", "stash")
+STEP_IDS = ("character", "ai", "build", "gear", "character_panel", "quests", "tree", "skills", "stash")
 
 
 def focus() -> list[str]:
@@ -4085,8 +4087,11 @@ def setup_status() -> dict:
         {"id": "character", "title": "Character", "required": True, "done": bool(char.get("name") and cl),
          "info": f"{char.get('name')} · {class_text(cl, asc, '')} · Level {lv}" if char.get("name") else "",
          "why": "The name links the game log to this profile (level-ups, deaths, act). The class determines the passive tree."},
+        {"id": "ai", "title": "AI", "required": False, "done": not ai.not_ready() or ai.declined(),
+         "info": "" if ai.not_ready() else f"{ai.PROVIDERS[ai.provider()]['name']} · {ai.display_name()}",
+         "why": "It explains what an item means for your build, reads guides and screenshots, and answers questions."},
         {"id": "build", "title": "Build", "required": True, "done": has_build, "info": build_title or build_name() if has_build else "",
-         "why": "Without a build the AI does not know which mods matter to you and which items are useless."},
+         "why": "Without a build the app and the AI do not know which mods matter to you and which items are useless."},
         {"id": "gear", "title": "Gear", "required": True,
          "done": bool(gear) and bool(ok.get("gear") or len(gear) >= 8), "info": f"{len(gear)} of 10 slots",
          "why": "Every drop is compared with what you are wearing: resistances, life, attribute requirements."},
@@ -4111,7 +4116,7 @@ def setup_status() -> dict:
             "build_text": (re.search(r"(?ms)^## Build:.*?(?=^## |\Z)", read(C.knowledge)) or [""])[0].strip(),
             "gear": {sl: equip[sl]["name"] for sl in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]
                             if equip.get(sl)},
-            "sync": a, "mode": bool(STATUS.get("gear_mode")),
+            "weapon_classes": list(WEAPON_CLASSES), "sync": a, "mode": bool(STATUS.get("gear_mode")),
             "quests": [{k: q.get(k) for k in ("id", "act", "name", "reward", "done")} for q in char.get("quests", [])]}
 
 
@@ -4221,6 +4226,30 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
             "focus": char["build"]["focus"], "weapons": char["relevant_weapons"]}
 
 
+def setup_build_by_hand(d: dict) -> None:
+    """The build without an AI: what the comparison and the waystone check need. A summary that an AI has written stays."""
+    name = re.sub(r"\s+", " ", str(d.get("name") or "")).strip()[:80]
+    if not name:
+        raise RuntimeError("Please give the build a name.")
+    weapons, chosen = [w for w in WEAPON_CLASSES if w in (d.get("weapons") or [])], [x for x in FOCUS if x in (d.get("focus") or [])]
+    with LOCK:
+        char = read_char()
+        old = char.get("build") or {}
+        by_hand = bool(old.get("by_hand")) if old else not re.search(r"(?m)^## Build:", read(C.knowledge))
+        char["build"] = {"keywords": [], "link": "", "unsure": [], **old, "by_hand": by_hand, "name": name, "focus": chosen, "status": now()}
+        char["relevant_weapons"] = weapons
+        cl, asc = class_parts(char)
+        if cl:
+            char["class"] = class_text(cl, asc, name)
+        write_json(C.character, char)
+        if by_hand:
+            section = [f"## Build: {name}", "- Entered by the player, without a guide."]
+            section += [f"- Weapons: {', '.join(weapons)}"] if weapons else []
+            section += [f"- Focus: {', '.join(chosen)}"] if chosen else []
+            write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), "\n".join(section)))
+    add_to_history(f"Build set up: {name}.")
+
+
 def setup_action(d: dict) -> dict:
     a = d.get("action")
     if a == "character":
@@ -4257,6 +4286,8 @@ def setup_action(d: dict) -> dict:
     elif a == "build":
         result = setup_build(str(d.get("guide") or ""), str(d.get("description") or ""), str(d.get("link") or ""), bool(d.get("from_file")))
         return {**setup_status(), "build_result": result}
+    elif a == "build_by_hand":
+        setup_build_by_hand(d)
     elif a == "mode":
         STATUS["gear_mode"] = bool(d.get("on"))
         if STATUS["gear_mode"]:
