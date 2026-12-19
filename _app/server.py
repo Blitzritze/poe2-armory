@@ -569,6 +569,8 @@ def game_log_loop() -> None:
                         game_log_lines(data[:end].decode("utf-8", "replace").splitlines(), live)
         except Exception as e:  # noqa: BLE001 - keep reading
             translation.report(f"Game log: {e}")
+        if STATUS["logger"]:
+            read_game_settings()
         time.sleep(2)
 
 
@@ -1014,6 +1016,8 @@ def set_language_of_game(code: str) -> None:
     _GAME.update(code=code, areas={})
     _LOG_CACHE["key"] = None  # read the area again
     translation.report(f"Language of the game: {'English' if code == 'en' else game_language.LANGUAGES[code]['name']}")
+    if code != "en" and STATUS["port"]:  # at the start of the app main() does it
+        threading.Thread(target=prepare_language, daemon=True).start()
 
 
 def dictionary() -> "game_language.Dictionary | None":
@@ -1034,21 +1038,42 @@ def character_names() -> list[str]:
     return [p["name"] for p in characters.profiles(BASE) if p.get("name")]
 
 
-def read_game_settings(folder: Path | None = None) -> None:
-    """At the start: in which language does the game run?"""
-    folder = folder or Path.home() / "Documents" / "My Games" / "Path of Exile 2"
+GAME_SETTINGS = Path.home() / "Documents" / "My Games" / "Path of Exile 2" / "poe2_production_Config.ini"
+
+
+def read_game_settings() -> None:
+    """In which language does the game run? Read at the start and when the game has written its settings file again."""
     try:
-        code = game_language.code_of_config(read(folder / "poe2_production_Config.ini"))
+        changed = GAME_SETTINGS.stat().st_mtime_ns if GAME_SETTINGS.exists() else None
+        if changed == _GAME.get("settings"):
+            return
+        _GAME["settings"] = changed
+        code = game_language.code_of_config(read(GAME_SETTINGS))
         if code:
-            set_language_of_game(code)
+            set_language_of_game(code)  # the game is still starting, so the texts are there before the first item
     except Exception as e:  # noqa: BLE001 - then the first copied item decides
         translation.report(f"Language of the game: {e}")
 
 
-def prepare_language() -> None:
-    """Loads the dictionary at the start, so that it is there before the first item is copied."""
+def prepare_language(pause: float = 0.5) -> None:
+    """Loads the dictionary, so that it is there before the first item is copied. Then, one after the other, the texts of the types of items
+    you wear and of your recorded gems: you copy these most often, and gems recorded in another language are shown in the current one."""
+    code = language_of_game()
+    if code == "en" or OFFLINE:
+        return
     try:
-        game_language.load(language_of_game())
+        gamedata.areas(load=True)
+        _LOG_CACHE["key"] = None
+        d = game_language.load(code)
+        skills = read_skills()
+        gems = [x["name"] for g in (*skills["skills"], skills["weapon"]) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
+        jobs = [(game_language.load_type, game_language.type_page(it)) for it in read_gear()[0].values() if isinstance(it, dict)]
+        for job, what in dict.fromkeys(jobs + [(game_language.gem_lines, n) for n in gems]):
+            if language_of_game() != code or game_language.stored(code) is not d:
+                return
+            if what and what not in d.data["pages"] and what not in d.data["gems"]:
+                job(d, what)
+                time.sleep(pause)
     except Exception as e:  # noqa: BLE001 - tried again with the first copied item
         translation.report(f"Language of the game: {e}")
 

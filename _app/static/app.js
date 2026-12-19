@@ -546,10 +546,16 @@ function lootCard(d) {
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div>` +
     L`<div class="window comparison"><h4>Comparison</h4>${r}</div></div>`;
 }
+// Items from a game in another language need a moment, when their type is copied for the first time
+function lootInfo() {
+  const n = S?.status.translating;
+  $('#loot-info').innerHTML = [drops.length ? L`${drops.length} new item${drops.length === 1 ? '' : 's'}` : '',
+    n ? L`<span class="thinking">Being translated: ${n}</span>` : ''].filter(Boolean).join(' · ');
+}
 function renderLoot() {
   const list = $('#loot-list'), remaining = {};
   $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
-  $('#loot-info').textContent = drops.length ? L`${drops.length} new item${drops.length === 1 ? '' : 's'}` : '';
+  lootInfo();
   $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
   list.innerHTML = drops.length ? drops.slice().reverse().map(lootCard).join('')
     : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
@@ -905,7 +911,7 @@ async function poll(force) {
     if (force || txt !== stateText) {
       stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
-      renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch();
+      renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); lootInfo();
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     if ($('#tab-campaign').classList.contains('active') && window.loadCampaign) {

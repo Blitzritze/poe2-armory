@@ -1,6 +1,7 @@
 """Items from a game that is not in English. german-items.json has real items, copied once in German and once in English, and the part of
 the dictionary they need. Nothing is loaded from the internet."""
 import json
+import os
 import re
 import shutil
 import sys
@@ -64,6 +65,32 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(self.d.shown("Exalted Orb"), "Erhabene Sphäre")
         self.assertEqual(self.d.shown("Something else"), "Something else")
 
+    def test_skill_gem(self):
+        """A support that brings its own skill: its level has no number, and its tags decide which bonuses count."""
+        german, english = DATA["gem"]
+        found = gl.english(german, self.d, lambda d, name: d.data["gems"][name])
+        self.assertEqual(found["unknown"], [])
+        self.assertEqual([z.strip() for z in found["text"].split("\n")], [z.strip() for z in english.split("\n")])
+        self.assertEqual(self.d.shown("Level: Copies parent gem level"), "Level: Copies parent gem level")
+        self.d.data["lines"] = self.d.heard
+        self.d.learn()  # as read() does it
+        self.assertEqual(self.d.shown("Level: Copies parent gem level"), "Stufe: Kopiert die Stufe der übergeordneten Gemme")
+
+    def test_level_of_a_gem_with_bonuses(self):
+        text = ("Gegenstandsklasse: Unterstützungsgemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: 12 (augmented)\n"
+                "{} Stufen A\n+2 Stufen B (augmented)\n--------\nMaximal 6 Spalten")
+        good = gl.english(text.format(10), self.d, None)
+        self.assertIn("Spell, Physical\nLevel: 12 (augmented)\n10 Levels from Gem\n+2 Levels from Global Modifiers (augmented)", good["text"])
+        self.assertIn("Maximal 6 Spalten", good["text"])  # the effect is only a text to read
+        self.assertEqual(good["unknown"], [])
+        self.assertNotIn("from Gem", gl.english(text.format(9), self.d, None)["text"])  # the numbers do not add up, so nothing is claimed
+
+    def test_skill_of_a_base(self):
+        text = "Gegenstandsklasse: Fallen\nSeltenheit: Normal\n%s\n--------\nGewährt Fertigkeit: Unbekannte Falle" % self.d.local_name("Spike Trap")
+        found = gl.english(text, self.d, None)
+        self.assertIn("Grants Skill: Shrapnel Trap", found["text"])
+        self.assertEqual(found["unknown"], [])
+
     def test_unknown_lines_are_marked(self):
         text = ("Gegenstandsklasse: Ringe\nSeltenheit: Selten\nErfundener Ring\nSaphirring\n--------\nGegenstandsstufe: 30\n--------\n"
                 "{ Suffix-Modifikator \"des Unbekannten\" (Level: 3) }\n12(10-15)% mehr Glück beim Würfeln")
@@ -97,6 +124,12 @@ class Lines(unittest.TestCase):
         self.assertEqual(p.options("3,5% zu Feuerwiderstand"), ["3.5% to Fire Resistance"])
         self.assertEqual(p.options("Fügt 1 bis 2 Feuerschaden pro 25 Stärke hinzu"), ["Adds 1 to 2 Fire Damage per 25 Strength"])
         self.assertEqual(p.options("Fügt 1 bis 2 Feuerschaden pro 20 Stärke hinzu"), [])  # another modifier
+
+    def test_lines_in_another_order(self):
+        """A page has the same lines in another order. Only what is unique by its values belongs together."""
+        german = ["Länge beträgt 2.5 Meter", "Ranken sind 50% größer", "Ranken verursachen 50% mehr Schaden", "Maximal 1 Bereich"]
+        english = ["Vines deal 50% more damage", "Vine length is 2.5 metres", "Vines are 50% larger", "Limit 1 area"]
+        self.assertEqual(gl._pair(german, english), [["Länge beträgt 2.5 Meter", "Vine length is 2.5 metres"], ["Maximal 1 Bereich", "Limit 1 area"]])
 
     def test_wrong_mark_of_the_source(self):
         """“increased” that is marked as “reduced” there must not turn around."""
@@ -189,6 +222,21 @@ class Copying(unittest.TestCase):
             self.assertEqual(server.area_in_english("Zikkurat-Lager", "G3_town"), "Ziggurat Encampment")
         finally:
             gamedata.areas = real
+
+    def test_language_changed_in_the_game(self):
+        """The game writes its settings file when the player changes the language. The app notices it without a copied item."""
+        old, server.GAME_SETTINGS = server.GAME_SETTINGS, self.dir / "Config.ini"
+        try:
+            for n, code in enumerate(("de", "fr", "en"), 1):
+                server.GAME_SETTINGS.write_text(f"[LANGUAGE]\nlanguage={code}\n", encoding="utf-8")
+                os.utime(server.GAME_SETTINGS, (n, n))
+                server.read_game_settings()
+                self.assertEqual(server.language_of_game(), code)
+            server.set_language_of_game("de")  # an item says something else: it counts until the file changes again
+            server.read_game_settings()
+            self.assertEqual(server.language_of_game(), "de")
+        finally:
+            server.GAME_SETTINGS = old
 
     def test_old_german_items_are_readable(self):
         self.assertEqual(poeitem.parse(DATA["items"][0][0])["class"], "Staves")

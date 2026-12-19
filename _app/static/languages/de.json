@@ -802,7 +802,8 @@
     "Otherwise it moves to the archive.": "Sonst wandert es ins Archiv.",
     "The app does not know this line yet. It is missing from the comparison.": "Diese Zeile kennt die App noch nicht. Sie fehlt im Vergleich.",
     "Your game runs in another language now, there this search finds nothing.": "Dein Spiel läuft jetzt in einer anderen Sprache, dort findet dieser Suchtext nichts.",
-    "Adapt with AI": "Mit KI anpassen"
+    "Adapt with AI": "Mit KI anpassen",
+    "Being translated: {0}": "Wird übersetzt: {0}"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1350,7 +1351,7 @@
     "The app cannot read the language of your game yet. These work: English, {0}.": "Die Sprache deines Spiels kann die App noch nicht lesen. Es gehen: English, {0}.",
     "fixed words are missing: {0}": "feste Wörter fehlen: {0}",
     "incomplete: {0} names, {1} modifiers": "unvollständig: {0} Namen, {1} Modifikatoren",
-    "only {0} item classes and {1} lines": "nur {0} Gegenstandsklassen und {1} Zeilen",
-    "The app loads its texts once. This language has not been checked with real items yet, please compare the first ones with the game.": "Die App lädt die Texte dieser Sprache einmalig. Sie ist noch nicht mit echten Items geprüft, vergleiche die ersten bitte mit dem Spiel."
+    "The app loads its texts once. This language has not been checked with real items yet, please compare the first ones with the game.": "Die App lädt die Texte dieser Sprache einmalig. Sie ist noch nicht mit echten Items geprüft, vergleiche die ersten bitte mit dem Spiel.",
+    "only {0} item classes": "nur {0} Gegenstandsklassen"
   }
 }

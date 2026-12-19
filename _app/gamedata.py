@@ -191,13 +191,18 @@ def data() -> dict:
 # --- Item ↔ data --------------------------------------------------------------------------------
 
 def page_for(item: dict) -> str | None:
-    """Which page applies to this item. The mods of armour depend on Str/Dex/Int of the base."""
+    """Which page applies to this item, None if it is not in the loaded data."""
+    page = page_name(item)
+    return page if page in (data().get("pages") or {}) else None
+
+
+def page_name(item: dict) -> str | None:
+    """Name of the page with the modifiers of this item. The mods of armour depend on Str/Dex/Int of the base."""
     cl = item.get("class", "")
     if cl == "Jewels":
         header = f"{item.get('name', '')} {item.get('base', '')}"
         j = next((x for x in ("Ruby", "Emerald", "Sapphire", "Diamond") if x in header), None)
-        page = j and ("Time-Lost_" if "Time-Lost" in header else "") + j
-        return page if page in (data().get("pages") or {}) else None
+        return j and ("Time-Lost_" if "Time-Lost" in header else "") + j
     page = cl.replace(" ", "_")
     if cl in ARMOUR:
         reqs = [a for a in ("str", "dex", "int") if (item.get("requirements") or {}).get(a)]
@@ -207,7 +212,7 @@ def page_for(item: dict) -> str | None:
         if not reqs:
             return None
         page += "_" + "_".join(reqs)
-    return page if page in (data().get("pages") or {}) else None
+    return page
 
 
 _RANGE = re.compile(r"-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)")

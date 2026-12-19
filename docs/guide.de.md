@@ -331,12 +331,15 @@ Du kannst auf Englisch, Deutsch, Französisch, Spanisch, Portugiesisch (Brasilie
 Traditionellem Chinesisch spielen. Einzustellen ist nichts, die App erkennt die Sprache am kopierten Item. Englisch und Deutsch sind
 mit echten Items geprüft, die anderen nur gegen die Werte-Listen von poe2db.tw: Vergleiche dort die ersten Items mit dem Spiel.
 
-Beim ersten Item lädt die App die Texte deiner Sprache einmalig (etwa 15 Sekunden, du kannst weiter kopieren). Danach schlägt sie alles auf
+Die App lädt die Texte deiner Sprache einmalig, sobald du sie im Spiel umstellst oder das erste Item kopierst. Das dauert ein paar Sekunden,
+beim ersten Item jeder Art etwa eine weitere. Du kannst dabei weiter kopieren, im Reiter **Beute** steht, wie viele Items noch übersetzt
+werden. Im Hintergrund holt sie auch die Texte für die Itemarten, die du trägst, und für deine erfassten Gems. Danach schlägt sie alles auf
 deinem PC nach.
 - **Gespeichert auf Englisch, angezeigt wie im Spiel.** Vergleich, Dateien und KI arbeiten mit den englischen Texten. Karten, Lager, Skills und
   die Namen in den Antworten der KI siehst du so wie im Spiel.
 - **Seltene Items behalten ihren Fantasienamen**, zum Beispiel „Ungeheuerlicher Stecken“, denn darunter suchst du sie.
-- **Unbekannte Zeilen** sind auf der Karte mit „?“ markiert und fehlen im Vergleich. Geraten wird nichts.
+- **Unbekannte Zeilen** sind auf der Karte mit „?“ markiert und fehlen im Vergleich. Geraten wird nichts. Nur in der
+  Beschreibung eines Skill-Gems kann eine Zeile ohne Markierung in deiner Sprache stehen, mit ihr wird nichts berechnet.
 - **Suchtexte** gehen nur in der Sprache, für die sie gemacht sind. Die KI schreibt sie für dein Spiel, **Mit KI anpassen** wandelt ältere um.
 - Die App kann eine andere Sprache haben als das Spiel.
 

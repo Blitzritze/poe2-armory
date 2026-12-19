@@ -234,11 +234,11 @@ You can play in any of these languages. There is nothing to set, the app recogni
 | English, German | Checked with real items |
 | French, Spanish, Portuguese (Brazil), Russian, Thai, Korean, Japanese, Traditional Chinese | Works, but only checked against the modifier lists of poe2db.tw. Please compare the first items with the game. |
 
-With the first item, the app loads the texts of your language once, which takes about 15 seconds. You can go on copying in the meantime. After that it looks everything up on your PC.
+The app loads the texts of your language once, as soon as you change it in the game or copy the first item. That takes a few seconds, and the first item of each type about one more. You can go on copying in the meantime, the **Loot** tab shows how many items are still being translated. In the background it also gets the texts for the types of items you wear and for your recorded gems. After that it looks everything up on your PC.
 
 - **Stored in English, shown as in your game.** The comparison, your files and the AI use the English texts. The cards, the stash, your skills and the names in the answers of the AI appear as you know them.
 - **Rare items keep their invented name**, for example "Ungeheuerlicher Stecken", because you look for it under that name.
-- **Unknown lines are marked** with a "?" on the card and are missing from the comparison. Nothing is guessed.
+- **Unknown lines are marked** with a "?" on the card and are missing from the comparison. Nothing is guessed. Only the description of a skill gem can contain a line in your language without a mark, because nothing is calculated with it.
 - **Search strings** only work in the language they were made for. The AI writes them for your game, and **Adapt with AI** converts older ones.
 - The app can be in another language than the game.
 

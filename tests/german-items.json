@@ -29,10 +29,14 @@
    "Item Class: Charms\nRarity: Unique\nValako's Roar\nTopaz Charm\n--------\nLasts 4 Seconds\nConsumes 20 of 40 Charges on use\nCurrently has 0 Charges\n+25% to Lightning Resistance\n--------\nRequires: Level 5\n--------\nItem Level: 39\n--------\n{ Implicit Modifier }\nUsed when you take Lightning damage from a Hit\n--------\n{ Unique Modifier }\n33(30-40)% increased Charges gained\n{ Unique Modifier — Charm }\nGrants a Frenzy Charge on use — Unscalable Value\n--------\nThe sea swells, the sky thunders; two ships tilt at odds.\nFlashes of light show only swinging axes... and a grin.\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters."
   ]
  ],
+ "gem": [
+  "Gegenstandsklasse: Unterstützungsgemmen\nSeltenheit: Gemme\nBeschleunigtes Wachstum\n--------\nUnterstützung, Zauber, Angriff, Auslöser, Wirkungsbereich, Physisch, Pflanze\nKategorie: Beschleunigtes Wachstum\n--------\nUnterstützungsanforderungen: +5 Int\n--------\nUnterstützt Pflanzen-Fertigkeiten, wodurch diese eine explosive blühende Blume auslösen, wenn sie überwachsen.\n--------\nSupport\n--------\nPflanzen von unterstützten Fertigkeiten lösen beim Überwachsen die passende Fertigkeit für Beschleunigtes Wachstum aus\n--------\nBeschleunigtes Wachstum ( )\n--------\nStufe: Kopiert die Stufe der übergeordneten Gemme\nZauberzeit: Sofort\nKritische Trefferchance: 10.00%\n--------\nErzeugt eine grünende Blüte, die wächst und explodiert.\n--------\nVerursacht (3-150) bis (5-225) physischen Schaden\nExplosionsradius beträgt 1.8 Meter\nExplosion tritt nach 1.2 Sekunden auf\n--------\nBeschleunigtes Wachstum ( )\n--------\nBeschleunigtes Wachstum ( )\n--------\nStufe: Kopiert die Stufe der übergeordneten Gemme\nAngriffsschaden: (30-146)%\n--------\nErzeugt eine grünende Blüte, die wächst, explodiert und dabei Angriffsschaden verursacht.\n--------\nExplosionsradius beträgt 1.8 Meter\nExplosion tritt nach 1.2 Sekunden auf\n--------\nSetze dies in eine Fassung für Unterstützungsgemmen einer Fertigkeit in der Fertigkeitenübersicht ein, um den Effekt auf die Fertigkeit anzuwenden. Du kannst nicht mehrere Unterstützungsgemmen derselben Kategorie in einer Fertigkeit einsetzen.",
+  "Item Class: Support Gems\nRarity: Gem\nAccelerated Growth\n--------\nSupport, Spell, Attack, Trigger, AoE, Physical, Plant\nCategory: Accelerated Growth\n--------\nSupport Requirements: +5 Int\n--------\nSupports Plant Skills, causing them to Trigger an explosive blooming flower when they Overgrow.\n--------\nSupport\n--------\nPlants from Supported Skills Trigger the Matching Accelerated Growth skill when Overgrowing\n--------\nAccelerated Growth ( )\n--------\nLevel: Copies parent gem level\nCast Time: Instant\nCritical Hit Chance: 10.00%\n--------\nSpawn a verdant flower that grows and explodes.\n--------\nDeals (3-150) to (5-225) Physical Damage\nExplosion radius is 1.8 metres\nExplosion occurs after 1.2 seconds\n--------\nAccelerated Growth ( )\n--------\nAccelerated Growth ( )\n--------\nLevel: Copies parent gem level\nAttack Damage: (30-146)%\n--------\nSpawn a verdant flower that grows and explodes for Attack damage.\n--------\nExplosion radius is 1.8 metres\nExplosion occurs after 1.2 seconds\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill."
+ ],
  "dictionary": {
-  "format": 1,
+  "format": 2,
   "code": "de",
-  "loaded": "2026-12-19 20:23:15",
+  "loaded": "2026-12-19 20:54:53",
   "words": {
    "ITEM_CLASS": "Gegenstandsklasse: ",
    "RARITY": "Seltenheit: ",
@@ -54,6 +58,7 @@
    "CRAFTED_MODIFIER": "Angefertigt",
    "FRACTURED_ITEM": "Brüchiger Gegenstand",
    "CORRUPTED": "Verderbt",
+   "GEM_LEVEL": "Stufe: ",
    "UNSCALABLE_VALUE": " — Nicht skalierbarer Wert",
    "UNIDENTIFIED": "Nicht identifiziert",
    "RARITY_NORMAL": "Normal",
@@ -100,6 +105,7 @@
    "CRAFTED_MODIFIER": "Crafted",
    "FRACTURED_ITEM": "Fractured Item",
    "CORRUPTED": "Corrupted",
+   "GEM_LEVEL": "Level: ",
    "UNSCALABLE_VALUE": " — Unscalable Value",
    "UNIDENTIFIED": "Unidentified",
    "RARITY_NORMAL": "Normal",
@@ -181,6 +187,18 @@
     "Topaz Charm"
    ],
    [
+    "Beschleunigtes Wachstum",
+    "Accelerated Growth",
+    "GEM",
+    "Support Skill Gem"
+   ],
+   [
+    "Accelerated Growth",
+    "Accelerated Growth",
+    "GEM",
+    "Active Skill Gem"
+   ],
+   [
     "Umschlingung",
     "Entangle",
     "GEM",
@@ -203,6 +221,12 @@
     "Sapphire Ring",
     "ITEM",
     "Ring"
+   ],
+   [
+    "Stachelfalle",
+    "Spike Trap",
+    "ITEM",
+    "TrapTool"
    ]
   ],
   "stats": [
@@ -327,7 +351,9 @@
   "classes": {
    "Gemme": "Gem",
    "Fertigkeitengemmen": "Skill Gems",
+   "Unterstützungsgemmen": "Support Gems",
    "Stäbe": "Staves",
+   "Fallen": "Traps",
    "Körperrüstungen": "Body Armours",
    "Amulette": "Amulets",
    "Ringe": "Rings",
@@ -349,13 +375,57 @@
    "Zauberer": "Caster",
    "Geschwindigkeit": "Speed",
    "Attribut": "Attribute",
-   "Phiole": "Charm",
+   "Gemme": "Gem",
    "Elementar": "Elemental",
-   "Widerstand": "Resistance",
    "Schaden": "Damage",
-   "Gemme": "Gem"
+   "Widerstand": "Resistance",
+   "Phiole": "Charm"
   },
   "lines": [
+   [
+    "Erfordert: Stufe 2",
+    "Requires: Level 2"
+   ],
+   [
+    "Erfordert: Stufe 11, 23 Int",
+    "Requires: Level 11, 23 Int"
+   ],
+   [
+    "Ausweichwert: 20",
+    "Evasion Rating: 20"
+   ],
+   [
+    "Energieschild: 13",
+    "Energy Shield: 13"
+   ],
+   [
+    "+(20-30)% zu Feuerwiderstand",
+    "+(20-30)% to Fire Resistance"
+   ],
+   [
+    "+(20-30)% zu Blitzwiderstand",
+    "+(20-30)% to Lightning Resistance"
+   ],
+   [
+    "(7-10)% erhöhte Zaubergeschwindigkeit",
+    "(7-10)% increased Cast Speed"
+   ],
+   [
+    "5% erhöhte Bewegungsgeschwindigkeit",
+    "5% increased Movement Speed"
+   ],
+   [
+    "+(10-15) zu Geschick",
+    "+(10-15) to Dexterity"
+   ],
+   [
+    "+(10-15) zu Intelligenz",
+    "+(10-15) to Intelligence"
+   ],
+   [
+    "+(30-40) zu maximalem Leben",
+    "+(30-40) to maximum Life"
+   ],
    [
     "Regeneriert 50 Leben über 3 Sekunde",
     "Recovers 50 Life over 3 Second"
@@ -367,10 +437,6 @@
    [
     "Hat derzeit 60 Füllungen",
     "Currently has 60 Charges"
-   ],
-   [
-    "Erfordert: Stufe 4",
-    "Requires: Level 4"
    ],
    [
     "Hält 3 Sekunde an",
@@ -385,45 +451,123 @@
     "Used when you become Poisoned"
    ],
    [
-    "+25% zu Feuerwiderstand",
-    "+25% to Fire Resistance"
-   ],
-   [
-    "+25% zu Blitzwiderstand",
-    "+25% to Lightning Resistance"
-   ],
-   [
     "Wird benutzt, wenn Ihr Blitzschaden durch einen Treffer erleidet",
     "Used when you take Lightning damage from a Hit"
-   ],
-   [
-    "(8-12)% erhöhte Zaubergeschwindigkeit",
-    "(8-12)% increased Cast Speed"
-   ],
-   [
-    "Erfordert: Stufe 11, 23 Int",
-    "Requires: Level 11, 23 Int"
-   ],
-   [
-    "Ausweichwert: 187",
-    "Evasion Rating: 187"
-   ],
-   [
-    "Energieschild: 74",
-    "Energy Shield: 74"
-   ],
-   [
-    "5% erhöhte Bewegungsgeschwindigkeit",
-    "5% increased Movement Speed"
-   ],
-   [
-    "+(60-80) zu maximalem Leben",
-    "+(60-80) to maximum Life"
    ]
   ],
   "mods": [],
   "pages": [],
-  "gems": {},
+  "skills": {
+   "Spike Trap": "Shrapnel Trap"
+  },
+  "gems": {
+   "Accelerated Growth": [
+    [
+     "Beschleunigtes Wachstum",
+     "Accelerated Growth"
+    ],
+    [
+     "Unterstützung",
+     "Support"
+    ],
+    [
+     "Zauber, Angriff, Auslöser, Wirkungsbereich, Physisch, Pflanze",
+     "Spell, Attack, Trigger, AoE, Physical, Plant"
+    ],
+    [
+     "Level: 2 (Gegenstandsstufe 16)",
+     "Tier: 2 (Item Level 16)"
+    ],
+    [
+     "Kategorie: Beschleunigtes Wachstum",
+     "Category: Accelerated Growth"
+    ],
+    [
+     "Unterstützungsanforderungen: +5 Int",
+     "Support Requirements: +5 Int"
+    ],
+    [
+     "Unterstützt Pflanzen-Fertigkeiten, wodurch diese eine explosive blühende Blume auslösen, wenn sie überwachsen.",
+     "Supports Plant Skills, causing them to Trigger an explosive blooming flower when they Overgrow."
+    ],
+    [
+     "Unterstützung",
+     "Support"
+    ],
+    [
+     "Pflanzen von unterstützten Fertigkeiten lösen beim Überwachsen die passende Fertigkeit für Beschleunigtes Wachstum aus",
+     "Plants from Supported Skills Trigger the Matching Accelerated Growth skill when Overgrowing"
+    ],
+    [
+     "Beschleunigtes Wachstum (<<support_context_spell>>)",
+     "Accelerated Growth (<<support_context_spell>>)"
+    ],
+    [
+     "Stufe: (1-20)",
+     "Level: (1-20)"
+    ],
+    [
+     "Diese Fertigkeit kopiert die Stufe der Gemme, in die sie eingefasst ist",
+     "This Skill will copy the Level of the Gem it is Socketed in"
+    ],
+    [
+     "Zauberzeit: Sofort",
+     "Cast Time: Instant"
+    ],
+    [
+     "Kritische Trefferchance: 10.00%",
+     "Critical Hit Chance: 10.00%"
+    ],
+    [
+     "Erzeugt eine grünende Blüte, die wächst und explodiert.",
+     "Spawn a verdant flower that grows and explodes."
+    ],
+    [
+     "Verursacht (3-150) bis (5-225) physischen Schaden",
+     "Deals (3-150) to (5-225) Physical Damage"
+    ],
+    [
+     "Explosionsradius beträgt 1.8 Meter",
+     "Explosion radius is 1.8 metres"
+    ],
+    [
+     "Explosion tritt nach 1.2 Sekunden auf",
+     "Explosion occurs after 1.2 seconds"
+    ],
+    [
+     "Beschleunigtes Wachstum (<<support_context_attack>>)",
+     "Accelerated Growth (<<support_context_attack>>)"
+    ],
+    [
+     "Stufe: (1-20)",
+     "Level: (1-20)"
+    ],
+    [
+     "Diese Fertigkeit kopiert die Stufe der Gemme, in die sie eingefasst ist",
+     "This Skill will copy the Level of the Gem it is Socketed in"
+    ],
+    [
+     "Angriffsschaden: (30-146)% des Basiswerts",
+     "Attack Damage: (30-146)% of base"
+    ],
+    [
+     "Erzeugt eine grünende Blüte, die wächst, explodiert und dabei Angriffsschaden verursacht.",
+     "Spawn a verdant flower that grows and explodes for Attack damage."
+    ],
+    [
+     "Explosionsradius beträgt 1.8 Meter",
+     "Explosion radius is 1.8 metres"
+    ],
+    [
+     "Explosion tritt nach 1.2 Sekunden auf",
+     "Explosion occurs after 1.2 seconds"
+    ],
+    [
+     "Setze dies in eine Fassung für Unterstützungsgemmen einer Fertigkeit in der Fertigkeitenübersicht ein, um den Effekt auf die Fertigkeit anzuwenden. Du kannst nicht mehrere Unterstützungsgemmen derselben Kategorie in einer Fertigkeit einsetzen.",
+     "Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill."
+    ]
+   ]
+  },
   "magic": {}
  }
 }
