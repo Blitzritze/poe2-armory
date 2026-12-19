@@ -336,8 +336,11 @@ Die App lädt die Texte deiner Sprache einmalig, sobald du sie im Spiel umstells
 beim ersten Item jeder Art etwa eine weitere. Du kannst dabei weiter kopieren, im Reiter **Beute** steht, wie viele Items noch übersetzt
 werden. Im Hintergrund holt sie auch die Texte für die Itemarten, die du trägst, und für deine erfassten Gems. Danach schlägt sie alles auf
 deinem PC nach.
-- **Gespeichert auf Englisch, angezeigt wie im Spiel.** Vergleich, Dateien und KI arbeiten mit den englischen Texten. Karten, Lager, Skills, Passivbaum
+- **Gespeichert auf Englisch, angezeigt wie im Spiel.** Vergleich, Dateien und KI arbeiten mit den englischen Texten. Karten, Lager, Skills, Passivbaum, Quests
   und die Namen in den Antworten der KI siehst du so wie im Spiel.
+- **Hat die App dieselbe Sprache wie das Spiel**, nutzen auch ihre eigenen Texte und die KI die Wörter des Spiels, zum Beispiel
+  „Bewegungsgeschwindigkeit“ statt „Movement Speed“. Bei einem englischen Spiel bleiben sie englisch.
+- **Einzelne Quest-Namen bleiben englisch.** Manche Guides verwenden eigene Namen, die es im Spiel nicht gibt.
 - **Seltene Items behalten ihren Fantasienamen**, zum Beispiel „Ungeheuerlicher Stecken“, denn darunter suchst du sie.
 - **Unbekannte Zeilen** sind auf der Karte mit „?“ markiert und fehlen im Vergleich. Geraten wird nichts. Nur in der
   Beschreibung eines Skill-Gems kann eine Zeile ohne Markierung in deiner Sprache stehen, mit ihr wird nichts berechnet.

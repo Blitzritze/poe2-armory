@@ -21,6 +21,15 @@ A language is one file in `_app\static\languages`. It covers the web app, the ov
 
 Use the same code as the app has for the language of the game: `fr`, `es`, `pt`, `ru`, `th`, `ko`, `ja` or `zh`. Then the app switches to it on its own when somebody plays in that language.
 
+## Words of the game
+
+Most people who use the app in your language also play in it, but not everybody. So terms of the game can have two translations:
+
+- In `texts` and `server`, write them for somebody whose game is in **English**: "Movement Speed" stays "Movement Speed", because that is what their game shows.
+- In `_same_as_game`, repeat only the lines that read differently when the game is in **your language**, with the official words of the game. `de.json` shows how: `"Movement Speed": "Bewegungsgeschwindigkeit"`.
+
+Names of items, skills, areas and quests need no translation. The app takes them from the game data.
+
 ## What to watch out for
 
 **The keys are the English texts of the app.** Some have an addition after a `|`, for example `Archive|button`. It tells you where the text appears, because the same English text can need two translations. Leave the addition out of your translation.

@@ -252,6 +252,14 @@ def _by_text(ix: dict, g: int, mod: dict) -> list:
     return [e for (g2, _, t), entries in ix["order"].items() if g2 == g and t == _template(text) for e in entries if _numbers(e[4]) == _numbers(text)]
 
 
+def affix_names() -> tuple[set[str], set[str]]:
+    """The English names of all prefixes and suffixes: “Caster's”, “of Havoc”."""
+    pages = data().get("pages") or {}
+    if "affixes" not in _CACHE["index"]:
+        _CACHE["index"]["affixes"] = tuple({e[0] for p in pages.values() for e in p["normal"] if e[1] == g} for g in (1, 2))
+    return _CACHE["index"]["affixes"]
+
+
 def affix_name(item: dict, mod: dict, page: str) -> str | None:
     """English name of a modifier from a game in another language. None if the text does not settle it."""
     found = {e[0] for e in _by_text(_index(page), 1 if mod["kind"] == "prefix" else 2, mod)}

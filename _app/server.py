@@ -225,13 +225,15 @@ def game_log_place() -> str | None:
     return _LOG_CACHE["place"]
 
 
-def area_in_english(name: str, area_id: str | None) -> str:
-    """The log names an area in the language of the game, its internal name is the same everywhere. English names stay as they are."""
+def area_in_english(name: str, area_id: str | None, live: bool = False) -> str:
+    """The log names an area in the language of the game, its internal name is the same everywhere. English names stay as they are.
+
+    live: the line was just written, so it is in the current language. Older lines can be from a time when the game ran in another one."""
     if language_of_game() == "en":
         return name
     known = gamedata.areas()
     english = known.get(area_id or "", name) if name not in known.values() else name
-    if english != name:
+    if live and english != name:
         _GAME["areas"][english] = name  # for the display
     return english
 
@@ -302,7 +304,7 @@ def area_entered(area: str, live: bool) -> None:
         return
     here = [q for q in quests if q.get("area") == area and not q.get("done") and q.get("act") == act_old]
     if here:
-        set_notification("area", area, " · ".join(f"{q['name'].split(' (')[0]}: {q.get('reward', '')}" for q in here))
+        set_notification("area", area, " · ".join(f"{q['name']}: {q['reward']}" for q in map(quest_in_game, here)))
 
 
 def resi_warning() -> str:
@@ -534,7 +536,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
             continue
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc and sc.group(1) not in ("(null)", "(unknown)"):
-            scene = area_in_english(sc.group(1), area_id)
+            scene = area_in_english(sc.group(1), area_id, live)
             if not re.fullmatch(r"Act \d+", scene):
                 place = scene
                 map_scene(stamp, place)
@@ -1068,6 +1070,48 @@ def tree_texts(load: bool = False) -> dict:
     return game_language.tree_texts(d, tree.compact(), tree.VERSION, load and not OFFLINE)
 
 
+def quest_in_game(q: dict) -> dict:
+    """A quest with the names as they are in the game, for the display."""
+    name, reward, area = q["name"].split(" (")[0], q.get("reward") or "", q.get("area") or ""
+    d = dictionary()
+    if not d:
+        return {**q, "name": name, "reward": reward}
+    if (shown := d.shown(name)) == name:  # “Ascension 1: Trial of the Sekhemas”
+        for english, local in game_language.names_in(name, d).items():
+            shown = shown.replace(english, local)
+    return {**q, "name": shown, "reward": d.reward(reward), "area": place_in_game(area)}
+
+
+def place_in_game(area: str) -> str:
+    d = dictionary()
+    return _GAME["areas"].get(area) or (d.shown(area) if d and area else area)
+
+
+def place_in_english(name: str) -> str:
+    """“Zikkurat-Lager” → “Ziggurat Encampment”."""
+    d = dictionary()
+    known = {**(d.data.get("places") or {} if d else {}), **_GAME["areas"]}
+    return next((english for english, local in known.items() if local.casefold() == name.casefold()), name)
+
+
+def quest_texts(quests: list[dict]) -> dict[str, str]:
+    """{English: in the game} for the quest lists of the pages."""
+    out = {}
+    for q in quests:
+        x = quest_in_game(q)
+        out.update({q["name"].split(" (")[0]: x["name"], q.get("reward") or "": x["reward"], q.get("area") or "": x["area"]})
+    return {a: b for a, b in out.items() if a and a != b}
+
+
+def words_for_ai(system: str) -> str:
+    """If the AI answers in the language of the game, it uses the words of the game. Names stay English, the display replaces them."""
+    d = dictionary()
+    if not d or translation.answer_code() != d.code:
+        return system
+    return (f"{system}\n\nThe player's game runs in the language of your answer. Write about stats and modifiers with the words of the game, never with the "
+            f"English ones (English = in the game):\n{game_language.game_words(d)}")
+
+
 def texts_ready() -> str:
     """Language of the game and what is there of its texts: “en”, “de” (nothing yet), “de+items”, “de+items+tree”. The pages draw again when it changes."""
     return language_of_game() + ("+items" if dictionary() else "") + ("+tree" if tree_texts() else "")
@@ -1084,6 +1128,7 @@ def prepare_language(pause: float = 0.5) -> None:
         _LOG_CACHE["key"] = None
         d = game_language.load(code)
         tree_texts(load=True)
+        game_language.load_places(d, [x for q in read_char().get("quests", []) for x in (q["name"].split(" (")[0], q.get("area"))])
         skills = read_skills()
         gems = [x["name"] for g in (*skills["skills"], skills["weapon"]) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
         jobs = [(game_language.load_type, game_language.type_page(it)) for it in read_gear()[0].values() if isinstance(it, dict)]
@@ -1754,6 +1799,7 @@ def settings_file() -> Path:
 
 
 ai.settings_file = settings_file
+ai.words_of_game = lambda system: words_for_ai(system)
 
 
 # --- Language of the interface ----------------------------------------------------------------------------------------
@@ -1791,10 +1837,22 @@ def set_language(code: str) -> None:
     language()
 
 
+def same_as_game() -> bool:
+    """App and game in the same language: then the app uses the words of the game, for example “Bewegungsgeschwindigkeit” instead of “Movement Speed”."""
+    return language() == language_of_game() != translation.DEFAULT
+
+
+def language_key() -> str:
+    """Changes when the pages have to load their texts again."""
+    return language() + ("+game" if same_as_game() else "")
+
+
 def language_for_page() -> bytes:
-    code = language()
-    data = {"code": code, "choice": language_choice(), "list": language_list(), "own": None if code == translation.DEFAULT else translation.catalog(code),
-            "german": None if code == "de" else translation.catalog("de")}  # for texts that the app stored until December 2026
+    code, own = language(), translation.catalog(language())
+    words = own.get("_same_as_game") or {} if same_as_game() else {}
+    own = {**{k: v for k, v in own.items() if k != "_same_as_game"}, **{part: {**own.get(part, {}), **words.get(part, {})} for part in ("texts", "server")}}
+    data = {"code": code, "key": language_key(), "choice": language_choice(), "list": language_list(), "own": None if code == translation.DEFAULT else own,
+            "german": None if code == "de" and not words else {k: v for k, v in translation.catalog("de").items() if k != "_same_as_game"}}  # for texts that the app stored until December 2026
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/").encode("utf-8")
 
 
@@ -2220,11 +2278,17 @@ def ai_screenshot(picture: dict) -> dict:
         "Ziggurat Encampment = 3, Kingsmarch = 4, otherwise null. If it is not a character panel, set "
         "is_character_panel to false."
     )
+    if language_of_game() != "en":
+        prompt += f" The game runs in {game_language.LANGUAGES[language_of_game()]['english']}, so the labels on the panel are in that language."
     r = ask_ai(prompt, system="You read values from a screenshot and answer only with JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["answer"], re.S)
     if not m:
         raise RuntimeError("The AI did not deliver any values: " + r["answer"][:300])
-    return {"values": json.loads(m.group(0)), "source": source, "image": "images/_import.png"}
+    v = json.loads(m.group(0))
+    if language_of_game() != "en":  # the panel names the place in the language of the game
+        v["place"] = place_in_english(str(v.get("place") or "").strip())
+        v["act"] = v.get("act") or PLACE_ACT.get(v["place"].lower())
+    return {"values": v, "source": source, "image": "images/_import.png"}
 
 
 # --- Skills and supports -----------------------------------------------------------------------
@@ -3123,6 +3187,8 @@ def sync_character(d: dict) -> dict:
         equip, _ = read_gear()
         char = read_char()
         t = poeitem.total(equip)
+        if d.get("place"):  # read from a screenshot or typed in the language of the game
+            d = {**d, "place": place_in_english(str(d["place"]).strip())}
         place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
         char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
         q = poeitem.quest_bonuses(char)
@@ -3245,11 +3311,11 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=ut
 
 
 # Parts of an answer with items, gems or currency. Their texts are shown as they are in the game
-IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills"}
+IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills", "calculated", "runs", "quests", "area", "deaths"}
 
 
 # Texts of the AI. It only knows the English names, the player sees the ones of the game
-AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist"}
+AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist", "notes", "warnings"}
 
 
 def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
@@ -3299,7 +3365,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, data, code=200):
         if isinstance(data, dict) and not (IN_GAME | AI_TEXTS).isdisjoint(data) and (d := dictionary()):
-            data = {**data, "names": names_of_game(data, d), "in_game": {**game_language.texts_for({k: data[k] for k in IN_GAME if k in data}, d), **_GAME["areas"]}}
+            char = data["char"] if isinstance(data.get("char"), dict) else {}
+            quests = char.get("quests") or data.get("quests") or []
+            if place := (char.get("sync") or {}).get("place"):
+                quests = [*quests, {"name": "", "area": place}]
+            data = {**data, "names": names_of_game(data, d), "in_game": {**game_language.texts_for({k: data[k] for k in IN_GAME if k in data}, d),
+                                                                          **(tree_texts().get("classes") or {} if "char" in data else {}), **_GAME["areas"], **quest_texts(quests)}}
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def _file(self, p: Path):
@@ -3336,7 +3407,7 @@ class Handler(BaseHTTPRequestHandler):
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "progress": dict(ai.PROGRESS)},
-                    "language": language(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/drops":
@@ -3386,9 +3457,10 @@ class Handler(BaseHTTPRequestHandler):
                 act, area = int(char.get("act") or 1), STATUS.get("area")
                 remaining = [q for q in char.get("quests", []) if not q.get("done") and q.get("act") == act]
                 m = map_current()
-                return self._json({"language": language(), "area": area, "act": act, "here": [q for q in remaining if q.get("area") == area],
-                                   "rest": [q for q in remaining if q.get("area") != area],
-                                   "map": {k: m[k] for k in ("name", "level", "seconds_now", "inside", "deaths")} | {"items": len(m["items"])} if m else None})
+                return self._json({"language": language_key(), "area": place_in_game(area or "") or None, "act": act,
+                                   "here": [quest_in_game(q) for q in remaining if q.get("area") == area],
+                                   "rest": [quest_in_game(q) for q in remaining if q.get("area") != area],
+                                   "map": {k: place_in_game(m[k]) if k == "name" else m[k] for k in ("name", "level", "seconds_now", "inside", "deaths")} | {"items": len(m["items"])} if m else None})
             if u.path == "/api/endgame":
                 return self._json(endgame_answer())
             if u.path == "/api/setup":

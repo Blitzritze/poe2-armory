@@ -16,7 +16,9 @@ import html
 import json
 import re
 import threading
+import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +30,9 @@ import poeitem
 EE2_URL = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/"
 DB_URL = "https://poe2db.tw/"
 TREE_FORMAT = 1       # the same for the texts of the passive tree
+PAUSE_S = 0.4         # between two pages in the background
+REWARD_PAGE = "Book_of_Specialisation"  # what most quests give
+PLACE_PAGES = ("Quest", "Act_1", "Act_2", "Act_3", "Act_4", "Act_5", "Act_6", "Interlude", REWARD_PAGE)
 FORMAT = 2            # raise this when the structure of the stored dictionary changes
 RELOAD_DAYS = 7       # patches add items and change texts
 RETRY_HOURS = 24      # an unknown line reloads an older dictionary at most this often
@@ -232,6 +237,24 @@ def read_links(page: str) -> dict[str, str]:
     return {a: b for a, b in links.items() if b}
 
 
+def read_places(local: str, english: str) -> dict[str, str]:
+    """Areas, quests and bosses of a page of poe2db: {English name: name in the game}. The same thing has the same address in every language."""
+    def links(page: str) -> dict[str, list[str]]:
+        out: dict[str, list[str]] = {}
+        for address, text in re.findall(r'href="(?:/\w+/)?([A-Z][^"#?/]+)"[^>]*>((?:(?!</a>).)*)</a>', page, re.S):
+            if text := _plain(text):
+                out.setdefault(address, []).append(text)
+        return out
+
+    ours, theirs, out = links(local), links(english), {}
+    for address, names in theirs.items():
+        # some links of the page are English in every language, for example in the menu
+        name = next((z for z in ours.get(address, ()) if z not in names), None)
+        for n in names if name else ():
+            out.setdefault(n, name)
+    return out
+
+
 def read_tags(page: str) -> dict[str, str]:
     return {a: _plain(b) for a, b in re.findall(r'data-tag=\\?"(\w+)\\?"[^>]*>([^<]+)<', page)}
 
@@ -341,7 +364,8 @@ def load(code: str, wanted: bool = False, source=_fetch) -> "Dictionary":
                 return entry
             old = gamedata._read(_file(code), {})
             fresh["magic"] = old.get("magic") or {}
-            fresh["gems"] = old.get("gems") or {} if old.get("format") == FORMAT else {}
+            if old.get("format") == FORMAT:
+                fresh.update({k: old[k] for k in ("gems", "places", "place_pages", "place_tried") if old.get(k)})
             gamedata._write(_file(code), fresh)
             entry = _CACHE[code] = Dictionary(fresh)
         return entry
@@ -386,6 +410,48 @@ def _add(known: list, new: list, first: bool = False) -> None:
     there = {tuple(x) for x in known}
     place = 0 if first else len(known)
     known[place:place] = [list(x) for x in dict.fromkeys(map(tuple, new)) if x not in there]
+
+
+def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: float = PAUSE_S) -> None:
+    """The names of areas, quests and bosses and the texts of the quest rewards. Loaded once, a missing page is tried again next time.
+
+    wanted: names of your own quest list. What is not on the lists can have a page of its own. Guides also use names that the game does not know."""
+    there = d.data.setdefault("place_pages", [])
+    for page in PLACE_PAGES:
+        if page in there:
+            continue
+        try:
+            local, english = _both(d.data, page, source)
+        except OSError:
+            continue
+        with _LOCK:
+            known = d.data.setdefault("places", {})
+            d.data["places"] = {**read_places(local, english), **known}
+            if page == REWARD_PAGE:
+                rows = [[z for part in gem_box(x) for z in part] for x in (local, english)]
+                _add(d.data["lines"], [[a, b] for a, b in zip(*rows) if b.startswith("Grants ") and a != b])
+            there.append(page)
+            d.learn()
+            gamedata._write(_file(d.code), d.data)
+        time.sleep(pause)
+    tried = d.data.setdefault("place_tried", [])
+    for name in [x for x in dict.fromkeys(wanted) if x and x not in tried and not d.place(x)]:
+        address = urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_")
+        try:
+            title = re.search(r"<title>(.*?) - PoE2DB", source(f"{DB_URL}{LANGUAGES[d.code]['db']}/{address}"))
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                return
+            title = None
+        except OSError:
+            return
+        with _LOCK:
+            tried.append(name)
+            if title and "_" not in title[1] and _plain(title[1]) != name:
+                d.data["places"][name] = _plain(title[1])
+                d.seen.clear()
+            gamedata._write(_file(d.code), d.data)
+        time.sleep(pause)
 
 
 def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
@@ -649,8 +715,23 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
+    def place(self, name: str) -> str | None:
+        """An area, a quest or a boss. Lists write some of them with and some without “The”."""
+        known = self.data.get("places", {})
+        return known.get(name) or known.get(name.removeprefix("The ") if name.startswith("The ") else f"The {name}")
+
+    def reward(self, text: str) -> str:
+        """Reward of a quest. Guides list several with a comma: “+30 Spirit, Skill Gem(Lv 13)”. What is unknown stays."""
+        if (whole := self.shown(text)) != text:
+            return whole.removesuffix(".")
+        out = []
+        for part in text.split(", "):
+            forms = [part, f"Grants {part}", re.sub(r"^(\+\d+ ?%?) ", r"\1 to ", part), re.sub(r"^Skill Gem ?\(Lv ?(\d+)\)$", r"Uncut Skill Gem (Level \1)", part)]
+            out.append(next((z for f in forms if (z := self.shown(f)) != f), part).removesuffix("."))
+        return ", ".join(out)
+
     def _shown(self, text: str) -> str:
-        fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text)
+        fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text) or self.place(text)
         if fixed:
             return fixed
         if text in self.local_labels:
@@ -668,6 +749,8 @@ class Dictionary:
                 return _COLON.split(z, maxsplit=1)[-1]
         if text.endswith(" ( )"):  # a part of a support that brings its own skill
             return f"{self.shown(text[:-4])} ( )"
+        if " / " in text:  # several lines of a modifier in one
+            return " / ".join(self.shown(z) for z in text.split(" / "))
         return self.local(text) if _VALUE.search(text) or " " in text else text
 
 
@@ -821,7 +904,7 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
             for k, v in x.items():
                 if k == "tags" and isinstance(v, str):  # “Spell, AoE, Physical” of a gem
                     out.update({t: d.local_tags[t] for t in v.split(", ") if d.local_tags.get(t, t) != t})
-                elif k not in ("text", "ai", "history"):
+                elif k not in ("ai", "history") and not (k == "text" and poeitem.SEP in str(v)):  # not the raw text of an item
                     walk(v)
                 if isinstance(k, str) and k[:1].isupper():  # {"Regal Orb": 12}
                     walk(k)
@@ -836,6 +919,23 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
 _CAPITALS = re.compile(r"[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|to|in|for|with)\s+)*[A-Z][\w'’-]*)*")
 
 
+def _magic_name(words: list[str], d: Dictionary) -> str | None:
+    """Is this the whole name of a magic item, “Caster's Bone Wand of Havoc”? Its invented parts are only known in the language it was copied in,
+    so the base in the middle must not be replaced on its own."""
+    text, (prefixes, suffixes) = " ".join(words), gamedata.affix_names()
+    if known := d.data.get("magic", {}).get(text):
+        return known
+    if d.local_name(text):  # “Sapphire Ring” is a base, although there is a modifier called “Sapphire”
+        return None
+    end = next((len(words) - i for i in range(1, len(words)) if " ".join(words[i:]) in suffixes), 0)
+    for start in (0, 1, 2):
+        base = " ".join(words[start:len(words) - end])
+        before = " ".join(words[:start])
+        if base and (start or end) and (not start or before in prefixes or before == "Superior") and d.local_name(base, ("ITEM",)):
+            return d.shown(text) if before == "Superior" and not end else text
+    return None
+
+
 def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[str, str]:
     """{English name: name in the game} for the names of gems, currency and items in a text of the AI.
 
@@ -845,12 +945,17 @@ def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[s
     for part in {m[0] for m in _CAPITALS.finditer(text.replace("’", "'"))}:
         words, i = part.split(" ") if "\n" not in part else part.split(), 0
         while i < len(words):
+            whole = next((n for n in range(min(9, len(words) - i), 1, -1) if _magic_name(words[i:i + n], d)), 0)
+            if whole:
+                out[" ".join(words[i:i + whole])] = _magic_name(words[i:i + whole], d)
+                i += whole
+                continue
             for n in range(min(8, len(words) - i), 0, -1):
                 name = " ".join(words[i:i + n])
                 if n == 1 and single is not None and name not in single:
                     continue
                 local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM")) \
-                    or n > 1 and d.passives.get(name)
+                    or n > 1 and (d.passives.get(name) or d.place(name))
                 if not local and (first := d.local_name(name + " I", ("GEM",))):  # “Rapid Casting” for all its tiers
                     local = first.removesuffix(" I")
                 if local:
@@ -879,6 +984,11 @@ def _matching(d: Dictionary, wish: str, amount: int = 100) -> list[tuple[str, st
     amounts = {w: sum(w in t for t in pairs.values()) for w in words}
     points = {p: sum(1 / amounts[w] ** 0.5 for w in words if w in t) for p, t in pairs.items()}
     return [p for p in sorted(points, key=lambda p: (-points[p], len(p[0]))) if points[p]][:amount]
+
+
+def game_words(d: Dictionary) -> str:
+    """How the game calls the usual values in its own language, for the answers of the AI."""
+    return "\n".join(f"- {x} = {y}" for x in _SEARCHED if (y := d.local(x)) != x)
 
 
 def glossary(d: Dictionary, wish: str = "") -> str:

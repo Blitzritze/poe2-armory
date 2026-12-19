@@ -168,7 +168,7 @@ const SETUP_PAGES = {
       <div id="setup-portrait" class="setup-portrait"></div>
       <div class="setup-form">
         <label>Name in the game<input id="setup-name" value="${esc(c.name)}" maxlength="40" autocomplete="off" spellcheck="false"></label>
-        <label>Class<select id="setup-class">${SETUP.classes.map(k => `<option ${k.name === c.class ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
+        <label>Class<select id="setup-class">${SETUP.classes.map(k => `<option value="${esc(k.name)}" ${k.name === c.class ? 'selected' : ''}>${esc(G(k.name))}</option>`).join('')}</select></label>
         <label>Ascendancy<select id="setup-asc" data-value="${esc(c.ascendancy)}"></select></label>
         <label>Level<input id="setup-level" type="number" min="1" max="100" value="${c.level}"></label>
         <label>Act<select id="setup-act">${[1, 2, 3, 4, 5, 6, 7].map(a => `<option value="${a}" ${a === c.act ? 'selected' : ''}>${a === 7 ? L('Endgame') : L('Act ') + a}</option>`).join('')}</select></label>
@@ -247,7 +247,7 @@ const SETUP_PAGES = {
         const auto = q.id.startsWith('trial');
         return `<label class="setup-quest" ${auto ? `title="${L('Derived from the ascendancy points in the passive tree')}"` : ''}>` +
           `<input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''} ${auto ? 'disabled' : ''}>` +
-          `<span>${esc(LS(q.name.split(' (')[0]))}<span class="quiet small"> · ${esc(LS(q.reward || ''))}</span></span></label>`;
+          `<span>${esc(LS(G(q.name.split(' (')[0])))}<span class="quiet small"> · ${esc(LS(G(q.reward || '')))}</span></span></label>`;
       }).join('')}</div>`).join('')}</div>
       <button class="button gold" data-setup="confirm" data-id="quests">Looks good</button>`;
   },
@@ -300,13 +300,13 @@ function setupClassChoice() {
   const sel = $('#setup-asc');
   if (!sel) return;
   const value = sel.value || sel.dataset.value || '';
-  sel.innerHTML = L('<option value="">none yet</option>') + (k?.ascendancies || []).map(a => `<option ${a === value ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  sel.innerHTML = L('<option value="">none yet</option>') + (k?.ascendancies || []).map(a => `<option value="${esc(a)}" ${a === value ? 'selected' : ''}>${esc(G(a))}</option>`).join('');
   setupPortrait();
 }
 function setupPortrait() {
   const box = $('#setup-portrait');
   if (box) box.innerHTML = [$('#setup-class')?.value, $('#setup-asc')?.value].filter(Boolean)
-    .map(n => `<figure>${iconImg([n + '|portrait'])}<figcaption>${esc(n)}</figcaption></figure>`).join('');
+    .map(n => `<figure>${iconImg([n + '|portrait'])}<figcaption>${esc(G(n))}</figcaption></figure>`).join('');
 }
 
 // ---------- Actions ----------

@@ -124,7 +124,7 @@ const reportHeight = () => requestAnimationFrame(() => bridge.height(Math.ceil(d
 async function load() {
   try {
     const fresh = await fetch('/api/tracker', { cache: 'no-store' }).then(r => r.json());
-    if (fresh.language && fresh.language !== Language.code) { location.reload(); return; }
+    if (fresh.language && fresh.language !== window.LANGUAGE.key) { location.reload(); return; }
     const t = JSON.stringify({ ...fresh, map: fresh.map && { ...fresh.map, seconds_now: 0 } });  // the timer alone is no reason to draw again
     if (fresh.map && data?.map && Math.abs(fresh.map.seconds_now - mapSeconds()) > 2) text = '';
     if (t !== text) { text = t; data = fresh; fetchedAt = Date.now(); render(); }

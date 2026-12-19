@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,6 +110,15 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(gl.names_in(text, self.d), {"Entangle": "Umschlingung", "Rapid Casting": "Schnelles Zaubern", "Exalted Orb": "Erhabene Sphäre"})
         self.assertNotIn("Entangle", gl.names_in(text, self.d, set()))
 
+    def test_names_of_magic_items_stay_whole(self):
+        """“Caster's Bone Wand of Havoc”: not only the part in the middle is replaced."""
+        old, gamedata.affix_names = gamedata.affix_names, lambda: ({"Humming", "Sapphire"}, {"of Speed"})
+        try:
+            self.assertEqual(gl.names_in("Keep Humming Sapphire Ring of Speed", self.d), {"Humming Sapphire Ring of Speed": "Humming Sapphire Ring of Speed"})
+            self.assertEqual(gl.names_in("Superior Sapphire Ring, Sapphire Ring", self.d), {"Superior Sapphire Ring": "Saphirring", "Sapphire Ring": "Saphirring"})
+        finally:
+            gamedata.affix_names = old
+
     def test_words_for_search_strings(self):
         self.assertIn("Item Class: Rings = Gegenstandsklasse: Ringe", gl.glossary(self.d))
 
@@ -183,6 +193,40 @@ class PassiveTree(unittest.TestCase):
         finally:
             shutil.rmtree(gamedata.DIR, ignore_errors=True)
             gamedata.DIR = old
+
+
+class Places(unittest.TestCase):
+    """Areas, quests and bosses. The same thing has the same address in every language."""
+
+    def setUp(self):
+        self.old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
+        self.d = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"])))
+
+    def tearDown(self):
+        shutil.rmtree(gamedata.DIR, ignore_errors=True)
+        gamedata.DIR = self.old
+
+    def source(self, url):
+        german, page = "/de/" in url, url.rsplit("/", 1)[1]
+        if page == "Act_3":
+            menu = '<a href="/x/Jungle_Ruins">Jungle Ruins</a>'  # in the menu English in every language
+            return menu.replace("/x/", "/de/" if german else "/us/") + ('<a href="/de/Jungle_Ruins">Dschungelruinen</a>' if german else "")
+        if page == gl.REWARD_PAGE:
+            return 'class="newItemPopup">' + ("Gewährt zwei Waffenset-Fertigkeitspunkte." if german else "Grants two Weapon Set Passive Skill Points")
+        if page == "The_King_in_the_Mists":
+            return "<title>Der König in den Nebeln - PoE2DB, Path of Exile Wiki de</title>"
+        if page in gl.PLACE_PAGES:
+            return ""
+        raise urllib.error.HTTPError(url, 404, "", {}, None)
+
+    def test_names_and_rewards(self):
+        gl.load_places(self.d, ["The King in the Mists", "Una's Hut", "Jungle Ruins"], self.source, 0)
+        self.assertEqual(self.d.data["places"], {"Jungle Ruins": "Dschungelruinen", "The King in the Mists": "Der König in den Nebeln"})
+        self.assertEqual(self.d.shown("The Jungle Ruins"), "Dschungelruinen")
+        self.assertEqual(self.d.shown("Una's Hut"), "Una's Hut")
+        self.assertEqual(self.d.reward("Grants Two Weapon Set Passive Skill Points"), "Gewährt zwei Waffenset-Fertigkeitspunkte")
+        self.assertEqual(self.d.reward("Two Weapon Set Passive Skill Points, Delirium Drop"), "Gewährt zwei Waffenset-Fertigkeitspunkte, Delirium Drop")
+        gl.load_places(self.d, ["Una's Hut"], lambda url: self.fail("asked again"), 0)
 
 
 class Recognising(unittest.TestCase):
@@ -260,7 +304,13 @@ class Copying(unittest.TestCase):
             self.assertIn("Anchorite Garb", text)
             shown = gl.texts_for({"drops": server.drops_with_comparison()}, server.dictionary())
             self.assertEqual((shown["Anchorite Garb"], shown["Requires"]), ("Anachoret-Gewandung", "Erfordert"))
-            self.assertEqual(server.area_in_english("Zikkurat-Lager", "G3_town"), "Ziggurat Encampment")
+            self.assertEqual(server.area_in_english("Campamento", "G3_town"), "Ziggurat Encampment")
+            self.assertEqual(server._GAME["areas"], {}, "an older line can be in another language")
+            server.area_in_english("Zikkurat-Lager", "G3_town", live=True)
+            self.assertEqual(server.place_in_game("Ziggurat Encampment"), "Zikkurat-Lager")
+            self.assertEqual((server.place_in_english("zikkurat-lager"), server.place_in_english("Elsewhere")), ("Ziggurat Encampment", "Elsewhere"))
+            q = server.quest_in_game({"name": "Somebody (Ziggurat Encampment)", "area": "Ziggurat Encampment", "reward": "+12 Intelligence"})
+            self.assertEqual((q["name"], q["area"], q["reward"]), ("Somebody", "Zikkurat-Lager", "+12 zu Intelligenz"))
         finally:
             gamedata.areas = real
 
@@ -295,7 +345,16 @@ class Copying(unittest.TestCase):
             server.set_language("auto")
             self.assertEqual(server.language(), "en")
             server.set_language_of_game("de")
-            self.assertEqual((server.language(), json.loads(server.language_for_page())["choice"]), ("de", "auto"))
+            page = json.loads(server.language_for_page())
+            self.assertEqual((server.language(), page["choice"], page["key"]), ("de", "auto", "de+game"))
+            self.assertEqual(page["own"]["texts"]["Movement Speed"], "Bewegungsgeschwindigkeit")
+            server.set_language("de")
+            server.set_language_of_game("en")  # a German app next to an English game uses the English words
+            page = json.loads(server.language_for_page())
+            self.assertEqual((page["key"], page["own"]["texts"]["Movement Speed"]), ("de", "Movement Speed"))
+            self.assertEqual(server.words_for_ai("x"), "x")
+            server.set_language_of_game("de")
+            self.assertIn("# to Intelligence = # zu Intelligenz", server.words_for_ai("x"))
             with self.assertRaises(RuntimeError):
                 server.set_language("xx")
         finally:

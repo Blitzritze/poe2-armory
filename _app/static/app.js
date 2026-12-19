@@ -49,6 +49,8 @@ function namesOfGame(t) {
   return t.replace(NAMES_RX, n => NAMES[n.replace(/’/g, "'")] ?? n);
 }
 const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
+// Words of the character panel are English like in an English game. If game and app have the same language, they are in that language
+const panelWord = t => (!window.LANGUAGE.key.endsWith('+game') ? t : L(t) !== t ? L(t) : LS(t));
 const LG = text => (G(text) === text ? L(text) : G(text)); // a word of the game that the app also has in its own language
 const loadJson = p => fetch(p).then(r => r.json());
 
@@ -306,11 +308,11 @@ function renderCharacter(force) {
     const className = (c.class || '').replace(/\s*\(.*\)\s*$/, '');
     let m = `<div class="mc-header"><div class="mc-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div><div>` +
       L`<div class="mc-name">${esc(c.name || L('Character'))}</div><div class="mc-sub"><span class="cf ${carriedOn('level').cls}" title="${esc(carriedOn('level').title)}">Level ${field('level')}</span>` +
-      L`<span>· ${esc(className)}</span><span class="cf cf-area">· <input data-field="place" type="text" value="${esc(w.place)}" placeholder="Location"></span></div></div></div>`;
+      L`<span>· ${esc(className.split(' / ').map(G).join(' / '))}</span><span class="cf cf-area">· <input data-field="place" type="text" value="${esc(G(w.place))}" data-english="${esc(w.place)}" placeholder="Location"></span></div></div></div>`;
     const ATTR_LABEL = { str: L('Strength'), dex: L('Dexterity'), int: L('Intelligence') };
     m += L`<div class="mc-group"><h5>Attributes</h5><div class="mc-grid" style="--n:3">${['str', 'dex', 'int'].map(k => card(k, `<i></i>${ATTR_LABEL[k]}`, field(k), 'mc-attr-' + k)).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Life and resources</h5><div class="mc-grid">${[['life', L('Life')], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t]) => card(k, t, field(k))).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Defences</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, t, `${field(k)}%`, 'mc-pct')).join('')}</div></div>`;
+    m += L`<div class="mc-group"><h5>Life and resources</h5><div class="mc-grid">${[['life', L('Life')], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t]) => card(k, panelWord(t), field(k))).join('')}</div></div>`;
+    m += L`<div class="mc-group"><h5>Defences</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, panelWord(t), `${field(k)}%`, 'mc-pct')).join('')}</div></div>`;
     m += L`<div class="mc-group"><h5>Resistances</h5><div class="mc-grid">${Object.keys(ELEM).map(e => {
       const f = carriedOn(e);
       return `<div class="cf mc-field mc-resi e-${e} ${f.cls}" title="${esc(f.title)}"><span class="mc-label">${ELEM[e]}</span>` +
@@ -325,17 +327,17 @@ function renderCharacter(force) {
   const txt = (t, x, y, cls = '') => `<div class="cf-txt ${cls}" style="left:${x}%;top:${y}%">${t}</div>`;
   const sym = (n, x, y, b = 5.4) => `<img class="cf-sym" src="/static/frames/stat-${n === 'life' ? 'life' : n}.svg" alt="" style="left:${x}%;top:${y}%;width:${b}%">`;
   const mode = c.mode || {};
-  let h = txt('Character', 50, 11.75, 'title') + txt(esc(c.name || ''), 50, 18.9, 'name') +
+  let h = txt(panelWord('Character'), 50, 11.75, 'title') + txt(esc(c.name || ''), 50, 18.9, 'name') +
     `<div class="cf-portrait">${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div>` +
     txt(`${mode.trade === false ? 'SSF' : L('Trade')} · ${mode.hardcore ? 'Hardcore' : 'Softcore'}`, 11.4, 31.8, 'left quiet') +
-    ['Strength', 'Dexterity', 'Intelligence'].map((t, n) => txt(t, 62.8, 23.7 + n * 4.07, 'left attr')).join('') +
-    [['life', 'Life'], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t], n) => sym(k, 16.5 + n * 22.4, 41.9) + txt(t, 16.5 + n * 22.4, 46.9)).join('') +
-    [['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t], n) => sym(k, 26.85 + n * 23.55, 60.6, 5) + txt(t, 26.85 + n * 23.55, 65)).join('') +
-    txt('Resistances', 50, 75.25, 'quiet') +
+    ['Strength', 'Dexterity', 'Intelligence'].map((t, n) => txt(panelWord(t), 62.8, 23.7 + n * 4.07, 'left attr')).join('') +
+    [['life', 'Life'], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t], n) => sym(k, 16.5 + n * 22.4, 41.9) + txt(panelWord(t), 16.5 + n * 22.4, 46.9)).join('') +
+    [['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t], n) => sym(k, 26.85 + n * 23.55, 60.6, 5) + txt(panelWord(t), 26.85 + n * 23.55, 65)).join('') +
+    txt(panelWord('Resistances'), 50, 75.25, 'quiet') +
     [['fire', 'Fire', 0, 0], ['cold', 'Cold', 1, 0], ['lightning', 'Lightning', 0, 1], ['chaos', L('Chaos'), 1, 1]].map(([k, t, x, y]) =>
-      sym(k, 12.74 + x * 43, 82.8 + y * 9.8, 3.9) + txt(t, 17.6 + x * 43, 82.8 + y * 9.8, 'left')).join('');
-  h += box('level', 'cf-level', L`Level ${field('level')} ${esc(ascendancy)}`);
-  h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(w.place)}" placeholder="Location"></div>`;
+      sym(k, 12.74 + x * 43, 82.8 + y * 9.8, 3.9) + txt(panelWord(t), 17.6 + x * 43, 82.8 + y * 9.8, 'left')).join('');
+  h += box('level', 'cf-level', L`Level ${field('level')} ${esc(G(ascendancy))}`);
+  h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(G(w.place))}" data-english="${esc(w.place)}" placeholder="Location"></div>`;
   for (const k of ['str', 'dex', 'int', 'life', 'es', 'mana', 'spirit']) h += box(k, '', field(k));
   for (const k of ['armour', 'evasion', 'block']) h += box(k, '', `${field(k)}%`);
   for (const e of Object.keys(ELEM)) h += box(e, 'cf-resi', `<span data-cap="${e}">${Math.min(75, w[e])}%</span><span class="cf-unc">(${field(e)}%)</span>`);
@@ -353,7 +355,10 @@ $('#char-panel').addEventListener('input', e => {
   const cap = $(`[data-cap="${inp.dataset.field}"]`);
   if (cap && inp.value !== '') cap.textContent = `${Math.min(75, +inp.value)}%`;
 });
-function charField(k) { const x = $(`#char-panel input[data-field="${k}"]`)?.value; return x === '' || x == null ? null : (k === 'place' ? x : +x); }
+function charField(k) {
+  const el = $(`#char-panel input[data-field="${k}"]`), x = el?.dataset.english && el.value === G(el.dataset.english) ? el.dataset.english : el?.value;  // the place is stored in English
+  return x === '' || x == null ? null : (k === 'place' ? x : +x);
+}
 $('#char-apply').addEventListener('click', async () => {
   const place = charField('place') || '';
   const d = {
@@ -427,13 +432,13 @@ function renderBuild() {
   }).join('');
   const reqs = ['str', 'dex', 'int'].map(a => {
     const x = b.requirements.filter(q => q.attr === a).sort((p, q) => p.margin - q.margin)[0];
-    if (!x) return row(ATTR[a], L('no requirement'), '');
+    if (!x) return row(G(ATTR[a]), L('no requirement'), '');
     const cls = x.margin < 0 ? 'very-tight' : x.margin <= 3 ? 'tight' : '';
-    return row(L`${ATTR[a]} · ${esc(x.slot === 'gem' ? x.name : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, cls);
+    return row(L`${G(ATTR[a])} · ${esc(x.slot === 'gem' ? G(x.name) : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, cls);
   }).join('');
   const out = [
     row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} from Str)</span>`),
-    row('Energy Shield', s.es || 0), row(L('Movement Speed'), `${s.ms || 0}%`),
+    row(LS('Energy Shield'), s.es || 0), row(L('Movement Speed'), `${s.ms || 0}%`),
   ].concat(castsSpells() ? [
     row(L('+Level Physical / all Spells'), `+${s.lvl_phys || 0} / +${s.lvl_all || 0}`),
     row(L('Spell Damage (increased / more)'), `${s.spell_inc || 0}% / ${s.spell_more || 0}%`),
@@ -525,7 +530,7 @@ function lootCard(d) {
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
     ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;
-  r += v.notes.map(h => `<div class="note">${esc(LS(h))}</div>`).join('');
+  r += v.notes.map(h => `<div class="note">${esc(namesOfGame(LS(h)))}</div>`).join('');
   for (const va of v.variants) {
     const now = va.resi.filter(x => x.act === S.calculated.act), next = va.resi.filter(x => x.act === S.calculated.act + 1);
     r += L`<div class="variant"><div class="var-title">Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}</div><div class="deltas">` +
@@ -537,7 +542,7 @@ function lootCard(d) {
         va.more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
         L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') +
       (!va.deltas.length && !va.resi.length && !(va.infos || []).length ? L('<div class="quiet">No change to the tracked stats.</div>') : '') +
-      va.warnings.map(w => `<div class="warning">⚠ ${esc(LS(w))}</div>`).join('') +
+      va.warnings.map(w => `<div class="warning">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') +
       `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div></div>`;
   }
   r += baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting);
@@ -579,7 +584,7 @@ function keptCard(a) {
     return L`<div class="kept-variant"><button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${va.slot}">Equip as ${esc(LS(va.slot_label))}</button>` +
       `<span class="small">${[...values, ...resi].join(' · ') || L('<span class="quiet">no change</span>')}` +
       `${resi.length ? L` <span class="quiet">(Act ${S.calculated.act + 1})</span>` : ''}</span>` +
-      va.warnings.map(w => `<div class="warning small">⚠ ${esc(LS(w))}</div>`).join('') + '</div>';
+      va.warnings.map(w => `<div class="warning small">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') + '</div>';
   }).join('');
   return `<div class="kept-card window"><div class="kept-header">${iconImg(it.icon_names, 'kept-icon')}` +
     `<div><div class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</div>` +
@@ -790,7 +795,7 @@ function renderQuests() {
     const image = (S.quest_images || {})[q.id];
     return `<label class="${here ? 'quest-here' : ''}"><input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''}>` +
       `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done ? 'done' : ''}">` +
-      `${esc(LS(q.name.split(' (')[0]))} <span class="quiet">${esc(G(q.area || ''))}</span> · <b>${esc(LS(q.reward || ''))}</b></span></label>`;
+      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · <b>${esc(LS(G(q.reward || '')))}</b></span></label>`;
   };
   let h = '';
   for (const [act, qs] of byAct) {
@@ -909,7 +914,7 @@ const isBusy = () => !!document.querySelector('dialog[open], body.setup-open, .t
 async function poll(force) {
   try {
     const j = await api('/api/state');
-    if (j.language && j.language !== Language.code && !isBusy()) { location.reload(); return; } // changed in another window or in the game
+    if (j.language && j.language !== window.LANGUAGE.key && !isBusy()) { location.reload(); return; } // changed in another window or in the game
     if (window.setupState) window.setupState(j);
     const txt = JSON.stringify(j);
     if (force || txt !== stateText) {

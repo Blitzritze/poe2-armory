@@ -18,7 +18,7 @@ function renderCampaign() {
   const here = quests.filter(q => area && q.area === area && !q.done);
   const inAct = quests.filter(q => q.act === act && !q.done && !here.includes(q));
   const p = CAMPAIGN.next_point, h = CAMPAIGN.note;
-  const questRow = q => `<div class="camp-quest"><b>${esc(LS(q.name.split(' (')[0]))}</b> <span class="quiet">${esc(G(q.area || ''))}</span><div class="small">${esc(LS(q.reward || ''))}</div></div>`;
+  const questRow = q => `<div class="camp-quest"><b>${esc(LS(G(q.name.split(' (')[0])))}</b> <span class="quiet">${esc(G(q.area || ''))}</span><div class="small">${esc(LS(G(q.reward || '')))}</div></div>`;
   $('#camp-now').innerHTML =
     L`<div class="camp-area"><div><div class="quiet small">Area</div><div class="camp-large">${esc(G(area || '') || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))}</div></div>` +
     L`<div><div class="quiet small">Act</div><div class="camp-large">${act >= 7 ? L('Endgame') : act}</div></div>` +

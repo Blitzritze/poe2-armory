@@ -75,6 +75,7 @@ NOT_A_TEXT_MODEL = re.compile(r"embed|tts|whisper|audio|realtime|transcri|modera
                               r"babbage|davinci|instruct|computer-use|robotics|live|aqa", re.I)
 
 settings_file = lambda: Path("armory-settings.json")  # noqa: E731 - set by server.py
+words_of_game = lambda system: system  # noqa: E731 - set by server.py: the words of a game that is not in English
 _LOCK = threading.RLock()
 _UNKNOWN: dict[tuple, set] = {}   # (provider, model) -> extras that the service refused
 _OLLAMA_INFO: dict[str, dict] = {}
@@ -489,6 +490,7 @@ def display_name(a: str | None = None) -> str:
 def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
     """A question to the selected provider: {"answer", "costs", "duration_ms", "model", "provider"}."""
     prompt, system = translation.for_answer(prompt, system)  # adds the language of the answer
+    system = words_of_game(system)
     a = provider()
     kind, limit = PROVIDERS[a]["kind"], limit_chars()
     if limit and len(prompt) + len(system) > limit + ANSWER_TOKENS / 2 * CHARS_PER_TOKEN:

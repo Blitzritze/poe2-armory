@@ -38,7 +38,7 @@ function renderEndgame() {
   $('#eg-map-stat').innerHTML = L`Today <b>${st.today}</b> maps · average <b>${mmss(st.average_s)}</b> · deaths <b>${st.deaths}</b> · items <b>${st.items}</b> · ${st.total} in total`;
   $('#eg-map-list').innerHTML = m.runs.length
     ? L`<table class="eg-table"><tr><th>Start</th><th>Map</th><th>${L('Level', 'area')}</th><th>Time</th><th>Deaths</th><th>Items</th></tr>` +
-      m.runs.map(l => `<tr><td>${shortTime(l.start)}</td><td>${esc(l.name)}</td>` +
+      m.runs.map(l => `<tr><td>${shortTime(l.start)}</td><td>${esc(G(l.name))}</td>` +
         `<td>${l.level}</td><td>${mmss(l.seconds)}</td><td>${l.deaths}</td><td title="${esc(l.items.join(', '))}">${l.items.length}</td></tr>`).join('') + '</table>'
     : '';
   $('#eg-rules').innerHTML = ENDGAME.rules.map(r => `<span class="ws-rule ${r.level}">${esc(LS(r.reason))}</span>`).join('');
