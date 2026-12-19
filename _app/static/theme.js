@@ -69,9 +69,9 @@ function drawDesignChoice() {
 
 document.addEventListener('click', e => {
   const sp = e.target.closest('[data-language]');
-  if (sp) { api('/api/language', { code: sp.dataset.language }).then(() => location.reload()).catch(err => alert(err.message)); return; }
+  if (sp) { api('/api/language', { code: sp.dataset.language }).then(() => location.reload()).catch(err => showMessage(err.message)); return; }
   const out = e.target.closest('[data-quit]');  // without the overlay there is no tray icon, so it is here as well
-  if (out) { out.disabled = true; api('/api/quit', {}).then(() => { out.textContent = L('Armory has quit. You can close this page.'); }).catch(err => { out.disabled = false; alert(err.message); }); return; }
+  if (out) { out.disabled = true; api('/api/quit', {}).then(() => { out.textContent = L('Armory has quit. You can close this page.'); }).catch(err => { out.disabled = false; showMessage(err.message); }); return; }
   const t = e.target.closest('[data-dw-theme]'), p = e.target.closest('[data-dw-palette]');
   if (t) return setDesign({ theme: t.dataset.dwTheme });
   if (p) return setDesign({ palette: p.dataset.dwPalette, theme: 'modern' });

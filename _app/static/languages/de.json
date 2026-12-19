@@ -130,7 +130,7 @@
     "Check now": "Jetzt prüfen",
     "Evaluate with AI": "Mit KI auswerten",
     "Summary": "Zusammenfassung",
-    "The app finds new patches in the wiki. Alternatively, put patch notes as a file into the “patchnotes” folder.": "Neue Patches findet die App im Wiki. Alternativ: Patch Notes als Datei in den Ordner „patchnotes“ legen.",
+    "The app finds new patches and hotfixes on poe2db.tw. Alternatively, put patch notes as a file into the “patchnotes” folder.": "Neue Patches und Hotfixes findet die App auf poe2db.tw. Alternativ Patch Notes als Datei in den Ordner „patchnotes“ legen.",
     "Game data": "Spieldaten",
     "Reloads the mod data and checks the app’s fixed lists. Takes about a minute.": "Lädt die Mod-Daten neu und gleicht die festen Listen der App ab. Dauert etwa eine Minute.",
     "Check game data": "Spieldaten prüfen",
@@ -323,11 +323,9 @@
     "· you are here": "· du bist hier",
     "unknown": "unbekannt",
     "New: {0}": "Neu: {0}",
-    "(new hotfix)": "(neuer Hotfix)",
     "(file)": "(Datei)",
-    "(wiki)": "(Wiki)",
     "Up to date": "Aktuell",
-    "· checked in the wiki at {0}": "· im Wiki geprüft um {0}",
+    "· checked at {0}": "· geprüft um {0}",
     "not loaded yet": "noch nicht geladen",
     "Checking: {0}": "Prüft: {0}",
     "Up to date, no conflicts with the game": "Aktuell, keine Widersprüche zum Spiel",
@@ -371,7 +369,7 @@
     "Acts": "Akte",
     "＋ Create your own target …": "＋ Eigenes Ziel anlegen …",
     "Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:": "Name des eigenen Ziels, z. B. „Endgame günstig“ oder „Endgame teuer“:",
-    "Start from the tree of “{0}”? (Cancel = start empty)": "Mit dem Baum von „{0}“ als Startpunkt anlegen?\n(Abbrechen = leer anlegen)",
+    "Start from the tree of “{0}”?": "Mit dem Baum von „{0}“ als Startpunkt anlegen?",
     "New name:": "Neuer Name:",
     "Delete your own target “{0}”?": "Eigenes Ziel „{0}“ löschen?",
     "Mark as allocated in the current tree": "Als verteilt in den Ist-Baum übernehmen",
@@ -724,7 +722,13 @@
     "{0} note{1}, see below": "{0} Hinweis{1?e}, siehe unten",
     "{0} change{1}": "{0} Änderung{1?en}",
     "<b>{0}</b>{1} · {2} death{3} · {4} items": "<b>{0}</b>{1} · {2} Tod{3?e} · {4} Items",
-    "desecrated": "desecriert"
+    "desecrated": "desecriert",
+    "Newest patch": "Neuester Patch",
+    "Evaluated up to": "Ausgewertet bis",
+    "OK": "OK",
+    "Equip": "Anlegen",
+    "Copy this tree": "Diesen Baum kopieren",
+    "Start empty": "Leer anfangen"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1234,6 +1238,7 @@
     "Mana per use": "Mana pro Nutzung",
     "Life per second": "Leben pro Sekunde",
     "Mana per second": "Mana pro Sekunde",
-    "instead of": "statt"
+    "instead of": "statt",
+    "poe2db.tw not reachable: {0}": "poe2db.tw nicht erreichbar: {0}"
   }
 }

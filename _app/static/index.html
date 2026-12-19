@@ -322,7 +322,8 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         </div>
         <div class="window">
           <div class="plate-title"><span class="plate">Patch status</span></div>
-          <div class="row"><span>Status</span><span class="value" id="patch-status"></span></div>
+          <div class="row"><span>Newest patch</span><span class="value" id="patch-latest"></span></div>
+          <div class="row"><span>Evaluated up to</span><span class="value" id="patch-status"></span></div>
           <div id="patch-new" class="small"></div>
           <div class="button-group" style="margin-top:8px">
             <button class="button small" id="patch-check">Check now</button>
@@ -330,7 +331,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           </div>
           <div id="patch-message" class="small"></div>
           <details class="knowledge"><summary>Summary</summary><div id="patch-md" class="md"></div></details>
-          <div class="quiet small">The app finds new patches in the wiki. Alternatively, put patch notes as a file into the “patchnotes” folder.</div>
+          <div class="quiet small">The app finds new patches and hotfixes on poe2db.tw. Alternatively, put patch notes as a file into the “patchnotes” folder.</div>
           <div class="row sd-header"><span>Game data</span><span class="value" id="sd-status"></span></div>
           <div id="sd-info" class="small"></div>
           <button class="button small" id="sd-check" title="Reloads the mod data and checks the app’s fixed lists. Takes about a minute.">Check game data</button>
@@ -377,6 +378,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 </div>
 <script src="/static/language.js"></script>
 <script>Language.page('header', 'main');</script>
+<script src="/static/dialog.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/tree.js"></script>
 <script src="/static/skills.js"></script>

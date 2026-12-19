@@ -48,7 +48,7 @@ $('#profile').addEventListener('change', async e => {
   const v = e.target.value;
   if (v === '__new') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
   try { await api('/api/profiles', { action: 'switch', folder: v }); location.reload(); }
-  catch (err) { alert(err.message); e.target.value = SETUP.profileStart; }
+  catch (err) { showMessage(err.message); e.target.value = SETUP.profileStart; }
 });
 $('#setup-button').addEventListener('click', async () => {
   await loadSetup();
@@ -64,7 +64,7 @@ async function loadSetup() {
 }
 async function openSetup(step = 0, fresh = false) {
   SETUP.new = fresh;
-  try { await loadSetup(); } catch (e) { alert(e.message); return; }
+  try { await loadSetup(); } catch (e) { showMessage(e.message); return; }
   if (SETUP.st.new) SETUP.new = false; // empty profile (first use): fill in this one
   $('#setup').hidden = false;
   document.body.classList.add('setup-open');
@@ -290,7 +290,7 @@ $('#setup').addEventListener('change', async e => {
   if (e.target.id === 'setup-asc') setupPortrait();
   const q = e.target.closest('[data-quest]');
   if (q) {
-    try { await api('/api/character', { quests: { [q.dataset.quest]: q.checked } }); await loadSetup(); } catch (err) { alert(err.message); }
+    try { await api('/api/character', { quests: { [q.dataset.quest]: q.checked } }); await loadSetup(); } catch (err) { showMessage(err.message); }
   }
 });
 
@@ -356,7 +356,7 @@ $('#setup').addEventListener('click', async e => {
       await loadSetup();
       return setupGo(SETUP.step + 1);
     }
-  } catch (err) { setupMessage(esc(err.message)); b.disabled = false; if (!$('#setup-message')) alert(err.message); }
+  } catch (err) { setupMessage(esc(err.message)); b.disabled = false; if (!$('#setup-message')) showMessage(err.message); }
 });
 
 // Gear step: update the slots live while items are copied in the game

@@ -110,7 +110,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   Passivbaum, Ziele und Verlauf bekommt er dabei nicht mit.
 - **Händler oder Drop**: Die App liest das Spiel-Log (`Path of Exile 2\logs\Client.txt`, wird automatisch gefunden,
   sonst `--game-log <Pfad>`). Sie erkennt ein offenes Handelsfenster am Satz des Händlers oder, wenn er schweigt, an der
-  technischen Zeile, die jedes NPC-Fenster hinterlässt. Welcher Händler es ist, sagt in Städten die Item-Art: Waffen und
+  technischen Zeile, die jedes NPC-Fenster beim Öffnen und beim Schließen hinterlässt. Welcher Händler es ist, sagt in Städten die Item-Art: Waffen und
   Rüstung (z. B. Oswald) oder Zauberwaffen, Schmuck, Flasks und Charms (z. B. Servi). Händlerware beurteilt Claude mit
   „Kaufen“ oder „Weg“. Eigene Items bleiben Drops: Craft-Ergebnisse, getragene und aufbewahrte Items, Items mit deutlich
   zu niedrigem Item-Level, Juwelen und Gems sowie gemischte Stapel ohne Händler-Satz. Beim Glücksspiel-Händler Kopiertes
@@ -131,7 +131,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   warum eine Essenz nicht geht (z. B. gleiche Mod-Gruppe ist schon drauf). Dazu passende Knochen für Desecration: ob sie gehen,
   welche Plätze frei sind und ab Item-Level 65 die besonderen Mods. Claude bekommt dieselben Zahlen.
 - **Empfohlene Supports**: Im Skills-Tab je Skill die Empfehlung aus den Spieldaten. Der Guide geht vor.
-- **Spieldaten aktuell halten**: Nach jedem Patch oder Hotfix, vier Tage lang täglich danach und sonst wöchentlich lädt die App
+- **Spieldaten aktuell halten**: Nach jedem Patch, vier Tage lang täglich danach und sonst wöchentlich lädt die App
   die Mod-Daten neu (Berater → Spieldaten, dort auch von Hand). Neue Daten gelten erst nach der Prüfung: genug Seiten, genug
   Mods, passend zu deinen eigenen Items. Sonst bleibt der alte Stand. Geänderte Werte und betroffene Items stehen im Bericht.
   Widerspricht ein kopiertes Item den Daten, hat das Spiel recht: Die App meldet es und zieht die nächste Prüfung vor.
@@ -271,8 +271,9 @@ Einmal pro Tag kopiert die App alle Datendateien des Charakter-Ordners nach `arc
 - Nur Items, die in keinem Reiter einen festen Platz haben, kommen in die Reserveplätze der Währung.
 
 ## Patches
-Die App schaut alle 6 Stunden (und per „Jetzt prüfen“ im Berater) im poe2wiki nach, ob es eine neuere Version-Seite gibt.
-Ist ein neuer Patch da, erscheint am Reiter Berater ein „!“. „Mit Claude auswerten“ schickt **nur den neuen Patch** an Claude,
+Die App schaut alle 6 Stunden (und per „Jetzt prüfen“ im Berater) auf poe2db.tw nach neuen Versionen und Hotfixes.
+„Neuester Patch“ ist der Stand des Spiels, „Ausgewertet bis“ das, was Claude kennt.
+Ist etwas neu, erscheint am Reiter Berater ein „!“. „Mit Claude auswerten“ schickt **nur die neuen Patches und Hotfixes** an Claude,
 der `patch-status.md` aktualisiert (Nerfs am Build mit ⚠). Alternativ erkennt die App neue `.md`/`.txt`-Dateien im Ordner `patchnotes`.
 Bilder in `patchnotes` werden nicht gebraucht.
 

@@ -55,6 +55,9 @@ html.overlay .window {
   background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: 12px; box-shadow: none; padding: 14px 16px;
 }
 html.overlay .window::before, html.overlay .window::after { display: none; }
+html.overlay .ask { font-family: var(--ov-font); }
+html.overlay .ask::backdrop { border-radius: 14px; }
+html.overlay .ask .window { background: #16120e; border-color: var(--ov-border); box-shadow: 0 18px 50px rgba(0, 0, 0, .6); }
 html.overlay .plate-title { text-align: left; margin: 0 0 10px; }
 html.overlay .plate {
   background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; color: var(--ov-gold);

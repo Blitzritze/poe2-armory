@@ -181,8 +181,9 @@ def new_drop(text: str) -> str | None:
 
 # --- Game log (Client.txt): area and vendor -------------------------------------------------------
 # The game writes area changes and lines spoken by NPCs to logs\Client.txt. Not every vendor speaks when you open the window
-# (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”), stash and
-# inventory do not. From this, the item type and the item level recognise_vendor() works out vendor items and names.
+# (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”) when it opens and another one
+# when it closes, stash and inventory do not. read_windows() follows them: is a window open right now, and did the vendor speak?
+# From this, the item type and the item level recognise_vendor() works out vendor items and names.
 # Everything is only read locally; the AI gets at most the name of the vendor and the area, never lines of the chat.
 
 TOWNS = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
@@ -190,6 +191,8 @@ TOWNS = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "K
 # Vendors in the towns (poe2wiki, “Vendor”). Some also talk in quest areas, so they only count in a town.
 TOWN_VENDORS = {"Renly", "Una", "Finn", "Shambrin", "Zarka", "Risu", "Oswald", "Servi", "Alva", "Dannig", "Rog", "Tujen",
                 "Cedrus", "Elwynian", "The Hooded One", "Tavakai", "Doryani", "Sekhema Asala", "Ange"}
+# Vendors who hardly ever speak, while the other one in their town always does: a silent window there is theirs.
+SILENT_VENDORS = {"Ziggurat Encampment": "Oswald", "The Ziggurat Refuge": "Oswald"}
 # Vendors outside the towns: they only speak when you click on them.
 FIELD_VENDORS = {"Torbik", "Gwendolyn Albright", "Sebastian Carroway", "Cauldron Keeper", "Servitor Marius", "Ruhaki"}
 # Gamblers only show hidden bases: whatever you copy there is already bought and therefore your own item.
@@ -204,13 +207,16 @@ TOWN_GOODS = {
 GOODS_CASTER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Belts", "Life Flasks", "Mana Flasks", "Charms"}
 GOODS_NEVER = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
 GOODS_UNCLEAR = {"Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
-VENDOR_WINDOW_S = 300  # the vendor has spoken and no other window opened or closed since then
-SIGNAL_WINDOW_S = 20     # only the window signal: in practice vendor items are copied 3 to 13 s later
-ARRIVAL_S = 3             # the signal also comes without a vendor when you enter an area
+VENDOR_WINDOW_S = 300  # the vendor has spoken and the window is still open
+SIGNAL_WINDOW_S = 20     # a silent window: in practice vendor items are copied 3 to 13 s after it opens
+ARRIVAL_MS = 6000         # the signal also comes without a vendor when you enter an area
+SAME_MOMENT_MS = 60       # lines that belong together
+AFTER_EVENT_MS = 1500     # the signal that follows when an NPC has identified your items or a trade with a player has ended
 GOODS_ILVL_GAP = 12    # vendor items are close to the character level, much older ones are your own
 GAME_LOG: Path | None = None
 _LOG_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
-_SIGNAL_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[\w+ Client \d+\] Atlas input suspension ")
+_WINDOW_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) (\d+) \w+ \[(?:INFO|WARN) Client (\d+)\] (.*)$")
+_EVENT_LINE = re.compile(r": (?:\d+ Items? identified|Trade (?:accepted|cancelled))")
 _LOG_CACHE: dict = {"key": None, "value": None}
 _CHAIN: dict = {}  # vendor items copied in one go: place, kind, certain, last (datetime), entries
 
@@ -234,9 +240,8 @@ def is_town(place: str | None) -> bool:
 
 
 def game_log_state() -> dict:
-    """Area, last line of a vendor and last window signal in the current area, from the end of Client.txt
-    (cached)."""
-    empty = {"place": None, "vendor": None, "vendor_time": None, "signal_time": None}
+    """Area and NPC window from the end of Client.txt (cached), see read_windows()."""
+    empty = read_windows([])
     if not GAME_LOG:
         return empty
     try:
@@ -249,30 +254,62 @@ def game_log_state() -> dict:
     with open(GAME_LOG, "rb") as f:
         f.seek(max(0, st.st_size - 400_000))
         lines = f.read().decode("utf-8", "replace").splitlines()
-    place = vendor = vendor_time = arrival = signal = None
+    value = read_windows(lines)
+    _LOG_CACHE.update(key=key, value=value)
+    return value
+
+
+def read_windows(lines: list[str]) -> dict:
+    """Where you are and whether an NPC window is open.
+
+    place: current area. vendor, vendor_time: who has spoken in this window. opened: when the window opened without a word, otherwise None.
+    signal_time: last signal of a window. sure: the last window opened with a line of its vendor and only a few signals came since then.
+
+    A window leaves one signal when it opens and one when it closes, so they alternate. In a log of five days this was right for every
+    window after one in which the vendor spoke, and for nine out of ten others. Some signals mean something else, no window is open after them:
+    entering an area, two at the same moment, the world map (“ENABLED”), identified items, a trade with a player."""
+    place = vendor = vendor_time = opened = signal = None
+    client, arrival, event, last, count, world_map = None, -ARRIVAL_MS, -AFTER_EVENT_MS, -SAME_MOMENT_MS, 0, False
+    spoke = False  # a window has opened with a line of its vendor, and only plain signals came since then
     for z in lines:
-        sg = _SIGNAL_LINE.match(z)
-        if sg:
-            if not arrival or (_log_time(sg.group(1)) - _log_time(arrival)).total_seconds() > ARRIVAL_S:
-                signal = sg.group(1)
+        m = _WINDOW_LINE.match(z)
+        if not m:
             continue
-        m = _LOG_LINE.match(z)
-        if not m or "[DEBUG " in z[:70]:  # only the map tracker needs DEBUG lines
+        stamp, ms, number, msg = m.group(1), int(m.group(2)), m.group(3), m.group(4)
+        if number != client:  # the game was started again: its clock starts anew
+            client, arrival, event, last, world_map = number, ms, ms - AFTER_EVENT_MS, ms - SAME_MOMENT_MS - 1, False
+        if msg.startswith("Atlas input suspension "):
+            was_open = bool(vendor or opened)
+            together, last = ms - last <= SAME_MOMENT_MS, ms
+            vendor = vendor_time = opened = None
+            if msg.endswith("ENABLED") or world_map or ms - arrival < ARRIVAL_MS or ms - event < AFTER_EVENT_MS:
+                world_map, spoke = msg.endswith("ENABLED"), False
+                continue
+            signal = stamp
+            if together:
+                spoke = False
+                continue
+            count += 1
+            if not was_open:
+                opened = stamp
             continue
-        stamp, msg = m.groups()
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc:
             name = sc.group(1)
-            arrival = stamp
-            if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name) and name != place:
-                place, vendor, vendor_time, signal = name, None, None, None  # the area has changed: the vendor window is closed
+            if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name):
+                arrival, world_map = ms, False
+                if name != place:  # the area has changed: no window is open any more
+                    place, vendor, vendor_time, opened, signal, spoke = name, None, None, None, None, False
+            continue
+        if _EVENT_LINE.match(msg):
+            event = ms
             continue
         npc = re.match(r"([A-Z][\w' ,-]{1,40}): ", msg)
         if npc and (npc.group(1) in FIELD_VENDORS or (npc.group(1) in TOWN_VENDORS and is_town(place))):
-            vendor, vendor_time = npc.group(1), stamp
-    value = {"place": place, "vendor": vendor, "vendor_time": vendor_time, "signal_time": signal}
-    _LOG_CACHE.update(key=key, value=value)
-    return value
+            vendor, vendor_time, opened = npc.group(1), stamp, None
+            if ms - last <= SAME_MOMENT_MS:
+                spoke, count = True, 0
+    return {"place": place, "vendor": vendor, "vendor_time": vendor_time, "opened": opened, "signal_time": signal, "sure": spoke and count <= 2}
 
 
 def _log_time(stamp: str) -> datetime:
@@ -294,22 +331,17 @@ def vendor_name(place: str | None, class_: str, speaker: str | None) -> str:
 
 
 def vendor_window(now_: datetime) -> str | None:
-    """'certain': a vendor has spoken and no window opened or closed since then. 'signal': an NPC window opened or closed
-    just now, the vendor did not speak. None: no trade."""
+    """'certain': the window of a vendor who has spoken is open. 'open': a silent window is open for sure. 'signal': a silent window
+    opened or closed just now. None: no trade."""
     z = game_log_state()
-    if not z["place"]:
+    age = lambda stamp: (now_ - _log_time(stamp)).total_seconds()  # noqa: E731
+    if z["vendor"]:
+        return "certain" if (z["place"], z["vendor"]) not in GAMBLERS and -60 <= age(z["vendor_time"]) <= VENDOR_WINDOW_S else None
+    if z["place"] not in TOWN_GOODS:  # without a line, only the vendors of a town are known
         return None
-    spoke = _log_time(z["vendor_time"]) if z["vendor"] else None
-    signal = _log_time(z["signal_time"]) if z["signal_time"] else None
-    later = bool(signal and (not spoke or (signal - spoke).total_seconds() > ARRIVAL_S))
-    if spoke and not later:
-        if (z["place"], z["vendor"]) in GAMBLERS:
-            return None
-        return "certain" if -60 <= (now_ - spoke).total_seconds() <= VENDOR_WINDOW_S else None
-    # Silent vendors only exist in towns with known goods; elsewhere somebody must have spoken before.
-    if later and (z["place"] in TOWN_GOODS or spoke) and -60 <= (now_ - signal).total_seconds() <= SIGNAL_WINDOW_S:
-        return "signal"
-    return None
+    if z["sure"]:
+        return "open" if z["opened"] and -60 <= age(z["opened"]) <= VENDOR_WINDOW_S else None
+    return "signal" if z["signal_time"] and -60 <= age(z["signal_time"]) <= SIGNAL_WINDOW_S else None
 
 
 def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
@@ -324,8 +356,9 @@ def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
         return None
     if is_own_item(text):
         return None
+    known = trade in ("certain", "open")
     if running and k.get("own"):
-        if trade != "certain":
+        if not known:
             k["last"] = dt  # the same batch of your own items goes on
             return None
         running = False  # a vendor has spoken in the meantime: new batch
@@ -338,7 +371,7 @@ def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
     if fits and running and kind != "unclear" and k["kind"] not in ("unclear", kind):
         fits = not goods
     if not fits:
-        if trade != "certain" and not (running and k["certain"]):
+        if not known and not (running and k["certain"]):
             # Mixed batch without a line from a vendor: these are your own items, copied shortly after a window was closed.
             if running:
                 dissolve_chain()
@@ -347,12 +380,12 @@ def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
         return None
     if not running:
         k.clear()
-        k.update(place=z["place"], kind=kind, certain=trade == "certain", entries=[])
+        k.update(place=z["place"], kind=kind, certain=known, entries=[])
     elif k["kind"] == "unclear":
         k["kind"] = kind
     k["last"] = dt
     k["entries"].append((stamp, text))
-    return vendor_name(z["place"], item["class"], z["vendor"])
+    return vendor_name(z["place"], item["class"], z["vendor"] or SILENT_VENDORS.get(z["place"]))
 
 
 def is_own_item(text: str) -> bool:
@@ -376,15 +409,19 @@ def dissolve_chain() -> None:
 
 
 def vendor_now() -> str | None:
-    """Vendor for the header: the speaker while the window is open, otherwise the seller of the items copied just now."""
+    """Vendor for the header while the window is open: the speaker, the silent vendor of the town or the seller of the items copied just now."""
     z, dt = game_log_state(), datetime.now()
-    if vendor_window(dt) == "certain":
-        return z["vendor"]
+    if z["vendor"]:
+        return z["vendor"] if vendor_window(dt) == "certain" else None
+    if z["sure"] and not z["opened"]:
+        return None
+    age = lambda t: (dt - t).total_seconds()  # noqa: E731
     k = _CHAIN
-    if k and k["place"] == z["place"] and (dt - k["last"]).total_seconds() <= SIGNAL_WINDOW_S and z["place"] in TOWN_GOODS \
-            and k["kind"] in ("weapons", "caster"):
+    if k and k["place"] == z["place"] and z["place"] in TOWN_GOODS and k["kind"] in ("weapons", "caster") \
+            and not (z["signal_time"] and _log_time(z["signal_time"]) > k["last"]) and age(k["last"]) <= (VENDOR_WINDOW_S if z["opened"] else SIGNAL_WINDOW_S):
         return TOWN_GOODS[z["place"]][0 if k["kind"] == "weapons" else 1]
-    return None
+    # Until the first item is copied, a silent window counts as the one of the silent vendor
+    return SILENT_VENDORS.get(z["place"]) if z["opened"] and age(_log_time(z["opened"])) <= VENDOR_WINDOW_S else None
 
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
@@ -1234,7 +1271,7 @@ def load_images() -> None:
         STATUS["images"] = {"running": False}
 
 
-# --- Patch notes: version pages of the wiki and the folder "patchnotes" ----------------------------
+# --- Patch notes: version pages of poe2db (with all hotfixes) and the folder "patchnotes" ----------
 
 PATCH_DIR = APP_DIR.parent / "patchnotes"
 PATCH_WORDS_GENERAL = (r"rune|essence|desecrat|bone|sanguar|crimson|forgemark|reforg|flux|omen|\borb\b|charm|flask|resist|"
@@ -1271,39 +1308,28 @@ def wiki_page(title: str) -> tuple[str, int | None]:
     return j["parse"]["wikitext"], j["parse"].get("revid")
 
 
-def wikitext_to_text(t: str) -> str:
-    t = re.sub(r"<ref[^>]*/>", "", t)
-    t = re.sub(r"<ref[^>]*>.*?</ref>", "", t, flags=re.S)
-    for _ in range(4):
-        t = re.sub(r"\{\{[^{}]*\}\}", "", t)
-    t = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]+)\]\]", r"\1", t)
-    t = re.sub(r"'{2,3}", "", t)
-    t = re.sub(r"^=+\s*(.*?)\s*=+\s*$", r"## \1", t, flags=re.M)
-    return re.sub(r"<[^>]+>", "", t).strip()
+def patch_evaluated(info: dict) -> tuple[str, int] | None:
+    """Newest version and hotfix the AI has evaluated: from the last check, the status text and the names of the files."""
+    known = [gamedata.parse_patch(t) for t in (info.get("status"), info.get("status_text"), *(Path(f).stem for f in info.get("evaluated_files", [])))]
+    known = [p for p in known if p] + ([(info["status"], info["hotfix"])] if info.get("status") and info.get("hotfix") else [])
+    return max(known, key=gamedata.patch_order, default=None)
 
 
-def wiki_hotfixes(wt: str) -> int:
-    return len(re.findall(r"^=+[^=\n]*hotfix", wt, re.I | re.M))
-
-
-def check_patch_wiki() -> None:
-    """Asks the wiki for a newer version or new hotfixes of the current one."""
-    info = read_json(C.patch_json, {})
-    status = info.get("status")
-    if not status:
+def check_patch() -> None:
+    """Asks poe2db for newer versions and for new hotfixes of the evaluated one."""
+    done = patch_evaluated(read_json(C.patch_json, {}))
+    if not done:
         return
     try:
-        wt, rev = wiki_page(f"Version {status}")
-        m = re.search(r"\|\s*after\s*=\s*([^\n|}]*)", wt)
-        after = m.group(1).strip() if m else ""
-        hf = wiki_hotfixes(wt)
-        if info.get("wiki_hotfixes") is None:  # first check: take the page as it is now as evaluated
-            info["wiki_hotfixes"] = hf
-            write_json(C.patch_json, info)
-        STATUS["patch_wiki"] = {"after": after, "hotfixes": hf, "time": now()}
+        versions = [v for v in gamedata.patch_versions(gamedata.fetch("")) if gamedata.patch_order((v, 0)) >= gamedata.patch_order((done[0], 0))]
+        found = []
+        for v in versions or [done[0]]:
+            time.sleep(gamedata.PAUSE_S)
+            found.append((v, max((h for h, _ in gamedata.patch_parts(gamedata.fetch(gamedata.patch_page(v)), v)), default=0)))
+        STATUS["patch_web"] = {"found": found, "time": now()}
         STATUS.pop("patch_error", None)
     except Exception as e:  # noqa: BLE001
-        STATUS["patch_error"] = f"Wiki not reachable: {e}"
+        STATUS["patch_error"] = f"poe2db.tw not reachable: {e}"
 
 
 def patch_status() -> dict:
@@ -1312,13 +1338,21 @@ def patch_status() -> dict:
     if PATCH_DIR.exists():
         new += [{"source": "file", "name": f.name} for f in sorted(PATCH_DIR.iterdir())
                 if f.suffix.lower() in (".md", ".txt") and f.name not in info.get("evaluated_files", [])]
-    w = STATUS.get("patch_wiki") or {}
-    if w.get("after"):
-        new.append({"source": "wiki", "name": f"Version {w['after']}", "version": w["after"]})
-    elif info.get("status") and w.get("hotfixes", 0) > (info.get("wiki_hotfixes") or 0):
-        new.append({"source": "wiki", "name": f"Version {info['status']}", "version": info["status"], "only_hotfix": True})
-    return {"status": info.get("status_text") or info.get("status"), "new": new,
+    w, done = STATUS.get("patch_web") or {}, patch_evaluated(info)
+    found = w.get("found", [])
+    if done:
+        new += [{"source": "web", "name": gamedata.patch_name(v, h), "version": v, "hotfix": h, "after": done[1] if v == done[0] else None}
+                for v, h in found if gamedata.patch_order((v, h)) > gamedata.patch_order(done)]
+    return {"status": gamedata.patch_name(*done) if done else None, "latest": gamedata.patch_name(*found[-1]) if found else None, "new": new,
             "checked": w.get("time"), "error": STATUS.get("patch_error")}
+
+
+def patch_notes(n: dict) -> str:
+    """Text of new patch notes. Of a version that has been evaluated before only the new hotfixes."""
+    if n["source"] == "file":
+        return read(PATCH_DIR / n["name"])
+    parts = gamedata.patch_parts(gamedata.fetch(gamedata.patch_page(n["version"])), n["version"])
+    return "\n\n".join(text for h, text in parts if n["after"] is None or h > n["after"])
 
 
 def system_patch() -> str:
@@ -1327,17 +1361,17 @@ def system_patch() -> str:
 
 
 def evaluate_patch() -> dict:
-    check_patch_wiki()
+    check_patch()
     st = patch_status()
     if not st["new"]:
         raise RuntimeError("No new patch notes found.")
     texts, words, w = [], patch_words(), translation.word
     for n in st["new"]:
-        t = read(PATCH_DIR / n["name"]) if n["source"] == "file" else wikitext_to_text(wiki_page(n["name"])[0])
+        t = patch_notes(n)
         if len(t) > 40000:
             t = "(gefiltert auf Zeilen, die Build oder Crafting betreffen)\n" + "\n".join(
                 z for z in t.splitlines() if z.startswith("#") or words.search(z))
-        texts.append(f"## Quelle: {n['name']}{' (nur neue Hotfixes beachten)' if n.get('only_hotfix') else ''}\n{t[:60000]}")
+        texts.append(f"## Quelle: {n['name']}{' (nur neue Hotfixes beachten)' if n.get('after') is not None else ''}\n{t[:60000]}")
     instruction = (
         "# Auftrag\nAktualisiere patch-stand.md mit den neuen Patch Notes. Regeln:\n"
         f"- Erste Zeile nach der Überschrift: **{w('Status')}: <neueste Version inkl. Hotfix>** und ein Satz, was ausgewertet wurde.\n"
@@ -1364,14 +1398,11 @@ def evaluate_patch() -> dict:
         info.setdefault("evaluated_files", [])
         info["evaluated_files"] += [n["name"] for n in st["new"] if n["source"] == "file"]
         for n in st["new"]:
-            if n["source"] == "wiki":
-                info["status"] = n["version"]
-                info["wiki_hotfixes"] = wiki_hotfixes(wiki_page(n["name"])[0])
-        m = re.search(rf"\*\*(?:{'|'.join(map(re.escape, translation.in_all_languages('Status')))}):\s*([^*]+)\*\*", new_md)
-        info["status_text"] = m.group(1).strip() if m else info.get("status")
+            if n["source"] == "web":
+                info["status"], info["hotfix"] = n["version"], n["hotfix"]
+        done = patch_evaluated({**info, "status_text": None})
+        info["status_text"] = gamedata.patch_name(*done) if done else info.get("status_text")
         write_json(C.patch_json, info)
-        STATUS.pop("patch_wiki", None)
-    check_patch_wiki()
     add_to_history("Patch notes evaluated: " + ", ".join(n["name"] for n in st["new"]) + f". New status: {info['status_text']}")
     return {"ok": True, "status": info["status_text"], "duration_ms": r.get("duration_ms")}
 
@@ -1381,11 +1412,9 @@ def evaluate_patch() -> dict:
 OFFLINE = False  # --offline: no automatic downloads
 
 def patch_key() -> str:
-    """How to recognise a new patch: version and number of hotfixes according to the wiki."""
-    w = STATUS.get("patch_wiki")
-    if not w:
-        return gamedata.status().get("patch") or ""
-    return w["after"] or f"{read_json(C.patch_json, {}).get('status')}#{w.get('hotfixes', 0)}"
+    """How to recognise a new patch. Hotfixes do not count: they hardly ever change items, and all pages would be loaded again."""
+    found = (STATUS.get("patch_web") or {}).get("found")
+    return found[-1][0] if found else gamedata.status().get("patch") or ""
 
 
 def own_items() -> list[tuple[str, dict]]:
@@ -1625,10 +1654,10 @@ def game_data_short() -> dict:
 
 
 def check_loop() -> None:
-    """Every 6 hours: missing images, patch notes in the wiki, then the game data if needed."""
+    """Every 6 hours: missing images, new patch notes, then the game data if needed."""
     while True:
         load_images()
-        check_patch_wiki()
+        check_patch()
         reason = gamedata.is_due(patch_key())
         if reason:
             load_game_data(reason)
@@ -3330,7 +3359,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/ai/question":
                 return self._json(ai_question(str(d.get("question") or "")))
             if u == "/api/patch/check":
-                check_patch_wiki()
+                check_patch()
                 return self._json(patch_status())
             if u == "/api/game-data/check":
                 if (STATUS.get("game_data") or {}).get("running"):

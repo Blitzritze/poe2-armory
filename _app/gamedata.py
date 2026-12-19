@@ -111,6 +111,49 @@ def read_supports(text: str) -> list:
             for a, b in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", text[i:text.find("</table>", i)], re.S)]
 
 
+# --- Patch notes ---------------------------------------------------------------------------------
+
+def parse_patch(name: str | None) -> tuple[str, int] | None:
+    """“1.0.0c Hotfix 5” → ("1.0.0c", 5). The first hotfix has no number."""
+    m = re.search(r"\b(\d+\.\d+\.\d+[a-z]?)\b(?:\W*(Hotfix)\b(?:\W*(\d+))?)?", name or "", re.I)
+    return (m.group(1).lower(), int(m.group(3) or 1) if m.group(2) else 0) if m else None
+
+
+def patch_name(version: str, hotfix: int) -> str:
+    return version + ("" if not hotfix else " Hotfix" if hotfix == 1 else f" Hotfix {hotfix}")
+
+
+def patch_order(patch: tuple[str, int]) -> tuple:
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)([a-z]?)", patch[0])
+    return (*map(int, m.groups()[:3]), m.group(4), patch[1])
+
+
+def patch_page(version: str) -> str:
+    return "Version_" + version.upper()
+
+
+def patch_versions(home: str) -> list[str]:
+    """The versions the start page links to, oldest first."""
+    return sorted({v.lower() for v in re.findall(r'href="(?:/us/)?Version_(\d+\.\d+\.\d+[A-Za-z]?)"', home)}, key=lambda v: patch_order((v, 0)))
+
+
+def patch_parts(text: str, version: str) -> list[tuple[int, str]]:
+    """The notes of a version page: [(0, notes of the version), (1, first hotfix), …]."""
+    out: list[tuple[int, list[str]]] = []
+    for tag, inner in re.findall(r"<(h[1-6]|li|p)\b[^>]*>(.*?)</\1>", text, re.S):
+        line = plain(inner)
+        if tag[0] == "h":
+            patch = parse_patch(line)
+            if tag == "h1" or patch and patch[0] == version.lower() and patch[1]:
+                out.append((patch[1] if patch else 0, [f"## {line}"]))
+                continue
+            if tag == "h5":  # the boxes below the notes
+                break
+        if out and line:
+            out[-1][1].append(f"### {line}" if tag[0] == "h" else f"- {line}")
+    return [(h, "\n".join(rows)) for h, rows in out]
+
+
 # --- Storage ------------------------------------------------------------------------------------
 
 def _read(name: str, default):

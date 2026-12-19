@@ -239,7 +239,7 @@ function renderHeader() {
 $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
 $('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
 $('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
-async function saveChar(d) { try { await api('/api/character', d); } catch (e) { alert(e.message); } poll(true); }
+async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }
 
 // ---------- Character: character panel ----------
 // Background: the panel of the game without numbers. Live values: attributes/resistances from the gear,
@@ -340,7 +340,7 @@ $('#char-apply').addEventListener('click', async () => {
     resi_uncapped: Object.fromEntries(Object.keys(ELEM).map(e => [e, charField(e)])),
     use_image: !!charSource, source: charSource,
   };
-  if ([d.str, d.dex, d.int].some(x => x == null)) return alert(L('Str, Dex and Int are required.'));
+  if ([d.str, d.dex, d.int].some(x => x == null)) return showMessage(L('Str, Dex and Int are required.'));
   try {
     const r = await api('/api/sync', d);
     charDirty = false; charSource = null; charPlaceAct = null;
@@ -350,7 +350,7 @@ $('#char-apply').addEventListener('click', async () => {
       come from the passive tree, all is well; otherwise you probably swapped an item that is not recorded in the app yet.</span>` : '';
     await poll(true);
     renderCharacter(true);
-  } catch (e) { alert(e.message); }
+  } catch (e) { showMessage(e.message); }
 });
 $('#char-reset').addEventListener('click', () => { charSource = null; charPlaceAct = null; $('#char-note').innerHTML = ''; renderCharacter(true); });
 $('#char-screenshot').addEventListener('click', async e => {
@@ -369,7 +369,7 @@ $('#char-screenshot').addEventListener('click', async e => {
       ? L('<span class="warning">According to the AI, the latest screenshot does not show the character panel.</span>')
       : L('<span class="note">Read in. Changed values glow gold. Please check them and click “Apply”.</span>')) +
       `<div class="quiet small">${esc(LS(r.source))}</div><img src="/api/image?name=${encodeURIComponent(r.image)}&t=${Date.now()}" alt="">`;
-  } catch (err) { alert(L('Reading failed: ') + err.message); }
+  } catch (err) { showMessage(L('Reading failed: ') + err.message); }
   k.disabled = false; k.textContent = L('Read screenshot');
 });
 
@@ -564,9 +564,9 @@ $('#kept').addEventListener('click', async e => {
   const k = e.target.closest('[data-kept]');
   const a = k && kept.find(x => x.id === k.dataset.id);
   if (!a) return;
-  if (k.dataset.kept === 'remove' && !confirm(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`)) return;
-  if (k.dataset.kept === 'equip' && !confirm(L`Equip “${a.item.name}” as ${S.slot_label[k.dataset.slot]}? The old item moves to the archive.`)) return;
-  try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot }); } catch (err) { return alert(err.message); }
+  if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
+  if (k.dataset.kept === 'equip' && !await askYesNo(L`Equip “${a.item.name}” as ${S.slot_label[k.dataset.slot]}? The old item moves to the archive.`, L('Equip'))) return;
+  try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot }); } catch (err) { return showMessage(err.message); }
   await loadDrops(); poll(true);
 });
 tooltipArea($('#kept'), el => { const k = el.closest('[data-kept-tip]'); const a = k && kept.find(x => x.id === k.dataset.keptTip); return a ? itemHtml(a.item) : null; });
@@ -591,8 +591,8 @@ $('#loot-list').addEventListener('click', async e => {
   if (k.dataset.action === 'keep') { await api('/api/drops/keep', { id: d.id }); await loadDrops(); return poll(true); }
   if (k.dataset.action === 'equip') {
     const slot = k.dataset.slot;
-    if (!confirm(L`Equip “${d.item.name}” as ${S.slot_label[slot]}? The old item moves to the archive.`)) return;
-    try { await api('/api/drops/equip', { id: d.id, slot }); } catch (err) { return alert(err.message); }
+    if (!await askYesNo(L`Equip “${d.item.name}” as ${S.slot_label[slot]}? The old item moves to the archive.`, L('Equip'))) return;
+    try { await api('/api/drops/equip', { id: d.id, slot }); } catch (err) { return showMessage(err.message); }
     await loadDrops(); poll(true);
   }
 });
@@ -600,8 +600,9 @@ $('#all-check').addEventListener('click', e => { if (drops.length) askAi($('#ai-
 $('#overall-loot').addEventListener('click', e => askAi($('#ai-all'), '/api/ai/overall', {}, e.target));
 $('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/api/ai/overall', {}, e.target));
 $('#all-archive').addEventListener('click', async () => {
-  if (!drops.length || !confirm(L`Move all ${drops.length} items to the archive?`)) return;
-  await api('/api/drops/archive', {}); $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
+  const ids = drops.map(d => d.id);  // items copied while the question is open stay
+  if (!ids.length || !await askYesNo(L`Move all ${ids.length} items to the archive?`, L('Archive', 'button'))) return;
+  await api('/api/drops/archive', { ids }); $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
 });
 
 // ---------- Stash ----------
@@ -690,7 +691,7 @@ $('#stash').addEventListener('click', async e => {
   if (!el || !el.dataset.name) return;
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }
-  const fresh = prompt(L`Amount of “${n}”:`, stashAmount(n));
+  const fresh = await askText(L`Amount of “${n}”:`, stashAmount(n));
   if (fresh === null || fresh.trim() === '' || isNaN(+fresh)) return;
   await api('/api/stash/set', { name: n, amount: Math.max(0, Math.round(+fresh)) });
   poll(true);
@@ -719,17 +720,17 @@ $('#question-send').addEventListener('click', async e => {
   loadAdvisor();
 });
 $('#question').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) $('#question-send').click(); });
-function renderGoals() {
+function renderGoals(force) {
   const box = $('#goals');
-  if (box.contains(document.activeElement)) return;
+  if (!force && box.contains(document.activeElement)) return;
   const goals = S.goals || [];
   box.innerHTML = goals.length ? goals.map(z => `<div class="target"><label><input type="checkbox" data-goal="${esc(z.id)}" ${z.done ? 'checked' : ''}>` +
     L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete">×</button></div>`).join('')
     : L('<div class="quiet">No goals.</div>');
 }
-async function goalAction(d) { try { S.goals = (await api('/api/goals', d)).goals; renderGoals(); } catch (e) { alert(e.message); } }
+async function goalAction(d) { try { S.goals = (await api('/api/goals', d)).goals; renderGoals(true); } catch (e) { showMessage(e.message); } }
 $('#goals').addEventListener('change', e => { const cb = e.target.closest('[data-goal]'); if (cb) goalAction({ action: 'done', id: cb.dataset.goal, done: cb.checked }); });
-$('#goals').addEventListener('click', e => { const b = e.target.closest('[data-goal-delete]'); if (b && confirm(L('Delete goal?'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
+$('#goals').addEventListener('click', async e => { const b = e.target.closest('[data-goal-delete]'); if (b && await askYesNo(L('Delete goal?'), L('Delete'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
 $('#goal-add').addEventListener('click', () => { const t = $('#goal-text').value.trim(); if (t) { $('#goal-text').value = ''; goalAction({ action: 'new', text: t }); } });
 $('#goal-text').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goal-add').click(); });
 function renderQuests() {
@@ -767,9 +768,10 @@ $('#quests').addEventListener('change', e => { const cb = e.target.closest('[dat
 function renderPatch() {
   const p = S.patch || {}, fresh = p.new || [];
   $('#patch-status').textContent = p.status || L('unknown');
+  $('#patch-latest').textContent = p.latest || L('unknown');
   $('#patch-new').innerHTML = fresh.length
-    ? L`<span class="note">New: ${fresh.map(n => esc(LS(n.name)) + (n.only_hotfix ? L(' (new hotfix)') : '') + (n.source === 'file' ? L(' (file)') : L(' (wiki)'))).join(', ')}</span>`
-    : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Up to date') + (p.checked ? L` · checked in the wiki at ${p.checked.slice(11, 16)}` : '')}</span>`;
+    ? L`<span class="note">New: ${fresh.map(n => esc(LS(n.name)) + (n.source === 'file' ? L(' (file)') : '')).join(', ')}</span>`
+    : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Up to date') + (p.checked ? L` · checked at ${p.checked.slice(11, 16)}` : '')}</span>`;
   $('#patch-evaluate').hidden = !fresh.length;
   const sd = S.game_data || {};
   $('#advisor-new').textContent = fresh.length || sd.warnings ? '!' : '';
@@ -807,11 +809,11 @@ function showGameData(j) {
 }
 $('#sd-check').addEventListener('click', async e => {
   e.target.disabled = true;
-  try { await api('/api/game-data/check', {}); renderPatch.wasRunning = true; await poll(true); } catch (err) { alert(err.message); e.target.disabled = false; }
+  try { await api('/api/game-data/check', {}); renderPatch.wasRunning = true; await poll(true); } catch (err) { showMessage(err.message); e.target.disabled = false; }
 });
 $('#patch-check').addEventListener('click', async e => {
   e.target.disabled = true;
-  try { await api('/api/patch/check', {}); await poll(true); } catch (err) { alert(err.message); }
+  try { await api('/api/patch/check', {}); await poll(true); } catch (err) { showMessage(err.message); }
   e.target.disabled = false;
 });
 $('#patch-evaluate').addEventListener('click', async e => {

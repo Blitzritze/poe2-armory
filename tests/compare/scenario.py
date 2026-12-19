@@ -192,6 +192,21 @@ class Run:
         a = self.answers.pop(0) if self.answers else True
         d.dismiss() if a is False else d.accept(a if isinstance(a, str) else d.default_value or "")
 
+    def own_dialog(self) -> bool:
+        """Answers an open <dialog> of the page like one of the browser and writes it down in the same way."""
+        d = self.page.locator("dialog[open]")
+        if not d.count():
+            return False
+        field, buttons = d.locator("input"), d.locator("button")
+        kind = "prompt" if field.count() else "confirm" if buttons.count() > 1 else "alert"
+        value = field.input_value() if field.count() else ""
+        self.notes.append(f"{kind}: {d.locator('p').inner_text()}" + (f" [{value}]" if value else ""))
+        a = self.answers.pop(0) if self.answers else True
+        if isinstance(a, str) and field.count():
+            field.fill(a)
+        buttons.nth(1 if a is False and buttons.count() > 1 else 0).click()
+        return True
+
     def settle(self, updates: bool = True) -> None:
         if updates:
             self.go()
@@ -199,7 +214,9 @@ class Run:
         while time.monotonic() < end:
             try:
                 if self.page.evaluate("window.__rest ? window.__rest() : false"):
-                    return
+                    if not self.own_dialog():
+                        return
+                    self.go()
             except Exception:  # noqa: BLE001, S110 - the page is being loaded again
                 pass
             time.sleep(.04)

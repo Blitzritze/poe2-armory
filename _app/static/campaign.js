@@ -39,7 +39,7 @@ $('#camp-now').addEventListener('click', async e => {
   const b = e.target.closest('#camp-point');
   if (!b) return;
   b.disabled = true;
-  try { await api('/api/tree/point', { nodes: b.dataset.node }); } catch (err) { alert(err.message); }
+  try { await api('/api/tree/point', { nodes: b.dataset.node }); } catch (err) { showMessage(err.message); }
   loadCampaign();
 });
 
@@ -70,7 +70,7 @@ $('#search-list').addEventListener('click', async e => {
     setTimeout(() => { b.textContent = L('Copy'); }, 1800);
     return;
   }
-  if (b.dataset.search === 'delete' && confirm(L`Delete “${s.name}”?`)) {
+  if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${s.name}”?`, L('Delete'))) {
     SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; renderSearches();
   }
 });

@@ -85,7 +85,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### Vendors and market
 
-The app reads in the game log whether a vendor window is open and which vendor it is. Vendor items get **Buy** or **Discard**. If it is wrong, click **Is a drop** or **Is a vendor item**.
+The app reads in the game log whether a vendor window is open and which vendor it is, and shows the name at the top. Some vendors, such as Oswald, usually say nothing when you open their window. The app then takes the type of the first item you copy to tell who it is. Vendor items get **Buy** or **Discard**. If it is wrong, click **Is a drop** or **Is a vendor item**.
 
 An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip as** and **Bought: keep** subtract the price from your stash.
 
@@ -149,7 +149,7 @@ The **quest tracker** shows the open rewards of your act on top of the game. Dra
 
 - **Ask** anything about your character. The AI knows your gear, skills, tree, stash, goals and the patch status.
 - **Goals** are sent with every question. Completed ones move to the history.
-- **Patch status:** every 6 hours the app looks for a new patch in the wiki. **Evaluate with AI** adds what matters for your build. You can also put patch notes as a file into the `patchnotes` folder.
+- **Patch status:** every 6 hours the app looks for new patches and hotfixes on poe2db.tw. **Newest patch** is what the game has, **Evaluated up to** is what the AI knows. **Evaluate with AI** adds what matters for your build. You can also put patch notes as a file into the `patchnotes` folder.
 
 ## AI providers
 

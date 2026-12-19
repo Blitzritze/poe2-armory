@@ -47,14 +47,14 @@ function renderEndgame() {
 $('#tab-endgame').addEventListener('click', async e => {
   const b = e.target.closest('[data-eg]');
   if (!b || b.tagName === 'INPUT') return;
-  if (b.dataset.eg === 'delete' && !confirm(L('Remove this entry from the checklist?'))) return;
+  if (b.dataset.eg === 'delete' && !await askYesNo(L('Remove this entry from the checklist?'), L('Remove'))) return;
   try { ENDGAME = await api('/api/endgame', { action: b.dataset.eg, id: b.dataset.id }); renderEndgame(); if (b.dataset.eg === 'goal') poll(true); }
-  catch (err) { alert(err.message); }
+  catch (err) { showMessage(err.message); }
 });
 $('#eg-list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-eg="tick"]');
   if (!cb) return;
-  try { ENDGAME = await api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked }); renderEndgame(); } catch (err) { alert(err.message); }
+  try { ENDGAME = await api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked }); renderEndgame(); } catch (err) { showMessage(err.message); }
 });
 $('#eg-ai').addEventListener('click', async e => {
   e.target.disabled = true;

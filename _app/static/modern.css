@@ -364,6 +364,11 @@ html[data-theme="modern"] .setup-chip { color: var(--a); border-color: rgba(var(
 /* ---------- Choice of the design ---------- */
 html[data-theme="modern"] .design-button { background: rgba(255, 255, 255, .03); border-color: var(--m-line); color: var(--m-quiet); }
 html[data-theme="modern"] .design-button:hover { color: var(--a); border-color: rgba(var(--a-rgb), .45); }
+html[data-theme="modern"] .ask { font-family: var(--m-font); }
+html[data-theme="modern"] .ask .window, html[data-theme="modern"].overlay .ask .window {
+  background: var(--m-f2); border: 1px solid var(--m-line2); border-radius: 16px; padding: 20px 22px 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+html[data-theme="modern"] .ask p { font-size: 14.5px; line-height: 1.5; }
 html[data-theme="modern"] .design-panel { background: rgba(18, 18, 23, .96); border: 1px solid var(--m-line2); border-radius: 16px; backdrop-filter: blur(16px); }
 html[data-theme="modern"] .dw-theme { border-radius: 12px; }
 html[data-theme="modern"] .dw-theme.active { border-color: rgba(var(--a-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .15); }

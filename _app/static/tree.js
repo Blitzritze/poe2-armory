@@ -471,25 +471,26 @@ async function manageTargets(data) {
     TREE.targetChoice = data.action === 'delete' ? null : (a.target_key || TREE.targetChoice);
     TREE.status = a.status; TREE.info = data.action === 'delete' ? await api(treePath()) : a;
     renderTreePage(); draw();
-  } catch (err) { alert(err.message); renderTargetChoice(); }
+  } catch (err) { showMessage(err.message); renderTargetChoice(); }
 }
 $('#tree-target').addEventListener('change', async e => {
   if (e.target.value === 'new') {
-    const name = prompt(L('Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:'));
+    const name = await askText(L('Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:'));
     if (!name || !name.trim()) return renderTargetChoice();
     const template = targetKey();
-    const copy = confirm(L`Start from the tree of “${LS(TREE.info?.target_name) || L('Final tree')}”? (Cancel = start empty)`);
+    const copy = await askYesNo(L`Start from the tree of “${LS(TREE.info?.target_name) || L('Final tree')}”?`, L('Copy this tree'), L('Start empty'));
+    if (copy === null) return renderTargetChoice();
     return manageTargets({ action: 'new', name: name.trim(), copy_of: copy ? template : null });
   }
   TREE.targetChoice = e.target.value === 'auto' ? null : e.target.value;
   const a = await api(treePath()); TREE.status = a.status; TREE.info = a; renderTreePage(); draw();
 });
-$('#tree-status').addEventListener('click', e => {
+$('#tree-status').addEventListener('click', async e => {
   const b = e.target.closest('[data-target-action]');
   if (!b) return;
   const key = targetKey(), a = b.dataset.targetAction;
-  if (a === 'rename') { const n = prompt(L('New name:'), TREE.info?.target_name || ''); if (n && n.trim()) manageTargets({ action: a, key, name: n.trim() }); }
-  else if (a === 'delete') { if (confirm(L`Delete your own target “${TREE.info?.target_name}”?`)) manageTargets({ action: a, key }); }
+  if (a === 'rename') { const n = await askText(L('New name:'), TREE.info?.target_name || ''); if (n && n.trim()) manageTargets({ action: a, key, name: n.trim() }); }
+  else if (a === 'delete') { if (await askYesNo(L`Delete your own target “${TREE.info?.target_name}”?`, L('Delete'))) manageTargets({ action: a, key }); }
   else manageTargets({ action: 'final_target', key });
 });
 

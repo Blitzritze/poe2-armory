@@ -224,8 +224,8 @@ The app speaks English and German. A new language is a single file, and [docs/la
 
 ## Credits and legal
 
-- Modifier data and item images: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0)
-- Gems, portraits, quests and patch notes: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
+- Modifier data, item images and patch notes: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0)
+- Gems, portraits and quests: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
 - Passive tree: [official export](https://github.com/grindinggear/poe2-skilltree-export) by Grinding Gear Games
 
 Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.

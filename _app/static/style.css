@@ -549,6 +549,14 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .design-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html.overlay #design-button { display: none; }
 .dw-quit { margin-top: 14px; width: 100%; }
+
+/* Questions and messages (dialog.js) */
+.ask { padding: 0; border: none; background: none; color: inherit; max-width: min(460px, 92vw); overflow: visible; -webkit-app-region: no-drag; }
+.ask::backdrop { background: rgba(0, 0, 0, .55); }
+.ask .window { min-width: 300px; padding: 20px 22px 18px; }
+.ask p { margin: 0 0 16px; font-size: 15.5px; color: var(--white); white-space: pre-line; overflow-wrap: anywhere; }
+.ask input { width: 100%; margin: -4px 0 16px; padding: 7px 10px; font-size: 15px; }
+.ask .button-group { display: flex; justify-content: flex-end; }
 .design-panel { position: fixed; top: 72px; right: 18px; z-index: 70; width: 360px; padding: 16px;
   background: #15110c; border: 1px solid var(--bronze); border-radius: 6px; box-shadow: 0 18px 50px #000c; }
 .dw-title { font-size: 12px; color: var(--quiet); margin: 2px 0 8px; letter-spacing: .06em; text-transform: uppercase; }

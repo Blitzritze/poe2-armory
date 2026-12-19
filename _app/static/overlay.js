@@ -34,7 +34,7 @@
   $('#ov-tracker').addEventListener('change', async e => { settings = await ov.tracker(e.target.checked); show(); });
   api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
   $('#ov-autostart').addEventListener('change', async e => {
-    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { alert(err.message); }
+    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { showMessage(err.message); }
   });
   $('#ov-reset').addEventListener('click', () => ov.reset());
 

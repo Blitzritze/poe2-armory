@@ -131,14 +131,14 @@ $('#skills-panel').addEventListener('click', e => {
 });
 
 async function skillAction(data, path = '/api/skills') {
-  try { SKILLS = await api(path, data); renderSkills(); poll(true); } catch (e) { alert(e.message); }
+  try { SKILLS = await api(path, data); renderSkills(); poll(true); } catch (e) { showMessage(e.message); }
 }
-$('#tab-skills').addEventListener('click', e => {
+$('#tab-skills').addEventListener('click', async e => {
   const b = e.target.closest('[data-sk]');
   if (!b) return;
   const a = b.dataset.sk;
   if (a === 'mode-on' || a === 'mode-off') return skillAction({ on: a === 'mode-on' }, '/api/skills/mode');
-  if (a === 'delete' && !confirm(L('Remove the skill and its supports?'))) return;
+  if (a === 'delete' && !await askYesNo(L('Remove the skill and its supports?'), L('Remove'))) return;
   skillAction({ action: a, id: b.dataset.id, name: b.dataset.name });
 });
 tooltipArea($('#skills-panel'), el => {
