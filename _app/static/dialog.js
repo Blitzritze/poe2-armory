@@ -17,7 +17,7 @@ const runDialog = (html, prepare) => new Promise(done => {
   prepare(d);
   document.body.append(d);
   d.showModal();
-  const input = d.querySelector('input:not([type="file"])');
+  const input = d.querySelector('input:not([type="file"], [type="checkbox"])');
   if (input) input.select(); else d.querySelector('button')?.focus();
 });
 

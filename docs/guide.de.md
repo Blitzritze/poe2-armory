@@ -216,7 +216,7 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
   für Gems mit den Tags Physical und Spell). Blau = durch Ausrüstung erhöht.
 - Die **Attribut-Anforderungen der Skill-Gems** zählen bei den Attribut-Fallen mit (Build-Übersicht und Beute-Vergleich).
 - Claude bekommt alle Skills mit Level, Qualität, Sockeln, Anforderungen und Supports bei jeder Frage mit.
-- **Guide-Gems:** Im Guide den Bereich „Skill Gems“ für deinen Akt öffnen, Screenshot machen und im Skills-Reiter einlesen (oder
+- **Guide-Gems:** Build-Datei einlesen (siehe „Build-Dateien“). Gibt es keine: Im Guide den Bereich „Skill Gems“ für deinen Akt öffnen, Screenshot machen und im Skills-Reiter einlesen (oder
   Strg+V). Claude liest Skills und Supports aus (`guide-gems.json`, je Akt). Danach zeigt jeder Skill, was laut Guide fehlt;
   Stufen zählen gleich („Zenith II“ = „Zenith“). „Mit Guide abgleichen“ fragt Claude nach konkreten Schritten.
 
@@ -245,8 +245,18 @@ Der Item-Logger ist eingebaut. Den alten `Item-Logger starten.cmd` brauchst du n
 - Baumdaten und Grafiken: GGGs offizieller Export (github.com/grindinggear/poe2-skilltree-export, Version 1.0.0), beim ersten Öffnen
   einmal geladen nach `_app\tree-data\`. Gehören GGG, nur privat nutzen.
 
+## Build-Dateien
+- Viele Guides bieten eine Datei für den Build-Planer des Spiels an (`*.build`), oft eine pro Akt. **Build-Datei einlesen** (Einrichtung, Charakter,
+  Skills, Passivbaum) übernimmt daraus Ziel-Baum samt Aszendenz, Guide-Gems und Guide-Ausrüstung, ganz ohne KI.
+- Mehrere Dateien auf einmal gehen. Was in `Dokumente\My Games\Path of Exile 2\BuildPlanner` liegt, erscheint von selbst.
+- Die Vorschau zeigt pro Datei den Inhalt, was ersetzt wird und was nicht lesbar war. Den Akt erkennt die App am Namen, ändern geht dort.
+- **Rückgängig** stellt alles wieder her, auch später im selben Dialog. Was du seitdem geändert hast, bleibt.
+- Gibt der Guide Level an („ab Level 31“), zählt nur als fehlend, was auf deinem Level gilt.
+- Welches Attribut die Attributknoten geben sollen, steht nicht in der Datei. Schon gewählte Attribute bleiben.
+- mobalytics hängt an den Baum eine zweite Liste mit Attributknoten an, auch solche, die nicht mehr zum Baum gehören. Die App lässt sie aus und sagt es.
+
 ## Ausrüstung laut Guide
-Im Charakter-Reiter unter der Build-Übersicht: Screenshot vom Bereich „Equipment“ des Guides für deinen Akt einlesen (oder Strg+V).
+Aus der Build-Datei (siehe oben). Gibt es keine: Im Charakter-Reiter unter der Build-Übersicht einen Screenshot vom Bereich „Equipment“ des Guides für deinen Akt einlesen (oder Strg+V).
 Claude liest aus, was pro Slot empfohlen wird (`guide-gear.json`). Claude bekommt das bei Fragen, Checks und „Aufbewahrte prüfen“ mit.
 
 ## Sicherung

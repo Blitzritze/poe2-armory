@@ -1,0 +1,119 @@
+'use strict';
+// Build files (*.build) of the build planner in the game: choose, look at them, read them in, undo.
+//   await importBuildFiles()   {text, link} of the files that were read in, or null
+
+const BUILD_TARGETS = () => [...[1, 2, 3, 4, 5, 6].map(a => [String(a), L('Act ') + a]),
+  ['5,6', L('Acts 5 and 6')], ['final', L('Endgame or the whole build')], ['new', L('Your own target (only the tree)')]];
+const buildTargetName = v => (BUILD_TARGETS().find(([k]) => k === v) || [])[1] || v.split(',').map(a => L('Act ') + a).join(', ');
+const fromLevel = v => !v ? '' : v[1] >= 100 ? L`from level ${v[0]}` : L`level ${v[0]} to ${v[1]}`;
+const levelNote = v => v ? ` <span class="quiet small">${fromLevel(v)}</span>` : '';
+
+// Step 1: which files. Returns [{id}] or [{name, text}], 'undo' or null
+async function chooseBuildFiles() {
+  const { files, last } = await loadJson('/api/build-files');
+  let chosen = null, boxes = [];
+  const answer = await runDialog(L`<p>Which build files do you want to read?</p>
+    <div class="quiet small ask-hint">Many guides offer a file for the build planner of the game (*.build). It contains the passive tree, the gems and hints for your gear. No AI is needed.</div>
+    ${files.length ? L`<div class="build-files">${files.map(f => `<label><input type="checkbox" value="${f.id}"> <span>${esc(f.name)}</span> <span class="quiet small">${shortTime(f.time)}</span></label>`).join('')}</div>`
+      : L('<div class="build-drop quiet">Drop the files here or choose them. Files in <b>Documents\\My Games\\Path of Exile 2\\BuildPlanner</b> show up by themselves.</div>')}
+    <div class="small ask-name"></div>
+    ${last ? L`<div class="quiet small build-last">Last import: ${shortTime(last.time)}, ${last.files.length === 1 ? esc(last.files[0]) : L`${last.files.length} files`} <button class="button mini" value="undo">Undo</button></div>` : ''}
+    <div class="button-group">${files.length ? L('<button class="button gold" value="folder">Continue</button>') : ''}
+    <button class="button${files.length ? '' : ' gold'}" type="button" data-file>${files.length ? L('Other files …') : L('Choose files …')}</button><button class="button" value="">Cancel</button></div>
+    <input type="file" accept=".build" multiple hidden>`, d => {
+    const file = d.querySelector('input[type="file"]'), go = d.querySelector('[value="folder"]');
+    boxes = [...d.querySelectorAll('.build-files input')];
+    const take = async fileList => {
+      const list = [...fileList];
+      if (!list.length) return;
+      if (list.some(f => f.size > 2e6)) { d.querySelector('.ask-name').innerHTML = L('<span class="error">This is not a build file of the game (*.build).</span>'); return; }
+      chosen = await Promise.all(list.map(async f => ({ name: f.name, text: await f.text() })));
+      d.close('file');
+    };
+    const check = () => { if (go) go.disabled = !boxes.some(b => b.checked); };
+    boxes.forEach(b => b.addEventListener('change', check)); check();
+    d.querySelector('[data-file]').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => take(file.files));
+    d.addEventListener('dragover', e => e.preventDefault());
+    d.addEventListener('drop', e => { e.preventDefault(); take(e.dataTransfer.files); });
+  });
+  if (answer === 'folder') return boxes.filter(b => b.checked).map(b => ({ id: b.value }));
+  return answer === 'undo' ? 'undo' : chosen;
+}
+
+// Step 2: what is in the files, where it goes and what it replaces
+const buildNow = (now, amount) => !now ? L('<span class="good">new</span>') : now.same ? L('<span class="quiet">same as now</span>')
+  : L`<span class="warning">replaces ${amount(now.amount)}${now.source ? ` (${esc(LS(now.source))})` : ''}</span>`;
+function buildCard(b, i) {
+  const key = b.keys.join(','), options = BUILD_TARGETS();
+  if (!options.some(([k]) => k === key)) options.push([key, buildTargetName(key)]);
+  const row = (part, title, content, now) => `<div class="build-row" data-part="${part}"><b>${title}</b><span>${content}${now ? ` · ${now}` : ''}</span></div>`;
+  const own = key === 'new', points = n => L`${n} points`, skills = n => L`${n} skills`, slots = n => L`${n} slots`;
+  return `<div class="build-card"><div class="build-title"><b>${esc(b.name)}</b><label class="small">${L('For')} <select data-build="${i}">${options.map(([k, t]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <div class="quiet small">${[b.author ? L`by ${esc(b.author)}` : '', esc(b.ascendancy)].filter(Boolean).join(' · ')}</div>
+    ${row('tree', L('Passive Tree'), b.tree ? points(b.tree.amount) : L('nothing in the file'), b.tree && buildNow(b.now.tree, points))}
+    ${row('skills', L('Skills'), b.skills.length ? skills(b.skills.length) : L('nothing in the file'), b.skills.length && (own ? L('not for your own targets') : buildNow(b.now.skills, skills)))}
+    ${row('gear', L('Gear'), b.gear.length ? slots(b.gear.length) : L('nothing in the file'), b.gear.length && (own ? L('not for your own targets') : buildNow(b.now.gear, slots)))}
+    ${b.infos.length ? `<ul class="build-infos small">${b.infos.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` : ''}
+    <details class="more"><summary>${L('Show content')}</summary><div class="small build-content">
+      ${b.tree?.notables.length ? `<div><b>${L('Notables')}</b> ${b.tree.notables.map(esc).join(', ')}</div>` : ''}
+      ${b.skills.map(s => `<div><b>${esc(s.skill)}</b>${levelNote(s.levels)} ${[...(s.contains || []).map(c => c.skill), ...s.supports].map(esc).join(', ')}</div>`).join('')}
+      ${b.gear.map(g => `<div><b>${esc(LS(g.slot))}</b>${levelNote(g.levels)} ${[g.item, ...g.values].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}
+    </div></details></div>`;
+}
+async function previewBuildFiles(files) {
+  let builds = (await api('/api/build-file', { action: 'check', files })).builds;
+  files.forEach((f, i) => { f.target = builds[i].keys.join(','); });
+  const parts = new Set(['tree', 'skills', 'gear']);
+  const answer = await runDialog(L`<p>Read in these build files?</p><div class="build-cards"></div>
+    <div class="build-parts small"><label><input type="checkbox" value="tree" checked> Passive Tree</label><label><input type="checkbox" value="skills" checked> Skills</label><label><input type="checkbox" value="gear" checked> Gear</label></div>
+    <div class="small ask-name"></div>
+    <div class="button-group"><button class="button gold" value="import">Read in</button><button class="button" value="">Cancel</button></div>`, d => {
+    d.classList.add('ask-build');
+    const cards = d.querySelector('.build-cards'), go = d.querySelector('[value="import"]'), message = d.querySelector('.ask-name');
+    const draw = () => {
+      const open = [...cards.querySelectorAll('details')].map(x => x.open);
+      cards.innerHTML = builds.map(buildCard).join('');
+      cards.querySelectorAll('details').forEach((x, i) => { x.open = !!open[i]; });
+      cards.querySelectorAll('[data-part]').forEach(r => r.classList.toggle('off', !parts.has(r.dataset.part)));
+      const keys = files.filter(f => f.target !== 'new').flatMap(f => f.target.split(',')), twice = keys.length !== new Set(keys).size;
+      message.innerHTML = twice ? L('<span class="error">Two files have the same target. Please choose a different one for each file.</span>') : '';
+      go.disabled = twice || !parts.size;
+    };
+    draw();
+    cards.addEventListener('change', async e => {
+      const s = e.target.closest('[data-build]');
+      if (!s) return;
+      files[+s.dataset.build].target = s.value; go.disabled = true;
+      try { builds = (await api('/api/build-file', { action: 'check', files })).builds; draw(); } catch (err) { message.innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+    });
+    d.querySelector('.build-parts').addEventListener('change', e => { parts[e.target.checked ? 'add' : 'delete'](e.target.value); draw(); });
+  });
+  return answer === 'import' ? [...parts] : null;
+}
+
+// After an import or undo everything that shows guide data is loaded again
+function refreshGuide() {
+  poll(true);
+  if (TREE.ready) loadTree();
+  if ($('#tab-skills').classList.contains('active')) loadSkills();
+}
+async function undoBuildFiles() {
+  const r = await api('/api/build-file', { action: 'undo' });
+  refreshGuide();
+  await showMessage(L('The last import is undone.') + (r.kept.length ? ' ' + L`Kept, because you have changed it since then: ${r.kept.map(LS).join(', ')}` : ''));
+}
+async function importBuildFiles() {
+  try {
+    const files = await chooseBuildFiles();
+    if (files === 'undo') { await undoBuildFiles(); return null; }
+    if (!files?.length) return null;
+    const parts = await previewBuildFiles(files);
+    if (!parts) return null;
+    const r = await api('/api/build-file', { action: 'import', files, parts });
+    refreshGuide();
+    if (await askYesNo(files.length === 1 ? L('The build file is read in.') : L`${files.length} build files are read in.`, L('OK'), L('Undo')) === false) { await undoBuildFiles(); return null; }
+    return r;
+  } catch (e) { showMessage(e.message); return null; }
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-build-file]')) importBuildFiles(); });

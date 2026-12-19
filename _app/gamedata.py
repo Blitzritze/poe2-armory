@@ -30,6 +30,8 @@ ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
 BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
 BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
 SUPPORTS_DAYS = 7
+GEM_NAMES_DAYS = 7
+GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -404,6 +406,36 @@ def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None
                 raise
             tiers = []
         _write("supports.json", {**supports(), n: {"time": datetime.now().strftime(TIME_FORMAT), "tiers": tiers}})
+
+
+# --- Names of the gems in build files ---------------------------------------------------------------
+
+def gem_names(wanted: list[str], source=None) -> dict[str, str]:
+    """{end of the id: name}, for example {"SupportGemArcaneTempo": "Rapid Casting I"}. The names cannot be derived from the ids.
+
+    They come from the data of the game that RePoE exports after every patch (the wiki was behind for 21 gems). It is loaded when a gem
+    is unknown or after a week, because patches rename gems. Without a connection the stored names stay in use."""
+    d, now = _read("gems.json", {}), datetime.now()
+    names = d.get("names") or {}
+    age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
+    missing = {i.rsplit("/", 1)[-1] for i in wanted} - set(names)
+    if wanted and (age is None or age.days >= GEM_NAMES_DAYS or missing and age.total_seconds() > 3600):
+        try:
+            everything = json.loads((source or _base_items)())
+        except (OSError, ValueError) as e:
+            if not names:
+                raise RuntimeError(f"The names of the gems could not be loaded: {e}")
+            return names
+        names = {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items()
+                 if re.search(r"/S(?:kill|upport)Gem\w+$", i) and x.get("name") and not x["name"].startswith("[DNT")}
+        _write("gems.json", {"time": now.strftime(TIME_FORMAT), "names": names})
+    return names
+
+
+def _base_items() -> bytes:
+    with urllib.request.urlopen(urllib.request.Request(GEM_NAMES_URL, headers=UA), timeout=45) as r:
+        raw = r.read()
+        return gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw
 
 
 # --- Essences and runes --------------------------------------------------------------------------

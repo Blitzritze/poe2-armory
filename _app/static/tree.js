@@ -284,7 +284,7 @@ function drawNow() {
   const mainNodes = treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
   const on = k => k === TREE.start || k === TREE.ascStart || !!mainNodes[k];
   const targetHas = k => k === TREE.start || k === TREE.ascStart || !!targetNodes[k];
-  const targetEmpty = !Object.keys(targetNodes).length;
+  const targetEmpty = !Object.keys(targetNodes).length, over = new Set(TREE.info?.over);  // over: only up to a lower level in the guide
 
   // edges, grouped by style
   const groups = { base: [], main: [], set1: [], set2: [], target: [], preview: [] };
@@ -335,8 +335,8 @@ function drawNow() {
     }
     // markings
     const ring = (colour, f = 1.18, width = 2.4) => { ctx.beginPath(); ctx.arc(x, y, Math.max(4, r * f), 0, 7); ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke(); };
-    if (comparison && !targetEmpty && targetNodes[k] && !currentNodes[k]) ring(COLOUR.target);
-    if (comparison && !targetEmpty && currentNodes[k] && !targetNodes[k]) ring(COLOUR.extra);
+    if (comparison && !targetEmpty && targetNodes[k] && !over.has(k) && !currentNodes[k]) ring(COLOUR.target);
+    if (comparison && !targetEmpty && currentNodes[k] && (!targetNodes[k] || over.has(k))) ring(COLOUR.extra);
     if (active && mainNodes[k] && mainNodes[k] !== 'main' && !detail) ring(COLOUR[mainNodes[k]], 1.1, 1.5);
     if (TREE.hits.has(k)) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 12; ring('#ffe066', 1.35, 3); ctx.shadowBlur = 0; }
     if (k === TREE.marked) ring('#7ff7ff', 1.45, 3);
@@ -495,10 +495,11 @@ $('#tree-status').addEventListener('click', async e => {
 });
 
 // ---------- Sidebar ----------
+const treeNote = k => { const t = treeOf('target').notes?.[k]; return t ? `<span class="small">${esc(t)}</span>` : ''; };  // note in the build file
 function nodeRow(k, withButton) {
   const n = TREE.K[k], s = n.s[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
-    `<span class="tree-name"><b>${esc(n.n)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}</span>` +
+    `<span class="tree-name"><b>${esc(n.n)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}</span>` +
     (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {
@@ -511,9 +512,10 @@ function renderTreePage() {
   renderTargetChoice();
   const info = TREE.info, current = treeOf('current'), target = treeOf('target');
   const targetEmpty = !Object.keys(target.nodes).length;
-  $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a screenshot of the guide or edit the target.</div>')
+  $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.</div>')
     : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') + L`<div class="quiet small">${info.open} target points still missing.</div>`
       : L('<div class="good">Target reached.</div>');
+  if (info.later) $('#tree-next').innerHTML += L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow from level ${info.later.level}.</div>`;
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind);
     return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Current') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
@@ -521,6 +523,7 @@ function renderTreePage() {
       `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
       `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}</div>` +
       L`<span class="button-group"><button class="button small" data-screenshot="${kind}">Screenshot → ${kind === 'current' ? L('Current') : L('Target')}</button>` +
+      (kind === 'target' ? L('<button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Build file</button>') : '') +
       (kind === 'target' && !/^[1-6]$/.test(targetKey()) ? (info.final_target === targetKey()
         ? L('<span class="quiet small">Final target: used if your act has no target of its own</span>')
         : L('<button class="button small" data-target-action="final_target" title="This target is used if your act has none of its own (endgame)">Use as final target</button>')) +

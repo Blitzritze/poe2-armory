@@ -168,17 +168,21 @@ const SETUP_PAGES = {
     const finished = b ? L`<div class="setup-ok"><b>Set up: ${esc(b.name)}</b> ${(b.focus || []).map(x => `<span class="setup-chip">${esc(SETUP_FOCUS[x] || x)}</span>`).join('')} ${(b.weapons || []).length ? L`<div class="quiet small">Weapons: ${b.weapons.map(esc).join(', ')}</div>` : ''} ${b.unsure?.length ? L`<div class="quiet small" style="margin-top:6px">The AI could not tell this for sure from your input:</div>
           <ul class="setup-unsure">${b.unsure.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
         ${SETUP.st.build_text ? L`<details class="setup-details"><summary>What the AI remembers about the build</summary><div class="md">${md(SETUP.st.build_text)}</div></details>` : ''}` : '';
-    return L`<h2>Build</h2><p class="setup-text">Paste the text of your build guide, for example from mobalytics or maxroll: on the page
-      press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, a few sentences about what you
-      play are enough. The AI summarises which mods matter, which weapons fit and what is useless.</p>${S?.ai?.missing ? L`<div class="note">No AI connected yet: ${esc(LS(S.ai.missing))} You can choose a provider in the Advisor under “AI”, including a free local one.</div>` : ''}${finished}
+    return L`<h2>Build</h2><div class="setup-mode setup-build-file"><span><b>Does your guide offer a build file?</b>
+      Many guides have one for the build planner of the game (*.build), often one for each act. The app reads the target tree,
+      the gems and the gear from it, without an AI.</span><button class="button gold" data-setup="build-file">Read build file</button></div>
+      <p class="setup-text">So that items can be rated, the AI also needs to know your build. Paste the text of your guide, for example from
+      mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the
+      build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is
+      useless.</p>${S?.ai?.missing ? L`<div class="note">No AI connected yet: ${esc(LS(S.ai.missing))} You can choose a provider in the Advisor under “AI”, including a free local one.</div>` : ''}${finished}
       <details class="setup-details" ${b ? '' : 'open'}><summary>${b ? L('Evaluate again (e.g. another guide)') : L('Enter guide')}</summary>
         <label class="setup-block">Guide text<textarea id="setup-guide-text" rows="9" placeholder="Paste the copied guide here …"></textarea></label>
         <label class="setup-block">Or describe it briefly<textarea id="setup-description" rows="3" placeholder="e.g. Lightning Arrow Deadeye, bow, crits, life + evasion"></textarea></label>
         <label class="setup-block">Link to the guide (optional, just as a note)<input id="setup-link" placeholder="https://…"></label>
         <button class="button gold" data-setup="build" ${SETUP.running ? 'disabled' : ''}>Evaluate with AI</button> <span id="setup-message" class="small"></span>
       </details>
-      <p class="quiet small">Guide images (gear per act, gems) are read in later via screenshot in the Character and Skills
-      tabs.</p>`;
+      <p class="quiet small">Without a build file, the gear, the gems and the tree of the guide can be read in later from screenshots in the
+      Character, Skills and Passive Tree tabs.</p>`;
   },
 
   gear() {
@@ -234,7 +238,7 @@ const SETUP_PAGES = {
       <li><b>Current tree:</b> open the passive tree in the game (<kbd>P</kbd>), zoom out until all your points are visible,
       take a screenshot.</li>
       <li>In the Passive Tree tab click “Screenshot → Current”. The app recognises the allocated points (about 10 seconds).</li>
-      <li><b>Target tree:</b> read in the guide’s tree the same way, per act if you like (Acts 1–6, final tree, your own
+      <li><b>Target tree:</b> read in the build file of your guide, or its tree as a screenshot, per act if you like (Acts 1–6, final tree, your own
       variants).</li></ol>
       <p class="quiet small">Set your ascendancy there by clicking. After that the app shows the next point towards the
       target on every level-up.</p>`, 'tree'),
@@ -321,8 +325,18 @@ $('#setup').addEventListener('click', async e => {
       if (SETUP.new) { sessionStorage.setItem('setup-step', '2'); location.reload(); return; } // the new profile is active now
       return setupGo(SETUP.step + 1);
     }
+    if (a === 'build-file') {
+      const r = await importBuildFiles();
+      if (!r) return;
+      await loadSetup(); renderSetup();
+      $('.setup-details:has(#setup-guide-text)').open = true;
+      $('#setup-guide-text').value = SETUP.buildFile = r.text;
+      if (r.link) $('#setup-link').value = r.link;
+      return setupMessage(L('The content of the build file is in the text field. Paste the text of the guide instead if you have it, it says more.'), 'good');
+    }
     if (a === 'build') {
-      const d = { action: 'build', guide: $('#setup-guide-text').value, description: $('#setup-description').value, link: $('#setup-link').value };
+      const d = { action: 'build', guide: $('#setup-guide-text').value, description: $('#setup-description').value, link: $('#setup-link').value,
+        from_file: $('#setup-guide-text').value === SETUP.buildFile };
       if (d.guide.trim().length < 200 && d.description.trim().length < 15) return setupMessage(L('Please paste the guide or describe the build briefly.'));
       SETUP.running = true; b.disabled = true;
       setupMessage(L('The AI is reading the guide, usually 30 to 90 seconds …'), 'thinking');

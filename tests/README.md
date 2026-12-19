@@ -4,6 +4,7 @@
 - `items.json`: six copied items for the loot tab.
 - `client.txt`: a game log with one area, for `--game-log`.
 - `test_rules.py`: checks the rules of Grinding Gear Games, for example that the clipboard is only read while the game is in front. Run `python -m unittest discover tests` in the main folder.
+- `test_build_file.py`: reads made-up build files (`*.build`): odd formats, level ranges, import and undo.
 - `compare`: compares two versions of the app, see below.
 
 # Comparing two versions

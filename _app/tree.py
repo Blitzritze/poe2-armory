@@ -7,6 +7,7 @@ and not passed on.
 """
 from __future__ import annotations
 
+import functools
 import json
 import math
 import re
@@ -147,6 +148,14 @@ def compact() -> dict:
             _COMPACT = _compress(d)
             p.write_text(json.dumps(_COMPACT, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return _COMPACT
+
+
+@functools.cache
+def node_ids() -> dict[str, str]:
+    """{id as build files and the game log use it: key of the node}, e.g. {"strength89": "32194"}."""
+    if not (DIR / "data.json").exists():
+        ensure()
+    return {n["id"]: k for k, n in json.loads((DIR / "data.json").read_text(encoding="utf-8"))["nodes"].items() if n.get("id")}
 
 
 def compact_bytes() -> bytes:
@@ -362,7 +371,17 @@ def count_nodes(nodes: dict) -> dict:
     return z
 
 
-def overview(status: dict, class_text: str, target_key: str = "final") -> dict:
+def at_level(target: dict, level: int | None) -> tuple[set, dict, set]:
+    """Splits the nodes of a target by the level ranges of a build file: what applies now, what comes later ({node: level}) and what is over."""
+    ranges = target.get("levels") or {}
+    if level is None or not ranges:
+        return set(target["nodes"]), {}, set()
+    later = {k: ranges[k][0] for k in target["nodes"] if k in ranges and level < ranges[k][0]}
+    over = {k for k in target["nodes"] if k in ranges and level > ranges[k][1]}
+    return set(target["nodes"]) - set(later) - over, later, over
+
+
+def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None) -> dict:
     """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
     k = compact()
     K = k["nodes"]
@@ -370,27 +389,30 @@ def overview(status: dict, class_text: str, target_key: str = "final") -> dict:
     start = class_["start"] if class_ else None
     asc_start = asc["start"] if asc else None
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
-    order = next_nodes(set(current), set(target), start, asc_start) if start and target else []
-    missing = sorted((x for x in set(target) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
-    extra = sorted((x for x in set(current) - set(target) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
+    due, later, over = at_level(get_target(status, target_key), level)
+    later = {k: v for k, v in later.items() if k not in current}
+    order = next_nodes(set(current), due, start, asc_start) if start and due else []
+    missing = sorted((x for x in due - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
+    extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
         "class": class_["name"] if class_ else None, "start": start,
         "ascendancy": asc, "next": order, "missing": missing, "extra": extra,
         "counts": {"current": count_nodes(current), "target": count_nodes(target)},
-        "open": len(set(target) - set(current)),
+        "open": len(due - set(current)),
+        "later": {"amount": len(later), "level": min(later.values())} if later else None, "over": sorted(over),
         "target_key": target_key, "target_name": target_name(status, target_key),
         "target_list": target_list(status), "final_target": final_target_key(status),
     }
 
 
-def summary(status: dict, class_text: str, act: int = 0) -> str:
+def summary(status: dict, class_text: str, act: int = 0, level: int | None = None) -> str:
     """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next."""
     K = compact()["nodes"]
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
     if not current["nodes"] and not target["nodes"]:
         return "Noch nicht erfasst."
-    u = overview(status, class_text, key)
+    u = overview(status, class_text, key, level)
     lines = []
 
     def tree_text(title: str, b: dict) -> None:
@@ -441,6 +463,8 @@ def summary(status: dict, class_text: str, act: int = 0) -> str:
             lines.append("Verteilt, aber nicht im Ziel: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
         if u["next"]:
             lines.append("Nächste Punkte entlang des Ziels: " + ", ".join(K[k]["n"] for k in u["next"]))
+        if u["later"]:
+            lines.append(f"Laut Guide erst später: {u['later']['amount']} weitere Ziel-Knoten ab Level {u['later']['level']}")
     return "\n".join(lines)
 
 

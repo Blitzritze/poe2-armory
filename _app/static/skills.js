@@ -73,8 +73,8 @@ function renderSkills() {
   const deviations = name => {
     const v = (gv.skills || []).find(s => s.skill === name);
     if (!v) return '';
-    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (Act ${gv.act}) this support belongs here">+ ${esc(n)}</span>`).join('') +
-      v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (Act ${gv.act})">${esc(n)} not in the guide</span>`).join('');
+    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv.act)}) this support belongs here">+ ${esc(n)}</span>`).join('') +
+      v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (${guideAct(gv.act)})">${esc(n)} not in the guide</span>`).join('');
   };
   renderGuide();
   $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(LS(x.name))}</b>` +
@@ -93,12 +93,14 @@ function renderSkills() {
 function renderGuide() {
   const gv = SKILLS.guide || {};
   $('#skills-guide').innerHTML = gv.act
-    ? L`<div class="small">Guide gems for <b>Act ${esc(gv.act)}</b>${String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
+    ? L`<div class="small">Guide gems for <b>${guideAct(gv.act)}</b>${gv.act !== 'final' && String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
       ` · <span class="quiet">${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</span></div>` +
       (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(s)}</span>`).join(' ')}</div>` : '') +
       (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Everything matches the guide.</div>') : '') +
+      ((gv.later || []).length ? L`<div class="quiet small" style="margin-top:4px">Later in the guide: ${gv.later.map(s => `${esc(s.skill)} (${fromLevel([s.level, 100])})`).join(', ')}</div>` : '') +
+      ((gv.hints || []).length ? L`<details class="notice"><summary>Notes of the guide</summary>${gv.hints.map(h => `<div class="small"><b>${esc(h.skill)}</b> ${esc(h.text)}</div>`).join('')}</details>` : '') +
       (gv.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(gv.notes)}</div></details>` : '')
-    : L('<div class="quiet small">No guide gems yet. Open the “Skill Gems” section in the guide, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</div>');
+    : L('<div class="quiet small">No guide gems yet. Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</div>');
 }
 async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');

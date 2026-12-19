@@ -38,7 +38,7 @@ Each character has its own folder next to `_app`. You switch characters at the t
 | Step | Required | What to do |
 |---|---|---|
 | Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
-| Build | yes | Paste the text of your guide or describe the build in a few sentences. The AI turns it into build rules. |
+| Build | yes | Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. |
 | Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
 | Character panel | yes | Enter your values or have a screenshot read |
 | Quests, passive tree, skills, stash | no | Makes the answers better |
@@ -95,7 +95,20 @@ The character panel and inventory, followed by the build overview: resistances i
 
 The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **Read screenshot** and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
 
-**Gear according to the guide** reads a screenshot of the gear section of your guide. The AI then knows what the guide wants for each slot.
+**Gear according to the guide** shows what your guide wants for each slot, and the AI knows it too. It comes from a build file or from a screenshot of the gear section.
+
+### Build files
+
+Many guides offer a file for the game's build planner (`*.build`), often one for each act. The app reads the target tree, the gems and the gear from it in one go, without an AI.
+
+1. Click **Read build file** in the setup or in the Character, Skills or Passive Tree tab.
+2. Choose one or more files. Files in `Documents\My Games\Path of Exile 2\BuildPlanner` show up by themselves.
+3. Check the preview. It shows what each file contains, what it replaces and what could not be read. The act comes from the name of the file, and you can change it.
+4. Click **Read in**. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
+
+Some guides say from which level on a gem, an item or a passive applies. The app then only counts what applies at your level as missing.
+
+The files do not say which attribute to choose for attribute nodes. The attributes you have already chosen stay. If a guide has no build file, use screenshots.
 
 ### Reading screenshots
 
@@ -112,13 +125,14 @@ Copy a skill again to update it. The skill that comes from your weapon is added 
 
 Levels are shown as in the game, including the bonuses from your gear. The requirements of your gems count when the app looks for attribute traps.
 
-**Read guide screenshot** stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
+**Read build file** or **Read guide screenshot** stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
 
 ## Passive tree
 
 **Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
 
 - **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot → Current** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
+- **Read a build file:** fills the target, including the ascendancy. See [Build files](#build-files).
 - **Targets:** one for each act, one final tree and as many of your own as you like. With the automatic setting the app uses the target of your current act.
 - **Edit by hand:** **Edit current** or **Edit target**, then click as in the game. Right-click an attribute node to choose the attribute. Undo is always possible.
 - **Next points** suggests the nodes that bring you to the next notable. ✓ adds a point once you have taken it.

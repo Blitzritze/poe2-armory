@@ -64,6 +64,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot and suggests the next points. |
+| **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Follows your act, area and level, lists open quest rewards and shows a small quest tracker on top of the game. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
@@ -174,13 +175,13 @@ The built-in **suitability test** gives a model six tasks with known answers, so
 
 ## Privacy and fair play
 
-- **It only reads.** The app uses the clipboard, the game's log file and screenshots you choose. It never presses keys in the game, reads its memory or changes its files.
+- **It only reads.** The app uses the clipboard, the game's log file, and the screenshots and build files you choose. It never presses keys in the game, reads its memory or changes its files.
 - **The clipboard is only read while the game is in front**, right after you copy something there. What you copy in other programs is never looked at.
 - **Your data stays on your PC** in plain, readable files, one folder per character.
 - **The AI provider you choose** receives item texts, your character data, your questions and the screenshots you want read. With a local model, nothing leaves your PC.
 - **The in-game chat is never sent anywhere.** The log file contains it, but the app only looks for areas, levels and deaths.
 - **API keys** are encrypted for your Windows account and never shown again.
-- **Downloads** come from poe2db.tw, poe2wiki.net and GGG's passive tree export on GitHub. Start with `--offline` to switch the automatic ones off.
+- **Downloads** come from poe2db.tw, poe2wiki.net, RePoE and GGG's passive tree export on GitHub. Start with `--offline` to switch the automatic ones off.
 
 The app does not automate anything in the game. Grinding Gear Games alone decides which tools are allowed, so use it at your own risk.
 
@@ -244,6 +245,7 @@ The app speaks English and German. A new language is a single file, and [docs/la
 
 - Modifier data, item images and patch notes: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0)
 - Gems, portraits and quests: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
+- Names of the gems in build files: [RePoE](https://repoe-fork.github.io/poe2/)
 - Passive tree: [official export](https://github.com/grindinggear/poe2-skilltree-export) by Grinding Gear Games
 
 Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.
