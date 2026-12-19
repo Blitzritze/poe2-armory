@@ -681,7 +681,6 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 
 /* Updates (updates.js) */
 #update-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--gold); background: rgba(0, 0, 0, .35); font-size: 14px; }
-#update-hint[hidden] { display: none; }
 dialog.ask.wide { max-width: 680px; width: calc(100vw - 48px); }
 dialog.ask h3 { margin: 0 0 8px; }
 dialog.ask progress { width: 100%; accent-color: var(--gold); }
@@ -691,3 +690,7 @@ dialog.ask progress { width: 100%; accent-color: var(--gold); }
 .change li { margin: 3px 0; }
 .change-important { padding: 8px 12px; border-left: 3px solid var(--warn); background: rgba(217, 164, 65, .1); }
 .dw-update { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.design-panel { max-height: calc(100vh - 84px); overflow-y: auto; }
+.ov-panel { max-height: calc(100vh - 72px); overflow-y: auto; }
+html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 55; flex-wrap: nowrap; white-space: nowrap;
+  border: 1px solid var(--gold); border-radius: 10px; background: rgba(18, 18, 23, .97); -webkit-app-region: no-drag; }

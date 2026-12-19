@@ -14,10 +14,15 @@ function changesHtml(versions) {
 
 // Called with every state from the server (app.js)
 function renderUpdate(u) {
-  const hint = $('#update-hint');
   const dismissed = sessionStorage.getItem('update-later') === u?.available || u?.failed === u?.available;
-  hint.hidden = !u?.available || dismissed || !!u.step;
-  if (!hint.hidden) hint.innerHTML = L`<span>Version <b>${esc(u.available)}</b> is available.</span> <button class="button gold mini" data-update="show">See what has changed</button> <button class="button mini" data-update="later">Later</button>`;
+  const wanted = u?.available && !dismissed && !u.step;
+  let hint = $('#update-hint');
+  if (!wanted) hint?.remove();
+  else if (!hint) {
+    hint = Object.assign(document.createElement('div'), { id: 'update-hint', role: 'status' });
+    $('#banner').after(hint);
+  }
+  if (wanted) hint.innerHTML = L`<span>Version <b>${esc(u.available)}</b> is available.</span> <button class="button gold mini" data-update="show">See what has changed</button> <button class="button mini" data-update="later">Later</button>`;
   if (u?.result && !renderUpdate.told) {
     renderUpdate.told = true;
     updateResult(u.result);
