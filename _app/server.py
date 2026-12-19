@@ -399,7 +399,7 @@ def endgame_checks() -> list[dict]:
               "tip": "" if asc >= 6 else "Stage 3: Trial of Chaos with 7 rooms (from level 55) or Sekhemas from area level 60."})
     try:
         status = tree.read(C.tree)
-        info = tree.overview(status, char.get("class", ""), tree.final_target_key(status))
+        info = tree.overview(status, char.get("class", ""), tree.final_target_key(status), int(char.get("level") or 1))
         remaining = info.get("open", 0)
         p.append({"text": f"Passive tree: {remaining} points missing to the final target ({info.get('target_name')})", "ok": remaining == 0, "tip": ""})
     except Exception:  # noqa: BLE001
@@ -2090,12 +2090,16 @@ def guide_comparison(groups: list[dict], act: int, level: int) -> dict:
     if not g:
         return {"act": None}
     own = {gem_norm(x["name"]): x for x in groups}
-    skills, missing_skills, later = [], [], []
+    skills, missing_skills, later = [], [], {}
     for gs in g.get("skills", []):
         if not build_file.applies(gs.get("levels"), level):
             if level < gs["levels"][0]:
-                later.append({"skill": gs["skill"], "level": gs["levels"][0]})
+                later[gs["skill"]] = min(gs["levels"][0], later.get(gs["skill"], 999))
             continue
+        if gs.get("note") and not gs.get("supports") and not gs.get("contains"):
+            if gem_norm(gs["skill"]) not in own:
+                missing_skills.append(gs["skill"])
+            continue  # the supports are only there as text
         n = gem_norm(gs["skill"])
         expected = {gem_norm(s): s for s in gs.get("supports", []) if build_file.applies(gs.get("support_levels", {}).get(s), level)}
         inside = [own.get(gem_norm(c["skill"])) for c in gs.get("contains", []) if build_file.applies(c.get("levels"), level)]
@@ -2109,8 +2113,9 @@ def guide_comparison(groups: list[dict], act: int, level: int) -> dict:
         skills.append({"skill": x["name"], "missing": [expected[k] for k in expected if k not in actual],
                        "extra": [actual[k] for k in actual if k not in expected]})
     return {"act": a, "source": g.get("source"), "status": g.get("status"), "skills": skills,
-            "missing_skills": missing_skills, "later": later, "notes": g.get("notes") or "",
-            "hints": [{"skill": s["skill"], "text": s["note"]} for s in g.get("skills", []) if s.get("note")]}
+            "missing_skills": list(dict.fromkeys(missing_skills)), "notes": g.get("notes") or "", "description": g.get("description") or "",
+            "later": [{"skill": n, "level": v} for n, v in sorted(later.items(), key=lambda x: x[1]) if n not in {s["skill"] for s in g["skills"] if build_file.applies(s.get("levels"), level)}],
+            "hints": [{"skill": s["skill"], "text": s["note"]} for s in g.get("skills", []) if s.get("note") and build_file.applies(s.get("levels"), level)]}
 
 
 def read_guide_gems(act: int | None, picture: dict) -> dict:
@@ -2148,7 +2153,8 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
 def guide_gear_for(act: int) -> dict | None:
     """Guide gear for the act (keys as in the passive tree: 1–4, “5” = acts 5 & 6), otherwise that of the last earlier one."""
     acts = read_json(C.guide_gear, {"acts": {}}).get("acts", {})
-    return next(({"act": a, **acts[a]} for a in guide_keys(act) if a in acts), None)
+    level = int(read_char().get("level") or 1)
+    return next(({"act": a, **acts[a], "slots": build_file.current(acts[a].get("slots", []), level)} for a in guide_keys(act) if a in acts), None)
 
 
 def guide_gear_text(act: int) -> str:
@@ -2156,7 +2162,7 @@ def guide_gear_text(act: int) -> str:
     if not g:
         return "Nicht eingelesen."
     return (f"Laut Guide-Reiter {translation.german('Endgame' if g['act'] == 'final' else tree.TARGET_NAMES.get(g['act'], g['act']))}:\n" +
-            "\n".join(f"- {s['slot']}{build_file.span(s.get('levels'))}: {s.get('item') or '?'}" + (f" — {', '.join(s['values'])}" if s.get("values") else "")
+            "\n".join(f"- {s['slot']}{build_file.span(s.get('levels'))}: {s.get('item') or '?'}" + (f" — {', '.join(s['values'])}" if s.get("values") else "") + (f" ({' '.join(s['note'].split())})" if s.get("note") else "")
                       for s in g.get("slots", [])) + (f"\nHinweise: {g['notes']}" if g.get("notes") else ""))
 
 
@@ -2233,36 +2239,38 @@ def read_build_files(chosen: list[dict]) -> list[dict]:
         except RuntimeError as e:
             raise RuntimeError(f"{name}: {e}")
     tree.node_ids()  # in the setup of the first character the tree is not there yet: this loads it
-    names = gamedata.gem_names([i for _, d, _ in raw for i in build_file.gem_ids(d)]) if any(build_file.gem_ids(d) for _, d, _ in raw) else {}
+    gems, bases = gamedata.names([i for _, d, _ in raw for i in build_file.gem_ids(d)])
     own_class, own_asc = tree.find_class(read_char().get("class", ""))
-    out, taken = [], set()
-    for name, d, c in raw:
+    suggested = build_file.assign([(build_file.target_keys(build_file.plain(d.get("name"), 120), name), bool(build_file.entries(d, "passives"))) for name, d, _ in raw])
+    out = []
+    for (name, d, c), suggestion in zip(raw, suggested):
         id_ = str(d.get("ascendancy") or "")
         class_, asc = next(((k, a) for k in tree.compact()["classes"] for a in k["ascendancies"] if a["id"] == id_), (own_class, None))
         t = build_file.passives(d, class_, asc or own_asc)
-        skills, unknown = build_file.skills(d, names)
+        skills, unknown = build_file.skills(d, gems)
         title = build_file.plain(d.get("name"), 120) or name
-        keys = c["target"].split(",") if c.get("target") else build_file.target_keys(title, name) or ["final"]
-        if any(k not in tree.TARGET_NAMES for k in keys) or not c.get("target") and taken & set(keys):
+        keys = c["target"].split(",") if c.get("target") else suggestion
+        if keys != ["skip"] and any(k not in tree.TARGET_NAMES for k in keys):
             keys = ["new"]
-        taken |= set(keys)
         infos = []
         if asc and own_class and class_["name"] != own_class["name"]:
             infos.append(f"This build is for the class {class_['name']}, your character is a {own_class['name']}.")
         if t and t["leftover"]:
             infos.append(f"Left out, because they are only left over in the file and not part of the tree: attribute nodes ({t['leftover']})")
-        if t and t["attributes"]:
-            infos.append(f"The file does not say which attribute the attribute nodes should give ({t['attributes']} in this tree).")
+        if t and t["open_attributes"]:
+            infos.append(f"The file does not say which attribute the attribute nodes should give ({t['open_attributes']} in this tree).")
         if t and t["loose"]:
-            infos.append(f"Not connected to the start: {', '.join(t['loose'][:8])}")
+            infos.append(f"Not connected to the start: {', '.join(dict.fromkeys(t['loose'][:12]))} ({len(t['loose'])} in total). The file may be from an older version of the game.")
         if t and t["unknown"]:
             infos.append(f"Unknown passives, skipped: {', '.join(t['unknown'][:8])}")
         if unknown:
             infos.append(f"Unknown gems, skipped: {', '.join(unknown[:8])}")
+        if skills and all(s.get("note") and not s["supports"] for s in skills):
+            infos.append("The supports are only there as text. The app shows the text, but cannot compare it with your gems.")
         link = str(d.get("link") or "")[:300]
         out.append({"name": title, "file": name, "author": build_file.plain(d.get("author"), 60), "link": link if re.match(r"https?://", link) else "",
-                    "description": build_file.plain(d.get("description"), 1500), "ascendancy": asc["name"] if asc else "", "keys": keys,
-                    "tree": t, "skills": skills, "gear": build_file.gear(d), "infos": infos})
+                    "description": build_file.plain(d.get("description"), 4000), "ascendancy": asc["name"] if asc else "", "keys": keys,
+                    "tree": t, "skills": skills, "gear": build_file.gear(d, bases), "infos": infos})
     return out
 
 
@@ -2273,7 +2281,7 @@ def check_build_files(chosen: list[dict]) -> dict:
     gems, gear = read_guide_gem_file().get("acts", {}), read_json(C.guide_gear, {"acts": {}}).get("acts", {})
     for b in builds:
         now_there = {}
-        if b["keys"] != ["new"]:
+        if b["keys"][0] in tree.TARGET_NAMES:
             targets = [t for t in (tree.get_target(status, k) for k in b["keys"]) if t["nodes"]]
             if targets and b["tree"]:
                 now_there["tree"] = {"amount": len(targets[0]["nodes"]), "source": targets[0].get("source") or "", "same": len(targets) == len(b["keys"]) and
@@ -2284,14 +2292,14 @@ def check_build_files(chosen: list[dict]) -> dict:
                     now_there[part] = {"amount": len(old[0].get(field) or []), "source": old[0].get("source") or "",
                                        "same": len(old) == len(b["keys"]) and all(o.get(field) == b[part] for o in old)}
         t = b["tree"]
-        out.append({**{k: v for k, v in b.items() if k != "description"}, "now": now_there, "tree": t and {
+        out.append({**b, "now": now_there, "tree": t and {
             "amount": len(t["nodes"]), "notables": sorted({K[k]["n"] for k in t["nodes"] if K[k]["t"] in ("notable", "keystone")}), "levels": bool(t["levels"])}})
     return {"builds": out}
 
 
 def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
     """Stores the files as target trees, guide gems and guide gear. The previous state is kept for “Undo”."""
-    builds = read_build_files(chosen)  # may load the names of the gems
+    builds = [b for b in read_build_files(chosen) if b["keys"] != ["skip"]]  # may load the names of the gems
     with LOCK:
         all_keys = [k for b in builds for k in b["keys"] if k != "new"]
         if len(all_keys) != len(set(all_keys)):
@@ -2306,9 +2314,10 @@ def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
                     if k == "new":
                         k, name = "e-" + secrets.token_hex(3), b["name"][:40]
                     old = status["target"] if k == "final" else status["targets"].get(k)
-                    kn, at = tree.check(b["tree"]["nodes"], (old or {}).get("attributes") or {})  # the attributes you have chosen stay
+                    # The attributes you have chosen stay where the file does not say anything
+                    kn, at = tree.check(b["tree"]["nodes"], {**((old or {}).get("attributes") or {}), **b["tree"]["attributes"]})
                     entry = {"nodes": kn, "attributes": at, "changed": now(), "source": source, **({"name": name} if name else {}),
-                             **{f: b["tree"][f] for f in ("levels", "notes") if b["tree"][f]}}
+                             **{f: b["tree"][f] for f in tree.GUIDE_FIELDS if b["tree"][f]}}
                     if k == "final":
                         status["target"] = entry
                     else:
@@ -2318,7 +2327,7 @@ def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
                     continue  # your own targets only have a tree
                 for part, d, field in (("skills", gems, "skills"), ("gear", gear, "slots")):
                     if part in parts and b[part]:
-                        entry = {field: b[part], "notes": "", "source": source, "status": now()}
+                        entry = {field: b[part], "notes": "", "source": source, "status": now(), **({"description": b["description"]} if part == "skills" and b["description"] else {})}
                         before[part][k], after[part][k] = d.setdefault("acts", {}).get(k), entry
                         d["acts"][k] = entry
         if not any(after.values()):
@@ -2365,12 +2374,22 @@ def undo_build_files() -> dict:
     return {**build_files(), "kept": list(dict.fromkeys(kept))}
 
 
+def guide_skill_text(g: dict, level: int) -> str:
+    """Guide gems for the AI: only what applies at this level."""
+    rows = []
+    for s in g["skills"]:
+        if build_file.applies(s.get("levels"), level):
+            supports = [x for x in s["supports"] if build_file.applies(s.get("support_levels", {}).get(x), level)]
+            inside = f" mit {', '.join(c['skill'] for c in s['contains'])}" if s.get("contains") else ""
+            rows.append(f"- {s['skill']}{inside}: {', '.join(supports) or ' / '.join((s.get('note') or 'keine Supports').splitlines())}")
+    return "\n".join(rows)
+
+
 def ai_skills() -> dict:
     z = state()
     act = z["calculated"]["act"]
     a, g = guide_gems_for(act)
-    guide = ("\n".join(f"- {s['skill']}{build_file.span(s.get('levels'))}" + (f" mit {', '.join(c['skill'] for c in s['contains'])}" if s.get("contains") else "") +
-                       f": {', '.join(s['supports']) or 'keine Supports'}" for s in g["skills"])
+    guide = (guide_skill_text(g, int(z["char"].get("level") or 1))
              if g else "Für diesen Akt sind keine Guide-Gems eingelesen. Nutze das Wissen zum Build.")
     instruction = (
         f"# Guide-Gems (Akt {a or '?'})\n{guide}\n\n# Auftrag: Skills mit dem Guide abgleichen\n"
@@ -2471,7 +2490,8 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         b.update({"nodes": kn, "attributes": at, "changed": now()})
         if source:  # import from a screenshot: new basis
             b["source"] = source
-            b.pop("edited", None)
+            for f in ("edited", *tree.GUIDE_FIELDS):
+                b.pop(f, None)
         elif kn != old or at != old_at:  # clicks in the app
             b["edited"] = now()
         write_json(C.tree, status)
@@ -3317,7 +3337,8 @@ class Handler(BaseHTTPRequestHandler):
                         template = tree.get_target(status, d["copy_of"]) if tree.valid_key(status, d.get("copy_of")) else None
                         status["targets"][key] = {"name": name, "nodes": dict(template["nodes"]) if template else {},
                                                 "attributes": dict(template["attributes"]) if template else {}, "changed": now(),
-                                                "source": f"Copy of {tree.target_name(status, d['copy_of'])}" if template else "your own target"}
+                                                "source": f"Copy of {tree.target_name(status, d['copy_of'])}" if template else "your own target",
+                                                **{f: template[f] for f in tree.GUIDE_FIELDS if template and f in template}}
                         add_to_history(f"Passive tree: own target “{name}” created")
                     elif action == "rename" and tree.is_own(key) and key in status["targets"] and name:
                         status["targets"][key]["name"] = name

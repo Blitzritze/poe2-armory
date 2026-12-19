@@ -103,12 +103,25 @@ Many guides offer a file for the game's build planner (`*.build`), often one for
 
 1. Click **Read build file** in the setup or in the Character, Skills or Passive Tree tab.
 2. Choose one or more files. Files in `Documents\My Games\Path of Exile 2\BuildPlanner` show up by themselves.
-3. Check the preview. It shows what each file contains, what it replaces and what could not be read. The act comes from the name of the file, and you can change it.
+3. Check the preview. It shows what each file contains, what it replaces and what could not be read. The act comes from the name of the file, and you can change it. If several files are for the same act, choose the one you need now.
 4. Click **Read in**. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
 
-Some guides say from which level on a gem, an item or a passive applies. The app then only counts what applies at your level as missing.
+Every site fills the files in its own way. These have been checked with real files, Path of Building with the code of its export:
 
-The files do not say which attribute to choose for attribute nodes. The attributes you have already chosen stay. If a guide has no build file, use screenshots.
+| Source | What the app gets |
+|---|---|
+| mobalytics | One file for each act or variant: tree, gems with supports, gear with mods |
+| Maxroll | One file for the whole campaign: the order of the points, gems and gear for each level range |
+| Path of Building 2 | Tree with the chosen attributes, gems and your items |
+| poe.ninja | Tree and gems of a character, no gear |
+| Buildschmiede | Gems and gear. Its files have no tree yet, and the supports are only text |
+
+- **Level ranges:** the app only counts what applies at your level as missing, and shows the gear for your level.
+- **Order:** if the guide gives one, **Next points** follows it.
+- **Attributes:** some files do not say which attribute to choose for attribute nodes. The attributes you have already chosen stay.
+- **Older versions of the game:** Grinding Gear Games has changed the tree. The preview tells you when parts of a tree are not connected.
+
+If a guide has no build file, use screenshots.
 
 ### Reading screenshots
 

@@ -3,7 +3,8 @@
 //   await importBuildFiles()   {text, link} of the files that were read in, or null
 
 const BUILD_TARGETS = () => [...[1, 2, 3, 4, 5, 6].map(a => [String(a), L('Act ') + a]),
-  ['5,6', L('Acts 5 and 6')], ['final', L('Endgame or the whole build')], ['new', L('Your own target (only the tree)')]];
+  ['5,6', L('Acts 5 and 6')], ['1,2,3,4,5,6', L('The whole campaign')], ['final', L('Endgame or the whole build')], ['new', L('Your own target (only the tree)')],
+  ['skip', L('Do not read in')]];
 const buildTargetName = v => (BUILD_TARGETS().find(([k]) => k === v) || [])[1] || v.split(',').map(a => L('Act ') + a).join(', ');
 const fromLevel = v => !v ? '' : v[1] >= 100 ? L`from level ${v[0]}` : L`level ${v[0]} to ${v[1]}`;
 const levelNote = v => v ? ` <span class="quiet small">${fromLevel(v)}</span>` : '';
@@ -44,28 +45,30 @@ async function chooseBuildFiles() {
 // Step 2: what is in the files, where it goes and what it replaces
 const buildNow = (now, amount) => !now ? L('<span class="good">new</span>') : now.same ? L('<span class="quiet">same as now</span>')
   : L`<span class="warning">replaces ${amount(now.amount)}${now.source ? ` (${esc(LS(now.source))})` : ''}</span>`;
+const buildNote = t => t ? `<div class="quiet build-text">${esc(t)}</div>` : '';
 function buildCard(b, i) {
   const key = b.keys.join(','), options = BUILD_TARGETS();
   if (!options.some(([k]) => k === key)) options.push([key, buildTargetName(key)]);
   const row = (part, title, content, now) => `<div class="build-row" data-part="${part}"><b>${title}</b><span>${content}${now ? ` · ${now}` : ''}</span></div>`;
-  const own = key === 'new', points = n => L`${n} points`, skills = n => L`${n} skills`, slots = n => L`${n} slots`;
-  return `<div class="build-card"><div class="build-title"><b>${esc(b.name)}</b><label class="small">${L('For')} <select data-build="${i}">${options.map(([k, t]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+  const own = key === 'new', skip = key === 'skip', names = new Set(b.skills.map(s => s.skill)).size, places = new Set(b.gear.map(g => g.slot)).size, points = n => L`${n} points`, skills = n => L`${n} skills`, slots = n => L`${n} slots`;
+  return `<div class="build-card${skip ? ' skip' : ''}"><div class="build-title"><b>${esc(b.name)}</b><label class="small">${L('For')} <select data-build="${i}">${options.map(([k, t]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <div class="quiet small">${[b.author ? L`by ${esc(b.author)}` : '', esc(b.ascendancy)].filter(Boolean).join(' · ')}</div>
-    ${row('tree', L('Passive Tree'), b.tree ? points(b.tree.amount) : L('nothing in the file'), b.tree && buildNow(b.now.tree, points))}
-    ${row('skills', L('Skills'), b.skills.length ? skills(b.skills.length) : L('nothing in the file'), b.skills.length && (own ? L('not for your own targets') : buildNow(b.now.skills, skills)))}
-    ${row('gear', L('Gear'), b.gear.length ? slots(b.gear.length) : L('nothing in the file'), b.gear.length && (own ? L('not for your own targets') : buildNow(b.now.gear, slots)))}
+    ${row('tree', L('Passive Tree'), b.tree ? points(b.tree.amount) : L('nothing in the file'), b.tree && !skip && buildNow(b.now.tree, points))}
+    ${row('skills', L('Skills'), names ? skills(names) : L('nothing in the file'), names && !skip && (own ? L('not for your own targets') : buildNow(b.now.skills, skills)))}
+    ${row('gear', L('Gear'), places ? slots(places) : L('nothing in the file'), places && !skip && (own ? L('not for your own targets') : buildNow(b.now.gear, slots)))}
     ${b.infos.length ? `<ul class="build-infos small">${b.infos.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` : ''}
     <details class="more"><summary>${L('Show content')}</summary><div class="small build-content">
+      ${b.description ? `<div class="build-text">${esc(b.description)}</div>` : ''}
       ${b.tree?.notables.length ? `<div><b>${L('Notables')}</b> ${b.tree.notables.map(esc).join(', ')}</div>` : ''}
-      ${b.skills.map(s => `<div><b>${esc(s.skill)}</b>${levelNote(s.levels)} ${[...(s.contains || []).map(c => c.skill), ...s.supports].map(esc).join(', ')}</div>`).join('')}
-      ${b.gear.map(g => `<div><b>${esc(LS(g.slot))}</b>${levelNote(g.levels)} ${[g.item, ...g.values].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}
+      ${b.skills.map(s => `<div><b>${esc(s.skill)}</b>${levelNote(s.levels)} ${[...(s.contains || []).map(c => c.skill), ...s.supports].map(esc).join(', ')}${buildNote(s.note)}</div>`).join('')}
+      ${b.gear.map(g => `<div><b>${esc(LS(g.slot))}</b>${levelNote(g.levels)} ${[g.item, ...g.values].filter(Boolean).map(esc).join(' · ')}${buildNote(g.note)}</div>`).join('')}
     </div></details></div>`;
 }
 async function previewBuildFiles(files) {
   let builds = (await api('/api/build-file', { action: 'check', files })).builds;
   files.forEach((f, i) => { f.target = builds[i].keys.join(','); });
   const parts = new Set(['tree', 'skills', 'gear']);
-  const answer = await runDialog(L`<p>Read in these build files?</p><div class="build-cards"></div>
+  const answer = await runDialog(L`<p>Read in these build files?</p><div class="quiet small ask-hint">There is one target for each act. If you have several files for the same act, choose the one you need now.</div><div class="build-cards"></div>
     <div class="build-parts small"><label><input type="checkbox" value="tree" checked> Passive Tree</label><label><input type="checkbox" value="skills" checked> Skills</label><label><input type="checkbox" value="gear" checked> Gear</label></div>
     <div class="small ask-name"></div>
     <div class="button-group"><button class="button gold" value="import">Read in</button><button class="button" value="">Cancel</button></div>`, d => {
@@ -76,15 +79,16 @@ async function previewBuildFiles(files) {
       cards.innerHTML = builds.map(buildCard).join('');
       cards.querySelectorAll('details').forEach((x, i) => { x.open = !!open[i]; });
       cards.querySelectorAll('[data-part]').forEach(r => r.classList.toggle('off', !parts.has(r.dataset.part)));
-      const keys = files.filter(f => f.target !== 'new').flatMap(f => f.target.split(',')), twice = keys.length !== new Set(keys).size;
-      message.innerHTML = twice ? L('<span class="error">Two files have the same target. Please choose a different one for each file.</span>') : '';
-      go.disabled = twice || !parts.size;
+      go.disabled = !parts.size || files.every(f => f.target === 'skip');
     };
     draw();
     cards.addEventListener('change', async e => {
       const s = e.target.closest('[data-build]');
       if (!s) return;
-      files[+s.dataset.build].target = s.value; go.disabled = true;
+      const nr = +s.dataset.build, keys = s.value.split(',');
+      // Every target only once: another file that has it so far is left out
+      files.forEach((f, i) => { if (i === nr) f.target = s.value; else if (s.value !== 'new' && f.target.split(',').some(k => keys.includes(k))) f.target = 'skip'; });
+      go.disabled = true;
       try { builds = (await api('/api/build-file', { action: 'check', files })).builds; draw(); } catch (err) { message.innerHTML = `<span class="error">${esc(err.message)}</span>`; }
     });
     d.querySelector('.build-parts').addEventListener('change', e => { parts[e.target.checked ? 'add' : 'delete'](e.target.value); draw(); });
@@ -112,7 +116,8 @@ async function importBuildFiles() {
     if (!parts) return null;
     const r = await api('/api/build-file', { action: 'import', files, parts });
     refreshGuide();
-    if (await askYesNo(files.length === 1 ? L('The build file is read in.') : L`${files.length} build files are read in.`, L('OK'), L('Undo')) === false) { await undoBuildFiles(); return null; }
+    const amount = files.filter(f => f.target !== 'skip').length;
+    if (await askYesNo(amount === 1 ? L('The build file is read in.') : L`${amount} build files are read in.`, L('OK'), L('Undo')) === false) { await undoBuildFiles(); return null; }
     return r;
   } catch (e) { showMessage(e.message); return null; }
 }

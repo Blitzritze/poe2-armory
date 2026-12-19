@@ -98,7 +98,7 @@ function renderGuide() {
       (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(s)}</span>`).join(' ')}</div>` : '') +
       (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Everything matches the guide.</div>') : '') +
       ((gv.later || []).length ? L`<div class="quiet small" style="margin-top:4px">Later in the guide: ${gv.later.map(s => `${esc(s.skill)} (${fromLevel([s.level, 100])})`).join(', ')}</div>` : '') +
-      ((gv.hints || []).length ? L`<details class="notice"><summary>Notes of the guide</summary>${gv.hints.map(h => `<div class="small"><b>${esc(h.skill)}</b> ${esc(h.text)}</div>`).join('')}</details>` : '') +
+      ((gv.hints || []).length || gv.description ? L`<details class="notice"><summary>Notes of the guide</summary>${buildNote(gv.description)}${(gv.hints || []).map(h => `<div class="small build-text"><b>${esc(h.skill)}</b> ${esc(h.text)}</div>`).join('')}</details>` : '') +
       (gv.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(gv.notes)}</div></details>` : '')
     : L('<div class="quiet small">No guide gems yet. Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</div>');
 }

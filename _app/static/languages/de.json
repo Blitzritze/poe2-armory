@@ -765,14 +765,12 @@
     "Notables": "Notables",
     "Read in these build files?": "Diese Build-Dateien einlesen?",
     "Read in": "Einlesen",
-    "Two files have the same target. Please choose a different one for each file.": "Zwei Dateien haben dasselbe Ziel. Bitte wähle für jede Datei ein anderes.",
     "The last import is undone.": "Der letzte Import ist rückgängig gemacht.",
     "Kept, because you have changed it since then: {0}": "Geblieben, weil du es seitdem geändert hast: {0}",
     "The build file is read in.": "Die Build-Datei ist eingelesen.",
     "{0} build files are read in.": "{0} Build-Dateien sind eingelesen.",
     "Guide: {0} · {1}": "Guide: {0} · {1}",
     "No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.": "Noch kein Ziel-Baum. Lies eine Build-Datei oder einen Screenshot des Guides ein oder bearbeite das Ziel.",
-    "According to the guide, {0} more points follow from level {1}.": "Laut Guide kommen ab Level {1} noch {0} weitere Punkte.",
     "Build file": "Build-Datei",
     "<b>Does your guide offer a build file?</b> Many guides have one for the build planner of the game (*.build), often one for each act. The app reads the target tree, the gems and the gear from it, without an AI.": "<b>Bietet dein Guide eine Build-Datei an?</b> Viele haben eine für den Build-Planer des Spiels (*.build), oft eine pro Akt. Die App liest daraus den Ziel-Baum, die Gems und die Ausrüstung, ganz ohne KI.",
     "So that items can be rated, the AI also needs to know your build. Paste the text of your guide, for example from mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is useless.": "Damit Items bewertet werden können, muss auch die KI deinen Build kennen. Füge den Text deines Guides ein, zum Beispiel von mobalytics oder maxroll: auf der Seite <kbd>Strg</kbd>+<kbd>A</kbd>, dann <kbd>Strg</kbd>+<kbd>C</kbd>. Ohne Guide reichen die Build-Datei oder ein paar Sätze dazu, was du spielst. Die KI fasst zusammen, welche Mods zählen, welche Waffen passen und was nutzlos ist.",
@@ -784,7 +782,11 @@
     "Guide gems for <b>{0}</b>{1}": "Guide-Gems für <b>{0}</b>{1}",
     "Later in the guide: {0}": "Später im Guide: {0}",
     "Notes of the guide": "Hinweise des Guides",
-    "No guide gems yet. Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.": "Noch keine Guide-Gems. Lies die Build-Datei deines Guides ein. Gibt es keine: den Bereich „Skill Gems“ öffnen, deinen Akt wählen, Screenshot machen (Win+Shift+S) und hier einlesen oder mit Strg+V einfügen."
+    "No guide gems yet. Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.": "Noch keine Guide-Gems. Lies die Build-Datei deines Guides ein. Gibt es keine: den Bereich „Skill Gems“ öffnen, deinen Akt wählen, Screenshot machen (Win+Shift+S) und hier einlesen oder mit Strg+V einfügen.",
+    "The whole campaign": "Die ganze Kampagne",
+    "Do not read in": "Nicht einlesen",
+    "There is one target for each act. If you have several files for the same act, choose the one you need now.": "Pro Akt gibt es ein Ziel. Hast du mehrere Dateien für denselben Akt, wähle die, die du gerade brauchst.",
+    "According to the guide, {0} more points follow, the first from level {1}.": "Laut Guide kommen noch {0} weitere Punkte, die ersten ab Level {1}."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1294,7 +1296,6 @@
     "This build is for the class {0}, your character is a {1}.": "Dieser Build ist für die Klasse {0}, dein Charakter ist {1}.",
     "Left out, because they are only left over in the file and not part of the tree: attribute nodes ({0})": "Ausgelassen, weil sie nur noch als Rest in der Datei stehen und nicht zum Baum gehören: Attributknoten ({0})",
     "The file does not say which attribute the attribute nodes should give ({0} in this tree).": "Die Datei sagt nicht, welches Attribut die Attributknoten geben sollen ({0} in diesem Baum).",
-    "Not connected to the start: {0}": "Nicht mit dem Start verbunden: {0}",
     "Unknown passives, skipped: {0}": "Unbekannte Passivknoten, ausgelassen: {0}",
     "There is nothing to read in.": "Es gibt nichts einzulesen.",
     "Build files read in: {0}": "Build-Dateien eingelesen: {0=}",
@@ -1306,6 +1307,8 @@
     "Weapon (set 2)": "Waffe (Set 2)",
     "Offhand (set 2)": "Offhand (Set 2)",
     "Unknown gems, skipped: {0}": "Unbekannte Gems, ausgelassen: {0}",
-    "Two files have the same target. Please choose a different one for each file.": "Zwei Dateien haben dasselbe Ziel. Bitte wähle für jede Datei ein anderes."
+    "Two files have the same target. Please choose a different one for each file.": "Zwei Dateien haben dasselbe Ziel. Bitte wähle für jede Datei ein anderes.",
+    "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Die Supports stehen nur als Text da. Die App zeigt den Text, kann ihn aber nicht mit deinen Gems vergleichen.",
+    "Not connected to the start: {0} ({1} in total). The file may be from an older version of the game.": "Nicht mit dem Start verbunden: {0} (insgesamt {1}). Vielleicht ist die Datei aus einer älteren Spielversion."
   }
 }

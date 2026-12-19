@@ -281,10 +281,10 @@ function drawNow() {
   if (bg) { const [mx, my] = toView(0, 0, g); ctx.globalAlpha = 0.85; sprite(bg, mx, my, 3000 * z); ctx.globalAlpha = 1; }
 
   const comparison = TREE.mode === 'comparison', main = activeTree();
-  const mainNodes = treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
+  const mainNodes = main === 'target' ? { ...treeOf(main).nodes, ...TREE.info?.kinds } : treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
   const on = k => k === TREE.start || k === TREE.ascStart || !!mainNodes[k];
   const targetHas = k => k === TREE.start || k === TREE.ascStart || !!targetNodes[k];
-  const targetEmpty = !Object.keys(targetNodes).length, over = new Set(TREE.info?.over);  // over: only up to a lower level in the guide
+  const targetEmpty = !Object.keys(targetNodes).length, over = new Set(TREE.info?.over), later = new Set(TREE.info?.later?.nodes);  // level ranges of the guide
 
   // edges, grouped by style
   const groups = { base: [], main: [], set1: [], set2: [], target: [], preview: [] };
@@ -335,7 +335,7 @@ function drawNow() {
     }
     // markings
     const ring = (colour, f = 1.18, width = 2.4) => { ctx.beginPath(); ctx.arc(x, y, Math.max(4, r * f), 0, 7); ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke(); };
-    if (comparison && !targetEmpty && targetNodes[k] && !over.has(k) && !currentNodes[k]) ring(COLOUR.target);
+    if (comparison && !targetEmpty && targetNodes[k] && !over.has(k) && !currentNodes[k]) ring(COLOUR.target, 1.18, later.has(k) ? 1 : 2.4);
     if (comparison && !targetEmpty && currentNodes[k] && (!targetNodes[k] || over.has(k))) ring(COLOUR.extra);
     if (active && mainNodes[k] && mainNodes[k] !== 'main' && !detail) ring(COLOUR[mainNodes[k]], 1.1, 1.5);
     if (TREE.hits.has(k)) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 12; ring('#ffe066', 1.35, 3); ctx.shadowBlur = 0; }
@@ -515,7 +515,7 @@ function renderTreePage() {
   $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.</div>')
     : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') + L`<div class="quiet small">${info.open} target points still missing.</div>`
       : L('<div class="good">Target reached.</div>');
-  if (info.later) $('#tree-next').innerHTML += L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow from level ${info.later.level}.</div>`;
+  if (info.later) $('#tree-next').innerHTML += L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow, the first from level ${info.later.level}.</div>`;
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind);
     return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Current') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +

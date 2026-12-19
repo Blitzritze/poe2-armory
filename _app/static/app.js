@@ -428,7 +428,7 @@ function renderGuideGear() {
   $('#guide-gear').innerHTML = g
     ? L`<div class="quiet small">Guide: ${guideAct(g.act)} · ${esc(LS(g.source || ''))}</div>` +
       `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(s.item || '')}</span>${levelNote(s.levels)}` +
-        (s.values.length ? `<div class="small">${s.values.map(esc).join(' · ')}</div>` : '') + '</div>').join('')}</div>` +
+        (s.values.length ? `<div class="small">${s.values.map(esc).join(' · ')}</div>` : '') + buildNote(s.note) + '</div>').join('')}</div>` +
       (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
     : L('<div class="quiet small">Not read in yet.</div>');
 }

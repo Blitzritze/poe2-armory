@@ -21,6 +21,7 @@ TREE = {"format": tree.FORMAT, "classes": [{"name": "Druid", "start": "1", "asce
         "edges": [["1", "2"], ["2", "3"], ["3", "4"], ["4", "5"], ["5", "6"], ["8", "9"]]}
 NAMES = {"SkillGemEntangle": "Entangle", "SkillGemCastOnCritical": "Cast on Critical", "SkillGemThunderstorm": "Thunderstorm",
          "SupportGemArcaneTempo": "Rapid Casting I", "SupportGemConduction": "Shock"}
+BASES = {"Voltaic Staff", "Withered Wand", "Crone Knife", "Vaal Cuirass", "Stone Charm", "Greater Mana Flask", "Messer"}
 
 
 def build(**kw) -> str:
@@ -37,10 +38,10 @@ def own(name, *supports) -> dict:
 
 class Case(unittest.TestCase):
     def setUp(self):
-        self.old = (tree._COMPACT, tree._GRAPH, tree.node_ids, server.gamedata.gem_names, server.C, server.build_folder)
+        self.old = (tree._COMPACT, tree._GRAPH, tree.node_ids, server.gamedata.names, server.C, server.build_folder)
         tree._COMPACT, tree._GRAPH = TREE, None
         tree.node_ids = lambda: {f"id{k}": k for k in KINDS}
-        server.gamedata.gem_names = lambda wanted: NAMES
+        server.gamedata.names = lambda wanted: (NAMES, BASES)
         self.dir = Path(tempfile.mkdtemp())
         shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
         server.C = server.Paths(self.dir / "Briarwen")
@@ -51,7 +52,7 @@ class Case(unittest.TestCase):
         self.asc = self.class_["ascendancies"][0]
 
     def tearDown(self):
-        tree._COMPACT, tree._GRAPH, tree.node_ids, server.gamedata.gem_names, server.C, server.build_folder = self.old
+        tree._COMPACT, tree._GRAPH, tree.node_ids, server.gamedata.names, server.C, server.build_folder = self.old
         shutil.rmtree(self.dir)
 
     def passives(self, *entries):
@@ -68,14 +69,24 @@ class Format(Case):
     def test_markup(self):
         self.assertEqual(build_file.plain("<m>{<red>{Buy this}} now\r\n<rgb(1, 2, 3)>{5 < 6}"), "Buy this now\n5 < 6")
 
+    def test_markup_in_the_tree(self):
+        self.assertEqual(tree.clean("Grants Skill: <underline>{Into The Shadows}, 10% [Physical|Physical Damage]"), "Grants Skill: Into The Shadows, 10% Physical Damage")
+
     def test_levels(self):
         for value, expected in (([10, 100], [10, 100]), ([0, 100], None), (12, [12, 100]), ([5], [5, 100]), ([1, 30], [1, 30]), ("x", None), (None, None)):
             self.assertEqual(build_file.levels({"level_interval": value}), expected)
 
     def test_acts_in_names(self):
         for name, expected in (("Act 1 - Guide", ["1"]), ("Acts 5 & 6 - Guide", ["5", "6"]), ("Act 2-4", ["2", "3", "4"]), ("act_3.build", ["3"]), ("My Endgame", ["final"]),
-                               ("Impact 3 times", None), ("Act 12", None), ("Deadeye", None)):
+                               ("SRS · Akt 1–2 · Bosse · 1.0", ["1", "2"]), ("End Game - Build", ["final"]), ("Campaign Variant", list("123456")), ("ZiggyD - Leveling", list("123456")),
+                               ("Act 1 - Leveling Guide", ["1"]), ("Acte 2", ["2"]), ("Акт 3", ["3"]), ("Impact 3 times", None), ("Act 12", None), ("Deadeye", None)):
             self.assertEqual(build_file.target_keys(name), expected, name)
+
+
+    def test_several_files_for_one_act(self):
+        """“Act 1” before “Acts 1–2”. The second file for an act: a target of its own with a tree, otherwise left out."""
+        self.assertEqual(build_file.assign([(["1", "2"], False), (["1"], False), (["1"], True), (["2"], False), (None, True), (None, False)]),
+                         [["skip"], ["1"], ["new"], ["2"], ["final"], ["skip"]])
 
 
 class Passives(Case):
@@ -89,6 +100,34 @@ class Passives(Case):
         t = self.passives("id2", "id3", "id4", "id3", "id6", "id7")
         self.assertEqual((set(t["nodes"]), t["leftover"]), ({"2", "3", "4"}, 2))
 
+    def test_second_list_after_weapon_sets(self):
+        """A node can be there twice because of the weapon sets. The second list still starts later."""
+        t = self.passives("id2", "id3", "id4", {"id": "id5", "weapon_set": 1}, {"id": "id5", "weapon_set": 2}, {"id": "id6", "weapon_set": 2}, "id3", "id7")
+        self.assertEqual((t["nodes"], t["leftover"]), ({"2": "main", "3": "main", "4": "main", "5": "main", "6": "set2"}, 1))
+
+    def test_attributes_in_the_text(self):
+        for text, expected in (("Allocate Strength", "str"), ("<m>{<blue>{Intelligence +5 is recommended}}", "int"), ("Attribut: Geschick", "dex"), ("Strength or Dexterity", None),
+                               ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}", "str"),
+                               ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}", None)):
+            t = self.passives("id2", {"id": "id3", "additional_text": text})
+            self.assertEqual(t["attributes"], {"3": expected} if expected else {}, text)
+        self.assertEqual((t["steps"], t["notes"], t["open_attributes"]), ({"3": 2}, {}, 1))
+
+    def test_one_file_for_the_whole_campaign(self):
+        """The same node has one entry for each part of the campaign, later in a weapon set."""
+        e = lambda k, a, b, **kw: {"id": f"id{k}", "level_interval": [a, b], **kw}
+        t = self.passives(e(2, 1, 30), e(2, 31, 60), e(2, 61, 100, weapon_set=1), e(3, 1, 30), e(4, 31, 60), e(4, 61, 100), "id5")
+        self.assertEqual(t["levels"], {"2": [[1, 60, "main"], [61, 100, "set1"]], "3": [[1, 30, "main"]], "4": [[31, 100, "main"]]})
+        self.assertEqual(tree.at_level(t, 20), ({"2": "main", "3": "main", "5": "main"}, {"4": 31}, set()))
+        self.assertEqual(tree.at_level(t, 70), ({"2": "set1", "4": "main", "5": "main"}, {}, {"3"}))
+
+    def test_order_of_the_guide(self):
+        status = tree.empty()
+        status["target"] = {"nodes": dict.fromkeys("2349", "main"), "attributes": {}}
+        self.assertEqual(tree.overview(status, "Druid / Oracle")["next"][0], "9")
+        status["target"]["steps"] = {"2": 1, "3": 2, "9": 3, "4": 4}
+        self.assertEqual(tree.overview(status, "Druid / Oracle")["next"], ["2", "3", "9", "4"])
+
     def test_twice_without_second_list(self):
         t = self.passives("id2", "id3", "id2", "id4")
         self.assertEqual((set(t["nodes"]), t["leftover"]), ({"2", "3", "4"}, 0))
@@ -98,12 +137,12 @@ class Passives(Case):
 
     def test_target_grows_with_the_level(self):
         status = tree.empty()
-        status["target"] = {"nodes": dict.fromkeys("2345", "main"), "attributes": {}, "levels": {"3": [1, 20], "4": [30, 100], "5": [40, 100]}}
+        status["target"] = {"nodes": dict.fromkeys("2345", "main"), "attributes": {}, "levels": {"3": [[1, 20, "main"]], "4": [[30, 100, "main"]], "5": [[40, 100, "main"]]}}
         status["current"]["nodes"] = {"2": "main", "3": "main"}
         u = tree.overview(status, "Druid", "final", 10)
-        self.assertEqual((u["next"], u["open"], u["later"], u["extra"], u["over"]), ([], 0, {"amount": 2, "level": 30}, [], []))
+        self.assertEqual((u["next"], u["open"], u["later"], u["extra"], u["over"]), ([], 0, {"amount": 2, "level": 30, "nodes": ["4", "5"]}, [], []))
         u = tree.overview(status, "Druid", "final", 35)
-        self.assertEqual((u["next"], u["open"], u["later"], u["extra"], u["over"]), (["4"], 1, {"amount": 1, "level": 40}, ["3"], ["3"]))
+        self.assertEqual((u["next"], u["open"], u["later"], u["extra"], u["over"]), (["4"], 1, {"amount": 1, "level": 40, "nodes": ["5"]}, ["3"], ["3"]))
         self.assertEqual(tree.overview(status, "Druid", "final")["open"], 2, "without a level everything counts")
 
 
@@ -134,17 +173,49 @@ class Gems(Case):
         self.assertEqual(self.compare(s, [own("Cast on Critical", "Shock")], 60), ({"Cast on Critical": []}, ["Thunderstorm"], []))
 
 
+    def test_supports_only_as_text(self):
+        s, _ = self.read({"id": "x/SkillGemEntangle", "additional_text": "Level 5\n<yellow>{Placeholder} · Unleash"})
+        self.assertEqual(s, [{"skill": "Entangle", "supports": [], "note": "Level 5\nPlaceholder · Unleash"}])
+        self.assertEqual(self.compare(s, [own("Entangle", "Shock")], 60), ({}, [], []), "your supports must not count as wrong")
+        self.assertEqual(self.compare(s, [], 60), ({}, ["Entangle"], []))
+
+    def test_same_skill_in_several_parts_of_the_campaign(self):
+        s = [{"skill": "Entangle", "supports": ["Shock"], "levels": [0, 15]}, {"skill": "Entangle", "supports": ["Rapid Casting I"], "levels": [16, 100]}]
+        self.assertEqual(self.compare(s, [own("Entangle", "Shock")], 10), ({"Entangle": []}, [], []))
+        self.assertEqual(self.compare(s, [own("Entangle", "Shock")], 20), ({"Entangle": ["Rapid Casting I"]}, [], []))
+
+
 class Gear(Case):
-    def test_texts(self):
-        slots = [{"inventory_id": "Weapon1", "additional_text": "Voltaic Staff\n1. 14% increased Cast Speed\n2. +1 to Level", "level_interval": [2, 100]},
-                 {"inventory_id": "Flask1", "slot_x": 1, "additional_text": "Greater Mana Flask"}, {"inventory_id": "Charm1", "slot_x": 2, "additional_text": "Stone Charm"},
-                 {"inventory_id": "Belt1", "unique_name": "Headhunter"}, {"inventory_id": "Helm1", "additional_text": "Take any helmet\nwith a lot of life"},
-                 {"inventory_id": "Ring1"}, {"inventory_id": "Something9", "additional_text": "New"}]
-        self.assertEqual(build_file.gear({"inventory_slots": slots}), [
-            {"slot": "Weapon", "item": "Voltaic Staff", "values": ["14% increased Cast Speed", "+1 to Level"], "levels": [2, 100]},
-            {"slot": "Mana Flask", "item": "Greater Mana Flask", "values": []}, {"slot": "Charm 3", "item": "Stone Charm", "values": []},
-            {"slot": "Belt", "unique": True, "item": "Headhunter", "values": []}, {"slot": "Helmet", "item": "", "values": ["Take any helmet", "with a lot of life"]},
-            {"slot": "Something9", "item": "New", "values": []}])
+    def slots(self, *slots):
+        return build_file.gear({"inventory_slots": [{"inventory_id": "Weapon1", **s} for s in slots]}, BASES)
+
+    def test_texts_of_every_site(self):
+        for text, expected in (
+                ("Voltaic Staff\n1. 14% increased Cast Speed\n2. +1 to Level\n\nAny staff for <red>{now}", ("Voltaic Staff", ["14% increased Cast Speed", "+1 to Level"], "Any staff for now")),  # mobalytics
+                ("Crone Knife (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Damage (local)\r\n2. # to Accuracy}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{GET ONE}",
+                 ("Crone Knife (Dex/Int Base)", ["#% increased Damage", "# to Accuracy"], "GET ONE")),  # Maxroll
+                ("<rgb(255, 255, 119)>{<b>{Storm Shell\nVaal Cuirass}}\n\n<rgb(136, 136, 255)>{+120 to Armour}\n<rgb(136, 136, 255)>{+90 to maximum Life}", ("Storm Shell, Vaal Cuirass", ["+120 to Armour", "+90 to maximum Life"], "")),  # Path of Building
+                ("<rgb(136, 136, 255)>{<b>{Withered Wand of the Spark}}\n\n<rgb(136, 136, 255)>{+1 to Level}", ("Withered Wand of the Spark", ["+1 to Level"], "")),
+                ("Rarity: RARE\nLab Weapon 1\nMesser\nItem Level: 85\n+162 to Accuracy Rating", ("Lab Weapon 1, Messer", ["+162 to Accuracy Rating"], "")),
+                ("Withered Wand\nZauber-Gem-Level\nMana-Regeneration", ("Withered Wand", ["Zauber-Gem-Level", "Mana-Regeneration"], "")),  # Buildschmiede
+                ("Maximales Leben\nElementarwiderstände", ("", ["Maximales Leben", "Elementarwiderstände"], "")),
+                ("<silver>{Any Two Handed Mace}\n\n<grey>{Stat Priority\n-------------------\n1. Physical dps}", ("Any Two Handed Mace", ["Physical dps"], "")),  # example of GGG
+                ("Stone Charm", ("Stone Charm", [], "")), ("Any ring with life", ("", ["Any ring with life"], ""))):
+            s = self.slots({"additional_text": text})[0]
+            self.assertEqual((s["item"], s["values"], s.get("note", "")), expected, text)
+
+    def test_names_of_the_slots(self):
+        for id_, x, expected in (("Flask1", 0, "Life Flask"), ("Flask1", 1, "Mana Flask"), ("Flask1", 2, "Charm 1"), ("Charm1", 0, "Charm 1"), ("Trinket1", 3, "Charm 2"), ("Weapon2", 0, "Weapon (set 2)"),
+                                 ("Offhand1", None, "Offhand"), ("Something9", 0, "Something9")):
+            self.assertEqual(self.slots({"inventory_id": id_, "slot_x": x, "additional_text": "x"})[0]["slot"], expected)
+
+    def test_uniques_and_levels(self):
+        self.assertEqual(self.slots({"unique_name": "Headhunter", "level_interval": [40, 100]}, {}), [{"slot": "Weapon", "unique": True, "item": "Headhunter", "values": [], "levels": [40, 100]}])
+
+    def test_only_what_fits_the_level(self):
+        s = [{"slot": "Weapon", "item": "A", "levels": [0, 9]}, {"slot": "Weapon", "item": "B", "levels": [10, 49]}, {"slot": "Weapon", "item": "C", "levels": [50, 100]}, {"slot": "Belt", "item": "D", "levels": [30, 49]},
+             {"slot": "Belt", "item": "E", "levels": [50, 100]}, {"slot": "Boots", "item": "F"}]
+        self.assertEqual(["".join(x["item"] for x in build_file.current(s, v)) for v in (5, 20, 40, 60)], ["ADF", "BDF", "BDF", "CEF"])
 
 
 class Import(Case):
@@ -194,6 +265,17 @@ class Import(Case):
         t, gems, gear = self.stored()
         self.assertEqual([(z["name"], list(z["nodes"])) for z in t["targets"].values()], [("Budget", ["2"])])
         self.assertEqual((gems, gear), (None, None))
+
+    def test_left_out(self):
+        files = [{**self.file("Act 1", 2), "target": "skip"}, self.file("Act 2", 2)]
+        self.assertEqual(server.check_build_files(files)["builds"][0]["now"], {})
+        server.import_build_files(files, self.ALL)
+        self.assertEqual(list(self.stored()[0]["targets"]), ["2"])
+
+    def test_attribute_of_the_file_goes_first(self):
+        server.save_tree("target", {"2": "main", "3": "main"}, {"3": "dex"}, target_key="1")
+        server.import_build_files([self.file("Act 1", passives=["id2", {"id": "id3", "additional_text": "Allocate Strength"}])], ["tree"])
+        self.assertEqual(self.stored()[0]["targets"]["1"]["attributes"], {"3": "str"})
 
     def test_same_target_twice(self):
         with self.assertRaises(RuntimeError):

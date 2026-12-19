@@ -19,7 +19,7 @@ from pathlib import Path
 import translation
 
 VERSION = "1.0.0"
-FORMAT = 2  # raise this when the structure of compact.json changes
+FORMAT = 3  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
 SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
@@ -65,6 +65,7 @@ _MARKUP = re.compile(r"\[([^\]|]+)\|([^\]]+)\]|\[([^\]]+)\]")
 
 
 def clean(t: str) -> str:
+    t = re.sub(r"<\w+>\{([^{}]*)\}", r"\1", t)  # <underline>{Into The Shadows}
     return _MARKUP.sub(lambda m: m.group(2) or m.group(3) or m.group(1), t)
 
 
@@ -206,9 +207,9 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
     return ok
 
 
-def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8) -> list[str]:
+def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None) -> list[str]:
     """Order of the target nodes that are still missing: always only nodes next to the current tree;
-    first those that lead to the next missing notable the fastest."""
+    first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one."""
     nb, K = graph(), compact()["nodes"]
     missing = target - current
     important = {k for k in missing if K[k]["t"] in ("notable", "keystone", "jewel")}
@@ -233,7 +234,7 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
         border = [k for k in missing - set(order) if any(y in owned for y in nb.get(k, ()))]
         if not border:
             break
-        border.sort(key=lambda k: (distance(k), K[k]["t"] != "notable", K[k]["n"]))
+        border.sort(key=lambda k: ((steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
         order.append(border[0])
         owned.add(border[0])
     return order
@@ -371,14 +372,23 @@ def count_nodes(nodes: dict) -> dict:
     return z
 
 
-def at_level(target: dict, level: int | None) -> tuple[set, dict, set]:
-    """Splits the nodes of a target by the level ranges of a build file: what applies now, what comes later ({node: level}) and what is over."""
-    ranges = target.get("levels") or {}
-    if level is None or not ranges:
-        return set(target["nodes"]), {}, set()
-    later = {k: ranges[k][0] for k in target["nodes"] if k in ranges and level < ranges[k][0]}
-    over = {k for k in target["nodes"] if k in ranges and level > ranges[k][1]}
-    return set(target["nodes"]) - set(later) - over, later, over
+GUIDE_FIELDS = ("levels", "steps", "notes")  # what a target from a build file has in addition: level ranges, order and notes of the nodes
+
+
+def at_level(target: dict, level: int | None) -> tuple[dict, dict, set]:
+    """Splits a target by the level ranges of a build file ({node: [[from, to, weapon set], …]}): what applies now ({node: weapon set}), what comes
+    later ({node: level}) and what is over."""
+    ranges, due, later, over = target.get("levels") or {}, {}, {}, set()
+    for k, kind in target["nodes"].items():
+        if level is None or k not in ranges:
+            due[k] = kind
+        elif kinds := {x for a, b, x in ranges[k] if a <= level <= b}:
+            due[k] = kinds.pop() if len(kinds) == 1 else "main"
+        elif start := min((a for a, _, _ in ranges[k] if a > level), default=None):
+            later[k] = start
+        else:
+            over.add(k)
+    return due, later, over
 
 
 def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None) -> dict:
@@ -391,15 +401,16 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
-    order = next_nodes(set(current), due, start, asc_start) if start and due else []
-    missing = sorted((x for x in due - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
+    order = next_nodes(set(current), set(due), start, asc_start, steps=get_target(status, target_key).get("steps")) if start and due else []
+    missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
         "class": class_["name"] if class_ else None, "start": start,
         "ascendancy": asc, "next": order, "missing": missing, "extra": extra,
-        "counts": {"current": count_nodes(current), "target": count_nodes(target)},
-        "open": len(due - set(current)),
-        "later": {"amount": len(later), "level": min(later.values())} if later else None, "over": sorted(over),
+        "counts": {"current": count_nodes(current), "target": count_nodes(due)},
+        "open": len(set(due) - set(current)),
+        "later": {"amount": len(later), "level": min(later.values()), "nodes": sorted(later)} if later else None, "over": sorted(over),
+        "kinds": {k: kind for k, kind in due.items() if kind != target[k]},  # at this level in another weapon set than at the end
         "target_key": target_key, "target_name": target_name(status, target_key),
         "target_list": target_list(status), "final_target": final_target_key(status),
     }

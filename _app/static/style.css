@@ -593,6 +593,9 @@ html.overlay #design-button { display: none; }
 .build-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .build-title b { overflow-wrap: anywhere; } .build-title label { white-space: nowrap; }
 .build-row { display: grid; grid-template-columns: 110px 1fr; gap: 8px; margin-top: 4px; font-size: 13.5px; }
+.build-card.skip .build-row, .build-card.skip .build-infos { opacity: .45; }
+.build-text { white-space: pre-line; }
+.gear-slot .build-text { font-size: 12.5px; }
 .build-row.off { opacity: .4; text-decoration: line-through; }
 .build-infos { margin: 8px 0 0; padding-left: 18px; color: var(--quiet); }
 .build-content { display: grid; gap: 3px; margin-top: 6px; }
