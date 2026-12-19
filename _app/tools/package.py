@@ -85,7 +85,7 @@ def build_programs(folder: Path, runtime: dict, parts: Path) -> None:
                 z.extract(n, folder / "electron")
     # does it work? Only here on Windows, the programs are for Windows
     if sys.platform == "win32":
-        subprocess.run([str(python / "python.exe"), "-I", "-c", "import numpy, PIL.Image, PIL.ImageDraw, ssl, ctypes; numpy.fft.rfft2(numpy.ones((4, 4)))"], check=True)
+        subprocess.run([str(python / "python.exe"), "-I", "-B", "-c", "import numpy, PIL.Image, PIL.ImageDraw, ssl, ctypes; numpy.fft.rfft2(numpy.ones((4, 4)))"], check=True)
     for n in ("LICENSE", "LICENSES.chromium.html"):
         shutil.copy(folder / "electron" / n, licences / f"Electron {n}")
 

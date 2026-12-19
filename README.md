@@ -7,7 +7,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Path_of_Exile_2-1.0-b8863b" alt="Path of Exile 2 1.0">
   <img src="https://img.shields.io/badge/Windows-11-2b6cb0" alt="Windows 11">
-  <img src="https://img.shields.io/badge/Python-3.12+-3776ab" alt="Python 3.12 or newer">
+  <img src="https://img.shields.io/badge/installation-not_needed-3776ab" alt="Nothing has to be installed">
   <img src="https://img.shields.io/badge/runs-on_your_PC-2f855a" alt="Runs on your PC">
   <a href="#built-with-claude"><img src="https://img.shields.io/badge/built_with-Claude-d97757" alt="Built with Claude"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6b46c1" alt="MIT license"></a>
