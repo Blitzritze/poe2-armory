@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,55 +21,55 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <header class="topbar">
   <div class="brand"><span class="plate large">PoE 2 Armory</span>
     <div class="profile-row">
-      <select id="profile" title="Charakter wechseln oder einen neuen anlegen"></select>
-      <button class="button mini" id="setup-button" hidden title="Einrichtung fortsetzen: was der App noch fehlt">Einrichtung</button>
+      <select id="profile" title="Switch character or create a new one"></select>
+      <button class="button mini" id="setup-button" hidden title="Continue setup: what the app still needs">Setup</button>
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="character" title="Charakter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/></svg><span class="lbl">Charakter</span></button>
-    <button data-tab="campaign" title="Kampagne"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.8"/><path d="M5.5 4.2h11.2l-2.2 4.3 2.2 4.3H5.5"/></svg><span class="lbl">Kampagne</span></button>
+    <button data-tab="character" title="Character"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/></svg><span class="lbl">Character</span></button>
+    <button data-tab="campaign" title="Campaign"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V3.8"/><path d="M5.5 4.2h11.2l-2.2 4.3 2.2 4.3H5.5"/></svg><span class="lbl">Campaign</span></button>
     <button data-tab="endgame" title="Endgame"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.2"/></svg><span class="lbl">Endgame</span></button>
     <button data-tab="skills" title="Skills"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="lbl">Skills</span></button>
-    <button data-tab="tree" title="Passivbaum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passivbaum</span></button>
-    <button data-tab="stash" title="Lager"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Lager</span></button>
-    <button data-tab="loot" title="Beute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Beute</span> <span class="counter" id="loot-count"></span></button>
-    <button data-tab="advisor" title="Berater"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Berater</span> <span class="counter" id="advisor-new"></span></button>
-    <button data-tab="archive" title="Archiv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archiv</span></button>
+    <button data-tab="tree" title="Passive Tree"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passive Tree</span></button>
+    <button data-tab="stash" title="Stash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Stash</span></button>
+    <button data-tab="loot" title="Loot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Loot</span> <span class="counter" id="loot-count"></span></button>
+    <button data-tab="advisor" title="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Advisor</span> <span class="counter" id="advisor-new"></span></button>
+    <button data-tab="archive" title="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
   </nav>
   <div class="status">
     <span id="game" class="game-area" hidden></span>
     <span id="logger" class="lamp"></span>
-    <label class="switch" title="Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute">
-      <input type="checkbox" id="stash-mode"><span class="track"></span><span>Lager<span class="ov-long">-Modus</span></span>
+    <label class="switch" title="Copied currency, runes and essences go to the stash with their stack size instead of to the loot">
+      <input type="checkbox" id="stash-mode"><span class="track"></span><span>Stash<span class="ov-long"> mode</span></span>
     </label>
-    <label class="switch" title="Gems erfassen: im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.">
-      <input type="checkbox" id="gem-mode"><span class="track"></span><span>Gem<span class="ov-long">-Modus</span></span>
+    <label class="switch" title="Record gems: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.">
+      <input type="checkbox" id="gem-mode"><span class="track"></span><span>Gem<span class="ov-long"> mode</span></span>
     </label>
-    <button class="design-button" id="design-button" title="Design und Sprache">
+    <button class="design-button" id="design-button" title="Design and language">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 100 17.6c1 0 1.6-.8 1.6-1.6 0-1.2-1-1.5-1-2.5 0-.9.7-1.5 1.6-1.5h2.2a4.4 4.4 0 004.4-4.4c0-4.3-3.9-7.6-8.8-7.6z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.3" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></svg>
     </button>
   </div>
   <div class="drag-area" aria-hidden="true"></div>
   <div class="ov-buttons" id="ov-buttons" hidden>
-    <button id="ov-pin" title="Anheften: Das Overlay bleibt offen, auch wenn du ins Spiel klickst">
+    <button id="ov-pin" title="Pin: the overlay stays open even when you click into the game">
       <svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-3.5-3.5L4 22l-.5-.5L9 16l-3.5-3.5L7 11l4.5.5 4-4z"/></svg></button>
-    <button id="ov-settings" title="Overlay-Einstellungen">
+    <button id="ov-settings" title="Overlay settings">
       <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm8.6 4.9l1.9 1.5-2 3.4-2.3-.9a7.6 7.6 0 01-2 1.2L16 21h-4l-.4-2.4a7.6 7.6 0 01-2-1.2l-2.3.9-2-3.4 1.9-1.5a7.7 7.7 0 010-2.4L5.3 9.5l2-3.4 2.3.9a7.6 7.6 0 012-1.2L12 3h4l.4 2.4a7.6 7.6 0 012 1.2l2.3-.9 2 3.4-1.9 1.5a7.7 7.7 0 010 2.4z" transform="translate(-2 0)"/></svg></button>
-    <button id="ov-close" title="Schließen (Esc oder Taste)">
+    <button id="ov-close" title="Close (Esc or hotkey)">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="ov-panel window" id="ov-panel" hidden>
-    <div class="row"><span>Taste zum Öffnen und Schließen</span><button class="button small" id="ov-hotkey"></button></div>
-    <div class="quiet small" id="ov-hotkey-info">Klicken, dann die neue Taste oder Kombination drücken.</div>
+    <div class="row"><span>Hotkey to open and close</span><button class="button small" id="ov-hotkey"></button></div>
+    <div class="quiet small" id="ov-hotkey-info">Click, then press the new key or combination.</div>
     <div class="small" id="ov-status"></div>
-    <div class="row"><span>Deckkraft</span><input type="range" id="ov-opacity" min="0.55" max="1" step="0.01"></div>
-    <label class="switch" title="Offene Quest-Belohnungen deines Akts über dem Spiel, wie das Quest-Log. Verschieben an der Kopfzeile, × blendet ihn bis zum nächsten Gebiet mit Belohnung aus.">
-      <input type="checkbox" id="ov-tracker"><span class="track"></span>Quest-Tracker über dem Spiel</label>
-    <label class="switch" title="Die App startet unsichtbar beim Anmelden und wartet im Infobereich der Taskleiste aufs Spiel.">
-      <input type="checkbox" id="ov-autostart"><span class="track"></span>Mit Windows starten</label>
+    <div class="row"><span>Opacity</span><input type="range" id="ov-opacity" min="0.55" max="1" step="0.01"></div>
+    <label class="switch" title="Open quest rewards of your act on top of the game, like the quest log. Drag it by its header, × hides it until the next area with a reward.">
+      <input type="checkbox" id="ov-tracker"><span class="track"></span>Quest tracker on top of the game</label>
+    <label class="switch" title="The app starts invisibly when you sign in and waits for the game in the system tray.">
+      <input type="checkbox" id="ov-autostart"><span class="track"></span>Start with Windows</label>
     <div id="ov-design"></div>
-    <div class="button-group"><button class="button small" id="ov-browser">Im Browser öffnen</button>
-      <button class="button small" id="ov-reset">Größe und Position zurücksetzen</button></div>
+    <div class="button-group"><button class="button small" id="ov-browser">Open in browser</button>
+      <button class="button small" id="ov-reset">Reset size and position</button></div>
   </div>
 </header>
 <div id="banner"></div>
@@ -84,7 +84,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div id="char-panel" class="char-panel"></div>
         <div class="window-bar">
           <span id="char-status" class="quiet"></span>
-          <label class="act-choice" title="Bestimmt den Resi-Malus (Akt 2: −10 %, Akt 3: −20 % …). Die App setzt ihn selbst, sobald du im Spiel die Stadt eines neuen Akts betrittst.">Akt
+          <label class="act-choice" title="Determines the resistance penalty (Act 2: −10%, Act 3: −20% …). The app sets it by itself as soon as you enter the town of a new act.">Act
             <select id="act">
               <option value="1">1</option><option value="2">2</option><option value="3">3</option>
               <option value="4">4</option><option value="5">5</option><option value="6">6</option>
@@ -92,27 +92,27 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             </select>
           </label>
           <span class="button-group">
-            <button class="button" id="char-screenshot" title="Liest den neuesten Screenshot vom Charakterfenster (Win+Shift+S)">Screenshot einlesen</button>
-            <button class="button" id="char-reset">Zurücksetzen</button>
-            <button class="button gold" id="char-apply" disabled>Übernehmen</button>
+            <button class="button" id="char-screenshot" title="Reads the latest screenshot of the character panel (Win+Shift+S)">Read screenshot</button>
+            <button class="button" id="char-reset">Reset</button>
+            <button class="button gold" id="char-apply" disabled>Apply</button>
           </span>
         </div>
         <div id="char-note" class="note-field"></div>
       </div>
       <div class="window-column">
         <div id="inventory" class="inventory"></div>
-        <div class="window-bar"><span class="quiet">Item anfassen für Details. Tauschen geht über die Beute.</span></div>
+        <div class="window-bar"><span class="quiet">Hover over an item for details. Swap items via the loot tab.</span></div>
       </div>
     </div>
     <div class="window build">
-      <div class="plate-title"><span class="plate">Build-Übersicht</span></div>
+      <div class="plate-title"><span class="plate">Build overview</span></div>
       <div id="build"></div>
     </div>
     <div class="window guide-gear">
-      <div class="plate-title"><span class="plate">Ausrüstung laut Guide</span></div>
+      <div class="plate-title"><span class="plate">Gear according to the guide</span></div>
       <div id="guide-gear"></div>
-      <div class="window-bar"><span class="quiet small">Im Guide den Bereich „Equipment“ für deinen Akt öffnen, Screenshot (Win+Shift+S), dann einlesen oder hier mit Strg+V einfügen.</span>
-        <button class="button small" id="gear-shot">Guide-Screenshot einlesen</button></div>
+      <div class="window-bar"><span class="quiet small">Open the “Equipment” section for your act in the guide, take a screenshot (Win+Shift+S), then read it in or paste it here with Ctrl+V.</span>
+        <button class="button small" id="gear-shot">Read guide screenshot</button></div>
       <div id="gear-message" class="small"></div>
     </div>
   </section>
@@ -121,24 +121,24 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <section id="tab-campaign" class="tab">
     <div class="campaign">
       <div class="window">
-        <div class="plate-title"><span class="plate">Jetzt</span></div>
+        <div class="plate-title"><span class="plate">Now</span></div>
         <div id="camp-now"></div>
       </div>
       <div class="camp-column">
       <div class="window">
-        <div class="plate-title"><span class="plate">Such-Strings</span></div>
-        <div class="quiet small">Kopieren, dann im Spiel im Händlerfenster oder Lager ins Suchfeld einfügen (Strg+V). Passende Items leuchten auf.</div>
-        <div class="search-new"><input id="search-wish" type="text" placeholder="Was suchst du? z. B. „Ringe mit Blitz-Resi und Leben“">
-          <button id="search-ai" class="button gold small">Mit KI erstellen</button></div>
+        <div class="plate-title"><span class="plate">Search strings</span></div>
+        <div class="quiet small">Copy, then paste into the search field of a vendor window or your stash in the game (Ctrl+V). Matching items light up.</div>
+        <div class="search-new"><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
+          <button id="search-ai" class="button gold small">Create with AI</button></div>
         <div id="search-message" class="small"></div>
         <div id="search-list"></div>
-        <details class="search-own"><summary>Eigenen Suchtext speichern</summary>
-          <div class="search-new"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='z. B. "Rings" "Lightning Res"'>
-            <button id="search-add" class="button small">Speichern</button></div></details>
+        <details class="search-own"><summary>Save your own search string</summary>
+          <div class="search-new"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
+            <button id="search-add" class="button small">Save</button></div></details>
       </div>
       <div class="window">
-        <div class="plate-title"><span class="plate">Quest-Belohnungen</span></div>
-        <div class="quiet small">Aus deinem Guide. Betrittst du ein Gebiet mit offener Belohnung, meldet sich das Overlay. Erledigtes abhaken.</div>
+        <div class="plate-title"><span class="plate">Quest rewards</span></div>
+        <div class="quiet small">From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.</div>
         <div id="quests" class="quests"></div>
       </div>
       </div>
@@ -150,31 +150,31 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="campaign">
       <div class="camp-column">
         <div class="window">
-          <div class="plate-title"><span class="plate">Bereit für die Maps?</span></div>
+          <div class="plate-title"><span class="plate">Ready for maps?</span></div>
           <div id="eg-checks"></div>
         </div>
         <div class="window">
-          <div class="plate-title"><span class="plate">Checkliste</span></div>
+          <div class="plate-title"><span class="plate">Checklist</span></div>
           <div class="window-bar top" style="margin:0 0 8px"><span id="eg-list-status" class="quiet small"></span>
-            <button class="button gold small" id="eg-ai" title="Die KI erstellt aus deinem ganzen Stand eine Liste, was du vor den Maps erledigen solltest">Checkliste mit KI erstellen</button></div>
+            <button class="button gold small" id="eg-ai" title="The AI uses everything the app knows about you to list what you should do before maps">Create checklist with AI</button></div>
           <div id="eg-message" class="small"></div>
           <div id="eg-list"></div>
         </div>
       </div>
       <div class="camp-column">
         <div class="window">
-          <div class="plate-title"><span class="plate">Map-Tracker</span></div>
+          <div class="plate-title"><span class="plate">Map tracker</span></div>
           <div id="eg-map-now"></div>
           <div id="eg-map-stat" class="small" style="margin:10px 0"></div>
           <div id="eg-map-list"></div>
-          <div class="quiet small">Aus dem Spiel-Log: Map betreten startet die Uhr, Versteck oder Stadt pausiert sie, die nächste Map beginnt einen neuen Lauf. Tode und kopierte Items (Strg+Alt+C) während der Map werden mitgezählt.</div>
+          <div class="quiet small">From the game log: entering a map starts the timer, hideout or town pauses it, the next map starts a new run. Deaths and copied items (Ctrl+Alt+C) during the map are counted.</div>
         </div>
         <div class="window">
           <div class="plate-title"><span class="plate">Waystones</span></div>
-          <div class="small">Waystone im Spiel mit <b>Strg+Alt+C</b> kopieren: Über dem Spiel erscheint sofort die Einschätzung, in der Beute die Karte mit allen Mods. „KI fragen“ urteilt <b>Laufen</b>, <b>Umrollen</b> oder <b>Weg</b>.</div>
-          <h4 class="eg-h">Gefährlich (rot) und aufpassen (gelb) für deinen Build</h4>
+          <div class="small">Copy a waystone in the game with <b>Ctrl+Alt+C</b>: the rating appears on top of the game right away, the card with all mods in the loot tab. “Ask AI” answers <b>Run</b>, <b>Reroll</b> or <b>Discard</b>.</div>
+          <h4 class="eg-h">Dangerous (red) and be careful (yellow) for your build</h4>
           <div id="eg-rules" class="eg-rules"></div>
-          <div class="button-group" style="margin-top:10px"><button class="button small" id="eg-search" title="Die KI baut einen Such-String, der Waystones mit gefährlichen Mods ausblendet (landet in Kampagne → Such-Strings)">Such-String: Waystones ohne gefährliche Mods</button></div>
+          <div class="button-group" style="margin-top:10px"><button class="button small" id="eg-search" title="The AI builds a search string that hides waystones with dangerous mods (ends up in Campaign → Search strings)">Search string: waystones without dangerous mods</button></div>
           <div id="eg-search-message" class="small"></div>
         </div>
       </div>
@@ -187,30 +187,30 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       <div id="skills-panel" class="skill-panel"></div>
       <aside class="side-column">
         <div class="window">
-          <div class="plate-title"><span class="plate">Erfassen</span></div>
+          <div class="plate-title"><span class="plate">Record</span></div>
           <div id="skills-status"></div>
-          <details class="notice"><summary>So geht’s</summary>
+          <details class="notice"><summary>How it works</summary>
             <ol class="skills-guide small">
-              <li><b>Gem-Modus</b> einschalten.</li>
-              <li>Im Spiel das Skill-Fenster öffnen (G) und einen Skill-Gem mit <b>Strg+Alt+C</b> kopieren.</li>
-              <li>Danach seine Supports aus der Tasche kopieren. Sie gehören zu diesem Skill, bis der nächste Skill-Gem kommt.</li>
-              <li>Fertig: Gem-Modus ausschalten. Kopierte Items gehen dann wieder in die Beute.</li>
+              <li>Turn on <b>Gem mode</b>.</li>
+              <li>Open the skill panel in the game (G) and copy a skill gem with <b>Ctrl+Alt+C</b>.</li>
+              <li>Then copy its supports from your inventory. They belong to this skill until the next skill gem comes.</li>
+              <li>Done: turn off Gem mode. Copied items go to the loot tab again.</li>
             </ol>
-            <div class="quiet small">Einen Skill aktualisieren: ihn erneut kopieren, die danach kopierten Supports ersetzen seine alten. Der Waffen-Skill kommt aus deiner Waffe, seine Supports erfasst du über „Supports erfassen“.</div>
+            <div class="quiet small">To update a skill, copy it again; the supports you copy next replace its old ones. The weapon skill comes from your weapon, record its supports via “Record supports”.</div>
           </details>
         </div>
         <div class="window">
           <div class="plate-title"><span class="plate">Guide</span></div>
           <div id="skills-guide"></div>
           <div class="button-group" style="margin-top:8px">
-            <button class="button small" id="guide-shot" title="Neuester Screenshot vom Gem-Bereich des Guides (Win+Shift+S). Oder ein Bild hier mit Strg+V einfügen.">Guide-Screenshot einlesen</button>
-            <button class="button gold small" id="guide-ai" title="Die KI vergleicht deine Skills und Supports mit dem Guide für deinen Akt">Mit Guide abgleichen</button>
+            <button class="button small" id="guide-shot" title="Latest screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
+            <button class="button gold small" id="guide-ai" title="The AI compares your skills and supports with the guide for your act">Compare with guide</button>
           </div>
           <div id="guide-message" class="small"></div>
           <div id="ai-skills" class="ai-answer md"></div>
         </div>
         <div class="window">
-          <div class="plate-title"><span class="plate">Verwalten</span></div>
+          <div class="plate-title"><span class="plate">Manage</span></div>
           <div id="skills-list"></div>
         </div>
       </aside>
@@ -223,41 +223,41 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       <div class="tree-area window">
         <canvas id="tree-canvas"></canvas>
         <div class="tree-bar">
-          <div class="segment" id="tree-view" title="Was der Baum zeigt">
-            <button data-view="comparison" class="active">Vergleich</button><button data-view="current">Ist</button><button data-view="target">Ziel</button>
+          <div class="segment" id="tree-view" title="What the tree shows">
+            <button data-view="comparison" class="active">Comparison</button><button data-view="current">Current</button><button data-view="target">Target</button>
           </div>
-          <select id="tree-target" class="tree-target-choice" title="Welcher Ziel-Baum: der Guide hat einen pro Akt. Automatisch = Ziel deines aktuellen Akts, sonst der Endbaum."></select>
-          <div class="segment" id="tree-edit" title="Bearbeiten: Klick verteilt den Weg zum Knoten, Klick auf einen verteilten Knoten nimmt ihn zurück">
-            <button data-edit="current">Ist bearbeiten</button><button data-edit="target">Ziel bearbeiten</button>
+          <select id="tree-target" class="tree-target-choice" title="Which target tree: the guide has one per act. Automatic = target of your current act, otherwise the final tree."></select>
+          <div class="segment" id="tree-edit" title="Edit: a click allocates the path to the node, a click on an allocated node removes it">
+            <button data-edit="current">Edit current</button><button data-edit="target">Edit target</button>
           </div>
-          <div class="segment" id="tree-kind" hidden title="Neue Punkte zählen als …">
-            <button data-kind="main" class="active">Hauptpunkte</button><button data-kind="set1">Waffenset 1</button><button data-kind="set2">Waffenset 2</button>
+          <div class="segment" id="tree-kind" hidden title="New points count as …">
+            <button data-kind="main" class="active">Main points</button><button data-kind="set1">Weapon set 1</button><button data-kind="set2">Weapon set 2</button>
           </div>
-          <button class="button small" id="tree-undo" disabled title="Rückgängig">↶ Rückgängig</button>
+          <button class="button small" id="tree-undo" disabled title="Undo">↶ Undo</button>
           <span class="tree-right">
-            <input id="tree-search" type="search" placeholder="Knoten suchen …"><span id="tree-hits" class="quiet small"></span>
-            <button class="button small" id="tree-fit" title="Ansicht auf deinen Baum einpassen">Einpassen</button>
+            <input id="tree-search" type="search" placeholder="Search nodes …"><span id="tree-hits" class="quiet small"></span>
+            <button class="button small" id="tree-fit" title="Fit the view to your tree">Fit</button>
           </span>
         </div>
         <div class="tree-legend">
-          <span><i style="background:#e8c56b"></i>Ist verteilt</span><span><i class="ring" style="border-color:#5aaaff"></i>fehlt laut Ziel</span>
-          <span><i class="ring" style="border-color:#ff9a3c"></i>nicht im Ziel</span><span><i style="background:#ef7560"></i>Set 1</span><span><i style="background:#5fd18c"></i>Set 2</span>
+          <span><i style="background:#e8c56b"></i>allocated</span><span><i class="ring" style="border-color:#5aaaff"></i>missing from target</span>
+          <span><i class="ring" style="border-color:#ff9a3c"></i>not in target</span><span><i style="background:#ef7560"></i>Set 1</span><span><i style="background:#5fd18c"></i>Set 2</span>
           <span id="tree-asc"></span>
         </div>
-        <div id="tree-loading" class="tree-loading" hidden>Lade Passivbaum …</div>
+        <div id="tree-loading" class="tree-loading" hidden>Loading passive tree …</div>
       </div>
       <aside class="tree-sidebar">
         <div class="window">
-          <div class="plate-title"><span class="plate">Nächste Punkte</span></div>
+          <div class="plate-title"><span class="plate">Next points</span></div>
           <div id="tree-next"></div>
         </div>
         <div class="window">
-          <div class="plate-title"><span class="plate">Stand</span></div>
+          <div class="plate-title"><span class="plate">Status</span></div>
           <div id="tree-status"></div>
-          <div class="quiet small">Screenshot: Im Spiel den Baum öffnen (P), Win+Shift+S. Oder ein Bild hier mit Strg+V einfügen. Erkannt werden die golden leuchtenden Wege.</div>
+          <div class="quiet small">Screenshot: open the tree in the game (P), then Win+Shift+S. Or paste an image here with Ctrl+V. The app recognises the paths that glow gold.</div>
         </div>
         <div class="window">
-          <div class="plate-title"><span class="plate">Unterschiede</span></div>
+          <div class="plate-title"><span class="plate">Differences</span></div>
           <div id="tree-diff"></div>
         </div>
       </aside>
@@ -267,13 +267,13 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <!-- Stash: stash window as in the game -->
   <section id="tab-stash" class="tab">
     <div class="stash-frame window">
-      <div class="plate-title"><span class="plate">Stash</span></div>
+      <div class="plate-title"><span class="plate" translate="no">Stash</span></div>
       <div id="stash-tabs" class="stash-tabs"></div>
       <div id="stash-subtabs" class="stash-subtabs"></div>
       <div id="stash" class="stash-area"></div>
       <div class="window-bar">
         <span id="stash-info" class="quiet"></span>
-        <button class="button small" id="stash-view">Als Liste</button>
+        <button class="button small" id="stash-view">As list</button>
       </div>
     </div>
   </section>
@@ -283,16 +283,16 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="window-bar top">
       <span id="loot-info" class="quiet"></span>
       <span class="button-group">
-        <button id="all-check" class="button gold">Alle mit KI prüfen</button>
-        <button id="overall-loot" class="button" title="Ohne neue Drops: die KI prüft alles neu, also aufbewahrte Items, Ausrüstung, Passivbaum, Währung und Ziele">Alles neu prüfen</button>
-        <button id="all-archive" class="button">Alle archivieren</button>
+        <button id="all-check" class="button gold">Check all with AI</button>
+        <button id="overall-loot" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
+        <button id="all-archive" class="button">Archive all</button>
       </span>
     </div>
     <div id="ai-all" class="ai-answer md"></div>
     <div id="loot-list"></div>
     <div id="kept" class="kept" hidden>
-      <div class="kept-bar"><h3 class="kept-title">Aufbewahrt <span class="quiet small">· liegt in deinem Lager, die KI kennt diese Items</span></h3>
-        <button id="kept-check" class="button gold small" title="Nur die aufbewahrten Items: die KI prüft sie gegen deine Ausrüstung und deine Währung (anlegen, weiter craften, aufheben oder weg)">Aufbewahrte prüfen</button></div>
+      <div class="kept-bar"><h3 class="kept-title">Kept <span class="quiet small">· in your stash, the AI knows these items</span></h3>
+        <button id="kept-check" class="button gold small" title="Only the kept items: the AI checks them against your gear and your currency (equip, keep crafting, keep or discard)">Check kept items</button></div>
       <div id="ai-kept" class="ai-answer md"></div>
       <div id="kept-list" class="kept-grid"></div>
     </div>
@@ -303,52 +303,52 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="advisor">
       <aside class="side-column">
         <div class="window">
-          <div class="plate-title"><span class="plate">Ziele</span></div>
+          <div class="plate-title"><span class="plate">Goals</span></div>
           <div id="goals" class="goals"></div>
-          <div class="goal-new"><input id="goal-text" type="text" placeholder="Neues Ziel, z. B. „Topaz Charm besorgen“">
-            <button class="button small" id="goal-add">Neu</button></div>
-          <div class="quiet small">Offene Ziele bekommt die KI bei jeder Frage mit. Erledigte landen im Verlauf.</div>
+          <div class="goal-new"><input id="goal-text" type="text" placeholder="New goal, e.g. “get a Topaz Charm”">
+            <button class="button small" id="goal-add">Add</button></div>
+          <div class="quiet small">The AI gets your open goals with every question. Completed ones go to the history.</div>
         </div>
         <div class="window" id="ai-window">
-          <div class="plate-title"><span class="plate">KI</span></div>
-          <div class="row"><span>Aktiv</span><span class="value" id="ai-active"></span></div>
-          <div id="ai-warning" class="ai-warning" role="note" hidden><b>EXPERIMENTELL – nicht getestet</b>
-            <span>Kann zu Inkonsistenz, falschen Berechnungen oder falschen Schlussfolgerungen führen.</span><span id="ai-warning-local"></span></div>
+          <div class="plate-title"><span class="plate">AI</span></div>
+          <div class="row"><span>Active</span><span class="value" id="ai-active"></span></div>
+          <div id="ai-warning" class="ai-warning" role="note" hidden><b>EXPERIMENTAL – not tested</b>
+            <span>May lead to inconsistencies, wrong calculations or wrong conclusions.</span><span id="ai-warning-local"></span></div>
           <div id="ai-progress" class="small"></div>
-          <details class="knowledge" id="ai-settings"><summary>Anbieter und Modell</summary>
-            <label class="ai-field">Anbieter<select id="ai-provider"></select></label>
+          <details class="knowledge" id="ai-settings"><summary>Provider and model</summary>
+            <label class="ai-field">Provider<select id="ai-provider"></select></label>
             <div id="ai-fields"></div><div id="ai-message" class="small"></div></details>
-          <details class="knowledge" id="ai-test"><summary>Eignungstest</summary><div id="ai-test-content" class="small"></div></details>
+          <details class="knowledge" id="ai-test"><summary>Suitability test</summary><div id="ai-test-content" class="small"></div></details>
         </div>
         <div class="window">
-          <div class="plate-title"><span class="plate">Patch-Stand</span></div>
-          <div class="row"><span>Stand</span><span class="value" id="patch-status"></span></div>
+          <div class="plate-title"><span class="plate">Patch status</span></div>
+          <div class="row"><span>Status</span><span class="value" id="patch-status"></span></div>
           <div id="patch-new" class="small"></div>
           <div class="button-group" style="margin-top:8px">
-            <button class="button small" id="patch-check">Jetzt prüfen</button>
-            <button class="button gold small" id="patch-evaluate" hidden>Mit KI auswerten</button>
+            <button class="button small" id="patch-check">Check now</button>
+            <button class="button gold small" id="patch-evaluate" hidden>Evaluate with AI</button>
           </div>
           <div id="patch-message" class="small"></div>
-          <details class="knowledge"><summary>Zusammenfassung</summary><div id="patch-md" class="md"></div></details>
-          <div class="quiet small">Neue Patches findet die App im Wiki. Alternativ: Patch Notes als Datei in den Ordner „patchnotes“ legen.</div>
-          <div class="row sd-header"><span>Spieldaten</span><span class="value" id="sd-status"></span></div>
+          <details class="knowledge"><summary>Summary</summary><div id="patch-md" class="md"></div></details>
+          <div class="quiet small">The app finds new patches in the wiki. Alternatively, put patch notes as a file into the “patchnotes” folder.</div>
+          <div class="row sd-header"><span>Game data</span><span class="value" id="sd-status"></span></div>
           <div id="sd-info" class="small"></div>
-          <button class="button small" id="sd-check" title="Lädt die Mod-Daten neu und gleicht die festen Listen der App ab. Dauert etwa eine Minute.">Spieldaten prüfen</button>
-          <details class="knowledge" id="sd-details"><summary>Was geprüft wurde</summary><div id="sd-list" class="small"></div></details>
-          <div class="quiet small">Mod-Stufen, Essenzen und Runen von <a href="https://poe2db.tw/us/" target="_blank" rel="noopener">poe2db.tw</a> (CC BY-NC-SA 3.0, Spielinhalte © GGG). Geprüft wird nach jedem Patch und jede Woche.</div>
+          <button class="button small" id="sd-check" title="Reloads the mod data and checks the app’s fixed lists. Takes about a minute.">Check game data</button>
+          <details class="knowledge" id="sd-details"><summary>What was checked</summary><div id="sd-list" class="small"></div></details>
+          <div class="quiet small">Mod tiers, essences and runes from <a href="https://poe2db.tw/us/" target="_blank" rel="noopener">poe2db.tw</a> (CC BY-NC-SA 3.0, game content © GGG). Checked after every patch and every week.</div>
         </div>
       </aside>
       <div class="window conversation">
-        <div class="plate-title"><span class="plate">Berater</span></div>
+        <div class="plate-title"><span class="plate">Advisor</span></div>
         <div class="question-box">
-          <textarea id="question" rows="3" placeholder="Frag die KI etwas zu deinem Charakter, z. B. „Was sollte ich vor Akt 4 noch erledigen?“ (Strg+Enter)"></textarea>
-          <div class="question-buttons"><button id="question-send" class="button gold">Fragen</button>
-            <button id="overall-advisor" class="button" title="Ohne neue Drops: die KI prüft alles neu, also aufbewahrte Items, Ausrüstung, Passivbaum, Währung und Ziele">Alles neu prüfen</button>
+          <textarea id="question" rows="3" placeholder="Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)"></textarea>
+          <div class="question-buttons"><button id="question-send" class="button gold">Ask</button>
+            <button id="overall-advisor" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
             <div class="quiet small ai-line" id="ai-line"></div></div>
         </div>
         <div id="answer-new" class="ai-answer md"></div>
         <div id="ai-history" class="md"></div>
-        <details class="knowledge"><summary>Was die KI über Build und Regeln weiß</summary><div id="knowledge" class="md"></div></details>
+        <details class="knowledge"><summary>What the AI knows about your build and the rules</summary><div id="knowledge" class="md"></div></details>
       </div>
     </div>
   </section>
@@ -357,10 +357,10 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <section id="tab-archive" class="tab">
     <div class="archive">
       <aside class="window side-column">
-        <div class="plate-title"><span class="plate">Archiv</span></div>
+        <div class="plate-title"><span class="plate">Archive</span></div>
         <div id="archive-list" class="archive-list"></div>
       </aside>
-      <div class="window"><div class="plate-title"><span class="plate" id="archive-title">Verlauf</span></div><div id="archive-content" class="archive-content"></div></div>
+      <div class="window"><div class="plate-title"><span class="plate" id="archive-title">History</span></div><div id="archive-content" class="archive-content"></div></div>
     </div>
   </section>
 </main>

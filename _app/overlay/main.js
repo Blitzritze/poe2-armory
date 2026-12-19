@@ -15,24 +15,22 @@ let port = portFrom(process.argv) || 8737;
 const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 try { if (!fs.existsSync(SETTINGS_FILE)) fs.renameSync(path.join(__dirname, 'einstellungen.json'), SETTINGS_FILE); } catch { /* it never existed */ }  // name until December 2026
 const DEFAULTS = { hotkey: 'F2', opacity: 0.93, pinned: false, window: null, tracker: true, tracker_pos: null };
-const usedByGame = hotkey => ({ F1: L('Leistungsanzeige'), F8: L('Screenshot') })[hotkey];
+const usedByGame = hotkey => ({ F1: L('performance display'), F8: L('screenshot') })[hotkey];
 let settings = { ...DEFAULTS, ...readSettings() };
 let win = null, tray = null;
 let hotkeyActive = false, hotkeyError = false, gameSeen = false, gameRect = null, shownAt = 0;
 let loaded = false, everConnected = false, lastConnection = Date.now(), instance = null;
 let toast = null, toastTimer = null, notificationId = null;
 let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount = 0, trackerHeight = 160;
-let autostartOn = false;
+let autostartOn = false, languageSet = null;
 const startTime = Date.now();
 
 // Language as set in the app (comes with every request to /api/window)
 function changeLanguage(code) {
-  let k = null;
-  if (code !== 'de' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(code)) {
-    const readFile = c => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'static', 'languages', `${c}.json`), 'utf8'));
-    try { k = code === 'en' ? readFile('en') : Language.merge(readFile('en'), readFile(code)); } catch { code = 'de'; }
-  }
-  Language.activate(code, k);
+  languageSet = code;
+  const readFile = c => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'static', 'languages', `${c}.json`), 'utf8')); } catch { return null; } };
+  const german = readFile('de'), own = code === 'de' ? german : /^[a-z]{2,3}(-[A-Z]{2})?$/.test(code) && code !== 'en' ? readFile(code) : null;
+  Language.activate(own ? code : 'en', own, german);
   trayMenu();
 }
 function readSettings() {
@@ -150,7 +148,7 @@ async function tick() {
     everConnected = true; lastConnection = Date.now();
     if (f.instance && instance && f.instance !== instance) { loaded = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // app restarted
     if (f.instance) instance = f.instance;
-    if (f.language && f.language !== Language.code) changeLanguage(f.language);
+    if (f.language && f.language !== languageSet) changeLanguage(f.language);
     if (!loaded) load();
   } catch {
     if (everConnected && Date.now() - lastConnection > 20000) return app.quit();
@@ -193,7 +191,7 @@ function createTracker(rect) {
   const pos = settings.tracker_pos || trackerDefault(rect);
   trackerWin = new BrowserWindow({ x: pos.x, y: pos.y, width: TRACKER_WIDTH, height: trackerHeight, show: false, frame: false,
     transparent: true, resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false,
-    backgroundColor: '#00000000', title: L('Quest-Tracker'),
+    backgroundColor: '#00000000', title: L('Quest tracker'),
     webPreferences: { preload: path.join(__dirname, 'tracker-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   trackerWin.setAlwaysOnTop(true, 'screen-saver');
   trackerWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -269,17 +267,17 @@ async function readAutostart() {
 
 function trayMenu() {
   if (!tray) return;
-  const status = hotkeyError ? L`${settings.hotkey} ist von einem anderen Programm belegt` : gameSeen ? L`${settings.hotkey} bereit` : L('Spiel noch nicht erkannt');
+  const status = hotkeyError ? L`${settings.hotkey} is taken by another program` : gameSeen ? L`${settings.hotkey} ready` : L('Game not detected yet');
   tray.setToolTip(`PoE 2 Armory – Overlay\n${status}`);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: L`Overlay öffnen (${settings.hotkey})`, click: showWindow },
-    { label: L('Angeheftet'), type: 'checkbox', checked: settings.pinned, click: m => { settings.pinned = m.checked; writeSettings(); } },
-    { label: L('Quest-Tracker über dem Spiel'), type: 'checkbox', checked: settings.tracker !== false, click: m => { settings.tracker = m.checked; trackerClosed = false; writeSettings(); } },
-    { label: L('Im Browser öffnen'), click: () => shell.openExternal(baseUrl()) },
-    { label: L('Mit Windows starten'), type: 'checkbox', checked: autostartOn,
+    { label: L`Open overlay (${settings.hotkey})`, click: showWindow },
+    { label: L('Pinned'), type: 'checkbox', checked: settings.pinned, click: m => { settings.pinned = m.checked; writeSettings(); } },
+    { label: L('Quest tracker on top of the game'), type: 'checkbox', checked: settings.tracker !== false, click: m => { settings.tracker = m.checked; trackerClosed = false; writeSettings(); } },
+    { label: L('Open in browser'), click: () => shell.openExternal(baseUrl()) },
+    { label: L('Start with Windows'), type: 'checkbox', checked: autostartOn,
       click: m => appPost('/api/autostart', { on: m.checked }).then(r => { autostartOn = !!r.on; trayMenu(); }).catch(() => {}) },
     { type: 'separator' },
-    { label: L('Armory beenden'), click: () => appPost('/api/quit', {}).catch(() => {}).finally(() => app.quit()) },
+    { label: L('Quit Armory'), click: () => appPost('/api/quit', {}).catch(() => {}).finally(() => app.quit()) },
   ]));
 }
 
@@ -304,15 +302,15 @@ ipcMain.handle('ov:reset', () => {
   if (trackerWin && !trackerWin.isDestroyed()) { const p = trackerDefault(gameRect); trackerWin.setPosition(p.x, p.y); }
 });
 ipcMain.handle('ov:hotkey', (e, hotkey) => {
-  if (!/^((Control|Alt|Shift)\+){0,3}[^+]+$/.test(hotkey)) return { ok: false, error: L('Diese Taste geht nicht.') };
+  if (!/^((Control|Alt|Shift)\+){0,3}[^+]+$/.test(hotkey)) return { ok: false, error: L('This key does not work.') };
   const keyOnly = !hotkey.includes('+');
-  if (keyOnly && /^[A-Z0-9]$/.test(hotkey)) return { ok: false, error: L('Einzelne Buchstaben und Ziffern brauchst du im Spiel. Nimm eine F-Taste oder kombiniere mit Strg/Alt/Umschalt.') };
-  if (keyOnly && usedByGame(hotkey)) return { ok: false, error: L`${hotkey} ist im Spiel belegt (${usedByGame(hotkey)}).` };
-  if (hotkey === 'Escape' || hotkey === 'Control+Alt+C') return { ok: false, error: L('Diese Taste ist schon vergeben.') };
+  if (keyOnly && /^[A-Z0-9]$/.test(hotkey)) return { ok: false, error: L('You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.') };
+  if (keyOnly && usedByGame(hotkey)) return { ok: false, error: L`${hotkey} is used by the game (${usedByGame(hotkey)}).` };
+  if (hotkey === 'Escape' || hotkey === 'Control+Alt+C') return { ok: false, error: L('This key is already in use.') };
   releaseHotkey();
   let ok = false;
   try { ok = globalShortcut.register(hotkey, toggleWindow); } catch { ok = false; }
-  if (!ok) return { ok: false, error: L('Diese Taste ist schon von einem anderen Programm belegt oder ungültig.') };
+  if (!ok) return { ok: false, error: L('This key is already taken by another program or invalid.') };
   globalShortcut.unregister(hotkey); // takt() registers it while the game is in front
   settings.hotkey = hotkey; writeSettings(); trayMenu();
   return { ok: true, settings: publicSettings() };

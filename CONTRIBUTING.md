@@ -27,7 +27,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\overlay` | Electron window that shows the app on top of the game |
 | `_app\tools` | Tools for languages and for drawing the frames |
 
-Names and comments in the code are currently German. English is welcome in new code.
+Names, comments and the texts in the code are English. The translations are in `_app\static\languages`, see [docs/languages.md](docs/languages.md). Only the questions to the AI are still German.
 
 ## Rules of the project
 

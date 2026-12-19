@@ -1,4 +1,4 @@
-// Collects every translatable text from the scripts and pages: L`…`, L('…') and the static HTML. Called by languages.py.
+// Collects every translatable text from the scripts and pages: L`…`, L('…'), L('…', 'context') and the static HTML. Called by languages.py.
 // It splits them with the same function as the app (static/language.js), so the keys are guaranteed to match.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,17 +9,21 @@ const { split } = Language;
 
 // "server": which of the server texts (stdin) does this language file not translate?
 if (task === 'server') {
-  Language.activate('xx', JSON.parse(readFileSync(rest[0], 'utf8')));
-  const probe = t => t.replace(/\{(\d+)\}/g, 'x$1x');
+  const read = f => JSON.parse(readFileSync(f, 'utf8')), german = read(app + 'static/languages/de.json');
+  const own = rest[0].endsWith('/de.json') ? german : read(rest[0]);
+  // Only what is in the file itself counts, the app would fall back to English
+  const keys = Object.keys(own.server || {}).filter(k => own.server[k]);
+  Language.activate('xx', own, { texts: {}, server: Object.fromEntries(keys.map(k => [k, german.server[k] || ''])) });
+  const probe = t => t.replace(/\{(\d+)\}/g, '7$1').replace('|', '\x04'); // numbers fit everywhere
   // Words that are spelled the same ("Mana") are in the file too, otherwise nobody could tell whether they were forgotten
   console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).filter(t => { Language.LS(probe(t)); return Language.missing.has('LS: ' + probe(t)); })));
   process.exit(0);
 }
 
 const found = new Map();
-function remember(template, place) {
+function remember(template, place, context) {
   const walk = x => { if (typeof x === 'string') return; if (!found.has(x.key)) found.set(x.key, place); x.parts.forEach(walk); x.tags.flat().forEach(walk); };
-  split(template).forEach(walk);
+  split(template, context).forEach(walk);
 }
 const raw = s => (0, eval)('`' + s.replace(/`/g, '\\`') + '`'); // resolve escapes; the inserted values are already cut out
 
@@ -57,7 +61,7 @@ for (const file of rest) {
     else {
       let i = m.index + 3, s = '';
       for (; q[i] !== m[2]; i++) s += q[i] === '\\' ? q[i] + q[++i] : q[i];
-      remember([raw(s)], place);
+      remember([raw(s)], place, q.slice(i + 1).match(/^, '([\w ]+)'\)/)?.[1]);
     }
   }
 }

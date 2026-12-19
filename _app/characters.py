@@ -179,11 +179,11 @@ def set_up(base: Path, folder: str | None) -> Path:
     rename_settings(base)
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and (n := rename_files(o)):
-            translation.report(f"Profil {o.name}: {n} Dateien und Ordner haben jetzt englische Namen, Sicherung in archive/backups.")
+            translation.report(f"Profile {o.name}: {n} files and folders now have English names, backup in archive/backups.")
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
             if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):
-                translation.report(f"Profil {o.name}: {n} Dateien haben jetzt englische Feldnamen, Sicherung in archive/backups.")
+                translation.report(f"Profile {o.name}: {n} files now have English field names, backup in archive/backups.")
     d = index(base)
     known = {p["folder"] for p in d["profiles"]}
     if not d["profiles"]:  # first use with profiles: take over existing character folders
@@ -194,18 +194,18 @@ def set_up(base: Path, folder: str | None) -> Path:
     if folder:
         p = Path(folder).resolve()
         if p.parent != base.resolve():
-            raise SystemExit(translation.ls(f"--folder muss direkt in {base} liegen."))
+            raise SystemExit(translation.ls(f"--folder must be directly inside {base}."))
         if p.name not in known:
             d["profiles"].append({"folder": p.name, "created": _now()})
         d["active"] = p.name
     if not d["profiles"]:  # brand-new installation: an empty profile, the setup fills it
-        new = create(base, translation.word("Neuer Charakter"), None)
+        new = create(base, translation.word("New character"), None)
         d["profiles"].append({"folder": new.name, "created": _now()})
         d["active"] = new.name
     if d.get("active") not in {p["folder"] for p in d["profiles"]} or not (base / d["active"]).is_dir():
         d["active"] = next((p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()), None)
     if not d["active"]:
-        raise SystemExit(translation.ls("Kein Charakter-Ordner gefunden."))
+        raise SystemExit(translation.ls("No character folder found."))
     write_index(base, d)
     return base / d["active"]
 
@@ -224,7 +224,7 @@ def profiles(base: Path) -> list[dict]:
 
 
 def folder_for_name(base: Path, name: str) -> str:
-    raw = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name).strip().rstrip(".") or "Charakter"
+    raw = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name).strip().rstrip(".") or translation.word("Character")
     candidate, n = raw, 2
     while candidate.lower() in {g.lower() for g in RESERVED} or (base / candidate).exists():
         candidate, n = f"{raw} {n}", n + 1
@@ -256,10 +256,10 @@ def patch_general(text: str) -> str:
     parts = re.split(r"(?m)^(?=## )", text)
     if not parts[0].strip():
         return ""
-    rest = [t for t in parts[1:] if not t.startswith(tuple(f"## {x}" for x in translation.in_all_languages("Für den Build")))]
+    rest = [t for t in parts[1:] if not t.startswith(tuple(f"## {x}" for x in translation.in_all_languages("For the build")))]
     header = "\n".join(z for z in parts[0].splitlines() if not re.search(r"Raxx|Guide|für den Build", z))
     w = translation.word
-    return (header.rstrip() + f"\n\n## {w('Für den Build')}\n- {w('Noch nicht für diesen Build ausgewertet; die nächste Patch-Auswertung ergänzt das.')}\n\n"
+    return (header.rstrip() + f"\n\n## {w('For the build')}\n- {w('Not evaluated for this build yet; the next patch evaluation adds it.')}\n\n"
             + "".join(rest).strip() + "\n")
 
 
@@ -285,8 +285,8 @@ def create(base: Path, name: str, source: Path | None) -> Path:
             "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}}
     _write_json(target / "character.json", char)
     w = translation.word
-    (target / "history.md").write_text(f"# {w('Verlauf')}\n\n{w('Diese Datei schreibt die App (neueste Einträge oben).')}\n\n"
-                                       f"- {datetime.now():%Y-%m-%d %H:%M} (App) {w('Charakter angelegt.')}\n", encoding="utf-8")
+    (target / "history.md").write_text(f"# {w('History')}\n\n{w('The app writes this file (newest entries at the top).')}\n\n"
+                                       f"- {datetime.now():%Y-%m-%d %H:%M} (App) {w('Character created.')}\n", encoding="utf-8")
     return target
 
 

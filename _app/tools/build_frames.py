@@ -132,13 +132,13 @@ def border_vignette(f: Surface, strength=.62) -> np.ndarray:
 # --- Stash tabs ------------------------------------------------------------------------------------------
 # stone (base colour), accent (veins, glow), motif
 TABS = {
-    "currency": ((74, 72, 66), (150, 130, 90), "platte"), "essence": ((64, 66, 92), (110, 120, 200), "kristall"),
-    "runes": ((62, 78, 82), (90, 150, 170), "platte"), "kalguuran-runes": ((52, 68, 88), (80, 150, 230), "adern"),
-    "soul-cores": ((84, 70, 60), (170, 110, 70), "stufen"), "idols": ((60, 78, 76), (90, 150, 140), "stufen"),
-    "ancient-augments": ((62, 76, 82), (190, 120, 60), "stufen"), "fragments": ((82, 72, 56), (170, 130, 70), "strahlen"),
-    "delirium": ((80, 82, 82), (170, 175, 180), "spiegel"), "ritual": ((78, 62, 56), (190, 40, 34), "ritual"),
-    "breach-catalysts": ((72, 65, 76), (140, 80, 170), "ranken"), "breach-wombgifts": ((68, 63, 72), (120, 170, 60), "ranken"),
-    "expedition": ((56, 66, 68), (70, 170, 190), "tafel"), "abyss": ((52, 56, 46), (120, 190, 60), "abgrund"),
+    "currency": ((74, 72, 66), (150, 130, 90), "slab"), "essence": ((64, 66, 92), (110, 120, 200), "crystal"),
+    "runes": ((62, 78, 82), (90, 150, 170), "slab"), "kalguuran-runes": ((52, 68, 88), (80, 150, 230), "veins"),
+    "soul-cores": ((84, 70, 60), (170, 110, 70), "steps"), "idols": ((60, 78, 76), (90, 150, 140), "steps"),
+    "ancient-augments": ((62, 76, 82), (190, 120, 60), "steps"), "fragments": ((82, 72, 56), (170, 130, 70), "rays"),
+    "delirium": ((80, 82, 82), (170, 175, 180), "mirror"), "ritual": ((78, 62, 56), (190, 40, 34), "ritual"),
+    "breach-catalysts": ((72, 65, 76), (140, 80, 170), "vines"), "breach-wombgifts": ((68, 63, 72), (120, 170, 60), "vines"),
+    "expedition": ((56, 66, 68), (70, 170, 190), "tablet"), "abyss": ((52, 56, 46), (120, 190, 60), "abyss"),
 }
 
 
@@ -168,7 +168,7 @@ def stash(tab: dict) -> None:
     h = round(b / tab["aspect_ratio"])
     f = Surface(b, h, stone, sum(map(ord, tab["id"])))
     fine, rough = f.noise(9, 4), f.noise(150, 5)
-    chisel = f.noise(20, 4, (2.6, .5) if motif != "kristall" else (2.4, .6))
+    chisel = f.noise(20, 4, (2.6, .5) if motif != "crystal" else (2.4, .6))
     # base plate with a chipped edge
     border = f.rectangle(9, 9, b - 9, h - 9, 5) + f.noise(30, 4) * 4.2
     f.deepen(-border, 12, 2.2)
@@ -182,16 +182,16 @@ def stash(tab: dict) -> None:
     cx, cy = b / 2, h / 2
     r, w = np.hypot(f.x - cx, f.y - cy), np.arctan2(f.y - cy, f.x - cx)
     free = np.clip(-inner / 30, 0, 1)
-    if motif == "kristall":
+    if motif == "crystal":
         for _ in range(16):
             x, y = f.rng.uniform(60, b - 60), f.rng.uniform(40, h - 40)
             wi = f.rng.normal(-1.3, .35); l = f.rng.uniform(50, 150)
             d = f.segment(x, y, x + np.cos(wi) * l, y + np.sin(wi) * l)
             f.height += np.clip(1 - d / f.rng.uniform(9, 22), 0, 1) * 5
         f.glow_at(np.clip(1 - f.y / h * 2.6, 0, 1) ** 2 * .9, (16, 18, 36))
-    elif motif in ("adern", "ritual"):
+    elif motif in ("veins", "ritual"):
         m = np.zeros_like(f.height)
-        for i in range(13 if motif == "adern" else 18):
+        for i in range(13 if motif == "veins" else 18):
             s = f.rng.integers(4)
             x, y = [(f.rng.uniform(0, b), 14), (f.rng.uniform(0, b), h - 14), (14, f.rng.uniform(0, h)), (b - 14, f.rng.uniform(0, h))][s]
             m = np.maximum(m, f.crack(x, y, np.arctan2(cy - y, cx - x) + f.rng.normal(0, .5), f.rng.uniform(90, 240), 1.6, 3))
@@ -205,17 +205,17 @@ def stash(tab: dict) -> None:
         for i in range(7):
             a = i * 2 * np.pi / 7 - np.pi / 2; a2 = a + 3 * 2 * np.pi / 7
             f.ledge(f.segment(cx + 262 * np.cos(a), cy + 262 * np.sin(a), cx + 262 * np.cos(a2), cy + 262 * np.sin(a2)), 1.6, -1.2)
-    elif motif == "strahlen":
+    elif motif == "rays":
         f.height += np.sign(np.sin(w * 16)) * np.exp(-((r - 170) / 70) ** 2) * 1.2
         for rad in (92, 104, 250, 258):
             f.ledge(np.abs(r - rad), 2, 1.5)
-    elif motif == "spiegel":
+    elif motif == "mirror":
         u = np.abs(f.x - cx)
         for k in range(5):
             d = np.abs(np.hypot(u - 62 - k * 34, f.y - cy + 120 - k * 58) - 66 - k * 15)
             f.ledge(d, 3.4, 1.7)
         f.ledge(u - 46, 2.2, 1.2)
-    elif motif == "ranken":
+    elif motif == "vines":
         for s in (-1, 1):
             for k in range(6):
                 x, y, wi = (b - 16 if s > 0 else 16), h * (.12 + k * .155), (np.pi if s > 0 else 0)
@@ -226,7 +226,7 @@ def stash(tab: dict) -> None:
                     f.colourise(np.clip(1 - (d / br) ** 2, 0, 1) * .5, [c * .55 + 20 for c in accent] if tab["id"] == "breach-catalysts" else (92, 52, 70))
                     x, y = nx, ny
         f.glow_at(np.exp(-(r / (b * .34)) ** 2) * .07, accent)
-    elif motif == "abgrund":
+    elif motif == "abyss":
         f.glow_at(np.exp(-(np.hypot((f.x - cx) / 1.1, f.y - h * .46) / (b * .24)) ** 2) * (.26 + f.noise(16, 4) * .07), accent)
         for i in range(26):
             a = i / 26 * 2 * np.pi
@@ -235,17 +235,17 @@ def stash(tab: dict) -> None:
             for y in (26, h - 26):
                 d = f.circle(x, y, 5); f.height += np.clip(1 - (d + 5) / 9, 0, 1) * 5
                 f.glow_at(np.exp(-((d + 5) / 5) ** 2) * .9 + np.exp(-((d + 5) / 20) ** 2) * .16, accent)
-    if motif in ("stufen", "platte") and tab["id"] != "currency":
+    if motif in ("steps", "slab") and tab["id"] != "currency":
         for m in lines(tab["slots"], h):
             joint = np.where(inner < 0, np.abs(f.y - m + f.noise(60, 2) * 1.5), 99)
             f.ledge(joint, 2.4, -3.4)
             f.ledge(np.where(inner < 0, np.abs(f.y - m - 4.5), 99), 1.8, 2.2)
-        if motif == "stufen":
+        if motif == "steps":
             for s in (0, 1):
                 for k in range(7):
                     d = f.rectangle(34 + s * (b - 108) + k * 4 * (1 - 2 * s), h * .5 - 150 + k * 17, 72 + s * (b - 108), h * .5 + 150 - k * 17, 2)
                     f.ledge(d, 1.4, 1.2)
-    if motif == "tafel":
+    if motif == "tablet":
         d = f.rectangle(34, 22, b - 34, h * .245, 4)
         f.deepen(d, 5, 2); f.ledge(d, 3.2, 3, (54, 92, 104), .5); f.ledge(d + 12, 1.4, 1.4, (60, 110, 124), .4)
         f.glow_at(np.exp(-((d + 12) / 7) ** 2) * .1 + np.where(d < 0, .05, 0), accent)
@@ -439,7 +439,7 @@ def draw_inventory() -> None:
     f.save("inventory", f.light(.95) * border_vignette(f, .42)[..., None] * .78, quality=88)
 
 
-SOCKETS = (18.16, 32.12, 44.27, 56.41, 68.67, 80.59)  # centres of the six sockets in percent, like SOCKEL_X in skills.js
+SOCKETS = (18.16, 32.12, 44.27, 56.41, 68.67, 80.59)  # centres of the six sockets in percent, like SOCKET_X in skills.js
 
 
 def draw_skills() -> None:
@@ -519,11 +519,11 @@ CROSSED = ('<circle cx="24" cy="24" r="22" fill="#2b241b"/><circle cx="24" cy="2
 
 def symbols() -> None:
     for n, (content, colours) in VALUES.items():
-        svg("stat-" + ("life" if n == "leben" else n), content, colours or ("#e9dcc0", "#8f7a56"))
+        svg("stat-" + n, content, colours or ("#e9dcc0", "#8f7a56"))
     for n, content in OUTLINES.items():
         svg("slot-" + n, content, ("#3a352d", "#221f1a"))
     svg("weapon", CROSSED)
-    print("Symbole:", len(VALUES) + len(OUTLINES) + 1)
+    print("Symbols:", len(VALUES) + len(OUTLINES) + 1)
 
 
 PARTS = {"character": draw_character, "inventory": draw_inventory, "skills": draw_skills, "symbols": symbols}

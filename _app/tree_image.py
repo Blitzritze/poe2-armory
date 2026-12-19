@@ -223,8 +223,8 @@ def main():
     edges = data["edges"]
     rough, fine = align(data, edges, image.convert("L"))
     if rough[0] < 0.09 or fine[0] < 0.12:
-        print(json.dumps({"error": "Im Screenshot wurde kein Passivbaum erkannt. Bitte den Baum im Spiel "
-                                    "öffnen (P) und den ganzen Bildschirm oder den Baumbereich aufnehmen.",
+        print(json.dumps({"error": "No passive tree recognised in the screenshot. Please open the tree "
+                                    "in the game (P) and capture the whole screen or the tree area.",
                           "quality_of_match": [rough[0], fine[0]]}))
         return
     _, s, tx, ty = fine

@@ -3,8 +3,8 @@
     python tools/languages.py                     check all languages: what is missing, what is no longer used
     python tools/languages.py new fr "Français"   new language: creates static/languages/fr.json, prefilled with the English texts
 
-Then replace the English texts on the right with your translation. Whatever is missing or still English shows up in English
-in the app. The new language appears in the app after a restart ("Design and language"). See docs/languages.md.
+The English texts come from the code, de.json is complete and shows which texts of the server exist. Replace the English texts
+on the right with your translation. Whatever is missing or still English shows up in English in the app. The new language appears in the app after a restart ("Design and language"). See docs/languages.md.
 """
 from __future__ import annotations
 
@@ -25,9 +25,10 @@ LISTS = {"warn", "infos"}
 CALLS = {"set_notification", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}
 CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2}  # column with the displayed text
 # Built from parts in the code; the language file contains the finished versions
-COMPOSED = {"{0}{1} als {2} angelegt{3}{4}", "{0} aufbewahrt (liegt im Lager){1}", "Passivbaum ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
-            "Ollama: {0}", "Profil: {0}{1}", "gespeichert: {0}{1}", "Check: {0}{1}", "Aufbewahrte prüfen: {0}{1}"}
-VERDICTS = ("Anlegen", "Kaufen", "Craften", "Aufheben", "Weg", "Laufen", "Umrollen")  # the app reads these words from the AI's answers
+COMPOSED = {"{0}{1} equipped as {2}{3}{4}", "{0} kept (in the stash){1}", "Passive tree ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
+            "Ollama: {0}", "Profile: {0}{1}", "{0} per use", "{0} per second", "saved: {0}{1}", "Check: {0}{1}", "Check kept items: {0}{1}"}
+VERDICTS = ("Equip", "Buy", "Craft", "Keep", "Discard", "Run", "Reroll")  # the app reads these words from the AI's answers
+CONTEXT = "\x04"  # separates the context in a server text, see translation.py. In the language files it is written as “|”
 INTERNAL = re.compile(r"[a-z_]+|[\w.]+\.(?:net|tw|com)|GGG")  # identifiers and sources, nothing to translate
 SKIP = {"ai_screenshot"}
 
@@ -61,7 +62,7 @@ def server_texts() -> dict[str, str]:
             elif isinstance(n, ast.ListComp):
                 add(n.elt)
             elif (t := pattern(n)) and re.search(r"[^\W\d_]{2}", t) and not INTERNAL.fullmatch(t) and t.strip() not in COMPOSED:
-                out.setdefault(t.strip(), f"{file}:{n.lineno}")
+                out.setdefault(t.strip().replace(CONTEXT, "|"), f"{file}:{n.lineno}")
 
         def walk(n: ast.AST, fn: str) -> None:
             fn = n.name if isinstance(n, ast.FunctionDef) else fn
@@ -103,25 +104,25 @@ def node(*args: str, stdin: str = "") -> dict | list:
 def check() -> int:
     interface, server = node("texts", APP.as_posix(), *INTERFACE), server_texts()
     source = "\n".join(p.read_text(encoding="utf-8") for p in [APP / f for f in PYTHON] + [APP / "static" / "layout" / "stash.json", APP / "templates" / "quests.json"])
-    english = json.loads((LANGUAGES / "en.json").read_text(encoding="utf-8"))
+    german = json.loads((LANGUAGES / "de.json").read_text(encoding="utf-8"))
     problems = 0
     for p in sorted(LANGUAGES.glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
-        texts, srv = d.get("texte", {}), d.get("server", {})
+        texts, srv = d.get("texts", {}), d.get("server", {})
         unknown = {t: server[t] for t in node("server", APP.as_posix(), p.as_posix(), stdin=json.dumps(list(server)))}
         wrong = [k for k, v in {**texts, **srv}.items() if set(re.findall(r"\{(\d+)", v)) - set(re.findall(r"\{(\d+)", k))]
         tags = [k for k, v in texts.items() if v and sorted(re.findall(r"</?\w+>", k)) != sorted(re.findall(r"</?\w+>", v))]
-        unused = [k for k in texts if k not in interface] + [k for k in srv if any(w not in source for w in re.findall(r"\w{4,}", re.sub(r"\{\d+\}", " ", k)))]
+        unused = [k for k in texts if k not in interface] + [k for k in srv if any(w not in source for w in re.findall(r"\w{4,}", re.sub(r"\{\d+\}", " ", k).split("|")[0]))]
         print(f"{p.stem} ({d.get('_name', '?')}): {sum(bool(texts.get(k)) for k in interface)} of {len(interface)} interface texts, {sum(map(bool, srv.values()))} server texts")
         for title, items in (("missing verdict word", [u for u in VERDICTS if not srv.get(u)]),
                              ("missing", [f"{k}   [{o}]" for k, o in interface.items() if not texts.get(k)]),
-                             ("missing server text", [f"{k}   [{o}]" for k, o in unknown.items()] + [k for k, v in srv.items() if not v]),
+                             ("missing server text", [f"{k}   [{o}]" for k, o in unknown.items()] + [k for k in german["server"] if not srv.get(k) and k not in unknown]),
                              ("placeholder that the source does not have", wrong), ("tags differ from the source", tags), ("no longer used", unused)):
             for x in items:
                 print(f"  {title}: {x}")
             problems += len(items) if title != "no longer used" else 0
-        if p.stem != "en":
-            same = sum(v == english[part].get(k) and bool(re.search(r"[^\W\d_]{3}", v)) for part, x in (("texte", texts), ("server", srv)) for k, v in x.items())
+        if p.stem != "de":
+            same = sum(v.replace("=}", "}") == k.split("|")[0] and bool(re.search(r"[^\W\d_]{3}", v)) for x in (texts, srv) for k, v in x.items())
             print(f"  still identical to English: {same} (fine for names like “Mana”)")
     print(f"{problems} problem(s)." if problems else "Everything is translated.")
     return 1 if problems else 0
@@ -129,15 +130,22 @@ def check() -> int:
 
 def new(code: str, name: str) -> int:
     target = LANGUAGES / f"{code}.json"
-    if not re.fullmatch(r"[a-z]{2,3}(-[A-Z]{2})?", code) or code == "de":
-        sys.exit("Use a language code like “fr” or “pt-BR”.")
+    if not re.fullmatch(r"[a-z]{2,3}(-[A-Z]{2})?", code) or code == "en":
+        sys.exit("Use a language code like “fr” or “pt-BR”. English is in the code itself.")
     if target.exists():
         sys.exit(f"{target} already exists.")
-    english = json.loads((LANGUAGES / "en.json").read_text(encoding="utf-8"))
-    d = {"_name": name, "_locale": code, "_ki_name": name, "texte": english["texte"], "server": english["server"]}
+    german = json.loads((LANGUAGES / "de.json").read_text(encoding="utf-8"))
+
+    def english(key: str, translation: str) -> str:
+        text = key.split("|")[0]
+        for n in re.findall(r"\{(\d+)=\}", translation):  # text by the player
+            text = text.replace(f"{{{n}}}", f"{{{n}=}}")
+        return text
+    d = {"_name": name, "_locale": code, "_ai_name": name, "texts": {k: k.split("|")[0] for k in node("texts", APP.as_posix(), *INTERFACE)},
+         "server": {k: english(k, v) for k, v in german["server"].items()}}
     target.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Created {target}: {len(d['texte']) + len(d['server'])} texts to translate (the right-hand side of each line).")
-    print("Translate the seven verdict words first: " + ", ".join(english["server"][v] for v in VERDICTS))
+    print(f"Created {target}: {len(d['texts']) + len(d['server'])} texts to translate (the right-hand side of each line).")
+    print("Translate the seven verdict words first: " + ", ".join(VERDICTS))
     return 0
 
 

@@ -351,8 +351,8 @@ input[type=checkbox] { accent-color: #b8914e; }
 
 /* Verdict of the AI and kept items */
 .verdict { padding: 0 7px; border-radius: 9px; font-size: 12px; border: 1px solid currentColor; }
-.u-anlegen, .u-kaufen { color: var(--good); } .u-craften { color: #8fb7ff; } .u-aufheben { color: var(--gold); } .u-weg { color: var(--quiet); }
-.u-laufen { color: var(--good); } .u-umrollen { color: #8fb7ff; }
+.u-equip, .u-buy { color: var(--good); } .u-craft { color: #8fb7ff; } .u-keep { color: var(--gold); } .u-discard { color: var(--quiet); }
+.u-run { color: var(--good); } .u-reroll { color: #8fb7ff; }
 .empty-note.small-empty { padding: 18px 20px; }
 .kept { max-width: 1500px; margin: 10px auto 0; }
 .kept-title { margin: 0; color: var(--gold); font-variant: small-caps; font-weight: 600; font-size: 18px; }

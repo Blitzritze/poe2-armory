@@ -43,24 +43,24 @@ except OSError:
 
 # The app decides on model and thoroughness, not the setting of Claude Code: otherwise it would suddenly check
 # differently after a change of the model there. Full model names, because short names (“opus”) move on to new versions.
-CLAUDE_MODELS = {"claude-opus-5-5": "Opus 5.5 (gründlich)", "claude-sonnet-5-5": "Sonnet 5.5 (schneller)",
-                 "claude-haiku-5-5": "Haiku 5.5 (am schnellsten)"}
+CLAUDE_MODELS = {"claude-opus-5-5": "Opus 5.5 (thorough)", "claude-sonnet-5-5": "Sonnet 5.5 (faster)",
+                 "claude-haiku-5-5": "Haiku 5.5 (fastest)"}
 CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-5", "xhigh"
 TESTED_LANGUAGES = {"de", "en"}
 TESTED = {("claude", "claude-opus-5-5")}  # the interface shows everything else as experimental
 
 # extras: settings that not every model knows. If the service refuses one, the app leaves it out and remembers that.
 PROVIDERS = {
-    "claude": {"name": "Claude (Claude Code)", "kind": "claude", "note": "Nutzt deine Anmeldung in Claude Code, kein Schlüssel nötig."},
-    "openai": {"name": "ChatGPT (Abo)", "kind": "subscription"},
-    "gemini": {"name": "Google Gemini (Abo)", "kind": "subscription"},
-    "mistral": {"name": "Mistral (Abo)", "kind": "subscription"},
-    "openrouter": {"name": "OpenRouter (viele Modelle)", "kind": "openai", "url": "https://openrouter.ai/api/v1",
+    "claude": {"name": "Claude (Claude Code)", "kind": "claude", "note": "Uses your Claude Code sign-in, no key needed."},
+    "openai": {"name": "ChatGPT (subscription)", "kind": "subscription"},
+    "gemini": {"name": "Google Gemini (subscription)", "kind": "subscription"},
+    "mistral": {"name": "Mistral (subscription)", "kind": "subscription"},
+    "openrouter": {"name": "OpenRouter (many models)", "kind": "openai", "url": "https://openrouter.ai/api/v1",
                    "page": "https://openrouter.ai/settings/keys", "length": "max_tokens", "extras": {"temperature": 0, "seed": 1}},
-    "ollama": {"name": "Ollama (lokal)", "kind": "ollama", "note": "Kostenlose KI auf deinem eigenen PC."},
-    "own": {"name": "Eigener Server (z. B. LM Studio)", "kind": "openai", "url": "http://127.0.0.1:1234/v1", "length": "max_tokens",
+    "ollama": {"name": "Ollama (local)", "kind": "ollama", "note": "Free AI on your own PC."},
+    "own": {"name": "Own server (e.g. LM Studio)", "kind": "openai", "url": "http://127.0.0.1:1234/v1", "length": "max_tokens",
                 "extras": {"temperature": 0, "seed": 1}, "key_optional": True,
-                "note": "Jeder Server mit OpenAI-kompatibler Schnittstelle: LM Studio, llama.cpp, vLLM …"},
+                "note": "Any server with an OpenAI-compatible interface: LM Studio, llama.cpp, vLLM …"},
 }
 CONTEXT_STEPS = (16384, 24576, 32768, 65536)
 CONTEXT_DEFAULT = 16384     # local models: a compromise between room and graphics memory
@@ -68,8 +68,8 @@ ANSWER_TOKENS = 3000         # room for the answer of local models
 CHARS_PER_TOKEN = 2.7       # a careful estimate for German with English item texts
 MIN_PARAMETER, MIN_VRAM = 16, 16  # billions of parameters and GB of graphics memory: below this the app gives an explicit warning
 RECOMMENDED = [  # Ollama models that also read images, with the download size according to the Ollama library
-    ("qwen3.5:9b", "6,6 GB", "im Test das bessere, begründet aber teils falsch"),
-    ("qwen3.5:4b", "3,3 GB", "schneller, urteilt aber oft falsch")]
+    ("qwen3.5:9b", "6,6 GB", "the better one in our test, but its reasons are sometimes wrong"),
+    ("qwen3.5:4b", "3,3 GB", "faster, but its verdicts are often wrong")]
 NOT_A_TEXT_MODEL = re.compile(r"embed|tts|whisper|audio|realtime|transcri|moderation|dall-e|image|imagen|veo|lyria|sora|video|ocr|"
                               r"babbage|davinci|instruct|computer-use|robotics|live|aqa", re.I)
 
@@ -123,11 +123,11 @@ def model(a: str | None = None) -> str:
 
 def set_model(a: str, m: str) -> None:
     if a not in PROVIDERS:
-        raise AiError("Unbekannter Anbieter.")
+        raise AiError("Unknown provider.")
     if a == "claude" and m not in CLAUDE_MODELS:
-        raise AiError("Unbekanntes Modell.")
+        raise AiError("Unknown model.")
     if not re.fullmatch(r"[\w./:@\-+~ ]{1,160}", m or ""):
-        raise AiError("Der Modellname enthält ungültige Zeichen.")
+        raise AiError("The model name contains invalid characters.")
     with _LOCK:
         save_settings(models={**(_ai_settings().get("models") or {}), a: m.strip()})
 
@@ -139,7 +139,7 @@ def address(a: str) -> str:
 def set_address(url: str) -> None:
     t = urllib.parse.urlsplit((url or "").strip().rstrip("/"))
     if t.scheme not in ("http", "https") or not t.hostname or t.username or t.password:
-        raise AiError("Die Adresse muss mit http:// oder https:// beginnen, z. B. http://127.0.0.1:1234/v1.")
+        raise AiError("The address must start with http:// or https://, e.g. http://127.0.0.1:1234/v1.")
     save_settings(own_url=urllib.parse.urlunsplit((t.scheme, t.netloc, t.path, "", "")))
 
 
@@ -191,11 +191,11 @@ def local_note(a: str) -> dict | None:
     p = parameters(m) if m else None
     if p is not None and p < MIN_PARAMETER:
         number = f"{p:g}".replace(".", ",")
-        reasons.append(f"{m} ist mit {number}B zu klein.")
+        reasons.append(f"{m} is too small at {number}B.")
     host = urllib.parse.urlsplit(ollama_url() if a == "ollama" else address(a)).hostname
     g = graphics_card() if host in ("127.0.0.1", "localhost", "::1") else None
     if g and g["gb"] < MIN_VRAM:
-        reasons.append(f"Deine Grafikkarte ({g['name']}) hat {g['gb']} GB Speicher, für {MIN_PARAMETER}B neben dem Spiel sind etwa {MIN_VRAM} GB nötig.")
+        reasons.append(f"Your graphics card ({g['name']}) has {g['gb']} GB of memory, {MIN_PARAMETER}B next to the game needs about {MIN_VRAM} GB.")
     return {"min": MIN_PARAMETER, "vram": MIN_VRAM, "reasons": reasons}
 
 
@@ -219,14 +219,14 @@ class _Blob(ctypes.Structure):
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
     if os.name != "nt":
-        raise AiError("Schlüssel lassen sich nur unter Windows sicher speichern.")
+        raise AiError("Keys can only be stored securely on Windows.")
     c, k = ctypes.WinDLL("crypt32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
     k.LocalFree.argtypes = [ctypes.c_void_p]
     buffer = ctypes.create_string_buffer(data, len(data))
     source, out = _Blob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char))), _Blob()
     f = c.CryptProtectData if protect else c.CryptUnprotectData
     if not f(ctypes.byref(source), None, None, None, None, 1, ctypes.byref(out)):  # 1 = do not show a prompt
-        raise AiError("Der gespeicherte Schlüssel lässt sich mit diesem Windows-Konto nicht lesen. Bitte neu eingeben.")
+        raise AiError("The saved key cannot be read with this Windows account. Please enter it again.")
     try:
         return ctypes.string_at(out.p, out.n)
     finally:
@@ -250,10 +250,10 @@ def api_key(a: str) -> str:
 
 def set_api_key(a: str, value: str) -> None:
     if a not in PROVIDERS or PROVIDERS[a]["kind"] != "openai":
-        raise AiError("Dieser Anbieter braucht keinen Schlüssel.")
+        raise AiError("This provider does not need a key.")
     value = (value or "").strip()
     if value and not re.fullmatch(r"[\x21-\x7e]{8,400}", value):
-        raise AiError("Das sieht nicht nach einem API-Schlüssel aus.")
+        raise AiError("That does not look like an API key.")
     with _LOCK:
         d = _key_file()
         if value:
@@ -310,26 +310,26 @@ def _error_text(e: urllib.error.HTTPError, key: str = "") -> str:
 def _explain(a: str, code: int, text: str) -> str:
     name = PROVIDERS[a]["name"]
     if code in (401, 403) or (code in (400, 404) and re.search(r"api key|credential|requested entity was not found", text, re.I)):
-        return f"{name} lehnt den API-Schlüssel ab oder er hat keine Berechtigung. ({text or code})"
+        return f"{name} rejects the API key or it has no permission. ({text or code})"
     if code == 404:
-        return f"{name} kennt dieses Modell nicht. Bitte in den KI-Einstellungen ein anderes wählen. ({text or code})"
+        return f"{name} does not know this model. Please choose another one in the AI settings. ({text or code})"
     if code == 402 or re.search(r"quota|billing|credit|insufficient", text, re.I):
-        return f"Bei {name} ist kein Guthaben oder Kontingent mehr frei. ({text or code})"
+        return f"No credit or quota left at {name}. ({text or code})"
     if code == 429:
-        return f"{name} bremst gerade (zu viele Anfragen). Bitte in einer Minute noch einmal. ({text or code})"
+        return f"{name} is throttling (too many requests). Please try again in a minute. ({text or code})"
     if code == 413 or re.search(r"context.{0,20}(length|window)|too (long|large)|maximum.{0,20}tokens", text, re.I):
-        return f"Die Anfrage ist für dieses Modell zu lang. ({text or code})"
+        return f"The request is too long for this model. ({text or code})"
     if code >= 500:
-        return f"{name} hat gerade eine Störung. ({text or code})"
-    return f"{name} meldet Fehler {code}: {text}"
+        return f"{name} is having an outage right now. ({text or code})"
+    return f"{name} reports error {code}: {text}"
 
 
 def _not_reachable(a: str, e: Exception) -> AiError:
     if isinstance(getattr(e, "reason", e), TimeoutError):
-        return AiError(f"{PROVIDERS[a]['name']} hat nicht rechtzeitig geantwortet.")
+        return AiError(f"{PROVIDERS[a]['name']} did not answer in time.")
     if a == "ollama":
-        return AiError("Ollama läuft nicht. In den KI-Einstellungen auf „Ollama starten“ klicken.")
-    return AiError(f"{PROVIDERS[a]['name']} ist nicht erreichbar" + (f" ({address(a)}). Läuft der Server?" if a == "own" else ". Besteht eine Internetverbindung?"))
+        return AiError("Ollama is not running. Click “Start Ollama” in the AI settings.")
+    return AiError(f"{PROVIDERS[a]['name']} is not reachable" + (f" ({address(a)}). Is the server running?" if a == "own" else ". Is there an internet connection?"))
 
 
 # --- Asking ------------------------------------------------------------------------------------------------------
@@ -353,15 +353,15 @@ def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: 
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, cwd=str(folder), env=ai_accounts.environment(), creationflags=NO_WINDOW)
     except FileNotFoundError:
-        raise AiError("Claude Code ist auf diesem PC nicht installiert. Im Berater unter „KI“ kannst du einen anderen Anbieter wählen.")
+        raise AiError("Claude Code is not installed on this PC. You can choose another provider in the Advisor under “AI”.")
     except subprocess.TimeoutExpired:
-        raise AiError(f"Claude hat nach {timeout} s nicht geantwortet.")
+        raise AiError(f"Claude did not answer within {timeout} s.")
     try:
         j = json.loads(r.stdout)
     except json.JSONDecodeError:
-        raise AiError((r.stderr or r.stdout or "keine Ausgabe").strip()[:600])
+        raise AiError((r.stderr or r.stdout or "no output").strip()[:600])
     if j.get("is_error"):
-        raise AiError(str(j.get("result") or j.get("subtype") or "Fehler"))
+        raise AiError(str(j.get("result") or j.get("subtype") or "Error"))
     return {"answer": j.get("result", ""), "costs": j.get("total_cost_usd"), "duration_ms": j.get("duration_ms")}
 
 
@@ -373,9 +373,9 @@ def _image_b64(image: Path) -> tuple[str, str]:
 def _openai(a: str, prompt: str, system: str, image: Path | None, timeout: int, json_answer: bool) -> dict:
     on, m, key = PROVIDERS[a], model(a), api_key(a)
     if not m:
-        raise AiError(f"Für {on['name']} ist noch kein Modell gewählt (Berater → KI).")
+        raise AiError(f"No model chosen for {on['name']} yet (Advisor → AI).")
     if not key and not on.get("key_optional"):
-        raise AiError(f"Für {on['name']} fehlt der API-Schlüssel (Berater → KI).")
+        raise AiError(f"The API key for {on['name']} is missing (Advisor → AI).")
     content: object = prompt
     if image:
         data, type_ = _image_b64(image)
@@ -405,7 +405,7 @@ def _openai(a: str, prompt: str, system: str, image: Path | None, timeout: int, 
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             raise _not_reachable(a, e) from None
         except json.JSONDecodeError:
-            raise AiError(f"{on['name']} hat keine gültige Antwort geschickt.") from None
+            raise AiError(f"{on['name']} did not send a valid answer.") from None
     w = (j.get("choices") or [{}])[0]
     if w.get("error") or j.get("error"):
         f = w.get("error") or j["error"]
@@ -415,11 +415,11 @@ def _openai(a: str, prompt: str, system: str, image: Path | None, timeout: int, 
         t = "".join(x.get("text") or "" for x in t if isinstance(x, dict) and x.get("type") == "text")
     t = _without_reasoning(t)
     if w.get("finish_reason") == "content_filter":
-        raise AiError(f"{on['name']} hat die Antwort durch seinen Inhaltsfilter blockiert.")
+        raise AiError(f"{on['name']} blocked the answer with its content filter.")
     if not t:
-        raise AiError(f"{on['name']} hat eine leere Antwort geschickt" + (" (die Überlegungen haben den ganzen Platz verbraucht)." if w.get("finish_reason") == "length" else "."))
+        raise AiError(f"{on['name']} sent an empty answer" + (" (its reasoning used up all the space)." if w.get("finish_reason") == "length" else "."))
     u = j.get("usage") or {}
-    return {"answer": t + (f"\n\n_({translation.word('Antwort wurde wegen der Längengrenze abgeschnitten.')})_" if w.get("finish_reason") == "length" else ""),
+    return {"answer": t + (f"\n\n_({translation.word('Answer was cut off at the length limit.')})_" if w.get("finish_reason") == "length" else ""),
             "costs": u.get("cost"), "duration_ms": round((time.monotonic() - start) * 1000),
             "token": [u.get("prompt_tokens"), u.get("completion_tokens")]}
 
@@ -448,11 +448,11 @@ def ollama_info(m: str) -> dict:
 def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_answer: bool) -> dict:
     m = model("ollama")
     if not m:
-        raise AiError("Für Ollama ist noch kein Modell gewählt (Berater → KI).")
+        raise AiError("No model chosen for Ollama yet (Advisor → AI).")
     try:
         info = ollama_info(m)
         if image and "vision" not in info["capabilities"]:
-            raise AiError(f"{m} kann keine Bilder lesen. Bitte ein Modell mit Bilderkennung wählen, z. B. {RECOMMENDED[0][0]}.")
+            raise AiError(f"{m} cannot read images. Please choose a model with image recognition, e.g. {RECOMMENDED[0][0]}.")
         ctx = min(context_length(), info["context"] or context_length())
         question = {"role": "user", "content": prompt}
         if image:
@@ -466,15 +466,15 @@ def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_ans
         j = _json(ollama_url() + "/api/chat", body, timeout=max(timeout, 900))
     except urllib.error.HTTPError as e:
         text = _error_text(e)
-        raise AiError(f"Ollama kennt „{m}“ nicht. Bitte in den KI-Einstellungen laden." if e.code == 404 else f"Ollama: {text or e.code}") from None
+        raise AiError(f"Ollama does not know “{m}”. Please download it in the AI settings." if e.code == 404 else f"Ollama: {text or e.code}") from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         raise _not_reachable("ollama", e) from None
     if (j.get("prompt_eval_count") or 0) >= ctx - 1:
-        raise AiError(f"Die Anfrage passt nicht in die Kontextlänge ({ctx} Token), das Ergebnis wäre unzuverlässig.")
+        raise AiError(f"The request does not fit into the context length ({ctx} tokens), the result would be unreliable.")
     t = _without_reasoning((j.get("message") or {}).get("content") or "")
     if not t:
-        raise AiError(f"{m} hat eine leere Antwort geschickt.")
-    return {"answer": t + (f"\n\n_({translation.word('Antwort wurde wegen der Längengrenze abgeschnitten.')})_" if j.get("done_reason") == "length" else ""),
+        raise AiError(f"{m} sent an empty answer.")
+    return {"answer": t + (f"\n\n_({translation.word('Answer was cut off at the length limit.')})_" if j.get("done_reason") == "length" else ""),
             "costs": None, "duration_ms": round((j.get("total_duration") or 0) / 1e6),
             "token": [j.get("prompt_eval_count"), j.get("eval_count")]}
 
@@ -491,7 +491,7 @@ def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeo
     a = provider()
     kind, limit = PROVIDERS[a]["kind"], limit_chars()
     if limit and len(prompt) + len(system) > limit + ANSWER_TOKENS / 2 * CHARS_PER_TOKEN:
-        raise AiError(f"Die Anfrage ist für die eingestellte Kontextlänge ({context_length()} Token) zu lang. Im Berater unter „KI“ lässt sie sich erhöhen.")
+        raise AiError(f"The request is too long for the chosen context length ({context_length()} tokens). You can increase it in the Advisor under “AI”.")
     r = (_claude(prompt, system, image, timeout, folder, json_answer) if kind == "claude" else
          ai_accounts.ask(a, model(a), prompt, system, image, max(timeout, 600)) if kind == "subscription" else
          _ollama(prompt, system, image, timeout, json_answer) if kind == "ollama" else
@@ -505,7 +505,7 @@ def models(a: str) -> list[dict]:
     """Available text models: [{"id", "name", "image": True/False/None, "info"}]."""
     on = PROVIDERS.get(a)
     if not on:
-        raise AiError("Unbekannter Anbieter.")
+        raise AiError("Unknown provider.")
     if a == "claude":
         return [{"id": k, "name": v, "image": True, "info": ""} for k, v in CLAUDE_MODELS.items()]
     if on["kind"] == "subscription":
@@ -521,14 +521,14 @@ def models(a: str) -> list[dict]:
                                 "info": f"{(x.get('details') or {}).get('parameter_size', '')} · {x.get('size', 0) / 1e9:.1f} GB".replace(".", ",")})
             return out
         if not key and not on.get("key_optional") and a != "openrouter":
-            raise AiError(f"Für {on['name']} fehlt der API-Schlüssel.")
+            raise AiError(f"The API key for {on['name']} is missing.")
         j = _json(address(a) + "/models", key=key, timeout=25)
     except urllib.error.HTTPError as e:
         raise AiError(_explain(a, e.code, _error_text(e, key))) from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         raise _not_reachable(a, e) from None
     except json.JSONDecodeError:
-        raise AiError(f"{on['name']} hat keine Modellliste geschickt.") from None
+        raise AiError(f"{on['name']} did not send a model list.") from None
     out = []
     for x in j.get("data") or []:
         i = str(x.get("id") or "").removeprefix("models/")
@@ -544,12 +544,12 @@ def models(a: str) -> list[dict]:
         info = []
         length = x.get("context_length") or x.get("max_context_length")
         if length:
-            info.append(f"{round(length / 1000)}k Kontext")
+            info.append(f"{round(length / 1000)}k context")
         try:
             p = x.get("pricing") or {}
             if p.get("prompt") is not None:
-                info.append("kostenlos" if float(p["prompt"]) == 0 == float(p.get("completion") or 0)
-                            else f"${float(p['prompt']) * 1e6:.2f} / ${float(p.get('completion') or 0) * 1e6:.2f} je Mio. Token")
+                info.append("free" if float(p["prompt"]) == 0 == float(p.get("completion") or 0)
+                            else f"${float(p['prompt']) * 1e6:.2f} / ${float(p.get('completion') or 0) * 1e6:.2f} per million tokens")
         except (TypeError, ValueError):
             pass
         out.append({"id": i, "name": x.get("name") or i, "image": image, "info": " · ".join(info)})
@@ -560,12 +560,12 @@ def not_ready(a: str | None = None) -> str | None:
     """None if the provider looks ready, otherwise what is still missing."""
     a = a or provider()
     if a == "claude":
-        return None if Path(claude_exe()).exists() or shutil.which("claude") else "Claude Code ist nicht installiert."
+        return None if Path(claude_exe()).exists() or shutil.which("claude") else "Claude Code is not installed."
     if PROVIDERS[a]["kind"] == "subscription" and (what := ai_accounts.missing(a)):
         return what
     if PROVIDERS[a]["kind"] == "openai" and not PROVIDERS[a].get("key_optional") and a not in _key_file():
-        return "API-Schlüssel fehlt."
-    return None if model(a) else "Modell noch nicht gewählt."
+        return "API key missing."
+    return None if model(a) else "No model chosen yet."
 
 
 def ollama_status() -> dict:
@@ -584,7 +584,7 @@ def start_ollama() -> dict:
         return ollama_status()
     exe = shutil.which("ollama") or str(Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe")
     if not Path(exe).is_file():
-        raise AiError("Ollama ist nicht installiert. Es gibt es kostenlos auf ollama.com.")
+        raise AiError("Ollama is not installed. It is available for free at ollama.com.")
     _OLLAMA_PROCESS = subprocess.Popen([exe, "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
     end = time.monotonic() + 20
     while time.monotonic() < end:
@@ -593,7 +593,7 @@ def start_ollama() -> dict:
         if _OLLAMA_PROCESS.poll() is not None:
             break
         time.sleep(.3)
-    raise AiError("Ollama ließ sich nicht starten.")
+    raise AiError("Ollama could not be started.")
 
 
 @atexit.register
@@ -605,13 +605,13 @@ def stop_ollama() -> None:
 def pull_ollama(m: str) -> None:
     """Downloads a model (runs in the background, progress in PROGRESS)."""
     if not re.fullmatch(r"[\w./:\-]{2,120}", m or ""):
-        raise AiError("Ungültiger Modellname.")
+        raise AiError("Invalid model name.")
     if PROGRESS.get("running"):
-        raise AiError("Es läuft schon ein Download oder Test.")
+        raise AiError("A download or test is already running.")
     if not ollama_status()["running"]:
         start_ollama()
     PROGRESS.clear()
-    PROGRESS.update(running=True, kind="download", text=f"{m} wird vorbereitet", percent=0)
+    PROGRESS.update(running=True, kind="download", text=f"{m} is being prepared", percent=0)
 
     def run() -> None:
         try:
@@ -625,12 +625,12 @@ def pull_ollama(m: str) -> None:
                     if x.get("total"):
                         parts[x.get("digest")] = (x.get("completed") or 0, x["total"])
                         finished, whole = (sum(t[i] for t in parts.values()) for i in (0, 1))
-                        PROGRESS.update(text=f"{m}: {finished / 1e9:.1f} von {whole / 1e9:.1f} GB".replace(".", ","), percent=round(100 * finished / whole))
+                        PROGRESS.update(text=f"{m}: {finished / 1e9:.1f} of {whole / 1e9:.1f} GB".replace(".", ","), percent=round(100 * finished / whole))
             _OLLAMA_INFO.pop(m, None)
             set_model("ollama", m)
-            PROGRESS.update(running=False, text=f"{m} ist bereit.", percent=100)
+            PROGRESS.update(running=False, text=f"{m} is ready.", percent=100)
         except Exception as e:  # noqa: BLE001 - the message goes to the interface
-            PROGRESS.update(running=False, error=f"Download fehlgeschlagen: {e}"[:300])
+            PROGRESS.update(running=False, error=f"Download failed: {e}"[:300])
     threading.Thread(target=run, daemon=True).start()
 
 
@@ -655,32 +655,32 @@ def overview() -> dict:
 def allowed_verdicts(block: str) -> tuple[str, ...]:
     """Which verdicts are possible for this item at all. The app knows, a small model mixes them up."""
     if "Item Class: Waystones" in block:
-        return "Laufen", "Umrollen", "Weg"
+        return "Run", "Reroll", "Discard"
     if re.search(r"\((?:Händlerware|Markt)\b", block.split("\n", 1)[0]):
-        return "Kaufen", "Weg"
+        return "Buy", "Discard"
     variants = re.split(r"^Statt ", block, flags=re.M)[1:]
     trap = bool(variants) and all(re.search(r"^  WARNUNG: ", v, re.M) for v in variants)
-    return (() if trap else ("Anlegen",)) + ("Craften", "Aufheben", "Weg")
+    return (() if trap else ("Equip",)) + ("Craft", "Keep", "Discard")
 
 
 def single(block: str) -> str:
     """Instruction for models that get every item separately, together with the item."""
     e = allowed_verdicts(block)
     t = ("Es folgt genau ein Item. Antworte nur zu diesem und lass die Sammelzeile weg. Beginne mit dem fett geschriebenen Urteil. "
-         "Möglich sind bei diesem Item nur: " + ", ".join(f"**{u}**" for u in e) + ". Entscheide so:\n")
-    if "Laufen" not in e:
+         "Möglich sind bei diesem Item nur: " + ", ".join(f"**{translation.german(u)}**" for u in e) + ". Entscheide so:\n")
+    if "Run" not in e:
         t += "- Kostet es laut Vergleich Leben oder Resistenzen und der Gewinn gehört nicht zu den Prioritäten des Builds: **Weg**.\n"
-    if "Kaufen" in e:
+    if "Buy" in e:
         t += "- Ist es laut Vergleich bei den Prioritäten des Builds besser als das getragene Teil: **Kaufen**, sonst **Weg**.\n"
-    if "Aufheben" in e:
+    if "Keep" in e:
         t += "- **Aufheben** nur, wenn du im Vergleich einen konkreten späteren Nutzen nennen kannst.\n"
-    if "Anlegen" in e and "WARNUNG: " in block:
+    if "Equip" in e and "WARNUNG: " in block:
         t += "- Die Variante mit WARNUNG nicht anlegen.\n"
     return t + "Nenne nur Zahlen und Items, die oben stehen.\n\n" + block
 
 
 _VERDICT = re.compile(rf"\*\*\s*({translation.verdict_group()})[^*\n]*\*\*", re.I)
-_verdict = translation.canonical  # the word that was read, no matter in which language → German verdict
+_verdict = translation.canonical  # the word that was read, no matter in which language → English verdict
 _TEST_ITEMS = """## Item 1: Sturmkrone
 Vergleich der App:
 Kategorie: ausruestung
@@ -738,8 +738,8 @@ Statt Helm (Alte Kappe):
 
 
 # Blassrobe and Dornenkappe have small advantages, but cost Life and resistances and have no foreseeable use.
-_SOLUTION = {"Sturmkrone": ("Anlegen",), "Trübring": ("Weg",), "Wankgürtel": ("Weg", "Aufheben"), "Marktstiefel": ("Kaufen",),
-             "Blassrobe": ("Weg",), "Dornenkappe": ("Weg",)}
+_SOLUTION = {"Sturmkrone": ("Equip",), "Trübring": ("Discard",), "Wankgürtel": ("Discard", "Keep"), "Marktstiefel": ("Buy",),
+             "Blassrobe": ("Discard",), "Dornenkappe": ("Discard",)}
 
 
 def _test_context(fill: int) -> str:
@@ -843,10 +843,10 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
     points: list[dict] = []
     limit = limit_chars() or 60_000
     context = _test_context(min(int(limit * .62), 45_000))
-    names = list(_SOLUTION)
+    names, word = list(_SOLUTION), translation.word
 
     def task(name: str, check_it) -> None:
-        PROGRESS.update(text=f"Aufgabe {len(points) + 1} von 6: {name}", percent=round(100 * len(points) / 6))
+        PROGRESS.update(text=f"Task {len(points) + 1} of 6: {name}", percent=round(100 * len(points) / 6))
         start = time.monotonic()
         try:
             ok, detail = check_it()
@@ -870,13 +870,13 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
                      "Du liest Werte aus einem Text und antwortest nur mit JSON.", json_answer=True)
         expected = {"leben": 890, "mana": 367, "es": 86, "spirit": 30, "feuer_ungekappt": 83, "chaos_ungekappt": -12}
         actual = as_json(t)
-        return actual == expected, "alle Werte richtig" if actual == expected else f"geliefert: {json.dumps(actual, ensure_ascii=False) if actual else t[:120]}"
+        return actual == expected, "all values correct" if actual == expected else f"delivered: {json.dumps(actual, ensure_ascii=False) if actual else t[:120]}"
 
     def app_numbers():
         t = question(f"{context}\n\n{_TEST_ITEMS}\n\n# Frage\nWelchen gekappten Wert hat die Blitz-Resistenz in Akt 4, wenn der Spieler den "
                      "Trübring anlegt? Antworte nur mit der Zahl.")
         z = re.findall(r"\d+", t)
-        return z[:1] == ["44"] and len(z) <= 2, f"erwartet 44, geliefert: {t[:80]}"
+        return z[:1] == ["44"] and len(z) <= 2, f"expected 44, delivered: {t[:80]}"
 
     first: dict = {}
 
@@ -891,19 +891,19 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
 
     def verdicts():
         first.update(rate())
-        errors = [f"{n}: {first[n] or 'kein Urteil'} statt {expected[0]}" for n, expected in _SOLUTION.items() if first[n] not in expected]
-        return not errors, "alle sechs richtig" if not errors else f"{len(errors)} von {len(names)} falsch: " + ", ".join(errors)
+        errors = [f"{n}: {word(first[n] or 'no verdict')} {word('instead of')} {word(expected[0])}" for n, expected in _SOLUTION.items() if first[n] not in expected]
+        return not errors, "all six correct" if not errors else f"{len(errors)} of {len(names)} wrong: " + ", ".join(errors)
 
     def same_verdicts():
         if not any(first.values()):
-            return False, "ohne erste Urteile nicht prüfbar"
+            return False, "cannot be checked without the first verdicts"
         z = rate()
-        different = [f"{n}: {first[n]} → {z[n]}" for n in names if z[n] != first[n]]
-        return not different, "zweimal dieselben Urteile" if not different else "abweichend: " + ", ".join(different)
+        different = [f"{n}: {word(first[n] or 'no verdict')} → {word(z[n] or 'no verdict')}" for n in names if z[n] != first[n]]
+        return not different, "same verdicts twice" if not different else "different: " + ", ".join(different)
 
     def long_text():
         t = question(f"{context}\n\n# Frage\nWie lautet das Kennwort des Spielstands? Antworte nur mit dem Kennwort.")
-        return "obsidian-47" in t.lower().replace(" ", ""), f"{len(context) // 1000}k Zeichen, geliefert: {t[:60]}"
+        return "obsidian-47" in t.lower().replace(" ", ""), f"{len(context) // 1000}k characters, delivered: {t[:60]}"
 
     def read_image():
         expected = {"leben": 1284, "mana": 517, "feuer": 68, "kaelte": 75, "blitz": 43}
@@ -916,10 +916,10 @@ def suitability_test(system_check: str, instruction: str, test_image: Path, fold
         finally:
             target.unlink(missing_ok=True)
         actual = as_json(t)
-        return actual == expected, "alle Zahlen richtig" if actual == expected else f"geliefert: {json.dumps(actual, ensure_ascii=False) if actual else t[:120]}"
+        return actual == expected, "all numbers correct" if actual == expected else f"delivered: {json.dumps(actual, ensure_ascii=False) if actual else t[:120]}"
 
-    for name, f in (("Saubere Daten", clean_data), ("Zahlen der App übernehmen", app_numbers), ("Urteile nach den Regeln", verdicts),
-                    ("Gleiche Frage, gleiches Urteil", same_verdicts), ("Langer Text ohne Verlust", long_text), ("Bild lesen", read_image)):
+    for name, f in (("Clean data", clean_data), ("Use the app’s numbers", app_numbers), ("Verdicts according to the rules", verdicts),
+                    ("Same question, same verdict", same_verdicts), ("Long text without loss", long_text), ("Read an image", read_image)):
         task(name, f)
     result = {"time": time.strftime("%Y-%m-%d %H:%M"), "passed": sum(p["ok"] for p in points), "total": len(points),
               "seconds": sum(p["seconds"] for p in points), "points": points, "context": context_length() if limit_chars() else None}

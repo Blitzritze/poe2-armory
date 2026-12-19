@@ -1,4 +1,4 @@
-waffe:
+weapon:
 Item Class: Staves
 Rarity: Rare
 Behemoth Post
@@ -27,7 +27,7 @@ Gain 33(31-36)% of Damage as Extra Lightning Damage
 --------
 Fractured Item
 
-kopf:
+helmet:
 Item Class: Helmets
 Rarity: Rare
 Entropy Corona
@@ -55,7 +55,7 @@ Item Level: 34
 --------
 Fractured Item
 
-brust:
+body:
 Item Class: Body Armours
 Rarity: Rare
 Grim Shroud
@@ -84,7 +84,7 @@ Item Level: 34
 --------
 Fractured Item
 
-Amulett:
+amulet:
 Item Class: Amulets
 Rarity: Magic
 Cobalt Amber Amulet of the Penguin
@@ -145,7 +145,7 @@ Adds 1 to 5(4-6) Lightning damage to Attacks
 --------
 Fractured Item
 
-Hände:
+gloves:
 Item Class: Gloves
 Rarity: Rare
 Victory Nails
@@ -168,7 +168,7 @@ Adds 1 to 25(23-27) Lightning damage to Attacks
 { Suffix Modifier "of the Remora" (Tier: 3) — Life, Physical, Attack }
 Leech 7.72(7-7.9)% of Physical Attack Damage as Life
 
-füße:
+boots:
 Item Class: Boots
 Rarity: Rare
 Vortex Slippers
@@ -198,7 +198,7 @@ Item Level: 22
 --------
 Fractured Item
 
-gürtel:
+belt:
 Item Class: Belts
 Rarity: Rare
 Doom Bind
@@ -222,7 +222,7 @@ Has 2(1-2) Charm Slots
 { Suffix Modifier "of the Lion" (Tier: 6) — Attribute }
 +17(17-20) to Strength
 
-leben flask:
+life flask:
 Item Class: Life Flasks
 Rarity: Magic
 Dizzying Colossal Life Flask of the Verdant
@@ -333,5 +333,5 @@ Used when you become Stunned
 --------
 Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.
 
-Gold:
-74324 (Stand vor den Händlerkäufen am 2026-12-16)
+gold:
+74324 (before the purchases from vendors on 2026-12-16)

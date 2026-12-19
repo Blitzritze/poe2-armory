@@ -177,11 +177,11 @@ def _text(url: str) -> str:
 
 def _download(url: str, file: str) -> str:
     if not url.startswith((CDN, "https://www.poe2wiki.net/")):
-        raise ValueError(f"unerwartete Bildadresse {url[:80]}")
+        raise ValueError(f"unexpected image address {url[:80]}")
     with _NETWORK:
         raw = _get(url)
     if not (raw[:8] == b"\x89PNG\r\n\x1a\n" or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")):
-        raise ValueError("kein Bild erhalten")
+        raise ValueError("no image received")
     DIR.mkdir(parents=True, exist_ok=True)
     tmp = DIR / f"{file}.{threading.get_ident()}.tmp"
     tmp.write_bytes(raw)
@@ -299,7 +299,7 @@ def path_for(names: list[str]) -> Path | None:
         try:
             p = fetch(n)
         except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
-            translation.report(f"Bild für {n} nicht geladen: {e}")
+            translation.report(f"Image for {n} not loaded: {e}")
             return None
         if p:
             return p
@@ -347,7 +347,7 @@ def preload(names: list[str], progress=lambda i, n: None) -> dict:
             try:
                 addresses = wiki_addresses(searches) if searches else {}
             except (OSError, ValueError, KeyError) as e:
-                translation.report(f"Bildersuche im Wiki übersprungen: {e}")
+                translation.report(f"Image search in the wiki skipped: {e}")
                 addresses = None
             for n in searches:
                 if addresses and n in addresses:

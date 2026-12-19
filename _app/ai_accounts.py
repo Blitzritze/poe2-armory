@@ -23,18 +23,18 @@ PROGRAMS = {
         "program": "Codex CLI", "company": "OpenAI", "account": "ChatGPT", "exe": "codex.exe", "sign_in": ["login"],
         "places": [r"%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe", r"%APPDATA%\npm\node_modules\@openai\**\bin\codex.exe"],
         "command": "irm https://chatgpt.com/codex/install.ps1 | iex", "page": "https://github.com/openai/codex",
-        "plan": "Ab ChatGPT Plus. Nach dem Limit pausiert es, außer du hast Credits gekauft: Die verbraucht ChatGPT dann von selbst."},
+        "plan": "Needs ChatGPT Plus or higher. It pauses after the limit unless you have bought credits: ChatGPT then uses those automatically."},
     "gemini": {
         "program": "Antigravity CLI", "company": "Google", "account": "Google", "exe": "agy.exe", "sign_in": ["login"],
         "places": [r"%LOCALAPPDATA%\agy\bin\agy.exe"],
         "command": "irm https://antigravity.google/cli/install.ps1 | iex", "page": "https://antigravity.google/docs/install",
-        "plan": "Geht kostenlos mit Wochenlimit, mehr gibt es mit Google AI Pro oder Ultra. Gekauftes KI-Guthaben nutzt die App nie."},
+        "plan": "Free with a weekly limit, more with Google AI Pro or Ultra. The app never uses purchased AI credits."},
     "mistral": {
         "program": "Vibe CLI", "company": "Mistral", "account": "Mistral", "exe": "vibe.exe", "sign_in": ["--setup"],
         "places": [r"%USERPROFILE%\.local\bin\vibe.exe"],
         "command": 'irm https://astral.sh/uv/install.ps1 | iex; $env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"; uv tool install --python 3.14 mistral-vibe',
         "page": "https://docs.mistral.ai/vibe/code/cli",
-        "plan": "Kostenlos begrenzt, mehr mit Pro. Lass Pay-as-you-go in deinem Mistral-Konto aus, sonst kostet es nach dem Limit."},
+        "plan": "Limited for free, more with Pro. Keep pay-as-you-go off in your Mistral account, otherwise it costs money after the limit."},
 }
 # In case the program does not list its models: the ones from the provider's manual (as of December 2026)
 MODELS = {"openai": ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6-luna"], "gemini": ["gemini-4-neon-xhigh", "gemini-4-hydrogen-medium"],
@@ -72,7 +72,7 @@ def exe(a: str) -> str | None:
 def _start(a: str) -> list[str]:
     e = exe(a)
     if not e:
-        raise AiError(f"{PROGRAMS[a]['program']} ist nicht installiert (Berater → KI).")
+        raise AiError(f"{PROGRAMS[a]['program']} is not installed (Advisor → AI).")
     return [e]
 
 
@@ -87,13 +87,13 @@ def missing(a: str, fresh: bool = False) -> str | None:
     """None if installed and signed in with a subscription account, otherwise what is still missing."""
     p = PROGRAMS[a]
     if not installed(a):
-        return f"{p['program']} ist nicht installiert."
+        return f"{p['program']} is not installed."
     if a == "mistral":
         return None  # Vibe cannot be asked for this, the first request shows whether the sign-in is missing
     old = _STATUS.get(a)
     if old and not fresh and time.monotonic() - old[0] < (60 if old[1] else 600):
         return old[1]
-    not_signed_in = f"Bei {p['account']} nicht angemeldet."
+    not_signed_in = f"Not signed in to {p['account']}."
     try:
         r = subprocess.run([*_start(a), "login", "status" if a == "openai" else "--status"], capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=25, stdin=subprocess.DEVNULL, env=environment(), creationflags=NO_WINDOW)
@@ -103,11 +103,11 @@ def missing(a: str, fresh: bool = False) -> str | None:
         elif "Logged in using ChatGPT" in text:
             what = None
         elif re.search(r"api key", text, re.I):
-            what = "Codex ist mit einem API-Schlüssel angemeldet, der pro Anfrage kostet. Bitte mit ChatGPT anmelden."
+            what = "Codex is signed in with an API key, which costs money per request. Please sign in with ChatGPT."
         else:
             what = not_signed_in
     except (OSError, subprocess.TimeoutExpired):
-        what = f"{p['program']} antwortet nicht."
+        what = f"{p['program']} is not responding."
     _STATUS[a] = (time.monotonic(), what)
     return what
 
@@ -159,13 +159,13 @@ def _error(a: str, text: str) -> AiError:
     p = PROGRAMS[a]
     text = re.sub(r"(sk|key|AIza|eyJ)[-_\w.*]{12,}", "•••", re.sub(r"\s+", " ", text or "")).strip()[-400:]
     if re.search(r"usage limit|rate.?limit|quota|too many requests|\b429\b|out of credits", text, re.I):
-        return AiError(f"Das Kontingent deines {p['account']}-Kontos ist gerade aufgebraucht. Bitte später noch einmal. ({text})")
+        return AiError(f"The quota of your {p['account']} account is used up right now. Please try again later. ({text})")
     if re.search(r"not (logged|signed) in|log ?in|sign ?in|unauthori[sz]ed|authenticat|\b401\b|api key", text, re.I):
         _STATUS.pop(a, None)
-        return AiError(f"Bei {p['account']} nicht angemeldet. Berater → KI → „Anmelden“. ({text})")
+        return AiError(f"Not signed in to {p['account']}. Advisor → AI → “Sign in”. ({text})")
     if re.search(r"model", text, re.I) and re.search(r"not (found|supported|available|exist)|unknown|unsupported|does not exist|invalid", text, re.I):
-        return AiError(f"{p['account']} kennt dieses Modell nicht oder dein Abo enthält es nicht. ({text})")
-    return AiError(f"{p['program']} meldet einen Fehler: {text or 'keine Ausgabe'}")
+        return AiError(f"{p['account']} does not know this model or your subscription does not include it. ({text})")
+    return AiError(f"{p['program']} reports an error: {text or 'no output'}")
 
 
 def _json_lines(text: str) -> list[dict]:
@@ -199,7 +199,7 @@ def _read_codex(out: str) -> tuple[str, str, list]:
         if kind == "item.completed" and item.get("type") == "agent_message":
             text = item.get("text") or text  # the last message is the answer
         elif kind == "turn.failed":
-            text, errors = "", (e.get("error") or {}).get("message") or "abgebrochen"
+            text, errors = "", (e.get("error") or {}).get("message") or "aborted"
         elif kind == "error":
             errors = e.get("message") or errors
         elif kind == "turn.completed":
@@ -240,9 +240,9 @@ def ask(a: str, m: str, prompt: str, system: str, image: Path | None, timeout: i
     """A question via the subscription: {"answer", "costs", "duration_ms", "token"}."""
     p = PROGRAMS[a]
     if what := missing(a):  # with every request as well: never with an API key
-        raise AiError(f"{what} (Berater → KI)")
+        raise AiError(f"{what} (Advisor → AI)")
     if not m:
-        raise AiError(f"Für {p['account']} ist noch kein Modell gewählt (Berater → KI).")
+        raise AiError(f"No model chosen for {p['account']} yet (Advisor → AI).")
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="armory-ai-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp) / "work"  # empty folder: the program gets to see nothing but the image
@@ -255,9 +255,9 @@ def ask(a: str, m: str, prompt: str, system: str, image: Path | None, timeout: i
             r = subprocess.run(cmd, input=stdin_text.encode("utf-8"), capture_output=True, timeout=timeout + 15,  # bytes: otherwise Windows changes the line breaks
                                cwd=str(work), env=environment(), creationflags=NO_WINDOW)
         except subprocess.TimeoutExpired:
-            raise AiError(f"{p['account']} hat nach {timeout} s nicht geantwortet.") from None
+            raise AiError(f"{p['account']} did not answer within {timeout} s.") from None
         except OSError as e:
-            raise AiError(f"{p['program']} ließ sich nicht starten: {e}") from None
+            raise AiError(f"{p['program']} could not be started: {e}") from None
     out, err = (x.decode("utf-8", "replace").replace("\r\n", "\n") for x in (r.stdout, r.stderr))
     text, errors, token = (_read_codex(out) if a == "openai" else _read_agy(out) if a == "gemini" else
                            (out if r.returncode == 0 else "", "", [None, None]))

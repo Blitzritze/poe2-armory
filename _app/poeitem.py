@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+import translation
+
 SEP = "--------"
 _RANGE = re.compile(r"(?<=[\d.,])\(-?[\d.,]+--?[\d.,]+\)")
 _FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant)\)", re.I)
@@ -19,10 +21,10 @@ _FLAG_LINES = {"Fractured Item", "Corrupted", "Mirrored", "Unidentified", "Sanct
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
 SLOT_LABEL = {
-    "weapon": "Waffe", "offhand": "Offhand", "helmet": "Helm", "body": "Brust", "gloves": "Handschuhe",
-    "boots": "Stiefel", "belt": "Gürtel", "amulet": "Amulett", "ring1": "Ring 1", "ring2": "Ring 2",
-    "flask1": "Lebens-Flask", "flask2": "Mana-Flask", "charm1": "Charm 1", "charm2": "Charm 2", "charm3": "Charm 3",
-    "gem": "Skill-Gem",
+    "weapon": "Weapon", "offhand": "Offhand", "helmet": "Helmet", "body": "Body Armour", "gloves": "Gloves",
+    "boots": "Boots", "belt": "Belt", "amulet": "Amulet", "ring1": "Ring 1", "ring2": "Ring 2",
+    "flask1": "Life Flask", "flask2": "Mana Flask", "charm1": "Charm 1", "charm2": "Charm 2", "charm3": "Charm 3",
+    "gem": "Skill Gem",
 }
 ARMOUR_CLASSES = {"Helmets", "Body Armours", "Gloves", "Boots"}
 SLOT_FOR_CLASS = {
@@ -368,7 +370,7 @@ def more_stats(item: dict | None) -> dict[str, list[float]]:
         if local_def and _LOCAL_ARMOUR.search(t):
             continue  # already part of the base value of the armour
         if type_ == "weapon" and _LOCAL_WEAPON.search(t):
-            t += " (lokal auf der Waffe)"
+            t += " (local to the weapon)"
         old = out.get(t)
         out[t] = [a + b for a, b in zip(old, v)] if old and len(old) == len(v) else (old or v if old else v)
     return out
@@ -469,19 +471,19 @@ def calculate(equip: dict, char: dict) -> dict:
 
 
 DELTA_KEYS = [
-    ("life_eq", "Leben (inkl. 2× Str)", ""), ("es", "Energy Shield", ""), ("evasion", "Evasion", ""),
+    ("life_eq", "Life (incl. 2× Str)", ""), ("es", "Energy Shield", ""), ("evasion", "Evasion", ""),
     ("armour", "Armour", ""), ("mana", "Mana", ""), ("spirit", "Spirit", ""), ("ms", "Movement Speed", "%"),
-    ("lvl_all", "+Level alle Spells", ""), ("lvl_phys", "+Level Physical Spells", ""),
+    ("lvl_all", "+Level all Spells", ""), ("lvl_phys", "+Level Physical Spells", ""),
     ("spell_more", "More Spell Damage", "%"), ("spell_inc", "Increased Spell Damage", "%"),
     ("extra_lightning", "Extra Lightning", "%"), ("extra_cold", "Extra Cold", "%"),
-    ("extra_fire", "Extra Fire", "%"), ("cast_speed", "Cast Speed", "%"), ("crit_spell", "Spell-Crit", "%"),
-    ("regen", "Leben-Regeneration/s", ""), ("str", "Stärke", ""), ("dex", "Geschick", ""),
-    ("int", "Intelligenz", ""), ("charm_slots", "Charm-Slots", ""),
-    ("dps", "Waffen-DPS gesamt", ""), ("dps_phys", "Physischer DPS", ""), ("dps_ele", "Elementar-DPS", ""),
-    ("dps_chaos", "Chaos-DPS", ""), ("aps", "Angriffe pro Sekunde", ""), ("crit_weapon", "Krit-Chance der Waffe", "%"),
+    ("extra_fire", "Extra Fire", "%"), ("cast_speed", "Cast Speed", "%"), ("crit_spell", "Spell crit", "%"),
+    ("regen", "Life regeneration/s", ""), ("str", "Strength", ""), ("dex", "Dexterity", ""),
+    ("int", "Intelligence", ""), ("charm_slots", "Charm slots", ""),
+    ("dps", "Total weapon DPS", ""), ("dps_phys", "Physical DPS", ""), ("dps_ele", "Elemental DPS", ""),
+    ("dps_chaos", "Chaos DPS", ""), ("aps", "Attacks per second", ""), ("crit_weapon", "Weapon crit chance", "%"),
 ]
 ATTR_NAME = {"str": "Str", "dex": "Dex", "int": "Int", "level": "Level"}
-ELEM_NAME = {"fire": "Feuer", "cold": "Kälte", "lightning": "Blitz", "chaos": "Chaos"}
+ELEM_NAME = {"fire": "Fire", "cold": "Cold", "lightning": "Lightning", "chaos": "Chaos"}
 
 
 def category_of(item: dict) -> str:
@@ -584,13 +586,13 @@ def _fc_compare_mods(new: list[str], old: list[str]) -> list[str]:
     """Which mods only the new or only the old item has (lines of the same kind with another number count as equal)."""
     pattern = lambda z: re.sub(r"\d+(?:[.,]\d+)?", "#", z)  # noqa: E731
     old_m, new_m = {pattern(z) for z in old}, {pattern(z) for z in new}
-    return ([f"Neu: {z}" for z in new if pattern(z) not in old_m] + [f"Fällt weg: {z}" for z in old if pattern(z) not in new_m])
+    return ([f"New: {z}" for z in new if pattern(z) not in old_m] + [f"Lost: {z}" for z in old if pattern(z) not in new_m])
 
 
 def _fc_level(warn: list, w: dict, char: dict) -> None:
     lv = int(char.get("level", 1) or 1)
     if w.get("level") and w["level"] > lv:
-        warn.append(f"Braucht Level {w['level']} (du: {lv}).")
+        warn.append(f"Requires level {w['level']} (you: {lv}).")
 
 
 def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
@@ -600,18 +602,18 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
     old = flask_values(old_item) if old_item and slot_type(old_item["class"]) == "flask" else None
     a = old or {}
     deltas, warn, infos = [], [], []
-    resource = "Mana" if new["kind"] == "mana" else "Leben"
-    _fc_delta(deltas, "quantity", f"{resource} pro Nutzung", a.get("quantity"), new["quantity"])
-    _fc_delta(deltas, "duration", "Dauer", a.get("duration"), new["duration"], " s", lower_is_better=True)
-    _fc_delta(deltas, "per_s", f"{resource} pro Sekunde", a.get("per_s"), new["per_s"])
-    _fc_delta(deltas, "instant", "Sofort erholt", a.get("instant"), new["instant"], "%")
-    _fc_delta(deltas, "cost", "Ladungen pro Nutzung", a.get("cost"), new["cost"], lower_is_better=True)
-    _fc_delta(deltas, "max", "Max. Ladungen", a.get("max"), new["max"])
-    _fc_delta(deltas, "uses", "Nutzungen (volle Flask)", a.get("uses"), new["uses"])
-    _fc_delta(deltas, "charges_per_s", "Ladungen pro Sekunde", a.get("charges_per_s"), new["charges_per_s"])
-    _fc_delta(deltas, "quality", "Qualität", a.get("quality"), new["quality"], "%")
-    warn += [f"Nachteil: {z}" for z in new["drawbacks"]]
-    infos += [f"Nachteil fällt weg: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
+    resource = "Mana" if new["kind"] == "mana" else "Life"
+    _fc_delta(deltas, "quantity", f"{resource} per use", a.get("quantity"), new["quantity"])
+    _fc_delta(deltas, "duration", "Duration", a.get("duration"), new["duration"], " s", lower_is_better=True)
+    _fc_delta(deltas, "per_s", f"{resource} per second", a.get("per_s"), new["per_s"])
+    _fc_delta(deltas, "instant", "Recovered instantly", a.get("instant"), new["instant"], "%")
+    _fc_delta(deltas, "cost", "Charges per use", a.get("cost"), new["cost"], lower_is_better=True)
+    _fc_delta(deltas, "max", "Max. charges", a.get("max"), new["max"])
+    _fc_delta(deltas, "uses", "Uses (full flask)", a.get("uses"), new["uses"])
+    _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s"), new["charges_per_s"])
+    _fc_delta(deltas, "quality", "Quality", a.get("quality"), new["quality"], "%")
+    warn += [f"Drawback: {z}" for z in new["drawbacks"]]
+    infos += [f"Drawback no longer applies: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
     infos += _fc_compare_mods(new["mods"], a.get("mods", []))
     _fc_level(warn, new, char)
     return [{"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
@@ -631,25 +633,25 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
         old = charm_values(old_item) if old_item else None
         a = old or {}
         deltas, warn, infos = [], [], []
-        _fc_delta(deltas, "duration", "Dauer", a.get("duration"), new["duration"], " s")
-        _fc_delta(deltas, "cost", "Ladungen pro Nutzung", a.get("cost"), new["cost"], lower_is_better=True)
-        _fc_delta(deltas, "max", "Max. Ladungen", a.get("max"), new["max"])
-        _fc_delta(deltas, "uses", "Nutzungen (voll)", a.get("uses"), new["uses"])
-        _fc_delta(deltas, "charges_per_s", "Ladungen pro Sekunde", a.get("charges_per_s"), new["charges_per_s"])
+        _fc_delta(deltas, "duration", "Duration", a.get("duration"), new["duration"], " s")
+        _fc_delta(deltas, "cost", "Charges per use", a.get("cost"), new["cost"], lower_is_better=True)
+        _fc_delta(deltas, "max", "Max. charges", a.get("max"), new["max"])
+        _fc_delta(deltas, "uses", "Uses (full)", a.get("uses"), new["uses"])
+        _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s"), new["charges_per_s"])
         if old and a.get("type") != new["type"]:
-            infos.append(f"Anderer Charm: {a.get('type')} → {new['type']} (andere Wirkung, Werte nur bedingt vergleichbar)")
-            infos.append(f"Wirkung neu: {'; '.join(new['effect']) or '–'} · bisher: {'; '.join(a.get('effect', [])) or '–'}")
+            infos.append(f"Different charm: {a.get('type')} → {new['type']} (different effect, values only partly comparable)")
+            infos.append(f"New effect: {'; '.join(new['effect']) or '–'} · so far: {'; '.join(a.get('effect', [])) or '–'}")
         elif new["effect"] != a.get("effect", new["effect"]):
-            infos.append(f"Wirkung: {'; '.join(a.get('effect', [])) or '–'} → {'; '.join(new['effect']) or '–'}")
+            infos.append(f"Effect: {'; '.join(a.get('effect', [])) or '–'} → {'; '.join(new['effect']) or '–'}")
         if old and new["trigger"] != a.get("trigger"):
-            infos.append(f"Auslöser: {new['trigger'] or '–'} (bisher: {a.get('trigger') or '–'})")
-        warn += [f"Nachteil: {z}" for z in new["drawbacks"]]
-        infos += [f"Nachteil fällt weg: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
+            infos.append(f"Trigger: {new['trigger'] or '–'} (so far: {a.get('trigger') or '–'})")
+        warn += [f"Drawback: {z}" for z in new["drawbacks"]]
+        infos += [f"Drawback no longer applies: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
         infos += _fc_compare_mods(new["mods"], a.get("mods", []))
         others_same = [s for s in same if s != slot]
         if others_same:
-            warn.append(f"Du trägst schon einen {new['type']} ({', '.join(SLOT_LABEL[s] for s in others_same)}): "
-                        "zwei gleiche Charms lösen gleichzeitig aus.")
+            warn.append(f"You already have a {new['type']} ({', '.join(SLOT_LABEL[s] for s in others_same)}): two "
+                        "identical charms trigger at the same time.")
         _fc_level(warn, new, char)
         variants.append({"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
                          "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new})
@@ -664,9 +666,9 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
     category = category_of(item)
     res = {"category": category, "notes": [], "variants": []}
     if item["rarity"] == "Normal" and category == "gear":
-        res["notes"].append("Weiße Basis: nur als Crafting-Basis interessant.")
+        res["notes"].append("White base: only interesting as a crafting base.")
     if (item["sockets"] or item.get("quality")) and category == "gear" and not vendor:
-        res["notes"].append("Hat Sockel/Qualität: zerlegen statt verkaufen.")
+        res["notes"].append("Has sockets/quality: salvage instead of selling.")
     if category == "flask":
         res["variants"] = compare_flask(item, equip, char)
         res["values"] = res["variants"][0]["values"]
@@ -684,13 +686,13 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
     weapon = equip.get("weapon")
     if type_ == "weapon" and relevant and cl not in relevant:
         if cl == "Sceptres":
-            res["notes"].append("Sceptre: Einhand-Waffe mit Spirit, laut Guide nicht die Waffe deines Builds.")
+            res["notes"].append("Sceptre: one-handed weapon with Spirit, not your build’s weapon according to the guide.")
         else:
-            res["notes"].append(f"{cl}: laut Guide keine Waffe deines Builds.")
+            res["notes"].append(f"{cl}: not a weapon for your build according to the guide.")
     if cl == "Quivers":
-        res["notes"].append("Köcher: nur zusammen mit einem Bogen nutzbar.")
+        res["notes"].append("Quiver: only usable with a bow.")
     elif type_ == "offhand" and weapon and weapon["class"] in TWO_HANDED:
-        res["notes"].append("Geht nicht: deine Waffe ist zweihändig.")
+        res["notes"].append("Not possible: your weapon is two-handed.")
 
     before = calculate(equip, char)
     level = char.get("level", 1)
@@ -721,17 +723,17 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
                 continue
             if x["slot"] == slot:
                 if x["attr"] == "level":
-                    warn.append(f"Braucht Level {x['needs']} (du: {level}).")
+                    warn.append(f"Requires level {x['needs']} (you: {level}).")
                 else:
-                    warn.append(f"Braucht {x['needs']} {ATTR_NAME[x['attr']]}, du hättest nur {x['has']}.")
+                    warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would only have {x['has']}.")
             elif (x["slot"], x["attr"]) in old_ok:
-                warn.append(f"{ATTR_NAME[x['attr']]}-Falle: {SLOT_LABEL[x['slot']]} ({x['name']}) braucht "
-                            f"{x['needs']}, du hättest nur noch {x['has']}.")
+                warn.append(f"{ATTR_NAME[x['attr']]} trap: {SLOT_LABEL[x['slot']]} ({x['name']}) requires "
+                            f"{x['needs']}, you would only have {x['has']} left.")
         if type_ == "belt":
             charms = sum(1 for s in ("charm1", "charm2", "charm3") if equip.get(s))
             slots_new = values(item).get("charm_slots", 0) + int(char.get("charm_slots_extra", 1))
             if charms > slots_new:
-                warn.append(f"Nur {slots_new} Charm-Slots, du trägst {charms} Charms.")
+                warn.append(f"Only {slots_new} charm slots, you are using {charms} charms.")
         old = equip.get(slot)
         w_before, w_after = more_total(equip), more_total(new)
         more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
@@ -746,23 +748,24 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
 
 def comparison_text(item: dict, v: dict) -> str:
     """Short version for the prompt of the AI."""
-    word = {"gear": "ausruestung", "currency": "waehrung", "other": "sonstiges"}.get(v["category"], v["category"])  # the prompts are German
-    out = [f"Kategorie: {word}"] + [f"Hinweis: {h}" for h in v["notes"]]
+    german = translation.german  # the prompts are German
+    word = {"gear": "ausruestung", "currency": "waehrung", "other": "sonstiges"}.get(v["category"], v["category"])
+    out = [f"Kategorie: {word}"] + [f"Hinweis: {german(h)}" for h in v["notes"]]
     for var in v["variants"]:
-        out.append(f"Statt {var['slot_label']} ({var['old_name'] or 'leer'}):")
+        out.append(f"Statt {german(var['slot_label'])} ({var['old_name'] or 'leer'}):")
         for d in var["deltas"]:
-            out.append(f"  {d['label']}: {d['before']:g} -> {d['after']:g} ({d['delta']:+g}{d['unit']})"
+            out.append(f"  {german(d['label'])}: {d['before']:g} -> {d['after']:g} ({d['delta']:+g}{d['unit']})"
                        + (" (weniger ist besser)" if d.get("lower_is_better") else ""))
         for i in var.get("infos", []):
-            out.append(f"  {i}")
+            out.append(f"  {german(i)}")
         if var.get("more"):
             out.append("  Weitere Werte (Summe über alle getragenen Teile; ob sie zählen, hängt vom Build ab):")
             fmt = lambda xs: "–".join(f"{x:g}" for x in xs)  # noqa: E731
             for x in var["more"]:
-                out.append(f"    {x['label']}: {fmt(x['before'])} -> {fmt(x['after'])}")
+                out.append(f"    {german(x['label'])}: {fmt(x['before'])} -> {fmt(x['after'])}")
         for r in var["resi"]:
-            out.append(f"  {r['name']} in Akt {r['act']}: {r['before']} -> {r['after']} "
+            out.append(f"  {german(r['name'])} in Akt {r['act']}: {r['before']} -> {r['after']} "
                        f"(ungekappt {r['uncapped_before']} -> {r['uncapped_after']})")
         for w in var["warnings"]:
-            out.append(f"  WARNUNG: {w}")
+            out.append(f"  WARNUNG: {german(w)}")
     return "\n".join(out)

@@ -4,13 +4,13 @@
 // Setting it before the first drawing (against flickering) is a one-liner in the <head> of index.html.
 
 const DESIGN_PALETTES = [
-  { id: 'amber', name: L('Bernstein'), a: '#f5b544', b: '#f97316' },
-  { id: 'emerald', name: L('Smaragd'), a: '#34d399', b: '#14b8a6' },
-  { id: 'sapphire', name: L('Saphir'), a: '#60a5fa', b: '#818cf8' },
+  { id: 'amber', name: L('Amber'), a: '#f5b544', b: '#f97316' },
+  { id: 'emerald', name: L('Emerald'), a: '#34d399', b: '#14b8a6' },
+  { id: 'sapphire', name: L('Sapphire'), a: '#60a5fa', b: '#818cf8' },
   { id: 'amethyst', name: L('Amethyst'), a: '#a78bfa', b: '#e879f9' },
-  { id: 'ruby', name: L('Rubin'), a: '#fb7185', b: '#fb923c' },
-  { id: 'ice', name: L('Eis'), a: '#67e8f9', b: '#60a5fa' },
-  { id: 'graphite', name: L('Graphit'), a: '#e4e4e7', b: '#a1a1aa' },
+  { id: 'ruby', name: L('Ruby'), a: '#fb7185', b: '#fb923c' },
+  { id: 'ice', name: L('Ice'), a: '#67e8f9', b: '#60a5fa' },
+  { id: 'graphite', name: L('Graphite'), a: '#e4e4e7', b: '#a1a1aa' },
 ];
 
 function readDesign() {
@@ -39,7 +39,7 @@ function setDesign(part) {
 function languageChoiceHtml() {
   const s = window.LANGUAGE;
   if (!s || s.list.length < 2) return '';
-  return L`<div class="dw-title">Sprache</div><div class="dw-languages">${s.list.map(x =>
+  return L`<div class="dw-title">Language</div><div class="dw-languages">${s.list.map(x =>
     `<button class="dw-language ${x.code === s.code ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(x.code)}">${esc(x.name)}</button>`).join('')}</div>`;
 }
 
@@ -49,11 +49,11 @@ function designChoiceHtml() {
     <div class="dw-title">Design</div>
     <div class="dw-themes">
       <button class="dw-theme ${!modern ? 'active' : ''}" data-dw-theme="classic">
-        <span class="dw-preview dw-classic"><i></i><i></i><i></i></span><b>Klassisch</b><small>angelehnt an das Spiel</small></button>
+        <span class="dw-preview dw-classic"><i></i><i></i><i></i></span><b>Classic</b><small>inspired by the game</small></button>
       <button class="dw-theme ${modern ? 'active' : ''}" data-dw-theme="modern">
-        <span class="dw-preview dw-modern"><i></i><i></i><i></i></span><b>Modern</b><small>klar, mit Akzentfarbe</small></button>
+        <span class="dw-preview dw-modern"><i></i><i></i><i></i></span><b>Modern</b><small>clean, with an accent colour</small></button>
     </div>
-    <div class="dw-title">Akzentfarbe${modern ? '' : L(' <span>· im modernen Design</span>')}</div>
+    <div class="dw-title">Accent colour${modern ? '' : L(' <span>· in the modern design</span>')}</div>
     <div class="dw-palettes ${modern ? '' : 'off'}">${DESIGN_PALETTES.map(p =>
       `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
@@ -63,7 +63,7 @@ function designChoiceHtml() {
 
 function drawDesignChoice() {
   for (const box of [document.getElementById('design-panel'), document.getElementById('ov-design')]) {
-    if (box) box.innerHTML = designChoiceHtml() + (box.id === 'design-panel' ? L('<button class="button small dw-quit" data-quit>Armory beenden</button>') : '');
+    if (box) box.innerHTML = designChoiceHtml() + (box.id === 'design-panel' ? L('<button class="button small dw-quit" data-quit>Quit Armory</button>') : '');
   }
 }
 
@@ -71,7 +71,7 @@ document.addEventListener('click', e => {
   const sp = e.target.closest('[data-language]');
   if (sp) { api('/api/language', { code: sp.dataset.language }).then(() => location.reload()).catch(err => alert(err.message)); return; }
   const out = e.target.closest('[data-quit]');  // without the overlay there is no tray icon, so it is here as well
-  if (out) { out.disabled = true; api('/api/quit', {}).then(() => { out.textContent = L('Beendet. Du kannst diese Seite schließen.'); }).catch(err => { out.disabled = false; alert(err.message); }); return; }
+  if (out) { out.disabled = true; api('/api/quit', {}).then(() => { out.textContent = L('Armory has quit. You can close this page.'); }).catch(err => { out.disabled = false; alert(err.message); }); return; }
   const t = e.target.closest('[data-dw-theme]'), p = e.target.closest('[data-dw-palette]');
   if (t) return setDesign({ theme: t.dataset.dwTheme });
   if (p) return setDesign({ palette: p.dataset.dwPalette, theme: 'modern' });

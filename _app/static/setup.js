@@ -4,15 +4,15 @@
 
 const SETUP = { st: null, classes: [], step: 0, new: false, profileStart: null, profileList: '', autoShown: false, running: false };
 const SETUP_STEPS = ['welcome', 'character', 'build', 'gear', 'character_panel', 'quests', 'tree', 'skills', 'stash', 'finished'];
-const SETUP_TITLES = { welcome: L('Übersicht'), character: L('Charakter'), build: L('Build'), gear: L('Ausrüstung'), character_panel: L('Charakterfenster'),
-  quests: L('Quest-Belohnungen'), tree: L('Passivbaum'), skills: L('Skills'), stash: L('Lager'), finished: L('Fertig') };
-const SETUP_DURATION = { character: L('1 Minute'), build: L('2 Minuten, dazu ca. 1 Minute KI'), gear: L('2 Minuten'), character_panel: L('1 Minute') };
+const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
+  quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
+const SETUP_DURATION = { character: L('1 minute'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
 const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'flask1', 'flask2', 'charm1', 'charm2', 'charm3'];
-const SETUP_FIELDS = [['level', L('Level')], ['str', L('Stärke')], ['dex', L('Geschick')], ['int', L('Intelligenz')], ['life', L('Leben')], ['es', 'Energy Shield'],
-  ['mana', 'Mana'], ['spirit', 'Spirit'], ['fire', L('Feuer-Resi')], ['cold', L('Kälte-Resi')], ['lightning', L('Blitz-Resi')], ['chaos', L('Chaos-Resi')]];
+const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', 'Energy Shield'],
+  ['mana', 'Mana'], ['spirit', 'Spirit'], ['fire', L('Fire res')], ['cold', L('Cold res')], ['lightning', L('Lightning res')], ['chaos', L('Chaos res')]];
 
-const SETUP_FOCUS = { spells: L('Zauber'), attacks: L('Angriffe'), minions: L('Minions'), totems: L('Totems'), crit: L('Crits'), physical: L('Physisch'), fire: L('Feuer'),
-  cold: L('Kälte'), lightning: L('Blitz'), chaos: L('Chaos'), ailments: L('Ailments'), dot: L('Schaden über Zeit'), curses: L('Flüche') };
+const SETUP_FOCUS = { spells: L('Spells'), attacks: L('Attacks'), minions: L('Minions'), totems: L('Totems'), crit: L('Crits'), physical: L('Physical'), fire: L('Fire'),
+  cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos'), ailments: L('Ailments'), dot: L('Damage over time'), curses: L('Curses') };
 const setupStep = id => SETUP.st?.steps.find(s => s.id === id);
 const setupDone = id => !SETUP.new && !!setupStep(id)?.done;
 const setupMark = id => {
@@ -29,12 +29,12 @@ window.setupState = j => {
   if (list !== SETUP.profileList) {
     SETUP.profileList = list;
     $('#profile').innerHTML = j.profiles.map(p => `<option value="${esc(p.folder)}" ${p.active ? 'selected' : ''}>${esc(p.name)}` +
-      `${p.level ? L(' · Level ') + esc(p.level) : ''}</option>`).join('') + L('<option value="__neu">＋ Neuer Charakter …</option>');
+      `${p.level ? L(' · Level ') + esc(p.level) : ''}</option>`).join('') + L('<option value="__new">＋ New character …</option>');
   }
   const e = j.setup || {};
   const k = $('#setup-button');
   k.hidden = !(e.total && e.done < e.total);
-  k.textContent = L`Einrichtung ${e.done}/${e.total}`;
+  k.textContent = L`Setup ${e.done}/${e.total}`;
   k.classList.toggle('gold', !!e.open);
   if (!SETUP.autoShown) {
     SETUP.autoShown = true;
@@ -46,7 +46,7 @@ window.setupState = j => {
 
 $('#profile').addEventListener('change', async e => {
   const v = e.target.value;
-  if (v === '__neu') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
+  if (v === '__new') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
   try { await api('/api/profiles', { action: 'switch', folder: v }); location.reload(); }
   catch (err) { alert(err.message); e.target.value = SETUP.profileStart; }
 });
@@ -93,21 +93,21 @@ async function setupGo(i) {
 
 function renderSetup() {
   const id = SETUP_STEPS[SETUP.step];
-  $('#setup-nav').innerHTML = `<div class="setup-nav-header">${SETUP.new ? L('Neuer Charakter') : L('Einrichtung')}</div>` +
+  $('#setup-nav').innerHTML = `<div class="setup-nav-header">${SETUP.new ? L('New character') : L('Setup')}</div>` +
     SETUP_STEPS.map((s, i) => {
       const locked = SETUP.new && i > 1;
       const pf = setupStep(s)?.required;
       return `<button class="setup-nav-p ${i === SETUP.step ? 'active' : ''}" data-setup="go" data-i="${i}" ${locked ? 'disabled' : ''}>` +
         `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span>${SETUP_TITLES[s]}</span>` +
-        `${pf ? L('<span class="setup-required">Pflicht</span>') : ''}</button>`;
-    }).join('') + L`<div class="setup-nav-legend quiet small">● Pflicht offen · ✓ erledigt · ○ empfohlen</div>`;
+        `${pf ? L('<span class="setup-required">Required</span>') : ''}</button>`;
+    }).join('') + L`<div class="setup-nav-legend quiet small">● required, open · ✓ done · ○ recommended</div>`;
   $('#setup-content').innerHTML = SETUP_PAGES[id]();
   const last = SETUP.step === SETUP_STEPS.length - 1;
-  $('#setup-footer').innerHTML = `<button class="button small" data-setup="later">${SETUP.new ? L('Abbrechen') : L('Später weitermachen')}</button><span class="setup-gap"></span>` +
-    (SETUP.step > 0 ? L('<button class="button" data-setup="back">Zurück</button>') : '') +
-    (last ? L('<button class="button gold" data-setup="end">Los geht’s</button>')
-      : `<button class="button ${id === 'welcome' ? 'gold' : ''}" data-setup="next" ${SETUP.new && SETUP.step >= 1 ? `disabled title="${L('Erst den Charakter anlegen')}"` : ''}>` +
-        `${id === 'welcome' ? L('Los geht’s') : setupStep(id) && !setupStep(id).done ? L('Überspringen') : L('Weiter')}</button>`);
+  $('#setup-footer').innerHTML = `<button class="button small" data-setup="later">${SETUP.new ? L('Cancel') : L('Continue later')}</button><span class="setup-gap"></span>` +
+    (SETUP.step > 0 ? L('<button class="button" data-setup="back">Back</button>') : '') +
+    (last ? L('<button class="button gold" data-setup="end">Let’s go</button>')
+      : `<button class="button ${id === 'welcome' ? 'gold' : ''}" data-setup="next" ${SETUP.new && SETUP.step >= 1 ? `disabled title="${L('Create the character first')}"` : ''}>` +
+        `${id === 'welcome' ? L('Let’s go') : setupStep(id) && !setupStep(id).done ? L('Skip') : L('Next')}</button>`);
   if (id === 'character') setupClassChoice();
 }
 
@@ -119,135 +119,143 @@ const SETUP_PAGES = {
     const required = s.filter(x => x.required), recommended = s.filter(x => !x.required);
     const row = x => `<li>${setupMark(x.id)}<div><b>${esc(LS(x.title))}</b>${SETUP_DURATION[x.id] ? ` <span class="quiet small">· ${SETUP_DURATION[x.id]}</span>` : ''}` +
       `<div class="quiet small">${esc(LS(x.why))}</div></div></li>`;
-    return L`${SETUP.new ? '' : `<div class="setup-language">${languageChoiceHtml()}</div>`}<div class="setup-hero"><h1>${SETUP.new ? L('Neuen Charakter einrichten') : L('Willkommen bei PoE 2 Armory')}</h1>
-      <p>Dein Begleiter für Path of Exile 2: Die App bewertet jeden Drop für deinen Build, rechnet Resistenzen und Anforderungen
-      und berät dich mit einer KI. Damit das stimmt, braucht sie ein paar Angaben. Die Pflichtpunkte dauern zusammen etwa 5 Minuten.</p></div>
+    return L`${SETUP.new ? '' : `<div class="setup-language">${languageChoiceHtml()}</div>`}<div class="setup-hero"><h1>${SETUP.new ? L('Set up a new character') : L('Welcome to PoE 2 Armory')}</h1>
+      <p>Your companion for Path of Exile 2: the app rates every drop for your build, calculates resistances and requirements
+      and advises you with an AI. To get this right it needs some information. The required steps take about 5 minutes in
+      total.</p></div>
       <div class="setup-two">
-        <div><h3>Das macht die App</h3><div class="setup-cards">
-          ${setupCard(L('Beute bewerten'), L('Item im Spiel mit <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> kopieren: sofortiger Vergleich mit deiner Ausrüstung, die KI urteilt Anlegen, Craften, Aufheben oder Weg.'))}
-          ${setupCard(L('Overlay über dem Spiel'), L('<kbd>F2</kbd> öffnet alles direkt im Spiel. Meldungen bei Level-up, Aktwechsel, Tod und Waystones.'))}
-          ${setupCard(L('Kampagne'), L('Quest-Belohnungen pro Akt, Quest-Tracker über dem Spiel, Such-Strings für Händler, Ziele.'))}
-          ${setupCard(L('Passivbaum'), L('Ist- und Ziel-Baum per Screenshot, nächster Punkt laut Guide, Ziele pro Akt.'))}
-          ${setupCard(L('Skills'), L('Gems und Supports wie im Skill-Fenster, wirksame Gem-Level, Attribut-Anforderungen.'))}
-          ${setupCard(L('Endgame'), L('Checkliste vor den Maps, Map-Tracker aus dem Spiel-Log, Waystone-Check für deinen Build.'))}
+        <div><h3>What the app does</h3><div class="setup-cards">
+          ${setupCard(L('Rate loot'), L('Copy an item in the game with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>: instant comparison with your gear, the AI says equip, craft, keep or discard.'))}
+          ${setupCard(L('Overlay on top of the game'), L('<kbd>F2</kbd> opens everything right in the game. Notifications for level-ups, new acts, deaths and waystones.'))}
+          ${setupCard(L('Campaign'), L('Quest rewards per act, quest tracker on top of the game, search strings for vendors, goals.'))}
+          ${setupCard(L('Passive Tree'), L('Current and target tree via screenshot, next point according to the guide, targets per act.'))}
+          ${setupCard(L('Skills'), L('Gems and supports like in the skill panel, effective gem levels, attribute requirements.'))}
+          ${setupCard(L('Endgame'), L('Checklist before maps, map tracker from the game log, waystone check for your build.'))}
         </div></div>
-        <div><h3>Das brauche ich von dir</h3><ul class="setup-list">${required.map(row).join('')}</ul>
-          <h3>Empfohlen, geht auch später</h3><ul class="setup-list">${recommended.map(row).join('')}</ul></div>
+        <div><h3>What I need from you</h3><ul class="setup-list">${required.map(row).join('')}</ul>
+          <h3>Recommended, can also be done later</h3><ul class="setup-list">${recommended.map(row).join('')}</ul></div>
       </div>`;
   },
 
   character() {
     const c = SETUP.new ? { name: '', class: '', ascendancy: '', level: 1, act: 1, trade: true, hardcore: false } : SETUP.st.character;
-    return L`<h2>Charakter</h2><p class="setup-text">Lege im Spiel den Charakter an und trage ihn hier ein. Der Name muss genau stimmen
-      (auch Groß- und Kleinschreibung): Daran erkennt die App im Spiel-Log Level-ups und Tode und wechselt automatisch zum richtigen Profil.</p>
+    return L`<h2>Character</h2><p class="setup-text">Create the character in the game and enter it here. The name must match exactly
+      (including upper and lower case): the app uses it to recognise level-ups and deaths in the game log and to switch to
+      the right profile automatically.</p>
       <div id="setup-portrait" class="setup-portrait"></div>
       <div class="setup-form">
-        <label>Name im Spiel<input id="setup-name" value="${esc(c.name)}" maxlength="40" autocomplete="off" spellcheck="false"></label>
-        <label>Klasse<select id="setup-class">${SETUP.classes.map(k => `<option ${k.name === c.class ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
-        <label>Aszendenz<select id="setup-asc" data-value="${esc(c.ascendancy)}"></select></label>
+        <label>Name in the game<input id="setup-name" value="${esc(c.name)}" maxlength="40" autocomplete="off" spellcheck="false"></label>
+        <label>Class<select id="setup-class">${SETUP.classes.map(k => `<option ${k.name === c.class ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
+        <label>Ascendancy<select id="setup-asc" data-value="${esc(c.ascendancy)}"></select></label>
         <label>Level<input id="setup-level" type="number" min="1" max="100" value="${c.level}"></label>
-        <label>Akt<select id="setup-act">${[1, 2, 3, 4, 5, 6, 7].map(a => `<option value="${a}" ${a === c.act ? 'selected' : ''}>${a === 7 ? L('Endgame') : L('Akt ') + a}</option>`).join('')}</select></label>
-        <div class="setup-modes"><span>Spielmodus</span>
-          <label><input type="radio" name="setup-trade" value="1" ${c.trade ? 'checked' : ''}> Handel</label>
+        <label>Act<select id="setup-act">${[1, 2, 3, 4, 5, 6, 7].map(a => `<option value="${a}" ${a === c.act ? 'selected' : ''}>${a === 7 ? L('Endgame') : L('Act ') + a}</option>`).join('')}</select></label>
+        <div class="setup-modes"><span>Game mode</span>
+          <label><input type="radio" name="setup-trade" value="1" ${c.trade ? 'checked' : ''}> Trade</label>
           <label><input type="radio" name="setup-trade" value="0" ${c.trade ? '' : 'checked'}> SSF</label>
           <label><input type="checkbox" id="setup-hc" ${c.hardcore ? 'checked' : ''}> Hardcore</label></div>
       </div>
-      <p class="quiet small">Spielmodus: Bei SSF schlägt die KI keinen Handel vor, bei Hardcore hat Verteidigung Vorrang.
-      ${SETUP.new ? L('Allgemeines Wissen (Crafting-Regeln, Mechaniken, Patch-Stand) übernimmt das neue Profil vom aktuellen.') : ''}</p>
-      <button class="button gold" data-setup="character">${SETUP.new ? L('Charakter anlegen') : L('Speichern')}</button> <span id="setup-message" class="small"></span>`;
+      <p class="quiet small">Game mode: with SSF the AI does not suggest trading, with Hardcore defence comes first. ${SETUP.new ? L('The new profile takes over general knowledge (crafting rules, mechanics, patch status) from the current one.') : ''}</p>
+      <button class="button gold" data-setup="character">${SETUP.new ? L('Create character') : L('Save')}</button> <span id="setup-message" class="small"></span>`;
   },
 
   build() {
     const b = SETUP.st.build;
-    const finished = b ? L`<div class="setup-ok"><b>Eingerichtet: ${esc(b.name)}</b>
-        ${(b.focus || []).map(x => `<span class="setup-chip">${esc(SETUP_FOCUS[x] || x)}</span>`).join('')}
-        ${(b.weapons || []).length ? L`<div class="quiet small">Waffen: ${b.weapons.map(esc).join(', ')}</div>` : ''}
-        ${b.unsure?.length ? L`<div class="quiet small" style="margin-top:6px">Das konnte die KI aus deinen Angaben nicht sicher ablesen:</div>
+    const finished = b ? L`<div class="setup-ok"><b>Set up: ${esc(b.name)}</b> ${(b.focus || []).map(x => `<span class="setup-chip">${esc(SETUP_FOCUS[x] || x)}</span>`).join('')} ${(b.weapons || []).length ? L`<div class="quiet small">Weapons: ${b.weapons.map(esc).join(', ')}</div>` : ''} ${b.unsure?.length ? L`<div class="quiet small" style="margin-top:6px">The AI could not tell this for sure from your input:</div>
           <ul class="setup-unsure">${b.unsure.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
-        ${SETUP.st.build_text ? L`<details class="setup-details"><summary>Was die KI sich über den Build merkt</summary><div class="md">${md(SETUP.st.build_text)}</div></details>` : ''}` : '';
-    return L`<h2>Build</h2><p class="setup-text">Füge den Text deines Build-Guides ein, zum Beispiel von mobalytics oder maxroll: auf der Seite
-      <kbd>Strg</kbd>+<kbd>A</kbd>, dann <kbd>Strg</kbd>+<kbd>C</kbd>. Ohne Guide reichen auch ein paar Sätze, was du spielst.
-      Die KI fasst daraus zusammen, welche Mods zählen, welche Waffen passen und was nutzlos ist.</p>${S?.ai?.missing ? L`<div class="note">Noch keine KI verbunden: ${esc(LS(S.ai.missing))} Im Berater unter „KI“ kannst du einen Anbieter wählen, auch einen kostenlosen lokalen.</div>` : ''}${finished}
-      <details class="setup-details" ${b ? '' : 'open'}><summary>${b ? L('Neu auswerten (z. B. anderer Guide)') : L('Guide eingeben')}</summary>
-        <label class="setup-block">Guide-Text<textarea id="setup-guide-text" rows="9" placeholder="Hier den kopierten Guide einfügen …"></textarea></label>
-        <label class="setup-block">Oder kurz beschreiben<textarea id="setup-description" rows="3" placeholder="z. B. Lightning Arrow Deadeye, Bogen, Crits, Leben + Evasion"></textarea></label>
-        <label class="setup-block">Link zum Guide (optional, nur zum Merken)<input id="setup-link" placeholder="https://…"></label>
-        <button class="button gold" data-setup="build" ${SETUP.running ? 'disabled' : ''}>Mit KI auswerten</button> <span id="setup-message" class="small"></span>
+        ${SETUP.st.build_text ? L`<details class="setup-details"><summary>What the AI remembers about the build</summary><div class="md">${md(SETUP.st.build_text)}</div></details>` : ''}` : '';
+    return L`<h2>Build</h2><p class="setup-text">Paste the text of your build guide, for example from mobalytics or maxroll: on the page
+      press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, a few sentences about what you
+      play are enough. The AI summarises which mods matter, which weapons fit and what is useless.</p>${S?.ai?.missing ? L`<div class="note">No AI connected yet: ${esc(LS(S.ai.missing))} You can choose a provider in the Advisor under “AI”, including a free local one.</div>` : ''}${finished}
+      <details class="setup-details" ${b ? '' : 'open'}><summary>${b ? L('Evaluate again (e.g. another guide)') : L('Enter guide')}</summary>
+        <label class="setup-block">Guide text<textarea id="setup-guide-text" rows="9" placeholder="Paste the copied guide here …"></textarea></label>
+        <label class="setup-block">Or describe it briefly<textarea id="setup-description" rows="3" placeholder="e.g. Lightning Arrow Deadeye, bow, crits, life + evasion"></textarea></label>
+        <label class="setup-block">Link to the guide (optional, just as a note)<input id="setup-link" placeholder="https://…"></label>
+        <button class="button gold" data-setup="build" ${SETUP.running ? 'disabled' : ''}>Evaluate with AI</button> <span id="setup-message" class="small"></span>
       </details>
-      <p class="quiet small">Guide-Bilder (Ausrüstung pro Akt, Gems) liest später der Reiter Kampagne per Screenshot ein.</p>`;
+      <p class="quiet small">Guide images (gear per act, gems) are read in later via screenshot in the Character and Skills
+      tabs.</p>`;
   },
 
   gear() {
     const a = SETUP.st.gear, lbl = S?.slot_label || {};
     const logger = S?.status?.logger;
-    return L`<h2>Ausrüstung</h2>
-      <ol class="setup-guide"><li>Im Spiel das Inventar öffnen (<kbd>I</kbd>).</li>
-        <li>Mit der Maus über jedes getragene Teil und <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> drücken, auch Flasks und Charms.</li>
-        <li>Jedes Teil landet automatisch im richtigen Platz, ein hoher Piepton bestätigt es.</li></ol>
-      <div class="setup-mode ${SETUP.st.mode ? 'on' : ''}"><span class="setup-dot"></span>Ausrüstungs-Modus ${SETUP.st.mode ? L('an: kopierte Items gehen direkt in die Ausrüstung') : L('aus')}
-        <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('ausschalten') : L('einschalten')}</button></div>
-      ${logger === false ? L('<div class="warning small">Der Item-Logger läuft nicht, Strg+Alt+C kommt gerade nicht an.</div>') : ''}
+    return L`<h2>Gear</h2>
+      <ol class="setup-guide"><li>Open the inventory in the game (<kbd>I</kbd>).</li>
+        <li>Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and
+      charms.</li>
+        <li>Every item goes to the right slot automatically, a high beep confirms it.</li></ol>
+      <div class="setup-mode ${SETUP.st.mode ? 'on' : ''}"><span class="setup-dot"></span>Turn ${SETUP.st.mode ? L('on: copied items go straight to your gear') : L('off')} gear mode
+        <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('off', 'button') : L('on')}</button></div>
+      ${logger === false ? L('<div class="warning small">The item logger is not running, Ctrl+Alt+C is not being picked up right now.</div>') : ''}
       <div class="setup-slots">${SETUP_SLOTS.map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
-        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Platz leeren">×</button>` : ''}</div>`).join('')}</div>
-      <p class="quiet small">Neue Charaktere tragen anfangs nur die Startwaffe, leere Plätze sind in Ordnung. Ringe gehen erst in Ring 1, dann in Ring 2,
-      eine zweite Einhandwaffe in die Offhand. Später legst du Drops über die Beute an.</p>
-      <button class="button gold" data-setup="confirm" data-id="gear" ${Object.keys(a).length ? '' : 'disabled'}>Alles erfasst</button>`;
+        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot">×</button>` : ''}</div>`).join('')}</div>
+      <p class="quiet small">New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1
+      first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.</p>
+      <button class="button gold" data-setup="confirm" data-id="gear" ${Object.keys(a).length ? '' : 'disabled'}>Everything recorded</button>`;
   },
 
   character_panel() {
     const a = SETUP.st.sync || {}, ru = a.resi_uncapped || {};
     const value = f => f === 'level' ? SETUP.st.character.level : ru[f] ?? a[f] ?? '';
-    return L`<h2>Charakterfenster</h2><p class="setup-text">Öffne im Spiel das Charakterfenster (<kbd>C</kbd>) und trage die Werte ab.
-      Schneller: Screenshot machen (<kbd>Druck</kbd> oder <kbd>Win</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd>) und von der KI einlesen lassen.
-      Aus dem Unterschied zur erfassten Ausrüstung berechnet die App deine Grund-Attribute und Resis, deshalb erst die Ausrüstung, dann das hier.</p>
-      ${setupDone('gear') ? '' : L('<div class="warning small">Die Ausrüstung ist noch nicht vollständig erfasst. Der Abgleich rechnet mit dem, was jetzt drin ist.</div>')}
-      <button class="button small" data-setup="screenshot">Neuesten Screenshot einlesen</button> <span id="setup-shot" class="small"></span>
+    return L`<h2>Character panel</h2><p class="setup-text">Open the character panel in the game (<kbd>C</kbd>) and enter the values.
+      Faster: take a screenshot (<kbd>PrtSc</kbd> or <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and let the AI read it.
+      The app calculates your base attributes and resistances from the difference to your recorded gear, so record the gear
+      first, then this.</p>
+      ${setupDone('gear') ? '' : L('<div class="warning small">Your gear is not fully recorded yet. The sync uses what is there now.</div>')}
+      <button class="button small" data-setup="screenshot">Read latest screenshot</button>
+      <span id="setup-shot" class="small"></span>
       <div class="setup-form setup-values">${SETUP_FIELDS.map(([f, t]) => `<label>${t}<input type="number" data-value="${f}" value="${esc(value(f))}"></label>`).join('')}</div>
-      <p class="quiet small">Resistenzen ohne Obergrenze eintragen: Zeigt das Spiel einen zweiten Wert in Klammern, diesen nehmen.</p>
-      <button class="button gold" data-setup="sync">Übernehmen</button> <span id="setup-message" class="small"></span>`;
+      <p class="quiet small">Enter uncapped resistances: if the game shows a second value in brackets, use that one.</p>
+      <button class="button gold" data-setup="sync">Apply</button> <span id="setup-message" class="small"></span>`;
   },
 
   quests() {
     const act = SETUP.st.character.act;
     const byAct = {};
     for (const q of SETUP.st.quests) (byAct[q.act] = byAct[q.act] || []).push(q);
-    return L`<h2>Quest-Belohnungen</h2><p class="setup-text">Belohnungen mit Resistenzen, Leben, Spirit oder Charm-Slots fließen in die Berechnung ein.
-      Hake ab, was du schon hast. Bei einem neuen Charakter ist hier nichts zu tun.</p>
-      ${act > 1 ? L`<button class="button small" data-setup="quests-until" data-act="${act}">Alles vor Akt ${act > 6 ? L('Endgame') : act} abhaken</button>` : ''}
-      <div class="setup-quests">${Object.entries(byAct).map(([a, qs]) => `<div><h4>${a >= 7 ? L('Endgame') : L('Akt ') + a}</h4>${qs.map(q => {
+    return L`<h2>Quest rewards</h2><p class="setup-text">Rewards with resistances, life, spirit or charm slots are part of the
+      calculation. Tick off what you already have. With a new character there is nothing to do here.</p>
+      ${act > 1 ? L`<button class="button small" data-setup="quests-until" data-act="${act}">Tick off everything before Act ${act > 6 ? L('Endgame') : act}</button>` : ''}
+      <div class="setup-quests">${Object.entries(byAct).map(([a, qs]) => `<div><h4>${a >= 7 ? L('Endgame') : L('Act ') + a}</h4>${qs.map(q => {
         const auto = q.id.startsWith('trial');
-        return `<label class="setup-quest" ${auto ? `title="${L('Wird aus den Aszendenz-Punkten im Passivbaum abgeleitet')}"` : ''}>` +
+        return `<label class="setup-quest" ${auto ? `title="${L('Derived from the ascendancy points in the passive tree')}"` : ''}>` +
           `<input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''} ${auto ? 'disabled' : ''}>` +
           `<span>${esc(LS(q.name.split(' (')[0]))}<span class="quiet small"> · ${esc(LS(q.reward || ''))}</span></span></label>`;
       }).join('')}</div>`).join('')}</div>
-      <button class="button gold" data-setup="confirm" data-id="quests">Passt so</button>`;
+      <button class="button gold" data-setup="confirm" data-id="quests">Looks good</button>`;
   },
 
-  tree: () => setupInfo('tree', L('Passivbaum'), L`<ol class="setup-guide">
-      <li><b>Ist-Baum:</b> im Spiel den Passivbaum öffnen (<kbd>P</kbd>), so weit herauszoomen, dass deine Punkte zu sehen sind, Screenshot machen.</li>
-      <li>Im Reiter Passivbaum „Ist“ wählen und „Screenshot einlesen“. Die App erkennt die verteilten Punkte (ca. 10 Sekunden).</li>
-      <li><b>Ziel-Baum:</b> den Baum aus dem Guide genauso als Screenshot einlesen, gern auch pro Akt (Akt 1–6, Endbaum, eigene Varianten).</li></ol>
-      <p class="quiet small">Die Aszendenz pflegst du dort per Klick. Danach zeigt die App bei jedem Level den nächsten Punkt laut Ziel.</p>`, 'tree'),
+  tree: () => setupInfo('tree', L('Passive Tree'), L`<ol class="setup-guide">
+      <li><b>Current tree:</b> open the passive tree in the game (<kbd>P</kbd>), zoom out until all your points are visible,
+      take a screenshot.</li>
+      <li>In the Passive Tree tab click “Screenshot → Current”. The app recognises the allocated points (about 10 seconds).</li>
+      <li><b>Target tree:</b> read in the guide’s tree the same way, per act if you like (Acts 1–6, final tree, your own
+      variants).</li></ol>
+      <p class="quiet small">Set your ascendancy there by clicking. After that the app shows the next point towards the
+      target on every level-up.</p>`, 'tree'),
   skills: () => setupInfo('skills', L('Skills'), L`<ol class="setup-guide">
-      <li>Im Reiter Skills oder oben rechts den <b>Gem-Modus</b> einschalten.</li>
-      <li>Im Spiel das Skill-Fenster öffnen (<kbd>G</kbd>), einen Skill-Gem mit <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> kopieren,
-      danach seine Supports (die liegen dafür in der Tasche). Der nächste Skill-Gem beginnt eine neue Gruppe.</li></ol>
-      <p class="quiet small">Damit zählen die Gem-Anforderungen bei den Attributen mit, und die KI bewertet +Level-Mods für deine echten Skills.</p>`, 'skills'),
-  stash: () => setupInfo('stash', L('Lager'), L`<ol class="setup-guide">
-      <li>Oben rechts den <b>Lager-Modus</b> einschalten.</li>
-      <li>Im Lager jeden Stapel Währung, Runen, Essenzen usw. mit <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> kopieren: Die Anzahl landet im Reiter Lager.</li></ol>
-      <p class="quiet small">Die KI schlägt Crafts dann nur mit Währung vor, die du wirklich hast. Mengen kannst du dort auch per Klick ändern.</p>`, 'stash'),
+      <li>Turn on <b>Gem mode</b> in the Skills tab or at the top right.</li>
+      <li>Open the skill panel in the game (<kbd>G</kbd>), copy a skill gem with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>,
+      then its supports (put them in your inventory for this). The next skill gem starts a new group.</li></ol>
+      <p class="quiet small">This way gem requirements count towards your attributes, and the AI rates +level mods for your
+      actual skills.</p>`, 'skills'),
+  stash: () => setupInfo('stash', L('Stash'), L`<ol class="setup-guide">
+      <li>Turn on <b>Stash mode</b> at the top right.</li>
+      <li>In your stash, copy every stack of currency, runes, essences etc. with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>:
+      the amount goes to the Stash tab.</li></ol>
+      <p class="quiet small">The AI then only suggests crafts with currency you actually have. You can also change amounts
+      there by clicking.</p>`, 'stash'),
 
   finished() {
     const s = SETUP.st.steps, missing = s.filter(x => x.required && !x.done);
-    return L`<div class="setup-hero"><h1>${missing.length ? L('Fast fertig') : L('Alles bereit')}</h1>
-      <p>${missing.length ? L`Es fehlt noch: <b>${missing.map(x => esc(LS(x.title))).join(', ')}</b>. Ohne das sind Bewertungen ungenau. Über „Einrichtung“ oben links kommst du jederzeit zurück.`
-        : L('Die App kennt jetzt deinen Charakter, deinen Build und deine Ausrüstung. Viel Spaß!')}</p></div>
+    return L`<div class="setup-hero"><h1>${missing.length ? L('Almost done') : L('All set')}</h1>
+      <p>${missing.length ? L`Still missing: <b>${missing.map(x => esc(LS(x.title))).join(', ')}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.`
+        : L('The app now knows your character, your build and your gear. Have fun!')}</p></div>
       <ul class="setup-list setup-list-tight">${s.map(x => `<li>${setupMark(x.id)}<div><b>${esc(LS(x.title))}</b> <span class="quiet small">${esc(LS(x.info || ''))}</span></div></li>`).join('')}</ul>
-      <h3>Im Spiel</h3><div class="setup-cards">
-        ${setupCard(L('<kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>'), L('Item kopieren: landet in der Beute (oder im Lager bzw. bei den Skills, wenn der Modus an ist).'))}
-        ${setupCard(L('<kbd>F2</kbd>'), L('Overlay öffnen und schließen, solange das Spiel im Vordergrund ist.'))}
-        ${setupCard(L('Charakter wechseln'), L('Oben links. Levelt oder stirbt ein anderer eingerichteter Charakter, wechselt die App von selbst.'))}
+      <h3>In the game</h3><div class="setup-cards">
+        ${setupCard(L('<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>'), L('Copy an item: goes to the loot tab (or to the stash or skills if that mode is on).'))}
+        ${setupCard(L('<kbd>F2</kbd>'), L('Open and close the overlay while the game is in the foreground.'))}
+        ${setupCard(L('Switch character'), L('At the top left. If another character you set up levels or dies, the app switches by itself.'))}
       </div>`;
   },
 };
@@ -256,8 +264,8 @@ function setupInfo(id, title, content, tab) {
   const s = setupStep(id);
   return L`<h2>${title}</h2><p class="setup-text">${esc(LS(s?.why || ''))}</p>${content}
     <div class="setup-ok ${s?.done ? '' : 'empty'}">${s?.done ? '✓ ' : ''}${esc(LS(s?.info || ''))}</div>
-    <button class="button gold" data-setup="to-tab" data-tab="${tab}">Jetzt im Reiter ${title} machen</button>
-    ${s?.done ? '' : L`<button class="button" data-setup="confirm" data-id="${id}">Später</button>`}`;
+    <button class="button gold" data-setup="to-tab" data-tab="${tab}">Do it now in the ${title} tab</button>
+    ${s?.done ? '' : L`<button class="button" data-setup="confirm" data-id="${id}">Later</button>`}`;
 }
 
 function setupClassChoice() {
@@ -265,7 +273,7 @@ function setupClassChoice() {
   const sel = $('#setup-asc');
   if (!sel) return;
   const value = sel.value || sel.dataset.value || '';
-  sel.innerHTML = L('<option value="">noch keine</option>') + (k?.ascendancies || []).map(a => `<option ${a === value ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  sel.innerHTML = L('<option value="">none yet</option>') + (k?.ascendancies || []).map(a => `<option ${a === value ? 'selected' : ''}>${esc(a)}</option>`).join('');
   setupPortrait();
 }
 function setupPortrait() {
@@ -302,7 +310,7 @@ $('#setup').addEventListener('click', async e => {
       const d = { action: 'character', new: SETUP.new, name: $('#setup-name').value.trim(), class: $('#setup-class').value,
         ascendancy: $('#setup-asc').value, level: +$('#setup-level').value || 1, act: +$('#setup-act').value || 1,
         trade: $('input[name="setup-trade"]:checked')?.value !== '0', hardcore: $('#setup-hc').checked };
-      if (!d.name) return setupMessage(L('Bitte den Namen eintragen.'));
+      if (!d.name) return setupMessage(L('Please enter the name.'));
       b.disabled = true;
       await setField(d);
       if (SETUP.new) { sessionStorage.setItem('setup-step', '2'); location.reload(); return; } // the new profile is active now
@@ -310,9 +318,9 @@ $('#setup').addEventListener('click', async e => {
     }
     if (a === 'build') {
       const d = { action: 'build', guide: $('#setup-guide-text').value, description: $('#setup-description').value, link: $('#setup-link').value };
-      if (d.guide.trim().length < 200 && d.description.trim().length < 15) return setupMessage(L('Bitte den Guide einfügen oder den Build kurz beschreiben.'));
+      if (d.guide.trim().length < 200 && d.description.trim().length < 15) return setupMessage(L('Please paste the guide or describe the build briefly.'));
       SETUP.running = true; b.disabled = true;
-      setupMessage(L('Die KI liest den Guide, meist 30 bis 90 Sekunden …'), 'thinking');
+      setupMessage(L('The AI is reading the guide, usually 30 to 90 seconds …'), 'thinking');
       try { await setField(d); } finally { SETUP.running = false; }
       return renderSetup();
     }
@@ -321,17 +329,17 @@ $('#setup').addEventListener('click', async e => {
     if (a === 'confirm') { await setField({ action: 'confirm', id: b.dataset.id }); return setupGo(SETUP.step + 1); }
     if (a === 'quests-until') { await setField({ action: 'quests_until', act: +b.dataset.act }); return renderSetup(); }
     if (a === 'screenshot') {
-      b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">Die KI liest den Screenshot …</span>');
+      b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot …</span>');
       try {
         const r = await api('/api/ai/screenshot', {});
         const w = r.values, ru = w.resi_uncapped || w.resi || {};
-        if (w.is_character_panel === false) { $('#setup-shot').innerHTML = L('<span class="warning">Der neueste Screenshot ist laut KI kein Charakterfenster.</span>'); return; }
+        if (w.is_character_panel === false) { $('#setup-shot').innerHTML = L('<span class="warning">According to the AI, the latest screenshot does not show the character panel.</span>'); return; }
         for (const [f, v] of Object.entries({ level: w.level, str: w.str, dex: w.dex, int: w.int, life: w.life, es: w.es, mana: w.mana, spirit: w.spirit, ...ru })) {
           const inp = $(`#setup-content input[data-value="${f}"]`);
           if (inp && v != null) inp.value = v;
         }
         SETUP.source = r.source;
-        $('#setup-shot').innerHTML = L('<span class="good">Eingelesen. Bitte kurz prüfen, dann „Übernehmen“.</span>');
+        $('#setup-shot').innerHTML = L('<span class="good">Read in. Please check briefly, then click “Apply”.</span>');
       } finally { b.disabled = false; }
       return;
     }
@@ -341,7 +349,7 @@ $('#setup').addEventListener('click', async e => {
         life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
         resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
         use_image: !!SETUP.source, source: SETUP.source };
-      if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Stärke, Geschick und Intelligenz werden gebraucht.'));
+      if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
       b.disabled = true;
       await api('/api/sync', d);
       SETUP.source = null;

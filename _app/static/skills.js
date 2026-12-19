@@ -26,10 +26,10 @@ function gemTip(info, name, kind) {
   const rows = [
     info.tags ? `<div class="tt-grey">${esc(info.tags)}</div>` : '',
     info.level ? `<div><span class="tt-grey">Level: </span><span class="${info.bonus ? 'tt-aug' : 'tt-white'}">${info.level}</span>` +
-      (info.bonus ? L` <span class="tt-grey">(${info.gem_level} vom Gem, +${info.bonus} Ausrüstung)</span>` : '') + '</div>' : '',
+      (info.bonus ? L` <span class="tt-grey">(${info.gem_level} from the gem, +${info.bonus} gear)</span>` : '') + '</div>' : '',
     info.quality ? `<div><span class="tt-grey">Quality: </span><span class="tt-aug">+${info.quality}%</span></div>` : '',
     reqs.length ? `<div class="tt-grey">Requires: ${reqs.join(', ')}</div>` : '',
-    kind === 'skill' ? L`<div class="tt-grey">Support-Sockel: <span class="tt-white">${info.sockets}</span></div>` : '',
+    kind === 'skill' ? L`<div class="tt-grey">Support sockets: <span class="tt-white">${info.sockets}</span></div>` : '',
   ].join('');
   const effect = (info.effect || []).map(z => `<div class="tt-mod">${esc(z)}</div>`).join('');
   return `<div class="tt rar-gem"><div class="tt-header"><div class="tt-name">${esc(name)}</div></div><div class="tt-body">${rows}` +
@@ -43,16 +43,16 @@ function rowHtml(g, i) {
   const sockets = g.weapon ? g.supports.length : Math.max(info.sockets, g.supports.length);
   let h = `<div class="sk-row${target ? ' target' : ''}" data-group="${i}">`;
   h += `<div class="sk-symbol" data-tip="${i}:-1">${g.weapon ? weaponSymbol(g.name) : gemImage([g.name + '|skill', g.name], info.colour)}</div>`;
-  h += `<div class="sk-name">${esc(g.name)}</div>`;
-  if (info.level) h += `<div class="sk-level">Level: <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} vom Gem, +${info.bonus} von der Ausrüstung` : L('Stufe des Gems')}">${info.level}</span></div>`;
-  h += `<div class="sk-box">${g.weapon ? L('Waffen-Skill') : info.quality ? L`Qualität +${info.quality} %` : ''}</div>`;
+  h += `<div class="sk-name">${esc(LS(g.name))}</div>`;
+  if (info.level) h += `<div class="sk-level">Level: <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} from the gem, +${info.bonus} from gear` : L('Gem level')}">${info.level}</span></div>`;
+  h += `<div class="sk-box">${g.weapon ? L('Weapon skill') : info.quality ? L`Quality +${info.quality}%` : ''}</div>`;
   h += `<div class="sk-socket main${g.weapon ? ' weapon' : ''}" style="left:${SOCKET_X[0]}%" data-tip="${i}:-1">${g.weapon ? WEAPON_IMAGE : gemImage([g.name], info.colour)}</div>`;
   for (let s = 0; s < 5; s++) {
     const sup = g.supports[s];
     if (sup) h += `<div class="sk-socket" style="left:${SOCKET_X[s + 1]}%" data-tip="${i}:${s}">${gemImage([sup.name], sup.colour)}</div>`;
     else if (s < sockets || (!g.weapon && s < info.sockets)) h += `<div class="sk-socket open" style="left:${SOCKET_X[s + 1]}%"></div>`;
   }
-  return h + (target ? L('<div class="sk-target-note">Supports gehen hierhin</div>') : '') + '</div>';
+  return h + (target ? L('<div class="sk-target-note">Supports go here</div>') : '') + '</div>';
 }
 
 function renderSkills() {
@@ -66,46 +66,46 @@ function renderSkills() {
     rows.join('') + '<div class="sk-footer"></div>';
   const z = SKILLS.target;
   $('#skills-status').innerHTML = SKILLS.gem_mode
-    ? L`<div class="good">Gem-Modus an.</div><div class="small">${z ? L`Kopierte Supports gehen zu <b>${esc(z.name)}</b>${z.new ? L(' (ersetzen seine bisherigen)') : ''}.` : L('Jetzt einen Skill-Gem kopieren.')}</div>` +
-      L`<button class="button small" data-sk="mode-off" style="margin-top:6px">Gem-Modus ausschalten</button>`
-    : L`<div class="quiet small">Skill-Gem und danach seine Supports mit Strg+Alt+C kopieren, während der Gem-Modus an ist.</div><button class="button gold small" data-sk="mode-on" style="margin-top:6px">Gem-Modus einschalten</button>`;
+    ? L`<div class="good">Gem mode on.</div><div class="small">${z ? L`Copied supports go to <b>${esc(LS(z.name))}</b>${z.new ? L(' (replacing its current ones)') : ''}.` : L('Now copy a skill gem.')}</div>` +
+      L`<button class="button small" data-sk="mode-off" style="margin-top:6px">Turn off Gem mode</button>`
+    : L`<div class="quiet small">Copy a skill gem and then its supports with Ctrl+Alt+C while Gem mode is on.</div><button class="button gold small" data-sk="mode-on" style="margin-top:6px">Turn on Gem mode</button>`;
   const gv = SKILLS.guide || {};
   const deviations = name => {
     const v = (gv.skills || []).find(s => s.skill === name);
     if (!v) return '';
-    return v.missing.map(n => L`<span class="sk-guide missing" title="Laut Guide (Akt ${gv.act}) gehört dieser Support dazu">+ ${esc(n)}</span>`).join('') +
-      v.extra.map(n => L`<span class="sk-guide extra" title="Steht im Guide (Akt ${gv.act}) nicht bei diesem Skill">${esc(n)} nicht im Guide</span>`).join('');
+    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (Act ${gv.act}) this support belongs here">+ ${esc(n)}</span>`).join('') +
+      v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (Act ${gv.act})">${esc(n)} not in the guide</span>`).join('');
   };
   renderGuide();
-  $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(x.name)}</b>` +
-    `<span class="quiet small">${x.weapon ? L('Waffe') : L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} Supports`}</span></div>` +
+  $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(LS(x.name))}</b>` +
+    `<span class="quiet small">${x.weapon ? L('Weapon') : L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} supports`}</span></div>` +
     `<div class="sk-supports">${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(s.name)}` +
-      L`<button title="Support entfernen" data-sk="remove-support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
-      L('<span class="quiet small">keine Supports erfasst</span>')}</div>` +
+      L`<button title="Remove support" data-sk="remove-support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
+      L('<span class="quiet small">no supports recorded</span>')}</div>` +
     (deviations(x.name) ? `<div class="sk-supports">${deviations(x.name)}</div>` : '') +
-    ((x.recommended || []).length ? L`<details class="more sk-recommended"><summary>Vom Spiel empfohlene Supports</summary>` +
-      x.recommended.map(e => L`<div class="small"><span class="quiet">Stufe ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(s.name)}</span>`).join(' ')}</div>`).join('') +
-      L('<div class="small quiet">Der Guide geht vor. Daten: poe2db.tw</div></details>') : '') +
-    L`<div class="button-group"><button class="button mini" data-sk="target" data-id="${x.id}" title="Gem-Modus an: Die nächsten kopierten Supports ersetzen die von ${esc(x.name)}">Supports erfassen</button>` +
-    (x.weapon ? '' : L`<button class="button mini" data-sk="delete" data-id="${x.id}">Entfernen</button>`) + '</div></div>').join('');
+    ((x.recommended || []).length ? L`<details class="more sk-recommended"><summary>Supports recommended by the game</summary>` +
+      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(s.name)}</span>`).join(' ')}</div>`).join('') +
+      L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></details>') : '') +
+    L`<div class="button-group"><button class="button mini" data-sk="target" data-id="${x.id}" title="Gem mode on: the next supports you copy replace those of ${esc(LS(x.name))}">Record supports</button>` +
+    (x.weapon ? '' : L`<button class="button mini" data-sk="delete" data-id="${x.id}">Remove</button>`) + '</div></div>').join('');
 }
 
 function renderGuide() {
   const gv = SKILLS.guide || {};
   $('#skills-guide').innerHTML = gv.act
-    ? L`<div class="small">Guide-Gems für <b>Akt ${esc(gv.act)}</b>${String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(für Akt ${S.calculated.act} noch keine)</span>` : ''}` +
+    ? L`<div class="small">Guide gems for <b>Act ${esc(gv.act)}</b>${String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
       ` · <span class="quiet">${esc(LS(gv.source || ''))}, ${esc((gv.status || '').slice(8, 10))}.${esc((gv.status || '').slice(5, 7))}.</span></div>` +
-      (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">Im Guide, aber nicht erfasst: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(s)}</span>`).join(' ')}</div>` : '') +
-      (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Alles wie im Guide.</div>') : '') +
-      (gv.notes ? L`<details class="notice"><summary>Notiz der KI zum Bild</summary><div class="quiet small">${esc(gv.notes)}</div></details>` : '')
-    : L('<div class="quiet small">Noch keine Guide-Gems. Im Guide den Bereich „Skill Gems“ öffnen, deinen Akt wählen, Screenshot machen (Win+Shift+S) und hier einlesen oder mit Strg+V einfügen.</div>');
+      (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(s)}</span>`).join(' ')}</div>` : '') +
+      (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Everything matches the guide.</div>') : '') +
+      (gv.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(gv.notes)}</div></details>` : '')
+    : L('<div class="quiet small">No guide gems yet. Open the “Skill Gems” section in the guide, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</div>');
 }
 async function readGuide(image, button) {
-  $('#guide-message').innerHTML = L('<span class="thinking">Die KI liest die Gems aus dem Bild</span>');
+  $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
   if (button) button.disabled = true;
   try {
     SKILLS = await api('/api/skills/guide', { act: S.calculated.act, image: image });
-    $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} Skills für Akt ${SKILLS.read_in.act} eingelesen.</span>`;
+    $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} skills for Act ${SKILLS.read_in.act} read in.</span>`;
     renderSkills();
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
@@ -138,7 +138,7 @@ $('#tab-skills').addEventListener('click', e => {
   if (!b) return;
   const a = b.dataset.sk;
   if (a === 'mode-on' || a === 'mode-off') return skillAction({ on: a === 'mode-on' }, '/api/skills/mode');
-  if (a === 'delete' && !confirm(L('Skill samt Supports entfernen?'))) return;
+  if (a === 'delete' && !confirm(L('Remove the skill and its supports?'))) return;
   skillAction({ action: a, id: b.dataset.id, name: b.dataset.name });
 });
 tooltipArea($('#skills-panel'), el => {
@@ -147,8 +147,8 @@ tooltipArea($('#skills-panel'), el => {
   const [gi, si] = t.dataset.tip.split(':').map(Number);
   const g = SKILLS.groups[gi];
   if (!g) return null;
-  const note = L('<div class="tip-note">Klick: im Wiki öffnen</div>');
+  const note = L('<div class="tip-note">Click: open in wiki</div>');
   if (si >= 0) return g.supports[si] ? gemTip(g.supports[si], g.supports[si].name, 'support') + note : null;
-  return (g.weapon ? nameTip(g.name, L('<div class="tt-grey">Skill deiner Waffe</div>')) : gemTip(g.info, g.name, 'skill')) + note;
+  return (g.weapon ? nameTip(LS(g.name), L('<div class="tt-grey">Skill of your weapon</div>')) : gemTip(g.info, g.name, 'skill')) + note;
 });
 if ($('#tab-skills').classList.contains('active')) loadSkills();

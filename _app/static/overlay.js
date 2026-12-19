@@ -8,16 +8,16 @@
 
   const show = () => {
     $('#ov-pin').classList.toggle('on', !!settings.pinned);
-    $('#ov-pin').title = settings.pinned ? L('Angeheftet: bleibt offen, auch wenn du ins Spiel klickst') : L('Anheften: Overlay bleibt offen, auch wenn du ins Spiel klickst');
-    $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Strg')).replace('Shift', L('Umschalt')).replace(/\+/g, ' + ');
+    $('#ov-pin').title = settings.pinned ? L('Pinned: stays open even when you click into the game') : L('Pin: overlay stays open even when you click into the game');
+    $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + ');
     $('#ov-opacity').value = settings.opacity;
     $('#ov-tracker').checked = settings.tracker !== false;
     document.documentElement.style.setProperty('--glass', settings.opacity);
-    $('#ov-close').title = L`Schließen (Esc oder ${$('#ov-hotkey').textContent})`;
+    $('#ov-close').title = L`Close (Esc or ${$('#ov-hotkey').textContent})`;
     $('#ov-status').innerHTML = settings.hotkeyError
-      ? L`<span class="error">Die Taste ist von einem anderen Programm belegt. Bitte eine andere wählen.</span>`
-      : settings.gameSeen ? L('<span class="good">Spiel erkannt, Taste bereit.</span>')
-        : L('<span class="quiet">Das Spiel war noch nicht im Vordergrund. Die Taste wird belegt, sobald es aktiv ist.</span>');
+      ? L`<span class="error">This key is taken by another program. Please choose a different one.</span>`
+      : settings.gameSeen ? L('<span class="good">Game detected, hotkey ready.</span>')
+        : L('<span class="quiet">The game has not been in the foreground yet. The hotkey becomes active as soon as it is.</span>');
   };
   show();
 
@@ -42,19 +42,19 @@
   const KEY_NAMES = { ' ': 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', '+': 'Plus' };
   $('#ov-hotkey').addEventListener('click', () => {
     const k = $('#ov-hotkey');
-    k.classList.add('waiting'); k.textContent = L('Taste drücken …');
-    $('#ov-hotkey-info').textContent = L('Esc bricht ab. Tipp: Eine Taste nehmen, die im Spiel frei ist (z. B. F2 bis F7).');
+    k.classList.add('waiting'); k.textContent = L('Press a key …');
+    $('#ov-hotkey-info').textContent = L('Esc cancels. Tip: use a key that is free in the game (e.g. F2 to F7).');
     const capture = async e => {
       e.preventDefault(); e.stopPropagation();
       if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
       removeEventListener('keydown', capture, true);
       k.classList.remove('waiting');
-      if (e.key === 'Escape') { show(); $('#ov-hotkey-info').textContent = L('Klicken, dann die neue Taste oder Kombination drücken.'); return; }
+      if (e.key === 'Escape') { show(); $('#ov-hotkey-info').textContent = L('Click, then press the new key or combination.'); return; }
       let hotkey = KEY_NAMES[e.key] || (e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key);
       const parts = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', hotkey].filter(Boolean);
       const r = await ov.setHotkey(parts.join('+'));
       if (r.ok) settings = r.settings;
-      $('#ov-hotkey-info').textContent = r.ok ? L('Gespeichert.') : r.error;
+      $('#ov-hotkey-info').textContent = r.ok ? L('Saved.') : r.error;
       show();
     };
     addEventListener('keydown', capture, true);

@@ -13,26 +13,26 @@ from datetime import datetime
 # Based on the real waystone mods of 1.0 (poe2db); the regular check reports when a rule does not match any mod any more.
 WAYSTONE_RULES = [
     (r"less Recovery Rate of Life and Energy Shield|reduced Recovery Rate|cannot Regenerate|cannot Recharge",
-     "red", "weniger Erholung von Leben/ES"),
-    (r"maximum Player Resistances|maximum .*Resistances?", "red", "niedrigere maximale Resistenzen"),
-    (r"Cursed with (Elemental Weakness|Vulnerability|Despair)", "red", "Fluch auf dir (Resis/Verteidigung sinken)"),
+     "red", "less recovery of life/ES"),
+    (r"maximum Player Resistances|maximum .*Resistances?", "red", "lower maximum resistances"),
+    (r"Cursed with (Elemental Weakness|Vulnerability|Despair)", "red", "curse on you (lower resistances/defences)"),
     (r"reduced Extra Damage from Critical Hits", "red",
-     "Gegner nehmen weniger Crit-Schaden (dein Build setzt auf Crits)", {"crit"}),
-    (r"increased Ailment Threshold", "red", "Gegner schwerer mit Ailments zu treffen (dein Build braucht sie)", {"ailments", "dot"}),
-    (r"Monsters are Armoured", "red", "Gegner reduzieren physischen Schaden (dein Hauptschaden)", {"physical"}),
-    (r"Damage as Extra", "yellow", "Gegner machen zusätzlichen Elementar-/Chaos-Schaden"),
-    (r"increased Monster Damage", "yellow", "Gegner machen mehr Schaden"),
-    (r"increased Attack, Cast and Movement Speed|Monsters have .*(Attack|Cast|Movement) Speed", "yellow", "Gegner sind schneller"),
-    (r"Monsters have .*(Critical Hit Chance|Critical Damage Bonus)", "yellow", "Gegner critten öfter/härter"),
-    (r"Monster Damage Penetrates", "yellow", "Gegner durchdringen deine Resistenzen"),
-    (r"Monster Elemental Resistances", "yellow", "Gegner haben mehr Resistenzen", {"fire", "cold", "lightning"}),
-    (r"patches of .*Ground", "yellow", "schädlicher Boden"),
-    (r"additional Projectiles", "yellow", "zusätzliche Projektile"),
-    (r"less effect of Curses on Monsters", "yellow", "Flüche wirken schwächer auf Gegner", {"curses"}),
-    (r"Cursed with", "yellow", "Fluch auf dir (langsamer oder weniger Schaden)"),
-    (r"more Monster Life|maximum Life as Extra", "yellow", "Gegner haben mehr Leben/ES"),
-    (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "yellow", "Gegner verursachen leichter Ailments"),
-    (r"reduced Flask Charges", "yellow", "Flasks laden langsamer"),
+     "enemies take less crit damage (your build relies on crits)", {"crit"}),
+    (r"increased Ailment Threshold", "red", "ailments are harder to apply (your build needs them)", {"ailments", "dot"}),
+    (r"Monsters are Armoured", "red", "enemies reduce physical damage (your main damage)", {"physical"}),
+    (r"Damage as Extra", "yellow", "enemies deal extra elemental/chaos damage"),
+    (r"increased Monster Damage", "yellow", "enemies deal more damage"),
+    (r"increased Attack, Cast and Movement Speed|Monsters have .*(Attack|Cast|Movement) Speed", "yellow", "enemies are faster"),
+    (r"Monsters have .*(Critical Hit Chance|Critical Damage Bonus)", "yellow", "enemies crit more often/harder"),
+    (r"Monster Damage Penetrates", "yellow", "enemies penetrate your resistances"),
+    (r"Monster Elemental Resistances", "yellow", "enemies have more resistances", {"fire", "cold", "lightning"}),
+    (r"patches of .*Ground", "yellow", "harmful ground"),
+    (r"additional Projectiles", "yellow", "additional projectiles"),
+    (r"less effect of Curses on Monsters", "yellow", "curses are weaker on enemies", {"curses"}),
+    (r"Cursed with", "yellow", "curse on you (slower or less damage)"),
+    (r"more Monster Life|maximum Life as Extra", "yellow", "enemies have more life/ES"),
+    (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "yellow", "enemies inflict ailments more easily"),
+    (r"reduced Flask Charges", "yellow", "flasks gain charges more slowly"),
 ]
 WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Monsters", "Magic Monsters",
                     "Waystone Drop Chance", "Revives Available", "Waystone Tier")
@@ -84,10 +84,10 @@ def waystone_short(w: dict) -> str:
     """One line for the notification on top of the game."""
     reasons = list(dict.fromkeys(x["reason"] for x in w["mods"] if x["level"] == "red"))
     if reasons:
-        return f"{w['red']} gefährlich: " + " · ".join(reasons)
+        return f"{w['red']} dangerous: " + " · ".join(reasons)
     if w["yellow"]:
-        return f"{w['yellow']}× aufpassen: " + " · ".join(dict.fromkeys(x["reason"] for x in w["mods"] if x["level"] == "yellow"))
-    return "Keine gefährlichen Mods für deinen Build erkannt."
+        return f"{w['yellow']}× be careful: " + " · ".join(dict.fromkeys(x["reason"] for x in w["mods"] if x["level"] == "yellow"))
+    return "No mods recognised that are dangerous for your build."
 
 
 # --- Map tracker -----------------------------------------------------------------------------------

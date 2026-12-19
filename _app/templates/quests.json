@@ -3,7 +3,7 @@
   "id": "beira",
   "act": 1,
   "name": "Beira of the Rotten Pack (Clearfell)",
-  "reward": "+10 % Kälte",
+  "reward": "+10% Cold",
   "resi": {
    "cold": 10
   },
@@ -41,7 +41,7 @@
   "id": "candlemass",
   "act": 1,
   "name": "Candlemass, the Living Rite (Ogham Manor)",
-  "reward": "+20 Leben",
+  "reward": "+20 Life",
   "life": 20,
   "area": "Ogham Manor",
   "done": false
@@ -59,7 +59,7 @@
   "id": "medallion",
   "act": 2,
   "name": "Medallion (Valley of the Titans)",
-  "reward": "+1 Charm-Slot",
+  "reward": "+1 charm slot",
   "area": "Valley of the Titans",
   "done": false
  },
@@ -76,7 +76,7 @@
   "id": "sisters",
   "act": 2,
   "name": "Sisters of Garukhan (Spires of Deshar)",
-  "reward": "+10 % Blitz",
+  "reward": "+10% Lightning",
   "resi": {
    "lightning": 10
   },
@@ -88,8 +88,8 @@
   "act": 2,
   "area": "Trial of the Sekhemas",
   "kind": "trial",
-  "name": "Aufstieg 1: Trial of the Sekhemas (Balbala's Barya aus dem Traitor's Passage) oder Trial of Chaos in Akt 3",
-  "reward": "2 Aszendenz-Punkte",
+  "name": "Ascension 1: Trial of the Sekhemas (Balbala's Barya from the Traitor's Passage) or Trial of Chaos in Act 3",
+  "reward": "2 ascendancy points",
   "done": false
  },
  {
@@ -114,7 +114,7 @@
   "id": "blackjaw",
   "act": 3,
   "name": "Blackjaw, the Remnant (Jiquani's Machinarium)",
-  "reward": "+10 % Feuer",
+  "reward": "+10% Fire",
   "resi": {
    "fire": 10
   },
@@ -153,8 +153,8 @@
   "act": 3,
   "area": "The Temple of Chaos",
   "kind": "trial",
-  "name": "Aufstieg 2: die andere Prüfung, z. B. Trial of Chaos (Chimeral Inscribed Ultimatum von Xyclucian in den Chimeral Wetlands)",
-  "reward": "2 Aszendenz-Punkte",
+  "name": "Ascension 2: the other trial, e.g. Trial of Chaos (Chimeral Inscribed Ultimatum from Xyclucian in the Chimeral Wetlands)",
+  "reward": "2 ascendancy points",
   "done": false
  },
  {
@@ -170,7 +170,7 @@
   "id": "great-white-one",
   "act": 4,
   "name": "Great White One (Whakapanu Island)",
-  "reward": "+30% increased Armour, Evasion and Energy Shield (Shark Fin bei Kaimana in Ngakanu oder Kingsmarch abgeben)",
+  "reward": "+30% increased Armour, Evasion and Energy Shield (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)",
   "from_guide": true,
   "area": "Whakapanu Island",
   "done": false
@@ -197,7 +197,7 @@
   "id": "tawhoa",
   "act": 4,
   "name": "Tawhoa's Test (Halls of the Dead)",
-  "reward": "+5 % Blitz",
+  "reward": "+5% Lightning",
   "resi": {
    "lightning": 5
   },
@@ -217,7 +217,7 @@
   "id": "tasalio",
   "act": 4,
   "name": "Tasalio's Test (Halls of the Dead)",
-  "reward": "+5 % Kälte",
+  "reward": "+5% Cold",
   "resi": {
    "cold": 5
   },
@@ -228,7 +228,7 @@
   "id": "ngamahu",
   "act": 4,
   "name": "Ngamahu's Test (Halls of the Dead)",
-  "reward": "+5 % Feuer",
+  "reward": "+5% Fire",
   "resi": {
    "fire": 5
   },
@@ -276,8 +276,8 @@
   "act": 7,
   "area": null,
   "kind": "trial",
-  "name": "Aufstieg 3: Trial of Chaos mit 7 Räumen (ab Level 55) oder Trial of the Sekhemas ab Gebietsstufe 60",
-  "reward": "2 Aszendenz-Punkte",
+  "name": "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60",
+  "reward": "2 ascendancy points",
   "done": false
  },
  {
@@ -285,8 +285,8 @@
   "act": 7,
   "area": null,
   "kind": "trial",
-  "name": "Aufstieg 4: Trial of Chaos mit 10 Räumen (ab Level 65) oder Trial of the Sekhemas ab Gebietsstufe 75",
-  "reward": "2 Aszendenz-Punkte",
+  "name": "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75",
+  "reward": "2 ascendancy points",
   "done": false
  }
 ]

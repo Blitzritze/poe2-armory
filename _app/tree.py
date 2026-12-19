@@ -15,6 +15,8 @@ import urllib.request
 from collections import deque
 from pathlib import Path
 
+import translation
+
 VERSION = "1.0.0"
 FORMAT = 2  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
@@ -236,7 +238,7 @@ def empty() -> dict:
 
 # Target trees: one per act (1–6), the final tree (“final” = status["target"]) and your own targets (“e-…”, with a name,
 # e.g. “Endgame budget” / “Endgame expensive”). status["final_target"] says which target applies if the act has none.
-TARGET_NAMES = {"1": "Akt 1", "2": "Akt 2", "3": "Akt 3", "4": "Akt 4", "5": "Akt 5", "6": "Akt 6", "final": "Endbaum"}
+TARGET_NAMES = {"1": "Act 1", "2": "Act 2", "3": "Act 3", "4": "Act 4", "5": "Act 5", "6": "Act 6", "final": "Final tree"}
 
 
 def key_for_act(act: int) -> str:
@@ -254,8 +256,8 @@ def valid_key(status: dict, key: str | None) -> bool:
 
 def target_name(status: dict, key: str) -> str:
     if is_own(key):
-        return status.get("targets", {}).get(key, {}).get("name") or "Eigenes Ziel"
-    return TARGET_NAMES.get(key, "Endbaum")
+        return status.get("targets", {}).get(key, {}).get("name") or "Your own target"
+    return TARGET_NAMES.get(key, "Final tree")
 
 
 def final_target_key(status: dict) -> str:
@@ -317,9 +319,9 @@ def change_text(old: dict, new: dict) -> str:
     a, n = _important(old), _important(new)
     parts = []
     if n - a:
-        parts.append("neu: " + ", ".join(sorted(K[k]["n"] for k in n - a)))
+        parts.append("new: " + ", ".join(sorted(K[k]["n"] for k in n - a)))
     if a - n:
-        parts.append("entfernt: " + ", ".join(sorted(K[k]["n"] for k in a - n)))
+        parts.append("removed: " + ", ".join(sorted(K[k]["n"] for k in a - n)))
     return "; ".join(parts)
 
 
@@ -395,7 +397,7 @@ def summary(status: dict, class_text: str, act: int = 0) -> str:
         kn = b["nodes"]
         z = count_nodes(kn)
         info = f", Stand {b['changed']}" if b.get("changed") else ""
-        source = f", Grundlage: {b['source']}" if b.get("source") else ""
+        source = f", Grundlage: {translation.german(b['source'])}" if b.get("source") else ""
         if b.get("edited"):
             source += f", danach in der App angepasst (zuletzt {b['edited']})"
         lines.append(f"## {title}: {z['main']} Hauptpunkte, Waffenset 1: {z['set1']}, Waffenset 2: {z['set2']}, "
@@ -431,7 +433,7 @@ def summary(status: dict, class_text: str, act: int = 0) -> str:
     else:
         lines.append("## Ist-Baum: noch nicht erfasst")
     if target["nodes"]:
-        tree_text(f"Ziel-Baum ({target_name(status, key)})", target)
+        tree_text(f"Ziel-Baum ({translation.german(target_name(status, key))})", target)
         lines.append(f"Noch fehlende Ziel-Knoten: {u['open']}")
         if u["missing"]:
             lines.append("Fehlende Ziel-Notables/Keystones: " + ", ".join(K[k]["n"] for k in u["missing"]))

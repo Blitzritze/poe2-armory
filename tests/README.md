@@ -23,6 +23,7 @@ It needs Linux, Git and Node.js. The first run downloads the images and the game
 | `--base <commit>` | Version to compare with |
 | `--new <commit or folder>` | Version to check, default: the working folder |
 | `--lang en` or `--lang de` | Only one language, default: both |
+| `--profile new` | The new version gets the current `tests/demo`, default: both get the one of the base version |
 | `--show <number>` | How many differences are printed |
 | `--self-test` | Puts two mistakes into the new version. The comparison must report both |
 

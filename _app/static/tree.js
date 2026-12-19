@@ -14,8 +14,8 @@ const TREE = {
 const GRID = 400;
 const SPRITE_NAMES = ['skills', 'skills-disabled', 'frame'];
 const COLOUR = { main: '#e8c56b', set1: '#ef7560', set2: '#5fd18c', target: '#5aaaff', extra: '#ff9a3c' };
-const KIND_NAME = { main: L('Hauptpunkt'), set1: L('Waffenset 1'), set2: L('Waffenset 2') };
-const ATTR_NAME = { str: L('Stärke'), dex: L('Geschick'), int: L('Intelligenz') };
+const KIND_NAME = { main: L('Main point'), set1: L('Weapon set 1'), set2: L('Weapon set 2') };
+const ATTR_NAME = { str: L('Strength'), dex: L('Dexterity'), int: L('Intelligence') };
 
 const cv = $('#tree-canvas');
 const ctx = cv.getContext('2d');
@@ -28,7 +28,7 @@ async function loadTree() {
     let a = await api(treePath());
     TREE.status = a.status; TREE.info = a;
     if (!TREE.K) {
-      $('#tree-loading').textContent = a.data ? L('Lade Passivbaum …') : L('Lade die offiziellen Baumdaten von GGG (einmalig, ca. 7 MB) …');
+      $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
       if (!a.class) { a = await api(treePath()); TREE.status = a.status; TREE.info = a; }
@@ -42,7 +42,7 @@ async function loadTree() {
     draw();
   } catch (e) {
     $('#tree-loading').hidden = false;
-    $('#tree-loading').textContent = L('Passivbaum nicht verfügbar: ') + e.message;
+    $('#tree-loading').textContent = L('Passive tree not available: ') + e.message;
   } finally { TREE.loading = false; }
 }
 
@@ -188,7 +188,7 @@ async function save(kind, k) {
     let a = await api('/api/tree', { kind: kind, nodes: b.nodes, attributes: b.attributes, target: kind === 'target' ? k : undefined });
     if (TREE.targetChoice && a.target_key !== TREE.targetChoice) a = await api(treePath());
     if (!TREE.saveTimer) { TREE.status = a.status; TREE.info = a; renderTreePage(); draw(); }
-  } catch (e) { TREE.message = L('Speichern fehlgeschlagen: ') + e.message; renderTreePage(); }
+  } catch (e) { TREE.message = L('Saving failed: ') + e.message; renderTreePage(); }
   finally { TREE.saving = false; }
 }
 
@@ -360,15 +360,15 @@ function nodeAt(sx, sy) {
 
 function nodeTip(k) {
   const n = TREE.K[k], currentNodes = treeOf('current'), targetNodes = treeOf('target');
-  const type = { notable: 'Notable', keystone: 'Keystone', jewel: L('Juwel-Sockel'), attribute: L('Attribut'), 'asc-start': L('Aszendenz') }[n.t] || '';
+  const type = { notable: 'Notable', keystone: 'Keystone', jewel: L('Jewel socket'), attribute: L('Attribute'), 'asc-start': L('Ascendancy') }[n.t] || '';
   const rows = n.s.map(s => `<div class="tt-mod">${esc(s).replace(/\n/g, '<br>')}</div>`).join('');
   const st = [];
-  st.push(currentNodes.nodes[k] ? L`Ist: verteilt${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Ist: nicht verteilt'));
-  if (Object.keys(targetNodes.nodes).length) st.push(targetNodes.nodes[k] ? L('Ziel: ja') : L('Ziel: nein'));
+  st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));
+  if (Object.keys(targetNodes.nodes).length) st.push(targetNodes.nodes[k] ? L('Target: yes') : L('Target: no'));
   const choice = (TREE.edit ? treeOf(TREE.edit) : currentNodes).attributes[k];
-  if (n.t === 'attribute' && choice) st.push(L('Gewählt: ') + ATTR_NAME[choice]);
-  if (TREE.edit) st.push(n.t === 'attribute' ? L('Klick: verteilen/entfernen · Rechtsklick: Attribut wählen') : L('Klick: verteilen/entfernen'));
-  else st.push(L('Rechtsklick: im Wiki öffnen'));
+  if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
+  if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
+  else st.push(L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.n)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
     `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
@@ -450,19 +450,19 @@ $('#tree-search').addEventListener('input', e => {
     const n = TREE.K[k];
     if (n.t !== 'start' && (n.n.toLowerCase().includes(TREE.search) || n.s.some(s => s.toLowerCase().includes(TREE.search)))) TREE.hits.add(k);
   }
-  $('#tree-hits').textContent = TREE.search.length >= 2 ? L`${TREE.hits.size} Treffer` : '';
+  $('#tree-hits').textContent = TREE.search.length >= 2 ? L`${TREE.hits.size} hits` : '';
   draw();
 });
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });
 function renderTargetChoice() {
   const info = TREE.info || {}, list = info.target_list || [];
-  const name = k => LS((list.find(z => z.key === k) || {}).name) || L('Endbaum');
-  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Ziel: ${esc(LS(z.name))}` +
-    `${z.key === info.final_target ? L(' (Endziel)') : ''}${z.filled ? ' ✓' : L(' (leer)')}</option>`;
-  $('#tree-target').innerHTML = L`<option value="auto">Ziel: automatisch (${esc(name(info.target_active))})</option>` +
-    L`<optgroup label="Akte">${list.filter(z => /^[1-6]$/.test(z.key)).map(opt).join('')}</optgroup>` +
+  const name = k => LS((list.find(z => z.key === k) || {}).name) || L('Final tree');
+  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Target: ${esc(LS(z.name))}` +
+    `${z.key === info.final_target ? L(' (final target)') : ''}${z.filled ? ' ✓' : L(' (empty)')}</option>`;
+  $('#tree-target').innerHTML = L`<option value="auto">Target: automatic (${esc(name(info.target_active))})</option>` +
+    L`<optgroup label="Acts">${list.filter(z => /^[1-6]$/.test(z.key)).map(opt).join('')}</optgroup>` +
     L`<optgroup label="Endgame">${list.filter(z => !/^[1-6]$/.test(z.key)).map(opt).join('')}</optgroup>` +
-    L('<option value="new">＋ Eigenes Ziel anlegen …</option>');
+    L('<option value="new">＋ Create your own target …</option>');
   if (!TREE.targetChoice) $('#tree-target').value = 'auto';
 }
 async function manageTargets(data) {
@@ -475,10 +475,10 @@ async function manageTargets(data) {
 }
 $('#tree-target').addEventListener('change', async e => {
   if (e.target.value === 'new') {
-    const name = prompt(L('Name des eigenen Ziels, z. B. „Endgame günstig“ oder „Endgame teuer“:'));
+    const name = prompt(L('Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:'));
     if (!name || !name.trim()) return renderTargetChoice();
     const template = targetKey();
-    const copy = confirm(L`Mit dem Baum von „${LS(TREE.info?.target_name) || L('Endbaum')}“ als Startpunkt anlegen?\n(Abbrechen = leer anlegen)`);
+    const copy = confirm(L`Start from the tree of “${LS(TREE.info?.target_name) || L('Final tree')}”? (Cancel = start empty)`);
     return manageTargets({ action: 'new', name: name.trim(), copy_of: copy ? template : null });
   }
   TREE.targetChoice = e.target.value === 'auto' ? null : e.target.value;
@@ -488,8 +488,8 @@ $('#tree-status').addEventListener('click', e => {
   const b = e.target.closest('[data-target-action]');
   if (!b) return;
   const key = targetKey(), a = b.dataset.targetAction;
-  if (a === 'rename') { const n = prompt(L('Neuer Name:'), TREE.info?.target_name || ''); if (n && n.trim()) manageTargets({ action: a, key, name: n.trim() }); }
-  else if (a === 'delete') { if (confirm(L`Eigenes Ziel „${TREE.info?.target_name}“ löschen?`)) manageTargets({ action: a, key }); }
+  if (a === 'rename') { const n = prompt(L('New name:'), TREE.info?.target_name || ''); if (n && n.trim()) manageTargets({ action: a, key, name: n.trim() }); }
+  else if (a === 'delete') { if (confirm(L`Delete your own target “${TREE.info?.target_name}”?`)) manageTargets({ action: a, key }); }
   else manageTargets({ action: 'final_target', key });
 });
 
@@ -498,11 +498,11 @@ function nodeRow(k, withButton) {
   const n = TREE.K[k], s = n.s[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
     `<span class="tree-name"><b>${esc(n.n)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}</span>` +
-    (withButton ? L`<button class="button mini" data-take="${k}" title="Als verteilt in den Ist-Baum übernehmen">✓</button>` : '') + '</div>';
+    (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {
   if (!z) return '';
-  return [L`${z.main} Haupt`, z.set1 ? L`${z.set1} Set 1` : '', z.set2 ? L`${z.set2} Set 2` : '', L`${z.ascendancy} Aszendenz`].filter(Boolean).join(' · ');
+  return [L`${z.main} main`, z.set1 ? L`${z.set1} set 1` : '', z.set2 ? L`${z.set2} set 2` : '', L`${z.ascendancy} ascendancy`].filter(Boolean).join(' · ');
 }
 const date = s => s ? shortTime(s) : '';
 function renderTreePage() {
@@ -510,27 +510,27 @@ function renderTreePage() {
   renderTargetChoice();
   const info = TREE.info, current = treeOf('current'), target = treeOf('target');
   const targetEmpty = !Object.keys(target.nodes).length;
-  $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">Noch kein Ziel-Baum. Lies einen Screenshot vom Guide ein oder bearbeite das Ziel.</div>')
-    : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') + L`<div class="quiet small">${info.open} Ziel-Punkte fehlen noch.</div>`
-      : L('<div class="good">Ziel erreicht.</div>');
+  $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a screenshot of the guide or edit the target.</div>')
+    : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') + L`<div class="quiet small">${info.open} target points still missing.</div>`
+      : L('<div class="good">Target reached.</div>');
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind);
-    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Ist') : L('Ziel · ') + esc(LS(info.target_name) || L('Endbaum'))}</span>` +
+    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Current') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
       `<span class="value">${counterText(info.counts?.[kind])}</span></div>` +
-      `<div class="quiet small">${b.changed ? L`Stand ${date(b.changed)}` : L('noch leer')}${b.source ? L(' · Grundlage: ') + esc(LS(b.source)) : ''}` +
-      `${b.edited ? L(' · in der App angepasst am ') + date(b.edited) : ''}</div>` +
-      L`<span class="button-group"><button class="button small" data-screenshot="${kind}">Screenshot → ${kind === 'current' ? L('Ist') : L('Ziel')}</button>` +
+      `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
+      `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}</div>` +
+      L`<span class="button-group"><button class="button small" data-screenshot="${kind}">Screenshot → ${kind === 'current' ? L('Current') : L('Target')}</button>` +
       (kind === 'target' && !/^[1-6]$/.test(targetKey()) ? (info.final_target === targetKey()
-        ? L('<span class="quiet small">Endziel: gilt, wenn es für deinen Akt kein eigenes Ziel gibt</span>')
-        : L('<button class="button small" data-target-action="final_target" title="Dieses Ziel gilt, wenn es für deinen Akt kein eigenes gibt (Endgame)">Als Endziel nutzen</button>')) +
-        (targetKey().startsWith('e-') ? L('<button class="button small" data-target-action="rename">Umbenennen</button><button class="button small" data-target-action="delete">Löschen</button>') : '') : '') +
+        ? L('<span class="quiet small">Final target: used if your act has no target of its own</span>')
+        : L('<button class="button small" data-target-action="final_target" title="This target is used if your act has none of its own (endgame)">Use as final target</button>')) +
+        (targetKey().startsWith('e-') ? L('<button class="button small" data-target-action="rename">Rename</button><button class="button small" data-target-action="delete">Delete</button>') : '') : '') +
       '</span></div>';
-  }).join('') + (TREE.pasted ? L`<div class="tree-paste">Eingefügtes Bild übernehmen als <button class="button gold small" data-paste="current">Ist</button>` +
-    L`<button class="button gold small" data-paste="target">Ziel</button><button class="button small" data-paste="">Verwerfen</button></div>` : '') +
+  }).join('') + (TREE.pasted ? L`<div class="tree-paste">Use the pasted image as <button class="button gold small" data-paste="current">Current</button>` +
+    L`<button class="button gold small" data-paste="target">Target</button><button class="button small" data-paste="">Discard</button></div>` : '') +
     `<div id="tree-message" class="small">${TREE.message}</div>`;
-  $('#tree-diff').innerHTML = targetEmpty ? L('<div class="quiet small">Ohne Ziel-Baum gibt es keinen Vergleich.</div>') :
-    L`<h4>Fehlt noch (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nichts</div>')}` +
-    L`<h4>Nicht im Ziel (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nichts</div>')}`;
+  $('#tree-diff').innerHTML = targetEmpty ? L('<div class="quiet small">There is no comparison without a target tree.</div>') :
+    L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
+    L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
   $('#tree-asc').textContent = info.ascendancy ? `${info.class} · ${info.ascendancy.name}` : (info.class || '');
 }
 const page = $('.tree-sidebar');
@@ -548,7 +548,7 @@ page.addEventListener('click', async e => {
 });
 
 async function readScreenshot(kind, image, button) {
-  TREE.message = L('<span class="thinking">Lese den Passivbaum aus dem Bild (ca. 10 Sekunden)</span>');
+  TREE.message = L('<span class="thinking">Reading the passive tree from the image (about 10 seconds)</span>');
   renderTreePage();
   if (button) button.disabled = true;
   try {
@@ -560,11 +560,11 @@ async function readScreenshot(kind, image, button) {
     const name = k => TREE.K[k]?.n || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);
     const added = a.import.added, path = a.import.removed;
-    TREE.message = L`<span class="good">${a.import.recognised} verteilte Knoten erkannt (${esc(LS(a.import.source))}).</span> ` +
-      (added.length ? L`+${added.length} neu${important(added).length ? ': ' + esc(important(added).join(', ')) : ''}. ` : L('Keine neuen Knoten. ')) +
-      (path.length ? L`−${path.length} entfernt${important(path).length ? ': ' + esc(important(path).join(', ')) : ''}. ` : '') +
-      (kind === 'target' && !a.import.whole ? L('Der Screenshot zeigt nur einen Teil des Ziels: ersetzt wurde nur dieser Bereich. ') : '') +
-      L('Aszendenz bitte von Hand pflegen (im Screenshot anders angeordnet).');
+    TREE.message = L`<span class="good">${a.import.recognised} allocated nodes recognised (${esc(LS(a.import.source))}).</span> ` +
+      (added.length ? L`+${added.length} new${important(added).length ? ': ' + esc(important(added).join(', ')) : ''}. ` : L('No new nodes. ')) +
+      (path.length ? L`−${path.length} removed${important(path).length ? ': ' + esc(important(path).join(', ')) : ''}. ` : '') +
+      (kind === 'target' && !a.import.whole ? L('The screenshot shows only part of the target: only that area was replaced. ') : '') +
+      L('Please maintain the ascendancy by hand (it is arranged differently in the screenshot).');
     fitView(); draw();
   } catch (e) {
     TREE.message = `<span class="error">${esc(e.message)}</span>`;

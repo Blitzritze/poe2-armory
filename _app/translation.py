@@ -1,10 +1,12 @@
 """Language for everything the AI writes and for fixed words that the server itself stores in files.
 
-English is the default language and the fallback for everything that is missing in another language. The texts in the code
-are German, they serve as keys. static/language.js translates the interface, both use the files in static/languages/. The questions
-to the AI stay German, so that it judges by the same rules in every language. For other languages only the words for the verdicts
-in that language and the instruction about the language of the answer are added. Inside the app the verdicts are always German,
-they are read in all languages: this way old answers stay valid after a change of the language.
+The texts in the code are English. Every other language is a file in static/languages/, and what is missing there appears in English.
+static/language.js translates the interface by the same rules and with the same files. Until December 2026 the texts in the code were
+German, and the app stored them in the files of the profiles. They are recognised in every language with the help of de.json.
+
+The questions to the AI are German, so that it judges by the same rules in every language: german() gives them the texts of the app. For other
+languages only the words for the verdicts in that language and the instruction about the language of the answer are added. Inside the app
+the verdicts are always English, they are read in all languages: this way old answers stay valid after a change of the language.
 """
 from __future__ import annotations
 
@@ -16,36 +18,57 @@ from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parent / "static" / "languages"
 DEFAULT = "en"
-VERDICTS = ("Anlegen", "Kaufen", "Craften", "Aufheben", "Weg")
-VERDICTS_WAYSTONE = ("Laufen", "Umrollen")
-# terms of the app that should always be called the same in answers (translation from the language file)
-TERMS = ("Waffe", "Offhand", "Helm", "Brust", "Handschuhe", "Stiefel", "Gürtel", "Amulett", "Lebens-Flask", "Mana-Flask", "Präfix", "Suffix",
-         "Leben", "Feuer", "Kälte", "Blitz", "Stärke", "Geschick", "Intelligenz", "Resistenzen", "ungekappt", "Attribut-Falle", "Akt", "Lager",
-         "Beute", "Händler", "Passivbaum", "Ist-Baum", "Ziel-Baum", "Aszendenz", "zerlegen", "Als Nächstes")
-_active: dict = {"code": "de", "catalog": {}}
+ENGLISH = {"_name": "English", "_locale": "en-GB", "_ai_name": "Englisch (English)", "texts": {}, "server": {}}
+CONTEXT = "\x04"  # "Unknown slot.\x04setup": what follows tells two equal English texts apart. In the language files it is written as "|"
+VERDICTS = ("Equip", "Buy", "Craft", "Keep", "Discard")
+VERDICTS_WAYSTONE = ("Run", "Reroll")
+# Terms of the app that should always be called the same in answers (translation from the language file)
+TERMS = ("Weapon", "Offhand", "Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Life Flask", "Mana Flask", "Prefix", "Suffix",
+         "Life", "Fire", "Cold", "Lightning", "Strength", "Dexterity", "Intelligence", "Resistances", "uncapped", "attribute trap", "Act", "Stash",
+         "Loot", "Vendor", "Passive Tree", "current tree", "target tree", "Ascendancy", "salvage", "Next steps")
+_active: dict = {"code": DEFAULT}
 
 
 @functools.cache
 def catalog(code: str) -> dict:
-    """Language file; what is missing or empty there comes from the English one."""
+    """Language file as it is. English has none, its texts are in the code."""
+    if code == DEFAULT:
+        return ENGLISH
     try:
         k = json.loads((FOLDER / f"{code}.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-    if code != DEFAULT:
-        base = catalog(DEFAULT)
-        for part in ("texte", "server"):
-            k[part] = {**base.get(part, {}), **{a: b for a, b in k.get(part, {}).items() if b}}
-    return k
+        return {"texts": {}, "server": {}}
+    return {**k, **{part: {a: b for a, b in k.get(part, {}).items() if b} for part in ("texts", "server")}}
+
+
+@functools.cache
+def messages(code: str) -> dict[str, str]:
+    """Server texts for ls() and LS(): {text as the app made it: text in this language}. Besides the English texts of the code there are
+    the German ones that the app stored until December 2026."""
+    own, out = catalog(code), {}
+
+    def target(part: str, english: str, german: str) -> str:
+        t = own[part].get(english) or english.split("|")[0]
+        for n in re.findall(r"\{(\d+)=\}", german):  # text by the player: never translate it, whatever the file says
+            t = t.replace(f"{{{n}}}", f"{{{n}=}}")
+        return t
+    for part in ("texts", "server") if code != "de" else ():
+        for english, german in catalog("de")[part].items():
+            if not re.search(r"\{\d+[?!]|<" if part == "server" else r"[{<]", german):
+                out[german.replace("=}", "}")] = target(part, english, german)
+    for english, german in catalog("de")["server"].items():
+        out[english.replace("|", CONTEXT)] = target("server", english, german)
+    return out
 
 
 def languages() -> list[dict]:
-    """All languages, German first: canonical() and in_all_languages() rely on that."""
-    return [{"code": "de", "name": "Deutsch"}] + [{"code": p.stem, "name": catalog(p.stem).get("_name") or p.stem} for p in sorted(FOLDER.glob("*.json"))]
+    """All languages, English first. An en.json can be left over from an older version."""
+    codes = [DEFAULT, *sorted(p.stem for p in FOLDER.glob("*.json") if p.stem != DEFAULT)]
+    return [{"code": c, "name": catalog(c).get("_name") or c} for c in codes]
 
 
 def activate(code: str) -> None:
-    _active.update(code=code, catalog={} if code == "de" else catalog(code))
+    _active["code"] = code
 
 
 def code() -> str:
@@ -54,16 +77,14 @@ def code() -> str:
 
 def name() -> str:
     """Name of the language in an instruction to the AI, e.g. “Englisch (English)”."""
-    return "Deutsch" if code() == "de" else _active["catalog"].get("_ki_name") or _active["catalog"].get("_name") or code()
+    k = catalog(code())
+    return k.get("_ai_name") or k.get("_name") or code()
 
 
-def _look_up(k: dict, text: str) -> str:
-    return k.get("server", {}).get(text) or k.get("texte", {}).get(text) or ""
-
-
-def word(text: str) -> str:
-    """Fixed text in the selected language, German without a translation."""
-    return _look_up(_active["catalog"], text) or text
+def word(text: str, language: str | None = None) -> str:
+    """Fixed text in the selected language, English without a translation."""
+    k = catalog(language or code())
+    return k["server"].get(text) or k["texts"].get(text) or text
 
 
 def _insert(target: str, value) -> str:
@@ -75,40 +96,66 @@ def _insert(target: str, value) -> str:
     return re.sub(r"\{(\d+)([?!])([^{}]*)\}|\{(\d+)(=?)\}", replace, target)
 
 
+# Texts of the game and of the app are both English. After “+” and before “%” or “skills” only a number counts as an inserted value,
+# otherwise “+{0} Life” would match “+20 to maximum Life”
+BEFORE_UNIT = re.compile(r" ?%| [Ss]kills$")
+
+
 @functools.cache
 def _patterns(code: str) -> list[tuple[re.Pattern, list[int], str]]:
     out = []
-    for text, target in catalog(code).get("server", {}).items():
+    for text, target in messages(code).items():
         if numbers := [int(n) for n in re.findall(r"\{(\d+)\}", text)]:
-            out.append((re.compile("(.*?)".join(map(re.escape, re.split(r"\{\d+\}", text))), re.S), numbers, target, len(re.sub(r"\{\d+\}", "", text))))
+            fixed = re.split(r"\{\d+\}", text)
+            values = [r"(-?[\d.,]+)" if a.endswith("+") or BEFORE_UNIT.match(b) else "(.*?)" for a, b in zip(fixed, fixed[1:])]
+            rx = "".join(re.escape(a) + b for a, b in zip(fixed, [*values, ""]))
+            out.append((re.compile(rx, re.S), numbers, target, len("".join(fixed))))
     return [x[:3] for x in sorted(out, key=lambda x: -x[3])]
 
 
-def ls(text: str, inner: bool = False) -> str:
-    """A message with inserted values in the selected language, like LS() in language.js. Unknown texts stay as they are."""
-    if code() == "de" or not text.strip():
+@functools.lru_cache(5000)
+def _translate(text: str, code: str) -> str | None:
+    """None if the text is unknown."""
+    if not text.strip():
         return text
-    if t := _look_up(_active["catalog"], text):
+    if t := messages(code).get(text) or catalog(code)["texts"].get(text):
         return t
 
     def by_pattern(only_player_texts: bool) -> str | None:
-        for rx, numbers, target in _patterns(code()):
+        for rx, numbers, target in _patterns(code):
             if ("=}" in target or not only_player_texts) and (m := rx.fullmatch(text)):
-                return _insert(target, lambda n, raw: (lambda w: w if raw else ls(w, True))(m.group(numbers.index(n) + 1) if n in numbers else ""))
+                def value(n: int, raw: bool) -> str:
+                    w = m.group(numbers.index(n) + 1) if n in numbers else ""  # noqa: B023 - used right away
+                    return w if raw else _translate(w, code) or w
+                return _insert(target, value)
         return None
     if (t := by_pattern(True)) is not None:
         return t
     if ", " in text:  # enumeration: only if every part can be translated
-        parts = [(x, ls(x, True)) for x in text.split(", ")]
-        if all(a != b for a, b in parts):
-            return ", ".join(b for _, b in parts)
+        parts = [_translate(x, code) for x in text.split(", ")]
+        if None not in parts:
+            return ", ".join(parts)
     if (t := by_pattern(False)) is not None:
         return t
-    if " · " in text:
-        return " · ".join(ls(x, True) for x in text.split(" · "))
-    if inner and " oder " in text and not re.search(r"[.!?] ", text):  # “A oder B” only in inserted values, never in whole sentences
-        return f" {word('oder')} ".join(ls(x, True) for x in text.split(" oder "))
-    return text
+    for between in (" · ", OR):
+        if between in text:
+            return (between if between != OR else f" {word('or', code)} ").join(_translate(x, code) or x for x in text.split(between))
+    return text.split(CONTEXT)[0] if CONTEXT in text else None
+
+
+def ls(text: str) -> str:
+    """A message with inserted values in the selected language, like LS() in language.js. Unknown texts stay as they are."""
+    t = _translate(text, code())
+    return text if t is None else t
+
+
+def german(text: str) -> str:
+    """The same in German, for the questions to the AI."""
+    t = _translate(text, "de")
+    return text if t is None else t
+
+
+OR = " \u2060or "  # between alternatives in a message. The invisible character tells it apart from an “or” in a text of the game
 
 
 def report(text: str, stamp: bool = True) -> None:
@@ -117,29 +164,31 @@ def report(text: str, stamp: bool = True) -> None:
 
 
 def in_all_languages(text: str) -> list[str]:
-    """German and all translations, to find headings that were written earlier."""
-    return list(dict.fromkeys([text, *(t for s in languages()[1:] if (t := _look_up(catalog(s["code"]), text)))]))
+    """English and all translations, to find headings that were written earlier."""
+    return list(dict.fromkeys([text, *(word(text, s["code"]) for s in languages()[1:])]))
 
 
 # --- Reading verdicts ------------------------------------------------------------------------------------------
 
 @functools.cache
 def _verdict_words() -> dict[str, str]:
-    """Word for a verdict in lower case → German verdict that the app works with."""
+    """Word for a verdict in lower case → English verdict that the app works with."""
     out = {u.lower(): u for u in VERDICTS + VERDICTS_WAYSTONE}
     for s in languages()[1:]:
         for u in VERDICTS + VERDICTS_WAYSTONE:
-            if w := catalog(s["code"]).get("server", {}).get(u):
+            if w := catalog(s["code"])["server"].get(u):
                 out.setdefault(w.lower(), u)
     return out
 
 
 @functools.cache
 def verdict_group(waystones: bool = False) -> str:
-    """Regex part for all words for verdicts. Never match words of other languages before a hyphen: “**Craft-Hinweis**” is not a verdict."""
+    """Regex part for all words for verdicts. Never before a hyphen: “**Craft-Hinweis**” is not a verdict. Only the German words may be followed by
+    one, the AI always wrote them that way."""
     allowed = VERDICTS + (VERDICTS_WAYSTONE if waystones else ())
-    foreign = [w for w, u in _verdict_words().items() if u in allowed and w != u.lower()]
-    return "|".join([rf"{u}\b" for u in allowed] + [rf"{re.escape(w[:1].upper() + w[1:])}(?![\w-])" for w in sorted(foreign, key=len, reverse=True)])
+    german_words = [word(u, "de") for u in allowed]
+    others = [w for w, u in _verdict_words().items() if u in allowed and w not in {g.lower() for g in german_words}]
+    return "|".join([rf"{g}\b" for g in german_words] + [rf"{re.escape(w[:1].upper() + w[1:])}(?![\w-])" for w in sorted(others, key=len, reverse=True)])
 
 
 def canonical(w: str) -> str:
@@ -152,10 +201,10 @@ def to_ai(prompt: str, system: str) -> tuple[str, str]:
     """A request for the selected language. Unchanged in German."""
     if code() == "de":
         return prompt, system
-    n = name()
-    bold = re.compile(r"\*\*(" + "|".join(VERDICTS + VERDICTS_WAYSTONE) + r")(:?)\*\*")
-    prompt, system = (bold.sub(lambda m: f"**{word(m.group(1))}{m.group(2)}**", t) for t in (prompt, system))
-    terms = ", ".join(f"{b} = {word(b)}" for b in TERMS if word(b) != b)
+    n, verdicts = name(), {word(u, "de"): u for u in VERDICTS + VERDICTS_WAYSTONE}
+    bold = re.compile(r"\*\*(" + "|".join(verdicts) + r")(:?)\*\*")
+    prompt, system = (bold.sub(lambda m: f"**{word(verdicts[m.group(1)])}{m.group(2)}**", t) for t in (prompt, system))
+    terms = ", ".join(f"{word(b, 'de')} = {word(b)}" for b in TERMS if word(b) != word(b, "de"))
     system = system.replace("Antworte auf Deutsch", f"Antworte auf {n}") + (
         f"\n\n# Antwortsprache: {n}\nDer Spieler liest {n}, nicht Deutsch. Schreib alles, was er zu sehen bekommt, auf {n}: Überschriften, Urteile, "
         "Stichpunkte, Begründungen und freie Texte in JSON-Feldern. Das gilt auch, wenn Wissen, Verlauf oder frühere Antworten deutsch sind oder dort "

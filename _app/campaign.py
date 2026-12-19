@@ -72,17 +72,17 @@ def merge_quests(existing: list[dict], guide: list[dict]) -> tuple[list[dict], b
 # Stages 1 and 2 in the campaign (the first trial, then the other one), 3 and 4 in the endgame.
 TRIALS = [
     {"id": "trial-1", "act": 2, "area": "Trial of the Sekhemas", "kind": "trial",
-     "name": "Aufstieg 1: Trial of the Sekhemas (Balbala's Barya aus dem Traitor's Passage) oder Trial of Chaos in Akt 3",
-     "reward": "2 Aszendenz-Punkte"},
+     "name": "Ascension 1: Trial of the Sekhemas (Balbala's Barya from the Traitor's Passage) or Trial of Chaos in Act 3",
+     "reward": "2 ascendancy points"},
     {"id": "trial-2", "act": 3, "area": "The Temple of Chaos", "kind": "trial",
-     "name": "Aufstieg 2: die andere Prüfung, z. B. Trial of Chaos (Chimeral Inscribed Ultimatum von Xyclucian in den Chimeral Wetlands)",
-     "reward": "2 Aszendenz-Punkte"},
+     "name": "Ascension 2: the other trial, e.g. Trial of Chaos (Chimeral Inscribed Ultimatum from Xyclucian in the Chimeral Wetlands)",
+     "reward": "2 ascendancy points"},
     {"id": "trial-3", "act": 7, "area": None, "kind": "trial",
-     "name": "Aufstieg 3: Trial of Chaos mit 7 Räumen (ab Level 55) oder Trial of the Sekhemas ab Gebietsstufe 60",
-     "reward": "2 Aszendenz-Punkte"},
+     "name": "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60",
+     "reward": "2 ascendancy points"},
     {"id": "trial-4", "act": 7, "area": None, "kind": "trial",
-     "name": "Aufstieg 4: Trial of Chaos mit 10 Räumen (ab Level 65) oder Trial of the Sekhemas ab Gebietsstufe 75",
-     "reward": "2 Aszendenz-Punkte"},
+     "name": "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75",
+     "reward": "2 ascendancy points"},
 ]
 
 

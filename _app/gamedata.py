@@ -18,6 +18,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import translation
+
 DIR = Path(__file__).resolve().parent / "game-data"
 BASE_URL = "https://poe2db.tw/us/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "gzip"}
@@ -59,7 +61,7 @@ def read_page(text: str) -> dict:
     """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text]."""
     m = re.search(r"new ModsView\((\{.*?\})\);", text, re.S)
     if not m:
-        raise ValueError("keine Mod-Daten auf der Seite")
+        raise ValueError("no mod data on the page")
     j = json.loads(m.group(1))
 
     def entries(*kinds: str) -> list:
@@ -75,7 +77,7 @@ def read_page(text: str) -> dict:
          "desecrated": entries("desecrated"), "corrupted": entries("corrupted")}
     d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for x in j.get("socketable") or []]
     if not d["normal"]:
-        raise ValueError("keine normalen Mods auf der Seite")
+        raise ValueError("no normal mods on the page")
     return d
 
 
@@ -277,7 +279,7 @@ def conflicts(item: dict | None) -> list[dict]:
             i = mod_info(item, m, page)
             if i is None or not i["fits"]:
                 out.append({"page": page, "mod": m["name"], "game": f"T{m['tier']} {_mod_text(m)}",
-                            "data": f"T{i['tier']} {i['data']}" if i else "unbekannt"})
+                            "data": f"T{i['tier']} {i['data']}" if i else "unknown"})
     return out
 
 
@@ -379,16 +381,16 @@ def desecration(item: dict, has: dict, entries: list, groups: set) -> dict | Non
     already = any("desecrated" in m["flags"] for m in item["mods"])
     bones = []
     for n in names:
-        reason = ("nur auf Rare" if item["rarity"] != "Rare" else "Item hat schon einen Desecration-Mod" if already
-                  else f"nur bis Item-Level {GNAWED_UP_TO}" if n.startswith("Gnawed") and il > GNAWED_UP_TO else None)
+        reason = ("only on Rare" if item["rarity"] != "Rare" else "item already has a desecrated mod" if already
+                  else f"only up to item level {GNAWED_UP_TO}" if n.startswith("Gnawed") and il > GNAWED_UP_TO else None)
         bones.append({"name": n, "amount": has[n], "usable": reason is None, "reason": reason,
-                      "addition": f"Mods mindestens Stufe Level {ANCIENT_FROM}" if n.startswith("Ancient") else ""})
+                      "addition": f"mods at least level {ANCIENT_FROM}" if n.startswith("Ancient") else ""})
     p = item.get("open_affixes") or {}
-    free = ", ".join(f"{p[k]} {v}" for k, v in (("prefix", "Präfix"), ("suffix", "Suffix")) if p.get(k))
+    free = ", ".join(f"{p[k]} {v}" for k, v in (("prefix", "prefix"), ("suffix", "suffix")) if p.get(k))
     possible = any(k["usable"] for k in bones)
-    special = [{"name": e[0], "kind": "Präfix" if e[1] == 1 else "Suffix", "text": e[4]} for e in entries
+    special = [{"name": e[0], "kind": "Prefix" if e[1] == 1 else "Suffix", "text": e[4]} for e in entries
                if e[2] <= il and not set(e[3]) & groups] if possible else []
-    return {"bones": bones, "affixes": f"frei: {free}" if free else "voll: ein zufälliger Mod wird entfernt", "special": special}
+    return {"bones": bones, "affixes": f"open: {free}" if free else "full: a random mod is removed", "special": special}
 
 
 def crafting(item: dict | None, stash: dict) -> dict | None:
@@ -406,18 +408,18 @@ def crafting(item: dict | None, stash: dict) -> dict | None:
         for n, g, lv, fam, text in d[kind]:
             if n not in has:
                 continue
-            e = ess.setdefault((n, text), {"name": n, "amount": has[n], "kind": "Präfix" if g == 1 else "Suffix", "text": text,
+            e = ess.setdefault((n, text), {"name": n, "amount": has[n], "kind": "Prefix" if g == 1 else "Suffix", "text": text,
                                            "perfect": kind == "perfect", "groups": set()})
             e["groups"] |= set(fam)
     essences = []
     for e in ess.values():
         reason = None
         if e["groups"] & groups:
-            reason = "gleiche Mod-Gruppe ist schon drauf"
+            reason = "already has a mod of the same group"
         elif e["perfect"]:
-            reason = None if item["rarity"] == "Rare" else "nur auf Rare"
+            reason = None if item["rarity"] == "Rare" else "only on Rare"
         elif item["rarity"] != "Magic":
-            reason = "erst mit Transmutation magisch machen" if item["rarity"] == "Normal" else "nur auf Magic"
+            reason = "make it magic with Transmutation first" if item["rarity"] == "Normal" else "only on Magic"
         essences.append({**{k: e[k] for k in ("name", "amount", "kind", "text")}, "usable": reason is None, "reason": reason,
                          "unsure": unknown and reason is None})
     sockets = [{"name": n, "amount": has[n], "text": t} for n, t in d["sockets"] if n in has]
@@ -432,7 +434,8 @@ def crafting_text(item: dict | None, stash: dict, runes: bool = True) -> str:
     c = crafting(item, stash)
     if not c or not (c["essences"] or c["desecration"] or (runes and c["sockets"])):
         return ""
-    z = [f"  {e['name']} ({e['amount']}x): {e['kind']} {e['text']}" + ("" if e["usable"] else f" – geht nicht: {e['reason']}")
+    german = translation.german  # the questions to the AI are German
+    z = [f"  {e['name']} ({e['amount']}x): {german(e['kind'])} {e['text']}" + ("" if e["usable"] else f" – geht nicht: {german(e['reason'])}")
          + (" – Gruppe eines vorhandenen Mods unbekannt, im Spiel prüfen" if e["unsure"] else "") for e in c["essences"]]
     if c["sockets"] and runes:
         z.append(f"  Für Sockel (Item hat {c['socket_count']}):")
@@ -440,11 +443,11 @@ def crafting_text(item: dict | None, stash: dict, runes: bool = True) -> str:
     des = c["desecration"]
     if des:
         possible = any(k["usable"] for k in des["bones"])
-        z.append("  Desecration (1 aus 3 Mods am Well of Souls wählen" + (f"; Plätze {des['affixes']}" if possible else "") + "):")
-        z += [f"    {k['name']} ({k['amount']}x)" + (f" – geht nicht: {k['reason']}" if k["reason"] else "") + (f"; {k['addition']}" if k["addition"] else "")
+        z.append("  Desecration (1 aus 3 Mods am Well of Souls wählen" + (f"; Plätze {german(des['affixes'])}" if possible else "") + "):")
+        z += [f"    {k['name']} ({k['amount']}x)" + (f" – geht nicht: {german(k['reason'])}" if k["reason"] else "") + (f"; {german(k['addition'])}" if k["addition"] else "")
               for k in des["bones"]]
         if des["special"]:
-            z.append("    Besondere Mods, die zusätzlich zu den normalen kommen können: " + "; ".join(f"{x['kind']} {x['text']}" for x in des["special"]))
+            z.append("    Besondere Mods, die zusätzlich zu den normalen kommen können: " + "; ".join(f"{german(x['kind'])} {x['text']}" for x in des["special"]))
     return "Essenzen, Runen und Knochen aus dem Lager auf diesem Item (Daten der App):\n" + "\n".join(z)
 
 
@@ -486,14 +489,14 @@ def compare_data(old: dict, new: dict) -> list[dict]:
             for k in sorted(set(a) | set(b)):
                 va, vb = sorted(a.get(k, [])), sorted(b.get(k, []))
                 if va != vb:
-                    z = lambda v: "; ".join(f"{t} (ab Item-Level {l})" for t, l in v)  # noqa: E731
+                    z = lambda v: "; ".join(f"{t} (from item level {l})" for t, l in v)  # noqa: E731
                     collection.setdefault((part, k[0], z(va), z(vb)), []).append(page)
         a, b = (dict((n, t) for n, t in q[page].get("sockets", [])) for q in (old, new))
         for n in sorted(set(a) | set(b)):
             if a.get(n) != b.get(n):
                 collection.setdefault(("sockets", n, a.get(n, ""), b.get(n, "")), []).append(page)
     return [{"part": t, "name": n, "old": a, "new": b, "pages": s,
-             "kind": "neu" if not a else "entfernt" if not b else "geändert"} for (t, n, a, b), s in collection.items()]
+             "kind": "new" if not a else "removed" if not b else "changed"} for (t, n, a, b), s in collection.items()]
 
 
 def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
@@ -505,7 +508,7 @@ def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
             continue
         names = {m["name"] for m in it["mods"] if m.get("name")}
         for a in changes:
-            if page in a["pages"] and a["part"] == "normal" and a["kind"] != "neu" and a["name"] in names:
+            if page in a["pages"] and a["part"] == "normal" and a["kind"] != "new" and a["name"] in names:
                 out.append({"place": place, "item": it["name"], "mod": a["name"], "old": a["old"], "new": a["new"]})
     return out
 
@@ -513,12 +516,12 @@ def affected(changes: list[dict], items: list[tuple[str, dict]]) -> list[dict]:
 def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fetch, pause: float = PAUSE_S) -> dict:
     """Loads all pages, checks them and only then adopts them. Faulty pages keep the old data."""
     if not _LOCK.acquire(blocking=False):
-        raise RuntimeError("Die Spieldaten werden gerade schon geladen.")
+        raise RuntimeError("The game data is already being loaded.")
     try:
         old = data().get("pages") or {}
         pages = page_list(source(INDEX_PAGE))
         if len(pages) < max(40, len(old) * 0.8):
-            raise RuntimeError(f"Verzeichnis unvollständig ({len(pages)} Seiten), alter Stand bleibt.")
+            raise RuntimeError(f"Index incomplete ({len(pages)} pages), old data stays.")
         new, errors, bases = {}, {}, dict(data().get("bases") or {})
         for i, s in enumerate(pages + list(BASE_PAGES), 1):
             progress(i, len(pages) + len(BASE_PAGES))
@@ -530,23 +533,23 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
                     bases[s] = b
                 if s in BASE_PAGES:
                     if not b:
-                        raise ValueError("keine Basen auf der Seite")
+                        raise ValueError("no bases on the page")
                     continue
                 d = read_page(text)
                 if s in old and len(d["normal"]) < len(old[s]["normal"]) * 0.7:
-                    raise ValueError(f"nur {len(d['normal'])} statt {len(old[s]['normal'])} Mods")
+                    raise ValueError(f"only {len(d['normal'])} instead of {len(old[s]['normal'])} mods")
                 new[s] = d
             except Exception as e:  # noqa: BLE001 - one broken page must not hold up the others
                 errors[s] = str(e)[:160]
                 if s in old:
                     new[s] = old[s]
             if len(errors) > 10:
-                raise RuntimeError(f"Zu viele Seiten nicht lesbar (z. B. {s}: {errors[s]}), alter Stand bleibt.")
+                raise RuntimeError(f"Too many pages not readable (e.g. {s}: {errors[s]}), old data stays.")
         for s in set(old) - set(new):
             new[s] = old[s]
         ok, n = sample(items, new)
         if n >= 20 and ok / n < 0.8:
-            raise RuntimeError(f"Neue Daten passen nur zu {ok} von {n} Mods deiner Items, alter Stand bleibt.")
+            raise RuntimeError(f"New data only matches {ok} of {n} mods on your items, old data stays.")
         changes = compare_data(old, new) if old else []
         stamp = datetime.now().strftime(TIME_FORMAT)
         _write("mods.json", {"format": FORMAT, "source": "poe2db.tw", "loaded": stamp, "pages": new, "bases": bases})
@@ -579,18 +582,18 @@ def is_due(patch: str) -> str | None:
     After a patch poe2db often needs a few days, so for four days the app looks every day."""
     s = status()
     if not (data().get("pages")) or not s.get("checked"):
-        return "noch keine Daten"
+        return "no data yet"
     days = lambda z: (datetime.now() - datetime.strptime(z, TIME_FORMAT)).total_seconds() / 86400  # noqa: E731
     if s.get("patch") != patch:
-        return "neuer Patch"
+        return "new patch"
     age = days(s["checked"])
     if age < 1:
         return None
     if s.get("due"):
-        return "Item aus dem Spiel passt nicht zu den Daten"
+        return "an item from the game does not match the data"
     if s.get("patch_since") and days(s["patch_since"]) < 4:
-        return "Nachkontrolle nach dem Patch"
-    return "wöchentliche Prüfung" if age >= 7 else None
+        return "follow-up check after the patch"
+    return "weekly check" if age >= 7 else None
 
 
 def remember_conflict(item: dict) -> list[dict]:

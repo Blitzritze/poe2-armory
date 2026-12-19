@@ -8,7 +8,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.round(n * 10) / 10).toLocaleString(Language.locale);
-const ELEM = { fire: L('Feuer'), cold: L('Kälte'), lightning: L('Blitz'), chaos: L('Chaos') };
+const ELEM = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 const ATTR = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4 };
 const TWO_HANDED = ['Staves', 'Quarterstaves', 'Bows', 'Crossbows', 'Talismans', 'Two Hand Maces', 'Two Hand Swords', 'Two Hand Axes'];
@@ -27,8 +27,8 @@ async function api(path, data, retry = true) {
     const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(path, data, false); }
   }
-  const j = await r.json().catch(() => ({ error: L`Antwort ${r.status}` }));
-  if (!r.ok || j.error) throw new Error(LS(j.error) || L`Fehler ${r.status}`);
+  const j = await r.json().catch(() => ({ error: L`Response ${r.status}` }));
+  if (!r.ok || j.error) throw new Error(LS(j.error) || L`Error ${r.status}`);
   return j;
 }
 const loadJson = p => fetch(p).then(r => r.json());
@@ -107,7 +107,7 @@ const iconUrl = names => '/api/icon?' + (names || []).filter(Boolean).map(n => '
 // Wiki: the search jumps straight to the page if it exists
 const wikiUrl = n => 'https://www.poe2wiki.net/index.php?title=Special%3ASearch&go=Go&search=' + encodeURIComponent(n);
 const wikiName = it => it.rarity === 'Unique' || /Gem/.test(it.class || '') ? it.name : (it.base || (it.icon_names || []).slice(-1)[0] || it.name);
-const wikiLink = n => L`<a class="wiki-link" href="${wikiUrl(n)}" target="_blank" rel="noopener" title="„${esc(n)}“ im poe2wiki öffnen">Wiki</a>`;
+const wikiLink = n => L`<a class="wiki-link" href="${wikiUrl(n)}" target="_blank" rel="noopener" title="Open “${esc(n)}” in the poe2wiki">Wiki</a>`;
 // Image with a quiet placeholder until it is there; if there is none, a neutral symbol stays
 const IMAGE_MISSING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#8a8172" stroke-width="2"><path d="M24 7l14 10-5 20H15L10 17z" opacity=".55"/><path d="M10 17h28M24 7v30" opacity=".3"/></svg>');
 function imageThere(el) { if (!el.dataset.src) el.classList.remove('loading'); }
@@ -118,7 +118,7 @@ function imageMissing(el) {
 function retryImages() {
   document.querySelectorAll('img.missing').forEach(el => {
     const s = el.dataset.src; delete el.dataset.src;
-    el.classList.remove('missing'); el.classList.add('loading'); el.src = s + '&neu=' + Date.now();
+    el.classList.remove('missing'); el.classList.add('loading'); el.src = s + '&new=' + Date.now();
   });
 }
 const iconImg = (names, cls = '') => `<img class="image loading ${cls}" loading="lazy" src="${iconUrl(names)}" alt="" onload="imageThere(this)" onerror="imageMissing(this)">`;
@@ -127,37 +127,37 @@ let imagesLoading = false;
 const range = t => String(t).replace(/(\d)-(\d)/g, '$1–$2');
 // Classification of a mod: T1 is the best tier, the item level limits what is possible at all
 function tierSentence(it, i) {
-  if (i.best == null) return L`Stufe ${i.tier} von ${i.of}`;
+  if (i.best == null) return L`Tier ${i.tier} of ${i.of}`;
   return i.best === i.tier
-    ? L`Höchste Stufe für Item-Level ${it.ilvl}` + (i.next_from ? L`, T${i.tier - 1} erst ab Item-Level ${i.next_from}` : L(' und überhaupt'))
-    : L`Bis T${i.best} möglich: ${range(i.best_text)}`;
+    ? L`Highest tier for item level ${it.ilvl}` + (i.next_from ? L`, T${i.tier - 1} needs item level ${i.next_from}` : L(' and overall'))
+    : L`Up to T${i.best} possible: ${range(i.best_text)}`;
 }
 function tiersHtml(it) {
   const mods = it.mods.filter(m => m.info && m.info.fits), p = it.open_affixes;
   if (!mods.length) return '';
   const best = mods.filter(m => m.info.best === m.info.tier).length;
-  const open = p ? [p.prefix ? L`${p.prefix} Präfix` : '', p.suffix ? L`${p.suffix} Suffix` : ''].filter(Boolean).join(', ') : '';
-  return L`<details class="more tiers"><summary>Mod-Stufen: ${best} von ${mods.length} am Maximum für Item-Level ${it.ilvl}${open ? L` · frei: ${open}` : ''}</summary>` +
+  const open = p ? [p.prefix ? L`${p.prefix} prefix` : '', p.suffix ? L`${p.suffix} suffix` : ''].filter(Boolean).join(', ') : '';
+  return L`<details class="more tiers"><summary>Mod tiers: ${best} of ${mods.length} at the maximum for item level ${it.ilvl}${open ? L` · open: ${open}` : ''}</summary>` +
     mods.map(m => L`<div class="delta"><span>${esc(m.lines[0].replace(/\((-?[\d.,]+)-(-?[\d.,]+)\)/g, ''))}</span><span class="vn"><b class="${m.info.best === m.info.tier ? 'highest' : ''}">T${m.info.tier}/${m.info.of}</b> ${esc(tierSentence(it, m.info))}</span></div>`).join('') +
-    L('<div class="quiet small">T1 ist die beste Stufe. Daten: poe2db.tw, geprüft gegen den Item-Text aus dem Spiel.</div></details>');
+    L('<div class="quiet small">T1 is the best tier. Data: poe2db.tw, checked against the item text from the game.</div></details>');
 }
 function baseHtml(b) {
   if (!b) return '';
-  const z = k => L`${esc(b[k])} <span class="quiet">(ab Level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].join(', '))})</span>`;
-  return L`<div class="var-info">Basis: ${z('own')}. Für dein Level gibt es ${z('best')}.</div>`;
+  const z = k => L`${esc(b[k])} <span class="quiet">(from level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].join(', '))})</span>`;
+  return L`<div class="var-info">Base: ${z('own')}. For your level there is ${z('best')}.</div>`;
 }
 function craftingHtml(c) {
   if (!c) return '';
   const usable = c.essences.filter(e => e.usable), des = c.desecration, kn = des ? des.bones.filter(k => k.usable) : [];
-  const title = [usable.length ? L`${usable.length} Essenz${usable.length > 1 ? 'en' : ''}` : '', c.sockets.length ? L`${c.sockets.length} Runen/Kerne` : '',
-    kn.length ? L`${kn.length} Knochen` : ''].filter(Boolean).join(', ') || L('nichts Passendes');
-  return L`<details class="more crafting"><summary>Aus deinem Lager: ${title}</summary>` +
-    c.essences.map(e => `<div class="delta${e.usable ? '' : ' quiet'}"><span>${iconImg([e.name], 'mini-image')}${esc(e.name)} (${fmt(e.amount)})</span><span class="vn">${e.usable ? `${esc(LS(e.kind))}: ${esc(range(e.text))}${e.unsure ? L(' · im Spiel prüfen') : ''}` : esc(LS(e.reason))}</span></div>`).join('') +
-    (c.sockets.length ? L`<div class="small quiet tiers-divider">Für Sockel (Item hat ${c.socket_count}):</div>` : '') +
+  const title = [usable.length ? L`${usable.length} essence${usable.length > 1 ? 's' : ''}` : '', c.sockets.length ? L`runes/cores (${c.sockets.length})` : '',
+    kn.length ? L`bones (${kn.length})` : ''].filter(Boolean).join(', ') || L('nothing suitable');
+  return L`<details class="more crafting"><summary>From your stash: ${title}</summary>` +
+    c.essences.map(e => `<div class="delta${e.usable ? '' : ' quiet'}"><span>${iconImg([e.name], 'mini-image')}${esc(e.name)} (${fmt(e.amount)})</span><span class="vn">${e.usable ? `${esc(LS(e.kind))}: ${esc(range(e.text))}${e.unsure ? L(' · check in the game') : ''}` : esc(LS(e.reason))}</span></div>`).join('') +
+    (c.sockets.length ? L`<div class="small quiet tiers-divider">For sockets (item has ${c.socket_count}):</div>` : '') +
     c.sockets.map(s => `<div class="delta"><span>${iconImg([s.name], 'mini-image')}${esc(s.name)} (${fmt(s.amount)})</span><span class="vn">${esc(s.text)}</span></div>`).join('') +
-    (des ? L`<div class="small quiet tiers-divider">Desecration, 1 aus 3 Mods am Well of Souls${kn.length ? ` (${esc(LS(des.affixes))})` : ''}:</div>` +
-      des.bones.map(k => `<div class="delta${k.usable ? '' : ' quiet'}"><span>${iconImg([k.name], 'mini-image')}${esc(k.name)} (${fmt(k.amount)})</span><span class="vn">${esc(LS(k.reason) || [L('geht'), LS(k.addition)].filter(Boolean).join(' · '))}</span></div>`).join('') +
-      (des.special.length ? L`<details class="more special"><summary>Besondere Mods, die dabei kommen können (${des.special.length})</summary>` +
+    (des ? L`<div class="small quiet tiers-divider">Desecration, 1 of 3 mods at the Well of Souls${kn.length ? ` (${esc(LS(des.affixes))})` : ''}:</div>` +
+      des.bones.map(k => `<div class="delta${k.usable ? '' : ' quiet'}"><span>${iconImg([k.name], 'mini-image')}${esc(k.name)} (${fmt(k.amount)})</span><span class="vn">${esc(LS(k.reason) || [L('works'), LS(k.addition)].filter(Boolean).join(' · '))}</span></div>`).join('') +
+      (des.special.length ? L`<details class="more special"><summary>Special mods this can add (${des.special.length})</summary>` +
         des.special.map(x => `<div class="delta"><span>${esc(LS(x.kind))}</span><span class="vn">${esc(range(x.text))}</span></div>`).join('') + '</details>' : '') : '') + '</details>';
 }
 function itemHtml(it) {
@@ -189,7 +189,7 @@ function itemHtml(it) {
   if (it.skills.length) blocks.push(it.skills.map(s => `<div class="tt-skill">Grants Skill: ${esc(s)}</div>`).join(''));
   const modHtml = m => {
     const kind = { prefix: 'P', suffix: 'S', implicit: 'Impl', unique: 'Unique' }[m.kind] || '';
-    const flags = m.flags.map(f => ({ fractured: 'fractured', desecrated: 'desecriert', crafted: L('Essenz') }[f]));
+    const flags = m.flags.map(f => ({ fractured: 'fractured', desecrated: L('desecrated'), crafted: L('Essence') }[f]));
     const i = m.info && m.info.fits ? m.info : null;
     const tag = [kind + (m.tier ? ' T' + m.tier + (i ? '/' + i.of : '') : ''), ...flags].filter(Boolean).join(' · ');
     const best = i && i.best === i.tier;
@@ -214,27 +214,27 @@ function renderHeader() {
   if (document.activeElement !== $('#act')) $('#act').value = String(S.char.act);
   const lg = $('#logger');
   lg.className = 'lamp' + (st.logger ? ' on' : '');
-  lg.textContent = st.logger ? L('Logger') : L('Logger aus');
-  lg.title = st.last ? L`Zuletzt kopiert: ${st.last.name} → ${LS(st.last.target)} (${st.last.time.slice(11, 16)})` : L('Im Spiel Strg+Alt+C drücken');
+  lg.textContent = st.logger ? L('Logger') : L('Logger off');
+  lg.title = st.last ? L`Last copied: ${st.last.name} → ${LS(st.last.target)} (${st.last.time.slice(11, 16)})` : L('Press Ctrl+Alt+C in the game');
   $('#stash-mode').checked = !!st.stash_mode;
   $('#gem-mode').checked = !!st.gem_mode;
   const bl = S.images || {}, progress = $('#images-progress');
   progress.hidden = !bl.running || !bl.total;
-  if (!progress.hidden) progress.innerHTML = L`<span>${esc(LS(bl.text))}: ${bl.finished} von ${bl.total}</span><i style="width:${Math.round(100 * bl.finished / bl.total)}%"></i>`;
+  if (!progress.hidden) progress.innerHTML = L`<span>${esc(LS(bl.text))}: ${bl.finished} of ${bl.total}</span><i style="width:${Math.round(100 * bl.finished / bl.total)}%"></i>`;
   if (imagesLoading && !bl.running) retryImages();
   imagesLoading = !!bl.running;
   aiState(S.ai);
   const sp = S.game || {}, gameEl = $('#game');
   gameEl.hidden = !sp.log || !sp.vendor;
   gameEl.className = 'game-area' + (sp.vendor ? ' vendor' : '');
-  gameEl.textContent = sp.vendor ? L`Händler: ${sp.vendor}` : (sp.place || '');
-  gameEl.title = sp.vendor ? L('Laut Spiel-Log ist gerade ein Handelsfenster offen: Kopierte Items gelten als Händlerware.')
-    : L('Aktuelles Gebiet laut Spiel-Log. Öffnest du einen Händler, gelten kopierte Items als Händlerware.');
+  gameEl.textContent = sp.vendor ? L`Vendor: ${sp.vendor}` : (sp.place || '');
+  gameEl.title = sp.vendor ? L('According to the game log a vendor window is open: copied items count as vendor items.')
+    : L('Current area according to the game log. If you open a vendor, copied items count as vendor items.');
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = st.old_logger
-    ? L('Der alte Item-Logger (PowerShell-Fenster) läuft noch. Bitte schließen, sonst landen Items doppelt in der Beute.')
-    : S.instance !== instanceStart ? L('Die App wurde neu gestartet. <a href="#" onclick="location.reload();return false">Seite neu laden</a>, damit alles auf dem neuesten Stand ist.') : '';
+    ? L('The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.')
+    : S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
 $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
 $('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
@@ -266,14 +266,14 @@ const width = v => `width:${Math.max(1, String(v ?? '').length) + 0.1}ch`;
 function renderCharacter(force) {
   if (!S) return;
   const c = S.char, sy = c.sync || {};
-  $('#char-status').textContent = sy.time ? L`Abgeglichen am ${shortTime(sy.time)}` : L('Noch nicht abgeglichen');
+  $('#char-status').textContent = sy.time ? L`Synced on ${shortTime(sy.time)}` : L('Not synced yet');
   if (!FIELDS || (!force && (charDirty || $('#char-panel').contains(document.activeElement)))) return;
   const w = charValues();
   const pos = k => { const [x, y, bw, bh] = FIELDS[k]; return `left:${x}%;top:${y}%;height:${bh}%;min-width:${bw}%`; };
   const field = (k, type = 'number') => `<input data-field="${k}" type="${type}" value="${esc(w[k])}" style="${width(w[k])}">`;
   const carriedOn = k => {
     const ref = syncValue(k);
-    return ref != null && w[k] !== '' && +ref !== +w[k] ? { cls: 'carried-on', title: L`Seit dem Abgleich verändert: ${ref} → ${w[k]} (Ausrüstung, Level oder Quests)` } : { cls: '', title: '' };
+    return ref != null && w[k] !== '' && +ref !== +w[k] ? { cls: 'carried-on', title: L`Changed since the sync: ${ref} → ${w[k]} (gear, level or quests)` } : { cls: '', title: '' };
   };
   const box = (k, cls, content) => { const f = carriedOn(k); return `<div class="cf ${cls} ${f.cls}" style="${pos(k)}" title="${esc(f.title)}">${content}</div>`; };
   const ascendancy = (c.class || '').match(/\/\s*([A-Za-zÄÖÜäöü]+)/)?.[1] || '';
@@ -281,16 +281,16 @@ function renderCharacter(force) {
     const card = (k, title, content, cls = '') => { const f = carriedOn(k); return `<div class="cf mc-field ${cls} ${f.cls}" title="${esc(f.title)}"><span class="mc-label">${title}</span><span class="mc-value">${content}</span></div>`; };
     const className = (c.class || '').replace(/\s*\(.*\)\s*$/, '');
     let m = `<div class="mc-header"><div class="mc-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div><div>` +
-      L`<div class="mc-name">${esc(c.name || L('Charakter'))}</div><div class="mc-sub"><span class="cf ${carriedOn('level').cls}" title="${esc(carriedOn('level').title)}">Level ${field('level')}</span>` +
-      L`<span>· ${esc(className)}</span><span class="cf cf-area">· <input data-field="place" type="text" value="${esc(w.place)}" placeholder="Ort"></span></div></div></div>`;
-    const ATTR_LABEL = { str: L('Stärke'), dex: L('Geschick'), int: L('Intelligenz') };
-    m += L`<div class="mc-group"><h5>Attribute</h5><div class="mc-grid" style="--n:3">${['str', 'dex', 'int'].map(k => card(k, `<i></i>${ATTR_LABEL[k]}`, field(k), 'mc-attr-' + k)).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Leben und Ressourcen</h5><div class="mc-grid">${[['life', L('Leben')], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t]) => card(k, t, field(k))).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Verteidigung</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, t, `${field(k)}%`, 'mc-pct')).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Resistenzen</h5><div class="mc-grid">${Object.keys(ELEM).map(e => {
+      L`<div class="mc-name">${esc(c.name || L('Character'))}</div><div class="mc-sub"><span class="cf ${carriedOn('level').cls}" title="${esc(carriedOn('level').title)}">Level ${field('level')}</span>` +
+      L`<span>· ${esc(className)}</span><span class="cf cf-area">· <input data-field="place" type="text" value="${esc(w.place)}" placeholder="Location"></span></div></div></div>`;
+    const ATTR_LABEL = { str: L('Strength'), dex: L('Dexterity'), int: L('Intelligence') };
+    m += L`<div class="mc-group"><h5>Attributes</h5><div class="mc-grid" style="--n:3">${['str', 'dex', 'int'].map(k => card(k, `<i></i>${ATTR_LABEL[k]}`, field(k), 'mc-attr-' + k)).join('')}</div></div>`;
+    m += L`<div class="mc-group"><h5>Life and resources</h5><div class="mc-grid">${[['life', L('Life')], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t]) => card(k, t, field(k))).join('')}</div></div>`;
+    m += L`<div class="mc-group"><h5>Defences</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, t, `${field(k)}%`, 'mc-pct')).join('')}</div></div>`;
+    m += L`<div class="mc-group"><h5>Resistances</h5><div class="mc-grid">${Object.keys(ELEM).map(e => {
       const f = carriedOn(e);
       return `<div class="cf mc-field mc-resi e-${e} ${f.cls}" title="${esc(f.title)}"><span class="mc-label">${ELEM[e]}</span>` +
-        L`<span class="mc-value"><span data-cap="${e}">${Math.min(75, w[e])}%</span></span><span class="mc-unc">ungekappt ${field(e)}%</span></div>`;
+        L`<span class="mc-value"><span data-cap="${e}">${Math.min(75, w[e])}%</span></span><span class="mc-unc">uncapped ${field(e)}%</span></div>`;
     }).join('')}</div></div>`;
     $('#char-panel').innerHTML = m;
     $('#char-apply').disabled = true;
@@ -303,7 +303,7 @@ function renderCharacter(force) {
   const mode = c.mode || {};
   let h = txt('Character', 50, 11.75, 'title') + txt(esc(c.name || ''), 50, 18.9, 'name') +
     `<div class="cf-portrait">${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div>` +
-    txt(`${mode.trade === false ? 'SSF' : L('Handel')} · ${mode.hardcore ? 'Hardcore' : 'Softcore'}`, 11.4, 31.8, 'left quiet') +
+    txt(`${mode.trade === false ? 'SSF' : L('Trade')} · ${mode.hardcore ? 'Hardcore' : 'Softcore'}`, 11.4, 31.8, 'left quiet') +
     ['Strength', 'Dexterity', 'Intelligence'].map((t, n) => txt(t, 62.8, 23.7 + n * 4.07, 'left attr')).join('') +
     [['life', 'Life'], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t], n) => sym(k, 16.5 + n * 22.4, 41.9) + txt(t, 16.5 + n * 22.4, 46.9)).join('') +
     [['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t], n) => sym(k, 26.85 + n * 23.55, 60.6, 5) + txt(t, 26.85 + n * 23.55, 65)).join('') +
@@ -311,7 +311,7 @@ function renderCharacter(force) {
     [['fire', 'Fire', 0, 0], ['cold', 'Cold', 1, 0], ['lightning', 'Lightning', 0, 1], ['chaos', L('Chaos'), 1, 1]].map(([k, t, x, y]) =>
       sym(k, 12.74 + x * 43, 82.8 + y * 9.8, 3.9) + txt(t, 17.6 + x * 43, 82.8 + y * 9.8, 'left')).join('');
   h += box('level', 'cf-level', L`Level ${field('level')} ${esc(ascendancy)}`);
-  h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(w.place)}" placeholder="Ort"></div>`;
+  h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(w.place)}" placeholder="Location"></div>`;
   for (const k of ['str', 'dex', 'int', 'life', 'es', 'mana', 'spirit']) h += box(k, '', field(k));
   for (const k of ['armour', 'evasion', 'block']) h += box(k, '', `${field(k)}%`);
   for (const e of Object.keys(ELEM)) h += box(e, 'cf-resi', `<span data-cap="${e}">${Math.min(75, w[e])}%</span><span class="cf-unc">(${field(e)}%)</span>`);
@@ -340,15 +340,14 @@ $('#char-apply').addEventListener('click', async () => {
     resi_uncapped: Object.fromEntries(Object.keys(ELEM).map(e => [e, charField(e)])),
     use_image: !!charSource, source: charSource,
   };
-  if ([d.str, d.dex, d.int].some(x => x == null)) return alert(L('Str, Dex und Int werden gebraucht.'));
+  if ([d.str, d.dex, d.int].some(x => x == null)) return alert(L('Str, Dex and Int are required.'));
   try {
     const r = await api('/api/sync', d);
     charDirty = false; charSource = null; charPlaceAct = null;
     const others = Object.entries(r.char.other_resi || {}).filter(([, v]) => v);
     $('#char-note').innerHTML = others.length
-      ? L`<span class="note">Übernommen. Die App findet Resistenzen, die weder aus Ausrüstung noch aus Quests kommen: ${
-          others.map(([e, v]) => `${ELEM[e]} ${v > 0 ? '+' : ''}${v} %`).join(', ')}. Kommt das aus dem Skilltree, ist alles gut;
-          sonst ist vermutlich ein getauschtes Item noch nicht in der App eingetragen.</span>` : '';
+      ? L`<span class="note">Applied. The app found resistances that come neither from gear nor from quests: ${others.map(([e, v]) => `${ELEM[e]} ${v > 0 ? '+' : ''}${v} %`).join(', ')}. If they
+      come from the passive tree, all is well; otherwise you probably swapped an item that is not recorded in the app yet.</span>` : '';
     await poll(true);
     renderCharacter(true);
   } catch (e) { alert(e.message); }
@@ -356,7 +355,7 @@ $('#char-apply').addEventListener('click', async () => {
 $('#char-reset').addEventListener('click', () => { charSource = null; charPlaceAct = null; $('#char-note').innerHTML = ''; renderCharacter(true); });
 $('#char-screenshot').addEventListener('click', async e => {
   const k = e.target;
-  k.disabled = true; k.textContent = L('KI liest …');
+  k.disabled = true; k.textContent = L('AI is reading …');
   try {
     const r = await api('/api/ai/screenshot', {});
     const w = r.values, ru = w.resi_uncapped || w.resi || {};
@@ -367,11 +366,11 @@ $('#char-screenshot').addEventListener('click', async e => {
       charSource = r.source; charPlaceAct = w.act || null;
     }
     $('#char-note').innerHTML = (w.is_character_panel === false
-      ? L('<span class="warning">Der neueste Screenshot ist laut KI kein Charakterfenster.</span>')
-      : L('<span class="note">Eingelesen. Geänderte Werte leuchten golden. Bitte prüfen und „Übernehmen“.</span>')) +
+      ? L('<span class="warning">According to the AI, the latest screenshot does not show the character panel.</span>')
+      : L('<span class="note">Read in. Changed values glow gold. Please check them and click “Apply”.</span>')) +
       `<div class="quiet small">${esc(LS(r.source))}</div><img src="/api/image?name=${encodeURIComponent(r.image)}&t=${Date.now()}" alt="">`;
-  } catch (err) { alert(L('Einlesen fehlgeschlagen: ') + err.message); }
-  k.disabled = false; k.textContent = L('Screenshot einlesen');
+  } catch (err) { alert(L('Reading failed: ') + err.message); }
+  k.disabled = false; k.textContent = L('Read screenshot');
 });
 
 // ---------- Character: inventory (gear) ----------
@@ -387,7 +386,7 @@ function renderInventory() {
   }
   $('#inventory').innerHTML = h;
 }
-tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Klick: im Wiki öffnen</div>') : ''; });
+tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
 // ---------- Character: build overview (only what the panel does not show) ----------
@@ -403,23 +402,23 @@ function renderBuild() {
   }).join('');
   const reqs = ['str', 'dex', 'int'].map(a => {
     const x = b.requirements.filter(q => q.attr === a).sort((p, q) => p.margin - q.margin)[0];
-    if (!x) return row(ATTR[a], L('keine Anforderung'), '');
+    if (!x) return row(ATTR[a], L('no requirement'), '');
     const cls = x.margin < 0 ? 'very-tight' : x.margin <= 3 ? 'tight' : '';
-    return row(L`${ATTR[a]} · ${esc(x.slot === 'gem' ? x.name : S.slot_label[x.slot])} braucht ${x.needs}`, L`Spielraum ${x.margin}`, cls);
+    return row(L`${ATTR[a]} · ${esc(x.slot === 'gem' ? x.name : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, cls);
   }).join('');
   const out = [
-    row(L('Leben'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} über Str)</span>`),
+    row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} from Str)</span>`),
     row('Energy Shield', s.es || 0), row(L('Movement Speed'), `${s.ms || 0}%`),
   ].concat(castsSpells() ? [
-    row(L('+Level Physical / alle Spells'), `+${s.lvl_phys || 0} / +${s.lvl_all || 0}`),
+    row(L('+Level Physical / all Spells'), `+${s.lvl_phys || 0} / +${s.lvl_all || 0}`),
     row(L('Spell Damage (increased / more)'), `${s.spell_inc || 0}% / ${s.spell_more || 0}%`),
     row(L('Extra Lightning / Cold'), `${s.extra_lightning || 0}% / ${s.extra_cold || 0}%`),
     row(L('Cast Speed'), `${s.cast_speed || 0}%`),
   ] : []).join('');
   $('#build').innerHTML = L`<div class="build-grid">
-    <div><h4>Resistenzen in ${n >= 7 ? L('Endgame') : L('Akt ') + n} <span class="quiet small">(Malus ${penalty} %${confirmed ? '' : L(', angenommen')})</span></h4>${resi}</div>
-    <div><h4>Knappste Anforderungen</h4>${reqs}</div>
-    <div><h4>Aus der Ausrüstung</h4>${out}</div></div>`;
+    <div><h4>Resistances in ${n >= 7 ? L('Endgame') : L('Act ') + n} <span class="quiet small">(penalty ${penalty}%${confirmed ? '' : L(', assumed')})</span></h4>${resi}</div>
+    <div><h4>Tightest requirements</h4>${reqs}</div>
+    <div><h4>From gear</h4>${out}</div></div>`;
 }
 
 // Only show spell stats if the build casts spells (or has no focus from the setup yet)
@@ -429,18 +428,18 @@ function castsSpells() { const sp = S?.char?.build?.focus || []; return !sp.leng
 function renderGuideGear() {
   const g = S.guide_gear;
   $('#guide-gear').innerHTML = g
-    ? L`<div class="quiet small">Guide-Reiter Akt ${esc(g.act)} · ${esc(LS(g.source || ''))}</div>` +
+    ? L`<div class="quiet small">Guide tab Act ${esc(g.act)} · ${esc(LS(g.source || ''))}</div>` +
       `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(s.item || '')}</span>` +
         (s.values.length ? `<div class="small">${s.values.map(esc).join(' · ')}</div>` : '') + '</div>').join('')}</div>` +
-      (g.notes ? L`<details class="notice"><summary>Notiz der KI zum Bild</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
-    : L('<div class="quiet small">Noch nicht eingelesen.</div>');
+      (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
+    : L('<div class="quiet small">Not read in yet.</div>');
 }
 async function readGear(image, button) {
-  $('#gear-message').innerHTML = L('<span class="thinking">Die KI liest die Ausrüstung aus dem Bild</span>');
+  $('#gear-message').innerHTML = L('<span class="thinking">The AI is reading the gear from the image</span>');
   if (button) button.disabled = true;
   try {
     const r = await api('/api/guide/gear', { act: S.calculated.act, image: image });
-    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} Slots für ${esc(r.read_in.act)} eingelesen.</span>`;
+    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${esc(LS(r.read_in.act))} read in.</span>`;
     poll(true);
   } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
@@ -458,7 +457,7 @@ addEventListener('paste', e => {
 
 // ---------- Loot ----------
 async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; renderLoot(); renderKept(); }
-const CATEGORY = { gear: L('Ausrüstung'), currency: L('Währung'), flask: L('Flask'), charm: L('Charm'), other: L('Sonstiges') };
+const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
   const d = Math.round((after - before) * 10) / 10, better = lowerIsBetter ? d < 0 : d > 0;
   const cls = d === 0 ? 'same' : better ? 'plus' : 'minus';
@@ -466,24 +465,24 @@ function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
 }
 function waystoneCard(d) {
   const it = d.item, w = d.waystone;
-  const verdict = { dangerous: [L('Vorsicht'), 'u-weg ws-red'], caution: [L('Aufpassen'), 'u-aufheben'], ok: [L('Für deinen Build ok'), 'u-anlegen'] }[w.verdict];
+  const verdict = { dangerous: [L('Danger'), 'u-discard ws-red'], caution: [L('Be careful'), 'u-keep'], ok: [L('Fine for your build'), 'u-equip'] }[w.verdict];
   const bonuses = Object.entries(w.bonuses).map(([k, v]) => `<span class="ws-bonus">${esc(k)}: <b>${esc(v)}</b></span>`).join('');
   const mods = w.mods.map(m => `<div class="ws-mod ${m.level || ''}">${esc(m.text)}${m.reason ? `<span class="quiet small"> · ${esc(LS(m.reason))}</span>` : ''}</div>`).join('');
   const r = L`<div class="cmp-header">${esc(d.time.slice(11, 16))} · Waystone${w.tier ? L(' Tier ') + w.tier : ''} · ` +
     (d.market ? `${marketChip(d.market)} · ` : '') +
     `<span class="verdict ${verdict[1]}">${verdict[0]}</span>` +
-    (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}">KI: ${esc(LS(d.verdict))}</span>` : '') + `</div>` +
-    (bonuses ? `<div class="ws-bonuses">${bonuses}</div>` : '') + (mods || L('<div class="quiet">Keine Mods erkannt.</div>')) +
-    L`<div class="quiet small" style="margin-top:6px">Einschätzung der App: rot = gefährlich für deinen Build, gelb = aufpassen. Die KI bewertet genauer.</div>` +
-    L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">KI fragen</button>` +
-    L`<button class="button small" data-action="archive" data-id="${d.id}">Archivieren</button></div><div class="ai-answer md" id="ki-${d.id}"></div>`;
+    (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}">AI: ${esc(LS(d.verdict))}</span>` : '') + `</div>` +
+    (bonuses ? `<div class="ws-bonuses">${bonuses}</div>` : '') + (mods || L('<div class="quiet">No mods recognised.</div>')) +
+    L`<div class="quiet small" style="margin-top:6px">Rating by the app: red = dangerous for your build, yellow = be careful. The AI rates it in more detail.</div>` +
+    L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
+    L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button></div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div>` +
-    L`<div class="window comparison"><h4>Waystone-Check</h4>${r}</div></div>`;
+    L`<div class="window comparison"><h4>Waystone check</h4>${r}</div></div>`;
 }
 // Market offer: the price and whether the stash covers it (calculated by the app, the AI gets the same numbers)
 function marketChip(m) {
-  const status = m.has == null ? L('Bestand unbekannt') : m.affordable ? L`du hast ${fmt(m.has)} · ${m.share} %` : L`du hast ${fmt(m.has)}: reicht nicht`;
-  return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Preisnotiz: ${esc(m.raw)}">Markt · ${esc(m.display)}</span>` +
+  const status = m.has == null ? L('stock unknown') : m.affordable ? L`you have ${fmt(m.has)} · ${m.share}%` : L`you have ${fmt(m.has)}: not enough`;
+  return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.display)}</span>` +
     ` <span class="quiet small">(${esc(status)})</span>`;
 }
 function lootCard(d) {
@@ -492,42 +491,42 @@ function lootCard(d) {
   if (d.waystone) return waystoneCard(d);
   const market = d.market, fromVendor = !market && d.vendor !== null && d.vendor !== undefined, forSale = fromVendor || !!market;
   let r = `<div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category}` +
-    (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}" title="Letztes Urteil der KI zu diesem Item">KI: ${esc(LS(d.verdict))}</span>` : '') +
+    (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '') +
     ` · ${wikiLink(wikiName(it))}` +
     (market ? ` · ${marketChip(market)}` : '') +
-    (fromVendor ? L` · <span class="source-vendor">Händlerware${d.vendor ? L(' bei ') + esc(d.vendor) : ''}</span>` : '') +
-    (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="Falls die App sich geirrt hat">${fromVendor ? L('Ist ein Drop') : L('Ist Händlerware')}</button>`) + '</div>';
-  if (d.craft) r += L`<div class="note craft">⚒ Craft-Ergebnis: ${d.craft.kind === 'archive'
-    ? L`vorher „${esc(d.craft.name)}“ (archiviert ${esc(d.craft.time.slice(11, 16))})` : L`dein getragenes „${esc(d.craft.name)}“`}. Die KI bekommt das Vorher und ihre Empfehlung mit.</div>`;
+    (fromVendor ? L` · <span class="source-vendor">Vendor item${d.vendor ? L(' from ') + esc(d.vendor) : ''}</span>` : '') +
+    (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>';
+  if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
+    ? L`previously “${esc(d.craft.name)}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(d.craft.name)}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;
   r += v.notes.map(h => `<div class="note">${esc(LS(h))}</div>`).join('');
   for (const va of v.variants) {
     const now = va.resi.filter(x => x.act === S.calculated.act), next = va.resi.filter(x => x.act === S.calculated.act + 1);
-    r += L`<div class="variant"><div class="var-title">Statt ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(va.old_name) : L(' (leer)')}</div><div class="deltas">` +
+    r += L`<div class="variant"><div class="var-title">Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(va.old_name) : L(' (empty)')}</div><div class="deltas">` +
       va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
       now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
-      (next.length ? L`<div class="quiet small">In Akt ${S.calculated.act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
+      (next.length ? L`<div class="quiet small">In Act ${S.calculated.act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
       (va.infos || []).map(i => `<div class="var-info small">${esc(LS(i))}</div>`).join('') +
-      ((va.more || []).length ? L`<details class="more"><summary>Weitere Werte (${va.more.length})</summary>` +
+      ((va.more || []).length ? L`<details class="more"><summary>More stats (${va.more.length})</summary>` +
         va.more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
-        L('<div class="quiet small">Summe über alle getragenen Teile. Ob ein Wert zählt, hängt vom Build ab; die KI bekommt dieselbe Liste.</div></details>') : '') +
-      (!va.deltas.length && !va.resi.length && !(va.infos || []).length ? L('<div class="quiet">Keine Änderung an den erfassten Werten.</div>') : '') +
+        L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') +
+      (!va.deltas.length && !va.resi.length && !(va.infos || []).length ? L('<div class="quiet">No change to the tracked stats.</div>') : '') +
       va.warnings.map(w => `<div class="warning">⚠ ${esc(LS(w))}</div>`).join('') +
-      `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Gekauft: anlegen als') : L('Anlegen als')} ${esc(LS(va.slot_label))}</button></div></div>`;
+      `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div></div>`;
   }
   r += baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting);
-  r += L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">KI fragen</button>` +
-    L`<button class="button small${d.verdict === 'Aufheben' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="Du legst es ins Lager: Es kommt in die Liste „Aufbewahrt“, und die KI weiß bei jeder Frage, dass du es hast.">${forSale ? L('Gekauft: aufbewahren') : L('Aufbewahren')}</button>` +
-    L`<button class="button small" data-action="archive" data-id="${d.id}">Archivieren</button></div><div class="ai-answer md" id="ki-${d.id}"></div>`;
+  r += L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
+    L`<button class="button small${d.verdict === 'Keep' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="You put it in your stash: it goes on the “Kept” list, and the AI knows with every question that you have it.">${forSale ? L('Bought: keep') : L('Keep')}</button>` +
+    L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button></div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div>` +
-    L`<div class="window comparison"><h4>Vergleich</h4>${r}</div></div>`;
+    L`<div class="window comparison"><h4>Comparison</h4>${r}</div></div>`;
 }
 function renderLoot() {
   const list = $('#loot-list'), remaining = {};
-  $$('.ai-answer[id^="ki-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
-  $('#loot-info').textContent = drops.length ? L`${drops.length} neue${drops.length === 1 ? 's' : ''} Item${drops.length === 1 ? '' : 's'}` : '';
+  $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
+  $('#loot-info').textContent = drops.length ? L`${drops.length} new item${drops.length === 1 ? '' : 's'}` : '';
   $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
   list.innerHTML = drops.length ? drops.slice().reverse().map(lootCard).join('')
-    : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">Keine neue Beute. Im Spiel Strg+Alt+C auf ein Item drücken, es erscheint hier sofort.</div>`;
+    : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
   for (const [id, html] of Object.entries(remaining)) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 }
 // Kept: is in the stash, the AI knows these items and its own reason from back then
@@ -544,17 +543,17 @@ function keptCard(a) {
       .map(x => `<span class="e-${x.element}">${ELEM[x.element]}</span> ${x.before}→${x.after}`);
     const values = va.deltas.filter(x => x.before !== x.after).slice(0, 4)
       .map(x => `${esc(LS(x.label))} <span class="${(x.after > x.before) !== !!x.lower_is_better ? 'plus' : 'minus'}">${x.after > x.before ? '+' : ''}${fmt(x.after - x.before)}</span>`);
-    return L`<div class="kept-variant"><button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${va.slot}">Anlegen als ${esc(LS(va.slot_label))}</button>` +
-      `<span class="small">${[...values, ...resi].join(' · ') || L('<span class="quiet">keine Änderung</span>')}` +
-      `${resi.length ? L` <span class="quiet">(Akt ${S.calculated.act + 1})</span>` : ''}</span>` +
+    return L`<div class="kept-variant"><button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${va.slot}">Equip as ${esc(LS(va.slot_label))}</button>` +
+      `<span class="small">${[...values, ...resi].join(' · ') || L('<span class="quiet">no change</span>')}` +
+      `${resi.length ? L` <span class="quiet">(Act ${S.calculated.act + 1})</span>` : ''}</span>` +
       va.warnings.map(w => `<div class="warning small">⚠ ${esc(LS(w))}</div>`).join('') + '</div>';
   }).join('');
   return `<div class="kept-card window"><div class="kept-header">${iconImg(it.icon_names, 'kept-icon')}` +
     `<div><div class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(it.name)}</div>` +
-    L`<div class="quiet small">${esc(it.base && it.base !== it.name ? it.base + ' · ' : '')}aufbewahrt seit ${shortTime(a.time)}</div></div>` +
-    L`<span class="button-group">${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Verkauft, zerlegt oder nicht mehr im Lager">Weg</button></span></div>` +
-    (a.verdict ? L`<div><span class="verdict u-${a.verdict.toLowerCase()}" title="Neuestes Urteil der KI">KI jetzt: ${esc(LS(a.verdict))}</span></div>` : '') +
-    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">KI: ${esc(shortReason(a.reason_now || a.reason))}</div>` : '') + variants + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
+    L`<div class="quiet small">${esc(it.base && it.base !== it.name ? it.base + ' · ' : '')}kept since ${shortTime(a.time)}</div></div>` +
+    L`<span class="button-group">${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></span></div>` +
+    (a.verdict ? L`<div><span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI now: ${esc(LS(a.verdict))}</span></div>` : '') +
+    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(a.reason_now || a.reason))}</div>` : '') + variants + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
 }
 function renderKept() {
   $('#kept').hidden = !kept.length;
@@ -565,33 +564,33 @@ $('#kept').addEventListener('click', async e => {
   const k = e.target.closest('[data-kept]');
   const a = k && kept.find(x => x.id === k.dataset.id);
   if (!a) return;
-  if (k.dataset.kept === 'remove' && !confirm(L`„${a.item.name}“ aus der Liste nehmen (verkauft, zerlegt oder weg)?`)) return;
-  if (k.dataset.kept === 'equip' && !confirm(L`„${a.item.name}“ als ${S.slot_label[k.dataset.slot]} anlegen? Das alte Item wandert ins Archiv.`)) return;
+  if (k.dataset.kept === 'remove' && !confirm(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`)) return;
+  if (k.dataset.kept === 'equip' && !confirm(L`Equip “${a.item.name}” as ${S.slot_label[k.dataset.slot]}? The old item moves to the archive.`)) return;
   try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot }); } catch (err) { return alert(err.message); }
   await loadDrops(); poll(true);
 });
 tooltipArea($('#kept'), el => { const k = el.closest('[data-kept-tip]'); const a = k && kept.find(x => x.id === k.dataset.keptTip); return a ? itemHtml(a.item) : null; });
 
 async function askAi(el, path, data, button) {
-  el.innerHTML = L('<div class="thinking">Die KI denkt nach, meist 10–60 Sekunden</div>');
+  el.innerHTML = L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>');
   if (button) button.disabled = true;
   try {
     const r = await api(path, data);
-    el.innerHTML = md(r.answer) + `<div class="ai-meta">${esc(r.model || L('KI'))}${r.experimental ? L(' (experimentell)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · aus Platzgründen ohne: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`;
-  } catch (e) { el.innerHTML = L`<div class="error">Fehler: ${esc(e.message)}</div>`; }
+    el.innerHTML = md(r.answer) + `<div class="ai-meta">${esc(r.model || L('AI'))}${r.experimental ? L(' (experimental)') : ''} · ${r.duration_ms ? fmt(Math.round(r.duration_ms / 1000)) + ' s' : ''}${(r.shortened || []).length ? L` · left out to save space: ${esc(r.shortened.map(x => LS(x)).join(', '))}` : ''}</div>`;
+  } catch (e) { el.innerHTML = L`<div class="error">Error: ${esc(e.message)}</div>`; }
   if (button) button.disabled = false;
 }
 $('#loot-list').addEventListener('click', async e => {
   const k = e.target.closest('[data-action]');
   const d = k && drops.find(x => x.id === k.dataset.id);
   if (!d) return;
-  if (k.dataset.action === 'ai') return askAi($('#ki-' + d.id), '/api/ai/check', { ids: [d.id] }, k);
+  if (k.dataset.action === 'ai') return askAi($('#answer-' + d.id), '/api/ai/check', { ids: [d.id] }, k);
   if (k.dataset.action === 'source') { await api('/api/drops/source', { id: d.id, vendor: !!k.dataset.vendor }); return loadDrops(); }
   if (k.dataset.action === 'archive') { await api('/api/drops/archive', { ids: [d.id] }); await loadDrops(); return poll(true); }
   if (k.dataset.action === 'keep') { await api('/api/drops/keep', { id: d.id }); await loadDrops(); return poll(true); }
   if (k.dataset.action === 'equip') {
     const slot = k.dataset.slot;
-    if (!confirm(L`„${d.item.name}“ als ${S.slot_label[slot]} anlegen? Das alte Item wandert ins Archiv.`)) return;
+    if (!confirm(L`Equip “${d.item.name}” as ${S.slot_label[slot]}? The old item moves to the archive.`)) return;
     try { await api('/api/drops/equip', { id: d.id, slot }); } catch (err) { return alert(err.message); }
     await loadDrops(); poll(true);
   }
@@ -600,7 +599,7 @@ $('#all-check').addEventListener('click', e => { if (drops.length) askAi($('#ai-
 $('#overall-loot').addEventListener('click', e => askAi($('#ai-all'), '/api/ai/overall', {}, e.target));
 $('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/api/ai/overall', {}, e.target));
 $('#all-archive').addEventListener('click', async () => {
-  if (!drops.length || !confirm(L`Alle ${drops.length} Items ins Archiv verschieben?`)) return;
+  if (!drops.length || !confirm(L`Move all ${drops.length} items to the archive?`)) return;
   await api('/api/drops/archive', {}); $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
 });
 
@@ -639,17 +638,17 @@ function stashHtml(t) {
       (s.mark ? `<div class="omen-mark" style="left:${s.x}%;top:${s.y}%">${stashIcon(s.mark)}</div>` : '');
   }).join('');
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>` +
-    (loose.length > reserve.length ? L`<div class="quiet small">Kein Reserveplatz mehr frei für: ${esc(loose.slice(reserve.length).join(', '))}</div>` : '');
+    (loose.length > reserve.length ? L`<div class="quiet small">No spare slot left for: ${esc(loose.slice(reserve.length).join(', '))}</div>` : '');
 }
 const LIST_GROUPS = [
-  [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n)], [L('Runen'), n => /Rune$/.test(n)],
-  [L('Essenzen'), n => /Essence/.test(n)], [L('Desecration'), n => /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/.test(n)],
-  [L('Burg-Materialien'), n => /^(Crimson|Scarlet|Vermilion|Sanguar)|Bloodstone/.test(n)],
-  [L('Qualität'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)/.test(n)],
-  [L('Omen'), n => /^Omen of|Saga$/.test(n)], [L('Breach'), n => /Catalyst|Breach|Wombgift/.test(n)],
+  [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n)], [L('Runes'), n => /Rune$/.test(n)],
+  [L('Essences'), n => /Essence/.test(n)], [L('Desecration'), n => /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/.test(n)],
+  [L('Castle materials'), n => /^(Crimson|Scarlet|Vermilion|Sanguar)|Bloodstone/.test(n)],
+  [L('Quality'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)/.test(n)],
+  [L('Omens'), n => /^Omen of|Saga$/.test(n)], [L('Breach'), n => /Catalyst|Breach|Wombgift/.test(n)],
   [L('Delirium'), n => /Liquid|Simulacrum|Raven's Reflection/.test(n)],
   [L('Expedition'), n => /Alloy|Flux$|Verisium|Crest of|Logbook|Triskelion|Starlit/.test(n)],
-  [L('Fragmente'), n => /Fragment|Fate$|^Origin|King$|Shadows|Kulemak|Tablet|Ultimatum|Reliquary/.test(n)], [L('Sonstiges'), () => true],
+  [L('Fragments'), n => /Fragment|Fate$|^Origin|King$|Shadows|Kulemak|Tablet|Ultimatum|Reliquary/.test(n)], [L('Other'), () => true],
 ];
 function listHtml() {
   const groups = LIST_GROUPS.map(([name]) => [name, []]);
@@ -668,9 +667,9 @@ function renderStash() {
   $('#stash-subtabs').innerHTML = !stashAsList && active.group ? LAYOUT.tabs.filter(t => t.group === active.group)
     .map(t => `<button class="stab sub ${t.id === active.id ? 'active' : ''}" data-tab="${t.id}">${esc(LS(t.title))}</button>`).join('') : '';
   $('#stash').innerHTML = stashAsList ? listHtml() : stashHtml(active);
-  $('#stash-view').textContent = stashAsList ? L('Als Stash') : L('Als Liste');
-  $('#stash-info').textContent = stashAsList ? L('Alle vorhandenen Items. Anzahl direkt ändern.')
-    : L('Platz anklicken, um die Anzahl zu ändern. Items ohne festen Platz liegen in den Reserveplätzen der Währung.');
+  $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
+  $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
+    : L('Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.');
   $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => { await api('/api/stash/set', { name: inp.dataset.stash, amount: +inp.value }); poll(true); }));
 }
 const switchStash = e => { const b = e.target.closest('[data-tab]'); if (b) { stashTab = b.dataset.tab; stashAsList = false; renderStash(); history.replaceState(null, '', '#stash/' + stashTab); } };
@@ -681,16 +680,16 @@ tooltipArea($('#stash'), t => {
   const el = t.closest('.sslot');
   if (!el || !el.dataset.name) return '';
   const n = el.dataset.name, v = S.stash.items?.[n], choose = el.dataset.choice && n !== wombChoice;
-  return nameTip(n, (v?.amount ? L`<div>Im Lager: <span class="tt-white">${v.amount}</span></div>` +
-    (v.updated ? L`<div class="tt-grey small">erfasst ${shortTime(v.updated)}</div>` : '')
-    : L('<div class="tt-grey">nicht vorhanden</div>')) + `<div class="tt-grey small">${choose ? L('Klicken zum Anzeigen') : L('Klicken zum Ändern')}</div>`);
+  return nameTip(n, (v?.amount ? L`<div>In stash: <span class="tt-white">${v.amount}</span></div>` +
+    (v.updated ? L`<div class="tt-grey small">recorded ${shortTime(v.updated)}</div>` : '')
+    : L('<div class="tt-grey">none</div>')) + `<div class="tt-grey small">${choose ? L('Click to show') : L('Click to change')}</div>`);
 });
 $('#stash').addEventListener('click', async e => {
   const el = e.target.closest('.sslot');
   if (!el || !el.dataset.name) return;
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }
-  const fresh = prompt(L`Anzahl „${n}“:`, stashAmount(n));
+  const fresh = prompt(L`Amount of “${n}”:`, stashAmount(n));
   if (fresh === null || fresh.trim() === '' || isNaN(+fresh)) return;
   await api('/api/stash/set', { name: n, amount: Math.max(0, Math.round(+fresh)) });
   poll(true);
@@ -709,8 +708,8 @@ async function loadAdvisor() {
     return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> ${esc(LS(m[5]))}</summary>${md(body)}</details>`;
   };
   const VISIBLE = 10, older = entries.slice(VISIBLE);
-  $('#ai-history').innerHTML = entries.length ? L('<h3>Frühere Antworten</h3>') + entries.slice(0, VISIBLE).map(entry).join('') +
-    (older.length ? L`<details class="older"><summary>Ältere Antworten anzeigen (${older.length})</summary>${older.map(entry).join('')}</details>` : '') : '';
+  $('#ai-history').innerHTML = entries.length ? L('<h3>Earlier answers</h3>') + entries.slice(0, VISIBLE).map(entry).join('') +
+    (older.length ? L`<details class="older"><summary>Show older answers (${older.length})</summary>${older.map(entry).join('')}</details>` : '') : '';
 }
 $('#question-send').addEventListener('click', async e => {
   const question = $('#question').value.trim();
@@ -724,12 +723,12 @@ function renderGoals() {
   if (box.contains(document.activeElement)) return;
   const goals = S.goals || [];
   box.innerHTML = goals.length ? goals.map(z => `<div class="target"><label><input type="checkbox" data-goal="${esc(z.id)}" ${z.done ? 'checked' : ''}>` +
-    L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Löschen">×</button></div>`).join('')
-    : L('<div class="quiet">Keine Ziele.</div>');
+    L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete">×</button></div>`).join('')
+    : L('<div class="quiet">No goals.</div>');
 }
 async function goalAction(d) { try { S.goals = (await api('/api/goals', d)).goals; renderGoals(); } catch (e) { alert(e.message); } }
 $('#goals').addEventListener('change', e => { const cb = e.target.closest('[data-goal]'); if (cb) goalAction({ action: 'done', id: cb.dataset.goal, done: cb.checked }); });
-$('#goals').addEventListener('click', e => { const b = e.target.closest('[data-goal-delete]'); if (b && confirm(L('Ziel löschen?'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
+$('#goals').addEventListener('click', e => { const b = e.target.closest('[data-goal-delete]'); if (b && confirm(L('Delete goal?'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
 $('#goal-add').addEventListener('click', () => { const t = $('#goal-text').value.trim(); if (t) { $('#goal-text').value = ''; goalAction({ action: 'new', text: t }); } });
 $('#goal-text').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goal-add').click(); });
 function renderQuests() {
@@ -747,11 +746,11 @@ function renderQuests() {
   };
   let h = '';
   for (const [act, qs] of byAct) {
-    const name = act >= 7 ? L('Endgame') : L('Akt ') + act;
+    const name = act >= 7 ? L('Endgame') : L('Act ') + act;
     if (act < currentAct && qs.every(q => q.done)) {  // finished acts: one line, can be opened
-      h += L`<details class="act-done" data-act="${act}" ${renderQuests.open.has(act) ? 'open' : ''}><summary>${name} <span class="quiet">· alle ${qs.length} erledigt</span></summary>${qs.map(row).join('')}</details>`;
+      h += L`<details class="act-done" data-act="${act}" ${renderQuests.open.has(act) ? 'open' : ''}><summary>${name} <span class="quiet">· all ${qs.length} done</span></summary>${qs.map(row).join('')}</details>`;
     } else {
-      h += `<div class="act-header${act === currentAct ? ' now' : ''}">${name}${act === currentAct ? L(' · du bist hier') : ''}</div>` + qs.map(row).join('');
+      h += `<div class="act-header${act === currentAct ? ' now' : ''}">${name}${act === currentAct ? L(' · you are here') : ''}</div>` + qs.map(row).join('');
     }
   }
   box.innerHTML = h;
@@ -766,18 +765,18 @@ $('#quests').addEventListener('change', e => { const cb = e.target.closest('[dat
 // ---------- Advisor: patch status ----------
 function renderPatch() {
   const p = S.patch || {}, fresh = p.new || [];
-  $('#patch-status').textContent = p.status || L('unbekannt');
+  $('#patch-status').textContent = p.status || L('unknown');
   $('#patch-new').innerHTML = fresh.length
-    ? L`<span class="note">Neu: ${fresh.map(n => esc(LS(n.name)) + (n.only_hotfix ? L(' (neuer Hotfix)') : '') + (n.source === 'file' ? L(' (Datei)') : L(' (Wiki)'))).join(', ')}</span>`
-    : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Aktuell') + (p.checked ? L` · im Wiki geprüft um ${p.checked.slice(11, 16)}` : '')}</span>`;
+    ? L`<span class="note">New: ${fresh.map(n => esc(LS(n.name)) + (n.only_hotfix ? L(' (new hotfix)') : '') + (n.source === 'file' ? L(' (file)') : L(' (wiki)'))).join(', ')}</span>`
+    : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Up to date') + (p.checked ? L` · checked in the wiki at ${p.checked.slice(11, 16)}` : '')}</span>`;
   $('#patch-evaluate').hidden = !fresh.length;
   const sd = S.game_data || {};
   $('#advisor-new').textContent = fresh.length || sd.warnings ? '!' : '';
-  $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('noch nicht geladen');
-  $('#sd-info').innerHTML = sd.running ? L`<span class="thinking">Prüft: ${esc(LS(sd.text || ''))}</span>`
+  $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
+  $('#sd-info').innerHTML = sd.running ? L`<span class="thinking">Checking: ${esc(LS(sd.text || ''))}</span>`
     : sd.error ? `<span class="error">${esc(LS(sd.error))}</span>`
-    : sd.warnings ? L`<span class="note">${sd.warnings} Hinweis${sd.warnings > 1 ? 'e' : ''}, siehe unten</span>`
-    : sd.checked ? L('<span class="quiet">Aktuell, keine Widersprüche zum Spiel</span>') : '';
+    : sd.warnings ? L`<span class="note">${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</span>`
+    : sd.checked ? L('<span class="quiet">Up to date, no conflicts with the game</span>') : '';
   $('#sd-check').disabled = !!sd.running;
   if (renderPatch.wasRunning && !sd.running) { loadGameData(); loadDrops(); }
   renderPatch.wasRunning = !!sd.running;
@@ -785,24 +784,25 @@ function renderPatch() {
 // What the last check found: conflicts, affected items, fixed lists, changed values
 async function loadGameData() {
   try { showGameData(await api('/api/game-data')); }
-  catch (e) { $('#sd-list').innerHTML = L`<div class="error">Bericht nicht lesbar: ${esc(e.message)}</div>`; }
+  catch (e) { $('#sd-list').innerHTML = L`<div class="error">Report not readable: ${esc(e.message)}</div>`; }
 }
 function showGameData(j) {
+  const mods = s => range(String(s || '').split('; ').map(LS).join('; ')); // “…% increased Life (from item level 60)”
   const parts = [], row = (a, b) => `<div class="sd-item"><b>${esc(a)}</b> ${b}</div>`;
-  if ((j.conflicts || []).length) parts.push(L('<h4>Widerspruch zum Spiel</h4>') + j.conflicts.map(a => row(a.item, L`${esc(a.mod)}: im Spiel ${esc(range(a.game))}, in den Daten ${esc(range(a.data))}`)).join(''));
-  if ((j.affected || []).length) parts.push(L('<h4>Deine Items mit geänderten Mods</h4>') + j.affected.map(a => row(`${a.place}: ${a.item}`, `${esc(a.mod)}: ${esc(range(a.old))} → ${esc(range(a.new || L('entfernt')))}`)).join(''));
-  if ((j.facts || []).length) parts.push(L('<h4>Feste Listen der App</h4>') + j.facts.map(f => row(`${f.ok ? '✓' : f.ok === false ? '⚠' : '?'} ${LS(f.topic)}`,
-    f.ok ? L`<span class="quiet">stimmt mit ${esc(LS(f.source))} überein</span>` : f.points.map(p => esc(range(LS(p)))).join('; '))).join(''));
+  if ((j.conflicts || []).length) parts.push(L('<h4>Conflict with the game</h4>') + j.conflicts.map(a => row(a.item, L`${esc(a.mod)}: in the game ${esc(range(a.game))}, in the data ${esc(range(LS(a.data)))}`)).join(''));
+  if ((j.affected || []).length) parts.push(L('<h4>Your items with changed mods</h4>') + j.affected.map(a => row(`${LS(a.place)}: ${a.item}`, `${esc(a.mod)}: ${esc(mods(a.old))} → ${esc(a.new ? mods(a.new) : L('removed'))}`)).join(''));
+  if ((j.facts || []).length) parts.push(L('<h4>Fixed lists of the app</h4>') + j.facts.map(f => row(`${f.ok ? '✓' : f.ok === false ? '⚠' : '?'} ${LS(f.topic)}`,
+    f.ok ? L`<span class="quiet">matches ${esc(LS(f.source))}</span>` : f.points.map(p => esc(range(LS(p)))).join('; '))).join(''));
   for (const b of j.reports || []) {
     const header = `${shortTime(b.time)}`;
     const failed = Object.keys(b.error || {});
-    parts.push(`<h4>${header} · ${b.first_time ? L`${b.pages} Item-Arten erstmals geladen` : L`${b.amount} Änderung${b.amount === 1 ? '' : 'en'}`}</h4>` +
-      (failed.length ? L`<div class="note">Nicht lesbar, alter Stand bleibt: ${esc(failed.join(', '))}</div>` : '') +
-      b.changes.slice(0, 30).map(a => row(a.name, `${a.kind === 'geändert' ? `${esc(range(a.old))} → ${esc(range(a.new))}` : `${LS(a.kind)}: ${esc(range(a.new || a.old))}`} <span class="quiet">(${esc(a.pages.slice(0, 3).join(', ').replace(/_/g, ' '))}${a.pages.length > 3 ? ` +${a.pages.length - 3}` : ''})</span>`)).join('') +
-      (b.amount > 30 ? L`<div class="quiet">und ${b.amount - 30} weitere</div>` : ''));
+    parts.push(`<h4>${header} · ${b.first_time ? L`${b.pages} item types loaded for the first time` : L`${b.amount} change${b.amount === 1 ? '' : 's'}`}</h4>` +
+      (failed.length ? L`<div class="note">Not readable, old data stays: ${esc(failed.join(', '))}</div>` : '') +
+      b.changes.slice(0, 30).map(a => row(a.name, `${a.kind === 'changed' ? `${esc(mods(a.old))} → ${esc(mods(a.new))}` : `${LS(a.kind)}: ${esc(mods(a.new || a.old))}`} <span class="quiet">(${esc(a.pages.slice(0, 3).join(', ').replace(/_/g, ' '))}${a.pages.length > 3 ? ` +${a.pages.length - 3}` : ''})</span>`)).join('') +
+      (b.amount > 30 ? L`<div class="quiet">and ${b.amount - 30} more</div>` : ''));
   }
-  if (j.sample) parts.push(L`<div class="quiet">Kontrolle mit deinen Items: ${j.sample[0]} von ${j.sample[1]} Mods stimmen mit dem Spiel überein.</div>`);
-  $('#sd-list').innerHTML = parts.join('') || L('<div class="quiet">Noch nichts geprüft.</div>');
+  if (j.sample) parts.push(L`<div class="quiet">Check with your items: ${j.sample[0]} of ${j.sample[1]} mods match the game.</div>`);
+  $('#sd-list').innerHTML = parts.join('') || L('<div class="quiet">Nothing checked yet.</div>');
 }
 $('#sd-check').addEventListener('click', async e => {
   e.target.disabled = true;
@@ -815,13 +815,13 @@ $('#patch-check').addEventListener('click', async e => {
 });
 $('#patch-evaluate').addEventListener('click', async e => {
   const k = e.target;
-  k.disabled = true; $('#patch-message').innerHTML = L('<span class="thinking">Die KI wertet die Patch Notes aus, das kann ein paar Minuten dauern</span>');
+  k.disabled = true; $('#patch-message').innerHTML = L('<span class="thinking">The AI is evaluating the patch notes, this can take a few minutes</span>');
   try {
     const r = await api('/api/ai/patch', {});
-    $('#patch-message').innerHTML = L`<span class="note">Ausgewertet. Neuer Stand: ${esc(r.status)}. Die Zusammenfassung ist aktualisiert.</span>`;
+    $('#patch-message').innerHTML = L`<span class="note">Evaluated. New status: ${esc(r.status)}. The summary has been updated.</span>`;
     await loadAdvisor(); await poll(true);
     $('#patch-md').closest('details').open = true;
-  } catch (err) { $('#patch-message').innerHTML = L`<span class="error">Fehler: ${esc(err.message)}</span>`; }
+  } catch (err) { $('#patch-message').innerHTML = L`<span class="error">Error: ${esc(err.message)}</span>`; }
   k.disabled = false;
 });
 
@@ -831,24 +831,24 @@ async function loadArchive() {
   const j = await api('/api/archive');
   const button = n => `<button data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(n.split('/').pop())}</button>`;
   const fresh = j.files.filter(n => !n.includes('/')), old = j.files.filter(n => n.includes('/'));
-  $('#archive-list').innerHTML = L`<button data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}">Verlauf</button>` +
+  $('#archive-list').innerHTML = L`<button data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}">History</button>` +
     fresh.map(button).join('') +
-    (old.length ? L`<details class="archive-old" ${old.includes(archiveChoice) ? 'open' : ''}><summary>Vor der App (${old.length})</summary>${old.map(button).join('')}</details>` : '');
+    (old.length ? L`<details class="archive-old" ${old.includes(archiveChoice) ? 'open' : ''}><summary>Before the app (${old.length})</summary>${old.map(button).join('')}</details>` : '');
   showArchive(archiveChoice);
 }
 async function showArchive(name) {
   archiveChoice = name;
   $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
-  $('#archive-title').textContent = name === 'history' ? L('Verlauf') : name.split('/').pop().replace(/\.txt$/, '');
+  $('#archive-title').textContent = name === 'history' ? L('History') : name.split('/').pop().replace(/\.txt$/, '');
   if (name === 'history') {
     const v = (await api('/api/notes')).history || '';
     $('#archive-content').innerHTML = v.split('\n').filter(z => z.startsWith('- ')).map(z => {
       const m = z.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: \(App\))? (.*)$/);
       return m ? `<div class="history-row"><span class="when">${shortTime(m[1])}</span><span>${inline(esc(LS(m[2])))}</span></div>` : '';
-    }).join('') || L('<div class="quiet">Noch kein Verlauf.</div>');
+    }).join('') || L('<div class="quiet">No history yet.</div>');
   } else {
     const j = await api('/api/archive/file?name=' + encodeURIComponent(name));
-    $('#archive-content').innerHTML = `<pre>${esc((j.text || L('(leer)')).replace(/^(===== .*? · )(.+?)( =====)\r?$/gm, (_, a, b, c) => a + LS(b) + c))}</pre>`;
+    $('#archive-content').innerHTML = `<pre>${esc((j.text || L('(empty)')).replace(/^(===== .*? · )(.+?)( =====)\r?$/gm, (_, a, b, c) => a + LS(b) + c))}</pre>`;
   }
 }
 $('#archive-list').addEventListener('click', e => { const b = e.target.closest('[data-file]'); if (b) showArchive(b.dataset.file); });
@@ -873,7 +873,7 @@ async function poll(force) {
     const sk = `${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
   } catch (e) {
-    $('#banner').textContent = L('Keine Verbindung zur App. Läuft das Fenster „PoE 2 Armory“ noch?');
+    $('#banner').textContent = L('No connection to the app. Is “PoE 2 Armory” still running?');
   }
 }
 Promise.all([loadJson('/static/layout/character.json'), loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json')])

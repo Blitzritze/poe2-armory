@@ -1,9 +1,9 @@
 {
- "source": "Anordnung der Plätze wie im Spiel. Hintergründe selbst gezeichnet (tools/build_frames.py).",
+ "source": "Order of the slots as in the game. Backgrounds drawn by ourselves (tools/build_frames.py).",
  "tabs": [
   {
    "id": "currency",
-   "title": "Währung",
+   "title": "Currency",
    "group": null,
    "aspect_ratio": 0.9928,
    "slots": [
@@ -446,7 +446,7 @@
   },
   {
    "id": "essence",
-   "title": "Essenzen",
+   "title": "Essences",
    "group": null,
    "aspect_ratio": 0.969,
    "slots": [
@@ -1194,7 +1194,7 @@
   },
   {
    "id": "runes",
-   "title": "Runen",
+   "title": "Runes",
    "group": "Augments",
    "aspect_ratio": 1.0972,
    "slots": [
@@ -1791,7 +1791,7 @@
   },
   {
    "id": "kalguuran-runes",
-   "title": "Kalguur-Runen",
+   "title": "Kalguuran Runes",
    "group": "Augments",
    "aspect_ratio": 1.0904,
    "slots": [
@@ -2342,7 +2342,7 @@
   },
   {
    "id": "soul-cores",
-   "title": "Seelenkerne",
+   "title": "Soul Cores",
    "group": "Augments",
    "aspect_ratio": 1.1019,
    "slots": [
@@ -2766,7 +2766,7 @@
   },
   {
    "id": "idols",
-   "title": "Idole",
+   "title": "Idols",
    "group": "Augments",
    "aspect_ratio": 1.1017,
    "slots": [
@@ -3045,7 +3045,7 @@
   },
   {
    "id": "ancient-augments",
-   "title": "Uralte Augments",
+   "title": "Ancient Augments",
    "group": "Augments",
    "aspect_ratio": 1.1001,
    "slots": [
@@ -3206,7 +3206,7 @@
   },
   {
    "id": "fragments",
-   "title": "Fragmente",
+   "title": "Fragments",
    "group": null,
    "aspect_ratio": 1.0941,
    "slots": [
@@ -3856,7 +3856,7 @@
   },
   {
    "id": "breach-catalysts",
-   "title": "Katalysatoren",
+   "title": "Catalysts",
    "group": "Breach",
    "aspect_ratio": 1.1023,
    "slots": [

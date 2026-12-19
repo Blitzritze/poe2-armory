@@ -99,7 +99,7 @@ Extend the table when you decide on further terms.
 
 - `LS()` in `language.js` and `ls()` in `translation.py` must give the same result for every text. They match server texts by pattern: texts written by the player (`{0=}`) first, then lists, then the remaining patterns.
 - Both contain German words on purpose, for example the rule for "A oder B".
-- `languages()` returns German first, and `canonical()` and `in_all_languages()` rely on that order. The interface sorts separately.
+- `languages()` returns the language of the code first (German until phase 4, English since phase 5), and `canonical()` and `in_all_languages()` rely on that order.
 - `tools/languages.py` finds texts through lists of German names (`FIELDS`, `CALLS`, `CONSTANTS`, `COMPOSED`, `VERDICTS`). Change them together with the names.
 - Create `static/languages/de.json` from `en.json`, then delete `en.json`. Move its header values (`_name`, `_locale`, `_ki_name`) into the code.
 - The fallback for a missing translation is the English text in the code. `translation.py`, `language.js` and `overlay/main.js` no longer load or merge an English file.
@@ -122,7 +122,7 @@ Extend the table when you decide on further terms.
 - Four English texts contain plural rules such as `{1?s}`. Decide how they look as source texts in the code.
 - Test a third language: create one with the tool, translate a few texts, and check that everything else appears in English. Do not commit it.
 
-**Verdicts.** Internally the app uses the German words Anlegen, Kaufen, Craften, Aufheben, Weg, Laufen and Umrollen. They become Equip, Buy, Craft, Keep, Discard, Run and Reroll. Answers are read in all languages.
+**Verdicts.** Until phase 4 the app used the German words Anlegen, Kaufen, Craften, Aufheben, Weg, Laufen and Umrollen internally. They become Equip, Buy, Craft, Keep, Discard, Run and Reroll. Answers are read in all languages.
 
 **Windows.** Most Windows calls are behind `os.name == "nt"`. They cannot be tested on Linux, so only rename there and list each touched place under [Findings](#findings).
 
@@ -147,8 +147,9 @@ Extend the table when you decide on further terms.
 | 2 | Done. The comparison reports no difference |
 | 3 | Done. The comparison reports no difference. Bookmarks with the old tab names still work |
 | 4 | Done. With an old profile, the only difference is the line in the log about the conversion. With the converted `tests/demo` (`--profile new`) there is none |
+| 5 | Done. The remaining differences are listed below |
 
-Next: phase 5.
+Next: test on Windows (see [Findings](#findings)), then phase 6 in the branch `english-prompts`.
 
 **How phase 4 treats old data**
 
@@ -158,21 +159,28 @@ Next: phase 5.
 - The game data is loaded again once, the passive tree is built again from the files that are already there (`FORMAT = 2`). The images stay. Without an internet connection the app works as well, only the game data is missing until there is one.
 - The questions to the AI are still German, and so are the fields of its JSON answers. They are translated where an answer is read (`AI_FIELDS`, `FOCUS`).
 
+**Decisions in phase 5**
+
+- The same English text with two German ones gets a context: `L('Archive', 'button')` in the scripts, `"Unknown slot.\x04setup"` on the server. In the language files both are written as `Archive|button`. The two verdicts Keep and Discard need none, because server texts are looked up in their own part first.
+- Plurals are built in the code: ``L`${n} note${n > 1 ? 's' : ''}` `` has the key `{0} note{1}`, and German writes `{0} Hinweis{1?e}`.
+- Old German texts in the character folders are not converted. `LS` and `ls` recognise them with the help of `de.json`, in every language.
+- "A or B" with inserted values is joined with `translation.OR`. An invisible character tells it apart from an "or" in a text of the game.
+- `translation.german` translates texts of the app for the questions to the AI, so these stay the same word for word.
+
 ## Findings
 
 - `characters.py` contains two text rules written for one early profile (they mention a guide author by name). Keep them working, and suggest a general solution here.
-**Bugs that were there before.** Nothing of this was changed.
+
+**Bugs that were there before and still are.** Nothing of this was changed.
 
 - `stop_old_instances` looks for `--ordner` in the command line. The start files do not use this option any more, so an old instance is not recognised.
 - Loot: if the list is drawn again while the AI is still answering, its answer is lost and "The AI is thinking" stays.
 - Passive tree: a click during the regular refresh can be overwritten by the older answer of the server.
 - `drops_hash` ignores `character.json`. After a change of level or act, the comparisons in the loot tab stay old until something else changes.
-- The English interface shows the German word "desecriert" for desecrated mods.
-- "Remove support" only shows "Unknown action.": the button sends `support-weg`, the server expects `support_weg`.
-- The report about changed game data shows the place of an item untranslated.
-- `tracker.html` asks for `window.melden`, but `melden` is a `const` and therefore never part of `window`.
-- Two texts of the setup say different things in German and English: where to find the guide images ("Reiter Kampagne" and "Character and Skills tabs"), and the instructions for the passive tree.
-- If the settings contain an unknown language, the app falls back to German.
+- "Remove support" only shows "Unknown action.": the button sends `remove-support`, the server expects `remove_support`.
+- `tracker.html` asks for `window.reportHeight`, but `reportHeight` is a `const` and therefore never part of `window`. The tracker does not adapt its height right after a change of the design.
+- Two texts of the setup say different things in English and German: where to find the guide images ("Character and Skills tabs" and "Reiter Kampagne"), and the instructions for the passive tree.
+
 **Only renamed, not tested, because it needs Windows.** Please try these on Windows:
 
 | Place | How to try it |
@@ -185,7 +193,37 @@ Next: phase 5.
 | `output_to_file` | Start with `Start Armory.cmd`: `_app/armory.log` is written |
 | `_dpapi`, `graphics_card` in `ai.py` | Save an API key and restart. The AI settings name the graphics card if it is too small |
 | Installation and sign-in in `ai_accounts.py` | Advisor → AI: install a program and sign in |
+
 **After the update**
 
 - A browser tab that stays open during the update has to be reloaded once, because it still uses the old routes.
+- An `en.json` that is left over in `static/languages` is ignored. It can be deleted.
 - Going back to an older version is only possible with the backups: the old version does not know the new field names.
+
+**What looks different since phase 5.** All of it follows from English being the source, nothing else changed.
+
+English interface:
+
+- It shows no German words any more where a translation was missing: "desecriert" (now desecrated), names of the ascendancy trials, the tooltip with the AI provider, "Standardangriff", "Akt 3" after reading the guide gear, the place of an item in the report about changed game data, and the verdicts in the result of the suitability test.
+- A question to the AI stays as the player typed it. Before, "A oder B" inside a question became "A or B" in the list of answers.
+- Names of skills at the end of a modifier keep their capital letter ("Level of all Spell Skills"). Before, the app turned it into "skills".
+
+German interface:
+
+- Entries that were stored while the app was set to English now appear in German. Before, they stayed English. The other direction always worked.
+
+Both: until the overlay has reached the app for the first time, its tray menu is English. Before, it was German.
+
+An unknown language in the settings now leads to English instead of German.
+
+**Texts of the game and texts of the app are both English now.** A pattern such as `+{0} Life` would also match "+20 to maximum Life" and translate it. Two rules prevent this, in `language.js` and in `translation.py`: after "+" and before "%" or "skills" only a number counts as an inserted value, and modifiers are inserted with `{0=}`. This was checked with all 19,000 texts of the game data and the passive tree. Keep it in mind for new texts: short texts that start or end with an inserted value are risky.
+
+**General solution for the rules about one guide author** in `characters.py` (`knowledge_general`, `patch_general`). They remove sentences about the old build from the general knowledge when a new character is created. It would be better to mark such sentences when they are written: the AI could put everything that belongs to the build between two comment lines, and the app would remove what is between them. The two rules would then only be needed for old files.
+
+**Left for phase 6**
+
+- The questions to the AI in `server.py`, `ai.py`, `ai_accounts.py`, `poeitem.py`, `gamedata.py` and `tree.py`, and the German field names in its JSON answers.
+- The wish for the search string without dangerous waystone mods in `static/endgame.js`.
+- `translation.german` and the part of `to_ai` that asks for another language than German.
+- `static/ai-test.png` (drawn by `tools/ai_test_image.py`) has German labels that fit the German question.
+- `ai_screenshot` is in `SKIP` of `tools/languages.py` because of its German question.

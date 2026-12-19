@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Quest-Tracker</title>
@@ -73,9 +73,9 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign();
 <body>
 <div class="frame" id="frame">
   <div class="header">
-    <div class="title" id="title">Quest-Belohnungen</div>
-    <button id="fold" title="Ein-/ausklappen">▾</button>
-    <button id="close" title="Wegklicken: kommt wieder, sobald du ein Gebiet mit offener Belohnung betrittst">×</button>
+    <div class="title" id="title">Quest rewards</div>
+    <button id="fold" title="Collapse/expand">▾</button>
+    <button id="close" title="Dismiss: comes back as soon as you enter an area with an open reward">×</button>
   </div>
   <div class="list" id="list"></div>
 </div>
@@ -98,7 +98,7 @@ async function post(path, d, retry = true) {
   }
   return r.json();
 }
-const row = (q, here) => L`<label class="q${here ? ' here' : ''}"><input type="checkbox" data-id="${esc(q.id)}" title="Erledigt">` +
+const row = (q, here) => L`<label class="q${here ? ' here' : ''}"><input type="checkbox" data-id="${esc(q.id)}" title="Done">` +
   `<div><div class="name">${esc(LS(q.name.split(' (')[0]))}</div>${here ? '' : `<div class="area">${esc(q.area || '')}</div>`}` +
   `<div class="reward">${esc(LS(q.reward || ''))}</div></div></label>`;
 
@@ -106,17 +106,17 @@ function render() {
   if (!data) return;
   const quests = data.here.length + data.rest.length > 0;
   document.getElementById('title').innerHTML = quests || !data.map
-    ? L`Quest-Belohnungen <span>· Akt ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : 'Map';
+    ? L`Quest rewards <span>· Act ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : 'Map';
   let h = '';
   if (data.map) {
     const m = data.map;
-    h += L`<div class="map${m.inside ? '' : ' pause'}"><div class="map-name">${esc(m.name)} <span>· Stufe ${esc(m.level)}</span></div>` +
-      L`<div class="map-values"><b id="timer">${mmss(mapSeconds())}</b>${m.inside ? '' : L(' pausiert')} · ${m.deaths} Tod${m.deaths === 1 ? '' : 'e'} · ${m.items} Items</div></div>`;
+    h += L`<div class="map${m.inside ? '' : ' pause'}"><div class="map-name">${esc(m.name)} <span>· Level ${esc(m.level)}</span></div>` +
+      L`<div class="map-values"><b id="timer">${mmss(mapSeconds())}</b>${m.inside ? '' : L(' paused')} · ${m.deaths} death${m.deaths === 1 ? '' : 's'} · ${m.items} items</div></div>`;
     if (!quests) { document.getElementById('list').innerHTML = h; reportHeight(); return; }
   }
-  if (data.here.length) h += L`<div class="group here">Hier · ${esc(data.area)}</div>` + data.here.map(q => row(q, true)).join('');
-  if (data.rest.length) h += `<div class="group">${data.here.length ? L('Sonst im Akt') : L('Offen im Akt')}</div>` + data.rest.map(q => row(q, false)).join('');
-  document.getElementById('list').innerHTML = h || L('<div class="empty">Alles erledigt.</div>');
+  if (data.here.length) h += L`<div class="group here">Here · ${esc(data.area)}</div>` + data.here.map(q => row(q, true)).join('');
+  if (data.rest.length) h += `<div class="group">${data.here.length ? L('Elsewhere in this act') : L('Open in this act')}</div>` + data.rest.map(q => row(q, false)).join('');
+  document.getElementById('list').innerHTML = h || L('<div class="empty">All done.</div>');
   reportHeight();
 }
 const reportHeight = () => requestAnimationFrame(() => bridge.height(Math.ceil(document.getElementById('frame').getBoundingClientRect().height) + 8));
