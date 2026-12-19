@@ -1,6 +1,6 @@
 # Guide
 
-Everything the app can do, tab by tab. For installation see the [README](../README.md#quick-start). [Auf Deutsch](guide.de.md)
+Everything the app can do, tab by tab. For installation see the [README](../README.md#quick-start).
 
 - [Starting and quitting](#starting-and-quitting)
 - [Characters and setup](#characters-and-setup)

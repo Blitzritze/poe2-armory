@@ -1,6 +1,7 @@
 """Updates: what is offered, what may be unpacked, and that everything can be undone. Nothing is loaded from the internet."""
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -22,6 +23,8 @@ LOG = """# Changelog
   two lines
 ### Important
 - Read this
+
+A paragraph after the list.
 ## 1.1.0 (2027-01-02)
 Short text.
 ### New
@@ -42,19 +45,20 @@ class Changelog(unittest.TestCase):
         self.assertEqual([(v["version"], v["date"]) for v in found], [("1.2.0", "2027-01-05"), ("1.1.0", "2.1.2027")])  # not translated: English
         self.assertEqual(updates.changes({"en": LOG}, "fr", "1.2.0", "1.2.0"), [])
 
-    def test_the_files_of_this_repository(self):
-        english, german = (updates.read_changelog((ROOT / n).read_text(encoding="utf-8")) for n in ("CHANGELOG.md", "CHANGELOG.de.md"))
-        self.assertEqual(english[0]["version"], updates.VERSION)
-        for v in german:
-            e = next(x for x in english if x["version"] == v["version"])
-            self.assertEqual([(n, len(i)) for n, i in v["sections"]], [(n, len(i)) for n, i in e["sections"]], "the same entries in both languages")
+    def test_the_file_of_this_repository(self):
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        versions = updates.read_changelog(text)
+        self.assertEqual(versions[0]["version"], updates.VERSION)
+        self.assertEqual(re.findall(r"(?m)^### (.+)$", re.sub(r"(?s)<!--.*?-->", "", text)), [n for v in versions for n, _ in v["sections"]], "a heading that the app does not show")
+        for v in versions:
+            self.assertRegex(v["date"], r"^\d{4}-\d{2}-\d{2}$")
 
 
     def test_what_is_new_in_every_language(self):
         import server
         old = server.language
         try:
-            for code, word in (("en", "first public version"), ("de", "erste öffentliche Version"), ("fr", "first public version")):  # not translated: English
+            for code, word in (("en", "first public version"), ("de", "first public version"), ("fr", "first public version")):  # not translated: English
                 server.language = lambda: code
                 first = next(v for v in server.own_changelog() if v["version"] == "1.0.0")
                 self.assertIn(word, first["text"], code)

@@ -33,7 +33,7 @@ MANIFEST = "manifest.json"  # in _app of a package: which files belong to the ap
 PROGRAMS = "_programs"      # Python and Electron of a package, one folder per set of versions
 WORK = "_update"            # download, backup and state, next to _app
 ROOTS = ("_app/", "docs/")  # only there and directly in the main folder does an update write
-SECTIONS = ("Important", "New", "Changed", "Fixed")
+SECTIONS = ("Important", "New", "Changed", "Fixed", "Known issues")
 START_S = 90                # so long the new version has time to answer
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -84,7 +84,7 @@ def read_changelog(text: str) -> list[dict]:
         sections = []
         for p in parts:
             title, _, lines = p.partition("\n")
-            items = [re.sub(r"\s*\n\s+", " ", x).strip() for x in re.split(r"(?m)^[-*] ", lines)[1:]]
+            items = [re.sub(r"\s*\n\s+", " ", re.split(r"\n\s*\n", x)[0]).strip() for x in re.split(r"(?m)^[-*] ", lines)[1:]]
             if title.strip() in SECTIONS and items:
                 sections.append([title.strip(), items])
         out.append({"version": m[1], "date": m[2] or "", "text": intro.strip(), "sections": sorted(sections, key=lambda s: SECTIONS.index(s[0]))})

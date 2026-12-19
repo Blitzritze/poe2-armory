@@ -57,7 +57,7 @@ Names, comments and the texts in the code are English. The translations are in `
 
 ## Publishing a version
 
-1. Write what has changed for players into `CHANGELOG.md`, with the date, and translate it in `CHANGELOG.de.md`. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
+1. Write what has changed for players into `CHANGELOG.md`, with the date. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
 2. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog.
 3. Push a tag like `v1.2.3`. GitHub runs the tests, builds the package, starts it once and publishes the release.
 

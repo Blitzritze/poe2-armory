@@ -16,8 +16,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/guide.md">Guide</a> ·
-  <a href="#troubleshooting">Troubleshooting</a> ·
-  <a href="docs/guide.de.md">Anleitung auf Deutsch</a>
+  <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
 **PoE 2 Armory tells you whether the item you just found is better than the one you are wearing.** Press `Ctrl+Alt+C` on an item in the game. The app compares it with your gear, shows what happens to your resistances in the next act, and lists what in your stash could improve it. If you want a second opinion, an AI of your choice gives a verdict with reasons.

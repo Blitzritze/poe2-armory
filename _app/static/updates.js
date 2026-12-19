@@ -1,15 +1,16 @@
 'use strict';
 // Updates: the hint at the top, the dialog with everything that has changed, and “What is new” later. Nothing is installed without a click.
 
-const SECTION_NAME = { Important: L('Important'), New: L('New'), Changed: L('Changed'), Fixed: L('Fixed') };
+const SECTION_NAME = { Important: L('Important'), New: L('New'), Changed: L('Changed'), Fixed: L('Fixed'), 'Known issues': L('Known issues') };
 const UPDATE_STEP = { download: L('Downloading'), check: L('Checking the download'), backup: L('Backing up your characters'), replace: L('Replacing the files'), restart: L('Restarting') };
 const megabytes = n => (n < 1e6 ? '< 1' : Math.round(n / 1e6)) + ' MB';
 
-// The entries of CHANGELOG.md, written for players
+// The entries of CHANGELOG.md, written for players. Only links to the internet stay links, the others lead to files of the repository
+const changeText = t => inline(esc(t)).replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
 function changesHtml(versions) {
   return versions.map(v => `<section class="change"><h4>${esc(v.version)}${v.date ? ` <span class="quiet small">${esc(v.date)}</span>` : ''}</h4>` +
-    (v.text ? `<p>${inline(esc(v.text)).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')}</p>` : '') +
-    v.sections.map(([name, items]) => `<div class="change-${name.toLowerCase()}"><b>${SECTION_NAME[name]}</b><ul>${items.map(z => `<li>${inline(esc(z))}</li>`).join('')}</ul></div>`).join('') + '</section>').join('');
+    v.text.split(/\n\s*\n/).filter(Boolean).map(t => `<p>${changeText(t)}</p>`).join('') +
+    v.sections.map(([name, items]) => `<div class="${name === 'Important' ? 'change-important' : ''}"><b>${SECTION_NAME[name]}</b><ul>${items.map(z => `<li>${changeText(z)}</li>`).join('')}</ul></div>`).join('') + '</section>').join('');
 }
 
 // Called with every state from the server (app.js)

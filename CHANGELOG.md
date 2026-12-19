@@ -1,10 +1,32 @@
 # Changelog
 
-What has changed for players, newest version first. The app shows this text before it installs an update.
+What has changed for players, newest version first. The app shows this text before it installs an update, and under **What is new**.
 
-<!-- For every version: ## 1.2.3 (2026-12-31), then any of ### Important, ### New, ### Changed, ### Fixed with a list.
-Translations are in CHANGELOG.de.md and so on, with the same headings in English. What is missing there is shown in English. -->
+<!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
+### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
-## 1.0.0 (not released yet)
+## 1.0.0 (2026-12-19)
 
-The first public version. The [readme](README.md#features) shows what the app can do.
+Hello Exiles! This is the first public version of PoE 2 Armory. It runs on your own PC, compares what you find with what you are wearing, and knows your build, your stash and your passive tree.
+
+Something does not work, or you have an idea? Please [report it on GitHub](https://github.com/Blitzritze/poe2-armory/issues).
+
+### New
+
+- **Loot check:** Copy an item with `Ctrl+Alt+C` and see at once what it would change: Life, resistances now and in the next act, damage and requirements
+- **Crafting help:** The tier of every modifier, what is still possible on the item, and which essences, runes and bones from your stash fit
+- **Advice from an AI, if you want it:** A clear verdict with reasons that fit your build. It uses the subscription you already have, for example Claude
+- **Overlay:** Press `F2` and the whole app opens on top of the game, with a small quest tracker next to it
+- **Build import:** Reads the build files that many guides offer, with the passive tree, skills and gear for every act
+- **Passive tree:** Your tree next to the one from your guide, with the next points to take. Both can be read from a screenshot
+- **Skills and stash:** Your gems with their real levels, and all stash tabs with your amounts
+- **Campaign and endgame:** Follows your act, area and level, reminds you of quest rewards, times your maps and warns you about dangerous waystones
+- **Your language:** Play in any of ten languages. The app itself speaks English and German
+- **Updates with one click:** The app tells you when there is a new version and what has changed. Your characters are backed up first
+
+### Known issues
+
+- Only Claude Opus 5.5 has been tested thoroughly. The connections to ChatGPT, Gemini and Mistral have not been tried with real accounts yet, and small local models often give poor advice
+- If your game is not in English, waystones, level-ups and deaths have only been tested with imitated texts
+- The overlay cannot appear over exclusive fullscreen. Use windowed fullscreen
+- Windows can warn about the download, because the app is not signed

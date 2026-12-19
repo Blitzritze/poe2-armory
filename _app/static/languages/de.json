@@ -836,7 +836,8 @@
     "Vendor mode: copied items count as vendor items: the AI says whether to buy them": "Händler-Modus: Kopierte Items gelten als Händlerware: Die KI sagt, ob sich der Kauf lohnt",
     "Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them": "Aufbewahren-Modus: Kopierte Waffen, Rüstung und Schmuck kommen direkt zu den aufbewahrten Items im Reiter Beute: Sie liegen für später in deinem Lager, und die KI kennt sie",
     "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Lager-Modus: Kopierte Währung, Runen und Essenzen landen mit ihrer Anzahl im Lager statt in der Beute",
-    "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Gem-Modus: Im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe."
+    "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Gem-Modus: Im Skill-Fenster einen Skill-Gem mit Strg+Alt+C kopieren, danach seine Supports aus der Tasche. Der nächste Skill-Gem beginnt eine neue Gruppe.",
+    "Known issues": "Bekannte Probleme"
   },
   "server": {
     "Equip": "Anlegen",
