@@ -59,7 +59,7 @@ New profiles start with a text about game mechanics and crafting that the AI get
 | JavaScript with values | ``L`Text with ${value}` `` |
 | JavaScript without values | `L('Text')` |
 | Text from the server, shown by the interface | `LS(text)` |
-| Python, log | `translation.melden(text)` |
-| Python, files | `translation.wort(text)` or `translation.ls(text)` |
+| Python, log | `translation.report(text)` |
+| Python, files | `translation.word(text)` or `translation.ls(text)` |
 
 Then run `python tools\languages.py`. It finds texts without a translation and names the file and line.

@@ -23,38 +23,38 @@ from PIL import Image, ImageDraw, ImageFilter
 from scipy.signal import fftconvolve
 
 
-def punkte(K, kante, schritt):
-    a, b = K[kante[0]], K[kante[1]]
+def points(K, edge, step):
+    a, b = K[edge[0]], K[edge[1]]
     ax, ay, bx, by = a["x"], a["y"], b["x"], b["y"]
-    if len(kante) == 2:
-        n = max(2, int(math.hypot(bx - ax, by - ay) / schritt))
+    if len(edge) == 2:
+        n = max(2, int(math.hypot(bx - ax, by - ay) / step))
         return [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
-    cx, cy = kante[2], kante[3]
+    cx, cy = edge[2], edge[3]
     r = math.hypot(ax - cx, ay - cy)
     w1, w2 = math.atan2(ay - cy, ax - cx), math.atan2(by - cy, bx - cx)
     dw = (w2 - w1 + math.pi) % (2 * math.pi) - math.pi
-    n = max(2, int(abs(dw) * r / schritt))
+    n = max(2, int(abs(dw) * r / step))
     return [(cx + r * math.cos(w1 + dw * i / n), cy + r * math.sin(w1 + dw * i / n)) for i in range(n + 1)]
 
 
-def linien_maske(grau: Image.Image) -> np.ndarray:
-    hg = grau.filter(ImageFilter.MedianFilter(15))
-    return np.clip(np.asarray(grau, np.float32) - np.asarray(hg, np.float32) - 12, 0, 60) / 60
+def line_mask(grey: Image.Image) -> np.ndarray:
+    hg = grey.filter(ImageFilter.MedianFilter(15))
+    return np.clip(np.asarray(grey, np.float32) - np.asarray(hg, np.float32) - 12, 0, 60) / 60
 
 
-def ausrichten(daten, kanten, grau):
-    W, H = grau.size
-    L = linien_maske(grau)
-    gx0, gy0, gx1, gy1 = daten["grenzen"]
-    K = daten["knoten"]
-    haupt = [k for k in kanten if not K[k[0]].get("a")]
-    pk = [punkte(K, k, 40) for k in haupt]
+def align(data, edges, grey):
+    W, H = grey.size
+    L = line_mask(grey)
+    gx0, gy0, gx1, gy1 = data["grenzen"]
+    K = data["knoten"]
+    main_edges = [k for k in edges if not K[k[0]].get("a")]
+    pk = [points(K, k, 40) for k in main_edges]
     # rough: 1/4 resolution, all scales, all offsets
     F = 4
     Lk = L[:H // F * F, :W // F * F].reshape(H // F, F, W // F, F).max(axis=(1, 3))
     Lz = Lk - Lk.mean()
     nL = math.sqrt(float((Lz ** 2).sum())) + 1e-9
-    beste = []
+    best = []
     for s in np.exp(np.linspace(math.log(0.03), math.log(0.4), 60)):
         sk = s / F
         w, h = int((gx1 - gx0) * sk) + 2, int((gy1 - gy0) * sk) + 2
@@ -68,19 +68,19 @@ def ausrichten(daten, kanten, grau):
         e2 = fftconvolve(Ez ** 2, np.ones_like(Lz), mode="valid")
         sc = c / (np.sqrt(np.maximum(e2, 1e-6)) * nL)
         i = np.unravel_index(int(np.argmax(sc)), sc.shape)
-        beste.append((float(sc[i]), float(s), -gx0 * s - i[1] * F, -gy0 * s - i[0] * F))
-    beste.sort(reverse=True)
-    grob = beste[0]
+        best.append((float(sc[i]), float(s), -gx0 * s - i[1] * F, -gy0 * s - i[0] * F))
+    best.sort(reverse=True)
+    rough = best[0]
     # fine: full resolution around the best match
-    pk = [punkte(K, k, 25) for k in haupt]
+    pk = [points(K, k, 25) for k in main_edges]
     Lz = L - L.mean()
     nL = math.sqrt(float((Lz ** 2).sum())) + 1e-9
     pad = 24
-    fein = None
+    fine = None
     for f in np.arange(0.96, 1.0401, 0.004):
-        s = grob[1] * f
+        s = rough[1] * f
         # the centre of the image should stay at the same place of the tree when scaling
-        mx, my = (W / 2 - grob[2]) / grob[1], (H / 2 - grob[3]) / grob[1]
+        mx, my = (W / 2 - rough[2]) / rough[1], (H / 2 - rough[3]) / rough[1]
         tx, ty = W / 2 - mx * s, H / 2 - my * s
         im = Image.new("L", (W + 2 * pad, H + 2 * pad), 0)
         dr = ImageDraw.Draw(im)
@@ -93,18 +93,18 @@ def ausrichten(daten, kanten, grau):
         c = fftconvolve(Ez, Lz[::-1, ::-1], mode="valid")
         n = math.sqrt(float((Ez ** 2).sum())) * nL + 1e-9
         i = np.unravel_index(int(np.argmax(c)), c.shape)
-        wert = float(c[i]) / n
-        if fein is None or wert > fein[0]:
-            fein = (wert, float(s), tx + pad - i[1], ty + pad - i[0])
-    return grob, fein
+        value = float(c[i]) / n
+        if fine is None or value > fine[0]:
+            fine = (value, float(s), tx + pad - i[1], ty + pad - i[0])
+    return rough, fine
 
 
-def farbe_bei(A, px, py):
+def colour_at(A, px, py):
     """'gold' or 'violett' (some groups of nodes have their own line colour in the guide; both mean “allocated”)
     or None, within 5×5 pixels."""
     H, W, _ = A.shape
     x0, y0 = int(round(px)), int(round(py))
-    violett = False
+    violet = False
     for oy in (-2, -1, 0, 1, 2):  # ±2 pixels: guide pages draw curves slightly differently from the official data
         for ox in (-2, -1, 0, 1, 2):
             x, y = x0 + ox, y0 + oy
@@ -113,46 +113,46 @@ def farbe_bei(A, px, py):
                 if r > 165 and g > 135 and r - b > 40 and r + g + b > 420:
                     return "gold"
                 if b > 150 and b - g > 60 and b - r > 45 and abs(int(r) - int(g)) < 40 and r > 60:
-                    violett = True  # violet of the guide images (≈ 104, 95, 195), not the blue-turquoise glow of nodes
-    return "violett" if violett else None
+                    violet = True  # violet of the guide images (≈ 104, 95, 195), not the blue-turquoise glow of nodes
+    return "violett" if violet else None
 
 
-def ist_gold(A, px, py):
-    return farbe_bei(A, px, py) == "gold"
+def is_gold(A, px, py):
+    return colour_at(A, px, py) == "gold"
 
 
-def erkennen(daten, kanten, A, s, tx, ty, start):
+def recognise(data, edges, A, s, tx, ty, start):
     H, W, _ = A.shape
-    K = daten["knoten"]
-    werte, violett = {}, set()
-    for k in kanten:
+    K = data["knoten"]
+    values, violet = {}, set()
+    for k in edges:
         if K[k[0]].get("a"):
             continue
-        p = punkte(K, k, 20)
-        innen = p[2:-2] if len(p) > 6 else p[1:-1]
-        q = [(x * s + tx, y * s + ty) for x, y in innen]
+        p = points(K, k, 20)
+        inner = p[2:-2] if len(p) > 6 else p[1:-1]
+        q = [(x * s + tx, y * s + ty) for x, y in inner]
         if not q or not all(3 <= a < W - 3 and 3 <= b < H - 3 for a, b in q):
             continue
-        f = [farbe_bei(A, a, b) for a, b in q]
+        f = [colour_at(A, a, b) for a, b in q]
         g, v = f.count("gold") / len(q), f.count("violett") / len(q)
-        werte[(k[0], k[1])] = max(g, v)
+        values[(k[0], k[1])] = max(g, v)
         if v > g:
-            violett.add((k[0], k[1]))
-    sicher = {e for e, v in werte.items() if v >= 0.7}
+            violet.add((k[0], k[1]))
+    certain = {e for e, v in values.items() if v >= 0.7}
     # The start edge is often hidden by the class symbol: it counts if its neighbour is surely allocated
     nb = {}
-    for a, b in sicher:
+    for a, b in certain:
         nb.setdefault(a, set()).add(b)
         nb.setdefault(b, set()).add(a)
-    for a, b in list(werte):
+    for a, b in list(values):
         if start in (a, b):
-            anderer = b if a == start else a
-            if anderer in nb:
-                sicher.add((a, b))
+            other = b if a == start else a
+            if other in nb:
+                certain.add((a, b))
 
-    def erreichbar(kanten_menge):
+    def reachable(edge_set):
         g = {}
-        for a, b in kanten_menge:
+        for a, b in edge_set:
             g.setdefault(a, set()).add(b)
             g.setdefault(b, set()).add(a)
         seen, q = {start}, deque([start])
@@ -164,76 +164,76 @@ def erkennen(daten, kanten, A, s, tx, ty, start):
                     q.append(y)
         return seen, g
 
-    seen, g = erreichbar(sicher)
+    seen, g = reachable(certain)
     # Connect separated parts: an allocated tree is always connected. If the glow of a node covers a piece of a
     # line, an edge is missing there. The cheapest way (highest share of gold, at most 4 edges)
     # to the separated part is added.
-    alle = {}
-    for e, v in werte.items():
-        alle.setdefault(e[0], []).append((e[1], v))
-        alle.setdefault(e[1], []).append((e[0], v))
+    everything = {}
+    for e, v in values.items():
+        everything.setdefault(e[0], []).append((e[1], v))
+        everything.setdefault(e[1], []).append((e[0], v))
 
     for _ in range(20):
-        teile = {x for e in sicher for x in e} - seen
-        if not teile:
+        parts = {x for e in certain for x in e} - seen
+        if not parts:
             break
-        kosten = {x: (0.0, 0, None) for x in seen}
+        costs = {x: (0.0, 0, None) for x in seen}
         heap = [(0.0, 0, x) for x in seen]
         heapq.heapify(heap)
-        treffer = None
+        hit = None
         while heap:
             c, n, x = heapq.heappop(heap)
-            if c > kosten[x][0]:
+            if c > costs[x][0]:
                 continue
-            if x in teile:
-                treffer = x
+            if x in parts:
+                hit = x
                 break
             if n >= 4:
                 continue
-            for y, v in alle.get(x, ()):
+            for y, v in everything.get(x, ()):
                 cy = c + 1.1 - v
-                if y not in kosten or cy < kosten[y][0]:
-                    kosten[y] = (cy, n + 1, x)
+                if y not in costs or cy < costs[y][0]:
+                    costs[y] = (cy, n + 1, x)
                     heapq.heappush(heap, (cy, n + 1, y))
-        if treffer is None:
+        if hit is None:
             break
-        x = treffer
-        while kosten[x][2] is not None:
-            vor = kosten[x][2]
-            sicher.add((vor, x))
-            x = vor
-        seen, g = erreichbar(sicher)
+        x = hit
+        while costs[x][2] is not None:
+            before = costs[x][2]
+            certain.add((before, x))
+            x = before
+        seen, g = reachable(certain)
     # Short ends (e.g. to a notable) often disappear under the frames of the nodes:
     # 65% coloured and attached to the connected tree is enough (measured on guide images: real ones ≥ 0.7, mistakes ≤ 0.6).
     for _ in range(3):
-        dazu = {e for e, v in werte.items() if v >= 0.65 and e not in sicher and ((e[0] in seen) != (e[1] in seen))}
-        if not dazu:
+        added = {e for e, v in values.items() if v >= 0.65 and e not in certain and ((e[0] in seen) != (e[1] in seen))}
+        if not added:
             break
-        sicher |= dazu
-        seen, g = erreichbar(sicher)
-    abgetrennt = {x for e in sicher for x in e} - seen
+        certain |= added
+        seen, g = reachable(certain)
+    separated = {x for e in certain for x in e} - seen
     # Paths in another colour are normal points (not weapon sets), so they are no type of their own
-    return sorted(seen - {start}), len(werte), sorted(abgetrennt), {}
+    return sorted(seen - {start}), len(values), sorted(separated), {}
 
 
 def main():
-    daten = json.load(open(sys.argv[1], encoding="utf-8"))
-    bild = Image.open(sys.argv[2]).convert("RGB")
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+    image = Image.open(sys.argv[2]).convert("RGB")
     start = sys.argv[3]
-    kanten = daten["kanten"]
-    grob, fein = ausrichten(daten, kanten, bild.convert("L"))
-    if grob[0] < 0.09 or fein[0] < 0.12:
+    edges = data["kanten"]
+    rough, fine = align(data, edges, image.convert("L"))
+    if rough[0] < 0.09 or fine[0] < 0.12:
         print(json.dumps({"fehler": "Im Screenshot wurde kein Passivbaum erkannt. Bitte den Baum im Spiel "
                                     "öffnen (P) und den ganzen Bildschirm oder den Baumbereich aufnehmen.",
-                          "guete": [grob[0], fein[0]]}))
+                          "guete": [rough[0], fine[0]]}))
         return
-    _, s, tx, ty = fein
-    A = np.asarray(bild).astype(np.int32)
-    knoten, n_kanten, abgetrennt, arten = erkennen(daten, kanten, A, s, tx, ty, start)
+    _, s, tx, ty = fine
+    A = np.asarray(image).astype(np.int32)
+    nodes, n_edges, separated, kinds = recognise(data, edges, A, s, tx, ty, start)
     H, W = A.shape[:2]
-    bereich = [(0 - tx) / s, (0 - ty) / s, (W - tx) / s, (H - ty) / s]
-    print(json.dumps({"knoten": knoten, "arten": arten, "bereich": bereich, "massstab": s, "guete": [grob[0], fein[0]],
-                      "kanten_im_bild": n_kanten, "abgetrennt": abgetrennt}))
+    area = [(0 - tx) / s, (0 - ty) / s, (W - tx) / s, (H - ty) / s]
+    print(json.dumps({"knoten": nodes, "arten": kinds, "bereich": area, "massstab": s, "guete": [rough[0], fine[0]],
+                      "kanten_im_bild": n_edges, "abgetrennt": separated}))
 
 
 if __name__ == "__main__":

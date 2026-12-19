@@ -11,7 +11,7 @@ from datetime import datetime
 
 # (pattern, level, reason[, focus]). Level: rot = dangerous for this build, gelb = be careful
 # Based on the real waystone mods of 1.0 (poe2db); the regular check reports when a rule does not match any mod any more.
-WAYSTONE_REGELN = [
+WAYSTONE_RULES = [
     (r"less Recovery Rate of Life and Energy Shield|reduced Recovery Rate|cannot Regenerate|cannot Recharge",
      "rot", "weniger Erholung von Leben/ES"),
     (r"maximum Player Resistances|maximum .*Resistances?", "rot", "niedrigere maximale Resistenzen"),
@@ -34,57 +34,57 @@ WAYSTONE_REGELN = [
     (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "gelb", "Gegner verursachen leichter Ailments"),
     (r"reduced Flask Charges", "gelb", "Flasks laden langsamer"),
 ]
-WAYSTONE_BONI = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Monsters", "Magic Monsters",
-                 "Waystone Drop Chance", "Revives Available", "Waystone Tier")
+WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Monsters", "Magic Monsters",
+                    "Waystone Drop Chance", "Revives Available", "Waystone Tier")
 
 
-def regeln(schwerpunkte: list[str] | None = None) -> list[tuple]:
+def rules(focus: list[str] | None = None) -> list[tuple]:
     """Rules that apply to this build. Without a focus (build not set up yet) all of them apply."""
-    sp = set(schwerpunkte or [])
-    return [r for r in WAYSTONE_REGELN if len(r) < 4 or not sp or sp & r[3]]
+    sp = set(focus or [])
+    return [r for r in WAYSTONE_RULES if len(r) < 4 or not sp or sp & r[3]]
 
 
-def ist_waystone(item: dict | None) -> bool:
+def is_waystone(item: dict | None) -> bool:
     return bool(item) and "Waystone" in (item.get("klasse") or "")
 
 
-def waystone_check(item: dict, schwerpunkte: list[str] | None = None) -> dict:
+def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
     """Tier, bonuses and all lines with a rating. Reads the whole text, so that it works with Ctrl+C and Ctrl+Alt+C."""
     text = (item.get("text") or "").replace("\r\n", "\n")
     tier = None
     m = re.search(r"Waystone Tier:\s*(\d+)|\(Tier (\d+)\)", text)
     if m:
         tier = int(m.group(1) or m.group(2))
-    boni, mods = {}, []
-    zeilen = text.split("\n")
-    for z in zeilen:
+    bonuses, mods = {}, []
+    lines = text.split("\n")
+    for z in lines:
         z = re.sub(r"\s*\((augmented|implicit|rune|desecrated|fractured|crafted|enchant)\)$", "", z.strip())
         if not z or z.startswith(("Item Class", "Rarity", "--------", "{", "Item Level", "Requires", "Waystone (")):
             continue
-        b = re.match(r"^(" + "|".join(WAYSTONE_BONI) + r"):\s*(.+)$", z)
+        b = re.match(r"^(" + "|".join(WAYSTONE_BONUSES) + r"):\s*(.+)$", z)
         if b:
-            boni[b.group(1)] = b.group(2)
+            bonuses[b.group(1)] = b.group(2)
             continue
         if (not re.search(r"\d|Monsters|Players|Area|Map", z) or z in (item.get("name"), item.get("basis"))
                 or z.endswith(".") or z in ("Corrupted", "Unidentified")):
             continue
-        stufe, grund = None, None
-        for r in regeln(schwerpunkte):
+        level, reason = None, None
+        for r in rules(focus):
             if re.search(r[0], z, re.I):
-                stufe, grund = r[1], r[2]
+                level, reason = r[1], r[2]
                 break
-        mods.append({"text": z, "stufe": stufe, "grund": grund})
-    rot = sum(1 for x in mods if x["stufe"] == "rot")
-    gelb = sum(1 for x in mods if x["stufe"] == "gelb")
-    urteil = "gefährlich" if rot else "vorsicht" if gelb >= 2 else "ok"
-    return {"tier": tier, "boni": boni, "mods": mods, "rot": rot, "gelb": gelb, "urteil": urteil}
+        mods.append({"text": z, "stufe": level, "grund": reason})
+    red = sum(1 for x in mods if x["stufe"] == "rot")
+    yellow = sum(1 for x in mods if x["stufe"] == "gelb")
+    verdict = "gefährlich" if red else "vorsicht" if yellow >= 2 else "ok"
+    return {"tier": tier, "boni": bonuses, "mods": mods, "rot": red, "gelb": yellow, "urteil": verdict}
 
 
-def waystone_kurz(w: dict) -> str:
+def waystone_short(w: dict) -> str:
     """One line for the notification on top of the game."""
-    gruende = list(dict.fromkeys(x["grund"] for x in w["mods"] if x["stufe"] == "rot"))
-    if gruende:
-        return f"{w['rot']} gefährlich: " + " · ".join(gruende)
+    reasons = list(dict.fromkeys(x["grund"] for x in w["mods"] if x["stufe"] == "rot"))
+    if reasons:
+        return f"{w['rot']} gefährlich: " + " · ".join(reasons)
     if w["gelb"]:
         return f"{w['gelb']}× aufpassen: " + " · ".join(dict.fromkeys(x["grund"] for x in w["mods"] if x["stufe"] == "gelb"))
     return "Keine gefährlichen Mods für deinen Build erkannt."
@@ -92,23 +92,23 @@ def waystone_kurz(w: dict) -> str:
 
 # --- Map tracker -----------------------------------------------------------------------------------
 
-def ist_map(area_id: str) -> bool:
+def is_map(area_id: str) -> bool:
     """Map areas have IDs such as “MapBurialBog” in the log (campaign: “G3_6_1”, hideout: “Hideout…”)."""
     return bool(re.match(r"^Map[A-Z_]", area_id or ""))
 
 
-def neue_map(d: dict, area_id: str, stufe: int, zeit: str, seed: str = "") -> dict:
+def new_map(d: dict, area_id: str, level: int, stamp: str, seed: str = "") -> dict:
     name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", area_id[3:]).replace("_", " ").strip()
-    lauf = {"id": area_id, "seed": seed, "name": name, "stufe": stufe, "start": zeit, "ende": zeit, "sekunden": 0,
-            "tode": 0, "items": []}
-    d.setdefault("laeufe", []).append(lauf)
+    run = {"id": area_id, "seed": seed, "name": name, "stufe": level, "start": stamp, "ende": stamp, "sekunden": 0,
+           "tode": 0, "items": []}
+    d.setdefault("laeufe", []).append(run)
     d["laeufe"] = d["laeufe"][-500:]
     d["aktiv"] = True
-    d["drin_seit"] = zeit
-    return lauf
+    d["drin_seit"] = stamp
+    return run
 
 
-def _sek(a: str, b: str) -> int:
+def _seconds(a: str, b: str) -> int:
     f = "%Y-%m-%d %H:%M:%S"
     try:
         return max(0, int((datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds()))
@@ -116,31 +116,31 @@ def _sek(a: str, b: str) -> int:
         return 0
 
 
-def verlassen(d: dict, zeit: str) -> None:
+def leave_map(d: dict, stamp: str) -> None:
     """Map left (hideout, town, another map): add the time spent in it."""
     if d.get("drin_seit") and d.get("laeufe"):
-        lauf = d["laeufe"][-1]
-        lauf["sekunden"] += min(_sek(d["drin_seit"], zeit), 3 * 3600)
-        lauf["ende"] = zeit
+        run = d["laeufe"][-1]
+        run["sekunden"] += min(_seconds(d["drin_seit"], stamp), 3 * 3600)
+        run["ende"] = stamp
     d["drin_seit"] = None
 
 
-def betreten(d: dict, zeit: str) -> None:
+def enter_map(d: dict, stamp: str) -> None:
     """Back in the running map (e.g. portal from the hideout)."""
     if d.get("laeufe") and d.get("aktiv") and not d.get("drin_seit"):
-        d["drin_seit"] = zeit
+        d["drin_seit"] = stamp
 
 
-def ist_laufende(d: dict, area_id: str, seed: str) -> bool:
+def is_running(d: dict, area_id: str, seed: str) -> bool:
     """Same map with the same seed = the same instance (return through a portal), not a new run."""
     l = d.get("laeufe") or []
     return bool(l) and d.get("aktiv") and l[-1]["id"] == area_id and l[-1].get("seed") == seed
 
 
-def statistik(d: dict, heute: str) -> dict:
-    l = [x for x in d.get("laeufe", []) if x["start"].startswith(heute)]
+def statistics(d: dict, today: str) -> dict:
+    l = [x for x in d.get("laeufe", []) if x["start"].startswith(today)]
     n = len(l)
-    fertig = [x["sekunden"] for x in l if x["sekunden"] > 0 and not (d.get("drin_seit") and x is d["laeufe"][-1])]
-    return {"heute": n, "schnitt_s": int(sum(fertig) / len(fertig)) if fertig else 0,
+    finished = [x["sekunden"] for x in l if x["sekunden"] > 0 and not (d.get("drin_seit") and x is d["laeufe"][-1])]
+    return {"heute": n, "schnitt_s": int(sum(finished) / len(finished)) if finished else 0,
             "tode": sum(x["tode"] for x in l), "items": sum(len(x["items"]) for x in l),
             "gesamt": len(d.get("laeufe", []))}

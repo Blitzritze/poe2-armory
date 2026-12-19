@@ -41,7 +41,7 @@ APP_DIR = Path(__file__).resolve().parent
 STATIC = APP_DIR / "static"
 LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
-INSTANZ = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
+INSTANCE = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STATUS = {"logger": False, "alter_logger": False, "lager_modus": False, "gem_modus": False, "gem_ziel": None,
           "letztes": None, "port": None, "gebiet": None, "hinweis": None}
@@ -52,80 +52,80 @@ SLOT_HEADERS = {
     "leben flask": "flask1", "mana flask": "flask2", "charm1": "charm1", "charm2": "charm2",
     "charm3": "charm3", "gold": "gold",
 }
-ARCHIV_ALT = "before the app"  # subfolder of the archive for notes from the time before the app
-HEADER_FOR_SLOT = {slot: kopf + ":" for kopf, slot in SLOT_HEADERS.items()}  # new blocks get the header that the reader knows
+ARCHIVE_OLD = "before the app"  # subfolder of the archive for notes from the time before the app
+HEADER_FOR_SLOT = {slot: header + ":" for header, slot in SLOT_HEADERS.items()}  # new blocks get the header that the reader knows
 
 C = None  # paths of the character folder, see main()
 
 
-class Pfade:
-    def __init__(self, ordner: Path):
-        self.dir = ordner.resolve()
-        self.ausruestung = self.dir / "gear.txt"
+class Paths:
+    def __init__(self, folder: Path):
+        self.dir = folder.resolve()
+        self.gear = self.dir / "gear.txt"
         self.drops = self.dir / "drops.txt"
-        self.verlauf = self.dir / "history.md"
-        self.ziele = self.dir / "goals.json"
+        self.history = self.dir / "history.md"
+        self.goals = self.dir / "goals.json"
         self.patch_md = self.dir / "patch-status.md"
         self.patch_json = self.dir / "patch-status.json"
-        self.wissen = self.dir / "knowledge.md"
-        self.charakter = self.dir / "character.json"
-        self.lager = self.dir / "stash.json"
-        self.baum = self.dir / "passive-tree.json"
-        self.aufbewahrt = self.dir / "kept.json"
+        self.knowledge = self.dir / "knowledge.md"
+        self.character = self.dir / "character.json"
+        self.stash = self.dir / "stash.json"
+        self.tree = self.dir / "passive-tree.json"
+        self.kept = self.dir / "kept.json"
         self.skills = self.dir / "skills.json"
-        self.suchen = self.dir / "search-strings.json"
+        self.searches = self.dir / "search-strings.json"
         self.guide_gems = self.dir / "guide-gems.json"
         self.guide = self.dir / "guide.txt"
-        self.tode = self.dir / "deaths.json"
+        self.deaths = self.dir / "deaths.json"
         self.maps = self.dir / "maps.json"
         self.endgame = self.dir / "endgame.json"
         self.guide_gear = self.dir / "guide-gear.json"
-        self.ki = self.dir / "ai-history.md"
-        self.archiv = self.dir / "archive"
-        self.bilder = self.dir / "images"
+        self.ai = self.dir / "ai-history.md"
+        self.archive = self.dir / "archive"
+        self.images = self.dir / "images"
 
 
 # --- Files ---------------------------------------------------------------------------------
 
-def lies(p: Path) -> str:
+def read(p: Path) -> str:
     try:
         return p.read_text(encoding="utf-8", errors="replace")
     except FileNotFoundError:
         return ""
 
 
-def schreib(p: Path, text: str) -> None:
+def write(p: Path, text: str) -> None:
     tmp = p.with_suffix(p.suffix + ".tmp")
     tmp.write_bytes(text.encode("utf-8"))
     os.replace(tmp, p)
 
 
-def lies_json(p: Path, default):
+def read_json(p: Path, default):
     try:
-        return json.loads(lies(p)) if p.exists() else default
+        return json.loads(read(p)) if p.exists() else default
     except json.JSONDecodeError:
         return default
 
 
-def schreib_json(p: Path, data) -> None:
-    schreib(p, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+def write_json(p: Path, data) -> None:
+    write(p, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
-def jetzt() -> str:
+def now() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def archiv_datei() -> Path:
-    C.archiv.mkdir(exist_ok=True)
-    return C.archiv / f"{datetime.now():%Y-%m-%d}_app.txt"
+def archive_file() -> Path:
+    C.archive.mkdir(exist_ok=True)
+    return C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"
 
 
-def archiviere(eintraege: list[tuple[str, str]]) -> None:
-    if not eintraege:
+def put_in_archive(entries: list[tuple[str, str]]) -> None:
+    if not entries:
         return
-    with open(archiv_datei(), "a", encoding="utf-8", newline="") as f:
-        for kopf, text in eintraege:
-            f.write(f"===== {kopf} =====\r\n{text.strip()}\r\n\r\n")
+    with open(archive_file(), "a", encoding="utf-8", newline="") as f:
+        for header, text in entries:
+            f.write(f"===== {header} =====\r\n{text.strip()}\r\n\r\n")
 
 
 # --- drops.txt -------------------------------------------------------------------------------
@@ -133,423 +133,423 @@ def archiviere(eintraege: list[tuple[str, str]]) -> None:
 _DROP_HDR = re.compile(r"^===== (.+?) =====[ \t]*\r?$", re.M)
 
 
-def _kopf_teilen(kopf: str) -> tuple[str, str | None]:
+def _split_header(header: str) -> tuple[str, str | None]:
     """'2026-12-17 00:15:48 · Händler: Servi' -> (time, name of the vendor); a vendor without a name -> ''."""
-    zeit, _, rest = kopf.strip().partition(" · ")
-    return zeit, (rest.partition(": ")[2] if rest.startswith(tuple(translation.in_allen_sprachen("Händler"))) else None)
+    stamp, _, rest = header.strip().partition(" · ")
+    return stamp, (rest.partition(": ")[2] if rest.startswith(tuple(translation.in_all_languages("Händler"))) else None)
 
 
-def drop_kopf(e: dict) -> str:
+def drop_header(e: dict) -> str:
     h = e.get("haendler")
-    return e["zeit"] + ("" if h is None else f" · {translation.wort('Händler')}" + (f": {h}" if h else ""))
+    return e["zeit"] + ("" if h is None else f" · {translation.word('Händler')}" + (f": {h}" if h else ""))
 
 
-def lies_drops() -> list[dict]:
-    teile = _DROP_HDR.split(lies(C.drops))
+def read_drops() -> list[dict]:
+    parts = _DROP_HDR.split(read(C.drops))
     out = []
-    for i in range(1, len(teile), 2):
-        (zeit, haendler), text = _kopf_teilen(teile[i]), teile[i + 1].replace("\r\n", "\n").strip()
+    for i in range(1, len(parts), 2):
+        (stamp, vendor), text = _split_header(parts[i]), parts[i + 1].replace("\r\n", "\n").strip()
         if text:
-            eid = hashlib.sha1(f"{zeit}\n{text}".encode()).hexdigest()[:12]
-            out.append({"id": eid, "zeit": zeit, "text": text, "haendler": haendler})
+            eid = hashlib.sha1(f"{stamp}\n{text}".encode()).hexdigest()[:12]
+            out.append({"id": eid, "zeit": stamp, "text": text, "haendler": vendor})
     return out
 
 
-def schreib_drops(eintraege: list[dict]) -> None:
-    if not eintraege:
+def write_drops(entries: list[dict]) -> None:
+    if not entries:
         C.drops.unlink(missing_ok=True)
         return
-    schreib(C.drops, "".join(f"===== {drop_kopf(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n"
-                             for e in eintraege))
+    write(C.drops, "".join(f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n"
+                           for e in entries))
 
 
-def neuer_drop(text: str) -> str | None:
+def new_drop(text: str) -> str | None:
     """Saves a copied item. Returns the vendor if it is a vendor item according to the game log."""
     # The clipboard has Windows line endings; inside the app texts are compared with \n, as when reading drops.txt.
-    e = {"zeit": jetzt(), "text": text.replace("\r\n", "\n").strip(), "haendler": None}
+    e = {"zeit": now(), "text": text.replace("\r\n", "\n").strip(), "haendler": None}
     item = poeitem.parse(e["text"])
     # A price note means a market offer, not an NPC vendor. The result of a craft is always an item of your own.
-    if item and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"]) and not craft_herkunft(e, lies_ausruestung()[0]):
-        e["haendler"] = haendler_erkennen(item, e["text"], e["zeit"])
+    if item and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"]) and not craft_origin(e, read_gear()[0]):
+        e["haendler"] = recognise_vendor(item, e["text"], e["zeit"])
     with LOCK, open(C.drops, "a", encoding="utf-8", newline="") as f:
-        f.write(f"===== {drop_kopf(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
+        f.write(f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
     return e["haendler"]
 
 
 # --- Game log (Client.txt): area and vendor -------------------------------------------------------
 # The game writes area changes and lines spoken by NPCs to logs\Client.txt. Not every vendor speaks when you open the window
 # (Oswald is mostly silent). But every NPC window leaves a technical line (“Atlas input suspension …”), stash and
-# inventory do not. From this, the item type and the item level haendler_erkennen() works out vendor items and names.
+# inventory do not. From this, the item type and the item level recognise_vendor() works out vendor items and names.
 # Everything is only read locally; the AI gets at most the name of the vendor and the area, never lines of the chat.
 
-STAEDTE = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
-           "All That Remains", "The Ziggurat Refuge", "The Khari Bazaar", "The Refuge", "The Glade"}
+TOWNS = {"Clearfell Encampment", "The Ardura Caravan", "Ziggurat Encampment", "Kingsmarch", "The Hideaway",
+         "All That Remains", "The Ziggurat Refuge", "The Khari Bazaar", "The Refuge", "The Glade"}
 # Vendors in the towns (poe2wiki, “Vendor”). Some also talk in quest areas, so they only count in a town.
-STADT_HAENDLER = {"Renly", "Una", "Finn", "Shambrin", "Zarka", "Risu", "Oswald", "Servi", "Alva", "Dannig", "Rog", "Tujen",
-                  "Cedrus", "Elwynian", "The Hooded One", "Tavakai", "Doryani", "Sekhema Asala", "Ange"}
+TOWN_VENDORS = {"Renly", "Una", "Finn", "Shambrin", "Zarka", "Risu", "Oswald", "Servi", "Alva", "Dannig", "Rog", "Tujen",
+                "Cedrus", "Elwynian", "The Hooded One", "Tavakai", "Doryani", "Sekhema Asala", "Ange"}
 # Vendors outside the towns: they only speak when you click on them.
-FELD_HAENDLER = {"Torbik", "Gwendolyn Albright", "Sebastian Carroway", "Cauldron Keeper", "Servitor Marius", "Ruhaki"}
+FIELD_VENDORS = {"Torbik", "Gwendolyn Albright", "Sebastian Carroway", "Cauldron Keeper", "Servitor Marius", "Ruhaki"}
 # Gamblers only show hidden bases: whatever you copy there is already bought and therefore your own item.
-ZOCKER = {("Clearfell Encampment", "Finn"), ("The Ardura Caravan", "Risu"), ("Ziggurat Encampment", "Alva"),
-          ("Kingsmarch", "Tujen"), ("The Hideaway", "The Hooded One"), ("All That Remains", "Sekhema Asala")}
+GAMBLERS = {("Clearfell Encampment", "Finn"), ("The Ardura Caravan", "Risu"), ("Ziggurat Encampment", "Alva"),
+            ("Kingsmarch", "Tujen"), ("The Hideaway", "The Hooded One"), ("All That Remains", "Sekhema Asala")}
 # Town → (weapons and armour, caster weapons/jewellery/flasks/charms, highest item level they sell), poe2wiki “Vendor”
-STADT_ANGEBOT = {
+TOWN_GOODS = {
     "Clearfell Encampment": ("Renly", "Una", 15), "The Ardura Caravan": ("Shambrin", "Zarka", 32),
     "Ziggurat Encampment": ("Oswald", "Servi", 44), "Kingsmarch": ("Dannig", "Rog", 53),
     "The Hideaway": ("Cedrus", "Elwynian", 60), "All That Remains": ("Tavakai", "Doryani", 64),
     "The Ziggurat Refuge": ("Oswald", "Sebastian Carroway", 65)}
-WARE_ZAUBER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Belts", "Life Flasks", "Mana Flasks", "Charms"}
-WARE_NIE = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
-WARE_OFFEN = {"Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
-HAENDLER_FENSTER_S = 300  # the vendor has spoken and no other window opened or closed since then
-SIGNAL_FENSTER_S = 20     # only the window signal: in practice vendor items are copied 3 to 13 s later
-ANKUNFT_S = 3             # the signal also comes without a vendor when you enter an area
-WARE_ILVL_ABSTAND = 12    # vendor items are close to the character level, much older ones are your own
-SPIEL_LOG: Path | None = None
-_LOG_ZEILE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
-_SIGNAL_ZEILE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[\w+ Client \d+\] Atlas input suspension ")
+GOODS_CASTER = {"Wands", "Staves", "Sceptres", "Foci", "Rings", "Amulets", "Belts", "Life Flasks", "Mana Flasks", "Charms"}
+GOODS_NEVER = {"Jewels", "Augment", "Skill Gems", "Support Gems", "Omen"}  # not sold by any vendor in a town
+GOODS_UNCLEAR = {"Quivers", "Stackable Currency", "Waystones", "Traps"}  # could belong to either of the two
+VENDOR_WINDOW_S = 300  # the vendor has spoken and no other window opened or closed since then
+SIGNAL_WINDOW_S = 20     # only the window signal: in practice vendor items are copied 3 to 13 s later
+ARRIVAL_S = 3             # the signal also comes without a vendor when you enter an area
+GOODS_ILVL_GAP = 12    # vendor items are close to the character level, much older ones are your own
+GAME_LOG: Path | None = None
+_LOG_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[(?:INFO|DEBUG) Client \d+\] (.*)$")
+_SIGNAL_LINE = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \d+ \w+ \[\w+ Client \d+\] Atlas input suspension ")
 _LOG_CACHE: dict = {"key": None, "wert": None}
-_KETTE: dict = {}  # vendor items copied in one go: ort, art, sicher, letzte (datetime), eintraege
+_CHAIN: dict = {}  # vendor items copied in one go: ort, art, sicher, letzte (datetime), eintraege
 
 
-def finde_spiel_log() -> Path | None:
-    kand = [Path(r"C:\Program Files (x86)\Steam\steamapps\common\Path of Exile 2\logs\Client.txt"),
-            Path(r"C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt"),
-            Path(r"C:\Program Files\Grinding Gear Games\Path of Exile 2\logs\Client.txt")]
+def find_game_log() -> Path | None:
+    candidates = [Path(r"C:\Program Files (x86)\Steam\steamapps\common\Path of Exile 2\logs\Client.txt"),
+                  Path(r"C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt"),
+                  Path(r"C:\Program Files\Grinding Gear Games\Path of Exile 2\logs\Client.txt")]
     for lw in "CDEFGH":
-        kand += [Path(f"{lw}:/SteamLibrary/steamapps/common/Path of Exile 2/logs/Client.txt"),
-                 Path(f"{lw}:/Games/Path of Exile 2/logs/Client.txt")]
+        candidates += [Path(f"{lw}:/SteamLibrary/steamapps/common/Path of Exile 2/logs/Client.txt"),
+                       Path(f"{lw}:/Games/Path of Exile 2/logs/Client.txt")]
     vdf = Path(r"C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf")
-    for m in re.finditer(r'"path"\s+"([^"]+)"', lies(vdf)):
-        kand.append(Path(m.group(1).replace("\\\\", "\\")) / "steamapps/common/Path of Exile 2/logs/Client.txt")
-    da = [k for k in kand if k.exists()]
-    return max(da, key=lambda k: k.stat().st_mtime) if da else None
+    for m in re.finditer(r'"path"\s+"([^"]+)"', read(vdf)):
+        candidates.append(Path(m.group(1).replace("\\\\", "\\")) / "steamapps/common/Path of Exile 2/logs/Client.txt")
+    found = [k for k in candidates if k.exists()]
+    return max(found, key=lambda k: k.stat().st_mtime) if found else None
 
 
-def ist_stadt(ort: str | None) -> bool:
-    return bool(ort) and (ort in STAEDTE or "Hideout" in ort)
+def is_town(place: str | None) -> bool:
+    return bool(place) and (place in TOWNS or "Hideout" in place)
 
 
-def spiel_log_zustand() -> dict:
+def game_log_state() -> dict:
     """Area, last line of a vendor and last window signal in the current area, from the end of Client.txt
     (cached)."""
-    leer = {"ort": None, "haendler": None, "haendler_zeit": None, "signal_zeit": None}
-    if not SPIEL_LOG:
-        return leer
+    empty = {"ort": None, "haendler": None, "haendler_zeit": None, "signal_zeit": None}
+    if not GAME_LOG:
+        return empty
     try:
-        st = SPIEL_LOG.stat()
+        st = GAME_LOG.stat()
     except OSError:
-        return leer
+        return empty
     key = (st.st_size, st.st_mtime_ns)
     if _LOG_CACHE["key"] == key:
         return _LOG_CACHE["wert"]
-    with open(SPIEL_LOG, "rb") as f:
+    with open(GAME_LOG, "rb") as f:
         f.seek(max(0, st.st_size - 400_000))
-        zeilen = f.read().decode("utf-8", "replace").splitlines()
-    ort = haendler = haendler_zeit = ankunft = signal = None
-    for z in zeilen:
-        sg = _SIGNAL_ZEILE.match(z)
+        lines = f.read().decode("utf-8", "replace").splitlines()
+    place = vendor = vendor_time = arrival = signal = None
+    for z in lines:
+        sg = _SIGNAL_LINE.match(z)
         if sg:
-            if not ankunft or (_log_zeit(sg.group(1)) - _log_zeit(ankunft)).total_seconds() > ANKUNFT_S:
+            if not arrival or (_log_time(sg.group(1)) - _log_time(arrival)).total_seconds() > ARRIVAL_S:
                 signal = sg.group(1)
             continue
-        m = _LOG_ZEILE.match(z)
+        m = _LOG_LINE.match(z)
         if not m or "[DEBUG " in z[:70]:  # only the map tracker needs DEBUG lines
             continue
-        zeit, msg = m.groups()
+        stamp, msg = m.groups()
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc:
             name = sc.group(1)
-            ankunft = zeit
-            if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name) and name != ort:
-                ort, haendler, haendler_zeit, signal = name, None, None, None  # the area has changed: the vendor window is closed
+            arrival = stamp
+            if name not in ("(null)", "(unknown)") and not re.fullmatch(r"Act \d+", name) and name != place:
+                place, vendor, vendor_time, signal = name, None, None, None  # the area has changed: the vendor window is closed
             continue
         npc = re.match(r"([A-Z][\w' ,-]{1,40}): ", msg)
-        if npc and (npc.group(1) in FELD_HAENDLER or (npc.group(1) in STADT_HAENDLER and ist_stadt(ort))):
-            haendler, haendler_zeit = npc.group(1), zeit
-    wert = {"ort": ort, "haendler": haendler, "haendler_zeit": haendler_zeit, "signal_zeit": signal}
-    _LOG_CACHE.update(key=key, wert=wert)
-    return wert
+        if npc and (npc.group(1) in FIELD_VENDORS or (npc.group(1) in TOWN_VENDORS and is_town(place))):
+            vendor, vendor_time = npc.group(1), stamp
+    value = {"ort": place, "haendler": vendor, "haendler_zeit": vendor_time, "signal_zeit": signal}
+    _LOG_CACHE.update(key=key, wert=value)
+    return value
 
 
-def _log_zeit(zeit: str) -> datetime:
-    return datetime.strptime(zeit, "%Y/%m/%d %H:%M:%S")
+def _log_time(stamp: str) -> datetime:
+    return datetime.strptime(stamp, "%Y/%m/%d %H:%M:%S")
 
 
-def ware_art(klasse: str) -> str:
+def goods_kind(class_: str) -> str:
     """Who sells this type of item: 'waffen' (weapons and armour), 'zauber' (caster items), 'offen' (unclear) or 'nie' (nobody)."""
-    return ("zauber" if klasse in WARE_ZAUBER else "nie" if klasse in WARE_NIE or "Gem" in klasse
-            else "offen" if klasse in WARE_OFFEN else "waffen")
+    return ("zauber" if class_ in GOODS_CASTER else "nie" if class_ in GOODS_NEVER or "Gem" in class_
+            else "offen" if class_ in GOODS_UNCLEAR else "waffen")
 
 
-def haendler_name(ort: str | None, klasse: str, sprecher: str | None) -> str:
+def vendor_name(place: str | None, class_: str, speaker: str | None) -> str:
     """Who sells this item here? In towns the item type decides, otherwise the last speaker ('' = unknown)."""
-    angebot, art = STADT_ANGEBOT.get(ort or ""), ware_art(klasse)
-    if angebot and art in ("waffen", "zauber"):
-        return angebot[0 if art == "waffen" else 1]
-    return sprecher if sprecher and (ort, sprecher) not in ZOCKER else ""
+    goods, kind = TOWN_GOODS.get(place or ""), goods_kind(class_)
+    if goods and kind in ("waffen", "zauber"):
+        return goods[0 if kind == "waffen" else 1]
+    return speaker if speaker and (place, speaker) not in GAMBLERS else ""
 
 
-def handelsfenster(jetzt_: datetime) -> str | None:
+def vendor_window(now_: datetime) -> str | None:
     """'sicher': a vendor has spoken and no window opened or closed since then. 'signal': an NPC window opened or closed
     just now, the vendor did not speak. None: no trade."""
-    z = spiel_log_zustand()
+    z = game_log_state()
     if not z["ort"]:
         return None
-    sprach = _log_zeit(z["haendler_zeit"]) if z["haendler"] else None
-    signal = _log_zeit(z["signal_zeit"]) if z["signal_zeit"] else None
-    spaeter = bool(signal and (not sprach or (signal - sprach).total_seconds() > ANKUNFT_S))
-    if sprach and not spaeter:
-        if (z["ort"], z["haendler"]) in ZOCKER:
+    spoke = _log_time(z["haendler_zeit"]) if z["haendler"] else None
+    signal = _log_time(z["signal_zeit"]) if z["signal_zeit"] else None
+    later = bool(signal and (not spoke or (signal - spoke).total_seconds() > ARRIVAL_S))
+    if spoke and not later:
+        if (z["ort"], z["haendler"]) in GAMBLERS:
             return None
-        return "sicher" if -60 <= (jetzt_ - sprach).total_seconds() <= HAENDLER_FENSTER_S else None
+        return "sicher" if -60 <= (now_ - spoke).total_seconds() <= VENDOR_WINDOW_S else None
     # Silent vendors only exist in towns with known goods; elsewhere somebody must have spoken before.
-    if spaeter and (z["ort"] in STADT_ANGEBOT or sprach) and -60 <= (jetzt_ - signal).total_seconds() <= SIGNAL_FENSTER_S:
+    if later and (z["ort"] in TOWN_GOODS or spoke) and -60 <= (now_ - signal).total_seconds() <= SIGNAL_WINDOW_S:
         return "signal"
     return None
 
 
-def haendler_erkennen(item: dict, text: str, zeit: str) -> str | None:
+def recognise_vendor(item: dict, text: str, stamp: str) -> str | None:
     """Name of the vendor of an item that was just copied, '' = unknown vendor, None = your own item."""
-    z, dt = spiel_log_zustand(), datetime.strptime(zeit, _ZEIT)
-    k = _KETTE
-    neu_signal = bool(k and z["signal_zeit"] and _log_zeit(z["signal_zeit"]) > k["letzte"])
-    laeuft = bool(k) and k["ort"] == z["ort"] and not neu_signal and (dt - k["letzte"]).total_seconds() <= SIGNAL_FENSTER_S
-    fenster = handelsfenster(dt)
-    if not fenster and not laeuft:
+    z, dt = game_log_state(), datetime.strptime(stamp, _TIME_FORMAT)
+    k = _CHAIN
+    new_signal = bool(k and z["signal_zeit"] and _log_time(z["signal_zeit"]) > k["letzte"])
+    running = bool(k) and k["ort"] == z["ort"] and not new_signal and (dt - k["letzte"]).total_seconds() <= SIGNAL_WINDOW_S
+    trade = vendor_window(dt)
+    if not trade and not running:
         k.clear()
         return None
-    if eigenes_item(text):
+    if is_own_item(text):
         return None
-    if laeuft and k.get("eigen"):
-        if fenster != "sicher":
+    if running and k.get("eigen"):
+        if trade != "sicher":
             k["letzte"] = dt  # the same batch of your own items goes on
             return None
-        laeuft = False  # a vendor has spoken in the meantime: new batch
-    art, angebot = ware_art(item["klasse"]), STADT_ANGEBOT.get(z["ort"] or "")
-    grenze = min(int(lies_char().get("level") or 0), angebot[2]) - WARE_ILVL_ABSTAND if angebot else 0
-    passt = art != "nie" and not (item.get("ilvl") and item["ilvl"] < grenze)
-    if passt and fenster == "sicher" and angebot and art != "offen":
+        running = False  # a vendor has spoken in the meantime: new batch
+    kind, goods = goods_kind(item["klasse"]), TOWN_GOODS.get(z["ort"] or "")
+    limit = min(int(read_char().get("level") or 0), goods[2]) - GOODS_ILVL_GAP if goods else 0
+    fits = kind != "nie" and not (item.get("ilvl") and item["ilvl"] < limit)
+    if fits and trade == "sicher" and goods and kind != "offen":
         # Whoever has just spoken has the window open, and only sells their own kind of goods.
-        passt = z["haendler"] not in angebot[:2] or haendler_name(z["ort"], item["klasse"], None) == z["haendler"]
-    if passt and laeuft and art != "offen" and k["art"] not in ("offen", art):
-        passt = not angebot
-    if not passt:
-        if fenster != "sicher" and not (laeuft and k["sicher"]):
+        fits = z["haendler"] not in goods[:2] or vendor_name(z["ort"], item["klasse"], None) == z["haendler"]
+    if fits and running and kind != "offen" and k["art"] not in ("offen", kind):
+        fits = not goods
+    if not fits:
+        if trade != "sicher" and not (running and k["sicher"]):
             # Mixed batch without a line from a vendor: these are your own items, copied shortly after a window was closed.
-            if laeuft:
-                kette_aufloesen()
+            if running:
+                dissolve_chain()
             k.clear()
             k.update(ort=z["ort"], art="", eigen=True, sicher=False, letzte=dt, eintraege=[])
         return None
-    if not laeuft:
+    if not running:
         k.clear()
-        k.update(ort=z["ort"], art=art, sicher=fenster == "sicher", eintraege=[])
+        k.update(ort=z["ort"], art=kind, sicher=trade == "sicher", eintraege=[])
     elif k["art"] == "offen":
-        k["art"] = art
+        k["art"] = kind
     k["letzte"] = dt
-    k["eintraege"].append((zeit, text))
-    return haendler_name(z["ort"], item["klasse"], z["haendler"])
+    k["eintraege"].append((stamp, text))
+    return vendor_name(z["ort"], item["klasse"], z["haendler"])
 
 
-def eigenes_item(text: str) -> bool:
+def is_own_item(text: str) -> bool:
     """You wear exactly this item or have kept it."""
-    gleich = text.strip()
-    return any(it and it["text"].strip() == gleich for it in lies_ausruestung()[0].values()) or \
-        any(str(a.get("text", "")).replace("\r\n", "\n").strip() == gleich for a in lies_aufbewahrt())
+    same = text.strip()
+    return any(it and it["text"].strip() == same for it in read_gear()[0].values()) or \
+        any(str(a.get("text", "")).replace("\r\n", "\n").strip() == same for a in read_kept())
 
 
-def kette_aufloesen() -> None:
+def dissolve_chain() -> None:
     """The items just marked as vendor items are your own after all."""
-    weg = set(_KETTE.get("eintraege", []))
-    _KETTE.clear()
+    gone = set(_CHAIN.get("eintraege", []))
+    _CHAIN.clear()
     with LOCK:
-        alle = lies_drops()
-        if any((e["zeit"], e["text"]) in weg for e in alle):
-            for e in alle:
-                if (e["zeit"], e["text"]) in weg:
+        everything = read_drops()
+        if any((e["zeit"], e["text"]) in gone for e in everything):
+            for e in everything:
+                if (e["zeit"], e["text"]) in gone:
                     e["haendler"] = None
-            schreib_drops(alle)
+            write_drops(everything)
 
 
-def haendler_jetzt() -> str | None:
+def vendor_now() -> str | None:
     """Vendor for the header: the speaker while the window is open, otherwise the seller of the items copied just now."""
-    z, dt = spiel_log_zustand(), datetime.now()
-    if handelsfenster(dt) == "sicher":
+    z, dt = game_log_state(), datetime.now()
+    if vendor_window(dt) == "sicher":
         return z["haendler"]
-    k = _KETTE
-    if k and k["ort"] == z["ort"] and (dt - k["letzte"]).total_seconds() <= SIGNAL_FENSTER_S and z["ort"] in STADT_ANGEBOT \
+    k = _CHAIN
+    if k and k["ort"] == z["ort"] and (dt - k["letzte"]).total_seconds() <= SIGNAL_WINDOW_S and z["ort"] in TOWN_GOODS \
             and k["art"] in ("waffen", "zauber"):
-        return STADT_ANGEBOT[z["ort"]][0 if k["art"] == "waffen" else 1]
+        return TOWN_GOODS[z["ort"]][0 if k["art"] == "waffen" else 1]
     return None
 
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
 
-_LEVEL_ZEILE = re.compile(r"^: (.+?) \((\w+)\) is now level (\d+)$")
+_LEVEL_LINE = re.compile(r"^: (.+?) \((\w+)\) is now level (\d+)$")
 
 
-def hinweis_setzen(art: str, titel: str, text: str) -> None:
+def set_notification(kind: str, title: str, text: str) -> None:
     """Notification for the overlay (small window on top of the game) and the interface."""
-    alt = STATUS.get("hinweis") or {}
-    STATUS["hinweis"] = {"id": alt.get("id", 0) + 1, "art": art, "titel": titel, "text": text, "zeit": jetzt()}
+    old = STATUS.get("hinweis") or {}
+    STATUS["hinweis"] = {"id": old.get("id", 0) + 1, "art": kind, "titel": title, "text": text, "zeit": now()}
 
 
-def naechster_punkt() -> dict | None:
+def next_point() -> dict | None:
     """Next passive point towards the target tree (next to the current tree)."""
     try:
         if not (tree.DIR / "compact.json").exists():
             return None
-        stand, char = tree.lies(C.baum), lies_char()
-        info = tree.uebersicht(stand, char.get("klasse", ""), tree.aktiver_ziel_key(stand, int(char.get("akt") or 1)))
+        status, char = tree.read(C.tree), read_char()
+        info = tree.overview(status, char.get("klasse", ""), tree.active_target_key(status, int(char.get("akt") or 1)))
         if not info.get("naechste"):
             return None
         k = info["naechste"][0]
-        n = tree.kompakt()["knoten"][k]
+        n = tree.compact()["knoten"][k]
         return {"id": k, "name": n["n"], "wert": (n["s"] or [""])[0].split("\n")[0], "typ": n["t"]}
     except Exception:  # noqa: BLE001 - only a hint
         return None
 
 
-def level_erreicht(level: int, live: bool) -> None:
+def level_reached(level: int, live: bool) -> None:
     with LOCK:
-        char = lies_char()
+        char = read_char()
         if level <= int(char.get("level") or 0):
             return
         char["level"] = level
-        schreib_json(C.charakter, char)
-    verlauf_eintrag(f"Level {level} erreicht (laut Spiel-Log)")
+        write_json(C.character, char)
+    add_to_history(f"Level {level} erreicht (laut Spiel-Log)")
     if live:
-        p = naechster_punkt()
+        p = next_point()
         text = (f"Neuer Passivpunkt. Nächster laut Ziel: {p['name']}" + (f" ({p['wert']})" if p["wert"] else "")
                 if p else "Neuer Passivpunkt: im Spiel verteilen (P), dann im Passivbaum eintragen.")
-        hinweis_setzen("level", f"Level {level}", text + " · Händler haben neue Ware (Such-Strings: Overlay → Kampagne).")
+        set_notification("level", f"Level {level}", text + " · Händler haben neue Ware (Such-Strings: Overlay → Kampagne).")
 
 
-def gebiet_betreten(gebiet: str, live: bool) -> None:
-    STATUS["gebiet"] = gebiet
-    char = lies_char()
+def area_entered(area: str, live: bool) -> None:
+    STATUS["gebiet"] = area
+    char = read_char()
     quests = char.get("quests", [])
-    akt_alt = int(char.get("akt") or 1)
-    m = re.fullmatch(r"Act (\d+)", gebiet)
-    akt_neu = int(m.group(1)) if m else campaign.STADT_AKT.get(gebiet)
+    act_old = int(char.get("akt") or 1)
+    m = re.fullmatch(r"Act (\d+)", area)
+    act_new = int(m.group(1)) if m else campaign.TOWN_ACT.get(area)
     # Only the next act: the log does not name the character, a trip with another one must not change anything
-    if akt_neu == akt_alt + 1:
+    if act_new == act_old + 1:
         with LOCK:
-            char = lies_char()
-            char["akt"] = akt_neu
-            schreib_json(C.charakter, char)
-        verlauf_eintrag(f"Akt {akt_neu} erreicht (laut Spiel-Log: {gebiet})")
+            char = read_char()
+            char["akt"] = act_new
+            write_json(C.character, char)
+        add_to_history(f"Akt {act_new} erreicht (laut Spiel-Log: {area})")
         if live:
-            hinweis_setzen("akt", f"Akt {akt_neu}", resi_warnung())
-        akt_alt = akt_neu
+            set_notification("akt", f"Akt {act_new}", resi_warning())
+        act_old = act_new
     if not live:
         return
-    hier = [q for q in quests if q.get("gebiet") == gebiet and not q.get("erledigt") and q.get("akt") == akt_alt]
-    if hier:
-        hinweis_setzen("gebiet", gebiet, " · ".join(f"{q['name'].split(' (')[0]}: {q.get('belohnung', '')}" for q in hier))
+    here = [q for q in quests if q.get("gebiet") == area and not q.get("erledigt") and q.get("akt") == act_old]
+    if here:
+        set_notification("gebiet", area, " · ".join(f"{q['name'].split(' (')[0]}: {q.get('belohnung', '')}" for q in here))
 
 
-def resi_warnung() -> str:
+def resi_warning() -> str:
     """After a change of the act: which resistances fell below 75% and which kept item helps most."""
-    z = zustand()
+    z = state()
     b = z["berechnet"]
-    tief = {e: b["resi"][e]["wert"] for e in ("fire", "cold", "lightning") if b["resi"][e]["wert"] < 75}
-    if not tief:
+    low = {e: b["resi"][e]["wert"] for e in ("fire", "cold", "lightning") if b["resi"][e]["wert"] < 75}
+    if not low:
         return "Alle Elementar-Resis sind trotz höherem Malus auf 75 %."
-    teile = [f"Unter 75 %: " + ", ".join(f"{poeitem.ELEM_NAME[e]} {w} %" for e, w in tief.items())]
-    for e in tief:
+    parts = [f"Unter 75 %: " + ", ".join(f"{poeitem.ELEM_NAME[e]} {w} %" for e, w in low.items())]
+    for e in low:
         best = None
-        for a in lies_aufbewahrt():
+        for a in read_kept():
             it = poeitem.parse(a["text"])
-            v = poeitem.vergleich(it, z["equip"], z["char"]) if it else None
+            v = poeitem.compare(it, z["equip"], z["char"]) if it else None
             for va in (v or {}).get("varianten", []):
                 for r in va["resi"]:
                     if r["akt"] == b["akt"] and r["element"] == e and r["nachher"] - r["vorher"] > (best or (0, 0, ""))[0]:
                         best = (r["nachher"] - r["vorher"], va["slot_label"], it["name"])
         if best:
-            teile.append(f"{poeitem.ELEM_NAME[e]}: {best[2]} als {best[1]} (+{best[0]})")
-    return " · ".join(teile)
+            parts.append(f"{poeitem.ELEM_NAME[e]}: {best[2]} als {best[1]} (+{best[0]})")
+    return " · ".join(parts)
 
 
-def tod_merken(zeit: str, gebiet: str | None) -> None:
+def remember_death(stamp: str, area: str | None) -> None:
     with LOCK:
-        d = lies_json(C.tode, {"tode": []})
-        if any(t["zeit"] == zeit for t in d["tode"]):
+        d = read_json(C.deaths, {"tode": []})
+        if any(t["zeit"] == stamp for t in d["tode"]):
             return
-        char = lies_char()
-        d["tode"].append({"zeit": zeit, "gebiet": gebiet, "level": char.get("level"), "akt": char.get("akt")})
-        schreib_json(C.tode, d)
+        char = read_char()
+        d["tode"].append({"zeit": stamp, "gebiet": area, "level": char.get("level"), "akt": char.get("akt")})
+        write_json(C.deaths, d)
 
 
-def tode_text() -> str:
+def deaths_text() -> str:
     from collections import Counter
-    tode = lies_json(C.tode, {"tode": []})["tode"] if C.tode.exists() else []
-    if not tode:
+    deaths = read_json(C.deaths, {"tode": []})["tode"] if C.deaths.exists() else []
+    if not deaths:
         return "Keine erfasst."
-    orte = Counter(t["gebiet"] or "?" for t in tode)
-    letzte = "; ".join(f"{t['zeit'][5:16]} {t['gebiet'] or '?'} (Level {t['level']})" for t in tode[-5:])
-    return (f"{len(tode)} Tode seit {tode[0]['zeit'][:10]}. Nach Gebiet: " +
-            ", ".join(f"{o} ×{n}" for o, n in orte.most_common(6)) + f". Zuletzt: {letzte}.")
+    places = Counter(t["gebiet"] or "?" for t in deaths)
+    last = "; ".join(f"{t['zeit'][5:16]} {t['gebiet'] or '?'} (Level {t['level']})" for t in deaths[-5:])
+    return (f"{len(deaths)} Tode seit {deaths[0]['zeit'][:10]}. Nach Gebiet: " +
+            ", ".join(f"{o} ×{n}" for o, n in places.most_common(6)) + f". Zuletzt: {last}.")
 
 
-def map_gebiet(zeit: str, area_id: str, stufe: int, seed: str) -> None:
+def map_area(stamp: str, area_id: str, level: int, seed: str) -> None:
     """“Generating level N area "ID" with seed S” comes every time you enter: start a new map, return to the running one
     (same seed) or leave it (hideout/town)."""
-    STATUS["gebiet_id"], STATUS["gebiet_stufe"] = area_id, stufe
+    STATUS["gebiet_id"], STATUS["gebiet_stufe"] = area_id, level
     with LOCK:
-        d = lies_json(C.maps, {"laeufe": []})
-        if zeit < d.get("log_bis", ""):
+        d = read_json(C.maps, {"laeufe": []})
+        if stamp < d.get("log_bis", ""):
             return  # read again at the start, already processed
-        if not endgame.ist_map(area_id) and not d.get("drin_seit"):
+        if not endgame.is_map(area_id) and not d.get("drin_seit"):
             return  # campaign/hideout without a running map: nothing to do
-        d["log_bis"] = zeit
-        if endgame.ist_map(area_id):
-            if any(l["start"] == zeit and l["id"] == area_id for l in d.get("laeufe", [])):
+        d["log_bis"] = stamp
+        if endgame.is_map(area_id):
+            if any(l["start"] == stamp and l["id"] == area_id for l in d.get("laeufe", [])):
                 return
-            if endgame.ist_laufende(d, area_id, seed):
-                if d.get("drin_seit") or d["laeufe"][-1]["ende"] >= zeit:
+            if endgame.is_running(d, area_id, seed):
+                if d.get("drin_seit") or d["laeufe"][-1]["ende"] >= stamp:
                     return
-                endgame.betreten(d, zeit)
+                endgame.enter_map(d, stamp)
             else:
-                endgame.verlassen(d, zeit)
-                endgame.neue_map(d, area_id, stufe, zeit, seed)
+                endgame.leave_map(d, stamp)
+                endgame.new_map(d, area_id, level, stamp, seed)
         elif d.get("drin_seit") and re.search(r"hideout|town|refuge", area_id, re.I):
-            endgame.verlassen(d, zeit)  # parts of a map (e.g. abysses) still count as the map
-        schreib_json(C.maps, d)
+            endgame.leave_map(d, stamp)  # parts of a map (e.g. abysses) still count as the map
+        write_json(C.maps, d)
 
 
-def map_szene(zeit: str, name: str) -> None:
+def map_scene(stamp: str, name: str) -> None:
     """Remembers the display name of the map (the first scene after entering)."""
     with LOCK:
-        d = lies_json(C.maps, {"laeufe": []})
+        d = read_json(C.maps, {"laeufe": []})
         if not d.get("drin_seit") or not d.get("laeufe") or d["laeufe"][-1].get("szene"):
             return
-        lauf = d["laeufe"][-1]
-        lauf["szene"] = lauf["name"] = name
-        schreib_json(C.maps, d)
+        run = d["laeufe"][-1]
+        run["szene"] = run["name"] = name
+        write_json(C.maps, d)
 
 
-def map_tod_oder_item(art: str, name: str = "", zeit: str = "") -> None:
+def map_death_or_item(kind: str, name: str = "", stamp: str = "") -> None:
     with LOCK:
-        d = lies_json(C.maps, {"laeufe": []})
+        d = read_json(C.maps, {"laeufe": []})
         if not d.get("drin_seit") or not d.get("laeufe"):
             return
-        if art == "tod":
-            if zeit <= d.get("log_bis", ""):
+        if kind == "tod":
+            if stamp <= d.get("log_bis", ""):
                 return  # read again at the start
-            d["log_bis"] = zeit
+            d["log_bis"] = stamp
             d["laeufe"][-1]["tode"] += 1
         else:
             d["laeufe"][-1]["items"].append(name)
-        schreib_json(C.maps, d)
+        write_json(C.maps, d)
 
 
-def endgame_pruefungen() -> list[dict]:
+def endgame_checks() -> list[dict]:
     """Automatic checks before maps, from what the app knows."""
-    z = zustand()
+    z = state()
     char, b = z["char"], z["berechnet"]
-    r7 = poeitem.resi_im_akt(b["summe"], char, 7)
+    r7 = poeitem.resi_in_act(b["summe"], char, 7)
     p = []
     for e in ("fire", "cold", "lightning"):
         v = r7[e]["wert"]
@@ -561,14 +561,14 @@ def endgame_pruefungen() -> list[dict]:
     p.append({"text": f"Movement Speed: {ms} %", "ok": ms >= 25, "tipp": "" if ms >= 25 else "Ziel vor den Maps: 25–30 % (Stiefel)."})
     lv = int(char.get("level") or 1)
     p.append({"text": f"Level {lv}", "ok": lv >= 65, "tipp": "" if lv >= 65 else "Die ersten Waystones haben Gebietsstufe 65."})
-    asz = aszendenz_punkte()
-    p.append({"text": f"Aszendenz-Punkte: {asz} von 8", "ok": asz >= 6,
-              "tipp": "" if asz >= 6 else "Stufe 3: Trial of Chaos mit 7 Räumen (ab Level 55) oder Sekhemas ab Gebietsstufe 60."})
+    asc = ascendancy_points()
+    p.append({"text": f"Aszendenz-Punkte: {asc} von 8", "ok": asc >= 6,
+              "tipp": "" if asc >= 6 else "Stufe 3: Trial of Chaos mit 7 Räumen (ab Level 55) oder Sekhemas ab Gebietsstufe 60."})
     try:
-        stand = tree.lies(C.baum)
-        info = tree.uebersicht(stand, char.get("klasse", ""), tree.endziel_key(stand))
-        offen = info.get("offen", 0)
-        p.append({"text": f"Passivbaum: {offen} Punkte fehlen bis zum Endziel ({info.get('ziel_name')})", "ok": offen == 0, "tipp": ""})
+        status = tree.read(C.tree)
+        info = tree.overview(status, char.get("klasse", ""), tree.final_target_key(status))
+        remaining = info.get("offen", 0)
+        p.append({"text": f"Passivbaum: {remaining} Punkte fehlen bis zum Endziel ({info.get('ziel_name')})", "ok": remaining == 0, "tipp": ""})
     except Exception:  # noqa: BLE001
         pass
     if b.get("leben_geschaetzt"):
@@ -577,11 +577,11 @@ def endgame_pruefungen() -> list[dict]:
     return p
 
 
-def ki_endgame() -> dict:
+def ai_endgame() -> dict:
     """The AI creates a checklist for the step into maps (saved in endgame.json)."""
-    z = zustand()
-    auto = "\n".join(f"- {'OK' if p['ok'] else 'OFFEN' if p['ok'] is False else 'INFO'}: {p['text']}" for p in endgame_pruefungen())
-    auftrag = (
+    z = state()
+    auto = "\n".join(f"- {'OK' if p['ok'] else 'OFFEN' if p['ok'] is False else 'INFO'}: {p['text']}" for p in endgame_checks())
+    instruction = (
         "# Automatische Prüfungen der App\n" + auto + "\n\n# Auftrag: Checkliste für die Maps\n"
         "Erstelle eine Checkliste, was der Spieler vor bzw. zu Beginn der Maps erledigen oder besorgen sollte: Ausrüstung "
         "(Resis mit vollem Endgame-Malus, Leben/ES, Movement Speed), Waffe laut Guide, Passivbaum, Gems und Supports, "
@@ -589,171 +589,171 @@ def ki_endgame() -> dict:
         "„warum“ die Begründung mit den Details (höchstens 2 Sätze). Was die App schon als OK prüft, nicht wiederholen. "
         "Antworte nur mit JSON: {\"punkte\": [{\"text\": \"…\", \"warum\": \"…\", \"wichtig\": true}]}"
     )
-    r = frag_ki(kontext(z) + "\n\n" + auftrag, json_antwort=True)
+    r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
     m = re.search(r"\{.*\}", r["antwort"], re.S)
     if not m:
         raise RuntimeError("Die KI hat keine Checkliste geliefert.")
-    punkte = json.loads(m.group(0)).get("punkte", [])
+    points = json.loads(m.group(0)).get("punkte", [])
     with LOCK:
-        d = lies_json(C.endgame, {"checkliste": []})
-        erledigt = {x["text"]: x.get("erledigt") for x in d.get("checkliste", [])}
+        d = read_json(C.endgame, {"checkliste": []})
+        done = {x["text"]: x.get("erledigt") for x in d.get("checkliste", [])}
         d["checkliste"] = [{"id": secrets.token_hex(3), "text": str(x.get("text", ""))[:300], "warum": str(x.get("warum", ""))[:600],
-                            "wichtig": bool(x.get("wichtig")), "erledigt": bool(erledigt.get(str(x.get("text", ""))))}
-                           for x in punkte if str(x.get("text", "")).strip()][:15]
-        d["stand"] = jetzt()
-        schreib_json(C.endgame, d)
-    ki_verlauf("Endgame-Checkliste", "\n".join(f"- {x['text']} ({x['warum']})" for x in d["checkliste"]))
-    return endgame_antwort()
+                            "wichtig": bool(x.get("wichtig")), "erledigt": bool(done.get(str(x.get("text", ""))))}
+                           for x in points if str(x.get("text", "")).strip()][:15]
+        d["stand"] = now()
+        write_json(C.endgame, d)
+    ai_history("Endgame-Checkliste", "\n".join(f"- {x['text']} ({x['warum']})" for x in d["checkliste"]))
+    return endgame_answer()
 
 
-def map_aktuell(maps: dict | None = None) -> dict | None:
+def map_current(maps: dict | None = None) -> dict | None:
     """The running map; a paused one for 30 minutes only, then it counts as finished."""
     if maps is None:
-        maps = lies_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
-    laeufe = maps.get("laeufe", [])
-    if not (maps.get("aktiv") and laeufe and (maps.get("drin_seit") or endgame._sek(laeufe[-1]["ende"], jetzt()) < 1800)):
+        maps = read_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
+    runs = maps.get("laeufe", [])
+    if not (maps.get("aktiv") and runs and (maps.get("drin_seit") or endgame._seconds(runs[-1]["ende"], now()) < 1800)):
         return None
-    l = laeufe[-1]
-    extra = endgame._sek(maps["drin_seit"], jetzt()) if maps.get("drin_seit") else 0
+    l = runs[-1]
+    extra = endgame._seconds(maps["drin_seit"], now()) if maps.get("drin_seit") else 0
     return {**l, "sekunden_jetzt": l["sekunden"] + min(extra, 3 * 3600), "drin": bool(maps.get("drin_seit"))}
 
 
-def endgame_antwort() -> dict:
-    maps = lies_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
-    laeufe = maps.get("laeufe", [])
-    aktuell = map_aktuell(maps)
-    d = lies_json(C.endgame, {"checkliste": []}) if C.endgame.exists() else {"checkliste": []}
-    return {"pruefungen": endgame_pruefungen(), "checkliste": d.get("checkliste", []), "checkliste_stand": d.get("stand"),
-            "maps": {"aktuell": aktuell, "statistik": endgame.statistik(maps, datetime.now().strftime("%Y-%m-%d")),
-                     "laeufe": laeufe[-25:][::-1]},
-            "regeln": [{"stufe": r[1], "grund": r[2]} for r in endgame.regeln(schwerpunkte())]}
+def endgame_answer() -> dict:
+    maps = read_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
+    runs = maps.get("laeufe", [])
+    current = map_current(maps)
+    d = read_json(C.endgame, {"checkliste": []}) if C.endgame.exists() else {"checkliste": []}
+    return {"pruefungen": endgame_checks(), "checkliste": d.get("checkliste", []), "checkliste_stand": d.get("stand"),
+            "maps": {"aktuell": current, "statistik": endgame.statistics(maps, datetime.now().strftime("%Y-%m-%d")),
+                     "laeufe": runs[-25:][::-1]},
+            "regeln": [{"stufe": r[1], "grund": r[2]} for r in endgame.rules(focus())]}
 
 
 def maps_text() -> str:
-    d = lies_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
+    d = read_json(C.maps, {"laeufe": []}) if C.maps.exists() else {"laeufe": []}
     if not d.get("laeufe"):
         return "Noch keine Maps gelaufen."
-    st = endgame.statistik(d, datetime.now().strftime("%Y-%m-%d"))
-    letzte = "; ".join(f"{l['name']} (Stufe {l['stufe']}, {l['sekunden'] // 60}:{l['sekunden'] % 60:02d}, {l['tode']} Tode, "
-                       f"{len(l['items'])} Items kopiert)" for l in d["laeufe"][-8:])
+    st = endgame.statistics(d, datetime.now().strftime("%Y-%m-%d"))
+    last = "; ".join(f"{l['name']} (Stufe {l['stufe']}, {l['sekunden'] // 60}:{l['sekunden'] % 60:02d}, {l['tode']} Tode, "
+                     f"{len(l['items'])} Items kopiert)" for l in d["laeufe"][-8:])
     return (f"{st['gesamt']} Maps insgesamt, heute {st['heute']} (Schnitt {st['schnitt_s'] // 60}:{st['schnitt_s'] % 60:02d}, "
-            f"{st['tode']} Tode). Zuletzt: {letzte}.")
+            f"{st['tode']} Tode). Zuletzt: {last}.")
 
 
-def spiel_log_zeilen(zeilen: list[str], live: bool) -> None:
-    name = lies_char().get("name") or ""
-    letztes_level, letztes_gebiet = None, None
-    ort = STATUS.get("gebiet")
-    for z in zeilen:
-        m = _LOG_ZEILE.match(z)
+def game_log_lines(lines: list[str], live: bool) -> None:
+    name = read_char().get("name") or ""
+    last_level, last_area = None, None
+    place = STATUS.get("gebiet")
+    for z in lines:
+        m = _LOG_LINE.match(z)
         if not m:
             continue
         msg = m.group(2)
-        zeit = m.group(1).replace("/", "-")
+        stamp = m.group(1).replace("/", "-")
         if live:  # Level-up or death of another character that is set up: switch to its profile
-            fremd = _LEVEL_ZEILE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
-            if fremd and fremd.group(1) != name and profil_fuer_name(fremd.group(1)):
+            foreign = _LEVEL_LINE.match(msg) or re.match(r"^: (\S+) has been slain\.$", msg)
+            if foreign and foreign.group(1) != name and profile_for_name(foreign.group(1)):
                 try:
-                    profil_wechseln(profil_fuer_name(fremd.group(1)), "im Spiel erkannt")
-                    name = fremd.group(1)
+                    switch_profile(profile_for_name(foreign.group(1)), "im Spiel erkannt")
+                    name = foreign.group(1)
                 except RuntimeError as e:
-                    translation.melden(f"Profilwechsel verschoben: {e}")
+                    translation.report(f"Profilwechsel verschoben: {e}")
         if name and msg == f": {name} has been slain.":
-            tod_merken(zeit, ort)
-            map_tod_oder_item("tod", zeit=zeit)
+            remember_death(stamp, place)
+            map_death_or_item("tod", stamp=stamp)
             continue
-        gen = re.match(r'Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?', msg)
-        if gen:
-            map_gebiet(zeit, gen.group(2), int(gen.group(1)), gen.group(3) or "")
+        generated = re.match(r'Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?', msg)
+        if generated:
+            map_area(stamp, generated.group(2), int(generated.group(1)), generated.group(3) or "")
             continue
-        lv = _LEVEL_ZEILE.match(msg)
+        lv = _LEVEL_LINE.match(msg)
         if lv and lv.group(1) == name:
             if live:
-                level_erreicht(int(lv.group(3)), True)
+                level_reached(int(lv.group(3)), True)
             else:
-                letztes_level = int(lv.group(3))
+                last_level = int(lv.group(3))
             continue
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc and sc.group(1) not in ("(null)", "(unknown)"):
             if not re.fullmatch(r"Act \d+", sc.group(1)):
-                ort = sc.group(1)
-                map_szene(zeit, ort)
+                place = sc.group(1)
+                map_scene(stamp, place)
             if live:
-                gebiet_betreten(sc.group(1), True)
+                area_entered(sc.group(1), True)
             else:
-                letztes_gebiet = sc.group(1)
-    if letztes_level:  # at the start: catch up on what happened while the app was off (without a notification)
-        level_erreicht(letztes_level, False)
-    if letztes_gebiet:
-        gebiet_betreten(letztes_gebiet, False)
+                last_area = sc.group(1)
+    if last_level:  # at the start: catch up on what happened while the app was off (without a notification)
+        level_reached(last_level, False)
+    if last_area:
+        area_entered(last_area, False)
 
 
-def spiel_log_schleife() -> None:
+def game_log_loop() -> None:
     """Reads new lines of Client.txt every 2 seconds. Chat lines of other players are discarded, never stored."""
     pos = None
     while True:
         try:
-            if SPIEL_LOG and SPIEL_LOG.exists():
-                groesse = SPIEL_LOG.stat().st_size
-                live = pos is not None and groesse >= pos
+            if GAME_LOG and GAME_LOG.exists():
+                size = GAME_LOG.stat().st_size
+                live = pos is not None and size >= pos
                 if not live:
-                    pos = max(0, groesse - 1_000_000)
-                if groesse > pos:
-                    with open(SPIEL_LOG, "rb") as f:
+                    pos = max(0, size - 1_000_000)
+                if size > pos:
+                    with open(GAME_LOG, "rb") as f:
                         f.seek(pos)
-                        daten = f.read(groesse - pos)
-                    ende = daten.rfind(b"\n")
-                    if ende >= 0:
-                        pos += ende + 1
-                        spiel_log_zeilen(daten[:ende].decode("utf-8", "replace").splitlines(), live)
+                        data = f.read(size - pos)
+                    end = data.rfind(b"\n")
+                    if end >= 0:
+                        pos += end + 1
+                        game_log_lines(data[:end].decode("utf-8", "replace").splitlines(), live)
         except Exception as e:  # noqa: BLE001 - keep reading
-            translation.melden(f"Spiel-Log: {e}")
+            translation.report(f"Spiel-Log: {e}")
         time.sleep(2)
 
 
-def quests_aus_guide_ergaenzen() -> None:
+def add_quests_from_guide() -> None:
     """Adds missing quest rewards from the guide (guide.txt) to character.json, with their area."""
-    guide = campaign.quests_aus_guide(lies(C.guide))
+    guide = campaign.quests_from_guide(read(C.guide))
     with LOCK:
-        char = lies_char()
-        neu, geaendert = campaign.quests_zusammenfuehren(char.get("quests", []), guide) if guide else (char.get("quests", []), False)
-        neu, g2 = campaign.aufstieg_ergaenzen(neu, aszendenz_punkte())
-        geaendert = geaendert or g2
-        if geaendert:
-            char["quests"] = neu
-            schreib_json(C.charakter, char)
-            translation.melden(f"Quest-Belohnungen aus dem Guide ergänzt: jetzt {len(neu)} Einträge.")
+        char = read_char()
+        new, changed = campaign.merge_quests(char.get("quests", []), guide) if guide else (char.get("quests", []), False)
+        new, g2 = campaign.add_trials(new, ascendancy_points())
+        changed = changed or g2
+        if changed:
+            char["quests"] = new
+            write_json(C.character, char)
+            translation.report(f"Quest-Belohnungen aus dem Guide ergänzt: jetzt {len(new)} Einträge.")
 
 
 # --- Search strings (search field of vendors and the stash) ----------------------------------------
 
-def lies_suchen() -> list[dict]:
-    if not C.suchen.exists():
+def read_searches() -> list[dict]:
+    if not C.searches.exists():
         start = [{"id": secrets.token_hex(4), "name": "Händler: Gear für den Build (aus dem Guide)", "string": s,
-                  "quelle": "Guide", "erklaerung": "Regex aus dem Guide (Build.txt).", "erstellt": jetzt()}
-                 for s in campaign.regex_aus_guide(lies(C.guide))]
-        schreib_json(C.suchen, {"strings": start})
-    return lies_json(C.suchen, {"strings": []}).get("strings", [])
+                  "quelle": "Guide", "erklaerung": "Regex aus dem Guide (Build.txt).", "erstellt": now()}
+                 for s in campaign.regex_from_guide(read(C.guide))]
+        write_json(C.searches, {"strings": start})
+    return read_json(C.searches, {"strings": []}).get("strings", [])
 
 
-SYSTEM_SUCHE = ("Du erstellst Suchtexte für das Suchfeld bei Händlern und im Lager von Path of Exile 2. "
-                "Antworte nur mit JSON.")
+SYSTEM_SEARCH = ("Du erstellst Suchtexte für das Suchfeld bei Händlern und im Lager von Path of Exile 2. "
+                 "Antworte nur mit JSON.")
 
 
-def ki_suche(wunsch: str) -> dict:
-    wunsch = wunsch.strip()[:300]
-    if not wunsch:
+def ai_search(wish: str) -> dict:
+    wish = wish.strip()[:300]
+    if not wish:
         raise RuntimeError("Was soll gesucht werden?")
-    beispiele = "\n".join(f"- {s['string']}  ({s['name']})" for s in lies_suchen()[:3])
-    prompt = (kontext(zustand(), ("wissen", "charakter", "ausruestung")) +
+    examples = "\n".join(f"- {s['string']}  ({s['name']})" for s in read_searches()[:3])
+    prompt = (context(state(), ("wissen", "charakter", "ausruestung")) +
               "\n\n# Auftrag\nErstelle einen Suchtext für das Suchfeld in Path of Exile 2 (Händlerfenster oder Lager). "
               "Regeln: Begriffe in Anführungszeichen werden UND-verknüpft; innerhalb eines Begriffs gilt Regex "
               "(| oder, . beliebig, * + Wiederholung, ^ Zeilenanfang, $ Zeilenende, \\d Ziffer); ein ! am Anfang eines "
               "Begriffs schließt aus. Gesucht wird im Item-Text (z. B. „Rarity: Rare“, „+25% to Fire Resistance“, "
-              "„Item Class: Rings“). Höchstens 250 Zeichen, möglichst kurz. Beispiel aus dem Guide:\n" + beispiele +
-              f"\n\nWunsch des Spielers: {wunsch}\n\nAntworte nur mit JSON: "
+              "„Item Class: Rings“). Höchstens 250 Zeichen, möglichst kurz. Beispiel aus dem Guide:\n" + examples +
+              f"\n\nWunsch des Spielers: {wish}\n\nAntworte nur mit JSON: "
               '{"name": "kurzer Titel", "string": "der Suchtext", "erklaerung": "ein Satz, was er findet"}')
-    r = frag_ki(prompt, system=SYSTEM_SUCHE, json_antwort=True)
+    r = ask_ai(prompt, system=SYSTEM_SEARCH, json_answer=True)
     m = re.search(r"\{.*\}", r["antwort"], re.S)
     if not m:
         raise RuntimeError("Die KI hat keinen Suchtext geliefert.")
@@ -761,13 +761,13 @@ def ki_suche(wunsch: str) -> dict:
     s = str(d.get("string") or "").strip()
     if not s:
         raise RuntimeError("Die KI hat keinen Suchtext geliefert.")
-    eintrag = {"id": secrets.token_hex(4), "name": str(d.get("name") or wunsch)[:80], "string": s[:250],
-               "quelle": "KI", "erklaerung": str(d.get("erklaerung") or "")[:300], "wunsch": wunsch, "erstellt": jetzt()}
+    entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:250],
+             "quelle": "KI", "erklaerung": str(d.get("erklaerung") or "")[:300], "wunsch": wish, "erstellt": now()}
     with LOCK:
-        alle = lies_suchen()
-        alle.insert(0, eintrag)
-        schreib_json(C.suchen, {"strings": alle})
-    return {"strings": lies_suchen(), "neu": eintrag, "laenge": len(s)}
+        everything = read_searches()
+        everything.insert(0, entry)
+        write_json(C.searches, {"strings": everything})
+    return {"strings": read_searches(), "neu": entry, "laenge": len(s)}
 
 
 # --- Recognising crafts ------------------------------------------------------------------------
@@ -775,28 +775,28 @@ def ki_suche(wunsch: str) -> dict:
 # copied again with Ctrl+Alt+C, it is almost certainly the same item after a craft.
 # The AI then gets the item as it was before and its own recommendation, otherwise it would judge the result out of context.
 
-CRAFT_FENSTER_H = 12
-_ZEIT = "%Y-%m-%d %H:%M:%S"
+CRAFT_WINDOW_H = 12
+_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
-def _schluessel(item: dict | None) -> tuple | None:
+def _key(item: dict | None) -> tuple | None:
     """Class, base type and item level. The base of a magic item is part of its name (the names of the mods are removed)."""
     if not item or item.get("ilvl") is None or item.get("seltenheit") == "Unique":
         return None
-    basis = item["basis"] or (poeitem.icon_namen(item) or [item["name"]])[0]
-    return (item["klasse"], basis, item["ilvl"]) if basis else None
+    base = item["basis"] or (poeitem.icon_names(item) or [item["name"]])[0]
+    return (item["klasse"], base, item["ilvl"]) if base else None
 
 
-def archivierte_drops() -> list[dict]:
+def archived_drops() -> list[dict]:
     """Archived drops (only blocks with a plain time stamp) from the app's archives of yesterday and today."""
     out = []
-    for tag in (datetime.now() - timedelta(days=1), datetime.now()):
-        teile = _DROP_HDR.split(lies(C.archiv / f"{tag:%Y-%m-%d}_app.txt"))
-        for i in range(1, len(teile), 2):
-            kopf, text = teile[i].strip(), teile[i + 1].replace("\r\n", "\n").strip()
-            zeit, haendler = _kopf_teilen(kopf)
-            if text and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", zeit) and (kopf == zeit or haendler is not None):
-                out.append({"zeit": zeit, "text": text})
+    for day in (datetime.now() - timedelta(days=1), datetime.now()):
+        parts = _DROP_HDR.split(read(C.archive / f"{day:%Y-%m-%d}_app.txt"))
+        for i in range(1, len(parts), 2):
+            header, text = parts[i].strip(), parts[i + 1].replace("\r\n", "\n").strip()
+            stamp, vendor = _split_header(header)
+            if text and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", stamp) and (header == stamp or vendor is not None):
+                out.append({"zeit": stamp, "text": text})
     return out
 
 
@@ -804,14 +804,14 @@ def _mods(item: dict) -> set[str]:
     return {" / ".join(m["zeilen"]) for m in item["mods"] if m["art"] not in ("implicit", "enchant", "rune")}
 
 
-def _signatur(item: dict) -> tuple:
+def _signature(item: dict) -> tuple:
     """What a craft can change. Same signature = the same item, just copied again (requirement lines such as “(augmented)”
     or line endings do not count)."""
     return (item["seltenheit"], item["name"], tuple(sorted(" / ".join(m["zeilen"]) for m in item["mods"])),
             item.get("qualitaet"), str(item.get("sockel")), str(item.get("runen")))
 
 
-def craft_herkunft(drop: dict, equip: dict, archiv: list[dict] | None = None) -> dict | None:
+def craft_origin(drop: dict, equip: dict, archive: list[dict] | None = None) -> dict | None:
     """The item before the craft, if a drop is the result of one.
 
     The same base and item level alone are not enough: all drops of an area have the same item level. So in addition: all old
@@ -819,225 +819,225 @@ def craft_herkunft(drop: dict, equip: dict, archiv: list[dict] | None = None) ->
     the archived item (Alchemy/Chaos reroll everything). At least 90 seconds lie between before and after (drops of the same
     batch are not crafts). If the item is unchanged (copied again, e.g. a vendor item or an equipped one), it is not a craft."""
     it = poeitem.parse(drop["text"].replace("\r\n", "\n"))
-    key = _schluessel(it)
+    key = _key(it)
     if not key:
         return None
-    neu_mods, neu_sig = _mods(it), _signatur(it)
-    for alt in equip.values():
-        if alt and _schluessel(alt) == key and _signatur(alt) == neu_sig:
+    new_mods, new_sig = _mods(it), _signature(it)
+    for old in equip.values():
+        if old and _key(old) == key and _signature(old) == new_sig:
             return None  # the equipped item, just copied again
-    dz = datetime.strptime(drop["zeit"], _ZEIT)
-    for a in reversed(archiv if archiv is not None else archivierte_drops()):
-        abstand = (dz - datetime.strptime(a["zeit"], _ZEIT)).total_seconds()
-        if not 90 <= abstand < CRAFT_FENSTER_H * 3600:
+    dz = datetime.strptime(drop["zeit"], _TIME_FORMAT)
+    for a in reversed(archive if archive is not None else archived_drops()):
+        distance = (dz - datetime.strptime(a["zeit"], _TIME_FORMAT)).total_seconds()
+        if not 90 <= distance < CRAFT_WINDOW_H * 3600:
             continue
-        alt = poeitem.parse(a["text"])
-        if _schluessel(alt) != key:
+        old = poeitem.parse(a["text"])
+        if _key(old) != key:
             continue
-        if _signatur(alt) == neu_sig:
+        if _signature(old) == new_sig:
             return None  # seen before without a change: not a craft
-        alt_mods = _mods(alt)
-        behalten = bool(alt_mods) and alt_mods <= neu_mods
-        if behalten or "craft" in ki_empfehlung(alt["name"]).lower():
-            return {"art": "archiv", "name": alt["name"], "zeit": a["zeit"], "text": a["text"]}
-    for slot, alt in equip.items():
-        if alt and _schluessel(alt) == key:
-            alt_mods = _mods(alt)
-            if alt_mods and alt_mods <= neu_mods:
-                return {"art": "getragen", "name": alt["name"], "slot": slot, "zeit": None, "text": alt.get("text", "")}
+        old_mods = _mods(old)
+        keeps = bool(old_mods) and old_mods <= new_mods
+        if keeps or "craft" in ai_advice(old["name"]).lower():
+            return {"art": "archiv", "name": old["name"], "zeit": a["zeit"], "text": a["text"]}
+    for slot, old in equip.items():
+        if old and _key(old) == key:
+            old_mods = _mods(old)
+            if old_mods and old_mods <= new_mods:
+                return {"art": "getragen", "name": old["name"], "slot": slot, "zeit": None, "text": old.get("text", "")}
     return None
 
 
-def ki_empfehlung(name: str) -> str:
+def ai_advice(name: str) -> str:
     """The AI's last statement about an item from ai-history.md (the section with its name as the heading, otherwise the line)."""
-    eintraege = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", lies(C.ki), flags=re.M)
+    entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)
     rx = ai.name_rx(name)
-    for e in reversed(eintraege):
-        kopf, _, rumpf = e.partition("\n")
+    for e in reversed(entries):
+        header, _, body = e.partition("\n")
         if name not in e:
             # A shortened name (“Topaz Ring”) can also mean something else: it only counts with an unambiguous verdict
-            urteil = ai.urteile_lesen(rumpf, [name])[name] if re.search(rx, rumpf) else None
-            zeile = next((z.strip() for z in rumpf.splitlines() if re.search(rx, ai.ohne_klammern(z))), "")
-            if not urteil or not zeile:
+            verdict = ai.read_verdicts(body, [name])[name] if re.search(rx, body) else None
+            line = next((z.strip() for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
+            if not verdict or not line:
                 continue
-            return f"({kopf[3:19]})\n" + (zeile if _URTEIL.match(zeile) else f"**{translation.wort(urteil)}** {zeile}")[:1500]
-        m = re.search(rf"^#{{2,4}} [^\n]*{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", rumpf, re.M | re.S)
+            return f"({header[3:19]})\n" + (line if _VERDICT.match(line) else f"**{translation.word(verdict)}** {line}")[:1500]
+        m = re.search(rf"^#{{2,4}} [^\n]*{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", body, re.M | re.S)
         # Lines about this item; in brackets it is only mentioned to compare another one with it
-        zeilen = [] if m else [z for z in rumpf.splitlines() if re.search(rx, ai.ohne_klammern(z))]
-        teil = m.group(0) if m else next((z for z in zeilen if _URTEIL.search(z)), zeilen[0] if zeilen else "")
-        sammel = ai.urteile_lesen(rumpf, [name])[name] if teil and not _URTEIL.search(teil) else None
-        if sammel:  # The verdict is only in the heading of the list or in the line before
-            teil = f"**{translation.wort(sammel)}** {teil.strip()}"
-        if not teil and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", kopf):
-            teil = rumpf  # check of a single item: the whole answer is about this item
-        if not teil.strip():
+        lines = [] if m else [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
+        part = m.group(0) if m else next((z for z in lines if _VERDICT.search(z)), lines[0] if lines else "")
+        shared = ai.read_verdicts(body, [name])[name] if part and not _VERDICT.search(part) else None
+        if shared:  # The verdict is only in the heading of the list or in the line before
+            part = f"**{translation.word(shared)}** {part.strip()}"
+        if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
+            part = body  # check of a single item: the whole answer is about this item
+        if not part.strip():
             continue  # name only mentioned in the title, but not judged: look for an older answer
-        zeit = kopf[3:19]
-        return f"({zeit})\n{teil.strip()[:1500]}"
+        stamp = header[3:19]
+        return f"({stamp})\n{part.strip()[:1500]}"
     return ""
 
 
-_URTEIL = re.compile(rf"\*\*({translation.urteil_gruppe(waystones=True)})[^*\n]*\*\*")
+_VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*")
 
 
-def ki_urteil(name: str, seit: str | None = None) -> str | None:
-    """The AI's last verdict on an item (Anlegen/Kaufen/Craften/Aufheben/Weg), only if it came after `seit`."""
-    e = ki_empfehlung(name)
-    if not e or (seit and e[1:17] < seit[:16]):
+def ai_verdict(name: str, since: str | None = None) -> str | None:
+    """The AI's last verdict on an item (Anlegen/Kaufen/Craften/Aufheben/Weg), only if it came after `since`."""
+    e = ai_advice(name)
+    if not e or (since and e[1:17] < since[:16]):
         return None
-    m = _URTEIL.search(e)
-    return translation.kanonisch(m.group(1)) if m else None
+    m = _VERDICT.search(e)
+    return translation.canonical(m.group(1)) if m else None
 
 
 # --- Kept items (they are in the player's stash) ---------------------------------------------------
 
-def lies_aufbewahrt() -> list[dict]:
-    return lies_json(C.aufbewahrt, {"items": []}).get("items", [])
+def read_kept() -> list[dict]:
+    return read_json(C.kept, {"items": []}).get("items", [])
 
 
-def schreib_aufbewahrt(items: list[dict]) -> None:
-    schreib_json(C.aufbewahrt, {"items": items})
+def write_kept(items: list[dict]) -> None:
+    write_json(C.kept, {"items": items})
 
 
-def aufbewahrt_text(z: dict | None = None) -> str:
+def kept_text(z: dict | None = None) -> str:
     """For the AI: what is in the stash, why (its own reason from back then) and what the app calculates for equipping it."""
-    items = lies_aufbewahrt()
+    items = read_kept()
     if not items:
         return "keine"
-    z = z or zustand()
-    lager = lies_lager()["items"]
-    bloecke = []
+    z = z or state()
+    stash = read_stash()["items"]
+    blocks = []
     for a in items:
         it = poeitem.parse(a["text"]) or {}
-        neu = ki_empfehlung(it.get("name", "")) if it else ""
-        grund = neu if neu and neu[1:17] > a["zeit"][:16] else (a.get("grund") or "")
-        grund = re.sub(r"\s+", " ", grund).strip()[:700]
-        vgl = poeitem.vergleich_text(it, poeitem.vergleich(it, z["equip"], z["char"])) if it else ""
-        bloecke.append(f"## {it.get('name', '?')} (aufbewahrt seit {a['zeit'][:16]})\n```\n{a['text']}\n```" +
-                       (f"\nVergleich der App (falls jetzt angelegt):\n{vgl}" if vgl else "") + item_daten_text(it, lager, z["equip"], int(z["char"].get("level") or 1)) +
-                       (f"\nDeine letzte Einschätzung: {grund}" if grund else ""))
-    return "\n\n".join(bloecke)
+        new = ai_advice(it.get("name", "")) if it else ""
+        reason = new if new and new[1:17] > a["zeit"][:16] else (a.get("grund") or "")
+        reason = re.sub(r"\s+", " ", reason).strip()[:700]
+        comparison = poeitem.comparison_text(it, poeitem.compare(it, z["equip"], z["char"])) if it else ""
+        blocks.append(f"## {it.get('name', '?')} (aufbewahrt seit {a['zeit'][:16]})\n```\n{a['text']}\n```" +
+                      (f"\nVergleich der App (falls jetzt angelegt):\n{comparison}" if comparison else "") + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
+                      (f"\nDeine letzte Einschätzung: {reason}" if reason else ""))
+    return "\n\n".join(blocks)
 
 
-def aufbewahrt_mit_vergleich() -> list[dict]:
-    z, lager = zustand(), lies_lager()["items"]
+def kept_with_comparison() -> list[dict]:
+    z, stash = state(), read_stash()["items"]
     out = []
-    for a in lies_aufbewahrt():
+    for a in read_kept():
         item = poeitem.parse(a["text"])
-        neu = ki_empfehlung(item["name"]) if item else ""
-        aktuell = neu if neu and neu[1:17] > a["zeit"][:16] else ""
-        out.append({**a, "item": gamedata.anreichern(item), "crafting": gamedata.crafting(item, lager),
-                    "basis": gamedata.bessere_basis(item, int(z["char"].get("level") or 1)),
-                    "vergleich": poeitem.vergleich(item, z["equip"], z["char"]) if item else None,
-                    "urteil": ki_urteil(item["name"], a["zeit"]) if aktuell else None, "grund_aktuell": aktuell})
+        new = ai_advice(item["name"]) if item else ""
+        current = new if new and new[1:17] > a["zeit"][:16] else ""
+        out.append({**a, "item": gamedata.enrich(item), "crafting": gamedata.crafting(item, stash),
+                    "basis": gamedata.better_base(item, int(z["char"].get("level") or 1)),
+                    "vergleich": poeitem.compare(item, z["equip"], z["char"]) if item else None,
+                    "urteil": ai_verdict(item["name"], a["zeit"]) if current else None, "grund_aktuell": current})
     return out
 
 
 # --- gear.txt ------------------------------------------------------------------------------------
 
-def lies_ausruestung_bloecke():
-    raw = lies(C.ausruestung)
+def read_gear_blocks():
+    raw = read(C.gear)
     nl = "\r\n" if "\r\n" in raw else "\n"
-    bloecke, cur = [], None  # [header line, slot, lines]
+    blocks, cur = [], None  # [header line, slot, lines]
     for line in raw.splitlines():
         s = line.strip()
         key = s[:-1].lower() if s.endswith(":") else None
         if key in SLOT_HEADERS:
             cur = [line, SLOT_HEADERS[key], []]
-            bloecke.append(cur)
+            blocks.append(cur)
         elif s.lower().startswith("gold:") and s.lower() != "gold:":
             cur = [line, "gold", []]
-            bloecke.append(cur)
+            blocks.append(cur)
         elif cur is not None:
             cur[2].append(line)
-    return bloecke, nl
+    return blocks, nl
 
 
-def lies_ausruestung() -> tuple[dict, dict]:
-    bloecke, _ = lies_ausruestung_bloecke()
-    equip, roh = {}, {}
-    for kopf, slot, zeilen in bloecke:
-        text = "\n".join(zeilen).strip()
-        roh[slot] = text
+def read_gear() -> tuple[dict, dict]:
+    blocks, _ = read_gear_blocks()
+    equip, raw = {}, {}
+    for header, slot, lines in blocks:
+        text = "\n".join(lines).strip()
+        raw[slot] = text
         equip[slot] = poeitem.parse(text)
-    return equip, roh
+    return equip, raw
 
 
-def setze_slot(slot: str, text: str) -> str | None:
+def set_slot(slot: str, text: str) -> str | None:
     """Replaces a slot in gear.txt, returns the old item text."""
-    bloecke, nl = lies_ausruestung_bloecke()
-    sicherung = C.archiv / "backups"
-    sicherung.mkdir(parents=True, exist_ok=True)
-    if C.ausruestung.exists():
-        shutil.copy2(C.ausruestung, sicherung / f"gear_{datetime.now():%Y%m%d_%H%M%S}.txt")
-        for alt in sorted(sicherung.glob("gear_*.txt"))[:-30]:
-            alt.unlink()
-    alt_text = None
-    for b in bloecke:
+    blocks, nl = read_gear_blocks()
+    backup = C.archive / "backups"
+    backup.mkdir(parents=True, exist_ok=True)
+    if C.gear.exists():
+        shutil.copy2(C.gear, backup / f"gear_{datetime.now():%Y%m%d_%H%M%S}.txt")
+        for old in sorted(backup.glob("gear_*.txt"))[:-30]:
+            old.unlink()
+    old_text = None
+    for b in blocks:
         if b[1] == slot:
-            alt_text = "\n".join(b[2]).strip() or None
+            old_text = "\n".join(b[2]).strip() or None
             b[2] = text.strip().split("\n") + [""]
             break
     else:
-        neu = [HEADER_FOR_SLOT.get(slot, slot + ":"), slot, text.strip().split("\n") + [""]]
-        idx = next((i for i, b in enumerate(bloecke) if b[1] == "flask1"), len(bloecke))
-        bloecke.insert(idx, neu)
-    zeilen = []
-    for kopf, _, inhalt in bloecke:
-        zeilen.append(kopf)
-        zeilen.extend(inhalt)
-    schreib(C.ausruestung, nl.join(zeilen).rstrip() + nl)
-    return alt_text if alt_text and alt_text.startswith(("Item Class", "Gegenstandsklasse")) else None
+        new = [HEADER_FOR_SLOT.get(slot, slot + ":"), slot, text.strip().split("\n") + [""]]
+        idx = next((i for i, b in enumerate(blocks) if b[1] == "flask1"), len(blocks))
+        blocks.insert(idx, new)
+    lines = []
+    for header, _, content in blocks:
+        lines.append(header)
+        lines.extend(content)
+    write(C.gear, nl.join(lines).rstrip() + nl)
+    return old_text if old_text and old_text.startswith(("Item Class", "Gegenstandsklasse")) else None
 
 
 # --- Character, stash ---------------------------------------------------------------------------
 
-def verlauf_eintrag(zeile: str) -> None:
+def add_to_history(line: str) -> None:
     """New entry at the top of the history (history.md), with date and time."""
     with LOCK:
-        zeilen = lies(C.verlauf).splitlines() or [f"# {translation.wort('Verlauf')}", "", translation.wort("Diese Datei schreibt die App (neueste Einträge oben)."), ""]
-        idx = next((i for i, z in enumerate(zeilen) if z.startswith("- ")), len(zeilen))
-        zeilen.insert(idx, f"- {datetime.now():%Y-%m-%d %H:%M} (App) {translation.ls(zeile)}")
-        schreib(C.verlauf, "\n".join(zeilen) + "\n")
+        lines = read(C.history).splitlines() or [f"# {translation.word('Verlauf')}", "", translation.word("Diese Datei schreibt die App (neueste Einträge oben)."), ""]
+        idx = next((i for i, z in enumerate(lines) if z.startswith("- ")), len(lines))
+        lines.insert(idx, f"- {datetime.now():%Y-%m-%d %H:%M} (App) {translation.ls(line)}")
+        write(C.history, "\n".join(lines) + "\n")
 
 
-def verlauf_letzte(n: int = 20) -> list[str]:
-    return [z for z in lies(C.verlauf).splitlines() if z.startswith("- ")][:n]
+def history_last(n: int = 20) -> list[str]:
+    return [z for z in read(C.history).splitlines() if z.startswith("- ")][:n]
 
 
-def lies_ziele() -> dict:
-    return lies_json(C.ziele, {"ziele": []})
+def read_goals() -> dict:
+    return read_json(C.goals, {"ziele": []})
 
 
-def lies_char() -> dict:
-    return lies_json(C.charakter, {"name": C.dir.name, "level": 1, "akt": 1, "basis_attribute": {}})
+def read_char() -> dict:
+    return read_json(C.character, {"name": C.dir.name, "level": 1, "akt": 1, "basis_attribute": {}})
 
 
-def lies_lager() -> dict:
-    return lies_json(C.lager, {"items": {}})
+def read_stash() -> dict:
+    return read_json(C.stash, {"items": {}})
 
 
-def lager_setzen(name: str, anzahl: int, klasse: str = "") -> None:
+def set_stash(name: str, amount: int, class_: str = "") -> None:
     with LOCK:
-        lager = lies_lager()
-        eintrag = lager["items"].get(name, {})
-        eintrag.update({"anzahl": int(anzahl), "klasse": klasse or eintrag.get("klasse", ""),
-                        "aktualisiert": jetzt(), "geschaetzt": False})
-        lager["items"][name] = eintrag
-        lager["aktualisiert"] = jetzt()
-        schreib_json(C.lager, lager)
+        stash = read_stash()
+        entry = stash["items"].get(name, {})
+        entry.update({"anzahl": int(amount), "klasse": class_ or entry.get("klasse", ""),
+                      "aktualisiert": now(), "geschaetzt": False})
+        stash["items"][name] = entry
+        stash["aktualisiert"] = now()
+        write_json(C.stash, stash)
 
 
-def zustand() -> dict:
-    equip, _ = lies_ausruestung()
-    char = lies_char()
+def state() -> dict:
+    equip, _ = read_gear()
+    char = read_char()
     sync = char.get("abgleich") or {}
     if sync.get("leben") is not None and sync.get("leben_aus_ausruestung") is None:
-        sync["leben_aus_ausruestung"] = poeitem.summe(equip)["life_eq"]
+        sync["leben_aus_ausruestung"] = poeitem.total(equip)["life_eq"]
         char["abgleich"] = sync
-        schreib_json(C.charakter, char)
-    char = {**char, "_gems": gem_anforderungen()}
-    return {"equip": equip, "char": char, "berechnet": poeitem.berechne(equip, char)}
+        write_json(C.character, char)
+    char = {**char, "_gems": gem_requirements()}
+    return {"equip": equip, "char": char, "berechnet": poeitem.calculate(equip, char)}
 
 
 # --- Clipboard (built-in logger) --------------------------------------------------------------
@@ -1073,18 +1073,18 @@ def clip_text(u, k):
         u.CloseClipboard()
 
 
-def piep(hoch=False):
+def beep(high=False):
     try:
         import winsound
-        winsound.Beep(1200 if hoch else 880, 70)
+        winsound.Beep(1200 if high else 880, 70)
     except Exception:
         pass
 
 
-def logger_schleife():
+def logger_loop():
     u, k = _clip_api()
     seq = u.GetClipboardSequenceNumber()
-    letzter = clip_text(u, k)
+    last = clip_text(u, k)
     STATUS["logger"] = True
     while True:
         time.sleep(0.15)
@@ -1096,57 +1096,57 @@ def logger_schleife():
         if text is None:
             continue  # in use, try again in the next round
         seq = n
-        if not text or text == letzter:
+        if not text or text == last:
             continue
-        letzter = text
+        last = text
         item = poeitem.parse(text)
         if not item:
             continue
         try:
             # Gem mode: a skill gem starts a group, the supports that follow belong to it
-            if STATUS["gem_modus"] and gem_art(item):
-                ziel = gem_erfassen(item, text)
-                STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"], "ziel": ziel}
-                translation.melden(f"Gem: {item['name']} → {ziel}")
-                piep(hoch=not ziel.startswith("nicht"))
+            if STATUS["gem_modus"] and gem_kind(item):
+                target = record_gem(item, text)
+                STATUS["letztes"] = {"zeit": now(), "name": item["name"], "ziel": target}
+                translation.report(f"Gem: {item['name']} → {target}")
+                beep(high=not target.startswith("nicht"))
             # Gear mode (setup): equipped items go straight to the right slot
-            elif STATUS.get("ausruestung_modus") and poeitem.slot_typ(item["klasse"]) != "sonstiges":
-                slot = einrichtung_slot(item)
+            elif STATUS.get("ausruestung_modus") and poeitem.slot_type(item["klasse"]) != "sonstiges":
+                slot = setup_slot(item)
                 if slot:
                     with LOCK:
-                        setze_slot(slot, text.replace("\r\n", "\n"))
-                    verlauf_eintrag(f"{item['name']} bei der Einrichtung als {poeitem.SLOT_LABEL.get(slot, slot)} erfasst.")
-                ziel = f"Ausrüstung: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "schon erfasst"
-                STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"], "ziel": ziel}
-                translation.melden(f"Einrichtung: {item['name']} → {ziel}")
-                piep(hoch=bool(slot))
+                        set_slot(slot, text.replace("\r\n", "\n"))
+                    add_to_history(f"{item['name']} bei der Einrichtung als {poeitem.SLOT_LABEL.get(slot, slot)} erfasst.")
+                target = f"Ausrüstung: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "schon erfasst"
+                STATUS["letztes"] = {"zeit": now(), "name": item["name"], "ziel": target}
+                translation.report(f"Einrichtung: {item['name']} → {target}")
+                beep(high=bool(slot))
             # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
-            elif STATUS["lager_modus"] and poeitem.stack_anzahl(item) is not None:
-                lager_setzen(item["name"], poeitem.stack_anzahl(item), item["klasse"])
-                STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"], "ziel": "Lager"}
-                translation.melden(f"Lager: {item['name']} = {poeitem.stack_anzahl(item)}")
-                piep(hoch=True)
+            elif STATUS["lager_modus"] and poeitem.stack_amount(item) is not None:
+                set_stash(item["name"], poeitem.stack_amount(item), item["klasse"])
+                STATUS["letztes"] = {"zeit": now(), "name": item["name"], "ziel": "Lager"}
+                translation.report(f"Lager: {item['name']} = {poeitem.stack_amount(item)}")
+                beep(high=True)
             else:
-                h = neuer_drop(text)
+                h = new_drop(text)
                 try:
-                    gamedata.abweichung_merken(item)
+                    gamedata.remember_conflict(item)
                 except (OSError, KeyError, ValueError) as e:  # must never get in the way of saving the item
-                    translation.melden(f"Abgleich mit den Spieldaten übersprungen: {e}")
-                STATUS["letztes"] = {"zeit": jetzt(), "name": item["name"],
+                    translation.report(f"Abgleich mit den Spieldaten übersprungen: {e}")
+                STATUS["letztes"] = {"zeit": now(), "name": item["name"],
                                      "ziel": "Markt" if item.get("preis") else f"Händler {h}".strip() if h is not None else "Drops"}
-                if endgame.ist_waystone(item):
-                    w = endgame.waystone_check(item, schwerpunkte())
-                    hinweis_setzen("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
-                                   + {"gefährlich": "Vorsicht!", "vorsicht": "aufpassen", "ok": "ok"}[w["urteil"]], endgame.waystone_kurz(w))
+                if endgame.is_waystone(item):
+                    w = endgame.waystone_check(item, focus())
+                    set_notification("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
+                                     + {"gefährlich": "Vorsicht!", "vorsicht": "aufpassen", "ok": "ok"}[w["urteil"]], endgame.waystone_short(w))
                 else:
-                    map_tod_oder_item("item", item["name"])
-                translation.melden(f"gespeichert: {item['name']}" + (f" (Händler {h})" if h else ""))
-                piep()
+                    map_death_or_item("item", item["name"])
+                translation.report(f"gespeichert: {item['name']}" + (f" (Händler {h})" if h else ""))
+                beep()
         except OSError as e:
-            translation.melden(f"FEHLER beim Speichern: {e}")
+            translation.report(f"FEHLER beim Speichern: {e}")
 
 
-def alter_logger_pruefen():
+def check_old_logger():
     while True:
         try:
             r = subprocess.run(
@@ -1168,64 +1168,64 @@ def alter_logger_pruefen():
 WIKI_API, WIKI_UA = images.WIKI_API, images.UA
 
 
-def portraet_namen() -> list[str]:
+def portrait_names() -> list[str]:
     """Portrait of the ascendancy, otherwise of the class."""
-    kl, asz = klasse_teile(lies_char())
-    return [f"{n}|portrait" for n in (asz, kl) if n]
+    cl, asc = class_parts(read_char())
+    return [f"{n}|portrait" for n in (asc, cl) if n]
 
 
-def bilder_eigene() -> list[str]:
+def images_own() -> list[str]:
     """Images that are visible in this profile right away: portrait, items, skills, supports, stash."""
-    out = portraet_namen()
-    for it in [it for _, it in eigene_items()] + [poeitem.parse(d["text"]) for d in lies_drops()]:
+    out = portrait_names()
+    for it in [it for _, it in own_items()] + [poeitem.parse(d["text"]) for d in read_drops()]:
         out += it["icon_namen"][:1] if it else []
-    equip, sk = lies_ausruestung()[0], lies_skills()
+    equip, sk = read_gear()[0], read_skills()
     for g in sk["skills"]:
         out += [g["name"] + "|skill", g["name"]]
     for g in [sk["waffe"], *sk["skills"]]:
         out += [(poeitem.parse(s.get("text") or "") or {}).get("name") or "" for s in g.get("supports", [])]
-    waffe = waffen_skill(equip)
-    out += [waffe + "|skill"] if waffe else []
-    out += [n for n, v in lies_lager()["items"].items() if v.get("anzahl")]
-    for akt in lies_guide_gems().get("akte", {}).values():
-        for s in akt.get("skills", []):
+    weapon = weapon_skill(equip)
+    out += [weapon + "|skill"] if weapon else []
+    out += [n for n, v in read_stash()["items"].items() if v.get("anzahl")]
+    for act in read_guide_gem_file().get("akte", {}).values():
+        for s in act.get("skills", []):
             out += [s.get("skill") or "", *s.get("supports", [])]
     for e in gamedata.supports().values():
-        out += [n for _, namen in e["stufen"] for n in namen]
+        out += [n for _, names in e["stufen"] for n in names]
     return [n for n in out if n]
 
 
-def bilder_alle() -> list[str]:
+def images_all() -> list[str]:
     """Order = importance: your own things, portraits for the setup, quests, then the whole stash."""
-    portraets = [f"{n}|portrait" for k in klassen_liste() for n in (k["name"], *k["aszendenzen"])]
+    portraits = [f"{n}|portrait" for k in class_list() for n in (k["name"], *k["aszendenzen"])]
     stash: list[str] = []
 
-    def lauf(x) -> None:
+    def run(x) -> None:
         if isinstance(x, dict):
             if isinstance(x.get("item"), str) and x["item"]:
                 stash.append(x["item"])
             for v in x.values():
-                lauf(v)
+                run(v)
         elif isinstance(x, list):
             for v in x:
-                lauf(v)
-    lauf(lies_json(STATIC / "layout" / "stash.json", {}))
-    return bilder_eigene() + portraets + [n for _, n in campaign.QUEST_BILDER] + [campaign.BUCH] + stash
+                run(v)
+    run(read_json(STATIC / "layout" / "stash.json", {}))
+    return images_own() + portraits + [n for _, n in campaign.QUEST_IMAGES] + [campaign.BOOK] + stash
 
 
-def bilder_laden() -> None:
+def load_images() -> None:
     """In the background: create the catalog if it is missing, then download all missing images."""
-    def zeige(text: str):
+    def show(text: str):
         return lambda i, n: STATUS.update(bilder={"laeuft": True, "text": text, "fertig": i, "gesamt": n})
     try:
-        if not images.verzeichnis()["items"]:
-            for f in images.verzeichnis_laden(zeige("Bilderverzeichnis")):
-                translation.melden(f"Bilderverzeichnis, Seite übersprungen: {f}")
-        e = images.vorladen(bilder_alle(), zeige("Bilder"))
+        if not images.catalog()["items"]:
+            for f in images.load_catalog(show("Bilderverzeichnis")):
+                translation.report(f"Bilderverzeichnis, Seite übersprungen: {f}")
+        e = images.preload(images_all(), show("Bilder"))
         if e["gesamt"]:
-            translation.melden(f"Bilder: {e['geladen']} geladen, {e['fehlt']} ohne Bild, {e['fehler']} später erneut")
+            translation.report(f"Bilder: {e['geladen']} geladen, {e['fehlt']} ohne Bild, {e['fehler']} später erneut")
     except Exception as e:  # noqa: BLE001 - images are a bonus, they are loaded on display anyway
-        translation.melden(f"Bilder nicht vorgeladen: {e}")
+        translation.report(f"Bilder nicht vorgeladen: {e}")
     finally:
         STATUS["bilder"] = {"laeuft": False}
 
@@ -1233,22 +1233,22 @@ def bilder_laden() -> None:
 # --- Patch notes: version pages of the wiki and the folder "patchnotes" ----------------------------
 
 PATCH_DIR = APP_DIR.parent / "patchnotes"
-PATCH_WORTE_ALLGEMEIN = (r"rune|essence|desecrat|bone|sanguar|crimson|forgemark|reforg|flux|omen|\borb\b|charm|flask|resist|"
-                         r"exposure|critical|spirit|quality|artificer|jeweller|campaign|\bact\b")
+PATCH_WORDS_GENERAL = (r"rune|essence|desecrat|bone|sanguar|crimson|forgemark|reforg|flux|omen|\borb\b|charm|flask|resist|"
+                       r"exposure|critical|spirit|quality|artificer|jeweller|campaign|\bact\b")
 
 
-def patch_worte() -> re.Pattern:
+def patch_words() -> re.Pattern:
     """Filter for very long patch notes: general terms plus the class, weapons and keywords of the build."""
-    char = lies_char()
+    char = read_char()
     b = char.get("build") or {}
-    eigene = list(b.get("schluesselwoerter", [])) + list(char.get("relevante_waffen", []))
-    kl, asz = tree.klasse_finden(char.get("klasse", "")) if (tree.DIR / "compact.json").exists() else (None, None)
-    eigene += [x["name"] for x in (kl, asz) if x]
-    return re.compile("|".join([PATCH_WORTE_ALLGEMEIN] + [re.escape(w.lower()) for w in eigene if str(w).strip()]), re.I)
+    own = list(b.get("schluesselwoerter", [])) + list(char.get("relevante_waffen", []))
+    cl, asc = tree.find_class(char.get("klasse", "")) if (tree.DIR / "compact.json").exists() else (None, None)
+    own += [x["name"] for x in (cl, asc) if x]
+    return re.compile("|".join([PATCH_WORDS_GENERAL] + [re.escape(w.lower()) for w in own if str(w).strip()]), re.I)
 
 
 def build_name() -> str:
-    char = lies_char()
+    char = read_char()
     n = (char.get("build") or {}).get("name")
     if n:
         return n
@@ -1256,18 +1256,18 @@ def build_name() -> str:
     return m.group(1) if m else (char.get("klasse") or "noch nicht eingerichtet")
 
 
-def wiki_seite(titel: str) -> tuple[str, int | None]:
+def wiki_page(title: str) -> tuple[str, int | None]:
     import urllib.parse
     import urllib.request
-    q = urllib.parse.urlencode({"action": "parse", "page": titel, "prop": "wikitext|revid", "format": "json", "formatversion": "2"})
+    q = urllib.parse.urlencode({"action": "parse", "page": title, "prop": "wikitext|revid", "format": "json", "formatversion": "2"})
     with urllib.request.urlopen(urllib.request.Request(f"{WIKI_API}?{q}", headers=WIKI_UA), timeout=15) as r:
         j = json.loads(r.read())
     if "parse" not in j:
-        raise RuntimeError(f"Wiki-Seite {titel} nicht gefunden")
+        raise RuntimeError(f"Wiki-Seite {title} nicht gefunden")
     return j["parse"]["wikitext"], j["parse"].get("revid")
 
 
-def wikitext_zu_text(t: str) -> str:
+def wikitext_to_text(t: str) -> str:
     t = re.sub(r"<ref[^>]*/>", "", t)
     t = re.sub(r"<ref[^>]*>.*?</ref>", "", t, flags=re.S)
     for _ in range(4):
@@ -1282,59 +1282,59 @@ def wiki_hotfixes(wt: str) -> int:
     return len(re.findall(r"^=+[^=\n]*hotfix", wt, re.I | re.M))
 
 
-def patch_wiki_pruefen() -> None:
+def check_patch_wiki() -> None:
     """Asks the wiki for a newer version or new hotfixes of the current one."""
-    info = lies_json(C.patch_json, {})
-    stand = info.get("stand")
-    if not stand:
+    info = read_json(C.patch_json, {})
+    status = info.get("stand")
+    if not status:
         return
     try:
-        wt, rev = wiki_seite(f"Version {stand}")
+        wt, rev = wiki_page(f"Version {status}")
         m = re.search(r"\|\s*after\s*=\s*([^\n|}]*)", wt)
-        nach = m.group(1).strip() if m else ""
+        after = m.group(1).strip() if m else ""
         hf = wiki_hotfixes(wt)
         if info.get("wiki_hotfixes") is None:  # first check: take the page as it is now as evaluated
             info["wiki_hotfixes"] = hf
-            schreib_json(C.patch_json, info)
-        STATUS["patch_wiki"] = {"nach": nach, "hotfixes": hf, "zeit": jetzt()}
+            write_json(C.patch_json, info)
+        STATUS["patch_wiki"] = {"nach": after, "hotfixes": hf, "zeit": now()}
         STATUS.pop("patch_fehler", None)
     except Exception as e:  # noqa: BLE001
         STATUS["patch_fehler"] = f"Wiki nicht erreichbar: {e}"
 
 
 def patch_status() -> dict:
-    info = lies_json(C.patch_json, {})
-    neu = []
+    info = read_json(C.patch_json, {})
+    new = []
     if PATCH_DIR.exists():
-        neu += [{"quelle": "datei", "name": f.name} for f in sorted(PATCH_DIR.iterdir())
+        new += [{"quelle": "datei", "name": f.name} for f in sorted(PATCH_DIR.iterdir())
                 if f.suffix.lower() in (".md", ".txt") and f.name not in info.get("ausgewertet_dateien", [])]
     w = STATUS.get("patch_wiki") or {}
     if w.get("nach"):
-        neu.append({"quelle": "wiki", "name": f"Version {w['nach']}", "version": w["nach"]})
+        new.append({"quelle": "wiki", "name": f"Version {w['nach']}", "version": w["nach"]})
     elif info.get("stand") and w.get("hotfixes", 0) > (info.get("wiki_hotfixes") or 0):
-        neu.append({"quelle": "wiki", "name": f"Version {info['stand']}", "version": info["stand"], "nur_hotfix": True})
-    return {"stand": info.get("stand_text") or info.get("stand"), "neu": neu,
+        new.append({"quelle": "wiki", "name": f"Version {info['stand']}", "version": info["stand"], "nur_hotfix": True})
+    return {"stand": info.get("stand_text") or info.get("stand"), "neu": new,
             "geprueft": w.get("zeit"), "fehler": STATUS.get("patch_fehler")}
 
 
 def system_patch() -> str:
     return (f"Du pflegst die Datei patch-stand.md für einen Path-of-Exile-2-Spieler (Build: {build_name()}). "
-            f"Antworte ausschließlich mit dem vollständigen neuen Inhalt der Datei in Markdown, beginnend mit '# {translation.wort('Patch-Stand')}', ohne Einleitung.")
+            f"Antworte ausschließlich mit dem vollständigen neuen Inhalt der Datei in Markdown, beginnend mit '# {translation.word('Patch-Stand')}', ohne Einleitung.")
 
 
-def patch_auswerten() -> dict:
-    patch_wiki_pruefen()
+def evaluate_patch() -> dict:
+    check_patch_wiki()
     st = patch_status()
     if not st["neu"]:
         raise RuntimeError("Keine neuen Patch Notes gefunden.")
-    texte, worte, w = [], patch_worte(), translation.wort
+    texts, words, w = [], patch_words(), translation.word
     for n in st["neu"]:
-        t = lies(PATCH_DIR / n["name"]) if n["quelle"] == "datei" else wikitext_zu_text(wiki_seite(n["name"])[0])
+        t = read(PATCH_DIR / n["name"]) if n["quelle"] == "datei" else wikitext_to_text(wiki_page(n["name"])[0])
         if len(t) > 40000:
             t = "(gefiltert auf Zeilen, die Build oder Crafting betreffen)\n" + "\n".join(
-                z for z in t.splitlines() if z.startswith("#") or worte.search(z))
-        texte.append(f"## Quelle: {n['name']}{' (nur neue Hotfixes beachten)' if n.get('nur_hotfix') else ''}\n{t[:60000]}")
-    auftrag = (
+                z for z in t.splitlines() if z.startswith("#") or words.search(z))
+        texts.append(f"## Quelle: {n['name']}{' (nur neue Hotfixes beachten)' if n.get('nur_hotfix') else ''}\n{t[:60000]}")
+    instruction = (
         "# Auftrag\nAktualisiere patch-stand.md mit den neuen Patch Notes. Regeln:\n"
         f"- Erste Zeile nach der Überschrift: **{w('Stand')}: <neueste Version inkl. Hotfix>** und ein Satz, was ausgewertet wurde.\n"
         f"- Abschnitte beibehalten: '{w('Für den Build')} ({build_name()})', 'Items & Crafting', '{w('Sonstiges')}'.\n"
@@ -1343,32 +1343,32 @@ def patch_auswerten() -> dict:
         f"- Höchstens etwa 70 Zeilen, {translation.name()}, knapp."
         + ("" if translation.code() == "de" else f" Bisherige Einträge und Überschriften in anderen Sprachen übersetzt du nach {translation.name()}.")
     )
-    prompt = (f"# Bisheriger Patch-Stand\n{lies(C.patch_md)}\n\n# Build und Regeln\n{lies(C.wissen)}\n\n"
-              f"# Neue Patch Notes\n" + "\n\n".join(texte) + "\n\n" + auftrag)
-    r = frag_ki(prompt, system=system_patch(), timeout=600)
-    neu_md = r["antwort"].strip()
-    if neu_md.startswith("```"):
-        neu_md = re.sub(r"^```\w*\n|\n```$", "", neu_md).strip()
-    if not neu_md.startswith(tuple(f"# {x}" for x in translation.in_allen_sprachen("Patch-Stand"))):
-        raise RuntimeError("Unerwartete Antwort der KI: " + neu_md[:200])
+    prompt = (f"# Bisheriger Patch-Stand\n{read(C.patch_md)}\n\n# Build und Regeln\n{read(C.knowledge)}\n\n"
+              f"# Neue Patch Notes\n" + "\n\n".join(texts) + "\n\n" + instruction)
+    r = ask_ai(prompt, system=system_patch(), timeout=600)
+    new_md = r["antwort"].strip()
+    if new_md.startswith("```"):
+        new_md = re.sub(r"^```\w*\n|\n```$", "", new_md).strip()
+    if not new_md.startswith(tuple(f"# {x}" for x in translation.in_all_languages("Patch-Stand"))):
+        raise RuntimeError("Unerwartete Antwort der KI: " + new_md[:200])
     with LOCK:
         if C.patch_md.exists():
-            C.archiv.mkdir(exist_ok=True)
-            shutil.copy2(C.patch_md, C.archiv / f"patch-status_{datetime.now():%Y%m%d_%H%M}.md")
-        schreib(C.patch_md, neu_md + "\n")
-        info = lies_json(C.patch_json, {})
+            C.archive.mkdir(exist_ok=True)
+            shutil.copy2(C.patch_md, C.archive / f"patch-status_{datetime.now():%Y%m%d_%H%M}.md")
+        write(C.patch_md, new_md + "\n")
+        info = read_json(C.patch_json, {})
         info.setdefault("ausgewertet_dateien", [])
         info["ausgewertet_dateien"] += [n["name"] for n in st["neu"] if n["quelle"] == "datei"]
         for n in st["neu"]:
             if n["quelle"] == "wiki":
                 info["stand"] = n["version"]
-                info["wiki_hotfixes"] = wiki_hotfixes(wiki_seite(n["name"])[0])
-        m = re.search(rf"\*\*(?:{'|'.join(map(re.escape, translation.in_allen_sprachen('Stand')))}):\s*([^*]+)\*\*", neu_md)
+                info["wiki_hotfixes"] = wiki_hotfixes(wiki_page(n["name"])[0])
+        m = re.search(rf"\*\*(?:{'|'.join(map(re.escape, translation.in_all_languages('Stand')))}):\s*([^*]+)\*\*", new_md)
         info["stand_text"] = m.group(1).strip() if m else info.get("stand")
-        schreib_json(C.patch_json, info)
+        write_json(C.patch_json, info)
         STATUS.pop("patch_wiki", None)
-    patch_wiki_pruefen()
-    verlauf_eintrag("Patch Notes ausgewertet: " + ", ".join(n["name"] for n in st["neu"]) + f". Neuer Stand: {info['stand_text']}")
+    check_patch_wiki()
+    add_to_history("Patch Notes ausgewertet: " + ", ".join(n["name"] for n in st["neu"]) + f". Neuer Stand: {info['stand_text']}")
     return {"ok": True, "stand": info["stand_text"], "dauer_ms": r.get("dauer_ms")}
 
 
@@ -1376,257 +1376,257 @@ def patch_auswerten() -> dict:
 
 OFFLINE = False  # --offline: no automatic downloads
 
-def patch_schluessel() -> str:
+def patch_key() -> str:
     """How to recognise a new patch: version and number of hotfixes according to the wiki."""
     w = STATUS.get("patch_wiki")
     if not w:
-        return gamedata.stand().get("patch") or ""
-    return w["nach"] or f"{lies_json(C.patch_json, {}).get('stand')}#{w.get('hotfixes', 0)}"
+        return gamedata.status().get("patch") or ""
+    return w["nach"] or f"{read_json(C.patch_json, {}).get('stand')}#{w.get('hotfixes', 0)}"
 
 
-def eigene_items() -> list[tuple[str, dict]]:
+def own_items() -> list[tuple[str, dict]]:
     """Equipped and kept items with their place."""
-    out = [(poeitem.SLOT_LABEL.get(s, s), it) for s, it in lies_ausruestung()[0].items() if it]
-    return out + [("aufbewahrt", it) for it in (poeitem.parse(a["text"]) for a in lies_aufbewahrt()) if it]
+    out = [(poeitem.SLOT_LABEL.get(s, s), it) for s, it in read_gear()[0].items() if it]
+    return out + [("aufbewahrt", it) for it in (poeitem.parse(a["text"]) for a in read_kept()) if it]
 
 
-def eigene_skills() -> list[str]:
-    return [s["name"] for s in lies_skills()["skills"]] if C.skills.exists() else []
+def own_skills() -> list[str]:
+    return [s["name"] for s in read_skills()["skills"]] if C.skills.exists() else []
 
 
-def supports_nachladen() -> None:
+def load_missing_supports() -> None:
     """Newly recorded skills: download the recommended supports in the background (at most one attempt per hour and skill)."""
-    versucht = STATUS.setdefault("_supports_versucht", {})
-    fehlt = [n for n in gamedata.supports_fehlen(eigene_skills()) if time.time() - versucht.get(n, 0) > 3600]
-    if OFFLINE or not fehlt:
+    tried = STATUS.setdefault("_supports_versucht", {})
+    missing = [n for n in gamedata.supports_missing(own_skills()) if time.time() - tried.get(n, 0) > 3600]
+    if OFFLINE or not missing:
         return
-    versucht.update(dict.fromkeys(fehlt, time.time()))
+    tried.update(dict.fromkeys(missing, time.time()))
 
-    def lauf() -> None:
+    def run() -> None:
         try:
-            gamedata.supports_laden(fehlt)
+            gamedata.load_supports(missing)
         except Exception as e:  # noqa: BLE001 - it also works without recommendations
-            translation.melden(f"Empfohlene Supports nicht geladen: {e}")
-    threading.Thread(target=lauf, daemon=True).start()
+            translation.report(f"Empfohlene Supports nicht geladen: {e}")
+    threading.Thread(target=run, daemon=True).start()
 
 
-def spieldaten_laden(grund: str) -> None:
+def load_game_data(reason: str) -> None:
     """Loads and checks the data. Changes to your own items also show up in the overlay."""
-    def fortschritt(i: int, n: int) -> None:
+    def progress(i: int, n: int) -> None:
         STATUS["spieldaten"] = {"laeuft": True, "text": f"Seite {i} von {n}"}
 
     STATUS["spieldaten"] = {"laeuft": True, "text": "startet"}
     try:
-        probe = [it for _, it in eigene_items()] + [it for it in (poeitem.parse(a["text"]) for a in archivierte_drops()) if it]
-        gefunden = []
+        sample = [it for _, it in own_items()] + [it for it in (poeitem.parse(a["text"]) for a in archived_drops()) if it]
+        found = []
 
-        def quelle(seite: str) -> str:  # the same pages also name the images of bases and uniques
-            text = gamedata.holen(seite)
-            gefunden.append(images.seite_auswerten(text))
+        def source(page: str) -> str:  # the same pages also name the images of bases and uniques
+            text = gamedata.fetch(page)
+            found.append(images.evaluate_page(text))
             return text
 
-        b = gamedata.aktualisieren(patch_schluessel(), probe, fortschritt, quelle)
-        images.verzeichnis_ergaenzen(gefunden)
+        b = gamedata.update(patch_key(), sample, progress, source)
+        images.add_to_catalog(found)
         if not b["erstmals"]:
-            images.verzeichnis_laden()
-        eigene = gamedata.betroffen(b["aenderungen"], eigene_items())
-        gamedata.stand_setzen(betroffen=eigene if b["aenderungen"] else gamedata.stand().get("betroffen", []))
-        if eigene:
-            hinweis_setzen("spieldaten", "Spieldaten geändert", f"{len(eigene)} Mod(s) auf deinen Items haben neue Werte. Details im Berater.")
+            images.load_catalog()
+        own = gamedata.affected(b["aenderungen"], own_items())
+        gamedata.set_status(betroffen=own if b["aenderungen"] else gamedata.status().get("betroffen", []))
+        if own:
+            set_notification("spieldaten", "Spieldaten geändert", f"{len(own)} Mod(s) auf deinen Items haben neue Werte. Details im Berater.")
         STATUS["spieldaten"] = {"laeuft": True, "text": "feste Listen und Skills"}
-        fakten_pruefen()
-        gamedata.supports_laden(eigene_skills())
-        translation.melden(f"Spieldaten geprüft ({grund}): {b['seiten']} Seiten, {b['anzahl']} Änderungen, Probe {b['probe'][0]}/{b['probe'][1]}")
+        check_facts()
+        gamedata.load_supports(own_skills())
+        translation.report(f"Spieldaten geprüft ({reason}): {b['seiten']} Seiten, {b['anzahl']} Änderungen, Probe {b['probe'][0]}/{b['probe'][1]}")
         STATUS["spieldaten"] = {"laeuft": False}
     except Exception as e:  # noqa: BLE001 - the old data stays, next attempt in the loop
         STATUS["spieldaten"] = {"laeuft": False, "fehler": str(e)[:300]}
-        translation.melden(f"Spieldaten nicht aktualisiert ({grund}): {e}")
+        translation.report(f"Spieldaten nicht aktualisiert ({reason}): {e}")
 
 
 # Game knowledge that is fixed in the code is never changed silently, only checked against the sources and reported.
-RUNEN_IM_WISSEN = [  # values that knowledge.md mentions
+RUNES_IN_KNOWLEDGE = [  # values that knowledge.md mentions
     ("Gloves_str", "Lesser Desert Rune", "+10% to Fire Resistance"), ("Gloves_str", "Lesser Glacial Rune", "+10% to Cold Resistance"),
     ("Gloves_str", "Lesser Storm Rune", "+10% to Lightning Resistance"), ("Gloves_str", "Storm Rune", "+14% to Lightning Resistance"),
     ("Gloves_str", "Lesser Body Rune", "+30 to maximum Life"), ("Staves", "Lesser Iron Rune", "25% increased Spell Damage"),
     ("Staves", "Iron Rune", "40% increased Spell Damage"), ("Staves", "Lesser Essence of Sorcery", "(38-43)% more Spell Damage")]
 
 
-def fakten_haendler() -> list[str]:
-    wt = wiki_seite("Vendor")[0]
-    ort, wiki, feld = None, {}, set()
+def facts_vendors() -> list[str]:
+    wt = wiki_page("Vendor")[0]
+    place, wiki, field = None, {}, set()
     for z in wt.splitlines():
         m = re.match(r"In (?:the )?\[\[([^\]|]+)", z)
         if m:
-            ort = m.group(1)[0].upper() + m.group(1)[1:]
+            place = m.group(1)[0].upper() + m.group(1)[1:]
             continue
         if z.startswith("==") or z.startswith("Other vendors"):
-            ort = None
+            place = None
         m = re.match(r"\*\s*\[\[([^\]|]+)\]\].*?- (.+)", z)
-        if m and ort:
-            art = "waffen" if "Weapon" in m.group(2) else "zauber" if "Caster" in m.group(2) else "zocker" if "Gambler" in m.group(2) else ""
-            wiki.setdefault(ort, {})[art] = m.group(1)
+        if m and place:
+            kind = "waffen" if "Weapon" in m.group(2) else "zauber" if "Caster" in m.group(2) else "zocker" if "Gambler" in m.group(2) else ""
+            wiki.setdefault(place, {})[kind] = m.group(1)
         elif m:
-            feld.add(m.group(1))
+            field.add(m.group(1))
     if len(wiki) < 5:
         raise RuntimeError("Wiki-Seite „Vendor“ ist anders aufgebaut")
-    stufe = {n: int(l) for n, l in re.findall(r"\|\|\s*\[\[([^\]|]+)\]\]\s*\|\|\s*(\d+)", wt)}
-    zocker, out = dict(ZOCKER), []
-    for stadt, (waffen, zauber, ilvl) in STADT_ANGEBOT.items():
-        w = wiki.get(stadt)
+    levels = {n: int(l) for n, l in re.findall(r"\|\|\s*\[\[([^\]|]+)\]\]\s*\|\|\s*(\d+)", wt)}
+    gambler, out = dict(GAMBLERS), []
+    for town, (weapons, caster, ilvl) in TOWN_GOODS.items():
+        w = wiki.get(town)
         if not w:
-            out.append(f"{stadt} fehlt im Wiki")
+            out.append(f"{town} fehlt im Wiki")
             continue
-        for art, app in (("waffen", waffen), ("zauber", zauber), ("zocker", zocker.get(stadt))):
-            if w.get(art) != app:
-                out.append(f"{stadt}: App {app or 'niemand'}, Wiki {w.get(art) or 'niemand'}")
-        if zocker.get(stadt) in stufe and stufe[zocker[stadt]] != ilvl:
-            out.append(f"{stadt}: Item-Level-Grenze App {ilvl}, Wiki {stufe[zocker[stadt]]}")
-    out += [f"{n}: neuer Händler außerhalb der Städte" for n in sorted(feld - FELD_HAENDLER - STADT_HAENDLER)]
-    return out + [f"{n}: neue Stadt mit Händlern" for n in sorted(set(wiki) - set(STADT_ANGEBOT))]
+        for kind, app in (("waffen", weapons), ("zauber", caster), ("zocker", gambler.get(town))):
+            if w.get(kind) != app:
+                out.append(f"{town}: App {app or 'niemand'}, Wiki {w.get(kind) or 'niemand'}")
+        if gambler.get(town) in levels and levels[gambler[town]] != ilvl:
+            out.append(f"{town}: Item-Level-Grenze App {ilvl}, Wiki {levels[gambler[town]]}")
+    out += [f"{n}: neuer Händler außerhalb der Städte" for n in sorted(field - FIELD_VENDORS - TOWN_VENDORS)]
+    return out + [f"{n}: neue Stadt mit Händlern" for n in sorted(set(wiki) - set(TOWN_GOODS))]
 
 
-def fakten_runen() -> list[str]:
-    seiten, out = gamedata.daten().get("seiten") or {}, []
-    for seite, name, soll in RUNEN_IM_WISSEN:
-        ist = [e[-1] for teil in ("sockel", "essenz") for e in (seiten.get(seite) or {}).get(teil, []) if e[0] == name]
-        if soll not in ist:
-            out.append(f"{name}: im Wissen {soll}, laut Daten {' oder '.join(ist) or 'nicht mehr vorhanden'}")
+def facts_runes() -> list[str]:
+    pages, out = gamedata.data().get("seiten") or {}, []
+    for page, name, expected in RUNES_IN_KNOWLEDGE:
+        actual = [e[-1] for part in ("sockel", "essenz") for e in (pages.get(page) or {}).get(part, []) if e[0] == name]
+        if expected not in actual:
+            out.append(f"{name}: im Wissen {expected}, laut Daten {' oder '.join(actual) or 'nicht mehr vorhanden'}")
     return out
 
 
-def _fakten_seite(name: str) -> str:
+def _facts_page(name: str) -> str:
     time.sleep(gamedata.PAUSE_S)
-    return gamedata.holen(name)
+    return gamedata.fetch(name)
 
 
-def _ohne_artikel(ort: str) -> str:
-    return re.sub(r"^The ", "", ort).strip().lower()
+def _without_article(place: str) -> str:
+    return re.sub(r"^The ", "", place).strip().lower()
 
 
-_QUEST_WORTE = {"Kälte": "Cold Resistance", "Feuer": "Fire Resistance", "Blitz": "Lightning Resistance", "Chaos": "Chaos Resistance",
+_QUEST_WORDS = {"Kälte": "Cold Resistance", "Feuer": "Fire Resistance", "Blitz": "Lightning Resistance", "Chaos": "Chaos Resistance",
                 "Spirit": "Spirit", "Leben": "maximum Life", "Charm": "Charm Slot", "Stun": "Stun Threshold",
                 "Maximum Mana": "maximum Mana", "Mana Recovery": "Mana Recovery", "Armour, Evasion": "Armour, Evasion and Energy Shield"}
 
 
-def _quests_zum_pruefen() -> list[dict]:
+def _quests_to_check() -> list[dict]:
     """The quest list of this profile (it can contain entries from the guide), otherwise the template."""
-    return lies_char().get("quests") or lies_json(characters.VORLAGE / "quests.json", [])
+    return read_char().get("quests") or read_json(characters.TEMPLATES / "quests.json", [])
 
 
-def fakten_quests() -> list[str]:
+def facts_quests() -> list[str]:
     """Rewards with a number (resistances, Spirit, Life …) against the quest list; for passive points the source names no area."""
-    t = _fakten_seite("Quest")
+    t = _facts_page("Quest")
     i = t.find('id="QuestChoicePassive"')
-    liste = [(gamedata.klartext(" / ".join(re.findall(r'class="implicitMod">(.*?)</div>', s, re.S))),
-              gamedata.klartext(" ".join(re.findall(r'class="text-secondary">(.*?)</div>', s, re.S))).lower())
-             for s in t[i:t.find('class="tab-pane', i + 40)].split('<div class="col">')[1:]]
-    if len(liste) < 15:
+    entries = [(gamedata.plain(" / ".join(re.findall(r'class="implicitMod">(.*?)</div>', s, re.S))),
+                gamedata.plain(" ".join(re.findall(r'class="text-secondary">(.*?)</div>', s, re.S))).lower())
+               for s in t[i:t.find('class="tab-pane', i + 40)].split('<div class="col">')[1:]]
+    if len(entries) < 15:
         raise RuntimeError("Quest-Liste ist anders aufgebaut")
     out = []
-    for q in _quests_zum_pruefen():
+    for q in _quests_to_check():
         m = re.search(r"\+?\s*(\d+)\s*%?", q.get("belohnung") or "")
-        wort = next((e for d, e in _QUEST_WORTE.items() if d in (q.get("belohnung") or "")), None)
-        wo = [w for w, ort in liste if q.get("gebiet") and _ohne_artikel(q["gebiet"]) in ort]
-        if m and wort and wo and not any(wort.lower() in w.lower() and re.search(rf"(?<!\d){m.group(1)}(?!\d)", w) for w in wo):
-            passend = [w for w in wo if wort.lower() in w.lower()] or wo
-            out.append(f"{q['name']}: App „{q['belohnung']}“, laut Daten gibt es dort {' oder '.join(dict.fromkeys(w for w in passend if w))}")
+        word = next((e for d, e in _QUEST_WORDS.items() if d in (q.get("belohnung") or "")), None)
+        where = [w for w, place in entries if q.get("gebiet") and _without_article(q["gebiet"]) in place]
+        if m and word and where and not any(word.lower() in w.lower() and re.search(rf"(?<!\d){m.group(1)}(?!\d)", w) for w in where):
+            fitting = [w for w in where if word.lower() in w.lower()] or where
+            out.append(f"{q['name']}: App „{q['belohnung']}“, laut Daten gibt es dort {' oder '.join(dict.fromkeys(w for w in fitting if w))}")
     return out
 
 
-def fakten_orte() -> list[str]:
+def facts_places() -> list[str]:
     """Town levels and area names of the quests against the area lists of the acts."""
-    stufe, out = {}, []
-    for akt in range(1, 7):
-        t = _fakten_seite(f"Act_{akt}")
+    levels, out = {}, []
+    for act in range(1, 7):
+        t = _facts_page(f"Act_{act}")
         for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
-            z = [gamedata.klartext(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
+            z = [gamedata.plain(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
             m = re.match(r"(\d+)\b", z[1]) if len(z) >= 2 else None  # there are symbols after the level
             if m and 0 < int(m.group(1)) <= 100:
-                stufe.setdefault(_ohne_artikel(z[0]), int(m.group(1)))
-    if len(stufe) < 60:
-        raise RuntimeError(f"nur {len(stufe)} Gebiete gefunden, Seitenaufbau geändert?")
-    for stadt, (_, _, ilvl) in STADT_ANGEBOT.items():
-        ist = stufe.get(_ohne_artikel(stadt))
-        if ist and ist != ilvl:
-            out.append(f"{stadt}: App Level {ilvl}, laut Daten {ist}")
-    return out + [f"{q['name']}: Gebiet „{q['gebiet']}“ gibt es laut Daten nicht" for q in _quests_zum_pruefen()
-                  if q.get("gebiet") and q.get("akt", 9) <= 6 and "Punkte" not in (q.get("belohnung") or "") and _ohne_artikel(q["gebiet"]) not in stufe]
+                levels.setdefault(_without_article(z[0]), int(m.group(1)))
+    if len(levels) < 60:
+        raise RuntimeError(f"nur {len(levels)} Gebiete gefunden, Seitenaufbau geändert?")
+    for town, (_, _, ilvl) in TOWN_GOODS.items():
+        actual = levels.get(_without_article(town))
+        if actual and actual != ilvl:
+            out.append(f"{town}: App Level {ilvl}, laut Daten {actual}")
+    return out + [f"{q['name']}: Gebiet „{q['gebiet']}“ gibt es laut Daten nicht" for q in _quests_to_check()
+                  if q.get("gebiet") and q.get("akt", 9) <= 6 and "Punkte" not in (q.get("belohnung") or "") and _without_article(q["gebiet"]) not in levels]
 
 
-def fakten_waystones() -> list[str]:
+def facts_waystones() -> list[str]:
     """Does every waystone rule still match a real mod? Reports new or changed mods since the last check."""
-    t = _fakten_seite("Waystones")
+    t = _facts_page("Waystones")
     i = t.find('id="WaystonesMods"')
-    mods = sorted({re.sub(r"\((\d+(?:\.\d+)?)-\d+(?:\.\d+)?\)", r"\1", gamedata.klartext(z[-1]))
+    mods = sorted({re.sub(r"\((\d+(?:\.\d+)?)-\d+(?:\.\d+)?\)", r"\1", gamedata.plain(z[-1]))
                    for z in (re.findall(r"<td[^>]*>(.*?)</td>", r, re.S) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t[i:], re.S))
-                   if len(z) >= 3 and gamedata.klartext(z[1]) in ("Prefix", "Suffix")})
+                   if len(z) >= 3 and gamedata.plain(z[1]) in ("Prefix", "Suffix")})
     if len(mods) < 30:
         raise RuntimeError("Liste der Waystone-Mods ist anders aufgebaut")
-    out = [f"Regel „{r[2]}“ passt auf keinen Mod mehr" for r in endgame.WAYSTONE_REGELN if not any(re.search(r[0], m, re.I) for m in mods)]
-    alt = gamedata.stand().get("waystone_mods")
-    gamedata.stand_setzen(waystone_mods=mods)
-    if alt and (neu := [m for m in mods if m not in alt]):
-        out += [f"neuer oder geänderter Waystone-Mod: {m}" for m in neu[:10]]
+    out = [f"Regel „{r[2]}“ passt auf keinen Mod mehr" for r in endgame.WAYSTONE_RULES if not any(re.search(r[0], m, re.I) for m in mods)]
+    old = gamedata.status().get("waystone_mods")
+    gamedata.set_status(waystone_mods=mods)
+    if old and (new := [m for m in mods if m not in old]):
+        out += [f"neuer oder geänderter Waystone-Mod: {m}" for m in new[:10]]
     return out
 
 
-def fakten_knochen() -> list[str]:
+def facts_bones() -> list[str]:
     """Limits of the desecration bones: highest item level for Gnawed, lowest mod level for Ancient."""
     out = []
-    for seite, muster, soll in (("Gnawed_Rib", r"Maximum Item Level\s*:\s*(\d+)", gamedata.GNAWED_BIS),
-                                ("Ancient_Rib", r"Minimum Modifier Level\s*:\s*(\d+)", gamedata.ANCIENT_AB)):
-        t = gamedata.klartext(_fakten_seite(seite))
+    for page, pattern, expected in (("Gnawed_Rib", r"Maximum Item Level\s*:\s*(\d+)", gamedata.GNAWED_UP_TO),
+                                    ("Ancient_Rib", r"Minimum Modifier Level\s*:\s*(\d+)", gamedata.ANCIENT_FROM)):
+        t = gamedata.plain(_facts_page(page))
         if "Desecrates a Rare" not in t:
-            raise RuntimeError(f"Seite {seite} ist anders aufgebaut")
-        m = re.search(muster, t)
-        if not m or int(m.group(1)) != soll:
-            out.append(f"{seite.replace('_', ' ')}: App {soll}, laut Daten {m.group(1) if m else 'keine Grenze'}")
+            raise RuntimeError(f"Seite {page} ist anders aufgebaut")
+        m = re.search(pattern, t)
+        if not m or int(m.group(1)) != expected:
+            out.append(f"{page.replace('_', ' ')}: App {expected}, laut Daten {m.group(1) if m else 'keine Grenze'}")
     return out
 
 
-def fakten_baum() -> list[str]:
+def facts_tree() -> list[str]:
     import urllib.request
     url = "https://api.github.com/repos/grindinggear/poe2-skilltree-export/tags"
     with urllib.request.urlopen(urllib.request.Request(url, headers=WIKI_UA), timeout=15) as r:
-        namen = [x["name"] for x in json.loads(r.read())]
-    zahl = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))  # noqa: E731
-    neu = [n for n in namen if re.fullmatch(r"\d+(\.\d+)+", n) and zahl(n) > zahl(tree.VERSION)]
-    return [f"GGG hat Version {max(neu, key=zahl)} veröffentlicht, die App nutzt {tree.VERSION}"] if neu else []
+        names = [x["name"] for x in json.loads(r.read())]
+    number = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))  # noqa: E731
+    new = [n for n in names if re.fullmatch(r"\d+(\.\d+)+", n) and number(n) > number(tree.VERSION)]
+    return [f"GGG hat Version {max(new, key=number)} veröffentlicht, die App nutzt {tree.VERSION}"] if new else []
 
 
-FAKTEN = [("Händler und Städte", "poe2wiki.net", fakten_haendler), ("Runen und Essenzen im Wissen", "poe2db.tw", fakten_runen),
-          ("Quest-Belohnungen", "poe2db.tw", fakten_quests), ("Städte und Gebiete", "poe2db.tw", fakten_orte),
-          ("Regeln für Waystones", "poe2db.tw", fakten_waystones), ("Desecration-Knochen", "poe2db.tw", fakten_knochen),
-          ("Passivbaum", "GGG", fakten_baum)]
+FACTS = [("Händler und Städte", "poe2wiki.net", facts_vendors), ("Runen und Essenzen im Wissen", "poe2db.tw", facts_runes),
+         ("Quest-Belohnungen", "poe2db.tw", facts_quests), ("Städte und Gebiete", "poe2db.tw", facts_places),
+         ("Regeln für Waystones", "poe2db.tw", facts_waystones), ("Desecration-Knochen", "poe2db.tw", facts_bones),
+         ("Passivbaum", "GGG", facts_tree)]
 
 
-def fakten_pruefen() -> list[dict]:
+def check_facts() -> list[dict]:
     """[{"thema", "quelle", "ok": True/False/None, "punkte"}]; None = cannot be checked right now."""
     out = []
-    for thema, quelle, f in FAKTEN:
+    for topic, source, f in FACTS:
         try:
-            punkte = f()
-            out.append({"thema": thema, "quelle": quelle, "ok": not punkte, "punkte": punkte[:20]})
+            points = f()
+            out.append({"thema": topic, "quelle": source, "ok": not points, "punkte": points[:20]})
         except Exception as e:  # noqa: BLE001 - one source must not hold up the others
-            out.append({"thema": thema, "quelle": quelle, "ok": None, "punkte": [f"nicht prüfbar: {str(e)[:200]}"]})
-    gamedata.stand_setzen(fakten=out, fakten_zeit=jetzt())
+            out.append({"thema": topic, "quelle": source, "ok": None, "punkte": [f"nicht prüfbar: {str(e)[:200]}"]})
+    gamedata.set_status(fakten=out, fakten_zeit=now())
     return out
 
 
-def spieldaten_kurz() -> dict:
-    s = gamedata.stand()
+def game_data_short() -> dict:
+    s = gamedata.status()
     return {"geprueft": s.get("geprueft"), "warnungen": len(s.get("abweichungen") or []) + len(s.get("betroffen") or [])
             + sum(1 for f in s.get("fakten") or [] if f["ok"] is False), **(STATUS.get("spieldaten") or {"laeuft": False})}
 
 
-def pruef_schleife() -> None:
+def check_loop() -> None:
     """Every 6 hours: missing images, patch notes in the wiki, then the game data if needed."""
     while True:
-        bilder_laden()
-        patch_wiki_pruefen()
-        grund = gamedata.ist_faellig(patch_schluessel())
-        if grund:
-            spieldaten_laden(grund)
+        load_images()
+        check_patch_wiki()
+        reason = gamedata.is_due(patch_key())
+        if reason:
+            load_game_data(reason)
         time.sleep(6 * 3600)
 
 
@@ -1654,109 +1654,109 @@ SYSTEM_CHECK = (
 )
 
 
-def einstellungen_datei() -> Path:
-    return BASIS / characters.EINSTELLUNGEN  # applies to all profiles
+def settings_file() -> Path:
+    return BASE / characters.SETTINGS  # applies to all profiles
 
 
-ai.einstellungen_datei = einstellungen_datei
+ai.settings_file = settings_file
 
 
 # --- Language of the interface ----------------------------------------------------------------------------------------
 # The default is English. Every language is a file in static/languages/, only German is in the code, as the key. The interface translates the texts of the
 # server (static/language.js). In which language the AI writes and how the app reads that is up to translation.py.
 
-_SPRACHE: str | None = None
-sprachen_liste = translation.liste
+_LANGUAGE: str | None = None
+language_list = translation.languages
 
 
-def sprache() -> str:
+def language() -> str:
     """The selected language. The default is English, it can already be changed in the setup."""
-    global _SPRACHE
-    if _SPRACHE is None:
-        da = [s["code"] for s in sprachen_liste()]
-        code = ai._lies().get("sprache")
+    global _LANGUAGE
+    if _LANGUAGE is None:
+        found = [s["code"] for s in language_list()]
+        code = ai._read().get("sprache")
         if not code:
-            code = translation.STANDARD
-        _SPRACHE = code if code in da else "de"
-        translation.aktivieren(_SPRACHE)
-    return _SPRACHE
+            code = translation.DEFAULT
+        _LANGUAGE = code if code in found else "de"
+        translation.activate(_LANGUAGE)
+    return _LANGUAGE
 
 
-def sprache_setzen(code: str) -> None:
-    global _SPRACHE
-    if code not in [s["code"] for s in sprachen_liste()]:
+def set_language(code: str) -> None:
+    global _LANGUAGE
+    if code not in [s["code"] for s in language_list()]:
         raise RuntimeError("Unbekannte Sprache.")
-    with ai._SPERRE:
-        ai._schreib({**ai._lies(), "sprache": code})
-    _SPRACHE = code
-    translation.aktivieren(code)
+    with ai._LOCK:
+        ai._write({**ai._read(), "sprache": code})
+    _LANGUAGE = code
+    translation.activate(code)
 
 
-def sprache_fuer_seite() -> bytes:
-    code = sprache()
-    liste = sorted(sprachen_liste(), key=lambda x: x["code"] != translation.STANDARD)  # default first
-    daten = {"code": code, "liste": liste, "katalog": None if code == "de" else translation.katalog(code)}
-    return json.dumps(daten, ensure_ascii=False).replace("</", "<\\/").encode("utf-8")
+def language_for_page() -> bytes:
+    code = language()
+    entries = sorted(language_list(), key=lambda x: x["code"] != translation.DEFAULT)  # default first
+    data = {"code": code, "liste": entries, "katalog": None if code == "de" else translation.catalog(code)}
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/").encode("utf-8")
 
 
-_KURZ = threading.local()  # what kontext() left out for small models
+_SHORT = threading.local()  # what context() left out for small models
 
 
-def frag_ki(prompt: str, system: str = SYSTEM_CHECK, bild: Path | None = None, timeout: int = 300, json_antwort: bool = False) -> dict:
+def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
     """A question to the selected AI (provider and model: Advisor → AI)."""
     with LOCK:
         STATUS["ki_aktiv"] = STATUS.get("ki_aktiv", 0) + 1  # no change of the profile while this is running
     try:
-        r = ai.fragen(prompt, system, C.dir, bild, timeout, json_antwort)
+        r = ai.ask(prompt, system, C.dir, image, timeout, json_answer)
     finally:
         with LOCK:
             STATUS["ki_aktiv"] -= 1
-    r["gekuerzt"], _KURZ.weg = getattr(_KURZ, "weg", []), []
-    r["experimentell"] = not ai.getestet()
+    r["gekuerzt"], _SHORT.left_out = getattr(_SHORT, "left_out", []), []
+    r["experimentell"] = not ai.tested()
     return r
 
 
 def char_text(z: dict) -> str:
     char, b = z["char"], z["berechnet"]
-    zeilen = [f"Name: {char.get('name')} ({char.get('klasse', '')}), Level {char.get('level')}, aktuell in Akt {b['akt']}"]
+    lines = [f"Name: {char.get('name')} ({char.get('klasse', '')}), Level {char.get('level')}, aktuell in Akt {b['akt']}"]
     a = b["attribute"]
-    zeilen.append(f"Attribute: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
-    knapp = sorted((x for x in b["anforderungen"] if x["attr"] != "level"), key=lambda x: x["marge"])[:4]
-    for x in knapp:
-        zeilen.append(f"  Anforderung {poeitem.SLOT_LABEL[x['slot']]}: {x['braucht']} {x['attr']} (Spielraum {x['marge']})")
-    for key, akt in (("resi", b["akt"]), ("resi_naechster", b["akt"] + 1)):
+    lines.append(f"Attribute: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
+    tight = sorted((x for x in b["anforderungen"] if x["attr"] != "level"), key=lambda x: x["marge"])[:4]
+    for x in tight:
+        lines.append(f"  Anforderung {poeitem.SLOT_LABEL[x['slot']]}: {x['braucht']} {x['attr']} (Spielraum {x['marge']})")
+    for key, act in (("resi", b["akt"]), ("resi_naechster", b["akt"] + 1)):
         r = b[key]
-        zeilen.append(f"Resis in Akt {akt}: " + ", ".join(
-            f"{poeitem.ELEM_NAME[e]} {r[e]['wert']} (ungekappt {r[e]['ungekappt']})" for e in poeitem.ELEMENTE))
+        lines.append(f"Resis in Akt {act}: " + ", ".join(
+            f"{poeitem.ELEM_NAME[e]} {r[e]['wert']} (ungekappt {r[e]['ungekappt']})" for e in poeitem.ELEMENTS))
     if b["leben_geschaetzt"]:
-        zeilen.append(f"Leben (geschätzt): {b['leben_geschaetzt']}")
+        lines.append(f"Leben (geschätzt): {b['leben_geschaetzt']}")
     s = b["summe"]
-    sp = schwerpunkte()
-    zeilen.append(f"Aus Ausrüstung: Leben {s.get('life', 0)}, ES {s.get('es', 0)}, Movement Speed {s.get('ms', 0)} %"
-                  + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level alle {s.get('lvl_all', 0)}, "
-                     f"Increased Spell Damage {s.get('spell_inc', 0)} %, Cast Speed {s.get('cast_speed', 0)} %"
-                     if not sp or "zauber" in sp else ""))
-    modus = char.get("modus") or {}
-    zeilen.append("Spielmodus: " + ("Handel mit anderen Spielern möglich" if modus.get("handel", True)
-                                    else "SSF, kein Handel mit Spielern (nur Händler, eigene Drops und Crafting)")
-                  + (", Hardcore: ein Tod beendet den Charakter, Verteidigung hat Vorrang" if modus.get("hardcore") else ", Softcore"))
-    offen = [f"{q['name']} ({q.get('belohnung', '')})" for q in char.get("quests", [])
-             if not q.get("erledigt") and q.get("akt", 0) >= b["akt"]]
-    if offen:
-        zeilen.append("Offene Quest-Belohnungen: " + "; ".join(offen[:8]))
-    return "\n".join(zeilen)
+    sp = focus()
+    lines.append(f"Aus Ausrüstung: Leben {s.get('life', 0)}, ES {s.get('es', 0)}, Movement Speed {s.get('ms', 0)} %"
+                 + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level alle {s.get('lvl_all', 0)}, "
+                    f"Increased Spell Damage {s.get('spell_inc', 0)} %, Cast Speed {s.get('cast_speed', 0)} %"
+                    if not sp or "zauber" in sp else ""))
+    modes = char.get("modus") or {}
+    lines.append("Spielmodus: " + ("Handel mit anderen Spielern möglich" if modes.get("handel", True)
+                                   else "SSF, kein Handel mit Spielern (nur Händler, eigene Drops und Crafting)")
+                 + (", Hardcore: ein Tod beendet den Charakter, Verteidigung hat Vorrang" if modes.get("hardcore") else ", Softcore"))
+    remaining = [f"{q['name']} ({q.get('belohnung', '')})" for q in char.get("quests", [])
+                 if not q.get("erledigt") and q.get("akt", 0) >= b["akt"]]
+    if remaining:
+        lines.append("Offene Quest-Belohnungen: " + "; ".join(remaining[:8]))
+    return "\n".join(lines)
 
 
-KONTEXT_TEILE = ("wissen", "charakter", "tode", "maps", "ausruestung", "guide_gear", "skills", "baum", "aufbewahrt", "lager", "patch", "ziele", "verlauf")
+CONTEXT_PARTS = ("wissen", "charakter", "tode", "maps", "ausruestung", "guide_gear", "skills", "baum", "aufbewahrt", "lager", "patch", "ziele", "verlauf")
 
 
 # If a local model has too little room, sections are dropped in this order. Knowledge, character, gear
 # and stash always stay.
-KURZ_REIHE = {"verlauf": "Verlauf", "tode": "Tode", "maps": "Maps", "patch": "Patch-Stand", "guide_gear": "Guide-Ausrüstung",
-              "baum": "Passivbaum", "skills": "Skills", "ziele": "Ziele", "aufbewahrt": "aufbewahrte Items"}
+SHORTEN_ORDER = {"verlauf": "Verlauf", "tode": "Tode", "maps": "Maps", "patch": "Patch-Stand", "guide_gear": "Guide-Ausrüstung",
+                 "baum": "Passivbaum", "skills": "Skills", "ziele": "Ziele", "aufbewahrt": "aufbewahrte Items"}
 
 
-def ausruestung_kurz(z: dict) -> str:
+def gear_short(z: dict) -> str:
     """Equipped gear in short form for models with little room: name, item level and mods."""
     out = []
     for s, it in z["equip"].items():
@@ -1767,116 +1767,116 @@ def ausruestung_kurz(z: dict) -> str:
     return "\n".join(out)
 
 
-def kontext(z: dict, nur: tuple[str, ...] = KONTEXT_TEILE, anteil: float = .85) -> str:
-    """Everything the AI has to know about the player. `nur` selects sections for specific checks.
+def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) -> str:
+    """Everything the AI has to know about the player. `only` selects sections for specific checks.
 
-    With local models the context may take up at most `anteil` of the room, the rest is for the question."""
-    _, roh = lies_ausruestung()
-    lager = lies_lager()["items"]
-    lager_txt = ", ".join(f"{n} {v.get('anzahl')}{' (geschätzt)' if v.get('geschaetzt') else ''}"
-                          for n, v in sorted(lager.items())) or "unbekannt"
-    teile = {
-        "wissen": lambda: "# Wissen zu Build und Regeln\n" + lies(C.wissen),
+    With local models the context may take up at most `share` of the room, the rest is for the question."""
+    _, raw = read_gear()
+    stash = read_stash()["items"]
+    stash_txt = ", ".join(f"{n} {v.get('anzahl')}{' (geschätzt)' if v.get('geschaetzt') else ''}"
+                          for n, v in sorted(stash.items())) or "unbekannt"
+    parts = {
+        "wissen": lambda: "# Wissen zu Build und Regeln\n" + read(C.knowledge),
         "charakter": lambda: "# Charakter (von der App berechnet)\n" + char_text(z),
         "ausruestung": lambda: "# Getragene Ausrüstung\n" + "\n\n".join(
-            f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.stufen_text(z["equip"].get(s)))
-            for s, t in roh.items() if t and s != "gold"),
-        "tode": lambda: "# Tode (aus dem Spiel-Log; das Log nennt nicht, woran)\n" + tode_text(),
+            f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
+            for s, t in raw.items() if t and s != "gold"),
+        "tode": lambda: "# Tode (aus dem Spiel-Log; das Log nennt nicht, woran)\n" + deaths_text(),
         "guide_gear": lambda: "# Ausrüstung laut Guide\n" + guide_gear_text(z["berechnet"]["akt"]),
         "maps": lambda: "# Maps (Tracker aus dem Spiel-Log)\n" + maps_text(),
         "skills": lambda: "# Skills und Supports (vom Spieler im Skill-Fenster erfasst)\n" + skills_text(z),
         "baum": lambda: ("# Passivbaum (von der App gepflegt)\nDer Spieler pflegt den Ist-Baum laufend in der App "
                          "(Screenshot oder Klicks), er ist der aktuelle Stand. Bitte nur um neues Einlesen, wenn etwas "
-                         "offensichtlich nicht passt.\n" + baum_text(z)),
-        "aufbewahrt": lambda: "# Aufbewahrte Items (liegen auf deinen Rat im Lager des Spielers)\n" + aufbewahrt_text(z),
-        "lager": lambda: "# Lager\n" + lager_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.wirkung_text(lager, z["equip"])),
-        "patch": lambda: "# Patch-Stand (relevante Änderungen seit 1.0.0)\n" + lies(C.patch_md),
+                         "offensichtlich nicht passt.\n" + tree_text(z)),
+        "aufbewahrt": lambda: "# Aufbewahrte Items (liegen auf deinen Rat im Lager des Spielers)\n" + kept_text(z),
+        "lager": lambda: "# Lager\n" + stash_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.effect_text(stash, z["equip"])),
+        "patch": lambda: "# Patch-Stand (relevante Änderungen seit 1.0.0)\n" + read(C.patch_md),
         "ziele": lambda: "# Offene Ziele des Spielers\n" + ("\n".join(
-            "- " + x["text"] for x in lies_ziele()["ziele"] if not x.get("erledigt")) or "keine"),
-        "verlauf": lambda: "# Verlauf (letzte Einträge, neueste zuerst)\n" + ("\n".join(verlauf_letzte(20)) or "leer"),
+            "- " + x["text"] for x in read_goals()["ziele"] if not x.get("erledigt")) or "keine"),
+        "verlauf": lambda: "# Verlauf (letzte Einträge, neueste zuerst)\n" + ("\n".join(history_last(20)) or "leer"),
     }
-    grenze, _KURZ.weg = ai.grenze_zeichen(), []
-    if grenze:
-        teile["ausruestung"] = lambda: "# Getragene Ausrüstung (Kurzform)\n" + ausruestung_kurz(z)
-    texte = {k: teile[k]() for k in nur}
-    for k, name in KURZ_REIHE.items() if grenze else ():
-        if sum(map(len, texte.values())) <= grenze * anteil:
+    limit, _SHORT.left_out = ai.limit_chars(), []
+    if limit:
+        parts["ausruestung"] = lambda: "# Getragene Ausrüstung (Kurzform)\n" + gear_short(z)
+    texts = {k: parts[k]() for k in only}
+    for k, name in SHORTEN_ORDER.items() if limit else ():
+        if sum(map(len, texts.values())) <= limit * share:
             break
-        if texte.pop(k, None):
-            _KURZ.weg.append(name)
-    if grenze and _KURZ.weg:
-        texte["hinweis"] = "# Hinweis der App\nAus Platzgründen fehlen hier: " + ", ".join(_KURZ.weg) + ". Triff dazu keine Aussagen."
-    return "\n\n".join(texte.values())
+        if texts.pop(k, None):
+            _SHORT.left_out.append(name)
+    if limit and _SHORT.left_out:
+        texts["hinweis"] = "# Hinweis der App\nAus Platzgründen fehlen hier: " + ", ".join(_SHORT.left_out) + ". Triff dazu keine Aussagen."
+    return "\n\n".join(texts.values())
 
 
-def ki_aktion(d: dict) -> dict:
+def ai_action(d: dict) -> dict:
     """AI settings from the interface. Keys only come in, they never go out again."""
-    a, akt = str(d.get("anbieter") or ai.anbieter()), d.get("aktion")
-    if a not in ai.ANBIETER:
+    a, act = str(d.get("anbieter") or ai.provider()), d.get("aktion")
+    if a not in ai.PROVIDERS:
         raise RuntimeError("Unbekannter Anbieter.")
-    if (akt == "benutzen" or akt == "modell" and a == ai.anbieter()) and STATUS.get("ki_aktiv"):
+    if (act == "benutzen" or act == "modell" and a == ai.provider()) and STATUS.get("ki_aktiv"):
         raise RuntimeError("Gerade läuft noch eine Anfrage. Bitte kurz warten.")  # otherwise two models would answer within one check
-    if akt in ("benutzen", "modell") and not ai.LAUF.get("laeuft"):
-        ai.LAUF.clear()  # the result of the last test belongs to the previous model
-    if akt == "benutzen":
-        if ai.bereit(a):
-            raise RuntimeError(f"Noch nicht bereit: {ai.bereit(a)}")
-        ai.setzen(anbieter=a)
-    elif akt == "modell":
-        ai.modell_setzen(a, str(d.get("modell") or ""))
-    elif akt == "schluessel":
-        ai.schluessel_setzen(a, str(d.get("schluessel") or ""))
-    elif akt == "url":
-        ai.adresse_setzen(str(d.get("url") or ""))
-    elif akt == "kontext":
-        if d.get("kontext") not in ai.KONTEXT_STUFEN:
+    if act in ("benutzen", "modell") and not ai.PROGRESS.get("laeuft"):
+        ai.PROGRESS.clear()  # the result of the last test belongs to the previous model
+    if act == "benutzen":
+        if ai.not_ready(a):
+            raise RuntimeError(f"Noch nicht bereit: {ai.not_ready(a)}")
+        ai.save_settings(anbieter=a)
+    elif act == "modell":
+        ai.set_model(a, str(d.get("modell") or ""))
+    elif act == "schluessel":
+        ai.set_api_key(a, str(d.get("schluessel") or ""))
+    elif act == "url":
+        ai.set_address(str(d.get("url") or ""))
+    elif act == "kontext":
+        if d.get("kontext") not in ai.CONTEXT_STEPS:
             raise RuntimeError("Unbekannte Kontextlänge.")
-        ai.setzen(kontext=d["kontext"])
-    elif akt in ("abo_installieren", "abo_anmelden", "abo_pruefen"):
-        if ai.ANBIETER[a]["art"] != "abo":
+        ai.save_settings(kontext=d["kontext"])
+    elif act in ("abo_installieren", "abo_anmelden", "abo_pruefen"):
+        if ai.PROVIDERS[a]["art"] != "abo":
             raise RuntimeError("Dieser Anbieter läuft nicht über ein Abo.")
-        {"abo_installieren": ai.ai_accounts.installieren, "abo_anmelden": ai.ai_accounts.anmelden}.get(akt, lambda x: ai.ai_accounts.fehlt(x, frisch=True))(a)
-    elif akt == "modelle":
-        return {"modelle": ai.modelle(a)}
-    elif akt == "ollama_starten":
-        ai.ollama_starten()
-    elif akt == "ollama_laden":
-        ai.ollama_laden(str(d.get("modell") or ""))
-    elif akt == "testen":
-        ki_testen()
+        {"abo_installieren": ai.ai_accounts.install, "abo_anmelden": ai.ai_accounts.sign_in}.get(act, lambda x: ai.ai_accounts.missing(x, fresh=True))(a)
+    elif act == "modelle":
+        return {"modelle": ai.models(a)}
+    elif act == "ollama_starten":
+        ai.start_ollama()
+    elif act == "ollama_laden":
+        ai.pull_ollama(str(d.get("modell") or ""))
+    elif act == "testen":
+        test_ai()
     else:
         raise RuntimeError("Unbekannte Aktion.")
-    return {**ai.uebersicht(), "ollama": ai.ollama_status()}
+    return {**ai.overview(), "ollama": ai.ollama_status()}
 
 
-def ki_testen() -> None:
+def test_ai() -> None:
     """Suitability test for the selected model, in the background."""
-    if ai.LAUF.get("laeuft"):
+    if ai.PROGRESS.get("laeuft"):
         raise RuntimeError("Es läuft schon ein Download oder Test.")
-    if ai.bereit():
-        raise RuntimeError(f"Noch nicht bereit: {ai.bereit()}")
-    ai.LAUF.clear()
-    ai.LAUF.update(laeuft=True, art="test", text="Eignungstest startet", prozent=0)
+    if ai.not_ready():
+        raise RuntimeError(f"Noch nicht bereit: {ai.not_ready()}")
+    ai.PROGRESS.clear()
+    ai.PROGRESS.update(laeuft=True, art="test", text="Eignungstest startet", prozent=0)
 
-    def lauf() -> None:
+    def run() -> None:
         with LOCK:
             STATUS["ki_aktiv"] = STATUS.get("ki_aktiv", 0) + 1
         try:
-            e = ai.eignungstest(SYSTEM_CHECK, check_auftrag(False, False, False), STATIC / "ai-test.png", C.dir)
-            ai.LAUF.update(laeuft=False, text=f"Eignungstest {ai.anzeige_name()}: {e['bestanden']} von {e['gesamt']} bestanden", prozent=100)
+            e = ai.suitability_test(SYSTEM_CHECK, check_instruction(False, False, False), STATIC / "ai-test.png", C.dir)
+            ai.PROGRESS.update(laeuft=False, text=f"Eignungstest {ai.display_name()}: {e['bestanden']} von {e['gesamt']} bestanden", prozent=100)
         except Exception as e:  # noqa: BLE001 - the message goes to the interface
-            ai.LAUF.update(laeuft=False, fehler=f"Eignungstest abgebrochen: {e}"[:300])
+            ai.PROGRESS.update(laeuft=False, fehler=f"Eignungstest abgebrochen: {e}"[:300])
         finally:
             with LOCK:
                 STATUS["ki_aktiv"] -= 1
-    threading.Thread(target=lauf, daemon=True).start()
+    threading.Thread(target=run, daemon=True).start()
 
 
-def ki_verlauf(titel: str, antwort: str) -> None:
-    teile = titel.split(" · ")  # “Check: …” stays: this is how ki_empfehlung() recognises the check of a single item
-    titel = " · ".join(x if x.startswith("Check: ") else translation.ls(x) for x in teile) if titel.startswith("Check: ") else translation.ls(titel)
-    with LOCK, open(C.ki, "a", encoding="utf-8") as f:
-        f.write(f"## {jetzt()} · {titel}\n\n{antwort.strip()}\n\n")
+def ai_history(title: str, answer: str) -> None:
+    parts = title.split(" · ")  # “Check: …” stays: this is how ai_advice() recognises the check of a single item
+    title = " · ".join(x if x.startswith("Check: ") else translation.ls(x) for x in parts) if title.startswith("Check: ") else translation.ls(title)
+    with LOCK, open(C.ai, "a", encoding="utf-8") as f:
+        f.write(f"## {now()} · {title}\n\n{answer.strip()}\n\n")
 
 
 def waystone_text(w: dict) -> str:
@@ -1888,15 +1888,15 @@ def waystone_text(w: dict) -> str:
     return "\n".join(z)
 
 
-def item_daten_text(item: dict | None, lager: dict, equip: dict, level: int) -> str:
+def item_data_text(item: dict | None, stash: dict, equip: dict, level: int) -> str:
     """Mod tiers and matching essences/runes for an item, for the AI. Runes only if the stash section does not mention them already."""
-    runen = bool(item) and (item.get("sockel") or 0) > 0 and item["klasse"] not in {x["klasse"] for x in equip.values() if x}
-    teile = [gamedata.basis_text(gamedata.bessere_basis(item, level)), gamedata.stufen_text(item),
-             gamedata.crafting_text(item, lager, runen)] if item else []
-    return "".join("\n" + x for x in teile if x)
+    runes = bool(item) and (item.get("sockel") or 0) > 0 and item["klasse"] not in {x["klasse"] for x in equip.values() if x}
+    parts = [gamedata.base_text(gamedata.better_base(item, level)), gamedata.tiers_text(item),
+             gamedata.crafting_text(item, stash, runes)] if item else []
+    return "".join("\n" + x for x in parts if x)
 
 
-def check_auftrag(markt: bool, aufbewahrt: bool, crafts: bool) -> str:
+def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
     """The rules for a loot check. The suitability test for AI models uses exactly this text as well."""
     return (
         "# Auftrag\nBewerte die folgenden Items (Drops oder Händlerware). Für jedes brauchbare Item: erste Zeile "
@@ -1910,94 +1910,94 @@ def check_auftrag(markt: bool, aufbewahrt: bool, crafts: bool) -> str:
            "Wäge die Verbesserung laut App-Vergleich gegen den Preis ab: Preis, Bestand und Bezahlbarkeit stehen beim Item "
            "(von der App berechnet). Nicht bezahlbar heißt **Weg**, außer du nennst einen konkreten Weg zur Währung. Achte auf "
            "Währung, die für Ziele reserviert ist. Marktwerte kennst du nicht: schätze keinen Marktpreis und sag nicht, ob der "
-           "Preis „günstig“ ist, sondern ob der Kauf für diesen Charakter lohnt.\n" if markt else "")
+           "Preis „günstig“ ist, sondern ob der Kauf für diesen Charakter lohnt.\n" if market else "")
         + "Waystones (Item Class: Waystones): Urteil **Laufen**, **Umrollen** (womit genau) oder **Weg**; nenne die Mods, "
         "die für diesen Build gefährlich sind, und was die Boni (Quantity, Rarity, Pack Size) bringen.\n"
         + ("Unter „Aufbewahrte Items“ steht, was der Spieler auf deinen Rat im Lager hat. Vergleiche die neuen Items auch "
            "damit: Ist ein neues Item besser, sag, welches aufbewahrte dann weg kann. Sollte ein aufbewahrtes Item jetzt "
-           "angelegt werden, sag das ebenfalls.\n" if aufbewahrt else "")
+           "angelegt werden, sag das ebenfalls.\n" if kept else "")
         + ("Hat ein Item einen Craft-Hinweis, sag zuerst, ob der Craft sein Ziel erreicht hat (Vorher → Nachher), "
            "und dann, was jetzt sinnvoll ist: anlegen, weiter craften (womit genau) oder aufgeben. Bedenke: Der Lagerbestand "
            "ist von vor dem Craft, die verbrauchte Währung fehlt dort noch.\n" if crafts else "") + "\n"
     )
 
 
-def ki_check(ids: list[str]) -> dict:
-    z = zustand()
-    z["lager"] = lies_lager()["items"]
-    drops = [d for d in lies_drops() if not ids or d["id"] in ids]
+def ai_check(ids: list[str]) -> dict:
+    z = state()
+    z["lager"] = read_stash()["items"]
+    drops = [d for d in read_drops() if not ids or d["id"] in ids]
     if not drops:
         raise RuntimeError("Keine Drops zum Prüfen.")
-    bloecke, crafts, maerkte = [], [], []
-    archiv = archivierte_drops()
+    blocks, crafts, markets = [], [], []
+    archive = archived_drops()
     for i, d in enumerate(drops, 1):
         item = poeitem.parse(d["text"])
-        markt = markt_info(item)
-        v = poeitem.vergleich(item, z["equip"], z["char"], d["haendler"] is not None or bool(markt)) if item else {"kategorie": "?", "hinweise": [], "varianten": []}
-        wo = (f" (Markt, Preis {markt['anzeige']})" if markt else
-              (" (Händlerware" + (f" bei {d['haendler']}" if d["haendler"] else "") + ")") if d["haendler"] is not None else "")
-        block = (f"## Item {i}: {item['name'] if item else '?'}{wo}\n```\n{d['text']}\n```\n"
-                 f"Vergleich der App:\n{poeitem.vergleich_text(item, v) if item else ''}")
-        if markt:
-            block += "\n" + markt_text(markt)
-            maerkte.append(item["name"])
-        block += item_daten_text(item, z["lager"], z["equip"], int(z["char"].get("level") or 1))
-        if item and endgame.ist_waystone(item):
-            block += "\n" + waystone_text(endgame.waystone_check(item, schwerpunkte()))
-        frueher = ki_empfehlung(item["name"]) if item else ""
-        if frueher and frueher[1:17] >= d["zeit"][:16]:  # given after this drop was copied, so about exactly this item
-            block += f"\n\nDein früheres Urteil zu genau diesem Item {frueher[:900]}"
-        h = craft_herkunft(d, z["equip"], archiv) if item and not markt else None
+        market = market_info(item)
+        v = poeitem.compare(item, z["equip"], z["char"], d["haendler"] is not None or bool(market)) if item else {"kategorie": "?", "hinweise": [], "varianten": []}
+        where = (f" (Markt, Preis {market['anzeige']})" if market else
+                 (" (Händlerware" + (f" bei {d['haendler']}" if d["haendler"] else "") + ")") if d["haendler"] is not None else "")
+        block = (f"## Item {i}: {item['name'] if item else '?'}{where}\n```\n{d['text']}\n```\n"
+                 f"Vergleich der App:\n{poeitem.comparison_text(item, v) if item else ''}")
+        if market:
+            block += "\n" + market_text(market)
+            markets.append(item["name"])
+        block += item_data_text(item, z["lager"], z["equip"], int(z["char"].get("level") or 1))
+        if item and endgame.is_waystone(item):
+            block += "\n" + waystone_text(endgame.waystone_check(item, focus()))
+        earlier = ai_advice(item["name"]) if item else ""
+        if earlier and earlier[1:17] >= d["zeit"][:16]:  # given after this drop was copied, so about exactly this item
+            block += f"\n\nDein früheres Urteil zu genau diesem Item {earlier[:900]}"
+        h = craft_origin(d, z["equip"], archive) if item and not market else None
         if h:
             crafts.append(item["name"])
             if h["art"] == "archiv":
                 block += (f"\n\n**Craft-Hinweis der App:** Gleiche Basis und gleiches Item-Level wie „{h['name']}“, "
                           f"das um {h['zeit'][11:16]} archiviert wurde. Das ist mit ziemlicher Sicherheit dasselbe Item nach "
                           f"einem Craft. Vorher:\n```\n{h['text']}\n```")
-                empf = ki_empfehlung(h["name"])
-                if empf:
-                    block += f"\nDeine Empfehlung zu diesem Item damals {empf}"
+                advice = ai_advice(h["name"])
+                if advice:
+                    block += f"\nDeine Empfehlung zu diesem Item damals {advice}"
             else:
                 block += (f"\n\n**Craft-Hinweis der App:** Gleiche Basis und gleiches Item-Level wie dein getragenes Item "
                           f"„{h['name']}“ ({poeitem.SLOT_LABEL.get(h['slot'], h['slot'])}). Vermutlich ist es dieses Item nach "
                           f"einem Craft. Vorher steht es oben unter „Getragene Ausrüstung“.")
-        bloecke.append(block)
-    auftrag = check_auftrag(bool(maerkte), bool(lies_aufbewahrt()), bool(crafts))
+        blocks.append(block)
+    instruction = check_instruction(bool(markets), bool(read_kept()), bool(crafts))
     r = None
-    grenze = ai.grenze_zeichen()
-    kon = kontext(z, anteil=.6)
-    weg = list(_KURZ.weg)
-    if not grenze:
-        r = frag_ki(kon + "\n\n" + auftrag + "\n\n".join(bloecke))
+    limit = ai.limit_chars()
+    context_text = context(z, share=.6)
+    gone = list(_SHORT.left_out)
+    if not limit:
+        r = ask_ai(context_text + "\n\n" + instruction + "\n\n".join(blocks))
     else:  # small local models mix up several items: ask about each one separately, the app adds the heading
-        namen = [(poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops]
-        teile, unklar = [], []
-        for n, b in zip(namen, bloecke):
-            r = frag_ki(kon + "\n\n" + auftrag + ai.einzeln(b))
+        names = [(poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops]
+        parts, unclear = [], []
+        for n, b in zip(names, blocks):
+            r = ask_ai(context_text + "\n\n" + instruction + ai.single(b))
             text = re.sub(rf"^\s*(?:[#*\s]|Item \d+:?)*{re.escape(n)}[*:\s]*\n", "", r["antwort"]).strip()
-            teile.append((f"### {n}\n{text}", r["dauer_ms"] or 0))
-            u = _URTEIL.search(text)
-            if not u or translation.kanonisch(u.group(1)) not in ai.erlaubte_urteile(b):
-                unklar.append(n)
-        r = {**r, "antwort": "\n\n".join(x for x, _ in teile), "dauer_ms": sum(ms for _, ms in teile), "gekuerzt": weg}
-        if unklar:
-            r["antwort"] += f"\n\n_{translation.wort('Kein gültiges Urteil zu:')} " + ", ".join(unklar) + "_"
-    titel = "Check: " + ", ".join((poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops[:4]) + \
+            parts.append((f"### {n}\n{text}", r["dauer_ms"] or 0))
+            u = _VERDICT.search(text)
+            if not u or translation.canonical(u.group(1)) not in ai.allowed_verdicts(b):
+                unclear.append(n)
+        r = {**r, "antwort": "\n\n".join(x for x, _ in parts), "dauer_ms": sum(ms for _, ms in parts), "gekuerzt": gone}
+        if unclear:
+            r["antwort"] += f"\n\n_{translation.word('Kein gültiges Urteil zu:')} " + ", ".join(unclear) + "_"
+    title = "Check: " + ", ".join((poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops[:4]) + \
             (f" (+{len(drops) - 4})" if len(drops) > 4 else "")
     if crafts:
-        titel += " · Craft-Ergebnis: " + ", ".join(crafts)
-    ki_verlauf(titel, r["antwort"])
+        title += " · Craft-Ergebnis: " + ", ".join(crafts)
+    ai_history(title, r["antwort"])
     return r
 
 
-def ki_aufbewahrt() -> dict:
+def ai_kept() -> dict:
     """Only the kept items: against the equipped gear and with the currency in the stash."""
-    items = lies_aufbewahrt()
+    items = read_kept()
     if not items:
         raise RuntimeError("Es sind keine Items aufbewahrt.")
-    z = zustand()
-    namen = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in items]
-    auftrag = (
+    z = state()
+    names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in items]
+    instruction = (
         "# Auftrag: Aufbewahrte Items prüfen\nPrüfe nur die aufbewahrten Items gegen die getragene Ausrüstung und das "
         "Lager. Für jedes Item eine Überschrift `### <Name>`, darunter fett das Urteil (**Anlegen**, **Craften**, "
         "**Aufheben** = weiter im Lager lassen, oder **Weg**) und 1–2 Stichpunkte:\n"
@@ -2007,23 +2007,23 @@ def ki_aufbewahrt() -> dict:
         "Attribut-Anforderungen)?\n"
         "Kein Gesamtüberblick, keine anderen Themen. Am Ende eine Zeile **Weg:** mit allem, was raus kann (oder „nichts“).\n"
     )
-    r = frag_ki(kontext(z, ("wissen", "charakter", "ausruestung", "guide_gear", "aufbewahrt", "lager", "patch")) + "\n\n" + auftrag)
-    ki_verlauf("Aufbewahrte prüfen: " + ", ".join(namen[:4]) + (f" (+{len(namen) - 4})" if len(namen) > 4 else ""),
+    r = ask_ai(context(z, ("wissen", "charakter", "ausruestung", "guide_gear", "aufbewahrt", "lager", "patch")) + "\n\n" + instruction)
+    ai_history("Aufbewahrte prüfen: " + ", ".join(names[:4]) + (f" (+{len(names) - 4})" if len(names) > 4 else ""),
                r["antwort"])
     return r
 
 
-def ki_gesamt() -> dict:
+def ai_overall() -> dict:
     """Judges everything again without new drops: kept items, gear, passive tree, currency, goals."""
-    z = zustand()
-    auf = lies_aufbewahrt()
-    auftrag = (
+    z = state()
+    kept = read_kept()
+    instruction = (
         "# Auftrag: Gesamt-Check\nEs gibt keine neuen Drops. Prüfe den aktuellen Stand komplett neu, mit allem, was oben "
         "steht: getragene Ausrüstung, aufbewahrte Items, Lager mit Währung, Passivbaum (Ist und Ziel), offene Ziele und "
         "Patch-Stand. Gliedere so:\n"
         + ("1. **Aufbewahrte Items:** pro Item eine Überschrift `### <Name>`, darunter fett das Urteil (**Anlegen**, "
            "**Craften**, **Aufheben** = weiter im Lager lassen, oder **Weg**) und 1–2 Stichpunkte. Beim Craften konkrete "
-           "Schritte mit Währung aus dem Lager.\n" if auf else "1. **Aufbewahrte Items:** Es sind keine aufbewahrt, Abschnitt weglassen.\n")
+           "Schritte mit Währung aus dem Lager.\n" if kept else "1. **Aufbewahrte Items:** Es sind keine aufbewahrt, Abschnitt weglassen.\n")
         + "2. **Ausrüstung:** die größten Schwachstellen (Resis jetzt und im nächsten Akt, Leben, Attribut-Anforderungen) "
           "und womit du sie behebst (Lager, aufbewahrte Items, Craften).\n"
           "3. **Passivbaum:** Abweichungen vom Ziel, die nächsten Punkte, und ob sich Umskillen lohnt.\n"
@@ -2031,39 +2031,39 @@ def ki_gesamt() -> dict:
           "5. **Als Nächstes:** 1–3 konkrete Schritte, nach Wichtigkeit.\n"
           "Knapp bleiben. Abschnitte ohne Handlungsbedarf mit einem Satz abhaken.\n"
     )
-    r = frag_ki(kontext(z) + "\n\n" + auftrag)
-    ki_verlauf("Gesamt-Check", r["antwort"])
+    r = ask_ai(context(z) + "\n\n" + instruction)
+    ai_history("Gesamt-Check", r["antwort"])
     return r
 
 
-def ki_frage(frage: str) -> dict:
-    z = zustand()
-    r = frag_ki(kontext(z) + "\n\n# Frage des Spielers\n" + frage.strip())
-    ki_verlauf("Frage: " + frage.strip()[:80], r["antwort"])
+def ai_question(question: str) -> dict:
+    z = state()
+    r = ask_ai(context(z) + "\n\n# Frage des Spielers\n" + question.strip())
+    ai_history("Frage: " + question.strip()[:80], r["antwort"])
     return r
 
 
-def neuester_screenshot() -> Path | None:
+def latest_screenshot() -> Path | None:
     """The latest screenshot from the Windows screenshot folder or directly in the character folder.
     The images in images\\ (skill tree, stash …) are left out on purpose, only as a last resort
     the character panel that was used last."""
-    kandidaten = []
+    candidates = []
     for d in (C.dir, Path.home() / "Pictures" / "Screenshots"):
         if d.exists():
-            kandidaten += [p for p in d.iterdir() if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")]
-    if kandidaten:
-        return max(kandidaten, key=lambda p: p.stat().st_mtime)
-    alt = C.bilder / "character-panel.png"
-    return alt if alt.exists() else None
+            candidates += [p for p in d.iterdir() if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")]
+    if candidates:
+        return max(candidates, key=lambda p: p.stat().st_mtime)
+    old = C.images / "character-panel.png"
+    return old if old.exists() else None
 
 
-def ki_screenshot() -> dict:
-    quelle = neuester_screenshot()
-    if not quelle:
+def ai_screenshot() -> dict:
+    source = latest_screenshot()
+    if not source:
         raise RuntimeError("Kein Screenshot gefunden.")
-    C.bilder.mkdir(exist_ok=True)
-    ziel = C.bilder / "_import.png"
-    shutil.copy2(quelle, ziel)
+    C.images.mkdir(exist_ok=True)
+    target = C.images / "_import.png"
+    shutil.copy2(source, target)
     prompt = (
         "Das Bild sollte das Charakterfenster aus "
         "Path of Exile 2 sein. Antworte ausschließlich mit einem JSON-Objekt, ohne Text davor oder danach:\n"
@@ -2075,17 +2075,17 @@ def ki_screenshot() -> dict:
         "Ziggurat Encampment = 3, Kingsmarch = 4, sonst null. Ist es kein Charakterfenster, setze "
         "ist_charakterfenster auf false."
     )
-    r = frag_ki(prompt, system="Du liest Werte aus einem Screenshot und antwortest nur mit JSON.", bild=ziel, json_antwort=True)
+    r = ask_ai(prompt, system="Du liest Werte aus einem Screenshot und antwortest nur mit JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["antwort"], re.S)
     if not m:
         raise RuntimeError("Die KI hat keine Werte geliefert: " + r["antwort"][:300])
-    werte = json.loads(m.group(0))
-    return {"werte": werte, "quelle": str(quelle), "bild": "images/_import.png"}
+    values = json.loads(m.group(0))
+    return {"werte": values, "quelle": str(source), "bild": "images/_import.png"}
 
 
 # --- Skills and supports -----------------------------------------------------------------------
 
-def gem_art(item: dict | None) -> str | None:
+def gem_kind(item: dict | None) -> str | None:
     """'skill', 'support' or None. Uncut gems are currency and do not count."""
     k = (item or {}).get("klasse", "")
     if not k.endswith("Gems") or "Uncut" in k:
@@ -2093,70 +2093,70 @@ def gem_art(item: dict | None) -> str | None:
     return "support" if k == "Support Gems" else "skill"
 
 
-def lies_skills() -> dict:
-    d = lies_json(C.skills, {})
+def read_skills() -> dict:
+    d = read_json(C.skills, {})
     d.setdefault("skills", [])
     d.setdefault("waffe", {}).setdefault("supports", [])
     return d
 
 
-def gem_daten(text: str) -> dict:
+def gem_data(text: str) -> dict:
     """Level, quality, support sockets, requirements, tags, colour and effect from a copied gem."""
     t = (text or "").replace("\r\n", "\n").strip()
     it = poeitem.parse(t) or {}
-    teile = [[z.strip() for z in s.strip().split("\n") if z.strip()] for s in re.split(r"^-{8}\s*$", t, flags=re.M)]
+    parts = [[z.strip() for z in s.strip().split("\n") if z.strip()] for s in re.split(r"^-{8}\s*$", t, flags=re.M)]
 
-    def such(muster):
-        m = re.search(muster, t, re.M)
+    def search(pattern):
+        m = re.search(pattern, t, re.M)
         return m.group(1) if m else None
 
-    sup_attr = [a.lower() for _, a in re.findall(r"\+(\d+) (Str|Dex|Int)", such(r"^Support Requirements: (.+)$") or "")]
-    anf = it.get("anforderungen", {})
+    sup_attr = [a.lower() for _, a in re.findall(r"\+(\d+) (Str|Dex|Int)", search(r"^Support Requirements: (.+)$") or "")]
+    reqs = it.get("anforderungen", {})
     if sup_attr:
-        farbe = sup_attr[0]
+        colour = sup_attr[0]
     else:
-        at = {a: anf.get(a, 0) for a in ("str", "dex", "int")}
-        farbe = max(at, key=at.get) if any(at.values()) else None
-    sockel = such(r"^Sockets: (.+)$")
-    wirkung = [z for s in teile[3:] if s and not s[0].startswith(("Place into", "Category:"))
-               for z in s if not z.startswith("Sockets:")]
-    return {"name": it.get("name") or "?", "tags": teile[1][0] if len(teile) > 1 and teile[1] else "",
-            "level": int(such(r"^(\d+) Levels? from Gem") or such(r"^Level: (\d+)") or 0) or None,
-            "qualitaet": int(such(r"^Quality: \+(\d+)%") or 0) or None,
-            "sockel": len(sockel.split()) if sockel else 0, "anforderungen": anf, "farbe": farbe, "wirkung": wirkung[:8]}
+        at = {a: reqs.get(a, 0) for a in ("str", "dex", "int")}
+        colour = max(at, key=at.get) if any(at.values()) else None
+    sockets = search(r"^Sockets: (.+)$")
+    effect = [z for s in parts[3:] if s and not s[0].startswith(("Place into", "Category:"))
+              for z in s if not z.startswith("Sockets:")]
+    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "",
+            "level": int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) or None,
+            "qualitaet": int(search(r"^Quality: \+(\d+)%") or 0) or None,
+            "sockel": len(sockets.split()) if sockets else 0, "anforderungen": reqs, "farbe": colour, "wirkung": effect[:8]}
 
 
 _LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )?Skills$")
 
 
-def level_boni(equip: dict) -> list[tuple[int, list[str]]]:
+def level_bonuses(equip: dict) -> list[tuple[int, list[str]]]:
     """“+2 to Level of all Physical Spell Skills” from the gear: (2, ["physical", "spell"])."""
-    boni = []
+    bonuses = []
     for it in equip.values():
         for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n"):
             z = re.sub(r"\(-?[\d.]+-[\d.]+\)", "", z.strip())
             z = re.sub(r"\s*\((?:implicit|enchant|rune|desecrated|fractured|crafted|augmented)\)$", "", z)
             m = _LEVEL_MOD.match(z)
             if m:
-                boni.append((int(m.group(1)), (m.group(2) or "").lower().split()))
-    return boni
+                bonuses.append((int(m.group(1)), (m.group(2) or "").lower().split()))
+    return bonuses
 
 
-def gem_level_bonus(tags: str, boni: list[tuple[int, list[str]]]) -> int:
+def gem_level_bonus(tags: str, bonuses: list[tuple[int, list[str]]]) -> int:
     """As in the game: a bonus counts if the gem has all tags of the category (Physical + Spell …)."""
     t = {x.strip().lower() for x in tags.split(",")}
-    return sum(n for n, kat in boni if all(k in t for k in kat))
+    return sum(n for n, category in bonuses if all(k in t for k in category))
 
 
-def gem_anforderungen() -> list[dict]:
+def gem_requirements() -> list[dict]:
     """Attribute requirements of the recorded skill gems, to check for attribute traps."""
     if C is None or not C.skills.exists():
         return []
-    return [{"name": s["name"], "anforderungen": gem_daten(s["text"])["anforderungen"]}
-            for s in lies_skills()["skills"] if s.get("text")]
+    return [{"name": s["name"], "anforderungen": gem_data(s["text"])["anforderungen"]}
+            for s in read_skills()["skills"] if s.get("text")]
 
 
-def waffen_skill(equip: dict) -> str:
+def weapon_skill(equip: dict) -> str:
     w = equip.get("weapon")
     if not w:
         return "Punch"
@@ -2165,132 +2165,132 @@ def waffen_skill(equip: dict) -> str:
     return f"Standardangriff ({w['name']})"
 
 
-def gem_erfassen(item: dict, text: str) -> str:
+def record_gem(item: dict, text: str) -> str:
     """Skill gem: create or update a group and remember it as the target. Support: goes to the target group.
     After a skill has been copied (again), the supports that follow replace its old ones."""
     text = text.replace("\r\n", "\n").strip()
     with LOCK:
-        d = lies_skills()
-        if gem_art(item) == "support":
+        d = read_skills()
+        if gem_kind(item) == "support":
             z = STATUS.get("gem_ziel")
-            gruppe = None
+            group = None
             if z:
-                gruppe = d["waffe"] if z["id"] == "waffe" else next((s for s in d["skills"] if s["id"] == z["id"]), None)
-            if gruppe is None:
+                group = d["waffe"] if z["id"] == "waffe" else next((s for s in d["skills"] if s["id"] == z["id"]), None)
+            if group is None:
                 return "nicht zugeordnet: erst den Skill kopieren"
             if z.get("neu"):
-                gruppe["supports"] = []
+                group["supports"] = []
                 z["neu"] = False
-            gruppe["supports"] = [s for s in gruppe["supports"] if s["name"] != item["name"]]
-            gruppe["supports"].append({"name": item["name"], "text": text, "erfasst": jetzt()})
-            ziel = f"Support für {z['name']}"
+            group["supports"] = [s for s in group["supports"] if s["name"] != item["name"]]
+            group["supports"].append({"name": item["name"], "text": text, "erfasst": now()})
+            target = f"Support für {z['name']}"
         else:
             s = next((s for s in d["skills"] if s["name"].lower() == item["name"].lower()), None)
             if s:
-                s.update({"text": text, "erfasst": jetzt()})
+                s.update({"text": text, "erfasst": now()})
             else:
-                s = {"id": secrets.token_hex(4), "name": item["name"], "text": text, "erfasst": jetzt(), "supports": []}
+                s = {"id": secrets.token_hex(4), "name": item["name"], "text": text, "erfasst": now(), "supports": []}
                 d["skills"].append(s)
             STATUS["gem_ziel"] = {"id": s["id"], "name": s["name"], "neu": True}
-            ziel = "Skill (jetzt die Supports kopieren)"
-        d["geaendert"] = jetzt()
-        schreib_json(C.skills, d)
+            target = "Skill (jetzt die Supports kopieren)"
+        d["geaendert"] = now()
+        write_json(C.skills, d)
         STATUS.setdefault("gem_sitzung", [])
         if item["name"] not in STATUS["gem_sitzung"]:
             STATUS["gem_sitzung"].append(item["name"])
-    return ziel
+    return target
 
 
-def skills_antwort() -> dict:
-    d = lies_skills()
-    z = zustand()
+def skills_answer() -> dict:
+    d = read_skills()
+    z = state()
 
-    boni = level_boni(z["equip"])
+    bonuses = level_bonuses(z["equip"])
 
-    def gruppe(g: dict, name: str, waffe: bool = False) -> dict:
-        info = gem_daten(g["text"]) if g.get("text") else {"name": name, "sockel": 0, "level": None, "qualitaet": None,
+    def group(g: dict, name: str, weapon: bool = False) -> dict:
+        info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockel": 0, "level": None, "qualitaet": None,
                                                             "anforderungen": {}, "farbe": None, "tags": "", "wirkung": []}
-        info["bonus"] = gem_level_bonus(info["tags"], boni) if info.get("level") else 0
+        info["bonus"] = gem_level_bonus(info["tags"], bonuses) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it
-        return {"id": "waffe" if waffe else g["id"], "name": name, "waffe": waffe, "text": g.get("text"),
+        return {"id": "waffe" if weapon else g["id"], "name": name, "waffe": weapon, "text": g.get("text"),
                 "erfasst": g.get("erfasst"), "info": info,
-                "supports": [{**gem_daten(s["text"]), "text": s["text"]} for s in g["supports"]]}
+                "supports": [{**gem_data(s["text"]), "text": s["text"]} for s in g["supports"]]}
 
-    gruppen = [gruppe(d["waffe"], waffen_skill(z["equip"]), True)] + [gruppe(s, s["name"]) for s in d["skills"]]
-    empf = gamedata.supports()
-    for g in gruppen:
-        hat = {s["name"] for s in g["supports"]}
-        g["empfohlen"] = [{"stufe": st, "supports": [{"name": n, "hat": n in hat} for n in namen]}
-                          for st, namen in (empf.get(g["name"]) or {}).get("stufen", [])]
-    kap = {"str": 0, "dex": 0, "int": 0}
-    for g in gruppen:
+    groups = [group(d["waffe"], weapon_skill(z["equip"]), True)] + [group(s, s["name"]) for s in d["skills"]]
+    advice = gamedata.supports()
+    for g in groups:
+        has = {s["name"] for s in g["supports"]}
+        g["empfohlen"] = [{"stufe": st, "supports": [{"name": n, "hat": n in has} for n in names]}
+                          for st, names in (advice.get(g["name"]) or {}).get("stufen", [])]
+    capacity = {"str": 0, "dex": 0, "int": 0}
+    for g in groups:
         for s in g["supports"]:
-            if s["farbe"] in kap:
-                kap[s["farbe"]] += 1
+            if s["farbe"] in capacity:
+                capacity[s["farbe"]] += 1
     attr = z["berechnet"]["attribute"]
-    return {"gruppen": gruppen, "kapazitaet": kap, "guide": guide_vergleich(gruppen, z["berechnet"]["akt"]), "kapazitaet_max": {a: attr.get(a, 0) // 5 for a in kap},  # in the game: Str 54 → 10, Dex 42 → 8, Int 56 → 11
+    return {"gruppen": groups, "kapazitaet": capacity, "guide": guide_comparison(groups, z["berechnet"]["akt"]), "kapazitaet_max": {a: attr.get(a, 0) // 5 for a in capacity},  # in the game: Str 54 → 10, Dex 42 → 8, Int 56 → 11
             "gem_modus": STATUS["gem_modus"], "ziel": STATUS["gem_ziel"], "geaendert": d.get("geaendert")}
 
 
-_STUFE = re.compile(r"\s+(?:I|II|III|IV|V)$")
+_TIER = re.compile(r"\s+(?:I|II|III|IV|V)$")
 
 
 def gem_norm(name: str) -> str:
     """For the comparison with the guide: without tier and “Support”, in lower case. “Rapid Casting I” = “Rapid Casting”."""
-    return _STUFE.sub("", re.sub(r"\s+Support$", "", (name or "").strip())).lower()
+    return _TIER.sub("", re.sub(r"\s+Support$", "", (name or "").strip())).lower()
 
 
-def lies_guide_gems() -> dict:
-    return lies_json(C.guide_gems, {"akte": {}})
+def read_guide_gem_file() -> dict:
+    return read_json(C.guide_gems, {"akte": {}})
 
 
-def guide_gems_fuer(akt: int) -> tuple[str | None, dict | None]:
+def guide_gems_for(act: int) -> tuple[str | None, dict | None]:
     """Guide gems of the act, otherwise of the last earlier act that has some."""
-    akte = lies_guide_gems().get("akte", {})
-    for a in range(int(akt), 0, -1):
-        if str(a) in akte:
-            return str(a), akte[str(a)]
+    acts = read_guide_gem_file().get("akte", {})
+    for a in range(int(act), 0, -1):
+        if str(a) in acts:
+            return str(a), acts[str(a)]
     return None, None
 
 
-def guide_vergleich(gruppen: list[dict], akt: int) -> dict:
-    a, g = guide_gems_fuer(akt)
+def guide_comparison(groups: list[dict], act: int) -> dict:
+    a, g = guide_gems_for(act)
     if not g:
         return {"akt": None}
-    eigene = {gem_norm(x["name"]): x for x in gruppen}
-    skills, fehlende_skills = [], []
+    own = {gem_norm(x["name"]): x for x in groups}
+    skills, missing_skills = [], []
     for gs in g.get("skills", []):
         n = gem_norm(gs["skill"])
-        soll = {gem_norm(s): s for s in gs.get("supports", [])}
-        x = eigene.get(n)
+        expected = {gem_norm(s): s for s in gs.get("supports", [])}
+        x = own.get(n)
         if not x:
-            fehlende_skills.append(gs["skill"])
+            missing_skills.append(gs["skill"])
             continue
-        ist = {gem_norm(s["name"]): s["name"] for s in x["supports"]}
-        skills.append({"skill": x["name"], "fehlt": [soll[k] for k in soll if k not in ist],
-                       "extra": [ist[k] for k in ist if k not in soll]})
+        actual = {gem_norm(s["name"]): s["name"] for s in x["supports"]}
+        skills.append({"skill": x["name"], "fehlt": [expected[k] for k in expected if k not in actual],
+                       "extra": [actual[k] for k in actual if k not in expected]})
     return {"akt": a, "quelle": g.get("quelle"), "stand": g.get("stand"), "skills": skills,
-            "fehlende_skills": fehlende_skills, "hinweise": g.get("hinweise") or ""}
+            "fehlende_skills": missing_skills, "hinweise": g.get("hinweise") or ""}
 
 
-def guide_gems_einlesen(akt: int | None, bild_b64: str | None) -> dict:
+def read_guide_gems(act: int | None, image_b64: str | None) -> dict:
     """The AI reads the list of gems from a screenshot of the guide (skill gems of an act)."""
-    C.bilder.mkdir(exist_ok=True)
-    ziel = C.bilder / "_guide_gems.png"
-    if bild_b64:
-        roh = base64.b64decode(bild_b64.split(",", 1)[-1])
-        if len(roh) > BAUM_BILD_MAX:
+    C.images.mkdir(exist_ok=True)
+    target = C.images / "_guide_gems.png"
+    if image_b64:
+        raw = base64.b64decode(image_b64.split(",", 1)[-1])
+        if len(raw) > TREE_IMAGE_MAX:
             raise RuntimeError("Das Bild ist zu groß.")
-        ziel.write_bytes(roh)
-        quelle = f"eingefügtes Bild vom {datetime.now():%d.%m. %H:%M}"
+        target.write_bytes(raw)
+        source = f"eingefügtes Bild vom {datetime.now():%d.%m. %H:%M}"
     else:
-        q = neuester_baum_screenshot()
+        q = latest_tree_screenshot()
         if not q:
             raise RuntimeError("Kein Screenshot gefunden.")
-        shutil.copy2(q, ziel)
-        quelle = f"Screenshot {q.name}"
+        shutil.copy2(q, target)
+        source = f"Screenshot {q.name}"
     prompt = (
         "Das Bild sollte die Skill-Gems eines Build-Guides "
         "für Path of Exile 2 zeigen (Skill-Gems mit ihren Support-Gems, oft für einen bestimmten Akt). "
@@ -2300,60 +2300,60 @@ def guide_gems_einlesen(akt: int | None, bild_b64: str | None) -> dict:
         "Namen genau wie im Bild (englisch). Nicht lesbare Namen weglassen, nichts erfinden. akt_im_bild: Zahl, wenn ein "
         "Akt-Reiter (z. B. „Act 3“) erkennbar ausgewählt ist, sonst null. Ist es keine Gem-Liste, ist_gem_liste = false."
     )
-    r = frag_ki(prompt, system="Du liest Gem-Namen aus einem Screenshot und antwortest nur mit JSON.", bild=ziel, json_antwort=True)
+    r = ask_ai(prompt, system="Du liest Gem-Namen aus einem Screenshot und antwortest nur mit JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["antwort"], re.S)
     if not m:
         raise RuntimeError("Die KI hat nichts geliefert: " + r["antwort"][:200])
     d = json.loads(m.group(0))
     if not d.get("ist_gem_liste") or not d.get("skills"):
         raise RuntimeError("Im Bild wurde keine Gem-Liste erkannt.")
-    a = int(akt or d.get("akt_im_bild") or lies_char().get("akt") or 1)
-    eintrag = {"skills": [{"skill": str(s.get("skill", "")).strip(), "supports": [str(x).strip() for x in s.get("supports", []) if str(x).strip()]}
-                          for s in d["skills"] if str(s.get("skill", "")).strip()],
-               "hinweise": str(d.get("hinweise") or "")[:300], "quelle": quelle, "stand": jetzt()}
+    a = int(act or d.get("akt_im_bild") or read_char().get("akt") or 1)
+    entry = {"skills": [{"skill": str(s.get("skill", "")).strip(), "supports": [str(x).strip() for x in s.get("supports", []) if str(x).strip()]}
+                        for s in d["skills"] if str(s.get("skill", "")).strip()],
+             "hinweise": str(d.get("hinweise") or "")[:300], "quelle": source, "stand": now()}
     with LOCK:
-        gg = lies_guide_gems()
-        gg.setdefault("akte", {})[str(a)] = eintrag
-        schreib_json(C.guide_gems, gg)
-    verlauf_eintrag(f"Guide-Gems für Akt {a} eingelesen: " + ", ".join(s["skill"] for s in eintrag["skills"][:8]))
-    return {**skills_antwort(), "eingelesen": {"akt": a, "anzahl": len(eintrag["skills"])}}
+        gg = read_guide_gem_file()
+        gg.setdefault("akte", {})[str(a)] = entry
+        write_json(C.guide_gems, gg)
+    add_to_history(f"Guide-Gems für Akt {a} eingelesen: " + ", ".join(s["skill"] for s in entry["skills"][:8]))
+    return {**skills_answer(), "eingelesen": {"akt": a, "anzahl": len(entry["skills"])}}
 
 
-def guide_gear_fuer(akt: int) -> dict | None:
+def guide_gear_for(act: int) -> dict | None:
     """Guide gear for the act (keys as in the passive tree: 1–4, “5” = acts 5 & 6), otherwise that of the last earlier one."""
-    akte = lies_json(C.guide_gear, {"akte": {}}).get("akte", {})
-    k = tree.ziel_schluessel(akt)
+    acts = read_json(C.guide_gear, {"akte": {}}).get("akte", {})
+    k = tree.key_for_act(act)
     for kk in ([k] if k != "ende" else []) + [str(a) for a in range(6, 0, -1)]:
-        if kk in akte and (k == "ende" or int(kk) <= int(k)):
-            return {"akt": kk, **akte[kk]}
+        if kk in acts and (k == "ende" or int(kk) <= int(k)):
+            return {"akt": kk, **acts[kk]}
     return None
 
 
-def guide_gear_text(akt: int) -> str:
-    g = guide_gear_fuer(akt)
+def guide_gear_text(act: int) -> str:
+    g = guide_gear_for(act)
     if not g:
         return "Nicht eingelesen."
-    return (f"Laut Guide-Reiter {tree.ZIEL_NAMEN.get(g['akt'], g['akt'])}:\n" +
+    return (f"Laut Guide-Reiter {tree.TARGET_NAMES.get(g['akt'], g['akt'])}:\n" +
             "\n".join(f"- {s['slot']}: {s.get('item') or '?'}" + (f" — {', '.join(s['werte'])}" if s.get("werte") else "")
                       for s in g.get("slots", [])) + (f"\nHinweise: {g['hinweise']}" if g.get("hinweise") else ""))
 
 
-def guide_gear_einlesen(akt: int | None, bild_b64: str | None) -> dict:
+def read_guide_gear(act: int | None, image_b64: str | None) -> dict:
     """The AI reads the recommended gear from a screenshot of the guide (section Equipment of an act)."""
-    C.bilder.mkdir(exist_ok=True)
-    ziel = C.bilder / "_guide_gear.png"
-    if bild_b64:
-        roh = base64.b64decode(bild_b64.split(",", 1)[-1])
-        if len(roh) > BAUM_BILD_MAX:
+    C.images.mkdir(exist_ok=True)
+    target = C.images / "_guide_gear.png"
+    if image_b64:
+        raw = base64.b64decode(image_b64.split(",", 1)[-1])
+        if len(raw) > TREE_IMAGE_MAX:
             raise RuntimeError("Das Bild ist zu groß.")
-        ziel.write_bytes(roh)
-        quelle = f"eingefügtes Bild vom {datetime.now():%d.%m. %H:%M}"
+        target.write_bytes(raw)
+        source = f"eingefügtes Bild vom {datetime.now():%d.%m. %H:%M}"
     else:
-        q = neuester_baum_screenshot()
+        q = latest_tree_screenshot()
         if not q:
             raise RuntimeError("Kein Screenshot gefunden.")
-        shutil.copy2(q, ziel)
-        quelle = f"Screenshot {q.name}"
+        shutil.copy2(q, target)
+        source = f"Screenshot {q.name}"
     prompt = (
         "Das Bild sollte die empfohlene Ausrüstung eines "
         "Build-Guides für Path of Exile 2 zeigen (Slots mit Item-Art oder Unique und gewünschten Werten, oft für einen Akt). "
@@ -2365,218 +2365,218 @@ def guide_gear_einlesen(akt: int | None, bild_b64: str | None) -> dict:
         "erkennbar ausgewählt ist (bei einem gemeinsamen Reiter „Acts 5 & 6“: 5), sonst null. Keine Ausrüstung im Bild: "
         "ist_ausruestung = false."
     )
-    r = frag_ki(prompt, system="Du liest Ausrüstung aus einem Screenshot und antwortest nur mit JSON.", bild=ziel, json_antwort=True)
+    r = ask_ai(prompt, system="Du liest Ausrüstung aus einem Screenshot und antwortest nur mit JSON.", image=target, json_answer=True)
     m = re.search(r"\{.*\}", r["antwort"], re.S)
     if not m:
         raise RuntimeError("Die KI hat nichts geliefert: " + r["antwort"][:200])
     d = json.loads(m.group(0))
     if not d.get("ist_ausruestung") or not d.get("slots"):
         raise RuntimeError("Im Bild wurde keine Ausrüstung erkannt.")
-    a = int(akt or d.get("akt_im_bild") or lies_char().get("akt") or 1)
-    key = tree.ziel_schluessel(a)
+    a = int(act or d.get("akt_im_bild") or read_char().get("akt") or 1)
+    key = tree.key_for_act(a)
     key = "6" if key == "ende" else key
-    eintrag = {"slots": [{"slot": str(s.get("slot", "")).strip(), "item": str(s.get("item") or "").strip(),
-                          "werte": [str(w).strip() for w in s.get("werte", []) if str(w).strip()][:8]}
-                         for s in d["slots"] if str(s.get("slot", "")).strip()],
-               "hinweise": str(d.get("hinweise") or "")[:300], "quelle": quelle, "stand": jetzt()}
+    entry = {"slots": [{"slot": str(s.get("slot", "")).strip(), "item": str(s.get("item") or "").strip(),
+                        "werte": [str(w).strip() for w in s.get("werte", []) if str(w).strip()][:8]}
+                       for s in d["slots"] if str(s.get("slot", "")).strip()],
+             "hinweise": str(d.get("hinweise") or "")[:300], "quelle": source, "stand": now()}
     with LOCK:
-        gg = lies_json(C.guide_gear, {"akte": {}})
-        gg.setdefault("akte", {})[key] = eintrag
-        schreib_json(C.guide_gear, gg)
-    verlauf_eintrag(f"Guide-Ausrüstung für {tree.ZIEL_NAMEN[key]} eingelesen ({len(eintrag['slots'])} Slots)")
-    return {"guide_gear": guide_gear_fuer(int(lies_char().get("akt") or 1)), "eingelesen": {"akt": tree.ZIEL_NAMEN[key], "anzahl": len(eintrag["slots"])}}
+        gg = read_json(C.guide_gear, {"akte": {}})
+        gg.setdefault("akte", {})[key] = entry
+        write_json(C.guide_gear, gg)
+    add_to_history(f"Guide-Ausrüstung für {tree.TARGET_NAMES[key]} eingelesen ({len(entry['slots'])} Slots)")
+    return {"guide_gear": guide_gear_for(int(read_char().get("akt") or 1)), "eingelesen": {"akt": tree.TARGET_NAMES[key], "anzahl": len(entry["slots"])}}
 
 
-def ki_skills() -> dict:
-    z = zustand()
-    akt = z["berechnet"]["akt"]
-    a, g = guide_gems_fuer(akt)
+def ai_skills() -> dict:
+    z = state()
+    act = z["berechnet"]["akt"]
+    a, g = guide_gems_for(act)
     guide = ("\n".join(f"- {s['skill']}: {', '.join(s['supports']) or 'keine Supports'}" for s in g["skills"])
              if g else "Für diesen Akt sind keine Guide-Gems eingelesen. Nutze das Wissen zum Build.")
-    auftrag = (
+    instruction = (
         f"# Guide-Gems (Akt {a or '?'})\n{guide}\n\n# Auftrag: Skills mit dem Guide abgleichen\n"
-        f"Vergleiche die erfassten Skills und Supports mit dem Guide für Akt {akt}. Pro Skill eine Überschrift "
+        f"Vergleiche die erfassten Skills und Supports mit dem Guide für Akt {act}. Pro Skill eine Überschrift "
         "`### <Skill>` und 1–3 Stichpunkte: fehlende oder falsche Supports (und womit ersetzen), ob die Stufe passt "
         "(ungeschliffene Gems im Lager nennen). Danach fehlende Skills, Support-Gem-Kapazität und Spirit. "
         "Am Ende **Als Nächstes:** mit 1–3 Schritten. Knapp bleiben."
     )
-    r = frag_ki(kontext(z, ("wissen", "charakter", "ausruestung", "skills", "lager", "patch")) + "\n\n" + auftrag)
-    ki_verlauf("Skills mit Guide abgeglichen", r["antwort"])
+    r = ask_ai(context(z, ("wissen", "charakter", "ausruestung", "skills", "lager", "patch")) + "\n\n" + instruction)
+    ai_history("Skills mit Guide abgeglichen", r["antwort"])
     return r
 
 
 def skills_text(z: dict) -> str:
     if C is None or not C.skills.exists():
         return "Noch nicht erfasst."
-    a = skills_antwort()
+    a = skills_answer()
     k, m = a["kapazitaet"], a["kapazitaet_max"]
-    zeilen = [f"Stand {a.get('geaendert') or '?'}. Support-Gem-Kapazität belegt (je Support 1 in seiner Farbe): "
-              f"Str {k['str']}, Dex {k['dex']}, Int {k['int']}; Obergrenze (Attribut/5 abgerundet, wie im Spiel): "
-              f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}."]
+    lines = [f"Stand {a.get('geaendert') or '?'}. Support-Gem-Kapazität belegt (je Support 1 in seiner Farbe): "
+             f"Str {k['str']}, Dex {k['dex']}, Int {k['int']}; Obergrenze (Attribut/5 abgerundet, wie im Spiel): "
+             f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}."]
     for g in a["gruppen"]:
         i = g["info"]
         if g["waffe"]:
-            zeilen.append(f"## Waffen-Skill: {g['name']}")
+            lines.append(f"## Waffen-Skill: {g['name']}")
         else:
-            anf = ", ".join(f"{v} {k.title()}" if k != "level" else f"Level {v}" for k, v in i["anforderungen"].items())
-            stufe = f"Level {i['level']} (Gem {i['gem_level']} + {i['bonus']} von Ausrüstung)" if i["bonus"] else f"Level {i['level'] or '?'}"
-            zeilen.append(f"## {g['name']} ({stufe}, Qualität {i['qualitaet'] or 0} %, "
-                          f"{i['sockel']} Support-Sockel, braucht {anf or 'nichts'}; {i['tags']})")
+            reqs = ", ".join(f"{v} {k.title()}" if k != "level" else f"Level {v}" for k, v in i["anforderungen"].items())
+            tier = f"Level {i['level']} (Gem {i['gem_level']} + {i['bonus']} von Ausrüstung)" if i["bonus"] else f"Level {i['level'] or '?'}"
+            lines.append(f"## {g['name']} ({tier}, Qualität {i['qualitaet'] or 0} %, "
+                         f"{i['sockel']} Support-Sockel, braucht {reqs or 'nichts'}; {i['tags']})")
             if i["wirkung"]:
-                zeilen.append("Werte: " + "; ".join(i["wirkung"][:5]))
+                lines.append("Werte: " + "; ".join(i["wirkung"][:5]))
         if g["supports"]:
-            zeilen.append("Supports: " + " | ".join(f"{s['name']} ({'; '.join(s['wirkung'][:3])})" for s in g["supports"]))
+            lines.append("Supports: " + " | ".join(f"{s['name']} ({'; '.join(s['wirkung'][:3])})" for s in g["supports"]))
         else:
-            zeilen.append("Supports: keine erfasst")
+            lines.append("Supports: keine erfasst")
         if g.get("empfohlen"):
-            zeilen.append("Vom Spiel empfohlen (der Guide geht vor): " + "; ".join(
+            lines.append("Vom Spiel empfohlen (der Guide geht vor): " + "; ".join(
                 f"Stufe {e['stufe']}: {', '.join(s['name'] for s in e['supports'])}" for e in g["empfohlen"]))
     gv = a.get("guide") or {}
     if gv.get("akt"):
-        zeilen.append(f"## Abgleich mit den Guide-Gems (Akt {gv['akt']})")
+        lines.append(f"## Abgleich mit den Guide-Gems (Akt {gv['akt']})")
         for s in gv["skills"]:
             if s["fehlt"] or s["extra"]:
-                zeilen.append(f"- {s['skill']}: laut Guide fehlt {', '.join(s['fehlt']) or 'nichts'}; "
-                              f"nicht im Guide: {', '.join(s['extra']) or 'nichts'}")
+                lines.append(f"- {s['skill']}: laut Guide fehlt {', '.join(s['fehlt']) or 'nichts'}; "
+                             f"nicht im Guide: {', '.join(s['extra']) or 'nichts'}")
         if gv["fehlende_skills"]:
-            zeilen.append("- Skills laut Guide, aber nicht erfasst: " + ", ".join(gv["fehlende_skills"]))
-    return "\n".join(zeilen)
+            lines.append("- Skills laut Guide, aber nicht erfasst: " + ", ".join(gv["fehlende_skills"]))
+    return "\n".join(lines)
 
 
 # --- Passive tree -------------------------------------------------------------------------------
 
-BILD_PY = APP_DIR / ".venv" / "Scripts" / "python.exe"
-BAUM_BILD_MAX = 25 * 1024 * 1024
+IMAGE_PY = APP_DIR / ".venv" / "Scripts" / "python.exe"
+TREE_IMAGE_MAX = 25 * 1024 * 1024
 
 
-def baum_text(z: dict) -> str:
+def tree_text(z: dict) -> str:
     if not (tree.DIR / "compact.json").exists():
         return "Noch nicht erfasst."
     try:
-        return tree.zusammenfassung(tree.lies(C.baum), z["char"].get("klasse", ""), z["berechnet"]["akt"])
+        return tree.summary(tree.read(C.tree), z["char"].get("klasse", ""), z["berechnet"]["akt"])
     except Exception as e:  # noqa: BLE001 - the tree must never prevent a question to the AI
         return f"Nicht verfügbar ({e})."
 
 
-def aszendenz_punkte() -> int:
+def ascendancy_points() -> int:
     """Allocated ascendancy points in the current tree (for the ascendancy trials)."""
     try:
         if not (tree.DIR / "compact.json").exists():
             return 0
-        return tree.zaehler(tree.lies(C.baum)["ist"]["knoten"])["aszendenz"]
+        return tree.count_nodes(tree.read(C.tree)["ist"]["knoten"])["aszendenz"]
     except Exception:  # noqa: BLE001
         return 0
 
 
-def baum_antwort(ziel_key: str | None = None) -> dict:
-    stand = tree.lies(C.baum)
+def tree_answer(target_key: str | None = None) -> dict:
+    status = tree.read(C.tree)
     if not (tree.DIR / "compact.json").exists():
-        return {"stand": stand, "daten": False}
-    char = lies_char()
-    aktiv = tree.aktiver_ziel_key(stand, int(char.get("akt") or 1))
-    key = ziel_key if tree.gueltiger_key(stand, ziel_key) else aktiv
-    return {"stand": stand, "daten": True, "ziel_aktiv": aktiv, **tree.uebersicht(stand, char.get("klasse", ""), key)}
+        return {"stand": status, "daten": False}
+    char = read_char()
+    active = tree.active_target_key(status, int(char.get("akt") or 1))
+    key = target_key if tree.valid_key(status, target_key) else active
+    return {"stand": status, "daten": True, "ziel_aktiv": active, **tree.overview(status, char.get("klasse", ""), key)}
 
 
-def baum_speichern(art: str, knoten: dict, attribute: dict, quelle: str | None = None, ziel_key: str | None = None) -> dict:
-    if art not in ("ist", "ziel"):
+def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None) -> dict:
+    if kind not in ("ist", "ziel"):
         raise RuntimeError("Unbekannter Baum.")
     with LOCK:
-        stand = tree.lies(C.baum)
-        if art == "ziel":
-            ziel_key = ziel_key if tree.gueltiger_key(stand, ziel_key) else tree.ziel_schluessel(int(lies_char().get("akt") or 1))
-            b = tree.ziel_holen(stand, ziel_key)
+        status = tree.read(C.tree)
+        if kind == "ziel":
+            target_key = target_key if tree.valid_key(status, target_key) else tree.key_for_act(int(read_char().get("akt") or 1))
+            b = tree.get_target(status, target_key)
         else:
-            b = stand["ist"]
-        alt, alt_at = b["knoten"], b.get("attribute", {})
-        kn, at = tree.pruefen(knoten, attribute)
-        b.update({"knoten": kn, "attribute": at, "geaendert": jetzt()})
-        if quelle:  # import from a screenshot: new basis
-            b["quelle"] = quelle
+            b = status["ist"]
+        old, old_at = b["knoten"], b.get("attribute", {})
+        kn, at = tree.check(nodes, attributes)
+        b.update({"knoten": kn, "attribute": at, "geaendert": now()})
+        if source:  # import from a screenshot: new basis
+            b["quelle"] = source
             b.pop("bearbeitet", None)
-        elif kn != alt or at != alt_at:  # clicks in the app
-            b["bearbeitet"] = jetzt()
-        schreib_json(C.baum, stand)
-        txt = tree.aenderung_text(alt, kn)
+        elif kn != old or at != old_at:  # clicks in the app
+            b["bearbeitet"] = now()
+        write_json(C.tree, status)
+        txt = tree.change_text(old, kn)
     if txt:
-        verlauf_eintrag(f"Passivbaum ({'Ist' if art == 'ist' else 'Ziel ' + tree.ziel_name(tree.lies(C.baum), ziel_key)}) {txt}")
-    if art == "ist":
-        quests_aus_guide_ergaenzen()  # ascendancy points → tick off the ascendancy trials
-    return baum_antwort(ziel_key if art == "ziel" else None)
+        add_to_history(f"Passivbaum ({'Ist' if kind == 'ist' else 'Ziel ' + tree.target_name(tree.read(C.tree), target_key)}) {txt}")
+    if kind == "ist":
+        add_quests_from_guide()  # ascendancy points → tick off the ascendancy trials
+    return tree_answer(target_key if kind == "ziel" else None)
 
 
-def neuester_baum_screenshot() -> Path | None:
+def latest_tree_screenshot() -> Path | None:
     """Windows screenshots (Win+Shift+S) and screenshots of the game (F8)."""
-    ordner = [Path.home() / "Pictures" / "Screenshots", Path.home() / "Pictures" / "Path of Exile 2",
+    folder = [Path.home() / "Pictures" / "Screenshots", Path.home() / "Pictures" / "Path of Exile 2",
               Path.home() / "Documents" / "My Games" / "Path of Exile 2" / "Screenshots"]
-    kandidaten = [p for d in ordner if d.is_dir() for p in d.iterdir()
+    candidates = [p for d in folder if d.is_dir() for p in d.iterdir()
                   if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp")]
-    return max(kandidaten, key=lambda p: p.stat().st_mtime) if kandidaten else None
+    return max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None
 
 
-def baum_screenshot(art: str, bild_b64: str | None = None, ziel_key: str | None = None) -> dict:
+def tree_screenshot(kind: str, image_b64: str | None = None, target_key: str | None = None) -> dict:
     """Recognises allocated nodes in a screenshot and puts them into the current or the target tree."""
-    if art not in ("ist", "ziel"):
+    if kind not in ("ist", "ziel"):
         raise RuntimeError("Unbekannter Baum.")
-    if not BILD_PY.exists():
+    if not IMAGE_PY.exists():
         raise RuntimeError("Die Bildauswertung ist nicht eingerichtet: Install.cmd ausführen.")
-    klasse, _ = tree.klasse_finden(lies_char().get("klasse", ""))
-    if not klasse:
+    class_, _ = tree.find_class(read_char().get("klasse", ""))
+    if not class_:
         raise RuntimeError("Die Klasse des Charakters ist unbekannt.")
-    C.bilder.mkdir(exist_ok=True)
-    ziel = C.bilder / "_tree.png"
-    if bild_b64:
-        roh = base64.b64decode(bild_b64.split(",", 1)[-1], validate=False)
-        if len(roh) > BAUM_BILD_MAX:
+    C.images.mkdir(exist_ok=True)
+    target = C.images / "_tree.png"
+    if image_b64:
+        raw = base64.b64decode(image_b64.split(",", 1)[-1], validate=False)
+        if len(raw) > TREE_IMAGE_MAX:
             raise RuntimeError("Das Bild ist zu groß.")
-        ziel.write_bytes(roh)
-        quelle = f"eingefügtes Bild vom {datetime.now():%d.%m. %H:%M}"
+        target.write_bytes(raw)
+        source = f"eingefügtes Bild vom {datetime.now():%d.%m. %H:%M}"
     else:
-        q = neuester_baum_screenshot()
+        q = latest_tree_screenshot()
         if not q:
             raise RuntimeError("Kein Screenshot gefunden. Im Spiel den Baum öffnen (P) und Win+Shift+S drücken.")
-        shutil.copy2(q, ziel)
-        quelle = f"Screenshot {q.name} vom {datetime.fromtimestamp(q.stat().st_mtime):%d.%m. %H:%M}"
-    r = subprocess.run([str(BILD_PY), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
-                        str(ziel), klasse["start"]], capture_output=True, text=True, encoding="utf-8",
+        shutil.copy2(q, target)
+        source = f"Screenshot {q.name} vom {datetime.fromtimestamp(q.stat().st_mtime):%d.%m. %H:%M}"
+    r = subprocess.run([str(IMAGE_PY), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
+                        str(target), class_["start"]], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=180, creationflags=NO_WINDOW)
     try:
-        erg = json.loads(r.stdout)
+        result = json.loads(r.stdout)
     except json.JSONDecodeError:
         raise RuntimeError("Bildauswertung fehlgeschlagen: " + (r.stderr or r.stdout or "keine Ausgabe").strip()[-400:])
-    if erg.get("fehler"):
-        raise RuntimeError(erg["fehler"])
-    if not erg.get("knoten"):
+    if result.get("fehler"):
+        raise RuntimeError(result["fehler"])
+    if not result.get("knoten"):
         raise RuntimeError("Im Screenshot ist kein Weg vom Klassenstart zu sehen, nichts geändert. Bitte den Baum so "
                            "aufnehmen, dass die Mitte mit dem Startpunkt mit drauf ist.")
     with LOCK:
-        stand = tree.lies(C.baum)
-        if art == "ziel":
-            ziel_key = ziel_key if tree.gueltiger_key(stand, ziel_key) else tree.ziel_schluessel(int(lies_char().get("akt") or 1))
-            b = tree.ziel_holen(stand, ziel_key)
+        status = tree.read(C.tree)
+        if kind == "ziel":
+            target_key = target_key if tree.valid_key(status, target_key) else tree.key_for_act(int(read_char().get("akt") or 1))
+            b = tree.get_target(status, target_key)
         else:
-            b = stand["ist"]
-        alt = set(b["knoten"])
-        _, asz = tree.klasse_finden(lies_char().get("klasse", ""))
+            b = status["ist"]
+        old = set(b["knoten"])
+        _, asc = tree.find_class(read_char().get("klasse", ""))
         # Target: if the screenshot shows (almost) the whole tree so far, it is authoritative and replaces the target completely
         # (only the ascendancy stays). A partial view only replaces its own area, so that it does not overwrite everything.
         # Current: screenshots of the game are often zoomed in, the visible area is replaced. Cut-off branches are always dropped.
-        KK = tree.kompakt()["knoten"]
-        x0, y0, x1, y1 = erg["bereich"]
-        alt_haupt = [k for k in b["knoten"] if not KK[k].get("a")]
-        drin = sum(1 for k in alt_haupt if x0 <= KK[k]["x"] <= x1 and y0 <= KK[k]["y"] <= y1)
-        ganz = art == "ziel" and (not alt_haupt or drin / len(alt_haupt) >= 0.9)
-        bereich = [-1e9, -1e9, 1e9, 1e9] if ganz else erg["bereich"]
-        neu = tree.uebernehmen(b, erg["knoten"], bereich, klasse["start"], asz["start"] if asz else None)
-        antwort = baum_speichern(art, neu, b["attribute"], quelle=quelle, ziel_key=ziel_key)
-    antwort["import"] = {"dazu": sorted(set(neu) - alt), "weg": sorted(alt - set(neu)), "ganz": ganz,
-                         "erkannt": len(erg["knoten"]), "quelle": quelle, "vorher": sorted(alt)}
-    return antwort
+        NODES = tree.compact()["knoten"]
+        x0, y0, x1, y1 = result["bereich"]
+        old_main = [k for k in b["knoten"] if not NODES[k].get("a")]
+        inside = sum(1 for k in old_main if x0 <= NODES[k]["x"] <= x1 and y0 <= NODES[k]["y"] <= y1)
+        whole = kind == "ziel" and (not old_main or inside / len(old_main) >= 0.9)
+        area = [-1e9, -1e9, 1e9, 1e9] if whole else result["bereich"]
+        new = tree.take_over(b, result["knoten"], area, class_["start"], asc["start"] if asc else None)
+        answer = save_tree(kind, new, b["attribute"], source=source, target_key=target_key)
+    answer["import"] = {"dazu": sorted(set(new) - old), "weg": sorted(old - set(new)), "ganz": whole,
+                        "erkannt": len(result["knoten"]), "quelle": source, "vorher": sorted(old)}
+    return answer
 
 
 # --- Overlay ----------------------------------------------------------------------------------------
 
-def vordergrund() -> dict:
+def foreground() -> dict:
     """Is the game in the foreground right now? The overlay asks for this to claim its key only then
     and to close as soon as another window becomes active (pid). Does not reveal any window titles."""
     if os.name != "nt":
@@ -2585,19 +2585,19 @@ def vordergrund() -> dict:
     h = u.GetForegroundWindow()
     pid = wt.DWORD()
     u.GetWindowThreadProcessId(h, ctypes.byref(pid))
-    titel = ctypes.create_unicode_buffer(128)
-    u.GetWindowTextW(h, titel, 128)
-    klasse = ctypes.create_unicode_buffer(64)
-    u.GetClassNameW(h, klasse, 64)
-    spiel = titel.value == "Path of Exile 2" or klasse.value == "POEWindowClass"
-    if not spiel:
+    title = ctypes.create_unicode_buffer(128)
+    u.GetWindowTextW(h, title, 128)
+    class_ = ctypes.create_unicode_buffer(64)
+    u.GetClassNameW(h, class_, 64)
+    game = title.value == "Path of Exile 2" or class_.value == "POEWindowClass"
+    if not game:
         return {"spiel": False, "pid": pid.value}
     r = wt.RECT()
     u.GetWindowRect(h, ctypes.byref(r))
     return {"spiel": True, "pid": pid.value, "rechteck": [r.left, r.top, r.right, r.bottom]}
 
 
-def spiel_fokussieren() -> bool:
+def focus_game() -> bool:
     """Gives the keyboard focus back to the game window (overlay closed). Windows only lets the program in front
     change the foreground: so attach briefly to its input thread (the overlay).
     No keys are simulated, the game does not receive any input."""
@@ -2614,116 +2614,116 @@ def spiel_fokussieren() -> bool:
     hwnd = u.FindWindowW("POEWindowClass", None) or u.FindWindowW(None, "Path of Exile 2")
     if not hwnd:
         return False
-    vorne = u.GetForegroundWindow()
-    if vorne == hwnd:
+    front = u.GetForegroundWindow()
+    if front == hwnd:
         return True
-    fremd = u.GetWindowThreadProcessId(vorne, None) if vorne else 0
-    eigen = k.GetCurrentThreadId()
-    angehaengt = bool(fremd and fremd != eigen and u.AttachThreadInput(eigen, fremd, True))
+    foreign = u.GetWindowThreadProcessId(front, None) if front else 0
+    own = k.GetCurrentThreadId()
+    attached = bool(foreign and foreign != own and u.AttachThreadInput(own, foreign, True))
     try:
         if u.IsIconic(hwnd):
             u.ShowWindow(hwnd, 9)  # SW_RESTORE
         u.BringWindowToTop(hwnd)
         ok = bool(u.SetForegroundWindow(hwnd))
     finally:
-        if angehaengt:
-            u.AttachThreadInput(eigen, fremd, False)
+        if attached:
+            u.AttachThreadInput(own, foreign, False)
     return ok and u.GetForegroundWindow() == hwnd
 
 
-def overlay_starten() -> bool:
+def start_overlay() -> bool:
     """False if it is not installed."""
     exe = APP_DIR / "overlay" / "node_modules" / "electron" / "dist" / "electron.exe"
     if not exe.exists():
-        translation.melden("Overlay nicht installiert: Install.cmd ausführen.", zeit=False)
+        translation.report("Overlay nicht installiert: Install.cmd ausführen.", stamp=False)
         return False
-    alte_overlays_beenden()
+    stop_old_overlays()
     fl = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     subprocess.Popen([str(exe), str(APP_DIR / "overlay"), f"--port={STATUS['port']}"], cwd=str(APP_DIR / "overlay"),
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=fl)
-    translation.melden("Overlay gestartet: im Spiel F2 drücken (änderbar im Overlay unter ⚙).", zeit=False)
+    translation.report("Overlay gestartet: im Spiel F2 drücken (änderbar im Overlay unter ⚙).", stamp=False)
     return True
 
 
-def alte_overlays_beenden() -> None:
+def stop_old_overlays() -> None:
     """An overlay from the previous start would block the new one (only one can run) and would still have the
     old token: reading would work, saving would not (403). So it is closed before the start."""
-    ordner = str(APP_DIR / "overlay").replace("'", "''")
-    befehl = ("Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -like "
-              f"'*{ordner}*' -and $_.CommandLine -notlike '*--type=*' }} | ForEach-Object {{ $_.ProcessId }}")
+    folder = str(APP_DIR / "overlay").replace("'", "''")
+    command = ("Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -like "
+               f"'*{folder}*' -and $_.CommandLine -notlike '*--type=*' }} | ForEach-Object {{ $_.ProcessId }}")
     try:
-        aus = subprocess.run(["powershell", "-NoProfile", "-Command", befehl], capture_output=True, text=True,
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True,
                              encoding="oem", errors="replace", timeout=20, creationflags=NO_WINDOW).stdout or ""
     except (OSError, subprocess.SubprocessError, LookupError):
         return
-    pids = [p for p in aus.split() if p.isdigit()]
+    pids = [p for p in out.split() if p.isdigit()]
     for pid in pids:
         subprocess.run(["taskkill", "/PID", pid, "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
     if pids:
-        translation.melden("Altes Overlay beendet.", zeit=False)
+        translation.report("Altes Overlay beendet.", stamp=False)
         time.sleep(0.8)
 
 
 # --- Backup, autostart, quitting -------------------------------------------------------------------
 
-SICHERUNG_TAGE = 14
+BACKUP_DAYS = 14
 
 
-def sicherung_machen() -> Path | None:
+def make_backup() -> Path | None:
     """Once a day: copies all data files of the character folder to archive\\backups\\daily\\<date>.
     The last 14 days are kept."""
-    ziel = C.archiv / "backups" / "daily" / f"{datetime.now():%Y-%m-%d}"
-    if ziel.exists():
+    target = C.archive / "backups" / "daily" / f"{datetime.now():%Y-%m-%d}"
+    if target.exists():
         return None
-    ziel.mkdir(parents=True)
+    target.mkdir(parents=True)
     for p in C.dir.iterdir():
         if p.is_file() and p.suffix.lower() in (".json", ".md", ".txt") and not p.name.endswith(".tmp"):
-            shutil.copy2(p, ziel / p.name)
-    tage = sorted(x for x in ziel.parent.iterdir() if x.is_dir())
-    for alt in tage[:-SICHERUNG_TAGE]:
-        shutil.rmtree(alt, ignore_errors=True)
-    return ziel
+            shutil.copy2(p, target / p.name)
+    days = sorted(x for x in target.parent.iterdir() if x.is_dir())
+    for old in days[:-BACKUP_DAYS]:
+        shutil.rmtree(old, ignore_errors=True)
+    return target
 
 
-def sicherung_schleife() -> None:
+def backup_loop() -> None:
     while True:
         try:
-            s = sicherung_machen()
+            s = make_backup()
             if s:
-                translation.melden(f"Sicherung: {s}")
+                translation.report(f"Sicherung: {s}")
         except Exception as e:  # noqa: BLE001
-            translation.melden(f"Sicherung fehlgeschlagen: {e}")
+            translation.report(f"Sicherung fehlgeschlagen: {e}")
         time.sleep(3600)
 
 
 AUTOSTART_LNK = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "PoE 2 Armory.lnk"
 
 
-def autostart_setzen(an: bool) -> bool:
+def set_autostart(on: bool) -> bool:
     """Shortcut in the startup folder: starts the app invisibly (pythonw) when you sign in, without a browser."""
-    if not an:
+    if not on:
         AUTOSTART_LNK.unlink(missing_ok=True)
         return False
     pyw = Path(sys.executable).with_name("pythonw.exe")
-    args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASIS}" --no-browser'
-    ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:ZIEL); $s.TargetPath = $env:PROG; "
-          "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:ORDNER; $s.Description = 'PoE 2 Armory'; $s.Save()")
-    umg = {**os.environ, "ZIEL": str(AUTOSTART_LNK), "PROG": str(pyw), "ARGS": args, "ORDNER": str(APP_DIR)}
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=umg, capture_output=True, timeout=30, creationflags=NO_WINDOW)
+    args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASE}" --no-browser'
+    ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TARGET); $s.TargetPath = $env:PROG; "
+          "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:FOLDER; $s.Description = 'PoE 2 Armory'; $s.Save()")
+    environment = {**os.environ, "TARGET": str(AUTOSTART_LNK), "PROG": str(pyw), "ARGS": args, "FOLDER": str(APP_DIR)}
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=environment, capture_output=True, timeout=30, creationflags=NO_WINDOW)
     return AUTOSTART_LNK.exists()
 
 
-def beenden_bald() -> None:
+def quit_soon() -> None:
     """Quits the app shortly after the answer (tray icon “Quit Armory”)."""
-    def weg():
+    def gone():
         time.sleep(0.4)
         os._exit(0)
-    threading.Thread(target=weg, daemon=True).start()
+    threading.Thread(target=gone, daemon=True).start()
 
 
 # --- Only one instance ------------------------------------------------------------------------------
 
-class EinzelServer(ThreadingHTTPServer):
+class SingleServer(ThreadingHTTPServer):
     """With SO_REUSEADDR Windows would allow two servers on the same port: requests would then go to the old
     or the new one at random, and both clipboard loggers would save every item."""
     allow_reuse_address = False
@@ -2741,19 +2741,19 @@ class EinzelServer(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-def alte_instanzen_beenden(port: int) -> list[int]:
+def stop_old_instances(port: int) -> list[int]:
     """If an Armory is still running on the port (e.g. in an old console window), it is closed together with its overlay.
     Only what is proven to be the server.py of this app is closed."""
     if os.name != "nt":
         return []
     try:
-        aus = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, encoding="oem",
+        out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, encoding="oem",
                              errors="replace", timeout=15, creationflags=NO_WINDOW).stdout or ""
     except (OSError, subprocess.SubprocessError, LookupError):
         return []
-    pids = {int(m.group(1)) for m in re.finditer(rf"^\s*TCP\s+127\.0\.0\.1:{port}\s+0\.0\.0\.0:0\s+\S+\s+(\d+)\s*$", aus, re.M)}
+    pids = {int(m.group(1)) for m in re.finditer(rf"^\s*TCP\s+127\.0\.0\.1:{port}\s+0\.0\.0\.0:0\s+\S+\s+(\d+)\s*$", out, re.M)}
     pids.discard(os.getpid())
-    beendet = []
+    stopped = []
     for pid in sorted(pids):
         try:
             cmd = subprocess.run(["powershell", "-NoProfile", "-Command",
@@ -2764,134 +2764,134 @@ def alte_instanzen_beenden(port: int) -> list[int]:
             continue
         if "server.py" in cmd and "--ordner" in cmd:
             subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
-            beendet.append(pid)
-    if beendet:
+            stopped.append(pid)
+    if stopped:
         time.sleep(1.0)
-    return beendet
+    return stopped
 
 
 # --- Sync with the character panel -------------------------------------------------------------
 
-ORT_AKT = {"clearfell encampment": 1, "the ardura caravan": 2, "ardura caravan": 2, "ziggurat encampment": 3,
-           "kingsmarch": 4}
+PLACE_ACT = {"clearfell encampment": 1, "the ardura caravan": 2, "ardura caravan": 2, "ziggurat encampment": 3,
+             "kingsmarch": 4}
 
 
-def abgleich(d: dict) -> dict:
+def sync_character(d: dict) -> dict:
     with LOCK:
-        equip, _ = lies_ausruestung()
-        char = lies_char()
-        t = poeitem.summe(equip)
-        akt_ort = int(d.get("akt_ort") or ORT_AKT.get(str(d.get("ort") or "").strip().lower()) or char.get("akt", 1))
+        equip, _ = read_gear()
+        char = read_char()
+        t = poeitem.total(equip)
+        place_act = int(d.get("akt_ort") or PLACE_ACT.get(str(d.get("ort") or "").strip().lower()) or char.get("akt", 1))
         char["basis_attribute"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
-        q = poeitem.quest_boni(char)
-        pen = poeitem.malus(char, akt_ort)
-        ungekappt = d.get("resi_ungekappt") or d.get("resi") or {}
+        q = poeitem.quest_bonuses(char)
+        pen = poeitem.penalty(char, place_act)
+        uncapped = d.get("resi_ungekappt") or d.get("resi") or {}
         char["sonstige_resi"] = {
-            e: int(ungekappt.get(e, 0)) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
-            for e in poeitem.ELEMENTE
+            e: int(uncapped.get(e, 0)) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
+            for e in poeitem.ELEMENTS
         }
         if d.get("level"):
             char["level"] = int(d["level"])
         if d.get("akt"):
             char["akt"] = int(d["akt"])
         char["abgleich"] = {
-            "zeit": jetzt(), "akt_ort": akt_ort, "level": char["level"], "leben": int(d.get("leben") or 0),
+            "zeit": now(), "akt_ort": place_act, "level": char["level"], "leben": int(d.get("leben") or 0),
             "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
             "leben_aus_ausruestung": t["life_eq"],
             "ausruestung_bei_abgleich": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit")},
             "quest_bei_abgleich": {k: q.get(k, 0) for k in ("life", "spirit")},
             "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
-            "resi_ungekappt": {e: int(ungekappt.get(e, 0)) for e in poeitem.ELEMENTE},
+            "resi_ungekappt": {e: int(uncapped.get(e, 0)) for e in poeitem.ELEMENTS},
             "ort": str(d.get("ort") or (char.get("abgleich") or {}).get("ort") or "").strip()[:60],
             **{k: int(d[k]) for k in ("armour_pct", "evasion_pct", "block_pct") if d.get(k) is not None},
         }
-        schreib_json(C.charakter, char)
-        bild = C.bilder / "_import.png"
-        if d.get("bild_uebernehmen") and bild.exists():
-            aktuell = C.bilder / "character-panel.png"
-            if aktuell.exists():
-                C.archiv.mkdir(exist_ok=True)
-                stempel = datetime.fromtimestamp(aktuell.stat().st_mtime).strftime("%Y-%m-%d_%H%M")
-                os.replace(aktuell, C.archiv / f"character-panel_{stempel}.png")
-            os.replace(bild, aktuell)
-            quelle = Path(d.get("quelle") or "")
-            if quelle.parent == C.dir and quelle.exists():
-                quelle.unlink()
+        write_json(C.character, char)
+        image = C.images / "_import.png"
+        if d.get("bild_uebernehmen") and image.exists():
+            current = C.images / "character-panel.png"
+            if current.exists():
+                C.archive.mkdir(exist_ok=True)
+                file_stamp = datetime.fromtimestamp(current.stat().st_mtime).strftime("%Y-%m-%d_%H%M")
+                os.replace(current, C.archive / f"character-panel_{file_stamp}.png")
+            os.replace(image, current)
+            source = Path(d.get("quelle") or "")
+            if source.parent == C.dir and source.exists():
+                source.unlink()
         return char
 
 
 # --- HTTP ----------------------------------------------------------------------------------------
 
-def markt_info(item: dict | None) -> dict | None:
+def market_info(item: dict | None) -> dict | None:
     """Price of a market offer, checked against the stash (how much you have, whether it is enough, which share)."""
     p = (item or {}).get("preis")
     if not p:
         return None
-    hat = None
+    has = None
     if p["name"]:
-        eintrag = lies_lager()["items"].get(p["name"])
-        hat = (eintrag or {}).get("anzahl") or 0
+        entry = read_stash()["items"].get(p["name"])
+        has = (entry or {}).get("anzahl") or 0
     name = p["name"] or p["kurz"]
-    return {**p, "anzeige": f"{p['menge']:g} {name}", "hat": hat,
-            "bezahlbar": None if hat is None else hat >= p["menge"],
-            "anteil": round(100 * p["menge"] / hat) if hat else None}
+    return {**p, "anzeige": f"{p['menge']:g} {name}", "hat": has,
+            "bezahlbar": None if has is None else has >= p["menge"],
+            "anteil": round(100 * p["menge"] / has) if has else None}
 
 
-def markt_gekauft(text: str) -> tuple[str, str]:
+def market_bought(text: str) -> tuple[str, str]:
     """Market item bought: removes the price note from the text and takes the price off the stock.
     Returns (text without the note, addition for the history); unchanged for items that are not from the market."""
     item = poeitem.parse(text) or {}
     p = item.get("preis")
     if not p:
         return text, ""
-    ohne = re.sub(r"(?m)^-{8}\s*\nNote: .*(?:\n|$)", "", text).rstrip()
-    ohne = re.sub(r"(?m)^Note: ~(?:b/o|price) .*(?:\n|$)", "", ohne).rstrip().rstrip("-").rstrip()
-    zusatz = f" (auf dem Markt für {p['menge']:g} {p['name'] or p['kurz']} gekauft"
-    eintrag = lies_lager()["items"].get(p["name"]) if p["name"] else None
-    if eintrag and eintrag.get("anzahl") is not None:
-        rest = max(0, round(eintrag["anzahl"] - p["menge"]))
-        lager_setzen(p["name"], rest, eintrag.get("klasse", ""))
-        zusatz += f", im Lager jetzt {rest}"
-    return ohne, zusatz + ")"
+    without = re.sub(r"(?m)^-{8}\s*\nNote: .*(?:\n|$)", "", text).rstrip()
+    without = re.sub(r"(?m)^Note: ~(?:b/o|price) .*(?:\n|$)", "", without).rstrip().rstrip("-").rstrip()
+    addition = f" (auf dem Markt für {p['menge']:g} {p['name'] or p['kurz']} gekauft"
+    entry = read_stash()["items"].get(p["name"]) if p["name"] else None
+    if entry and entry.get("anzahl") is not None:
+        rest = max(0, round(entry["anzahl"] - p["menge"]))
+        set_stash(p["name"], rest, entry.get("klasse", ""))
+        addition += f", im Lager jetzt {rest}"
+    return without, addition + ")"
 
 
-def markt_text(m: dict) -> str:
+def market_text(m: dict) -> str:
     """For the AI: price and whether you can afford it, calculated by the app."""
     if m["hat"] is None:
-        stand = f"Die Währung „{m['kurz']}“ kennt die App nicht, Bestand unbekannt."
+        status = f"Die Währung „{m['kurz']}“ kennt die App nicht, Bestand unbekannt."
     elif not m["bezahlbar"]:
-        stand = f"Im Lager: {m['hat']:g} {m['name']} → NICHT bezahlbar."
+        status = f"Im Lager: {m['hat']:g} {m['name']} → NICHT bezahlbar."
     else:
-        stand = f"Im Lager: {m['hat']:g} {m['name']} → bezahlbar, kostet {m['anteil']} % des Bestands dieser Währung."
-    return f"Markt-Angebot eines anderen Spielers: Preis {m['anzeige']} ({'Sofortkauf' if m['art'] == 'b/o' else 'Preisvorstellung'}). {stand}"
+        status = f"Im Lager: {m['hat']:g} {m['name']} → bezahlbar, kostet {m['anteil']} % des Bestands dieser Währung."
+    return f"Markt-Angebot eines anderen Spielers: Preis {m['anzeige']} ({'Sofortkauf' if m['art'] == 'b/o' else 'Preisvorstellung'}). {status}"
 
 
-def drops_mit_vergleich() -> list[dict]:
-    z, lager = zustand(), lies_lager()["items"]
-    archiv = archivierte_drops()
+def drops_with_comparison() -> list[dict]:
+    z, stash = state(), read_stash()["items"]
+    archive = archived_drops()
     out = []
-    for d in lies_drops():
+    for d in read_drops():
         item = poeitem.parse(d["text"])
-        markt = markt_info(item)
-        h = craft_herkunft(d, z["equip"], archiv) if item and not markt else None
-        out.append({**d, "item": gamedata.anreichern(item), "markt": markt, "crafting": gamedata.crafting(item, lager),
-                    "basis": gamedata.bessere_basis(item, int(z["char"].get("level") or 1)),
-                    "vergleich": poeitem.vergleich(item, z["equip"], z["char"], d["haendler"] is not None or bool(markt)) if item else None,
+        market = market_info(item)
+        h = craft_origin(d, z["equip"], archive) if item and not market else None
+        out.append({**d, "item": gamedata.enrich(item), "markt": market, "crafting": gamedata.crafting(item, stash),
+                    "basis": gamedata.better_base(item, int(z["char"].get("level") or 1)),
+                    "vergleich": poeitem.compare(item, z["equip"], z["char"], d["haendler"] is not None or bool(market)) if item else None,
                     "craft": {k: h[k] for k in ("art", "name", "zeit")} if h else None,
-                    "urteil": ki_urteil(item["name"], d["zeit"]) if item else None,
-                    "waystone": endgame.waystone_check(item, schwerpunkte()) if endgame.ist_waystone(item) else None})
+                    "urteil": ai_verdict(item["name"], d["zeit"]) if item else None,
+                    "waystone": endgame.waystone_check(item, focus()) if endgame.is_waystone(item) else None})
     return out
 
 
 def drops_hash() -> str:
-    teile = []
-    for p in (C.drops, C.aufbewahrt, C.ki, C.ausruestung, C.lager, gamedata.DIR / "mods.json"):
+    parts = []
+    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, gamedata.DIR / "mods.json"):
         try:
             st = p.stat()
-            teile.append(f"{st.st_size}-{st.st_mtime_ns}")
+            parts.append(f"{st.st_size}-{st.st_mtime_ns}")
         except FileNotFoundError:
-            teile.append("leer")
-    return "/".join(teile)
+            parts.append("leer")
+    return "/".join(parts)
 
 
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -2923,12 +2923,12 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, data, code=200):
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
-    def _datei(self, p: Path):
+    def _file(self, p: Path):
         if not p.is_file():
             return self._send(404, b"not found", "text/plain")
         body = p.read_bytes()
         if p.suffix == ".html":
-            body = body.replace(b"__TOKEN__", TOKEN.encode()).replace(b"__SPRACHE__", sprache_fuer_seite())
+            body = body.replace(b"__TOKEN__", TOKEN.encode()).replace(b"__SPRACHE__", language_for_page())
         self._send(200, body, MIME.get(p.suffix.lower(), "application/octet-stream"))
 
     def do_GET(self):
@@ -2938,53 +2938,53 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         try:
             if u.path == "/":
-                return self._datei(STATIC / "index.html")
+                return self._file(STATIC / "index.html")
             if u.path.startswith("/static/"):
                 p = (STATIC / u.path[len("/static/"):]).resolve()
-                return self._datei(p) if STATIC in p.parents else self._send(403, b"", "text/plain")
+                return self._file(p) if STATIC in p.parents else self._send(403, b"", "text/plain")
             if u.path == "/api/state":
-                z = zustand()
+                z = state()
                 return self._json({
                     "char": z["char"], "berechnet": z["berechnet"],
-                    "equip": {s: gamedata.anreichern(it) for s, it in z["equip"].items() if it},
-                    "werte": {s: poeitem.werte(it) for s, it in z["equip"].items() if it},
+                    "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
+                    "werte": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "slot_label": poeitem.SLOT_LABEL, "status": STATUS, "drops_hash": drops_hash(),
-                    "spiel": {"log": bool(SPIEL_LOG), "ort": spiel_log_zustand()["ort"], "haendler": haendler_jetzt()},
-                    "drops_anzahl": len(lies_drops()), "lager": lies_lager(), "ordner": str(C.dir),
-                    "ziele": lies_ziele()["ziele"], "patch": patch_status(), "instanz": INSTANZ,
-                    "profil": C.dir.name, "profile": characters.liste(BASIS), "einrichtung": einrichtung_kurz(),
-                    "spieldaten": spieldaten_kurz(), "bilder": STATUS.get("bilder") or {"laeuft": False},
-                    "portraet": portraet_namen(), "quest_bilder": campaign.quest_bilder(z["char"].get("quests", [])),
-                    "ki": {"name": ai.anzeige_name(), "anbieter": ai.ANBIETER[ai.anbieter()]["name"], "fehlt": ai.bereit(), "lokal": ai.ist_lokal(ai.anbieter()), "lokal_hinweis": ai.lokal_hinweis(ai.anbieter()),
-                           "getestet": ai.getestet(), "lauf": dict(ai.LAUF)},
-                    "sprache": sprache(), "skills_stand": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
-                    "guide_gear": guide_gear_fuer(z["berechnet"]["akt"]),
+                    "spiel": {"log": bool(GAME_LOG), "ort": game_log_state()["ort"], "haendler": vendor_now()},
+                    "drops_anzahl": len(read_drops()), "lager": read_stash(), "ordner": str(C.dir),
+                    "ziele": read_goals()["ziele"], "patch": patch_status(), "instanz": INSTANCE,
+                    "profil": C.dir.name, "profile": characters.profiles(BASE), "einrichtung": setup_short(),
+                    "spieldaten": game_data_short(), "bilder": STATUS.get("bilder") or {"laeuft": False},
+                    "portraet": portrait_names(), "quest_bilder": campaign.quest_images(z["char"].get("quests", [])),
+                    "ki": {"name": ai.display_name(), "anbieter": ai.PROVIDERS[ai.provider()]["name"], "fehlt": ai.not_ready(), "lokal": ai.is_local(ai.provider()), "lokal_hinweis": ai.local_note(ai.provider()),
+                           "getestet": ai.tested(), "lauf": dict(ai.PROGRESS)},
+                    "sprache": language(), "skills_stand": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "guide_gear": guide_gear_for(z["berechnet"]["akt"]),
                 })
             if u.path == "/api/drops":
-                return self._json({"drops": drops_mit_vergleich(), "aufbewahrt": aufbewahrt_mit_vergleich(),
+                return self._json({"drops": drops_with_comparison(), "aufbewahrt": kept_with_comparison(),
                                    "drops_hash": drops_hash()})
             if u.path == "/api/notes":
-                return self._json({"ziele": lies_ziele()["ziele"], "verlauf": lies(C.verlauf), "wissen": lies(C.wissen),
-                                   "ki": lies(C.ki), "patch_md": lies(C.patch_md)})
+                return self._json({"ziele": read_goals()["ziele"], "verlauf": read(C.history), "wissen": read(C.knowledge),
+                                   "ki": read(C.ai), "patch_md": read(C.patch_md)})
             if u.path == "/api/archive":
-                C.archiv.mkdir(exist_ok=True)
-                files = sorted((p.name for p in C.archiv.iterdir() if p.suffix == ".txt"), reverse=True)
-                alt = C.archiv / ARCHIV_ALT
-                if alt.is_dir():
-                    files += sorted((f"{ARCHIV_ALT}/{p.name}" for p in alt.iterdir() if p.suffix == ".txt"), reverse=True)
+                C.archive.mkdir(exist_ok=True)
+                files = sorted((p.name for p in C.archive.iterdir() if p.suffix == ".txt"), reverse=True)
+                old = C.archive / ARCHIVE_OLD
+                if old.is_dir():
+                    files += sorted((f"{ARCHIVE_OLD}/{p.name}" for p in old.iterdir() if p.suffix == ".txt"), reverse=True)
                 return self._json({"dateien": files})
             if u.path == "/api/archive/file":
-                roh = q.get("name", [""])[0]
-                ordner, _, datei = roh.rpartition("/")
-                p = (C.archiv / ARCHIV_ALT if ordner == ARCHIV_ALT else C.archiv) / Path(datei).name
-                return self._json({"name": roh, "text": lies(p)})
+                raw = q.get("name", [""])[0]
+                folder, _, file = raw.rpartition("/")
+                p = (C.archive / ARCHIVE_OLD if folder == ARCHIVE_OLD else C.archive) / Path(file).name
+                return self._json({"name": raw, "text": read(p)})
             if u.path == "/api/ki":
-                return self._json({**ai.uebersicht(), "ollama": ai.ollama_status()})
+                return self._json({**ai.overview(), "ollama": ai.ollama_status()})
             if u.path == "/api/spieldaten":
-                return self._json({**gamedata.stand(), "lauf": STATUS.get("spieldaten") or {"laeuft": False}})
+                return self._json({**gamedata.status(), "lauf": STATUS.get("spieldaten") or {"laeuft": False}})
             if u.path == "/api/icon":
-                namen = [n for n in q.get("name", []) if n and len(n) < 120][:4]
-                p = images.pfad(namen) if namen else None
+                names = [n for n in q.get("name", []) if n and len(n) < 120][:4]
+                p = images.path_for(names) if names else None
                 if not p:
                     return self._send(404, b"", "text/plain", {"Cache-Control": "no-store"})
                 body = p.read_bytes()
@@ -2996,56 +2996,56 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return None
             if u.path == "/api/skills":
-                supports_nachladen()
-                return self._json(skills_antwort())
+                load_missing_supports()
+                return self._json(skills_answer())
             if u.path == "/api/autostart":
                 return self._json({"an": AUTOSTART_LNK.exists()})
             if u.path == "/api/tracker":  # quest tracker on top of the game: open rewards of the act, the current area first
-                char = lies_char()
-                akt, gebiet = int(char.get("akt") or 1), STATUS.get("gebiet")
-                offen = [q for q in char.get("quests", []) if not q.get("erledigt") and q.get("akt") == akt]
-                m = map_aktuell()
-                return self._json({"sprache": sprache(), "gebiet": gebiet, "akt": akt, "hier": [q for q in offen if q.get("gebiet") == gebiet],
-                                   "rest": [q for q in offen if q.get("gebiet") != gebiet],
+                char = read_char()
+                act, area = int(char.get("akt") or 1), STATUS.get("gebiet")
+                remaining = [q for q in char.get("quests", []) if not q.get("erledigt") and q.get("akt") == act]
+                m = map_current()
+                return self._json({"sprache": language(), "gebiet": area, "akt": act, "hier": [q for q in remaining if q.get("gebiet") == area],
+                                   "rest": [q for q in remaining if q.get("gebiet") != area],
                                    "map": {k: m[k] for k in ("name", "stufe", "sekunden_jetzt", "drin", "tode")} | {"items": len(m["items"])} if m else None})
             if u.path == "/api/endgame":
-                return self._json(endgame_antwort())
+                return self._json(endgame_answer())
             if u.path == "/api/einrichtung":
-                return self._json({**einrichtung_status(), "klassen": klassen_liste()})
+                return self._json({**setup_status(), "klassen": class_list()})
             if u.path == "/api/profile":
-                return self._json({"profile": characters.liste(BASIS), "aktiv": C.dir.name})
+                return self._json({"profile": characters.profiles(BASE), "aktiv": C.dir.name})
             if u.path == "/api/kampagne":
-                tode = lies_json(C.tode, {"tode": []})["tode"] if C.tode.exists() else []
-                return self._json({"gebiet": STATUS.get("gebiet"), "naechster": naechster_punkt(),
-                                   "hinweis": STATUS.get("hinweis"), "log": bool(SPIEL_LOG),
-                                   "tode": {"anzahl": len(tode), "letzter": tode[-1] if tode else None}})
+                deaths = read_json(C.deaths, {"tode": []})["tode"] if C.deaths.exists() else []
+                return self._json({"gebiet": STATUS.get("gebiet"), "naechster": next_point(),
+                                   "hinweis": STATUS.get("hinweis"), "log": bool(GAME_LOG),
+                                   "tode": {"anzahl": len(deaths), "letzter": deaths[-1] if deaths else None}})
             if u.path == "/api/suchen":
-                return self._json({"strings": lies_suchen()})
+                return self._json({"strings": read_searches()})
             if u.path == "/api/baum":
-                return self._json(baum_antwort(q.get("ziel", [None])[0]))
+                return self._json(tree_answer(q.get("ziel", [None])[0]))
             if u.path == "/api/baum/daten":
-                klasse = (tree.klasse_finden(lies_char().get("klasse", ""))[0] or {}).get("name", "Druid") \
+                class_ = (tree.find_class(read_char().get("klasse", ""))[0] or {}).get("name", "Druid") \
                     if (tree.DIR / "compact.json").exists() else "Druid"
-                tree.sicherstellen(klasse)
-                return self._send(200, tree.kompakt_bytes(), "application/json; charset=utf-8",
+                tree.ensure(class_)
+                return self._send(200, tree.compact_bytes(), "application/json; charset=utf-8",
                                   {"Cache-Control": "max-age=3600"})
             if u.path == "/api/baum/datei":
                 name = q.get("name", [""])[0]
-                klasse = (tree.klasse_finden(lies_char().get("klasse", ""))[0] or {}).get("name", "Druid")
-                if name not in tree.bild_dateien(klasse):
+                class_ = (tree.find_class(read_char().get("klasse", ""))[0] or {}).get("name", "Druid")
+                if name not in tree.image_files(class_):
                     return self._send(404, b"", "text/plain")
                 p = tree.DIR / "assets" / name
                 if not p.exists():
-                    tree.sicherstellen(klasse)
-                typ = "image/webp" if name.endswith(".webp") else "application/json; charset=utf-8"
-                return self._send(200, p.read_bytes(), typ, {"Cache-Control": "max-age=86400"})
+                    tree.ensure(class_)
+                type_ = "image/webp" if name.endswith(".webp") else "application/json; charset=utf-8"
+                return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/fenster":
-                return self._json({**vordergrund(), "sprache": sprache(), "instanz": f"{INSTANZ}-{C.dir.name}", "hinweis": STATUS.get("hinweis")})
+                return self._json({**foreground(), "sprache": language(), "instanz": f"{INSTANCE}-{C.dir.name}", "hinweis": STATUS.get("hinweis")})
             if u.path == "/api/image":
                 p = (C.dir / q.get("name", [""])[0]).resolve()
                 if C.dir not in p.parents or p.suffix.lower() not in (".png", ".jpg", ".jpeg"):
                     return self._send(403, b"", "text/plain")
-                return self._datei(p)
+                return self._file(p)
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
             return self._json({"fehler": str(e)}, 500)
@@ -3054,43 +3054,43 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok() or self.headers.get("X-Token") != TOKEN:
             return self._send(403, b"forbidden", "text/plain")
         try:
-            laenge = int(self.headers.get("Content-Length") or 0)
-            d = json.loads(self.rfile.read(laenge) or b"{}")
+            length = int(self.headers.get("Content-Length") or 0)
+            d = json.loads(self.rfile.read(length) or b"{}")
             u = urlparse(self.path).path
             if u == "/api/drops/archive":
                 with LOCK:
-                    alle = lies_drops()
-                    ids = set(d.get("ids") or [e["id"] for e in alle])
-                    weg = [e for e in alle if e["id"] in ids]
-                    archiviere([(drop_kopf(e), e["text"]) for e in weg])
-                    schreib_drops([e for e in alle if e["id"] not in ids])
-                    if weg:
-                        namen = [(poeitem.parse(e["text"]) or {}).get("name", "?") for e in weg]
-                        nh = sum(1 for e in weg if e["haendler"] is not None)
-                        art = " und ".join(x for x in (f"{len(weg) - nh} Drop(s)" if len(weg) > nh else "",
+                    everything = read_drops()
+                    ids = set(d.get("ids") or [e["id"] for e in everything])
+                    gone = [e for e in everything if e["id"] in ids]
+                    put_in_archive([(drop_header(e), e["text"]) for e in gone])
+                    write_drops([e for e in everything if e["id"] not in ids])
+                    if gone:
+                        names = [(poeitem.parse(e["text"]) or {}).get("name", "?") for e in gone]
+                        nh = sum(1 for e in gone if e["haendler"] is not None)
+                        kind = " und ".join(x for x in (f"{len(gone) - nh} Drop(s)" if len(gone) > nh else "",
                                                         f"{nh} Händler-Item(s)" if nh else "") if x)
-                        verlauf_eintrag(f"{art} archiviert: " + ", ".join(namen[:8]) + (" …" if len(namen) > 8 else ""))
+                        add_to_history(f"{kind} archiviert: " + ", ".join(names[:8]) + (" …" if len(names) > 8 else ""))
                 return self._json({"ok": True})
             if u == "/api/drops/aufbewahren":
                 with LOCK:
-                    alle = lies_drops()
-                    e = next((x for x in alle if x["id"] == d.get("id")), None)
+                    everything = read_drops()
+                    e = next((x for x in everything if x["id"] == d.get("id")), None)
                     if not e:
                         return self._json({"fehler": "Item nicht gefunden."}, 400)
                     item = poeitem.parse(e["text"]) or {}
                     name = item.get("name", "?")
-                    text_lager, kauf = markt_gekauft(e["text"])
-                    items = [a for a in lies_aufbewahrt() if a["id"] != e["id"]]
-                    items.append({"id": e["id"], "zeit": jetzt(), "gefunden": e["zeit"], "text": text_lager,
-                                  "haendler": e["haendler"], "grund": ki_empfehlung(name)})
-                    schreib_aufbewahrt(items)
-                    archiviere([(drop_kopf(e), e["text"])])  # as if archived: craft recognition still finds it
-                    schreib_drops([x for x in alle if x["id"] != e["id"]])
-                verlauf_eintrag(f"{name} aufbewahrt (liegt im Lager){kauf}")
+                    text_stash, purchase = market_bought(e["text"])
+                    items = [a for a in read_kept() if a["id"] != e["id"]]
+                    items.append({"id": e["id"], "zeit": now(), "gefunden": e["zeit"], "text": text_stash,
+                                  "haendler": e["haendler"], "grund": ai_advice(name)})
+                    write_kept(items)
+                    put_in_archive([(drop_header(e), e["text"])])  # as if archived: craft recognition still finds it
+                    write_drops([x for x in everything if x["id"] != e["id"]])
+                add_to_history(f"{name} aufbewahrt (liegt im Lager){purchase}")
                 return self._json({"ok": True})
             if u == "/api/aufbewahrt":
                 with LOCK:
-                    items = lies_aufbewahrt()
+                    items = read_kept()
                     a = next((x for x in items if x["id"] == d.get("id")), None)
                     if not a:
                         return self._json({"fehler": "Item nicht gefunden."}, 400)
@@ -3100,185 +3100,185 @@ class Handler(BaseHTTPRequestHandler):
                         slot = d.get("slot")
                         if slot not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
                             return self._json({"fehler": "Slot unbekannt."}, 400)
-                        alt = setze_slot(slot, a["text"])
+                        old = set_slot(slot, a["text"])
                         label = poeitem.SLOT_LABEL.get(slot, slot)
-                        eintraege = [(f"{jetzt()} · {translation.ls(f'angelegt ({label})')}", a["text"])]
-                        if alt:
-                            eintraege.append((f"{jetzt()} · {translation.ls(f'abgelegt ({label})')}", alt))
-                        archiviere(eintraege)
-                        alt_it = poeitem.parse(alt) if alt else None
-                        text = f"{name} aus dem Lager als {label} angelegt" + (f", {alt_it['name']} abgelegt." if alt_it else ".")
+                        entries = [(f"{now()} · {translation.ls(f'angelegt ({label})')}", a["text"])]
+                        if old:
+                            entries.append((f"{now()} · {translation.ls(f'abgelegt ({label})')}", old))
+                        put_in_archive(entries)
+                        old_it = poeitem.parse(old) if old else None
+                        text = f"{name} aus dem Lager als {label} angelegt" + (f", {old_it['name']} abgelegt." if old_it else ".")
                     elif d.get("aktion") == "weg":
                         text = f"{name} aus dem Lager entfernt (verkauft oder zerlegt)"
                     else:
                         return self._json({"fehler": "Unbekannte Aktion."}, 400)
-                    schreib_aufbewahrt([x for x in items if x["id"] != a["id"]])
-                verlauf_eintrag(text)
+                    write_kept([x for x in items if x["id"] != a["id"]])
+                add_to_history(text)
                 return self._json({"ok": True})
             if u == "/api/ki":
-                return self._json(ki_aktion(d))
+                return self._json(ai_action(d))
             if u == "/api/drops/quelle":
                 with LOCK:
-                    alle = lies_drops()
-                    e = next((x for x in alle if x["id"] == d.get("id")), None)
+                    everything = read_drops()
+                    e = next((x for x in everything if x["id"] == d.get("id")), None)
                     if not e:
                         return self._json({"fehler": "Item nicht gefunden."}, 400)
-                    it, sz = poeitem.parse(e["text"]), spiel_log_zustand()
-                    e["haendler"] = haendler_name(sz["ort"], it["klasse"] if it else "", sz["haendler"]) if d.get("haendler") else None
-                    _KETTE.clear()  # your correction counts, the app does not change this batch any more
-                    schreib_drops(alle)
+                    it, sz = poeitem.parse(e["text"]), game_log_state()
+                    e["haendler"] = vendor_name(sz["ort"], it["klasse"] if it else "", sz["haendler"]) if d.get("haendler") else None
+                    _CHAIN.clear()  # your correction counts, the app does not change this batch any more
+                    write_drops(everything)
                 return self._json({"ok": True})
             if u == "/api/drops/equip":
                 with LOCK:
-                    alle = lies_drops()
-                    e = next((x for x in alle if x["id"] == d.get("id")), None)
+                    everything = read_drops()
+                    e = next((x for x in everything if x["id"] == d.get("id")), None)
                     slot = d.get("slot")
                     if not e or slot not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
                         return self._json({"fehler": "Item oder Slot unbekannt."}, 400)
-                    text_neu, kauf = markt_gekauft(e["text"])
-                    alt = setze_slot(slot, text_neu)
+                    text_new, purchase = market_bought(e["text"])
+                    old = set_slot(slot, text_new)
                     label = poeitem.SLOT_LABEL.get(slot, slot)
-                    eintraege = [(f"{e['zeit']} · {translation.ls(f'angelegt ({label})')}", text_neu)]
-                    if alt:
-                        eintraege.append((f"{jetzt()} · {translation.ls(f'abgelegt ({label})')}", alt))
-                    archiviere(eintraege)
-                    schreib_drops([x for x in alle if x["id"] != e["id"]])
-                    neu_it, alt_it = poeitem.parse(e["text"]), poeitem.parse(alt) if alt else None
-                    verlauf_eintrag(f"{neu_it['name'] if neu_it else '?'}" +
-                                  (f" ({neu_it['basis']})" if neu_it and neu_it['basis'] and neu_it['basis'] != neu_it['name'] else "") +
-                                  f" als {label} angelegt{kauf}" + (f", {alt_it['name']} abgelegt." if alt_it else "."))
+                    entries = [(f"{e['zeit']} · {translation.ls(f'angelegt ({label})')}", text_new)]
+                    if old:
+                        entries.append((f"{now()} · {translation.ls(f'abgelegt ({label})')}", old))
+                    put_in_archive(entries)
+                    write_drops([x for x in everything if x["id"] != e["id"]])
+                    new_it, old_it = poeitem.parse(e["text"]), poeitem.parse(old) if old else None
+                    add_to_history(f"{new_it['name'] if new_it else '?'}" +
+                                  (f" ({new_it['basis']})" if new_it and new_it['basis'] and new_it['basis'] != new_it['name'] else "") +
+                                  f" als {label} angelegt{purchase}" + (f", {old_it['name']} abgelegt." if old_it else "."))
                 return self._json({"ok": True})
             if u == "/api/character":
                 with LOCK:
-                    char = lies_char()
+                    char = read_char()
                     for k in ("level", "akt"):
                         if d.get(k) is not None:
                             char[k] = int(d[k])
                     for q in char.get("quests", []):
                         if q["id"] in (d.get("quests") or {}):
                             q["erledigt"] = bool(d["quests"][q["id"]])
-                    schreib_json(C.charakter, char)
+                    write_json(C.character, char)
                 return self._json({"ok": True})
             if u == "/api/sync":
-                char = abgleich(d)
+                char = sync_character(d)
                 a = char["abgleich"]
-                verlauf_eintrag(f"Abgleich mit dem Charakterfenster: Level {a['level']}, {a.get('ort') or 'Akt ' + str(a['akt_ort'])}, "
-                                f"{a['leben']} Leben, Str/Dex/Int {a['str']}/{a['dex']}/{a['int']}, Resis (ungekappt) "
-                                + "/".join(str(a["resi_ungekappt"][e]) for e in poeitem.ELEMENTE))
+                add_to_history(f"Abgleich mit dem Charakterfenster: Level {a['level']}, {a.get('ort') or 'Akt ' + str(a['akt_ort'])}, "
+                               f"{a['leben']} Leben, Str/Dex/Int {a['str']}/{a['dex']}/{a['int']}, Resis (ungekappt) "
+                               + "/".join(str(a["resi_ungekappt"][e]) for e in poeitem.ELEMENTS))
                 return self._json({"ok": True, "char": char})
             if u == "/api/ziele":
                 with LOCK:
-                    z = lies_ziele()
+                    z = read_goals()
                     if d.get("aktion") == "neu" and str(d.get("text") or "").strip():
                         z["ziele"].append({"id": secrets.token_hex(4), "text": str(d["text"]).strip()[:300],
-                                           "erledigt": False, "erstellt": jetzt()})
-                    for ziel in z["ziele"]:
-                        if ziel["id"] == d.get("id") and d.get("aktion") == "erledigt":
-                            ziel["erledigt"] = bool(d.get("erledigt"))
-                            ziel["erledigt_am"] = jetzt() if ziel["erledigt"] else None
-                            if ziel["erledigt"]:
-                                verlauf_eintrag("Ziel erledigt: " + ziel["text"])
+                                           "erledigt": False, "erstellt": now()})
+                    for target in z["ziele"]:
+                        if target["id"] == d.get("id") and d.get("aktion") == "erledigt":
+                            target["erledigt"] = bool(d.get("erledigt"))
+                            target["erledigt_am"] = now() if target["erledigt"] else None
+                            if target["erledigt"]:
+                                add_to_history("Ziel erledigt: " + target["text"])
                     if d.get("aktion") == "loeschen":
                         z["ziele"] = [x for x in z["ziele"] if x["id"] != d.get("id")]
-                    schreib_json(C.ziele, z)
+                    write_json(C.goals, z)
                 return self._json(z)
             if u == "/api/spiel-fokus":  # overlay closed: focus back to the game
-                return self._json({"ok": spiel_fokussieren()})
+                return self._json({"ok": focus_game()})
             if u == "/api/einrichtung":
-                return self._json(einrichtung_aktion(d))
+                return self._json(setup_action(d))
             if u == "/api/profile":
                 if d.get("aktion") == "wechseln":
-                    profil_wechseln(str(d.get("ordner") or ""))
+                    switch_profile(str(d.get("ordner") or ""))
                 elif d.get("aktion") == "entfernen":
                     if d.get("ordner") == C.dir.name:
                         return self._json({"fehler": "Das aktive Profil kann nicht entfernt werden."}, 400)
-                    idx = characters.index(BASIS)
+                    idx = characters.index(BASE)
                     idx["profile"] = [p for p in idx["profile"] if p["ordner"] != d.get("ordner")]
-                    characters.index_schreiben(BASIS, idx)
+                    characters.write_index(BASE, idx)
                 else:
                     return self._json({"fehler": "Unbekannte Aktion."}, 400)
-                return self._json({"profile": characters.liste(BASIS), "aktiv": C.dir.name})
+                return self._json({"profile": characters.profiles(BASE), "aktiv": C.dir.name})
             if u == "/api/ai/endgame":
-                return self._json(ki_endgame())
+                return self._json(ai_endgame())
             if u == "/api/endgame":
                 with LOCK:
-                    eg = lies_json(C.endgame, {"checkliste": []})
-                    eintrag = next((p for p in eg.get("checkliste", []) if p["id"] == d.get("id")), None)
-                    if not eintrag:
+                    eg = read_json(C.endgame, {"checkliste": []})
+                    entry = next((p for p in eg.get("checkliste", []) if p["id"] == d.get("id")), None)
+                    if not entry:
                         return self._json({"fehler": "Punkt nicht gefunden."}, 400)
                     if d.get("aktion") == "abhaken":
-                        eintrag["erledigt"] = bool(d.get("erledigt"))
+                        entry["erledigt"] = bool(d.get("erledigt"))
                     elif d.get("aktion") == "ziel":
-                        z = lies_ziele()
-                        z["ziele"].append({"id": secrets.token_hex(4), "text": eintrag["text"][:300], "erledigt": False, "erstellt": jetzt()})
-                        schreib_json(C.ziele, z)
-                        eintrag["als_ziel"] = True
+                        z = read_goals()
+                        z["ziele"].append({"id": secrets.token_hex(4), "text": entry["text"][:300], "erledigt": False, "erstellt": now()})
+                        write_json(C.goals, z)
+                        entry["als_ziel"] = True
                     elif d.get("aktion") == "loeschen":
-                        eg["checkliste"] = [p for p in eg["checkliste"] if p["id"] != eintrag["id"]]
+                        eg["checkliste"] = [p for p in eg["checkliste"] if p["id"] != entry["id"]]
                     else:
                         return self._json({"fehler": "Unbekannte Aktion."}, 400)
-                    schreib_json(C.endgame, eg)
-                return self._json(endgame_antwort())
+                    write_json(C.endgame, eg)
+                return self._json(endgame_answer())
             if u == "/api/sprache":
-                sprache_setzen(str(d.get("code") or ""))
-                return self._json({"sprache": sprache()})
+                set_language(str(d.get("code") or ""))
+                return self._json({"sprache": language()})
             if u == "/api/autostart":
-                return self._json({"an": autostart_setzen(bool(d.get("an")))})
+                return self._json({"an": set_autostart(bool(d.get("an")))})
             if u == "/api/beenden":
-                translation.melden("Beendet.")
-                beenden_bald()
+                translation.report("Beendet.")
+                quit_soon()
                 return self._json({"ok": True})
             if u == "/api/guide/ausruestung":
-                return self._json(guide_gear_einlesen(d.get("akt"), d.get("bild")))
+                return self._json(read_guide_gear(d.get("akt"), d.get("bild")))
             if u == "/api/skills/guide":
-                return self._json(guide_gems_einlesen(d.get("akt"), d.get("bild")))
+                return self._json(read_guide_gems(d.get("akt"), d.get("bild")))
             if u == "/api/ai/skills":
-                return self._json(ki_skills())
+                return self._json(ai_skills())
             if u == "/api/suchen":
                 with LOCK:
-                    alle = lies_suchen()
+                    everything = read_searches()
                     if d.get("aktion") == "neu" and str(d.get("string") or "").strip():
-                        alle.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Eigene Suche")[:80],
-                                        "string": str(d["string"]).strip()[:250], "quelle": "eigene", "erklaerung": "",
-                                        "erstellt": jetzt()})
+                        everything.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Eigene Suche")[:80],
+                                              "string": str(d["string"]).strip()[:250], "quelle": "eigene", "erklaerung": "",
+                                              "erstellt": now()})
                     elif d.get("aktion") == "loeschen":
-                        alle = [s for s in alle if s["id"] != d.get("id")]
+                        everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
                         return self._json({"fehler": "Unbekannte Aktion."}, 400)
-                    schreib_json(C.suchen, {"strings": alle})
-                return self._json({"strings": alle})
+                    write_json(C.searches, {"strings": everything})
+                return self._json({"strings": everything})
             if u == "/api/ai/suche":
-                return self._json(ki_suche(str(d.get("wunsch") or "")))
+                return self._json(ai_search(str(d.get("wunsch") or "")))
             if u == "/api/baum/punkt":  # enter the next point towards the target as allocated (button in Campaign/notification)
                 with LOCK:
-                    stand = tree.lies(C.baum)
-                    char = lies_char()
-                    info = tree.uebersicht(stand, char.get("klasse", ""), tree.aktiver_ziel_key(stand, int(char.get("akt") or 1)))
+                    status = tree.read(C.tree)
+                    char = read_char()
+                    info = tree.overview(status, char.get("klasse", ""), tree.active_target_key(status, int(char.get("akt") or 1)))
                     k = str(d.get("knoten") or "")
                     if k not in (info.get("naechste") or []):
                         return self._json({"fehler": "Dieser Knoten grenzt nicht an deinen Baum."}, 400)
-                    kn = dict(stand["ist"]["knoten"])
+                    kn = dict(status["ist"]["knoten"])
                     kn[k] = "haupt"
-                    erg = baum_speichern("ist", kn, stand["ist"]["attribute"])
-                return self._json({**erg, "naechster": naechster_punkt()})
+                    result = save_tree("ist", kn, status["ist"]["attribute"])
+                return self._json({**result, "naechster": next_point()})
             if u == "/api/skills/modus":
                 STATUS["gem_modus"] = bool(d.get("an"))
                 STATUS["gem_ziel"] = None
                 if STATUS["gem_modus"]:
                     STATUS["gem_sitzung"] = []
                 elif STATUS.get("gem_sitzung"):
-                    verlauf_eintrag("Skills erfasst: " + ", ".join(STATUS["gem_sitzung"][:12]))
+                    add_to_history("Skills erfasst: " + ", ".join(STATUS["gem_sitzung"][:12]))
                     STATUS["gem_sitzung"] = []
-                return self._json(skills_antwort())
+                return self._json(skills_answer())
             if u == "/api/skills":
                 with LOCK:
-                    sk = lies_skills()
+                    sk = read_skills()
                     sid = str(d.get("id") or "")
-                    gruppe = sk["waffe"] if sid == "waffe" else next((s for s in sk["skills"] if s["id"] == sid), None)
-                    if gruppe is None:
+                    group = sk["waffe"] if sid == "waffe" else next((s for s in sk["skills"] if s["id"] == sid), None)
+                    if group is None:
                         return self._json({"fehler": "Skill nicht gefunden."}, 400)
                     if d.get("aktion") == "ziel":  # the next supports you copy belong to this skill
-                        name = waffen_skill(lies_ausruestung()[0]) if sid == "waffe" else gruppe["name"]
+                        name = weapon_skill(read_gear()[0]) if sid == "waffe" else group["name"]
                         STATUS["gem_modus"] = True
                         STATUS.setdefault("gem_sitzung", [])
                         STATUS["gem_ziel"] = {"id": sid, "name": name, "neu": True}
@@ -3286,80 +3286,80 @@ class Handler(BaseHTTPRequestHandler):
                         sk["skills"] = [s for s in sk["skills"] if s["id"] != sid]
                         if (STATUS.get("gem_ziel") or {}).get("id") == sid:
                             STATUS["gem_ziel"] = None
-                        verlauf_eintrag(f"Skill {gruppe['name']} entfernt")
+                        add_to_history(f"Skill {group['name']} entfernt")
                     elif d.get("aktion") == "support_weg":
-                        gruppe["supports"] = [s for s in gruppe["supports"] if s["name"] != d.get("name")]
+                        group["supports"] = [s for s in group["supports"] if s["name"] != d.get("name")]
                     else:
                         return self._json({"fehler": "Unbekannte Aktion."}, 400)
-                    sk["geaendert"] = jetzt()
-                    schreib_json(C.skills, sk)
-                return self._json(skills_antwort())
+                    sk["geaendert"] = now()
+                    write_json(C.skills, sk)
+                return self._json(skills_answer())
             if u == "/api/lager/mode":
                 STATUS["lager_modus"] = bool(d.get("an"))
                 return self._json({"ok": True, "lager_modus": STATUS["lager_modus"]})
             if u == "/api/lager/set":
-                lager_setzen(str(d["name"]), int(d["anzahl"]))
+                set_stash(str(d["name"]), int(d["anzahl"]))
                 return self._json({"ok": True})
             if u == "/api/ai/check":
-                return self._json(ki_check(d.get("ids") or []))
+                return self._json(ai_check(d.get("ids") or []))
             if u == "/api/ai/aufbewahrt":
-                return self._json(ki_aufbewahrt())
+                return self._json(ai_kept())
             if u == "/api/ai/gesamt":
-                return self._json(ki_gesamt())
+                return self._json(ai_overall())
             if u == "/api/ai/frage":
-                return self._json(ki_frage(str(d.get("frage") or "")))
+                return self._json(ai_question(str(d.get("frage") or "")))
             if u == "/api/patch/pruefen":
-                patch_wiki_pruefen()
+                check_patch_wiki()
                 return self._json(patch_status())
             if u == "/api/spieldaten/pruefen":
                 if (STATUS.get("spieldaten") or {}).get("laeuft"):
                     return self._json({"fehler": "Die Prüfung läuft schon."}, 400)
-                threading.Thread(target=spieldaten_laden, args=("von Hand",), daemon=True).start()
+                threading.Thread(target=load_game_data, args=("von Hand",), daemon=True).start()
                 return self._json({"ok": True})
             if u == "/api/ai/patch":
-                return self._json(patch_auswerten())
+                return self._json(evaluate_patch())
             if u == "/api/ai/screenshot":
-                return self._json(ki_screenshot())
+                return self._json(ai_screenshot())
             if u == "/api/baum":
-                return self._json(baum_speichern(str(d.get("art")), d.get("knoten") or {}, d.get("attribute") or {},
-                                                 ziel_key=d.get("ziel")))
+                return self._json(save_tree(str(d.get("art")), d.get("knoten") or {}, d.get("attribute") or {},
+                                            target_key=d.get("ziel")))
             if u == "/api/baum/ziele":  # own targets: new (empty or as a copy), rename, delete, set the final target
                 with LOCK:
-                    stand = tree.lies(C.baum)
-                    key, aktion = d.get("key"), d.get("aktion")
+                    status = tree.read(C.tree)
+                    key, action = d.get("key"), d.get("aktion")
                     name = str(d.get("name") or "").strip()[:40]
-                    if aktion == "neu":
+                    if action == "neu":
                         if not name:
                             return self._json({"fehler": "Bitte einen Namen angeben."}, 400)
                         key = "e-" + secrets.token_hex(3)
-                        vorlage = tree.ziel_holen(stand, d["kopie_von"]) if tree.gueltiger_key(stand, d.get("kopie_von")) else None
-                        stand["ziele"][key] = {"name": name, "knoten": dict(vorlage["knoten"]) if vorlage else {},
-                                               "attribute": dict(vorlage["attribute"]) if vorlage else {}, "geaendert": jetzt(),
-                                               "quelle": f"Kopie von {tree.ziel_name(stand, d['kopie_von'])}" if vorlage else "eigenes Ziel"}
-                        verlauf_eintrag(f"Passivbaum: eigenes Ziel „{name}“ angelegt")
-                    elif aktion == "umbenennen" and tree.ist_eigenes(key) and key in stand["ziele"] and name:
-                        stand["ziele"][key]["name"] = name
-                    elif aktion == "loeschen" and tree.ist_eigenes(key) and key in stand["ziele"]:
-                        verlauf_eintrag(f"Passivbaum: eigenes Ziel „{stand['ziele'][key].get('name')}“ gelöscht")
-                        del stand["ziele"][key]
-                        if stand.get("endziel") == key:
-                            stand["endziel"] = "ende"
+                        template = tree.get_target(status, d["kopie_von"]) if tree.valid_key(status, d.get("kopie_von")) else None
+                        status["ziele"][key] = {"name": name, "knoten": dict(template["knoten"]) if template else {},
+                                                "attribute": dict(template["attribute"]) if template else {}, "geaendert": now(),
+                                                "quelle": f"Kopie von {tree.target_name(status, d['kopie_von'])}" if template else "eigenes Ziel"}
+                        add_to_history(f"Passivbaum: eigenes Ziel „{name}“ angelegt")
+                    elif action == "umbenennen" and tree.is_own(key) and key in status["ziele"] and name:
+                        status["ziele"][key]["name"] = name
+                    elif action == "loeschen" and tree.is_own(key) and key in status["ziele"]:
+                        add_to_history(f"Passivbaum: eigenes Ziel „{status['ziele'][key].get('name')}“ gelöscht")
+                        del status["ziele"][key]
+                        if status.get("endziel") == key:
+                            status["endziel"] = "ende"
                         key = None
-                    elif aktion == "endziel" and (key == "ende" or (tree.ist_eigenes(key) and key in stand["ziele"])):
-                        stand["endziel"] = key
-                        verlauf_eintrag(f"Passivbaum: Endziel ist jetzt „{tree.ziel_name(stand, key)}“")
+                    elif action == "endziel" and (key == "ende" or (tree.is_own(key) and key in status["ziele"])):
+                        status["endziel"] = key
+                        add_to_history(f"Passivbaum: Endziel ist jetzt „{tree.target_name(status, key)}“")
                     else:
                         return self._json({"fehler": "Unbekannte Aktion."}, 400)
-                    schreib_json(C.baum, stand)
-                return self._json(baum_antwort(key))
+                    write_json(C.tree, status)
+                return self._json(tree_answer(key))
             if u == "/api/baum/screenshot":
-                return self._json(baum_screenshot(str(d.get("art")), d.get("bild"), d.get("ziel")))
+                return self._json(tree_screenshot(str(d.get("art")), d.get("bild"), d.get("ziel")))
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
             return self._json({"fehler": str(e)}, 500)
 
 
-def ausgabe_in_datei() -> None:
+def output_to_file() -> None:
     """Without a console window (pythonw) there is no stdout: messages and errors go to _app\\armory.log."""
     if sys.stdout is not None and sys.stderr is not None:
         return
@@ -3368,101 +3368,101 @@ def ausgabe_in_datei() -> None:
         log.replace(log.with_name("armory.old.log"))
     f = open(log, "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = f
-    print(f"\n===== {jetzt()} PoE 2 Armory =====")
+    print(f"\n===== {now()} PoE 2 Armory =====")
 
 
 
 # --- Profiles (one folder per character) and setup --------------------------------------------------
 
-BASIS: Path = APP_DIR.parent  # folder with the character folders and armory-profiles.json (set by main)
-SCHWERPUNKTE = ("zauber", "angriffe", "minions", "totems", "crit", "physisch", "feuer", "kaelte", "blitz", "chaos",
-                "ailments", "dot", "flueche")
-WAFFEN_KLASSEN = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
+BASE: Path = APP_DIR.parent  # folder with the character folders and armory-profiles.json (set by main)
+FOCUS = ("zauber", "angriffe", "minions", "totems", "crit", "physisch", "feuer", "kaelte", "blitz", "chaos",
+         "ailments", "dot", "flueche")
+WEAPON_CLASSES = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
                   "Spears", "One Hand Maces", "Two Hand Maces", "One Hand Swords", "Two Hand Swords", "One Hand Axes",
                   "Two Hand Axes", "Flails", "Daggers", "Claws", "Shields", "Bucklers", "Traps")
-SCHRITT_IDS = ("charakter", "build", "ausruestung", "charakterfenster", "quests", "baum", "skills", "lager")
+STEP_IDS = ("charakter", "build", "ausruestung", "charakterfenster", "quests", "baum", "skills", "lager")
 
 
-def schwerpunkte() -> list[str]:
-    return (lies_char().get("build") or {}).get("schwerpunkte") or []
+def focus() -> list[str]:
+    return (read_char().get("build") or {}).get("schwerpunkte") or []
 
 
-def profil_wechseln(ordner: str, grund: str = "") -> None:
+def switch_profile(folder: str, reason: str = "") -> None:
     global C
     if STATUS.get("ki_aktiv"):
         raise RuntimeError("Die KI arbeitet gerade für den aktuellen Charakter. Bitte warten, bis die Antwort da ist.")
-    p = BASIS / ordner
-    if ordner not in {x["ordner"] for x in characters.liste(BASIS)} or not p.is_dir():
+    p = BASE / folder
+    if folder not in {x["ordner"] for x in characters.profiles(BASE)} or not p.is_dir():
         raise RuntimeError("Profil nicht gefunden.")
     with LOCK:
-        C = Pfade(p)
-        d = characters.index(BASIS)
-        d["aktiv"] = ordner
-        characters.index_schreiben(BASIS, d)
+        C = Paths(p)
+        d = characters.index(BASE)
+        d["aktiv"] = folder
+        characters.write_index(BASE, d)
         for k in ("lager_modus", "gem_modus", "ausruestung_modus"):
             STATUS[k] = False
         STATUS["gem_ziel"] = None
     try:
-        quests_aus_guide_ergaenzen()
+        add_quests_from_guide()
     except Exception as e:  # noqa: BLE001
-        translation.melden(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
-    name = lies_char().get("name") or ordner
-    translation.melden(f"Profil: {name}" + (f" ({translation.ls(grund)})" if grund else ""))
-    hinweis_setzen("profil", f"Charakter: {name}", grund or "Profil gewechselt.")
+        translation.report(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
+    name = read_char().get("name") or folder
+    translation.report(f"Profil: {name}" + (f" ({translation.ls(reason)})" if reason else ""))
+    set_notification("profil", f"Charakter: {name}", reason or "Profil gewechselt.")
 
 
-def profil_fuer_name(name: str) -> str | None:
+def profile_for_name(name: str) -> str | None:
     """Folder of another profile with this character name (to switch via the game log)."""
-    return next((p["ordner"] for p in characters.liste(BASIS) if p["name"] == name and not p["aktiv"]), None)
+    return next((p["ordner"] for p in characters.profiles(BASE) if p["name"] == name and not p["aktiv"]), None)
 
 
-def klassen_liste() -> list[dict]:
+def class_list() -> list[dict]:
     try:
         if not (tree.DIR / "compact.json").exists():
-            tree.sicherstellen()
-        kl = tree.kompakt()["klassen"]
+            tree.ensure()
+        cl = tree.compact()["klassen"]
     except Exception:  # noqa: BLE001 - without tree data the list stays empty
-        kl = []
+        cl = []
     return [{"name": k["name"], "aszendenzen": [a["name"] for a in k["aszendenzen"] if not re.search(r"\d$", a["name"])]}
-            for k in kl if k["aszendenzen"]]
+            for k in cl if k["aszendenzen"]]
 
 
-def klasse_teile(char: dict) -> tuple[str, str]:
+def class_parts(char: dict) -> tuple[str, str]:
     if not (tree.DIR / "compact.json").exists():
         return "", ""
-    kl, asz = tree.klasse_finden(char.get("klasse", ""))
-    return (kl or {}).get("name", ""), (asz or {}).get("name", "")
+    cl, asc = tree.find_class(char.get("klasse", ""))
+    return (cl or {}).get("name", ""), (asc or {}).get("name", "")
 
 
-def klasse_text(klasse: str, asz: str, build: str) -> str:
-    return klasse + (f" / {asz}" if asz else "") + (f" ({build})" if build else "")
+def class_text(class_: str, asc: str, build: str) -> str:
+    return class_ + (f" / {asc}" if asc else "") + (f" ({build})" if build else "")
 
 
-def einrichtung_status() -> dict:
-    char = lies_char()
+def setup_status() -> dict:
+    char = read_char()
     e = char.get("einrichtung") or {}
     ok = e.get("bestaetigt") or {}
-    equip, _ = lies_ausruestung()
+    equip, _ = read_gear()
     gear = [s for s in poeitem.GEAR_SLOTS if equip.get(s)]
-    kl, asz = klasse_teile(char)
-    bname = (char.get("build") or {}).get("name") or ""
-    build_da = bool(bname) or bool(re.search(r"(?m)^## Build:", lies(C.wissen)))
+    cl, asc = class_parts(char)
+    build_title = (char.get("build") or {}).get("name") or ""
+    has_build = bool(build_title) or bool(re.search(r"(?m)^## Build:", read(C.knowledge)))
     a = char.get("abgleich") or {}
     try:
-        stand = tree.lies(C.baum)
-        ist_n, ziel_n = len(stand["ist"]["knoten"]), len(stand["ziel"]["knoten"])
+        status = tree.read(C.tree)
+        current_n, target_n = len(status["ist"]["knoten"]), len(status["ziel"]["knoten"])
     except Exception:  # noqa: BLE001
-        ist_n = ziel_n = 0
-    skills_n = len(lies_json(C.skills, {}).get("skills", [])) if C.skills.exists() else 0
-    lager_n = len(lies_lager()["items"])
+        current_n = target_n = 0
+    skills_n = len(read_json(C.skills, {}).get("skills", [])) if C.skills.exists() else 0
+    stash_n = len(read_stash()["items"])
     quests_n = sum(1 for q in char.get("quests", []) if q.get("erledigt"))
     lv = int(char.get("level") or 1)
-    modus = char.get("modus") or {}
+    modes = char.get("modus") or {}
     s = [
-        {"id": "charakter", "titel": "Charakter", "pflicht": True, "erledigt": bool(char.get("name") and kl),
-         "info": f"{char.get('name')} · {klasse_text(kl, asz, '')} · Level {lv}" if char.get("name") else "",
+        {"id": "charakter", "titel": "Charakter", "pflicht": True, "erledigt": bool(char.get("name") and cl),
+         "info": f"{char.get('name')} · {class_text(cl, asc, '')} · Level {lv}" if char.get("name") else "",
          "warum": "Der Name verbindet das Spiel-Log mit diesem Profil (Level-ups, Tode, Akt). Die Klasse bestimmt den Passivbaum."},
-        {"id": "build", "titel": "Build", "pflicht": True, "erledigt": build_da, "info": bname or build_name() if build_da else "",
+        {"id": "build", "titel": "Build", "pflicht": True, "erledigt": has_build, "info": build_title or build_name() if has_build else "",
          "warum": "Ohne Build weiß die KI nicht, welche Mods für dich zählen und welche Items nutzlos sind."},
         {"id": "ausruestung", "titel": "Ausrüstung", "pflicht": True,
          "erledigt": bool(gear) and bool(ok.get("ausruestung") or len(gear) >= 8), "info": f"{len(gear)} von 10 Plätzen",
@@ -3472,58 +3472,58 @@ def einrichtung_status() -> dict:
          "warum": "Aus den Werten im Spiel berechnet die App deine Grund-Attribute und Resis. Erst damit stimmen Anforderungen und Resis."},
         {"id": "quests", "titel": "Quest-Belohnungen", "pflicht": False, "erledigt": bool(ok.get("quests") or lv <= 2 or quests_n),
          "info": f"{quests_n} abgehakt", "warum": "Resi-, Leben- und Spirit-Belohnungen fließen in die Berechnung ein."},
-        {"id": "baum", "titel": "Passivbaum", "pflicht": False, "erledigt": bool(ist_n or ok.get("baum")),
-         "info": f"Ist {ist_n} Punkte, Ziel {ziel_n}", "warum": "Die KI sieht, was du geskillt hast und was laut Guide fehlt."},
+        {"id": "baum", "titel": "Passivbaum", "pflicht": False, "erledigt": bool(current_n or ok.get("baum")),
+         "info": f"Ist {current_n} Punkte, Ziel {target_n}", "warum": "Die KI sieht, was du geskillt hast und was laut Guide fehlt."},
         {"id": "skills", "titel": "Skills", "pflicht": False, "erledigt": bool(skills_n or ok.get("skills")),
          "info": f"{skills_n} Skills", "warum": "Gem-Anforderungen zählen bei den Attributen mit, +Level-Mods werden pro Skill bewertet."},
-        {"id": "lager", "titel": "Lager", "pflicht": False, "erledigt": bool(lager_n or ok.get("lager")),
-         "info": f"{lager_n} Sorten", "warum": "Die KI schlägt Crafts nur mit Währung vor, die du wirklich hast."},
+        {"id": "lager", "titel": "Lager", "pflicht": False, "erledigt": bool(stash_n or ok.get("lager")),
+         "info": f"{stash_n} Sorten", "warum": "Die KI schlägt Crafts nur mit Währung vor, die du wirklich hast."},
     ]
-    offen = [x for x in s if x["pflicht"] and not x["erledigt"]]
-    return {"schritte": s, "offen": bool(offen), "spaeter": bool(e.get("spaeter")), "neu": not char.get("name"),
+    remaining = [x for x in s if x["pflicht"] and not x["erledigt"]]
+    return {"schritte": s, "offen": bool(remaining), "spaeter": bool(e.get("spaeter")), "neu": not char.get("name"),
             "ordner": C.dir.name,
-            "charakter": {"name": char.get("name", ""), "klasse": kl, "aszendenz": asz, "level": lv, "akt": int(char.get("akt") or 1),
-                          "handel": modus.get("handel", True), "hardcore": bool(modus.get("hardcore"))},
-            "build": ({**(char.get("build") or {"name": build_name()}), "waffen": char.get("relevante_waffen", [])} if build_da else None),
-            "build_text": (re.search(r"(?ms)^## Build:.*?(?=^## |\Z)", lies(C.wissen)) or [""])[0].strip(),
+            "charakter": {"name": char.get("name", ""), "klasse": cl, "aszendenz": asc, "level": lv, "akt": int(char.get("akt") or 1),
+                          "handel": modes.get("handel", True), "hardcore": bool(modes.get("hardcore"))},
+            "build": ({**(char.get("build") or {"name": build_name()}), "waffen": char.get("relevante_waffen", [])} if has_build else None),
+            "build_text": (re.search(r"(?ms)^## Build:.*?(?=^## |\Z)", read(C.knowledge)) or [""])[0].strip(),
             "ausruestung": {sl: equip[sl]["name"] for sl in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]
                             if equip.get(sl)},
             "abgleich": a, "modus": bool(STATUS.get("ausruestung_modus")),
             "quests": [{k: q.get(k) for k in ("id", "akt", "name", "belohnung", "erledigt")} for q in char.get("quests", [])]}
 
 
-def einrichtung_kurz() -> dict:
+def setup_short() -> dict:
     """For /api/state: only whether required steps are missing."""
     try:
-        st = einrichtung_status()
+        st = setup_status()
     except Exception:  # noqa: BLE001
         return {"offen": False}
     return {"offen": st["offen"], "spaeter": st["spaeter"], "erledigt": sum(1 for x in st["schritte"] if x["erledigt"]),
             "gesamt": len(st["schritte"])}
 
 
-def einrichtung_slot(item: dict) -> str | None:
+def setup_slot(item: dict) -> str | None:
     """Slot for an item copied in gear mode; None if exactly this item is already recorded."""
-    equip, roh = lies_ausruestung()
+    equip, raw = read_gear()
     norm = lambda t: (t or "").replace("\r\n", "\n").strip()  # noqa: E731
-    if any(norm(t) == norm(item.get("text")) for t in roh.values()):
+    if any(norm(t) == norm(item.get("text")) for t in raw.values()):
         return None
-    typ, kl = poeitem.slot_typ(item["klasse"]), item["klasse"]
+    type_, cl = poeitem.slot_type(item["klasse"]), item["klasse"]
 
-    def frei(*slots):
+    def free(*slots):
         return next((x for x in slots if not equip.get(x)), slots[0])
-    if typ == "ring":
-        return frei("ring1", "ring2")
-    if typ == "charm":
-        return frei("charm1", "charm2", "charm3")
-    if typ == "flask":
-        return "flask2" if "Mana" in kl else "flask1"
-    if typ == "weapon":
+    if type_ == "ring":
+        return free("ring1", "ring2")
+    if type_ == "charm":
+        return free("charm1", "charm2", "charm3")
+    if type_ == "flask":
+        return "flask2" if "Mana" in cl else "flask1"
+    if type_ == "weapon":
         w = equip.get("weapon")
-        if w and kl not in poeitem.TWO_HANDED and w["klasse"] not in poeitem.TWO_HANDED and not equip.get("offhand"):
+        if w and cl not in poeitem.TWO_HANDED and w["klasse"] not in poeitem.TWO_HANDED and not equip.get("offhand"):
             return "offhand"  # second one-handed weapon
         return "weapon"
-    return typ
+    return type_
 
 
 SYSTEM_BUILD = ("Du richtest in einer lokalen Path-of-Exile-2-App (Version 1.0) einen Charakter ein. Aus dem Guide bzw. der "
@@ -3531,18 +3531,18 @@ SYSTEM_BUILD = ("Du richtest in einer lokalen Path-of-Exile-2-App (Version 1.0) 
                 "Antworte nur mit JSON.")
 
 
-def einrichtung_build(guide: str, beschreibung: str, link: str) -> dict:
-    guide, beschreibung, link = guide.strip()[:80000], beschreibung.strip()[:3000], link.strip()[:300]
-    if len(guide) < 200 and len(beschreibung) < 15:
+def setup_build(guide: str, description: str, link: str) -> dict:
+    guide, description, link = guide.strip()[:80000], description.strip()[:3000], link.strip()[:300]
+    if len(guide) < 200 and len(description) < 15:
         raise RuntimeError("Bitte den Guide-Text einfügen oder den Build in ein paar Sätzen beschreiben.")
-    char = lies_char()
-    kl, asz = klasse_teile(char)
-    modus = char.get("modus") or {}
-    auftrag = (
-        f"# Charakter\nKlasse: {kl or char.get('klasse') or 'unbekannt'}, Aszendenz: {asz or 'noch keine'}, Level {char.get('level')}, "
-        f"Spielmodus: {'Handel' if modus.get('handel', True) else 'SSF (kein Handel)'}, {'Hardcore' if modus.get('hardcore') else 'Softcore'}\n\n"
+    char = read_char()
+    cl, asc = class_parts(char)
+    modes = char.get("modus") or {}
+    instruction = (
+        f"# Charakter\nKlasse: {cl or char.get('klasse') or 'unbekannt'}, Aszendenz: {asc or 'noch keine'}, Level {char.get('level')}, "
+        f"Spielmodus: {'Handel' if modes.get('handel', True) else 'SSF (kein Handel)'}, {'Hardcore' if modes.get('hardcore') else 'Softcore'}\n\n"
         + (f"# Guide (vom Spieler eingefügt)\n{guide}\n\n" if guide else "")
-        + (f"# Beschreibung des Spielers\n{beschreibung}\n\n" if beschreibung else "")
+        + (f"# Beschreibung des Spielers\n{description}\n\n" if description else "")
         + "# Auftrag\nFasse den Build für die Item-Bewertung zusammen. Antworte nur mit JSON:\n"
         '{"build_name": "kurzer Name", "abschnitt": "Markdown, beginnt mit ## Build: <Name>", "relevante_waffen": [], '
         '"schwerpunkte": [], "schluesselwoerter": [], "haendler_regex": null, "unsicher": []}\n'
@@ -3554,149 +3554,149 @@ def einrichtung_build(guide: str, beschreibung: str, link: str) -> dict:
         "- Welche Attribute die Gems vor allem brauchen.\n"
         "- Was für den Build nutzlos ist (Mods, Itemklassen).\n"
         "- Nichts erfinden: Was weder Guide noch Beschreibung hergeben, gehört in „unsicher“.\n"
-        f"relevante_waffen: Waffen- und Offhand-Klassen des Builds, nur Werte aus {list(WAFFEN_KLASSEN)}.\n"
-        f"schwerpunkte: nur Werte aus {list(SCHWERPUNKTE)}.\n"
+        f"relevante_waffen: Waffen- und Offhand-Klassen des Builds, nur Werte aus {list(WEAPON_CLASSES)}.\n"
+        f"schwerpunkte: nur Werte aus {list(FOCUS)}.\n"
         "schluesselwoerter: bis 30 Namen von Skills, Supports, Aszendenz-Knoten, Keystones und Uniques des Builds (englisch, wie im Spiel).\n"
         "haendler_regex: ein Such-Regex für Händler, wenn der Guide einen nennt (genau übernehmen), sonst null."
     )
-    r = frag_ki(auftrag, system=SYSTEM_BUILD, timeout=420, json_antwort=True)
+    r = ask_ai(instruction, system=SYSTEM_BUILD, timeout=420, json_answer=True)
     m = re.search(r"\{.*\}", r["antwort"], re.S)
     if not m:
         raise RuntimeError("Die KI hat keine Build-Zusammenfassung geliefert. Bitte noch einmal versuchen.")
     j = json.loads(m.group(0))
     name = str(j.get("build_name") or "").strip()[:80] or "Build"
-    abschnitt = str(j.get("abschnitt") or "").strip()
-    if not abschnitt.startswith("## Build"):
-        abschnitt = f"## Build: {name}\n{abschnitt}"
+    section = str(j.get("abschnitt") or "").strip()
+    if not section.startswith("## Build"):
+        section = f"## Build: {name}\n{section}"
     with LOCK:
         if guide:
-            schreib(C.guide, guide)
-        schreib(C.wissen, characters.wissen_build_setzen(lies(C.wissen), abschnitt))
-        char = lies_char()
-        char["build"] = {"name": name, "schwerpunkte": [x for x in j.get("schwerpunkte") or [] if x in SCHWERPUNKTE],
+            write(C.guide, guide)
+        write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), section))
+        char = read_char()
+        char["build"] = {"name": name, "schwerpunkte": [x for x in j.get("schwerpunkte") or [] if x in FOCUS],
                          "schluesselwoerter": [str(x)[:60] for x in j.get("schluesselwoerter") or []][:30], "link": link,
-                         "stand": jetzt(), "unsicher": [str(x)[:200] for x in j.get("unsicher") or []][:8]}
-        char["relevante_waffen"] = [w for w in j.get("relevante_waffen") or [] if w in WAFFEN_KLASSEN]
-        kl, asz = klasse_teile(char)
-        if kl:
-            char["klasse"] = klasse_text(kl, asz, name)
-        schreib_json(C.charakter, char)
+                         "stand": now(), "unsicher": [str(x)[:200] for x in j.get("unsicher") or []][:8]}
+        char["relevante_waffen"] = [w for w in j.get("relevante_waffen") or [] if w in WEAPON_CLASSES]
+        cl, asc = class_parts(char)
+        if cl:
+            char["klasse"] = class_text(cl, asc, name)
+        write_json(C.character, char)
         rx = str(j.get("haendler_regex") or "").strip()
         if rx:
-            strings = lies_suchen()
+            strings = read_searches()
             if rx not in {x["string"] for x in strings}:
                 strings.append({"id": secrets.token_hex(4), "name": "Händler: Gear für den Build (aus dem Guide)", "string": rx[:250],
-                                "quelle": "Guide", "erklaerung": "Von der KI aus dem Guide übernommen.", "erstellt": jetzt()})
-                schreib_json(C.suchen, {"strings": strings})
+                                "quelle": "Guide", "erklaerung": "Von der KI aus dem Guide übernommen.", "erstellt": now()})
+                write_json(C.searches, {"strings": strings})
     try:
-        quests_aus_guide_ergaenzen()
+        add_quests_from_guide()
     except Exception as e:  # noqa: BLE001
-        translation.melden(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
-    ki_verlauf("Einrichtung: Build", abschnitt)
-    verlauf_eintrag(f"Build eingerichtet: {name}.")
-    return {"abschnitt": abschnitt, "name": name, "unsicher": char["build"]["unsicher"],
+        translation.report(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
+    ai_history("Einrichtung: Build", section)
+    add_to_history(f"Build eingerichtet: {name}.")
+    return {"abschnitt": section, "name": name, "unsicher": char["build"]["unsicher"],
             "schwerpunkte": char["build"]["schwerpunkte"], "waffen": char["relevante_waffen"]}
 
 
-def einrichtung_aktion(d: dict) -> dict:
+def setup_action(d: dict) -> dict:
     a = d.get("aktion")
     if a == "charakter":
         name = re.sub(r"\s+", "", str(d.get("name") or ""))[:40]
-        klassen = {k["name"]: k["aszendenzen"] for k in klassen_liste()}
-        kl, asz = str(d.get("klasse") or ""), str(d.get("aszendenz") or "")
+        classes = {k["name"]: k["aszendenzen"] for k in class_list()}
+        cl, asc = str(d.get("klasse") or ""), str(d.get("aszendenz") or "")
         if not name:
             raise RuntimeError("Bitte den Charakternamen eintragen, genau wie im Spiel.")
-        if klassen and kl not in klassen:
+        if classes and cl not in classes:
             raise RuntimeError("Bitte eine Klasse wählen.")
-        if asz and asz not in klassen.get(kl, []):
-            asz = ""
-        andere = profil_fuer_name(name) or (C.dir.name if d.get("neu") and lies_char().get("name") == name else None)
-        if andere:
-            raise RuntimeError(f"Für „{name}“ gibt es schon ein Profil (Ordner „{andere}“).")
+        if asc and asc not in classes.get(cl, []):
+            asc = ""
+        others = profile_for_name(name) or (C.dir.name if d.get("neu") and read_char().get("name") == name else None)
+        if others:
+            raise RuntimeError(f"Für „{name}“ gibt es schon ein Profil (Ordner „{others}“).")
         if d.get("neu"):
-            ordner = characters.anlegen(BASIS, name, C.dir).name
-            idx = characters.index(BASIS)
-            idx["profile"].append({"ordner": ordner, "erstellt": jetzt()})
-            characters.index_schreiben(BASIS, idx)
-            profil_wechseln(ordner, "neu angelegt")
+            folder = characters.create(BASE, name, C.dir).name
+            idx = characters.index(BASE)
+            idx["profile"].append({"ordner": folder, "erstellt": now()})
+            characters.write_index(BASE, idx)
+            switch_profile(folder, "neu angelegt")
         with LOCK:
-            char = lies_char()
-            alt_name = char.get("name")
+            char = read_char()
+            old_name = char.get("name")
             char["name"] = name
-            char["klasse"] = klasse_text(kl, asz, (char.get("build") or {}).get("name") or "")
+            char["klasse"] = class_text(cl, asc, (char.get("build") or {}).get("name") or "")
             char["level"] = max(1, min(100, int(d.get("level") or 1)))
             char["akt"] = max(1, min(7, int(d.get("akt") or 1)))
             char["modus"] = {"handel": bool(d.get("handel", True)), "hardcore": bool(d.get("hardcore"))}
             char.setdefault("einrichtung", {})
-            schreib_json(C.charakter, char)
-        verlauf_eintrag(f"Charakter eingerichtet: {name}, {klasse_text(kl, asz, '')}, Level {char['level']}, Akt {char['akt']}."
-                        if not alt_name else f"Charakterdaten geändert: {name}, {klasse_text(kl, asz, '')}.")
+            write_json(C.character, char)
+        add_to_history(f"Charakter eingerichtet: {name}, {class_text(cl, asc, '')}, Level {char['level']}, Akt {char['akt']}."
+                       if not old_name else f"Charakterdaten geändert: {name}, {class_text(cl, asc, '')}.")
     elif a == "build":
-        erg = einrichtung_build(str(d.get("guide") or ""), str(d.get("beschreibung") or ""), str(d.get("link") or ""))
-        return {**einrichtung_status(), "build_ergebnis": erg}
+        result = setup_build(str(d.get("guide") or ""), str(d.get("beschreibung") or ""), str(d.get("link") or ""))
+        return {**setup_status(), "build_ergebnis": result}
     elif a == "modus":
         STATUS["ausruestung_modus"] = bool(d.get("an"))
         if STATUS["ausruestung_modus"]:
             STATUS["lager_modus"] = STATUS["gem_modus"] = False
     elif a in ("bestaetigen", "spaeter", "slot_leeren", "quests_bis"):
         with LOCK:
-            char = lies_char()
+            char = read_char()
             e = char.setdefault("einrichtung", {})
-            if a == "bestaetigen" and d.get("id") in SCHRITT_IDS:
+            if a == "bestaetigen" and d.get("id") in STEP_IDS:
                 e.setdefault("bestaetigt", {})[d["id"]] = bool(d.get("wert", True))
             elif a == "spaeter":
                 e["spaeter"] = bool(d.get("wert", True))
             elif a == "slot_leeren":
                 if d.get("slot") not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
                     raise RuntimeError("Unbekannter Slot.")
-                setze_slot(d["slot"], "")
+                set_slot(d["slot"], "")
             elif a == "quests_bis":
-                bis = int(d.get("akt") or 0)
+                until = int(d.get("akt") or 0)
                 for q in char.get("quests", []):
                     if not q["id"].startswith("aufstieg"):
-                        q["erledigt"] = q.get("akt", 99) < bis or (q.get("erledigt") and q.get("akt", 99) >= bis)
-            schreib_json(C.charakter, char)
+                        q["erledigt"] = q.get("akt", 99) < until or (q.get("erledigt") and q.get("akt", 99) >= until)
+            write_json(C.character, char)
     else:
         raise RuntimeError("Unbekannte Aktion.")
-    return einrichtung_status()
+    return setup_status()
 
 
 def main():
-    global C, BASIS, OFFLINE
-    ausgabe_in_datei()
+    global C, BASE, OFFLINE
+    output_to_file()
     ap = argparse.ArgumentParser(prog="server.py", description="PoE 2 Armory: local web app and overlay for Path of Exile 2")
-    ap.add_argument("--folder", "--ordner", dest="ordner", help="use this character folder (default: the last active profile)")
-    ap.add_argument("--base", "--basis", dest="basis", help="folder that holds the character folders (default: next to _app)")
+    ap.add_argument("--folder", "--ordner", dest="folder", help="use this character folder (default: the last active profile)")
+    ap.add_argument("--base", "--basis", dest="base", help="folder that holds the character folders (default: next to _app)")
     ap.add_argument("--port", type=int, default=8737, help="port on 127.0.0.1 (default: 8737, the next free one if taken)")
-    ap.add_argument("--no-browser", "--kein-browser", dest="kein_browser", action="store_true", help="do not open the browser")
-    ap.add_argument("--no-logger", "--kein-logger", dest="kein_logger", action="store_true", help="do not watch Ctrl+Alt+C")
-    ap.add_argument("--no-overlay", "--kein-overlay", dest="kein_overlay", action="store_true", help="do not start the overlay")
+    ap.add_argument("--no-browser", "--kein-browser", dest="no_browser", action="store_true", help="do not open the browser")
+    ap.add_argument("--no-logger", "--kein-logger", dest="no_logger", action="store_true", help="do not watch Ctrl+Alt+C")
+    ap.add_argument("--no-overlay", "--kein-overlay", dest="no_overlay", action="store_true", help="do not start the overlay")
     ap.add_argument("--offline", action="store_true", help="no automatic downloads (patch notes, game data, images)")
-    ap.add_argument("--game-data", "--spieldaten", dest="spieldaten", help="other folder for the game data (for tests)")
-    ap.add_argument("--game-log", "--spiel-log", dest="spiel_log", help="path to Path of Exile 2\\logs\\Client.txt (default: found automatically)")
+    ap.add_argument("--game-data", "--spieldaten", dest="game_data", help="other folder for the game data (for tests)")
+    ap.add_argument("--game-log", "--spiel-log", dest="game_log", help="path to Path of Exile 2\\logs\\Client.txt (default: found automatically)")
     args = ap.parse_args()
-    BASIS = Path(args.basis).resolve() if args.basis else (Path(args.ordner).resolve().parent if args.ordner else APP_DIR.parent)
-    characters.einstellungen_umbenennen(BASIS)
-    sprache()  # before the first profile: it is created in this language
-    C = Pfade(characters.einrichten(BASIS, args.ordner))
-    global SPIEL_LOG
-    SPIEL_LOG = Path(args.spiel_log) if args.spiel_log else finde_spiel_log()
-    translation.melden(f"Spiel-Log: {SPIEL_LOG or 'nicht gefunden (Händler-Erkennung aus)'}", zeit=False)
+    BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
+    characters.rename_settings(BASE)
+    language()  # before the first profile: it is created in this language
+    C = Paths(characters.set_up(BASE, args.folder))
+    global GAME_LOG
+    GAME_LOG = Path(args.game_log) if args.game_log else find_game_log()
+    translation.report(f"Spiel-Log: {GAME_LOG or 'nicht gefunden (Händler-Erkennung aus)'}", stamp=False)
     if not C.dir.is_dir():
         sys.exit(translation.ls(f"Ordner nicht gefunden: {C.dir}"))
 
     try:
-        alte = alte_instanzen_beenden(args.port)
+        old_ones = stop_old_instances(args.port)
     except Exception as e:  # noqa: BLE001 - this check must never prevent the start
-        translation.melden(f"Prüfung auf eine laufende Armory fehlgeschlagen: {e}", zeit=False)
-        alte = []
-    if alte:
-        translation.melden(f"Eine ältere Armory lief noch (Prozess {', '.join(map(str, alte))}) und wurde beendet. "
-                            "Ihr altes Konsolenfenster kannst du schließen.", zeit=False)
+        translation.report(f"Prüfung auf eine laufende Armory fehlgeschlagen: {e}", stamp=False)
+        old_ones = []
+    if old_ones:
+        translation.report(f"Eine ältere Armory lief noch (Prozess {', '.join(map(str, old_ones))}) und wurde beendet. "
+                            "Ihr altes Konsolenfenster kannst du schließen.", stamp=False)
     server = None
     for port in range(args.port, args.port + 20):
         try:
-            server = EinzelServer(("127.0.0.1", port), Handler)
+            server = SingleServer(("127.0.0.1", port), Handler)
             STATUS["port"] = port
             break
         except OSError:
@@ -3704,28 +3704,28 @@ def main():
     if not server:
         sys.exit(translation.ls("Kein freier Port gefunden."))
 
-    if not args.kein_logger and os.name == "nt":
-        threading.Thread(target=logger_schleife, daemon=True).start()
-        threading.Thread(target=alter_logger_pruefen, daemon=True).start()
-    if args.spieldaten:
-        gamedata.DIR = Path(args.spieldaten).resolve()
+    if not args.no_logger and os.name == "nt":
+        threading.Thread(target=logger_loop, daemon=True).start()
+        threading.Thread(target=check_old_logger, daemon=True).start()
+    if args.game_data:
+        gamedata.DIR = Path(args.game_data).resolve()
     OFFLINE = args.offline
     if not args.offline:
-        threading.Thread(target=pruef_schleife, daemon=True).start()
+        threading.Thread(target=check_loop, daemon=True).start()
     try:
-        quests_aus_guide_ergaenzen()
+        add_quests_from_guide()
     except Exception as e:  # noqa: BLE001 - the start must not fail because of this
-        translation.melden(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
-    if SPIEL_LOG:
-        threading.Thread(target=spiel_log_schleife, daemon=True).start()
-    threading.Thread(target=sicherung_schleife, daemon=True).start()
+        translation.report(f"Quest-Belohnungen aus dem Guide nicht übernommen: {e}")
+    if GAME_LOG:
+        threading.Thread(target=game_log_loop, daemon=True).start()
+    threading.Thread(target=backup_loop, daemon=True).start()
     url = f"http://127.0.0.1:{STATUS['port']}/"
-    translation.melden(f"PoE 2 Armory läuft: {url}", zeit=False)
-    translation.melden(f"Charakter-Ordner: {C.dir}", zeit=False)
-    translation.melden("Im Spiel Strg+Alt+C drücken, Items landen in der Beute. Beenden: Taskleisten-Symbol → „Armory beenden“.", zeit=False)
+    translation.report(f"PoE 2 Armory läuft: {url}", stamp=False)
+    translation.report(f"Charakter-Ordner: {C.dir}", stamp=False)
+    translation.report("Im Spiel Strg+Alt+C drücken, Items landen in der Beute. Beenden: Taskleisten-Symbol → „Armory beenden“.", stamp=False)
     # Without the overlay there is no tray icon either: show the browser then
-    ohne_overlay = not args.kein_overlay and os.name == "nt" and not overlay_starten()
-    if not args.kein_browser or ohne_overlay:
+    without_overlay = not args.no_overlay and os.name == "nt" and not start_overlay()
+    if not args.no_browser or without_overlay:
         webbrowser.open(url)
     try:
         server.serve_forever()

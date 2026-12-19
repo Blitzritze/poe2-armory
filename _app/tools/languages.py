@@ -22,14 +22,14 @@ INTERFACE = ["static/index.html", "static/tracker.html", "static/app.js", "stati
 PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "tree.py", "tree_image.py", "gamedata.py", "images.py", "ai.py", "ai_accounts.py", "characters.py"]
 FIELDS = {"fehler", "tipp", "warum", "info", "hinweis", "plan", "titel", "grund", "zusatz", "platz", "thema"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos"}
-CALLS = {"hinweis_setzen", "_fc_delta", "verlauf_eintrag", "ki_verlauf", "wort", "ls", "melden"}
-CONSTANTS = {"SLOT_LABEL": None, "KURZ_REIHE": None, "DELTA_KEYS": 1, "WAYSTONE_REGELN": 2, "FAKTEN": 0, "EMPFOHLEN": 2}  # column with the displayed text
+CALLS = {"set_notification", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}
+CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2}  # column with the displayed text
 # Built from parts in the code; the language file contains the finished versions
 COMPOSED = {"{0}{1} als {2} angelegt{3}{4}", "{0} aufbewahrt (liegt im Lager){1}", "Passivbaum ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
             "Ollama: {0}", "Profil: {0}{1}", "gespeichert: {0}{1}", "Check: {0}{1}", "Aufbewahrte prüfen: {0}{1}"}
 VERDICTS = ("Anlegen", "Kaufen", "Craften", "Aufheben", "Weg", "Laufen", "Umrollen")  # the app reads these words from the AI's answers
 INTERNAL = re.compile(r"[a-z_]+|[\w.]+\.(?:net|tw|com)|GGG")  # identifiers and sources, nothing to translate
-SKIP = {"argumente", "main_test", "ki_screenshot"}
+SKIP = {"ai_screenshot"}
 
 
 def pattern(n: ast.AST) -> str | None:

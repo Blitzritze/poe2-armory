@@ -27,36 +27,36 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
 WIKI_API = "https://www.poe2wiki.net/w/api.php"
 POE2DB = "https://poe2db.tw/us/"
 CDN = "https://cdn.poe2db.tw/image/"
-ZEIT = "%Y-%m-%d %H:%M:%S"
-NEU_SUCHEN_TAGE = 14   # images that were not found are looked for again after this many days
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
+SEARCH_AGAIN_DAYS = 14   # images that were not found are looked for again after this many days
 PAUSE_S = 0.5          # between two overview pages
-WIKI_PAKET = 50        # the wiki accepts this many titles in one request
+WIKI_BATCH = 50        # the wiki accepts this many titles in one request
 PORTRAIT_PX = 200
 # Overview pages in addition to the pages that the game data loads anyway (bases and uniques per item type)
-UEBERSICHTEN = ("Stackable_Currency", "Augment", "Omen", "Essence", "Skill_Gems", "Unique_item", "Waystones", "Map_Fragments",
-                "Tablet", "Incubators", "Splinter", "Vault_Keys", "Catalysts", "Liquid_Emotions", "Jewels", "Quest")
+OVERVIEWS = ("Stackable_Currency", "Augment", "Omen", "Essence", "Skill_Gems", "Unique_item", "Waystones", "Map_Fragments",
+             "Tablet", "Incubators", "Splinter", "Vault_Keys", "Catalysts", "Liquid_Emotions", "Jewels", "Quest")
 
-_INDEX_SPERRE = threading.RLock()      # only protects the index, never held during a download
-_NETZ = threading.BoundedSemaphore(4)  # at most four downloads at a time, display and preloading together
+_INDEX_LOCK = threading.RLock()      # only protects the index, never held during a download
+_NETWORK = threading.BoundedSemaphore(4)  # at most four downloads at a time, display and preloading together
 _WIKI = threading.Lock()               # search requests to the wiki one by one
-_LAUFEND: dict[str, threading.Lock] = {}
+_RUNNING: dict[str, threading.Lock] = {}
 _index: dict | None = None
-_gespeichert = 0.0
-_verzeichnis: dict | None = None
+_saved = 0.0
+_catalog: dict | None = None
 
 
-def _jetzt() -> str:
-    return datetime.now().strftime(ZEIT)
+def _now() -> str:
+    return datetime.now().strftime(TIME_FORMAT)
 
 
-def _lies(p: Path, default):
+def _read(p: Path, default):
     try:
         return json.loads(p.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return default
 
 
-def _schreib(p: Path, data) -> None:
+def _write(p: Path, data) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".new")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -67,40 +67,40 @@ def _schreib(p: Path, data) -> None:
 
 def index() -> dict:
     global _index
-    with _INDEX_SPERRE:
+    with _INDEX_LOCK:
         if _index is None:
-            _index = _lies(DIR / "index.json", {})
+            _index = _read(DIR / "index.json", {})
         return _index
 
 
-def speichern() -> None:
-    global _gespeichert
-    with _INDEX_SPERRE:
-        _schreib(DIR / "index.json", index())
-        _gespeichert = time.monotonic()
+def save() -> None:
+    global _saved
+    with _INDEX_LOCK:
+        _write(DIR / "index.json", index())
+        _saved = time.monotonic()
 
 
-def _merken(name: str, datei: str | None, quelle: str | None, sofort: bool = True) -> None:
-    with _INDEX_SPERRE:
-        index()[name] = {"datei": datei, "zeit": _jetzt(), "v": 2, "quelle": quelle if datei else None}
-        if sofort or time.monotonic() - _gespeichert > 2:
-            speichern()
+def _remember(name: str, file: str | None, source: str | None, at_once: bool = True) -> None:
+    with _INDEX_LOCK:
+        index()[name] = {"datei": file, "zeit": _now(), "v": 2, "quelle": source if file else None}
+        if at_once or time.monotonic() - _saved > 2:
+            save()
 
 
-def vorhanden(name: str) -> Path | None:
-    with _INDEX_SPERRE:
+def existing(name: str) -> Path | None:
+    with _INDEX_LOCK:
         e = index().get(name)
     p = DIR / e["datei"] if e and e.get("datei") else None
     return p if p and p.is_file() else None
 
 
-def _gibt_es_nicht(name: str) -> bool:
+def _does_not_exist(name: str) -> bool:
     """Already looked for in vain, and that was not too long ago."""
-    with _INDEX_SPERRE:
+    with _INDEX_LOCK:
         e = index().get(name)
     try:
         return bool(e) and not e.get("datei") and e.get("v") == 2 and \
-            datetime.strptime(e["zeit"], ZEIT) > datetime.now() - timedelta(days=NEU_SUCHEN_TAGE)
+            datetime.strptime(e["zeit"], TIME_FORMAT) > datetime.now() - timedelta(days=SEARCH_AGAIN_DAYS)
     except (KeyError, ValueError):
         return False
 
@@ -111,143 +111,143 @@ def norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
-def seite_auswerten(text: str) -> dict:
+def evaluate_page(text: str) -> dict:
     """All images of a poe2db page with their name: {"items": {…}, "skills": {…}}.
 
     Gems are left out on purpose: poe2db only shows them as a round disc, the wiki shows them as in the game."""
     items, skills = {}, {}
-    for ziel, pfad in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>\s*<img[^>]+src="https://cdn\.poe2db\.tw/image/([\w/\-]+\.(?:webp|png))"', text):
-        n = norm(urllib.parse.unquote(html.unescape(ziel.split("/")[-1])))
-        klein = pfad.lower()
+    for target, path in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>\s*<img[^>]+src="https://cdn\.poe2db\.tw/image/([\w/\-]+\.(?:webp|png))"', text):
+        n = norm(urllib.parse.unquote(html.unescape(target.split("/")[-1])))
+        small = path.lower()
         if not n:
             continue
-        if klein.startswith("art/2ditems/"):
-            items.setdefault(n, pfad)
-        elif klein.startswith("art/2dart/skillicons/") and "/support/" not in klein and "/passives/" not in klein:
-            if n not in skills or ("/4k/" in klein and "/4k/" not in skills[n]):  # the large version is sharper
-                skills[n] = pfad
+        if small.startswith("art/2ditems/"):
+            items.setdefault(n, path)
+        elif small.startswith("art/2dart/skillicons/") and "/support/" not in small and "/passives/" not in small:
+            if n not in skills or ("/4k/" in small and "/4k/" not in skills[n]):  # the large version is sharper
+                skills[n] = path
     return {"items": items, "skills": skills}
 
 
-def verzeichnis() -> dict:
-    global _verzeichnis
-    if _verzeichnis is None:
-        _verzeichnis = _lies(DIR / "catalog.json", {"items": {}, "skills": {}})
-    return _verzeichnis
+def catalog() -> dict:
+    global _catalog
+    if _catalog is None:
+        _catalog = _read(DIR / "catalog.json", {"items": {}, "skills": {}})
+    return _catalog
 
 
-def verzeichnis_ergaenzen(auswertungen: list[dict]) -> None:
-    """Takes in results of seite_auswerten() and saves the catalog."""
-    global _verzeichnis
-    v = verzeichnis()
-    neu = {"zeit": _jetzt(), "items": dict(v["items"]), "skills": dict(v["skills"])}
-    for a in auswertungen:
-        for art in ("items", "skills"):
-            neu[art].update(a[art])
-    _schreib(DIR / "catalog.json", neu)
-    _verzeichnis = neu
+def add_to_catalog(evaluations: list[dict]) -> None:
+    """Takes in results of evaluate_page() and saves the catalog."""
+    global _catalog
+    v = catalog()
+    new = {"zeit": _now(), "items": dict(v["items"]), "skills": dict(v["skills"])}
+    for a in evaluations:
+        for kind in ("items", "skills"):
+            new[kind].update(a[kind])
+    _write(DIR / "catalog.json", new)
+    _catalog = new
 
 
-def verzeichnis_laden(fortschritt=lambda i, n: None) -> list[str]:
+def load_catalog(progress=lambda i, n: None) -> list[str]:
     """Loads the overview pages one after the other. Returns the pages that could not be read, the rest still counts."""
-    gefunden, fehler = [], []
-    for i, s in enumerate(UEBERSICHTEN, 1):
-        fortschritt(i, len(UEBERSICHTEN))
+    found, errors = [], []
+    for i, s in enumerate(OVERVIEWS, 1):
+        progress(i, len(OVERVIEWS))
         time.sleep(PAUSE_S)
         try:
-            gefunden.append(seite_auswerten(_text(POE2DB + s)))
+            found.append(evaluate_page(_text(POE2DB + s)))
         except (OSError, ValueError) as e:
-            fehler.append(f"{s}: {e}")
-    if gefunden:
-        verzeichnis_ergaenzen(gefunden)
-    return fehler
+            errors.append(f"{s}: {e}")
+    if found:
+        add_to_catalog(found)
+    return errors
 
 
 # --- Downloading --------------------------------------------------------------------------------------
 
-def _hol(url: str, timeout: int = 20) -> bytes:
+def _get(url: str, timeout: int = 20) -> bytes:
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
         return r.read(8_000_000)
 
 
 def _text(url: str) -> str:
-    return _hol(url, 45).decode("utf-8", "replace")
+    return _get(url, 45).decode("utf-8", "replace")
 
 
-def _herunterladen(url: str, datei: str) -> str:
+def _download(url: str, file: str) -> str:
     if not url.startswith((CDN, "https://www.poe2wiki.net/")):
         raise ValueError(f"unerwartete Bildadresse {url[:80]}")
-    with _NETZ:
-        roh = _hol(url)
-    if not (roh[:8] == b"\x89PNG\r\n\x1a\n" or (roh[:4] == b"RIFF" and roh[8:12] == b"WEBP")):
+    with _NETWORK:
+        raw = _get(url)
+    if not (raw[:8] == b"\x89PNG\r\n\x1a\n" or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")):
         raise ValueError("kein Bild erhalten")
     DIR.mkdir(parents=True, exist_ok=True)
-    tmp = DIR / f"{datei}.{threading.get_ident()}.tmp"
-    tmp.write_bytes(roh)
-    tmp.replace(DIR / datei)
-    return datei
+    tmp = DIR / f"{file}.{threading.get_ident()}.tmp"
+    tmp.write_bytes(raw)
+    tmp.replace(DIR / file)
+    return file
 
 
-def _aus_verzeichnis(name: str) -> str | None:
+def _from_catalog(name: str) -> str | None:
     """Path of the image according to the catalog."""
-    v = verzeichnis()
+    v = catalog()
     if name.endswith("|skill"):
         return v["skills"].get(norm(name[:-6]))
     return None if "|" in name else v["items"].get(norm(name))
 
 
-def _cdn_datei(pfad: str) -> str:
-    return "p2_" + re.sub(r"(?i)^art/2d(items|art)/", "", pfad).replace("/", "_")
+def _cdn_file(path: str) -> str:
+    return "p2_" + re.sub(r"(?i)^art/2d(items|art)/", "", path).replace("/", "_")
 
 
-_ROEMISCH = re.compile(r"\s+(?:I|II|III|IV|V)$")
+_ROMAN = re.compile(r"\s+(?:I|II|III|IV|V)$")
 
 
-def _titel(name: str) -> list[str]:
+def _titles(name: str) -> list[str]:
     """File titles in the wiki in order of priority. Support tiers often only have an image for tier I (“Zenith II” →
     “Zenith I”), some names are used twice (“Shock” → “Shock (support gem)”)."""
-    name, _, art = name.partition("|")
-    if art == "portrait":
+    name, _, kind = name.partition("|")
+    if kind == "portrait":
         return [f"File:{n} portrait.png" for n in dict.fromkeys((name, name.replace(" at ", "-at-")))]  # “Master-at-Arms”
-    b = _ROEMISCH.sub("", name)
-    namen = [name, f"{b} I", b, f"{name} (support gem)", f"{b} (support gem)", f"{name} (skill gem)"]
-    return [f"File:{n} {'skill' if art == 'skill' else 'inventory'} icon.png" for n in dict.fromkeys(namen)]
+    b = _ROMAN.sub("", name)
+    names = [name, f"{b} I", b, f"{name} (support gem)", f"{b} (support gem)", f"{name} (skill gem)"]
+    return [f"File:{n} {'skill' if kind == 'skill' else 'inventory'} icon.png" for n in dict.fromkeys(names)]
 
 
-def wiki_adressen(namen: list[str]) -> dict[str, str]:
+def wiki_addresses(names: list[str]) -> dict[str, str]:
     """Image addresses for many names, up to 50 titles per request. First the main title, then the variants for the rest."""
     out: dict[str, str] = {}
 
-    def fragen(paare: list[tuple[str, str]], breite: int | None) -> None:
-        for i in range(0, len(paare), WIKI_PAKET):
-            teil = paare[i:i + WIKI_PAKET]
-            q = {"action": "query", "titles": "|".join(dict.fromkeys(t for _, t in teil)), "prop": "imageinfo", "iiprop": "url",
+    def ask(pairs: list[tuple[str, str]], width: int | None) -> None:
+        for i in range(0, len(pairs), WIKI_BATCH):
+            part = pairs[i:i + WIKI_BATCH]
+            q = {"action": "query", "titles": "|".join(dict.fromkeys(t for _, t in part)), "prop": "imageinfo", "iiprop": "url",
                  "format": "json", "formatversion": "2"}
-            if breite:
-                q["iiurlwidth"] = str(breite)
+            if width:
+                q["iiurlwidth"] = str(width)
             with _WIKI:
-                antwort = json.loads(_hol(f"{WIKI_API}?{urllib.parse.urlencode(q)}"))["query"]
-            um = {x["from"]: x["to"] for x in antwort.get("normalized", [])}
+                answer = json.loads(_get(f"{WIKI_API}?{urllib.parse.urlencode(q)}"))["query"]
+            renamed = {x["from"]: x["to"] for x in answer.get("normalized", [])}
             url = {p["title"]: p["imageinfo"][0].get("thumburl") or p["imageinfo"][0]["url"]
-                   for p in antwort.get("pages", []) if p.get("imageinfo")}
-            for n, t in teil:  # order = priority
-                if n not in out and url.get(um.get(t, t)):
-                    out[n] = url[um.get(t, t)]
+                   for p in answer.get("pages", []) if p.get("imageinfo")}
+            for n, t in part:  # order = priority
+                if n not in out and url.get(renamed.get(t, t)):
+                    out[n] = url[renamed.get(t, t)]
 
-    for breite, gruppe in ((PORTRAIT_PX, [n for n in namen if n.endswith("|portrait")]),
-                           (None, [n for n in namen if not n.endswith("|portrait")])):
-        fragen([(n, _titel(n)[0]) for n in gruppe], breite)
-        fragen([(n, t) for n in gruppe if n not in out for t in _titel(n)[1:]], breite)
+    for width, group in ((PORTRAIT_PX, [n for n in names if n.endswith("|portrait")]),
+                         (None, [n for n in names if not n.endswith("|portrait")])):
+        ask([(n, _titles(n)[0]) for n in group], width)
+        ask([(n, t) for n in group if n not in out for t in _titles(n)[1:]], width)
     return out
 
 
-def _wiki_datei(name: str, url: str) -> str:
+def _wiki_file(name: str, url: str) -> str:
     """File name for the local image; thumbnails are called “200px-X.png”."""
     d = re.sub(r"^\d+px-", "", urllib.parse.unquote(urllib.parse.urlsplit(url).path.rsplit("/", 1)[1]))
     return d if re.fullmatch(r"[\w\-. '()&,!]+\.(?:png|webp)", d) else "w_" + norm(name) + ".png"
 
 
-def _poe2db_einzeln(name: str) -> str | None:
+def _poe2db_single(name: str) -> str | None:
     """Last attempt: the own page of the name on poe2db (main image, for skills the first skill icon)."""
     if name.endswith("|portrait"):
         return None
@@ -264,41 +264,41 @@ def _poe2db_einzeln(name: str) -> str | None:
     return m.group(1) if m else None
 
 
-def holen(name: str) -> Path | None:
+def fetch(name: str) -> Path | None:
     """Gets an image: local, catalog, wiki, single page. None = does not exist. Network errors are not remembered."""
-    with _INDEX_SPERRE:
-        sperre = _LAUFEND.setdefault(name, threading.Lock())
-    with sperre:  # never the same image twice at the same time
-        p = vorhanden(name)
-        if p or _gibt_es_nicht(name):
+    with _INDEX_LOCK:
+        lock = _RUNNING.setdefault(name, threading.Lock())
+    with lock:  # never the same image twice at the same time
+        p = existing(name)
+        if p or _does_not_exist(name):
             return p
-        pfad = _aus_verzeichnis(name)
-        if pfad:
+        path = _from_catalog(name)
+        if path:
             try:
-                _merken(name, _herunterladen(CDN + pfad, _cdn_datei(pfad)), "poe2db")
-                return vorhanden(name)
+                _remember(name, _download(CDN + path, _cdn_file(path)), "poe2db")
+                return existing(name)
             except (urllib.error.HTTPError, ValueError):
                 pass  # the catalog is out of date: normal search
-        url = wiki_adressen([name]).get(name)
+        url = wiki_addresses([name]).get(name)
         if url:
-            _merken(name, _herunterladen(url, _wiki_datei(name, url)), "wiki")
-            return vorhanden(name)
-        pfad = _poe2db_einzeln(name)
-        _merken(name, _herunterladen(CDN + pfad, _cdn_datei(pfad)) if pfad else None, "poe2db")
-        return vorhanden(name)
+            _remember(name, _download(url, _wiki_file(name, url)), "wiki")
+            return existing(name)
+        path = _poe2db_single(name)
+        _remember(name, _download(CDN + path, _cdn_file(path)) if path else None, "poe2db")
+        return existing(name)
 
 
-def pfad(namen: list[str]) -> Path | None:
+def path_for(names: list[str]) -> Path | None:
     """Names in order of priority: the first one with an image wins."""
-    for n in namen:
-        p = vorhanden(n)
+    for n in names:
+        p = existing(n)
         if p:
             return p
-    for n in namen[:3]:
+    for n in names[:3]:
         try:
-            p = holen(n)
+            p = fetch(n)
         except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
-            translation.melden(f"Bild für {n} nicht geladen: {e}")
+            translation.report(f"Bild für {n} nicht geladen: {e}")
             return None
         if p:
             return p
@@ -307,57 +307,57 @@ def pfad(namen: list[str]) -> Path | None:
 
 # --- Preloading -----------------------------------------------------------------------------------------
 
-def fehlende(namen: list[str]) -> list[str]:
-    return [n for n in dict.fromkeys(namen) if n and not vorhanden(n) and not _gibt_es_nicht(n)]
+def missing(names: list[str]) -> list[str]:
+    return [n for n in dict.fromkeys(names) if n and not existing(n) and not _does_not_exist(n)]
 
 
-def vorladen(namen: list[str], fortschritt=lambda i, n: None) -> dict:
+def preload(names: list[str], progress=lambda i, n: None) -> dict:
     """Downloads all missing images in the given order, three at a time. What fails gets another chance later."""
-    offen = fehlende(namen)
-    erg = {"gesamt": len(offen), "geladen": 0, "fehlt": 0, "fehler": 0}
-    fertig = 0
-    zaehler = threading.Lock()
+    remaining = missing(names)
+    result = {"gesamt": len(remaining), "geladen": 0, "fehlt": 0, "fehler": 0}
+    finished = 0
+    count_nodes = threading.Lock()
 
-    def einer(n: str, url: str, datei: str, quelle: str) -> None:
-        nonlocal fertig
+    def one(n: str, url: str, file: str, source: str) -> None:
+        nonlocal finished
         ok = True
         try:
-            if not vorhanden(n):
-                _merken(n, _herunterladen(url, datei), quelle, sofort=False)
+            if not existing(n):
+                _remember(n, _download(url, file), source, at_once=False)
         except (OSError, ValueError):
             ok = False
-        with zaehler:
-            erg["geladen" if ok else "fehler"] += 1
-            fertig += 1
-            fortschritt(fertig, len(offen))
+        with count_nodes:
+            result["geladen" if ok else "fehler"] += 1
+            finished += 1
+            progress(finished, len(remaining))
 
-    if not offen:
-        return erg
-    fortschritt(0, len(offen))
+    if not remaining:
+        return result
+    progress(0, len(remaining))
     with ThreadPoolExecutor(3) as pool:
-        for i in range(0, len(offen), WIKI_PAKET):  # in batches, so that the order is roughly kept
-            teil, jobs, suchen = offen[i:i + WIKI_PAKET], [], []
-            for n in teil:
-                p = _aus_verzeichnis(n)
+        for i in range(0, len(remaining), WIKI_BATCH):  # in batches, so that the order is roughly kept
+            part, jobs, searches = remaining[i:i + WIKI_BATCH], [], []
+            for n in part:
+                p = _from_catalog(n)
                 if p:
-                    jobs.append((n, CDN + p, _cdn_datei(p), "poe2db"))
+                    jobs.append((n, CDN + p, _cdn_file(p), "poe2db"))
                 else:
-                    suchen.append(n)
+                    searches.append(n)
             try:
-                adressen = wiki_adressen(suchen) if suchen else {}
+                addresses = wiki_addresses(searches) if searches else {}
             except (OSError, ValueError, KeyError) as e:
-                translation.melden(f"Bildersuche im Wiki übersprungen: {e}")
-                adressen = None
-            for n in suchen:
-                if adressen and n in adressen:
-                    jobs.append((n, adressen[n], _wiki_datei(n, adressen[n]), "wiki"))
-                else:  # on display holen() still looks at the single page, only portraits never exist there
-                    if adressen is not None and n.endswith("|portrait"):
-                        _merken(n, None, None, sofort=False)
-                    with zaehler:
-                        erg["fehlt" if adressen is not None else "fehler"] += 1
-                        fertig += 1
-            list(pool.map(lambda j: einer(*j), jobs))
-    fortschritt(len(offen), len(offen))
-    speichern()
-    return erg
+                translation.report(f"Bildersuche im Wiki übersprungen: {e}")
+                addresses = None
+            for n in searches:
+                if addresses and n in addresses:
+                    jobs.append((n, addresses[n], _wiki_file(n, addresses[n]), "wiki"))
+                else:  # on display fetch() still looks at the single page, only portraits never exist there
+                    if addresses is not None and n.endswith("|portrait"):
+                        _remember(n, None, None, at_once=False)
+                    with count_nodes:
+                        result["fehlt" if addresses is not None else "fehler"] += 1
+                        finished += 1
+            list(pool.map(lambda j: one(*j), jobs))
+    progress(len(remaining), len(remaining))
+    save()
+    return result

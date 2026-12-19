@@ -60,6 +60,20 @@ Use one English word per German word everywhere:
 | Stufe (Mod) | tier | Stand | status |
 | Schwerpunkte | focus | Eignungstest | suitability test |
 | Anforderung | requirement | Knoten | node |
+| Ort | place | Gebiet | area |
+| Akt | act | Aszendenz | ascendancy |
+| Händlerware | goods | Anbieter (KI) | provider |
+| Hinweis | note | Meldung | notification, message |
+| Titel | title | Grund | reason |
+| Zeit | time (variable: `stamp`) | Quelle | source |
+| Belohnung | reward | Aufstieg | trial |
+| Endziel | final target | Endbaum, `ende` | final |
+| haupt (Passivbaum) | main | eigener | own |
+| Abo | subscription | Malus | penalty |
+| Sockel | sockets | Fenster | window |
+| Taste | hotkey | Deckkraft | opacity |
+| angeheftet | pinned | Sicherung | backup |
+| Muster | pattern | Vorlage | template |
 
 Extend the table when you decide on further terms.
 
@@ -67,7 +81,7 @@ Extend the table when you decide on further terms.
 
 **Data files (phase 4).** Players have folders with German keys.
 
-- Convert them once at start, after a backup. `characters.py` already does this for file names (`ALTE_NAMEN`, `umbenennen`). Both steps must work one after the other, because some folders still have the German file names.
+- Convert them once at start, after a backup. `characters.py` already does this for file names (`OLD_NAMES`, `rename_files`). Both steps must work one after the other, because some folders still have the German file names.
 - An interrupted conversion must finish at the next start. Unknown keys stay as they are. Nothing is ever overwritten or deleted.
 - The same applies to `armory-settings.json`, `armory-profiles.json`, `overlay/settings.json` and the value `armory-design` in the browser (`klassisch`, `saphir` and so on).
 - `drops.txt`, `gear.txt` and the archive have German and English header lines. Both must stay readable.
@@ -80,7 +94,7 @@ Extend the table when you decide on further terms.
 
 - `LS()` in `language.js` and `ls()` in `translation.py` must give the same result for every text. They match server texts by pattern: texts written by the player (`{0=}`) first, then lists, then the remaining patterns.
 - Both contain German words on purpose, for example the rule for "A oder B".
-- `liste()` returns German first, and `kanonisch()` and `in_allen_sprachen()` rely on that order. The interface sorts separately.
+- `languages()` returns German first, and `canonical()` and `in_all_languages()` rely on that order. The interface sorts separately.
 - `tools/languages.py` finds texts through lists of German names (`FIELDS`, `CALLS`, `CONSTANTS`, `COMPOSED`, `VERDICTS`). Change them together with the names.
 - Create `static/languages/de.json` from `en.json`, then delete `en.json`. Move its header values (`_name`, `_locale`, `_ki_name`) into the code.
 - The fallback for a missing translation is the English text in the code. `translation.py`, `language.js` and `overlay/main.js` no longer load or merge an English file.
@@ -125,8 +139,9 @@ Extend the table when you decide on further terms.
 |---|---|
 | 0 | Done. `tests/compare` compares two versions of the app, [tests/README.md](../tests/README.md) explains how. The self-test reports both deliberate mistakes |
 | 1 | Done. The comparison reports no difference, and the code without comments is identical |
+| 2 | Done. The comparison reports no difference |
 
-Next: phase 2.
+Next: phase 3.
 
 ## Findings
 
@@ -143,3 +158,15 @@ Next: phase 2.
 - `tracker.html` asks for `window.melden`, but `melden` is a `const` and therefore never part of `window`.
 - Two texts of the setup say different things in German and English: where to find the guide images ("Reiter Kampagne" and "Character and Skills tabs"), and the instructions for the passive tree.
 - If the settings contain an unknown language, the app falls back to German.
+**Only renamed, not tested, because it needs Windows.** Please try these on Windows:
+
+| Place | How to try it |
+|---|---|
+| `logger_loop`, `_clip_api`, `clip_text`, `beep`, `check_old_logger` in `server.py` | Copy an item in the game with Ctrl+Alt+C: it appears in the loot tab, and there is a sound |
+| `foreground`, `focus_game` | F2 opens the overlay only while the game is in front, and the game gets the keyboard back |
+| `start_overlay`, `stop_old_overlays` | Start the app twice: only one overlay stays |
+| `set_autostart` | Switch the automatic start on and off. The shortcut in the startup folder has the right target |
+| `SingleServer.server_bind`, `stop_old_instances` | Start the app twice on the same port |
+| `output_to_file` | Start with `Start Armory.cmd`: `_app/armory.log` is written |
+| `_dpapi`, `graphics_card` in `ai.py` | Save an API key and restart. The AI settings name the graphics card if it is too small |
+| Installation and sign-in in `ai_accounts.py` | Advisor → AI: install a program and sign in |
