@@ -940,7 +940,7 @@ def search_options() -> dict:
     b, boots = z["calculated"], z["equip"].get("boots")
     missing = [e for e in next_steps.ELEMENT if min(b["resi"][e]["value"], b["resi_next"][e]["value"]) < next_steps.RESI_GOAL] if z["equip"] else []
     guide = (guide_gear_for(b["act"]) or {}).get("slots", [])
-    return {"game": language_of_game(), "limit": search_builder.LIMIT, "names": names, "modifiers": mods,
+    return {"game": language_of_game(), "limit": search_builder.LIMIT, "kinds": names, "modifiers": mods,  # not “names”: that is the dictionary of the game's language for every page
             "classes": [{"name": c, "shown": short(words.item_class(c), words.class_label), "first": c in relevant or poeitem.slot_type(c) not in ("weapon", "offhand", "other")} for c in names],
             "rarities": [{"name": r, "shown": short(words.rarity(r), words.rarity_label)} for r in search_builder.RARITIES],
             "suggestions": search_builder.suggestions(missing, relevant, focus(), int(poeitem.total({"boots": boots}).get("ms", 0)) if boots else 0, guide)}

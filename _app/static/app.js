@@ -36,7 +36,7 @@ async function api(path, data, retry = true) {
     window.dispatchEvent(new Event('gamelanguage'));
   }
   if (j.in_game) Object.assign(IN_GAME, j.in_game);
-  if (j.names) { Object.assign(NAMES, j.names); NAMES_RX = null; }
+  if (j.names && !Array.isArray(j.names)) { Object.assign(NAMES, j.names); NAMES_RX = null; }
   return j;
 }
 // The app works with the English texts of the items. If the game runs in another language, the server sends the texts as they are there:

@@ -52,8 +52,8 @@ function searchRow(row, r) {
 // The modifiers these items can have, that fit what has been typed, in the language of the game or in English
 function drawHits() {
   const { options: o, choice: c } = BUILDER, words = BUILDER.find.toLowerCase().split(/\s+/).filter(Boolean), used = new Set(c.rows.flatMap(r => r.mods.map(m => m.text)));
-  const fits = words.length ? o.modifiers.filter(m => !used.has(m.text) && (!c.classes.length || m.classes.some(x => c.classes.includes(o.names[x]))) && words.every(w => m.low.includes(w))) : [];
-  const weight = m => c.classes.length ? -m.classes.filter(x => c.classes.includes(o.names[x])).length : -m.classes.length;
+  const fits = words.length ? o.modifiers.filter(m => !used.has(m.text) && (!c.classes.length || m.classes.some(x => c.classes.includes(o.kinds[x]))) && words.every(w => m.low.includes(w))) : [];
+  const weight = m => c.classes.length ? -m.classes.filter(x => c.classes.includes(o.kinds[x])).length : -m.classes.length;
   const hits = fits.sort((a, b) => weight(a) - weight(b) || a.shown.length - b.shown.length).slice(0, 12);
   $('#sb-hits').innerHTML = hits.map(m => `<button type="button" class="sb-hit" data-add="${esc(m.text)}">${esc(m.shown.replace(/#/g, '…'))}${m.range ? ` <span class="quiet small">${esc(m.range)}</span>` : ''}</button>`).join('') +
     (words.length && !hits.length ? L('<div class="quiet small">No modifier with these words on these items.</div>') : '') +

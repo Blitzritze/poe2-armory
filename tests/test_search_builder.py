@@ -8,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import gamedata  # noqa: E402
 import search_builder as sb  # noqa: E402
+import server  # noqa: E402
 
 FIRE, COLD, LIFE, SPEED = "+#% to Fire Resistance", "+#% to Cold Resistance", "+# to maximum Life", "#% increased Movement Speed"
 REGEN, PHYS, SPELL = "# Life Regeneration per second", "Adds # to # Physical Damage", "#% increased Spell Damage"
@@ -145,6 +146,15 @@ class Builder(unittest.TestCase):
         self.assertEqual(s["Faster boots"]["rows"][0]["mods"], [{"text": SPEED, "min": 15}])
         self.assertEqual(s["Guide: Ring"]["rows"][0]["mods"], [{"text": FIRE, "min": None}])
         self.assertEqual(sb.suggestions([], [], [], 35, []), [])
+
+
+class Page(unittest.TestCase):
+    def test_no_field_that_means_something_else(self):
+        """The page takes “names”, “in_game” and “game_language” of every answer as the words of the game: 15% became “Helmets%” because of a list called names."""
+        source = (Path(server.__file__)).read_text(encoding="utf-8")
+        for f in ("search_options", "self_test_answer", "steps"):
+            body = re.search(rf"(?ms)^def {f}\(.*?(?=^def )", source)[0]
+            self.assertFalse(re.findall(r'[{,]\s*"(?:names|in_game|game_language|error)":', body), f)
 
 
 if __name__ == "__main__":
