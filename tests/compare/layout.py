@@ -58,6 +58,7 @@ DIALOGS = {
     "equip": "(d => askEquip(d, d.comparison.variants[0].slot))(drops.find(d => d.comparison?.variants?.length))",
     "update": "showUpdate()",
     "what is new": "showChangelog()",
+    "self-test": "showSelfTest({})",
 }
 
 
