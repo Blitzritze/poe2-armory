@@ -642,7 +642,7 @@ def charm_count(equip: dict, char: dict) -> dict:
             if name != line and known.get(name) and name not in allocated:
                 other.append({"kind": "passive", "name": name, "n": known[name]})
     for q in char.get("quests") or []:
-        if q.get("done") and (m := re.match(r"\+(\d+) charm slots?\b", q.get("reward") or "", re.I)):
+        if q.get("done") and (m := re.search(r"\+(\d+) charm[ -]slots?\b", q.get("reward") or "", re.I)):  # “+1 Charm-Slot” in profiles from German versions
             other.append({"kind": "quest", "name": q["name"].split(" (")[0], "n": int(m[1])})
     rest = int(char.get("charm_slots_extra") or 0) - sum(x["n"] for x in other)  # entered by hand in old versions
     if rest > 0:

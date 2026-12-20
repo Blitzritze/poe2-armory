@@ -49,6 +49,10 @@ class Counting(unittest.TestCase):
         self.assertEqual(self.count({"belt": BELT, "body": BODY, "weapon": WEAPON}, quests=done), 5)
         self.assertEqual(self.count({"belt": BELT, "body": BODY, "weapon": WEAPON, "amulet": AMULET}, quests=done), 6)
 
+    def test_rewards_are_written_differently(self):
+        for reward in ("+1 charm slot", "+1 Charm Slot", "+1 Charm-Slot", "Skill Gem, +1 Charm Slot"):
+            self.assertEqual(self.count({"belt": BELT}, quests=[{**QUEST, "reward": reward, "done": True}]), 3, reward)
+
     def test_a_notable_counts_once(self):
         self.allocated = ["Hunter's Talisman"]
         self.assertEqual(self.count({"belt": BELT}), 3)
