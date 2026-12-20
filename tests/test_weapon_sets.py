@@ -7,6 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import ai  # noqa: E402
+import game_language  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 
@@ -30,12 +31,12 @@ class Sets(unittest.TestCase):
 
     def test_one_weapon_as_before(self):
         self.assertEqual(self.where(item("Staves"), weapon=item("Staves")), (["weapon"], ["weapon2"]))
-        self.assertEqual(self.where(item("Shields"), weapon=item("Maces", "M"), offhand=item("Shields"))[0], ["offhand"])
+        self.assertEqual(self.where(item("Targes"), weapon=item("Maces", "M"), offhand=item("Targes"))[0], ["offhand"])
 
     def test_two_weapons_of_the_same_kind(self):
         self.assertEqual(self.where(item(SWORD), weapon=item(SWORD), offhand=item(SWORD))[0], ["weapon", "offhand"])
         self.assertEqual(self.where(item(SWORD), weapon=item(SWORD))[0], ["weapon", "offhand"])  # the other hand is empty
-        self.assertEqual(self.where(item(SWORD), weapon=item(SWORD), offhand=item("Shields"))[0], ["weapon"])
+        self.assertEqual(self.where(item(SWORD), weapon=item(SWORD), offhand=item("Targes"))[0], ["weapon"])
         self.assertEqual(self.where(item("Daggers"), weapon=item(SWORD))[0], ["weapon"])
         self.assertEqual(self.where(item("Spears"), weapon=item("Spears"))[0], ["weapon"])  # these cannot be used in pairs
 
@@ -50,12 +51,12 @@ class Sets(unittest.TestCase):
         self.assertEqual(self.where(item("Wands"), **worn)[0], ["weapon", "weapon2"])  # fits none, so you see both
 
     def test_it_is_also_compared_with_everything_else_it_could_replace(self):
-        worn = {"weapon": item("Wands"), "offhand": item("Foci"), "weapon2": item("Wands"), "offhand2": item("Shields")}
-        self.assertEqual(self.where(item("Shields"), **worn), (["offhand2"], []))
+        worn = {"weapon": item("Wands"), "offhand": item("Foci"), "weapon2": item("Wands"), "offhand2": item("Targes")}
+        self.assertEqual(self.where(item("Targes"), **worn), (["offhand2"], []))
         self.assertEqual(self.also, ["offhand"])  # the focus of the other set
         self.assertEqual(self.where(item("Foci"), **worn)[0], ["offhand"])
         self.assertEqual(self.also, ["offhand2"])
-        self.where(item(SWORD), weapon=item(SWORD), offhand=item("Shields"))
+        self.where(item(SWORD), weapon=item(SWORD), offhand=item("Targes"))
         self.assertEqual(self.also, ["offhand"])  # a second sword instead of the shield
         self.where(item("Sceptres"), weapon=item("Wands"), offhand=item("Foci"))
         self.assertEqual(self.also, ["offhand"])
@@ -63,15 +64,15 @@ class Sets(unittest.TestCase):
         self.assertEqual(self.also, [])  # not a sceptre in both hands
         self.where(item("Wands"), weapon=item("Wands"), offhand=item("Foci"), weapon2=item("Staves"))
         self.assertEqual(self.also, ["weapon2"])
-        self.where(item("Shields"), weapon=item("Staves"), weapon2=item("Wands"), offhand2=item("Shields"))
+        self.where(item("Targes"), weapon=item("Staves"), weapon2=item("Wands"), offhand2=item("Targes"))
         self.assertEqual(self.also, [])  # nothing fits next to a staff
 
     def test_a_set_that_only_the_guide_names(self):
         """Set 1 with two maces, set 2 with a mace and a shield, and the second set has not been recorded yet."""
         worn, plan = {"weapon": item("One Hand Maces", "A"), "offhand": item("One Hand Maces", "B")}, {**CHAR, "_guide_sets": [2]}
         slots = lambda new, char: [(x["slot"], x["old_name"], bool(x.get("also"))) for x in poeitem.compare(new, worn, char)["variants"]]  # noqa: E731
-        self.assertEqual(slots(item("Shields"), CHAR), [("offhand", "B", False)])
-        self.assertEqual(slots(item("Shields"), plan), [("offhand", "B", False), ("offhand2", None, False)])
+        self.assertEqual(slots(item("Targes"), CHAR), [("offhand", "B", False)])
+        self.assertEqual(slots(item("Targes"), plan), [("offhand", "B", False), ("offhand2", None, False)])
         self.assertEqual(slots(item("One Hand Maces"), plan), [("weapon", "A", False), ("offhand", "B", False), ("weapon2", None, True)])
 
     def test_which_sets_the_guide_wants(self):
@@ -92,7 +93,7 @@ class Sets(unittest.TestCase):
 
     def test_a_pair_instead_of_a_two_handed_weapon(self):
         char, staff = {**CHAR, "relevant_weapons": ["Staves", "Wands"]}, {"weapon": item("Staves", "Old Staff", mod="+30% to Fire Resistance")}
-        wand, shield = item("Wands", "New Wand", mod="+10% to Fire Resistance"), item("Shields", "Kept Shield", mod="+50 to maximum Life")
+        wand, shield = item("Wands", "New Wand", mod="+10% to Fire Resistance"), item("Crest Shields", "Kept Shield", mod="+50 to maximum Life")
         for a, b in ((wand, shield), (shield, wand)):
             p = poeitem.pairs(a, staff, char, [(b, "kept item"), (item("Helmets"), "kept item"), (item(SWORD), "kept item"), (item("Staves"), "kept item")])
             self.assertEqual([(x["with"], x["slot_label"], x["old_name"]) for x in p], [(b["name"], "Weapon", "Old Staff")])
@@ -106,7 +107,7 @@ class Sets(unittest.TestCase):
         self.assertEqual([x["slot_label"] for x in two], ["Weapon (set 2)"])
 
     def test_the_ai_gets_all_of_it(self):
-        worn, shield = {"weapon": item("Staves", "Old Staff"), "weapon2": item("Wands", "W"), "offhand2": item("Foci", "Old Focus")}, item("Shields", "New Shield")
+        worn, shield = {"weapon": item("Staves", "Old Staff"), "weapon2": item("Wands", "W"), "offhand2": item("Foci", "Old Focus")}, item("Crest Shields", "New Shield")
         t = poeitem.comparison_text(shield, poeitem.compare(shield, worn, CHAR), poeitem.pairs(shield, worn, CHAR, [(item("Wands", "Kept Wand"), "kept item")]))
         self.assertIn("Instead of Offhand (set 2) (Old Focus):", t)
         self.assertIn("As a pair with “Kept Wand” (kept item) instead of Weapon (Old Staff), both have to be equipped:", t)
@@ -120,6 +121,20 @@ class Sets(unittest.TestCase):
         self.assertNotIn("Equip", ai.allowed_verdicts(block))
         self.assertIn("Equip", ai.allowed_verdicts(block + "As a pair with “Y” (kept item) instead of Weapon (Z), both have to be equipped:\n  Mana: 1 -> 2 (+1)\n"))
 
+    def test_every_kind_of_shield(self):
+        for cls in ("Tower Shields", "Crest Shields", "Targes", "Bucklers"):
+            self.assertEqual(poeitem.slot_type(cls), "offhand", cls)
+            v = poeitem.compare(item(cls, mod="+40 to maximum Life"), {"weapon": item(SWORD), "offhand": item("Bucklers")}, CHAR)
+            self.assertEqual((v["category"], v["variants"][0]["slot"], v["variants"][0]["deltas"][0]["delta"]), ("gear", "offhand", 30), cls)
+        worn = {"weapon": item("Wands"), "offhand": item("Foci"), "weapon2": item(SWORD), "offhand2": item("Tower Shields")}
+        self.assertEqual(self.where(item("Targes"), **worn)[0], ["offhand2"])  # a shield belongs to the set with a shield, whatever its kind
+
+    def test_every_item_class_of_the_game_has_its_place(self):
+        """What the game data calls a class, without jewels. A new class after a patch shows up here."""
+        for cls in game_language.CLASS_OF_KIND.values():
+            if cls not in ("Skill Gems", "Support Gems", "Stackable Currency", "Augment", "Omen", "Waystones", "Jewels"):
+                self.assertNotEqual(poeitem.slot_type(cls), "other", cls)
+
     def test_passives_that_change_the_rules(self):
         worn = {"weapon": item(MACE2), "offhand": item(MACE2)}
         self.assertEqual(self.where(item(MACE2), **worn)[0], ["weapon"])
@@ -132,7 +147,7 @@ class Sets(unittest.TestCase):
 
     def test_two_weapons_count_as_their_average(self):
         one, two = item(SWORD, damage="10-20"), item(SWORD, damage="30-40")
-        self.assertEqual([poeitem.total({"weapon": a, "offhand": b})["dps"] for a, b in ((one, None), (one, two), (one, item("Shields")))], [15, 25, 15])
+        self.assertEqual([poeitem.total({"weapon": a, "offhand": b})["dps"] for a, b in ((one, None), (one, two), (one, item("Targes")))], [15, 25, 15])
 
     def test_the_comparison_stays_within_the_set(self):
         worn = {"weapon": item(SWORD, mod="+30% to Fire Resistance"), "weapon2": item(BOW, "Old", damage="10-10"), "offhand2": item("Quivers", mod="+20 to maximum Life")}

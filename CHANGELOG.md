@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.3.1 (2026-12-20)
+
+### Fixed
+
+- Targes and crest shields were not recognised as offhand, so the app did not compare them and you could not equip them. Tower shields and bucklers always worked
+
 ## 1.3.0 (2026-12-20)
 
 ### New

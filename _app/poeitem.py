@@ -35,10 +35,11 @@ SLOT_LABEL = {
     "weapon2": "Weapon (set 2)", "offhand2": "Offhand (set 2)", "weapon3": "Weapon (set 3)", "offhand3": "Offhand (set 3)",
 }
 ARMOUR_CLASSES = {"Helmets", "Body Armours", "Gloves", "Boots"}
+SHIELDS = {"Tower Shields", "Crest Shields", "Targes", "Bucklers", "Shields"}  # the game has four kinds. “Shields” is what builds and older files say
 SLOT_FOR_CLASS = {
     "Helmets": "helmet", "Body Armours": "body", "Gloves": "gloves", "Boots": "boots", "Belts": "belt",
-    "Amulets": "amulet", "Rings": "ring", "Foci": "offhand", "Shields": "offhand", "Tower Shields": "offhand",
-    "Bucklers": "offhand", "Quivers": "offhand", "Life Flasks": "flask", "Mana Flasks": "flask", "Charms": "charm",
+    "Amulets": "amulet", "Rings": "ring", "Foci": "offhand", **dict.fromkeys(SHIELDS, "offhand"),
+    "Quivers": "offhand", "Life Flasks": "flask", "Mana Flasks": "flask", "Charms": "charm",
 }
 TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
 PAIRS = {"One Hand Maces", "One Hand Swords", "One Hand Axes", "Daggers"}  # two of the same kind can be used at once, other weapons cannot
@@ -466,8 +467,9 @@ def places(item: dict, equip: dict, every_set: bool = True, planned: list[int] =
     planned: sets the guide wants now, they count even if nothing has been recorded for them yet."""
     sets = sorted({*sets_in_use(equip), *(n for n in planned if n in WEAPON_SETS)})
     fits = [(n, h) for n in sets for h in hands(item, in_set(equip, n))]
-    kind = lambda n, h: (in_set(equip, n).get(h) or {}).get("class")  # noqa: E731
-    same = [(n, h) for n, h in fits if kind(n, h) == item["class"] or h == "offhand" and not kind(n, h) and kind(n, "weapon") == item["class"]]
+    group = lambda cl: "Shields" if cl in SHIELDS else cl  # noqa: E731 - a targe replaces a tower shield
+    kind, mine = lambda n, h: group((in_set(equip, n).get(h) or {}).get("class")), group(item["class"])  # noqa: E731
+    same = [(n, h) for n, h in fits if kind(n, h) == mine or h == "offhand" and not kind(n, h) and kind(n, "weapon") == mine]
     best = same or fits or [(1, slot_type(item["class"]))]
     also = [x for n in sets for h in sorted(hands(item, in_set(equip, n), True), reverse=True) if (x := (n, h)) not in best] if every_set else []
     slot = lambda n, h: WEAPON_SETS[n][h == "offhand"]  # noqa: E731
