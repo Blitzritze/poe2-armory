@@ -111,7 +111,7 @@ Commit and push.
 | Korean | done, not proofread by a person yet |
 | Japanese | done, not proofread by a person yet |
 | Traditional Chinese | done, not proofread by a person yet |
-| Thai | open |
+| Thai | done, not proofread by a person yet |
 | Turkish | open |
 | Final checks and documents | open |
 
