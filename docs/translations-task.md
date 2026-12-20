@@ -107,7 +107,7 @@ Commit and push.
 | French | done, not proofread by a person yet |
 | Spanish | done, not proofread by a person yet |
 | Portuguese (Brazil) | done, not proofread by a person yet |
-| Russian | open |
+| Russian | done, not proofread by a person yet |
 | Korean | open |
 | Japanese | open |
 | Traditional Chinese | open |
@@ -125,7 +125,7 @@ Bugs and open points that were found on the way. Nothing of this was changed, ex
 - Some words are fixed in the code and stay English in every language, also in German: "Inventory" above the inventory, "Stash" above the stash, "Energy Shield", "Mana" and "Spirit" in the setup, "Level:" in the skills panel, "Map" in the quest tracker, and the marks `fractured`, `Impl`, `Unique`, `Notable` and `Keystone`.
 - **Quest rewards next to a game in the same language:** the name of the trial is replaced before the sentence is translated, so half of it stays English, also in German: "Aufstieg 2: the other trial, e.g. Die Prüfung des Chaos". With an English game the line is right.
 - The character window of the classic design has the words of the game, so in English for an English game. Only "Chaos" goes through the translation (`['chaos', L('Chaos'), …]` in `app.js`). In German that is the same word, in Spanish it reads Fire, Cold, Lightning, Caos.
-- Str, Dex and Int stay English in the warnings about requirements and in the skills panel, because there are no keys for them.
+- Str, Dex and Int next to "Support Gem Capacity" in the skills panel stay English, also next to a game in the same language. `skills.js` has its own list for them. The build overview does use the words of the game.
 - **Words of the game without a confirmed source:** "Support Gem Capacity", "Ancient Augments" (only Spanish is confirmed), "Castle materials", "Reforging Bench", "Desecration" as a noun, "Basic attack" and salvaging an item. They are translated by their meaning or stay English. Please compare them with the game.
 - **Turkish:** there is no source at all, so the terms of the game stay English and everything around them is a free translation.
 - **Thai game:** 340 gem names in the dictionary still carry markup of the game, for example `<size:37>{ศรสายฟ้า}` for Lightning Arrow. The app shows it like that on the cards and in the skills tab. `game_language.py` would have to remove it when it reads the names.
