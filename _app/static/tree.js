@@ -369,7 +369,7 @@ function nodeAt(sx, sy) {
 
 function nodeTip(k) {
   const n = TREE.K[k], currentNodes = treeOf('current'), targetNodes = treeOf('target');
-  const type = { notable: 'Notable', keystone: 'Keystone', jewel: L('Jewel socket'), attribute: L('Attribute'), 'asc-start': L('Ascendancy') }[n.t] || '';
+  const type = { notable: gameWord('Notable'), keystone: gameWord('Keystone'), jewel: L('Jewel socket'), attribute: L('Attribute'), 'asc-start': L('Ascendancy') }[n.t] || '';
   const rows = n.values.map(s => `<div class="tt-mod">${esc(s).replace(/\n/g, '<br>')}</div>`).join('');
   const st = [];
   st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));

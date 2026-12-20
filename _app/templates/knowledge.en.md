@@ -9,7 +9,7 @@ General rules; the setup writes the build section.
 - **Resistance penalty** depends on the act **you are currently in**: Act 1: 0, Act 2: −10, Act 3: −20 (both confirmed). Assumed beyond that: −10 per act, −60 in the endgame. The cap is 75%. There is currently no penalty on chaos.
 - **1 Strength = +2 Life** (confirmed). About +12 Life per level-up.
 - **Attribute trap:** if an item you take off gives Str/Dex/Int, other equipped items can become unusable. The app calculates this and warns you.
-- Every charm needs a charm slot: belt slots, +1 from the Medallion quest (6 charm slots at most).
+- Every charm needs a charm slot, 6 at most: 1–2 from the belt, and +1 each from the Medallion quest (Act 2), the notable Hunter's Talisman (in the tree or instilled), a Rune of Liberation in the active weapon and an Idol of Maxarius in the body armour. The app counts them.
 
 ## Crafting rules 1.0
 - **Transmutation**: white → magic (1 mod). **Augmentation**: adds a mod to a magic item. If a prefix or suffix is missing, you are **guaranteed** to get the missing one. Magic: at most 1 prefix + 1 suffix.

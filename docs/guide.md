@@ -103,6 +103,8 @@ The character panel and inventory, followed by the build overview: resistances i
 
 The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **Read screenshot** and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
 
+**Charm slots:** you can have six at most, and most characters have fewer. The app counts them: one or two from the belt, and one each from the Medallion quest (tick it off), the notable Hunter's Talisman (in your tree or on your amulet), a Rune of Liberation in your weapon and an Idol of Maxarius in your body armour. The line below the inventory shows what it found. If that is wrong, choose the number there. A new charm is only compared with the slots you have.
+
 **Gear according to the guide** shows what your guide wants for each slot, and the AI knows it too. It comes from a build file or from a screenshot of the gear section.
 
 ### Build files

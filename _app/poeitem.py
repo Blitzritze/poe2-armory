@@ -20,10 +20,13 @@ _MOD_HDR = re.compile(
 _FLAG_LINES = {"Fractured Item", "Corrupted", "Mirrored", "Unidentified", "Sanctified"}
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
+CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most players have fewer: charm_count()
+WORN_SLOTS = [*GEAR_SLOTS, "flask1", "flask2", *CHARM_SLOTS]
 SLOT_LABEL = {
     "weapon": "Weapon", "offhand": "Offhand", "helmet": "Helmet", "body": "Body Armour", "gloves": "Gloves",
     "boots": "Boots", "belt": "Belt", "amulet": "Amulet", "ring1": "Ring 1", "ring2": "Ring 2",
     "flask1": "Life Flask", "flask2": "Mana Flask", "charm1": "Charm 1", "charm2": "Charm 2", "charm3": "Charm 3",
+    "charm4": "Charm 4", "charm5": "Charm 5", "charm6": "Charm 6",
     "gem": "Skill Gem",
 }
 ARMOUR_CLASSES = {"Helmets", "Body Armours", "Gloves", "Boots"}
@@ -261,7 +264,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
     (r"^(\d+)% increased Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]))),
     (r"^(\d+)% increased Critical Hit Chance for Spells$", lambda m, w: _add(w, "crit_spell", int(m[1]))),
     (r"^([\d.,]+) Life Regeneration per second$", lambda m, w: _add(w, "regen", _num(m[1]))),
-    (r"^Has (\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),
+    (r"^(?:Has |\+)(\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),
 ]]
 # On armour these mods are local and already part of the base value; only elsewhere they count globally.
 _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [
@@ -625,15 +628,38 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
              "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new}]
 
 
+charm_passives = lambda: ({}, [])  # noqa: E731 - set by server.py: {notable: charm slots it gives}, [allocated ones]
+
+
+def charm_count(equip: dict, char: dict) -> dict:
+    """How many charm slots the character has and where they come from. A number the player has chosen counts more."""
+    known, allocated = charm_passives()
+    sources = [{"kind": "gear", "name": SLOT_LABEL[s], "n": n} for s in GEAR_SLOTS if (n := values(equip.get(s)).get("charm_slots"))]
+    other = [{"kind": "passive", "name": name, "n": known[name]} for name in allocated if known.get(name)]
+    for it in filter(None, (equip.get(s) for s in GEAR_SLOTS)):  # instilled: the notable stands on the amulet
+        for line in (clean(z) for m in it["mods"] for z in m["lines"]):
+            name = line.removeprefix("Allocates ")
+            if name != line and known.get(name) and name not in allocated:
+                other.append({"kind": "passive", "name": name, "n": known[name]})
+    for q in char.get("quests") or []:
+        if q.get("done") and (m := re.match(r"\+(\d+) charm slots?\b", q.get("reward") or "", re.I)):
+            other.append({"kind": "quest", "name": q["name"].split(" (")[0], "n": int(m[1])})
+    rest = int(char.get("charm_slots_extra") or 0) - sum(x["n"] for x in other)  # entered by hand in old versions
+    if rest > 0:
+        other.append({"kind": "other", "name": "", "n": rest})
+    sources += other
+    found, chosen = min(len(CHARM_SLOTS), sum(x["n"] for x in sources)), char.get("charm_slots")
+    return {"count": chosen or found, "found": found, "chosen": chosen, "max": len(CHARM_SLOTS), "sources": sources,
+            "worn": sum(1 for s in CHARM_SLOTS if equip.get(s))}
+
+
 def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
     new = charm_values(item)
-    belt = equip.get("belt")
-    slots = (values(belt).get("charm_slots", 0) if belt else 0) + int(char.get("charm_slots_extra", 0) or 0)
-    slots = max(1, min(3, slots))
-    equipped = {s: equip.get(s) for s in ("charm1", "charm2", "charm3")}
+    slots = max(1, charm_count(equip, char)["count"])
+    equipped = {s: equip.get(s) for s in CHARM_SLOTS}
     same = [s for s, it in equipped.items() if it and charm_type(it) == new["type"]]
     variants = []
-    for slot in ("charm1", "charm2", "charm3")[:slots]:
+    for slot in CHARM_SLOTS[:slots]:
         old_item = equipped[slot]
         old = charm_values(old_item) if old_item else None
         a = old or {}
@@ -734,11 +760,10 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
             elif (x["slot"], x["attr"]) in old_ok:
                 warn.append(f"{ATTR_NAME[x['attr']]} trap: {SLOT_LABEL[x['slot']]} ({x['name']}) requires "
                             f"{x['needs']}, you would only have {x['has']} left.")
-        if type_ == "belt":
-            charms = sum(1 for s in ("charm1", "charm2", "charm3") if equip.get(s))
-            slots_new = values(item).get("charm_slots", 0) + int(char.get("charm_slots_extra", 1))
-            if charms > slots_new:
-                warn.append(f"Only {slots_new} charm slots, you are using {charms} charms.")
+        c_before, c_after = charm_count(equip, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
+        slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
+        if slots_new < c_before["count"] and c_before["worn"] > slots_new:
+            warn.append(f"Only {slots_new} charm slots, you are using {c_before['worn']} charms.")
         old = equip.get(slot)
         w_before, w_after = more_total(equip), more_total(new)
         more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),

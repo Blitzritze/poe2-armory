@@ -859,7 +859,13 @@
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "El árbol objetivo, las gemas y el equipo ya están cargados. Ahora completa aquí el resto.",
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Para esto la app necesita el programa gratuito «{0}» de {1}, que se instala una sola vez. Trabaja en segundo plano sin que se vea.",
     "Tick off everything before the endgame": "Marcar todo lo anterior al Endgame",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Por ahora las respuestas de la IA solo se han probado en inglés y alemán. Si se leen mal en tu idioma, activa «La IA responde en inglés»."
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Por ahora las respuestas de la IA solo se han probado en inglés y alemán. Si se leen mal en tu idioma, activa «La IA responde en inglés».",
+    "Charm slots": "Espacios de charm",
+    "Automatic: {0}": "Automático: {0}",
+    "You are wearing {0} charms. Please choose the right number.": "Llevas {0} charms. Elige el número correcto.",
+    "This charm slot is not unlocked yet.": "Este espacio de charm aún no está desbloqueado.",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Un charm nuevo solo se compara con esta cantidad. La app cuenta sola el cinturón, la misión, el árbol de pasivas, las runas y los ídolos.",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Tu juego está en {0}. Por eso los objetos, gemas, misiones y mods conservan aquí el nombre que tienen allí."
   },
   "server": {
     "Equip": "Equipar",
@@ -1428,7 +1434,15 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "Necesita Claude Pro o superior; el plan gratuito no basta.",
     "the other trial, e.g. {0}": "la otra prueba, ej.: {0}",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Charm 4",
+    "Charm 5": "Charm 5",
+    "Charm 6": "Charm 6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   },
   "_same_as_game": {
     "texts": {
@@ -1507,7 +1521,8 @@
       "According to the guide ({0}) this support belongs here": "Según la guía ({0}), esta gema de asistencia va aquí",
       "Not listed for this skill in the guide ({0})": "No aparece en la guía ({0}) para esta habilidad",
       "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Modo Alijo: los objetos monetarios, runas y esencias copiados van al alijo con su cantidad, no al botín",
-      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copia una gema de habilidad en el panel de habilidades con Ctrl+Alt+C y después sus gemas de asistencia desde tu inventario. La siguiente gema de habilidad empieza un grupo nuevo."
+      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copia una gema de habilidad en el panel de habilidades con Ctrl+Alt+C y después sus gemas de asistencia desde tu inventario. La siguiente gema de habilidad empieza un grupo nuevo.",
+      "Charm slots": "Espacios para vial"
     },
     "server": {
       "Life Flask": "Frasco de vida",
@@ -1580,7 +1595,14 @@
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "Ascensión 4: Prueba de Caos con 10 salas (desde el nivel 65) o Prueba de las sekhemas desde el nivel de área 75",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Las gemas de asistencia solo aparecen como texto. La app muestra el texto, pero no puede compararlas con tus gemas.",
       "Abyss": "Abismo",
-      "Block": "Bloqueo"
+      "Block": "Bloqueo",
+      "Charm 4": "Vial 4",
+      "Charm 5": "Vial 5",
+      "Charm 6": "Vial 6",
+      "Inventory": "Inventario",
+      "Keystone": "Piedra angular",
+      "fractured": "fracturado",
+      "Unique": "Único"
     }
   }
 }

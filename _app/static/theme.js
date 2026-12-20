@@ -44,12 +44,20 @@ function translationNoteHtml(own) {
 }
 
 // Language: applies to web page, overlay and quest tracker together, stored by the server
+// App and game in different languages: otherwise it looks as if the translation was incomplete
+function gameLanguageNoteHtml(s) {
+  const game = typeof gameLanguage === 'string' && gameLanguage && s.list.find(x => x.code === gameLanguage);
+  if (!game || game.code === s.code) return '';
+  let name = game.name;
+  try { name = new Intl.DisplayNames([Language.tag(s.code)], { type: 'language' }).of(Language.tag(game.code)) || name; } catch { /* its own name is fine as well */ }
+  return L`<div class="quiet small dw-translation">Your game is in ${esc(name)}. So items, gems, quests and modifiers keep the names they have there.</div>`;
+}
 function languageChoiceHtml() {
   const s = window.LANGUAGE;
   if (!s || s.list.length < 2) return '';
   return L`<div class="dw-title">Language</div><div class="dw-languages">
     <button class="dw-language ${s.choice === 'auto' ? 'active' : ''}" data-language="auto" title="The app uses the language of your game. If it is not available in that language yet, it is in English.">Automatic (as in the game)</button>${s.list.map(x =>
-    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(Language.tag(x.code))}">${esc(x.name)}</button>`).join('')}</div>` + translationNoteHtml(s.own);
+    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(Language.tag(x.code))}">${esc(x.name)}</button>`).join('')}</div>` + gameLanguageNoteHtml(s) + translationNoteHtml(s.own);
 }
 
 function designChoiceHtml() {

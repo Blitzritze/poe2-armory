@@ -22,10 +22,10 @@ const WEAPON_IMAGE = '<img src="/static/frames/weapon.svg" alt="">';
 const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
 
 function gemTip(info, name, kind) {
-  const reqs = Object.entries(info.requirements || {}).map(([k, v]) => k === 'level' ? `${LG('Level')} <span class="tt-white">${v}</span>` : `<span class="tt-white">${v}</span> ${G(ATTR_SHORT[k])}`);
+  const reqs = Object.entries(info.requirements || {}).map(([k, v]) => k === 'level' ? `${gameWord('Level')} <span class="tt-white">${v}</span>` : `<span class="tt-white">${v}</span> ${G(ATTR_SHORT[k])}`);
   const rows = [
     info.tags ? `<div class="tt-grey">${esc(info.tags.split(', ').map(G).join(', '))}</div>` : '',
-    info.level ? `<div><span class="tt-grey">${G('Level')}: </span><span class="${info.bonus ? 'tt-aug' : 'tt-white'}">${info.level}</span>` +
+    info.level ? `<div><span class="tt-grey">${gameWord('Level')}: </span><span class="${info.bonus ? 'tt-aug' : 'tt-white'}">${info.level}</span>` +
       (info.bonus ? L` <span class="tt-grey">(${info.gem_level} from the gem, +${info.bonus} gear)</span>` : '') + '</div>' : '',
     info.quality ? `<div><span class="tt-grey">${G('Quality')}: </span><span class="tt-aug">+${info.quality}%</span></div>` : '',
     reqs.length ? `<div class="tt-grey">${G('Requires')}: ${reqs.join(', ')}</div>` : '',
@@ -44,7 +44,7 @@ function rowHtml(g, i) {
   let h = `<div class="sk-row${target ? ' target' : ''}" data-group="${i}">`;
   h += `<div class="sk-symbol" data-tip="${i}:-1">${g.weapon ? weaponSymbol(g.name) : gemImage([g.name + '|skill', g.name], info.colour)}</div>`;
   h += `<div class="sk-name">${esc(LS(G(g.name)))}</div>`;
-  if (info.level) h += `<div class="sk-level">Level: <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} from the gem, +${info.bonus} from gear` : L('Gem level')}">${info.level}</span></div>`;
+  if (info.level) h += `<div class="sk-level">${esc(gameWord('Level'))}: <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} from the gem, +${info.bonus} from gear` : L('Gem level')}">${info.level}</span></div>`;
   h += `<div class="sk-box">${g.weapon ? L('Weapon skill') : info.quality ? L`Quality +${info.quality}%` : ''}</div>`;
   h += `<div class="sk-socket main${g.weapon ? ' weapon' : ''}" style="left:${SOCKET_X[0]}%" data-tip="${i}:-1">${g.weapon ? WEAPON_IMAGE : gemImage([g.name], info.colour)}</div>`;
   for (let s = 0; s < 5; s++) {

@@ -7,9 +7,9 @@ const SETUP_STEPS = ['welcome', 'character', 'ai', 'build', 'gear', 'character_p
 const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
 const SETUP_DURATION = { character: L('1 minute'), ai: L('2 minutes'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
-const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'flask1', 'flask2', 'charm1', 'charm2', 'charm3'];
-const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', 'Energy Shield'],
-  ['mana', 'Mana'], ['spirit', 'Spirit'], ['fire', L('Fire res')], ['cold', L('Cold res')], ['lightning', L('Lightning res')], ['chaos', L('Chaos res')]];
+const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'flask1', 'flask2'];
+const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', panelWord('Energy Shield')],
+  ['mana', panelWord('Mana')], ['spirit', panelWord('Spirit')], ['fire', L('Fire res')], ['cold', L('Cold res')], ['lightning', L('Lightning res')], ['chaos', L('Chaos res')]];
 
 const SETUP_FOCUS = { spells: L('Spells'), attacks: L('Attacks'), minions: L('Minions'), totems: L('Totems'), crit: L('Crits'), physical: L('Physical'), fire: L('Fire'),
   cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos'), ailments: L('Ailments'), dot: L('Damage over time'), curses: L('Curses') };
@@ -239,7 +239,8 @@ const SETUP_PAGES = {
 
   gear() {
     const a = SETUP.st.gear, lbl = S?.slot_label || {};
-    const logger = S?.status?.logger;
+    const logger = S?.status?.logger, c = S?.charm_slots;
+    const charms = Array.from({ length: Math.max(c?.count || 0, c?.worn || 0, 1) }, (_, i) => `charm${i + 1}`);
     return L`<h2>Gear</h2>
       <ol class="setup-guide"><li>Open the inventory in the game (<kbd>I</kbd>).</li>
         <li>Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and
@@ -248,7 +249,7 @@ const SETUP_PAGES = {
       <div class="setup-mode ${SETUP.st.mode ? 'on' : ''}"><span class="setup-dot"></span>Turn ${SETUP.st.mode ? L('on: copied items go straight to your gear') : L('off')} gear mode
         <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('off', 'button') : L('on')}</button></div>
       ${logger === false ? L('<div class="warning small">The item logger is not running, Ctrl+Alt+C is not being picked up right now.</div>') : ''}
-      <div class="setup-slots">${SETUP_SLOTS.map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
+      <div class="setup-slots">${[...SETUP_SLOTS, ...charms].map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
         `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot">×</button>` : ''}</div>`).join('')}</div>
       <p class="quiet small">New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1
       first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.</p>

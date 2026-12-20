@@ -10,14 +10,18 @@ What has changed for players, newest version first. The app shows this text befo
 ### New
 
 - **Nine more languages:** French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. The app uses the words of your game and switches to its language by itself. You can choose another one at the palette icon
+- **Up to six charms:** The app counts your charm slots: belt, quest, passive tree, rune and idol. If it is wrong, choose the number below your inventory. A new charm is only compared with the slots you really have
 
 ### Changed
 
 - The warning “experimental, not tested” now only depends on the model. If the answers of the AI have not been tested in your language, the AI settings say so
+- If app and game are in different languages, the app explains why names and modifiers stay in the language of the game
 
 ### Fixed
 
 - Games in Thai: some names and modifiers contained leftover marks of the game, so the app did not recognise them
+- Charm slots from the quest, from runes, idols and the passive tree were not counted
+- A few words such as “Level”, “Notable” and “Inventory” were always in English
 - Quest rewards: the second ascendancy trial was half English if your game was not in English
 
 ### Known issues

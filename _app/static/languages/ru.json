@@ -860,7 +860,13 @@
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "Целевое дерево, камни и экипировка загружены. Теперь заполни здесь остальное.",
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Для этого нужна бесплатная программа «{0}» от {1}, её достаточно установить один раз. Она незаметно работает в фоне.",
     "Tick off everything before the endgame": "Отметить всё до эндгейма",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Ответы ИИ пока проверены только на английском и немецком. Если на твоём языке они читаются плохо, включи «ИИ отвечает на английском»."
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Ответы ИИ пока проверены только на английском и немецком. Если на твоём языке они читаются плохо, включи «ИИ отвечает на английском».",
+    "Charm slots": "Слоты для чармов",
+    "Automatic: {0}": "Автоматически: {0}",
+    "You are wearing {0} charms. Please choose the right number.": "На тебе чармов: {0}. Выбери верное число.",
+    "This charm slot is not unlocked yet.": "Этот слот для чарма ещё не открыт.",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Новый чарм сравнивается только с таким числом. Пояс, задание, дерево пассивок, руны и идолов приложение считает само.",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Язык твоей игры: {0}. Поэтому предметы, камни, задания и моды называются здесь так же, как там."
   },
   "server": {
     "Equip": "Надеть",
@@ -1429,7 +1435,15 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "Нужен Claude Pro или выше, бесплатного тарифа недостаточно.",
     "the other trial, e.g. {0}": "другое испытание, напр. {0}",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Чарм 4",
+    "Charm 5": "Чарм 5",
+    "Charm 6": "Чарм 6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   },
   "_same_as_game": {
     "texts": {
@@ -1496,7 +1510,8 @@
       "Without a build file, the gear, the gems and the tree of the guide can be read in later from screenshots in the Character, Skills and Passive Tree tabs.": "Без файла билда экипировку, камни и дерево из гайда можно считать позже со скриншотов на вкладках «Персонаж», «Умения» и «Дерево пассивок».",
       "According to the guide ({0}) this support belongs here": "По гайду ({0}) этот камень поддержки должен быть здесь",
       "Not listed for this skill in the guide ({0})": "В гайде ({0}) его нет у этого умения",
-      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Режим «Камни»: скопируй камень умения в окне умений через Ctrl+Alt+C, затем его камни поддержки из инвентаря. Следующий камень умения начинает новую группу."
+      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Режим «Камни»: скопируй камень умения в окне умений через Ctrl+Alt+C, затем его камни поддержки из инвентаря. Следующий камень умения начинает новую группу.",
+      "Charm slots": "Ячейки для оберегов"
     },
     "server": {
       "Life Flask": "Флакон жизни",
@@ -1562,7 +1577,15 @@
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Камни поддержки указаны только текстом. Приложение покажет текст, но не сможет сравнить его с твоими камнями.",
       "Abyss": "Бездна",
       "Block": "Блок",
-      "Ritual": "Ритуал"
+      "Ritual": "Ритуал",
+      "Charm 4": "Оберег 4",
+      "Charm 5": "Оберег 5",
+      "Charm 6": "Оберег 6",
+      "Inventory": "Инвентарь",
+      "Notable": "Значимое умение",
+      "Keystone": "Ключевое умение",
+      "fractured": "расколотое",
+      "Unique": "Уникальный"
     }
   }
 }

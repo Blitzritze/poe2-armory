@@ -107,7 +107,7 @@ function render() {
   if (!data) return;
   const quests = data.here.length + data.rest.length > 0;
   document.getElementById('title').innerHTML = quests || !data.map
-    ? L`Quest rewards <span>· Act ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : 'Map';
+    ? L`Quest rewards <span>· Act ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : L('Map');
   let h = '';
   if (data.map) {
     const m = data.map;

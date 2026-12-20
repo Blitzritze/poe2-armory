@@ -859,7 +859,13 @@
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "目標ツリー、ジェム、装備を読み込みました。残りをここに入力してください。",
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "これには{1}の無料プログラム「{0}」が必要です。インストールは一度だけです。画面には出ず、裏で動きます。",
     "Tick off everything before the endgame": "エンドゲームより前をすべてチェック",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "AIの回答は、今のところ英語とドイツ語でしかテストされていません。読みにくい場合は「AIの回答を英語にする」をオンにしてください。"
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "AIの回答は、今のところ英語とドイツ語でしかテストされていません。読みにくい場合は「AIの回答を英語にする」をオンにしてください。",
+    "Charm slots": "Charm枠",
+    "Automatic: {0}": "自動：{0}",
+    "You are wearing {0} charms. Please choose the right number.": "Charmを{0}個装備しています。正しい数を選んでください。",
+    "This charm slot is not unlocked yet.": "このCharm枠はまだ解放されていません。",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新しいCharmはこの数だけと比較します。ベルト、クエスト、パッシブツリー、ルーン、偶像はアプリが自動で数えます。",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "ゲームの言語：{0}。そのため、アイテム、ジェム、クエスト、モッドはゲーム内と同じ名前で表示されます。"
   },
   "server": {
     "Equip": "装備",
@@ -1428,7 +1434,15 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro以上が必要です。無料プランでは使えません。",
     "the other trial, e.g. {0}": "もう一方の試練（例：{0}）",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Charm4",
+    "Charm 5": "Charm5",
+    "Charm 6": "Charm6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   },
   "_same_as_game": {
     "texts": {
@@ -1478,7 +1492,8 @@
       "desecrated": "冒涜",
       "Notables": "ノータブル",
       "According to the guide ({0}) this support belongs here": "ガイド（{0}）では、このサポートジェムがここに入ります",
-      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "ジェムモード：スキル画面でスキルジェムをCtrl+Alt+Cでコピーし、続けてインベントリにあるそのサポートジェムをコピーします。次のスキルジェムから新しいグループになります。"
+      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "ジェムモード：スキル画面でスキルジェムをCtrl+Alt+Cでコピーし、続けてインベントリにあるそのサポートジェムをコピーします。次のスキルジェムから新しいグループになります。",
+      "Charm slots": "チャームスロット"
     },
     "server": {
       "Life Flask": "ライフフラスコ",
@@ -1538,7 +1553,15 @@
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "サポートジェムはテキストとしてのみ入っています。アプリに表示はできますが、自分のジェムとは比べられません。",
       "Abyss": "アビス",
       "Block": "ブロック",
-      "Ritual": "リチュアル"
+      "Ritual": "リチュアル",
+      "Charm 4": "チャーム4",
+      "Charm 5": "チャーム5",
+      "Charm 6": "チャーム6",
+      "Inventory": "インベントリ",
+      "Notable": "ノータブル",
+      "Keystone": "キーストーン",
+      "fractured": "フラクチャー",
+      "Unique": "ユニーク"
     }
   }
 }

@@ -9,7 +9,7 @@ Allgemeine Regeln aus dem bisherigen Profil übernommen; den Build-Abschnitt sch
 - **Resi-Malus** hängt vom Akt ab, **in dem man sich gerade befindet**: Akt 1: 0, Akt 2: −10, Akt 3: −20 (beide bestätigt). Weiter angenommen: −10 pro Akt, im Endgame −60. Die Obergrenze liegt bei 75 %. Auf Chaos wirkt aktuell kein Malus.
 - **1 Stärke = +2 Leben** (bestätigt). Pro Level-up etwa +12 Leben.
 - **Attribut-Falle:** Gibt ein abgelegtes Item Str/Dex/Int, können andere getragene Items unbenutzbar werden. Die App rechnet das aus und warnt.
-- Pro Charm braucht man einen Charm-Slot: Gürtel-Slots +1 durch die Medallion-Quest (maximal 6 Charm-Slots).
+- Pro Charm braucht man einen Charm-Slot, maximal 6: 1–2 vom Gürtel und je +1 durch die Medallion-Quest (Akt 2), das Notable Hunter's Talisman (im Baum oder auf dem Amulett), eine Rune of Liberation in der aktiven Waffe und ein Idol of Maxarius in der Körperrüstung. Die App zählt sie.
 
 ## Crafting-Regeln 1.0
 - **Transmutation**: weiß → magic (1 Mod). **Augmentation**: fügt einer magic einen Mod hinzu. Fehlt Präfix oder Suffix, kommt **garantiert** das Fehlende. Magic: höchstens 1 Präfix + 1 Suffix.

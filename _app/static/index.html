@@ -107,6 +107,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       </div>
       <div class="window-column">
         <div id="inventory" class="inventory"></div>
+        <div id="charm-slots" class="charm-slots"></div>
         <div class="window-bar"><span class="quiet">Hover over an item for details. Swap items via the loot tab.</span></div>
       </div>
     </div>
@@ -275,7 +276,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <!-- Stash: stash window as in the game -->
   <section id="tab-stash" class="tab">
     <div class="stash-frame window">
-      <div class="plate-title"><span class="plate" translate="no">Stash</span></div>
+      <div class="plate-title"><span class="plate" id="stash-title" translate="no">Stash</span></div>
       <div id="stash-tabs" class="stash-tabs"></div>
       <div id="stash-subtabs" class="stash-subtabs"></div>
       <div id="stash" class="stash-area"></div>

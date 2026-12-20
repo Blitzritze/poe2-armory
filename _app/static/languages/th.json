@@ -859,7 +859,13 @@
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "นำเข้าตารางเป้าหมาย Skill Gem และอุปกรณ์แล้ว กรอกส่วนที่เหลือที่นี่ได้เลย",
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "ต้องใช้โปรแกรมฟรี “{0}” ของ {1} ติดตั้งครั้งเดียวพอ โปรแกรมจะทำงานเบื้องหลังโดยมองไม่เห็น",
     "Tick off everything before the endgame": "ติ๊กทุกอย่างก่อนเอนด์เกม",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "ตอนนี้คำตอบของ AI ทดสอบแล้วเฉพาะภาษาอังกฤษและเยอรมัน ถ้าอ่านแล้วแปลก ให้เปิด “ให้ AI ตอบเป็นภาษาอังกฤษ”"
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "ตอนนี้คำตอบของ AI ทดสอบแล้วเฉพาะภาษาอังกฤษและเยอรมัน ถ้าอ่านแล้วแปลก ให้เปิด “ให้ AI ตอบเป็นภาษาอังกฤษ”",
+    "Charm slots": "ช่อง Charm",
+    "Automatic: {0}": "อัตโนมัติ: {0}",
+    "You are wearing {0} charms. Please choose the right number.": "ใส่ Charm อยู่ {0} ชิ้น เลือกจำนวนที่ถูกต้อง",
+    "This charm slot is not unlocked yet.": "ช่อง Charm นี้ยังไม่ปลดล็อก",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Charm ชิ้นใหม่จะเทียบแค่ตามจำนวนนี้ แอปนับเข็มขัด เควสต์ ตารางพาสซีฟ อักขระ และเทวรูปให้เอง",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "เกมใช้ภาษา {0} ไอเทม Skill Gem เควสต์ และม็อดจึงแสดงชื่อตามในเกม"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1428,7 +1434,15 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "ต้องมี Claude Pro ขึ้นไป แพ็กเกจฟรีไม่พอ",
     "the other trial, e.g. {0}": "บททดสอบอีกแบบ เช่น {0}",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Charm 4",
+    "Charm 5": "Charm 5",
+    "Charm 6": "Charm 6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   },
   "_same_as_game": {
     "texts": {
@@ -1498,7 +1512,8 @@
       "Without a build file, the gear, the gems and the tree of the guide can be read in later from screenshots in the Character, Skills and Passive Tree tabs.": "ถ้าไม่มีไฟล์บิลด์ ก็อ่านอุปกรณ์ หินสกิล และตารางพาสซีฟของไกด์จากภาพหน้าจอทีหลังได้ ที่แท็บตัวละคร สกิล และตารางพาสซีฟ",
       "According to the guide ({0}) this support belongs here": "ตามไกด์ ({0}) หินเสริมนี้ควรอยู่ตรงนี้",
       "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "โหมดคลัง: เงินตรา อักขระ และเอสเซนส์ที่คัดลอกจะเข้าคลังพร้อมจำนวน ไม่เข้าของดรอป",
-      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "โหมดหิน: คัดลอกหินสกิลในหน้าต่างสกิลด้วย Ctrl+Alt+C แล้วคัดลอกหินเสริมของมันจากช่องเก็บของ หินสกิลเม็ดถัดไปจะเริ่มกลุ่มใหม่"
+      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "โหมดหิน: คัดลอกหินสกิลในหน้าต่างสกิลด้วย Ctrl+Alt+C แล้วคัดลอกหินเสริมของมันจากช่องเก็บของ หินสกิลเม็ดถัดไปจะเริ่มกลุ่มใหม่",
+      "Charm slots": "ช่องของขลัง"
     },
     "server": {
       "Life Flask": "ขวดยาพลังชีวิต",
@@ -1564,7 +1579,15 @@
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "ในไฟล์มีหินเสริมเป็นข้อความเท่านั้น แอปจะแสดงข้อความ แต่เทียบกับหินที่มีไม่ได้",
       "Abyss": "อะบิส",
       "Block": "บล็อค",
-      "Ritual": "พิธีกรรม"
+      "Ritual": "พิธีกรรม",
+      "Charm 4": "ของขลัง 4",
+      "Charm 5": "ของขลัง 5",
+      "Charm 6": "ของขลัง 6",
+      "Inventory": "ช่องเก็บของ",
+      "Notable": "พาสซีฟกลาง",
+      "Keystone": "คีย์สโตน",
+      "fractured": "แตกร้าว",
+      "Unique": "ยูนิค"
     }
   }
 }

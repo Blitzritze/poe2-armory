@@ -9,7 +9,7 @@ Genel kurallar; build bölümünü kurulum yazar.
 - **Direnç cezası**, **şu anda bulunduğun** perdeye bağlıdır: Perde 1: 0, Perde 2: −10, Perde 3: −20 (ikisi de doğrulandı). Sonrası varsayım: her perde için −10, endgame’de −60. Sınır %75’tir. Kaosta şu anda ceza yok.
 - **1 Güç = +2 Can** (doğrulandı). Her seviyede yaklaşık +12 can.
 - **Nitelik tuzağı:** çıkardığın bir eşya Str/Dex/Int veriyorsa kuşandığın diğer eşyalar kullanılamaz hâle gelebilir. Uygulama bunu hesaplar ve seni uyarır.
-- Her charm bir charm yuvası ister: kemerdeki yuvalar ve Medallion görevinden +1 (en fazla 6 yuva).
+- Her charm bir charm yuvası ister, en fazla 6: 1–2 tanesi kemerden, birer tane de Medallion görevinden (Perde 2), Notable Hunter's Talisman’dan (ağaçta veya muskada), aktif silahtaki Rune of Liberation’dan ve zırhtaki Idol of Maxarius’tan. Uygulama bunları sayar.
 
 ## Craft kuralları 1.0
 - **Transmutation**: beyaz → Magic (1 özellik). **Augmentation**: Magic eşyaya bir özellik ekler. Prefix veya suffix eksikse eksik olan **kesin** gelir. Magic: en fazla 1 prefix + 1 suffix.

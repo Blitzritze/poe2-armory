@@ -859,7 +859,13 @@
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "목표 트리, 젬, 장비를 불러왔습니다. 이제 나머지를 여기에 입력하세요.",
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "이 기능에는 {1}의 무료 프로그램 “{0}”이(가) 필요합니다. 한 번만 설치하면 됩니다. 보이지 않게 뒤에서 동작합니다.",
     "Tick off everything before the endgame": "엔드게임 이전을 모두 체크",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "AI의 답변은 지금까지 영어와 독일어로만 테스트되었습니다. 읽기 어색하다면 “AI가 영어로 답변”을(를) 켜세요."
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "AI의 답변은 지금까지 영어와 독일어로만 테스트되었습니다. 읽기 어색하다면 “AI가 영어로 답변”을(를) 켜세요.",
+    "Charm slots": "Charm 슬롯",
+    "Automatic: {0}": "자동: {0}",
+    "You are wearing {0} charms. Please choose the right number.": "charm을 {0}개 착용 중입니다. 올바른 개수를 고르세요.",
+    "This charm slot is not unlocked yet.": "아직 열리지 않은 charm 슬롯입니다.",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "새 charm은 이 개수만큼만 비교합니다. 허리띠, 퀘스트, 패시브 트리, 룬, 우상은 앱이 직접 셉니다.",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "게임 언어: {0}. 그래서 아이템, 젬, 퀘스트, 속성은 게임에 나오는 이름 그대로 표시됩니다."
   },
   "server": {
     "Equip": "장착",
@@ -1428,7 +1434,15 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro 이상이 필요합니다. 무료 요금제로는 부족합니다.",
     "the other trial, e.g. {0}": "다른 시련, 예: {0}",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Charm 4",
+    "Charm 5": "Charm 5",
+    "Charm 6": "Charm 6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   },
   "_same_as_game": {
     "texts": {
@@ -1484,7 +1498,8 @@
       "desecrated": "훼손된",
       "Notables": "주요 패시브",
       "According to the guide ({0}) this support belongs here": "가이드({0})에 따르면 이 보조 젬이 여기에 들어갑니다",
-      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "젬 모드: 스킬 창에서 스킬 젬을 Ctrl+Alt+C로 복사한 다음 소지품에 있는 보조 젬을 복사하세요. 다음 스킬 젬부터 새 그룹이 시작됩니다."
+      "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "젬 모드: 스킬 창에서 스킬 젬을 Ctrl+Alt+C로 복사한 다음 소지품에 있는 보조 젬을 복사하세요. 다음 스킬 젬부터 새 그룹이 시작됩니다.",
+      "Charm slots": "호신부 슬롯"
     },
     "server": {
       "Life Flask": "생명력 플라스크",
@@ -1547,7 +1562,15 @@
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "보조 젬이 텍스트로만 들어 있습니다. 앱에 표시되지만 내 젬과 비교할 수는 없습니다.",
       "Abyss": "심연",
       "Block": "막기",
-      "Ritual": "의식"
+      "Ritual": "의식",
+      "Charm 4": "호신부 4",
+      "Charm 5": "호신부 5",
+      "Charm 6": "호신부 6",
+      "Inventory": "인벤토리",
+      "Notable": "주요",
+      "Keystone": "핵심노드",
+      "fractured": "분열된",
+      "Unique": "고유"
     }
   }
 }

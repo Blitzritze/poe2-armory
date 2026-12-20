@@ -54,7 +54,7 @@ SLOT_HEADERS = {
     "weapon": "weapon", "offhand": "offhand", "helmet": "helmet", "body": "body", "amulet": "amulet",
     "ring1": "ring1", "ring2": "ring2", "gloves": "gloves", "boots": "boots", "belt": "belt",
     "life flask": "flask1", "mana flask": "flask2", "charm1": "charm1", "charm2": "charm2",
-    "charm3": "charm3", "gold": "gold",
+    "charm3": "charm3", "charm4": "charm4", "charm5": "charm5", "charm6": "charm6", "gold": "gold",
 }
 # Header lines in gear.txt until December 2026. They stay in the file and are still read
 OLD_SLOT_HEADERS = {"waffe": "weapon", "kopf": "helmet", "brust": "body", "amulett": "amulet", "hände": "gloves", "füße": "boots",
@@ -1071,6 +1071,25 @@ def tree_texts(load: bool = False) -> dict:
     return game_language.tree_texts(d, tree.compact(), tree.VERSION, load and not OFFLINE)
 
 
+def charm_passives() -> tuple[dict[str, int], list[str]]:
+    """The notables that give charm slots, and which of them are allocated in the current tree."""
+    if not (tree.DIR / "compact.json").exists():
+        return {}, []
+    nodes = tree.compact()["nodes"]
+    if _CHARM_NODES.get("of") is not nodes:
+        _CHARM_NODES.update(of=nodes, found={k: int(m[1]) for k, n in nodes.items() for z in n.get("s") or [] if (m := re.match(r"\+(\d+) Charm Slots?$", z))})
+    found = _CHARM_NODES["found"]
+    try:
+        current = set(map(str, tree.read(C.tree)["current"]["nodes"]))
+    except Exception:  # noqa: BLE001 - no tree read in yet
+        current = set()
+    return {nodes[k]["n"]: n for k, n in found.items()}, [nodes[k]["n"] for k in found if k in current]
+
+
+_CHARM_NODES: dict = {}
+poeitem.charm_passives = charm_passives
+
+
 def quest_in_game(q: dict) -> dict:
     """A quest with the names as they are in the game, for the display."""
     name, reward, area = q["name"].split(" (")[0], q.get("reward") or "", q.get("area") or ""
@@ -1894,6 +1913,8 @@ def char_text(z: dict) -> str:
                  + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level all {s.get('lvl_all', 0)}, "
                     f"increased Spell Damage {s.get('spell_inc', 0)}%, Cast Speed {s.get('cast_speed', 0)}%"
                     if not sp or "spells" in sp else ""))
+    charms = poeitem.charm_count(z["equip"], char)
+    lines.append(f"Charm slots: {charms['count']} of at most {charms['max']}, {charms['worn']} in use")
     modes = char.get("mode") or {}
     lines.append("Game mode: " + ("trade with other players is possible" if modes.get("trade", True)
                                   else "SSF, no trade with players (only vendors, own drops and crafting)")
@@ -3513,7 +3534,7 @@ class Handler(BaseHTTPRequestHandler):
                     "char": z["char"], "calculated": z["calculated"],
                     "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
-                    "slot_label": poeitem.SLOT_LABEL, "status": STATUS, "drops_hash": drops_hash(),
+                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": STATUS, "drops_hash": drops_hash(),
                     "game": {"log": bool(GAME_LOG), "place": game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
@@ -3678,7 +3699,7 @@ class Handler(BaseHTTPRequestHandler):
                     name, action, slot, old_it = item.get("name", "?"), d.get("action"), d.get("slot"), None
                     if action not in ("equip", "remove"):
                         return self._json({"error": "Unknown action."}, 400)
-                    if action == "equip" and slot not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
+                    if action == "equip" and slot not in poeitem.WORN_SLOTS:
                         return self._json({"error": "Unknown slot."}, 400)
                     write_kept([x for x in items if x["id"] != a["id"]])
                     text = f"{name} removed from the stash (sold or salvaged)"
@@ -3711,7 +3732,7 @@ class Handler(BaseHTTPRequestHandler):
                     everything = read_drops()
                     e = next((x for x in everything if x["id"] == d.get("id")), None)
                     slot = d.get("slot")
-                    if not e or slot not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
+                    if not e or slot not in poeitem.WORN_SLOTS:
                         return self._json({"error": "Unknown item or slot."}, 400)
                     text_new, purchase = market_bought(e["text"])
                     old = set_slot(slot, text_new)
@@ -3734,6 +3755,8 @@ class Handler(BaseHTTPRequestHandler):
                     for k in ("level", "act"):
                         if d.get(k) is not None:
                             char[k] = int(d[k])
+                    if "charm_slots" in d:  # None: the app counts them
+                        char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
                     for q in char.get("quests", []):
                         if q["id"] in (d.get("quests") or {}):
                             q["done"] = bool(d["quests"][q["id"]])
@@ -4114,7 +4137,7 @@ def setup_status() -> dict:
                           "trade": modes.get("trade", True), "hardcore": bool(modes.get("hardcore"))},
             "build": ({**(char.get("build") or {"name": build_name()}), "weapons": char.get("relevant_weapons", [])} if has_build else None),
             "build_text": (re.search(r"(?ms)^## Build:.*?(?=^## |\Z)", read(C.knowledge)) or [""])[0].strip(),
-            "gear": {sl: equip[sl]["name"] for sl in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]
+            "gear": {sl: equip[sl]["name"] for sl in poeitem.WORN_SLOTS
                             if equip.get(sl)},
             "weapon_classes": list(WEAPON_CLASSES), "sync": a, "mode": bool(STATUS.get("gear_mode")),
             "quests": [{k: q.get(k) for k in ("id", "act", "name", "reward", "done")} for q in char.get("quests", [])]}
@@ -4143,7 +4166,7 @@ def setup_slot(item: dict) -> str | None:
     if type_ == "ring":
         return free("ring1", "ring2")
     if type_ == "charm":
-        return free("charm1", "charm2", "charm3")
+        return free(*poeitem.CHARM_SLOTS[:max(1, poeitem.charm_count(equip, read_char())["count"])])
     if type_ == "flask":
         return "flask2" if "Mana" in cl else "flask1"
     if type_ == "weapon":
@@ -4301,7 +4324,7 @@ def setup_action(d: dict) -> dict:
             elif a == "later":
                 e["later"] = bool(d.get("value", True))
             elif a == "clear_slot":
-                if d.get("slot") not in poeitem.GEAR_SLOTS + ["flask1", "flask2", "charm1", "charm2", "charm3"]:
+                if d.get("slot") not in poeitem.WORN_SLOTS:
                     raise RuntimeError("Unknown slot.\x04setup")  # context for the translation, see translation.CONTEXT
                 set_slot(d["slot"], "")
             elif a == "quests_until":

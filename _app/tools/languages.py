@@ -26,7 +26,7 @@ CALLS = {"set_notification", "_fc_delta", "add_to_history", "ai_history", "word"
 CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2}  # column with the displayed text
 # Built from parts in the code; the language file contains the finished versions
 COMPOSED = {"{0}{1} equipped as {2}{3}{4}", "{0} kept (in the stash){1}", "Passive tree ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
-            "Ollama: {0}", "Profile: {0}{1}", "{0} per use", "{0} per second", "Block", "saved: {0}{1}", "Check: {0}{1}", "Check kept items: {0}{1}"}
+            "Ollama: {0}", "Profile: {0}{1}", "{0} per use", "{0} per second", "Block", "Inventory", "Notable", "Keystone", "fractured", "Unique", "saved: {0}{1}", "Check: {0}{1}", "Check kept items: {0}{1}"}
 VERDICTS = ("Equip", "Buy", "Craft", "Keep", "Discard", "Run", "Reroll")  # the app reads these words from the AI's answers
 CONTEXT = "\x04"  # separates the context in a server text, see translation.py. In the language files it is written as “|”
 INTERNAL = re.compile(r"[a-z_]+|[\w.]+\.(?:net|tw|com)|GGG")  # identifiers and sources, nothing to translate
@@ -114,7 +114,7 @@ def check() -> int:
         unknown_words = [k for part, known in (("texts", texts), ("server", srv)) for k in game[part] if k not in known]
         wrong = [k for x in (texts, srv, *game.values()) for k, v in x.items() if set(re.findall(r"\{(\d+)", v)) - set(re.findall(r"\{(\d+)", k))]
         tags = [k for k, v in texts.items() if v and sorted(re.findall(r"</?\w+>", k)) != sorted(re.findall(r"</?\w+>", v))]
-        unused = [k for k in texts if k not in interface] + [k for k in srv if any(w not in source for w in re.findall(r"\w{4,}", re.sub(r"\{\d+\}", " ", k).split("|")[0]))]
+        unused = [k for k in texts if k not in interface] + [k for k in srv if k not in COMPOSED and any(w not in source for w in re.findall(r"\w{4,}", re.sub(r"\{\d+\}", " ", k).split("|")[0]))]
         print(f"{p.stem} ({d.get('_name', '?')}): {sum(bool(texts.get(k)) for k in interface)} of {len(interface)} interface texts, {sum(map(bool, srv.values()))} server texts")
         fields = [f for f, kind in (("_name", str), ("_locale", str), ("_ai_name", str), ("_reviewed", bool)) if not isinstance(d.get(f), kind)]
         for title, items in (("missing at the top of the file", fields), ("missing verdict word", [u for u in VERDICTS if not srv.get(u)]),

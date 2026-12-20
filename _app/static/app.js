@@ -52,7 +52,7 @@ function namesOfGame(t) {
 const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
 // Words of the character panel are English like in an English game. If game and app have the same language, they are in that language
 const panelWord = t => (!window.LANGUAGE.key.endsWith('+game') ? t : L(t) !== t ? L(t) : LS(t));
-const LG = text => (G(text) === text ? L(text) : G(text)); // a word of the game that the app also has in its own language
+const gameWord = t => (G(t) === t ? panelWord(t) : G(t)); // any word that stands in the game as well: always as it is there
 const loadJson = p => fetch(p).then(r => r.json());
 
 // ---------- Markdown (small, enough for the answers of the AI) ----------
@@ -207,7 +207,7 @@ function itemHtml(it) {
   if (it.stack) b1.push(`<div><span class="tt-grey">${G('Stack Size')}: </span><span class="tt-white">${esc(it.stack)}</span></div>`);
   blocks.push(b1.join(''));
   const a = it.requirements || {};
-  const req = [a.level ? `${LG('Level')} <span class="tt-white">${a.level}</span>` : null,
+  const req = [a.level ? `${gameWord('Level')} <span class="tt-white">${a.level}</span>` : null,
     ...['str', 'dex', 'int'].filter(k => a[k]).map(k => `<span class="tt-white">${a[k]}</span> ${G(ATTR[k])}`)].filter(Boolean);
   if (req.length) blocks.push(`<div class="tt-grey">${G('Requires')}: ${req.join(', ')}</div>`);
   const b3 = [];
@@ -217,8 +217,8 @@ function itemHtml(it) {
   if (it.runes.length) blocks.push(it.runes.map(r => `<div class="tt-rune">${unknownLine(G(r))}</div>`).join(''));
   if (it.skills.length) blocks.push(it.skills.map(s => `<div class="tt-skill">${G('Grants Skill')}: ${esc(G(s))}</div>`).join(''));
   const modHtml = m => {
-    const kind = { prefix: 'P', suffix: 'S', implicit: 'Impl', unique: 'Unique' }[m.kind] || '';
-    const flags = m.flags.map(f => ({ fractured: 'fractured', desecrated: L('desecrated'), crafted: L('Essence') }[f]));
+    const kind = { prefix: 'P', suffix: 'S', implicit: 'Impl', unique: gameWord('Unique') }[m.kind] || '';
+    const flags = m.flags.map(f => ({ fractured: gameWord('fractured'), desecrated: L('desecrated'), crafted: L('Essence') }[f]));
     const i = m.info && m.info.fits ? m.info : null;
     const tag = [kind + (m.tier ? ' T' + m.tier + (i ? '/' + i.of : '') : ''), ...flags].filter(Boolean).join(' · ');
     const best = i && i.best === i.tier;
@@ -409,15 +409,30 @@ $('#char-screenshot').addEventListener('click', async e => {
 function renderInventory() {
   if (!INVENTORY || !S) return;
   const weapon = S.equip.weapon, twoHanded = weapon && TWO_HANDED.includes(weapon.class);
-  let h = '<div class="panel-title">Inventory</div>';
+  let h = `<div class="panel-title">${esc(panelWord('Inventory'))}</div>`;
   for (const [slot, [x, y, w, hh]] of Object.entries(INVENTORY.slots)) {
-    const it = S.equip[slot], pos = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
+    const locked = slot.startsWith('charm') && +slot.slice(5) > S.charm_slots.count, it = S.equip[slot], pos = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
     if (it) h += `<div class="islot" style="${pos}" data-slot="${slot}">${iconImg(it.icon_names)}</div>`;
     else if (slot === 'offhand' && twoHanded) h += `<div class="islot ghost" style="${pos}" data-slot="weapon">${iconImg(weapon.icon_names)}</div>`;
-    else h += `<div class="islot empty" style="${pos};--outline:url('/static/frames/slot-${slot.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
+    else h += `<div class="islot empty${locked ? ' locked' : ''}" ${locked ? `title="${esc(L('This charm slot is not unlocked yet.'))}"` : ''} style="${pos};--outline:url('/static/frames/slot-${slot.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
   }
   $('#inventory').innerHTML = h;
+  renderCharmSlots();
 }
+// How many charm slots there are: counted by the app, or chosen. A new charm is only compared with that many
+function renderCharmSlots() {
+  const c = S.charm_slots, box = $('#charm-slots');
+  if (box.contains(document.activeElement)) return;
+  const name = x => (x.kind === 'gear' ? LS(x.name) : x.kind === 'other' ? L('Other') : LS(G(x.name)));
+  box.innerHTML = L`<label title="A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.">Charm slots
+    <select><option value="">${L`Automatic: ${c.found}`}</option>${Array.from({ length: c.max }, (_, i) => `<option ${c.chosen === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>` +
+    ` <span class="quiet small">${c.sources.map(x => `${esc(name(x))} +${x.n}`).join(' · ')}</span>` +
+    (c.worn > c.count ? L`<div class="warning small">You are wearing ${c.worn} charms. Please choose the right number.</div>` : '');
+}
+$('#charm-slots').addEventListener('change', async e => {
+  e.target.blur();
+  try { await api('/api/character', { charm_slots: +e.target.value || null }); await poll(true); } catch (err) { showMessage(err.message); }
+});
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
@@ -720,6 +735,7 @@ function listHtml() {
 }
 function renderStash() {
   if (!LAYOUT || !S || $('#stash').contains(document.activeElement)) return;
+  $('#stash-title').textContent = panelWord('Stash');
   const active = LAYOUT.tabs.find(t => t.id === stashTab) || LAYOUT.tabs[0];
   const main = [];
   for (const t of LAYOUT.tabs) { const id = t.group || t.id; if (!main.some(h => h.id === id)) main.push({ id, title: t.group || t.title, first: t.id }); }

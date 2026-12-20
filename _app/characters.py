@@ -315,7 +315,7 @@ def create(base: Path, name: str, source: Path | None) -> Path:
     penalty = _read_json(source / "character.json", {}) if source else {}
     char = {"name": "", "class": "", "level": 1, "act": 1, "base_attributes": {},
             "other_resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, "relevant_weapons": [],
-            "charm_slots_extra": 0, "resi_penalty": penalty.get("resi_penalty") or {"1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50, "7": -60},
+            "resi_penalty": penalty.get("resi_penalty") or {"1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50, "7": -60},
             "resi_penalty_confirmed": penalty.get("resi_penalty_confirmed") or [], "quests": quests,
             "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}}
     _write_json(target / "character.json", char)

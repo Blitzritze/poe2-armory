@@ -860,7 +860,13 @@
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "Hedef ağaç, gem’ler ve ekipman içe aktarıldı. Şimdi kalanını buraya gir.",
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Bunun için uygulamaya {1} tarafından sunulan ücretsiz “{0}” programı gerekir, bir kez kurman yeterli. Arka planda görünmeden çalışır.",
     "Tick off everything before the endgame": "Endgame öncesini işaretle",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Yapay zekânın yanıtları şimdiye kadar yalnızca İngilizce ve Almanca test edildi. Senin dilinde kötü okunuyorsa “Yapay zekâ İngilizce yanıt versin” seçeneğini aç."
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Yapay zekânın yanıtları şimdiye kadar yalnızca İngilizce ve Almanca test edildi. Senin dilinde kötü okunuyorsa “Yapay zekâ İngilizce yanıt versin” seçeneğini aç.",
+    "Charm slots": "Charm yuvaları",
+    "Automatic: {0}": "Otomatik: {0}",
+    "You are wearing {0} charms. Please choose the right number.": "{0} charm takıyorsun. Lütfen doğru sayıyı seç.",
+    "This charm slot is not unlocked yet.": "Bu charm yuvası henüz açılmadı.",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Yeni bir charm yalnızca bu kadarıyla karşılaştırılır. Kemeri, görevi, pasif ağacı, runeları ve idolleri uygulama kendisi sayar.",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Oyunun dili: {0}. Bu yüzden eşyalar, gem’ler, görevler ve özellikler burada oyundaki adlarıyla görünür."
   },
   "server": {
     "Equip": "Kuşan",
@@ -1429,6 +1435,14 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro veya üstü gerekir, ücretsiz plan yetmez.",
     "the other trial, e.g. {0}": "diğer Trial, örn. {0}",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Charm 4",
+    "Charm 5": "Charm 5",
+    "Charm 6": "Charm 6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   }
 }

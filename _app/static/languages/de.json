@@ -860,7 +860,13 @@
     "Translated by an AI and not proofread yet.": "Von einer KI übersetzt und noch nicht Korrektur gelesen.",
     "<a>Report a mistake</a>": "<a>Fehler melden</a>",
     "Tick off everything before the endgame": "Alles vor dem Endgame abhaken",
-    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Die Antworten der KI sind bisher nur auf Englisch und Deutsch getestet. Lesen sie sich in deiner Sprache schlecht, schalte „Die KI antwortet auf Englisch“ ein."
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Die Antworten der KI sind bisher nur auf Englisch und Deutsch getestet. Lesen sie sich in deiner Sprache schlecht, schalte „Die KI antwortet auf Englisch“ ein.",
+    "Charm slots": "Charm-Slots",
+    "Automatic: {0}": "Automatisch: {0}",
+    "You are wearing {0} charms. Please choose the right number.": "Du trägst {0} Charms. Bitte wähle die richtige Anzahl.",
+    "This charm slot is not unlocked yet.": "Dieser Charm-Slot ist noch nicht freigeschaltet.",
+    "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Ein neuer Charm wird nur mit so vielen verglichen. Gürtel, Quest, Passivbaum, Runen und Götzen zählt die App selbst.",
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Dein Spiel läuft auf {0}. Deshalb heißen Items, Gems, Quests und Mods hier so wie dort."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1429,7 +1435,15 @@
     "Needs Claude Pro or higher, the free plan is not enough.": "Braucht Claude Pro oder höher, das kostenlose Konto reicht nicht.",
     "the other trial, e.g. {0}": "die andere Prüfung, z. B. {0}",
     "Block": "Block",
-    "Ritual": "Ritual"
+    "Ritual": "Ritual",
+    "Charm 4": "Charm 4",
+    "Charm 5": "Charm 5",
+    "Charm 6": "Charm 6",
+    "Inventory": "Inventory",
+    "Notable": "Notable",
+    "Keystone": "Keystone",
+    "fractured": "fractured",
+    "Unique": "Unique"
   },
   "_same_as_game": {
     "texts": {
@@ -1457,7 +1471,8 @@
       "<kbd>F2</kbd> opens everything right in the game. Notifications for level-ups, new acts, deaths and waystones.": "<kbd>F2</kbd> öffnet alles direkt im Spiel. Meldungen bei Level-up, Aktwechsel, Tod und Wegsteinen.",
       "Checklist before maps, map tracker from the game log, waystone check for your build.": "Checkliste vor den Maps, Map-Tracker aus dem Spiel-Log, Wegstein-Check für deinen Build.",
       "Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and charms.": "Mit der Maus über jedes getragene Teil und <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> drücken, auch Fläschchen und Phiolen.",
-      "Rewards with resistances, life, spirit or charm slots are part of the calculation. Tick off what you already have. With a new character there is nothing to do here.": "Belohnungen mit Resistenzen, Leben, Wille oder Phiolen-Plätzen fließen in die Berechnung ein. Hake ab, was du schon hast. Bei einem neuen Charakter ist hier nichts zu tun."
+      "Rewards with resistances, life, spirit or charm slots are part of the calculation. Tick off what you already have. With a new character there is nothing to do here.": "Belohnungen mit Resistenzen, Leben, Wille oder Phiolen-Plätzen fließen in die Berechnung ein. Hake ab, was du schon hast. Bei einem neuen Charakter ist hier nichts zu tun.",
+      "Charm slots": "Phiolen-Plätze"
     },
     "server": {
       "Life Flask": "Lebensfläschchen",
@@ -1505,7 +1520,15 @@
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (Haiflosse bei Kaimana in Ngakanu oder Königsmark abgeben)",
       "Synced with the character panel: level {0}, {1}, {2} Life, Str/Dex/Int {3}, resistances (uncapped) {4}": "Abgleich mit dem Charakterfenster: Level {0}, {1}, {2} Leben, Str/Ges/Int {3}, Resis (ungekappt) {4}",
       "+30% increased Armour, Evasion and Energy Shield (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "+30% erhöhte Rüstung, Ausweichen und Energieschild (Haiflosse bei Kaimana in Ngakanu oder Königsmark abgeben)",
-      "Abyss": "Abgrund"
+      "Abyss": "Abgrund",
+      "Charm 4": "Phiole 4",
+      "Charm 5": "Phiole 5",
+      "Charm 6": "Phiole 6",
+      "Inventory": "Inventar",
+      "Notable": "Bedeutende Fertigkeit",
+      "Keystone": "Schlüsselfertigkeit",
+      "fractured": "brüchig",
+      "Unique": "Einzigartig"
     }
   }
 }
