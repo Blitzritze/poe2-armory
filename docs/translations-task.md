@@ -108,7 +108,7 @@ Commit and push.
 | Spanish | done, not proofread by a person yet |
 | Portuguese (Brazil) | done, not proofread by a person yet |
 | Russian | done, not proofread by a person yet |
-| Korean | open |
+| Korean | done, not proofread by a person yet |
 | Japanese | open |
 | Traditional Chinese | open |
 | Thai | open |
