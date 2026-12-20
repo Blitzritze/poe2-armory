@@ -79,7 +79,7 @@ You can check that by hand for every item. This app does it for you, and it keep
   </tr>
   <tr>
     <td><img src="docs/images/stash.webp" alt="Currency stash tab"><br><sub><b>Stash:</b> what you own is bright, the rest is dimmed</sub></td>
-    <td><img src="docs/images/campaign.webp" alt="Campaign view with quest rewards"><br><sub><b>Campaign:</b> open rewards and search strings for vendors</sub></td>
+    <td><img src="docs/images/campaign.webp" alt="Campaign view with quest rewards"><br><sub><b>Campaign:</b> what to do next, open rewards and search strings for vendors</sub></td>
   </tr>
 </table>
 
@@ -97,6 +97,14 @@ Both are **off by default**, because some things are not in the log and no app c
 You can do without it and still use **Read from the game log**: one click builds your tree from every point the log has for this character.
 
 ### On top of the game
+
+Copy an item with `Ctrl+Alt+C`, and for a few seconds a small card shows what gets better and what gets worse. It works without an AI, and clicks go through it into the game. You can switch it off or move it.
+
+<p align="center">
+  <img src="docs/images/card.webp" alt="The card after copying a pair of boots: values, a warning about Dexterity and the resistances now and in the next act" width="800">
+  <br>
+  <sub>These boots would switch off the body armour, because the old ones have the Dexterity it needs. The background is a placeholder, not the game.</sub>
+</p>
 
 Press `F2` and the whole app opens over the game. Press it again and you can keep playing without clicking first.
 
