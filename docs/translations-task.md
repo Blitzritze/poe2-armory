@@ -113,7 +113,7 @@ Commit and push.
 | Traditional Chinese | done, not proofread by a person yet |
 | Thai | done, not proofread by a person yet |
 | Turkish | done, not proofread by a person yet |
-| Final checks and documents | open |
+| Final checks and documents | done |
 
 ## Findings
 

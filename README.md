@@ -251,11 +251,11 @@ This is separate from the AI inside the app: that one is optional, and you choos
 
 ## Contributing
 
-What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example the app in more languages and Linux.
+What is planned is on the [roadmap](https://github.com/users/Blitzritze/projects/1), for example Linux.
 
 Bug reports, ideas and translations are welcome. [CHANGELOG.md](CHANGELOG.md) lists what has changed. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is built and what to check before a pull request.
 
-The app itself speaks English and German and follows the language of your game. A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
+The app itself speaks English, German, French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish, and follows the language of your game. Except for English and German, an AI made the translations and nobody has proofread them yet. If you speak one of these languages, please [help us proofread it](docs/languages.md#proofreading-a-language). A new language is a single file, and [docs/languages.md](docs/languages.md) shows how to add one.
 
 ## Credits and legal
 
