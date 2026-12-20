@@ -112,7 +112,7 @@ Commit and push.
 | Japanese | done, not proofread by a person yet |
 | Traditional Chinese | done, not proofread by a person yet |
 | Thai | done, not proofread by a person yet |
-| Turkish | open |
+| Turkish | done, not proofread by a person yet |
 | Final checks and documents | open |
 
 ## Findings
