@@ -1,0 +1,77 @@
+"""The self-test and its text for bug reports, which must not contain anything private. Run: python -m unittest discover tests"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import self_test  # noqa: E402
+
+FOLDERS = [r"C:\Users\Max Mustermann\Documents\PoE2", r"C:\Users\Max Mustermann"]
+NAMES = ["Briarwen", "Max Mustermann", "MAX-PC"]
+
+
+def facts(**kw) -> dict:
+    return {"version": "1.3.0", "kind": "package", "system": "Windows 11 (10.0.28000)", "python": "3.14.10", "language": "de", "game_language": "English", "window": "open",
+            "admin": False, "offline": False, "log": "2026-12-20 13:00", "logger": True, "last_item": "13:05", "data_running": False, "data_checked": "2026-12-20", "data_error": "",
+            "tree": 5134, "writable": True, "overlay": {"installed": True, "running": True, "taken": False, "key": "F2", "version": "45.8.1", "game_seen": True},
+            "ai": {"chosen": True, "provider": "claude", "name": "Claude", "missing": None}, **kw}
+
+
+class SelfTest(unittest.TestCase):
+    def failed(self, **kw) -> list[str]:
+        return [p["name"] for p in self_test.check(facts(**kw)) if p["ok"] is False]
+
+    def test_everything_works(self):
+        self.assertEqual({p["ok"] for p in self_test.check(facts())}, {True})
+
+    def test_each_problem_has_advice(self):
+        o = facts()["overlay"]
+        cases = [({"log": ""}, "Game log"), ({"logger": False}, "Copying items"), ({"writable": False}, "Folder of the app"), ({"data_checked": "", "data_error": "timed out"}, "Game data"),
+                 ({"overlay": {**o, "installed": False}}, "Overlay"), ({"overlay": {**o, "running": False}}, "Overlay"), ({"overlay": {**o, "taken": True}}, "Overlay"),
+                 ({"ai": {"chosen": True, "name": "Claude", "missing": "Not signed in to Claude."}}, "AI")]
+        for change, name in cases:
+            with self.subTest(change=change):
+                self.assertEqual(self.failed(**change), [name])
+                self.assertTrue(all(p["advice"] for p in self_test.check(facts(**change)) if p["ok"] is False))
+
+    def test_not_a_problem(self):
+        for change in ({"last_item": ""}, {"ai": {"chosen": False, "name": "", "missing": None}}, {"tree": 0}, {"data_running": True, "data_checked": ""}):
+            self.assertEqual(self.failed(**change), [], change)
+
+
+class NothingPrivate(unittest.TestCase):
+    def clean(self, t: str) -> str:
+        return self_test.clean(t, FOLDERS, NAMES)
+
+    def test_folders(self):
+        for t in (r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'", r"C:\Users\Max Mustermann\Documents\PoE2\_app\server.py", "C:/Users/Max Mustermann/AppData/x.json",
+                  r"cannot open D:\Games\Secret Place\Client.txt now", r"D:\Private Stuff\Games of Anna\x.txt", r"error in 'D:\Private Stuff\Anna\Client.txt'", r"\\nas-anna\share\poe", "c:\\users\\someone else\\x", "/home/anna/poe/x.py"):
+            out = self.clean(t)
+            for secret in ("Max", "Mustermann", "Briarwen", "Anna", "anna", "Private", "Games", "someone", "Secret", "Place", "Stuff", "share"):
+                self.assertNotIn(secret, out, f"{t} → {out}")
+
+    def test_the_name_of_the_file_stays(self):
+        self.assertIn("gear.txt", self.clean(r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'"))
+
+    def test_names_addresses_and_keys(self):
+        for t, secret in (("BRIARWEN reached level 5", "BRIARWEN"), ("max mustermann", "mustermann"), ("on MAX-PC", "MAX-PC"), ("mail max.m@example.org now", "example"), ("http://192.168.178.20:11434/api", "192.168"),
+                          ("sk-or-v1-0123456789abcdef", "0123456789"), ("Bearer abcdefgh12345678", "abcdefgh"), ("x 0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 y", "0a1b2c"),
+                          ("https://user:pw@host.example/a", "pw"), ("https://www.poe2wiki.net/w/api.php?titles=File:X&q=secret", "secret")):
+            self.assertNotIn(secret, self.clean(t), t)
+
+    def test_useful_things_stay(self):
+        for t in ("http://127.0.0.1:8737 not reachable", "KeyError 'resi' in server.py:1234 (state)", "poe2db.tw not reachable: timed out", "PoE 2 Armory 1.3.0 (package)", "Image for Maximum Life not loaded",
+                  "OpenRouter: API key missing.", "another program uses the key Control+Alt+Shift+F11."):
+            self.assertEqual(self.clean(t), t)
+
+    def test_the_whole_report(self):
+        points = self_test.check(facts(log=""))
+        t = self_test.text(facts(log=""), points, [f"{n}: 'C:\\Users\\Max Mustermann\\{n}.txt'" for n in range(30)], FOLDERS, NAMES)
+        self.assertIn("FAIL Game log: Not found.", t)
+        self.assertIn("Electron 45.8.1", t)
+        self.assertNotIn("Max", t)
+        self.assertEqual(len([z for z in t.splitlines() if "<folder>" in z]), self_test.MANY)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -18,6 +18,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 - [Language of the game](#language-of-the-game)
 - [Design and language](#design-and-language)
 - [Updates](#updates)
+- [Self-test](#self-test)
 - [Your files](#your-files)
 - [Command line](#command-line)
 
@@ -316,6 +317,12 @@ What happens after **Update now**:
 4. If the new version does not answer within 90 seconds, the old files come back and the old version starts again.
 
 If you cloned the repository with Git, the app only tells you about new versions. Use `git pull` then.
+
+## Self-test
+
+Click the palette icon at the top right and then **Self-test**. The app checks the game log, the language of the game, copying items, the overlay and its key, the game data, the passive tree, whether it can write into its folder, and whether the AI is ready. ✓ works, ✗ does not, and – means there is nothing to say yet. Below each problem you read what you can do.
+
+**Text for a bug report** contains the versions, these results and the last error messages, in English. Names of characters, your Windows name, folders, addresses and keys are taken out. Read it, then click **Copy for a bug report** and paste it into the form on GitHub. Nothing is sent by the app itself.
 
 ## Your files
 

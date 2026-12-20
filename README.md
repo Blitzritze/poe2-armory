@@ -299,9 +299,13 @@ python server.py --game-log "D:\Games\Path of Exile 2\logs\Client.txt"
 </details>
 
 <details>
-<summary><b>Something else is wrong</b></summary>
+<summary><b>Something else is wrong, or you want to report a bug</b></summary>
 
-Start the app with **`Start Armory (console).cmd`** to see all messages. Otherwise they are in `_app\armory.log`. Check the log for personal data before you share it, because it contains item and character names and folder paths.
+Click the palette icon at the top right and then **Self-test**. It checks the game log, copying items, the overlay, the game data, the folder and the AI, and tells you what to do.
+
+If that does not help, click **Copy for a bug report** there and [report the bug](https://github.com/Blitzritze/poe2-armory/issues/new?template=bug.yml). The app takes out names, folders, addresses and keys. You see the text before you copy it.
+
+If the app does not start at all, use **`Start Armory (console).cmd`** to see the messages. Otherwise they are in `_app\armory.log`. Check this file for personal data before you share it, because it contains item and character names and folder paths.
 </details>
 
 ## Built with Claude

@@ -1,0 +1,34 @@
+name: Something does not work
+description: Report a bug in PoE 2 Armory
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. German and English are both fine.
+        Please do not post your account name, API keys or the whole game log.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      placeholder: After Ctrl+Alt+C on a ring nothing shows up in the loot tab. I expected the comparison.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      description: The steps one after the other. If it is about an item, copy the item in the game with Ctrl+Alt+C and paste it here.
+  - type: textarea
+    id: test
+    attributes:
+      label: Self-test
+      description: In the app, click the palette icon at the top right, then “Self-test” and “Copy for a bug report”. The app has taken out names, folders and keys, but please read the text before you send it. If the app does not start, write that here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: Screenshot
+      description: Optional. Drag the picture into this field. Cover names you do not want to show.

@@ -733,6 +733,14 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 dialog.ask.wide { max-width: 680px; width: calc(100vw - 48px); }
 dialog.ask h3 { margin: 0 0 8px; }
 dialog.ask progress { width: 100%; accent-color: var(--gold); }
+.self-test-all { max-height: calc(100vh - 230px); overflow: auto; margin-bottom: 14px; padding-right: 8px; }
+.self-test-all a.button { text-decoration: none; }
+.self-test { margin: 0 0 12px; padding: 0; list-style: none; }
+.self-test li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 5px 0; overflow-wrap: anywhere; }
+.self-test li > span { font-weight: 700; text-align: center; color: var(--quiet); }
+.self-test li.works > span { color: var(--good); }
+.self-test li.fails > span { color: var(--bad); }
+.self-test-text { margin: 8px 0; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; border: 1px solid rgba(255, 255, 255, .1); }
 .changes { max-height: 46vh; overflow: auto; margin: 10px 0; padding-right: 8px; }
 .change h4 { margin: 12px 0 6px; }
 .change ul { margin: 4px 0 10px; padding-left: 20px; }

@@ -13,6 +13,7 @@ import ctypes.wintypes as wt
 import hashlib
 import json
 import os
+import platform
 import queue
 import re
 import secrets
@@ -42,6 +43,7 @@ import gamedata
 import game_language
 import item_card
 import next_steps
+import self_test
 import translation
 import updates
 
@@ -3406,10 +3408,14 @@ def focus_game() -> bool:
     return ok and u.GetForegroundWindow() == hwnd
 
 
+def overlay_program() -> Path | None:
+    places = [BASE / updates.PROGRAMS / (updates.current_programs(BASE) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
+    return next((p / "electron.exe" for p in places if (p / "electron.exe").exists()), None)
+
+
 def start_overlay() -> bool:
     """False if it is not installed."""
-    places = [BASE / updates.PROGRAMS / (updates.current_programs(BASE) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
-    exe = next((p / "electron.exe" for p in places if (p / "electron.exe").exists()), None)
+    exe = overlay_program()
     if not exe:
         translation.report("Overlay not installed: run Install.cmd.", stamp=False)
         return False
@@ -3476,6 +3482,69 @@ def backup_before_update(version: str) -> None:
 
 UPDATE: dict = {"found": None, "checked": None, "step": None, "percent": 0, "error": None}
 UPDATE_CHECK_H = 24
+
+
+# --- Self-test ---------------------------------------------------------------------------------------
+
+OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False}  # what the overlay says about itself with every look at the window
+
+
+def game_window() -> str:
+    """open, minimised or closed. Only asks Windows for the window, nothing in the game is touched."""
+    if os.name != "nt":
+        return "unknown"
+    u = ctypes.WinDLL("user32")
+    u.FindWindowW.argtypes, u.FindWindowW.restype, u.IsIconic.argtypes = [wt.LPCWSTR, wt.LPCWSTR], wt.HWND, [wt.HWND]
+    h = u.FindWindowW("POEWindowClass", None) or u.FindWindowW(None, "Path of Exile 2")
+    return "closed" if not h else "minimised" if u.IsIconic(h) else "open"
+
+
+def can_write(folder: Path) -> bool:
+    p = folder / f"self-test-{secrets.token_hex(4)}.tmp"
+    try:
+        p.write_text("ok", encoding="ascii")
+        return p.read_text(encoding="ascii") == "ok"
+    except OSError:
+        return False
+    finally:
+        try:
+            p.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def self_test_facts() -> dict:
+    data, running, last = gamedata.status(), STATUS.get("game_data") or {}, STATUS.get("last") or {}
+    try:
+        log = f"{datetime.fromtimestamp(GAME_LOG.stat().st_mtime):%Y-%m-%d %H:%M}" if GAME_LOG else ""
+    except OSError:
+        log = ""
+    try:
+        nodes = len(tree.compact()["nodes"]) if (tree.DIR / "compact.json").exists() else 0
+    except (OSError, ValueError, KeyError):
+        nodes = 0
+    code = language_of_game()
+    overlay_runs = OVERLAY["at"] is not None and time.monotonic() - OVERLAY["at"] < 6
+    chosen = not ai.declined()
+    return {"version": updates.VERSION, "kind": updates.kind(BASE), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
+            "language": language(), "game_language": "English" if code == "en" else game_language.LANGUAGES[code]["name"], "window": game_window(), "offline": OFFLINE,
+            "admin": os.name == "nt" and bool(ctypes.windll.shell32.IsUserAnAdmin()), "log": log, "logger": STATUS["logger"], "last_item": last.get("time") or "",
+            "data_running": bool(running.get("running")), "data_checked": data.get("checked") or "", "data_error": running.get("error") or "", "tree": nodes,
+            "writable": can_write(BASE) and can_write(C.dir) and can_write(APP_DIR),
+            "overlay": {**OVERLAY, "installed": overlay_runs or bool(overlay_program()), "running": overlay_runs},
+            "ai": {"chosen": chosen, "provider": f"{ai.provider()} {ai.model()}".strip() if chosen else "", "name": ai.display_name() if chosen else "", "missing": ai.not_ready() if chosen else None}}
+
+
+def self_test_answer(page: list[str]) -> dict:
+    """page: errors of the interface. What is private is taken out of the text: names of the characters and of the PC, folders, addresses, keys."""
+    facts = self_test_facts()
+    points = self_test.check(facts)
+    env = os.environ
+    folders = [str(p) for p in (BASE, APP_DIR, Path.home(), *([GAME_LOG.parent] if GAME_LOG else []))] + [env.get(k, "") for k in ("LOCALAPPDATA", "APPDATA", "TEMP", "OneDrive")]
+    classes = {"druid", "huntress", "mercenary", "monk", "ranger", "sorceress", "warrior", "witch"}  # a folder is often called like the class, that is not private
+    names = [n for n in (*character_names(), *(p["folder"] for p in characters.profiles(BASE)), C.dir.name) if n and n.lower() not in classes]
+    names += [env.get(k, "") for k in ("USERNAME", "COMPUTERNAME", "USERDOMAIN")] + [Path.home().name]
+    return {"points": points, "report": self_test.text(facts, points, [*translation.RECENT, *(f"Page: {x}" for x in page)], folders, names)}
 
 
 def update_status() -> dict:
@@ -3997,7 +4066,11 @@ class Handler(BaseHTTPRequestHandler):
                 type_ = "image/webp" if name.endswith(".webp") else "application/json; charset=utf-8"
                 return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/window":
-                return self._json({**foreground(), "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"]})
+                if "key" in q:  # the overlay says that it is there
+                    OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20])
+                front = foreground()
+                OVERLAY["game_seen"] = OVERLAY["game_seen"] or front["game"]
+                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"]})
             if u.path == "/api/card":
                 return self._json({"id": CARD["id"], "language_key": language_key(), **(CARD["content"] or {})})
             if u.path == "/api/screenshot":  # the latest one, for the preview
@@ -4012,6 +4085,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._file(p)
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
+            translation.problem(e, urlparse(self.path).path)
             return self._json({"error": str(e)}, 500)
 
     def do_POST(self):
@@ -4252,6 +4326,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif d.get("rebuild"):
                     result = tree_from_log()
                 return self._json({**tree_answer(d.get("target")), **({"import": result} if result else {})})
+            if u == "/api/self-test":
+                return self._json(self_test_answer([str(x)[:300] for x in d.get("page") or []][-5:]))
             if u == "/api/steps":  # put off until later, or show all of them again
                 with LOCK:
                     char = read_char()
@@ -4388,6 +4464,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(tree_screenshot(str(d.get("kind")), d, d.get("target")))
             return self._send(404, b"not found", "text/plain")
         except Exception as e:  # noqa: BLE001
+            translation.problem(e, urlparse(self.path).path)
             return self._json({"error": str(e)}, 500)
 
 

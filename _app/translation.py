@@ -10,9 +10,11 @@ interface translates them. When reading answers, the app knows the verdicts in a
 """
 from __future__ import annotations
 
+import collections
 import functools
 import json
 import re
+import traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -170,8 +172,23 @@ def english(text: str) -> str:
 OR = " \u2060or "  # between alternatives in a message. The invisible character tells it apart from an “or” in a text of the game
 
 
+RECENT: collections.deque = collections.deque(maxlen=40)  # the last messages about something that did not work, in English, for the self-test
+_PROBLEM = re.compile(r"(?i)\berror\b|\bnot (?:loaded|updated|reachable|found|installed|saved|added|available|possible)|could not|cannot|failed|postponed|unknown")
+
+
+def problem(e: Exception, what: str) -> None:
+    """An error nobody has expected: what it was and where in the code. Only for the log and the self-test, so it stays in English."""
+    frames = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).parent == Path(__file__).resolve().parent]
+    place = f" in {Path(frames[-1].filename).name}:{frames[-1].lineno} ({frames[-1].name})" if frames else ""
+    line = f"{datetime.now():%Y-%m-%d %H:%M:%S}  {what}: {type(e).__name__}: {e}{place}"
+    RECENT.append(line)
+    print(line.encode("ascii", "replace").decode("ascii"))
+
+
 def report(text: str, stamp: bool = True) -> None:
     """A line in the log (armory.log or console), in the selected language."""
+    if _PROBLEM.search(text):
+        RECENT.append(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {text}")
     line = (f"{datetime.now():%Y-%m-%d %H:%M:%S}  " if stamp else "") + ls(text)
     try:
         print(line)

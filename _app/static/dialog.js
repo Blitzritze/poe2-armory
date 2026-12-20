@@ -8,6 +8,12 @@
 //   await showWork(text, work)      one window that says what happens and then the result, work() returns its text
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
+// The last errors of this page, for the self-test (self-test.js)
+const PAGE_ERRORS = [];
+const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 300)); if (PAGE_ERRORS.length > 5) PAGE_ERRORS.shift(); };
+window.addEventListener('error', e => { if (e.message) rememberError(`${e.message} in ${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
+window.addEventListener('unhandledrejection', e => rememberError(e.reason?.stack?.split('\n').slice(0, 2).join(' ') || e.reason));
+
 // Shows a <dialog> and waits until it is closed. Returns the value of the button, '' for Esc or a click next to it
 const runDialog = (html, prepare) => new Promise(done => {
   const d = document.createElement('dialog');

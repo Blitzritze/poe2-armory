@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Guide
+    url: https://github.com/Blitzritze/poe2-armory/blob/main/docs/guide.md
+    about: How everything works
+  - name: Troubleshooting
+    url: https://github.com/Blitzritze/poe2-armory#troubleshooting
+    about: The overlay, copying items and the game log

@@ -146,7 +146,7 @@ async function tick() {
   if (!win || win.isDestroyed()) return;
   let f = null;
   try {
-    const r = await fetch(baseUrl() + '/api/window', { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(baseUrl() + `/api/window?key=${encodeURIComponent(settings.hotkey)}&electron=${process.versions.electron}${hotkeyError ? '&taken=1' : ''}`, { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
     if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin]) if (w && !w.isDestroyed()) w.reload(); cardId = null; } // app restarted
