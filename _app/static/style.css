@@ -116,6 +116,7 @@ main { padding: 26px 22px 50px; }
   background: url('/static/frames/character.webp') 0 0 / 100% 100%; border-radius: 6px; box-shadow: 0 10px 34px #000d; }
 .inventory { position: relative; width: 100%; aspect-ratio: 875 / 786; container-type: inline-size; background: url('/static/frames/inventory.webp') 0 0 / 100% 100%;
   border-radius: 6px; box-shadow: 0 10px 34px #000d; }
+.inv-area { position: absolute; inset: 0; }
 .cf { position: absolute; display: flex; align-items: center; white-space: nowrap; color: #e9e1d2; font-size: 2.28cqw; line-height: 1; }
 .cf input { background: transparent; border: none; border-bottom: 1px dotted transparent; border-radius: 0; color: inherit; font: inherit;
   padding: 0; margin: 0; -moz-appearance: textfield; }

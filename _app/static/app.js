@@ -420,7 +420,7 @@ function renderInventory() {
     else if (place === 'offhand' && twoHanded && !S.equip[slot]) h += `<div class="islot ghost" style="${pos}" data-slot="${inSet('weapon')}">${iconImg(weapon.icon_names)}</div>`;
     else h += `<div class="islot empty${locked ? ' locked' : ''}" ${locked ? `title="${esc(L('This charm slot is not unlocked yet.'))}"` : ''} style="${pos};--outline:url('/static/frames/slot-${place.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
   }
-  $('#inventory').innerHTML = h;
+  $('#inventory').innerHTML = `<div class="inv-area">${h}</div>`;
   renderWeaponSet();
   renderCharmSlots();
 }

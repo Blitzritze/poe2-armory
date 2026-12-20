@@ -16,6 +16,7 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### Changed
 
+- In the modern design, the inventory no longer has a large empty area above the gear
 - The readme now answers whether you can get banned, what the app reads and writes, which addresses it contacts, and how to remove it
 
 ### Fixed
