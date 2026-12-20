@@ -38,6 +38,7 @@ html:not(:lang(en), :lang(de)) .setup-required { font-size: 10px; letter-spacing
 @media (max-width: 1280px) {  /* like the app itself does it below 1100: the tabs get a line of their own */
   html:not(:lang(en), :lang(de), :lang(ko), :lang(zh), .overlay)[data-theme="classic"] .topbar { grid-template-columns: 1fr; justify-items: center; }
 }
+@media (max-width: 1190px) { html:not(:lang(en), :lang(de), .overlay)[data-theme="modern"] .tabs button:is(.active, :not(.active)) { padding-inline: 8px; } }
 @media (max-width: 1000px) {
   html:not(:lang(en), :lang(de)).overlay[data-theme="classic"] .tabs button { padding: 5px 8px; }
   html:lang(ja).overlay[data-theme="classic"] .tabs button { padding: 5px 6px; }
