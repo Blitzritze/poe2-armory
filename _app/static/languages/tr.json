@@ -182,7 +182,6 @@
     "Last copied: {0} → {1} ({2})": "Son kopyalanan: {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "Oyunda Ctrl+Alt+C’ye bas",
     "{0}: {1} of {2}": "{0}: {1}/{2}",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "Eski eşya kaydedici (PowerShell penceresi) hâlâ çalışıyor. Lütfen kapat, yoksa eşyalar ganimette iki kez görünür.",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "Uygulama yeniden başlatıldı. Her şeyin güncel olması için <a>sayfayı yenile</a>.",
     "Synced on {0}": "Eşitlendi: {0}",
     "Not synced yet": "Henüz eşitlenmedi",
@@ -1572,6 +1571,7 @@
     "{0}: {1} {2} needed, you have {3}": "{0}: {1} {2} gerekiyor, sende {3} var",
     "Rings, belt, boots and gloves are the easiest places for it.": "En kolay yüzük, kemer, çizme ve eldivenden alınır.",
     "You have kept “{0}”: as {1} it gives {2}% more.": "“{0}” sakladın: {1} olarak %{2} daha verir.",
-    "The quest {0} gives {1}%.": "{0} görevi %{1} verir."
+    "The quest {0} gives {1}%.": "{0} görevi %{1} verir.",
+    "not loaded yet, and the app was started with --offline": "henüz yüklenmedi ve uygulama --offline ile başlatıldı"
   }
 }

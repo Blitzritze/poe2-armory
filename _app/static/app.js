@@ -257,9 +257,7 @@ function renderHeader() {
   aiState(S.ai);
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
-  $('#banner').innerHTML = st.old_logger
-    ? L('The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.')
-    : S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
+  $('#banner').innerHTML = S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
 $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
 $('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });

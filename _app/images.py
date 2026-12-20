@@ -166,7 +166,12 @@ def load_catalog(progress=lambda i, n: None) -> list[str]:
 
 # --- Downloading --------------------------------------------------------------------------------------
 
+OFFLINE = False  # --offline
+
+
 def _get(url: str, timeout: int = 20) -> bytes:
+    if OFFLINE:
+        raise OSError("offline")
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
         return r.read(8_000_000)
 
@@ -299,7 +304,8 @@ def path_for(names: list[str]) -> Path | None:
         try:
             p = fetch(n)
         except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
-            translation.report(f"Image for {n} not loaded: {e}")
+            if not OFFLINE:
+                translation.report(f"Image for {n} not loaded: {e}")
             return None
         if p:
             return p

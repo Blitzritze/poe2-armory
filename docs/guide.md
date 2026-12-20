@@ -361,4 +361,4 @@ Run `python server.py` in `_app` with these options:
 | `--no-browser` | Do not open the browser |
 | `--no-overlay` | Do not start the overlay |
 | `--no-logger` | Do not watch the clipboard |
-| `--offline` | No automatic downloads |
+| `--offline` | No automatic downloads and no check for updates |

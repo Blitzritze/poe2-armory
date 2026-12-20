@@ -182,7 +182,6 @@
     "Last copied: {0} → {1} ({2})": "Последний скопированный предмет: {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "Нажми Ctrl+Alt+C в игре",
     "{0}: {1} of {2}": "{0}: {1} из {2}",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "Старый логгер предметов (окно PowerShell) ещё работает. Закрой его, иначе предметы будут попадать в добычу дважды.",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "Приложение перезапущено. <a>Обнови страницу</a>, чтобы всё было актуальным.",
     "Synced on {0}": "Сверено {0}",
     "Not synced yet": "Ещё не сверено",
@@ -1572,7 +1571,8 @@
     "{0}: {1} {2} needed, you have {3}": "{0}: нужно {1} {2}, у тебя {3}",
     "Rings, belt, boots and gloves are the easiest places for it.": "Проще всего добрать на кольцах, поясе, сапогах и перчатках.",
     "You have kept “{0}”: as {1} it gives {2}% more.": "Отложено: «{0}». Если надеть как {1}, будет на {2}% больше.",
-    "The quest {0} gives {1}%.": "Задание {0} даёт {1}%."
+    "The quest {0} gives {1}%.": "Задание {0} даёт {1}%.",
+    "not loaded yet, and the app was started with --offline": "ещё не загружено, а приложение запущено с --offline"
   },
   "_same_as_game": {
     "texts": {

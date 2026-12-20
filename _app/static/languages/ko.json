@@ -181,7 +181,6 @@
     "Last copied: {0} → {1} ({2})": "마지막 복사: {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "게임에서 Ctrl+Alt+C를 누르세요",
     "{0}: {1} of {2}": "{0}: {2}개 중 {1}개",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "예전 아이템 로거(PowerShell 창)가 아직 실행 중입니다. 닫지 않으면 아이템이 전리품에 두 번 나타납니다.",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "앱이 다시 시작되었습니다. <a>페이지를 새로 고치면</a> 모두 최신 상태가 됩니다.",
     "Synced on {0}": "{0} 동기화됨",
     "Not synced yet": "아직 동기화하지 않음",
@@ -1571,7 +1570,8 @@
     "{0}: {1} {2} needed, you have {3}": "{0}: {2} {1} 필요, 현재 {3}",
     "Rings, belt, boots and gloves are the easiest places for it.": "반지, 허리띠, 장화, 장갑에서 채우기가 가장 쉽습니다.",
     "You have kept “{0}”: as {1} it gives {2}% more.": "보관 중인 “{0}”: {1}에 장착하면 {2}% 더 오릅니다.",
-    "The quest {0} gives {1}%.": "퀘스트 {0}: {1}% 획득."
+    "The quest {0} gives {1}%.": "퀘스트 {0}: {1}% 획득.",
+    "not loaded yet, and the app was started with --offline": "아직 불러오지 않았고, 앱이 --offline으로 시작되었습니다"
   },
   "_same_as_game": {
     "texts": {

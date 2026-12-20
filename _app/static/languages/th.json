@@ -181,7 +181,6 @@
     "Last copied: {0} → {1} ({2})": "คัดลอกล่าสุด: {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "กด Ctrl+Alt+C ในเกม",
     "{0}: {1} of {2}": "{0}: {1} จาก {2}",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "ตัวบันทึกไอเทมรุ่นเก่า (หน้าต่าง PowerShell) ยังทำงานอยู่ ปิดมันก่อน ไม่อย่างนั้นไอเทมจะขึ้นซ้ำสองครั้งในของดรอป",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "แอปเริ่มใหม่แล้ว <a>โหลดหน้านี้ใหม่</a>เพื่อให้ข้อมูลเป็นปัจจุบัน",
     "Synced on {0}": "ซิงค์เมื่อ {0}",
     "Not synced yet": "ยังไม่ได้ซิงค์",
@@ -1571,7 +1570,8 @@
     "{0}: {1} {2} needed, you have {3}": "{0}: ต้องมี {1} {2} คุณมี {3}",
     "Rings, belt, boots and gloves are the easiest places for it.": "หาเพิ่มได้ง่ายที่สุดจากแหวน เข็มขัด รองเท้า และถุงมือ",
     "You have kept “{0}”: as {1} it gives {2}% more.": "คุณเก็บ “{0}” ไว้: ใส่เป็น {1} จะได้เพิ่ม {2}%",
-    "The quest {0} gives {1}%.": "เควสต์ {0} ให้ {1}%"
+    "The quest {0} gives {1}%.": "เควสต์ {0} ให้ {1}%",
+    "not loaded yet, and the app was started with --offline": "ยังไม่ได้โหลด และแอปเริ่มด้วย --offline"
   },
   "_same_as_game": {
     "texts": {

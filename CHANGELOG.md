@@ -13,6 +13,10 @@ What has changed for players, newest version first. The app shows this text befo
 - **See the result in the game:** After copying an item, a small card shows what gets better, what gets worse, your resistances now and in the next act, and warnings. No AI needed. If you ask the AI about an item and return to the game, its verdict appears there as well. You can switch the card off and choose its place under ⚙ in the overlay
 - **What to do next:** The Campaign tab lists up to five steps for your character, each with its reason: missing resistances, a weapon far behind your level, empty sockets and charm slots, free passive points, open quest rewards and more. It works without an AI, and you can put a step off until later
 
+### Changed
+
+- The readme now answers whether you can get banned, what the app reads and writes, which addresses it contacts, and how to remove it
+
 ### Fixed
 
 - If you fight with two weapons, a new one was only compared with your main hand. Now you see both hands, and weapon DPS is the average of the two
@@ -20,6 +24,8 @@ What has changed for players, newest version first. The app shows this text befo
 - When you equip a two-handed weapon, the offhand is taken off as well. Until now its values were still counted
 - Sceptres can be compared and equipped in the offhand
 - Giant's Blood: two-handed axes, maces and swords fit into one hand, and the higher attribute requirements count
+- With `--offline`, missing images and the passive tree were still downloaded when you opened a tab
+- The app no longer starts a hidden PowerShell window every minute. It was left over from an early version
 
 ## 1.2.0 (2026-12-20)
 

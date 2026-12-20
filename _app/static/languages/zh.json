@@ -181,7 +181,6 @@
     "Last copied: {0} → {1} ({2})": "最後複製：{0} → {1}（{2}）",
     "Press Ctrl+Alt+C in the game": "在遊戲中按 Ctrl+Alt+C",
     "{0}: {1} of {2}": "{0}：{1}／{2}",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "舊的物品記錄器（PowerShell 視窗）還在執行。請把它關掉，不然物品會在戰利品中出現兩次。",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "程式已重新啟動。<a>重新載入頁面</a>就能取得最新內容。",
     "Synced on {0}": "{0} 已同步",
     "Not synced yet": "尚未同步",
@@ -1571,7 +1570,8 @@
     "{0}: {1} {2} needed, you have {3}": "{0}：需要 {1} {2}，你有 {3}",
     "Rings, belt, boots and gloves are the easiest places for it.": "最容易從戒指、腰帶、鞋子和手套補上。",
     "You have kept “{0}”: as {1} it gives {2}% more.": "你留著「{0}」：裝備到{1}可多 {2}%。",
-    "The quest {0} gives {1}%.": "任務 {0} 給 {1}%。"
+    "The quest {0} gives {1}%.": "任務 {0} 給 {1}%。",
+    "not loaded yet, and the app was started with --offline": "尚未載入，而且 App 是以 --offline 啟動的"
   },
   "_same_as_game": {
     "texts": {

@@ -51,7 +51,7 @@ LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
 INSTANCE = secrets.token_hex(4)  # changes with every start: this is how the overlay and the page notice a restart
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-STATUS = {"logger": False, "old_logger": False, "stash_mode": False, "vendor_mode": False, "keep_mode": False, "gem_mode": False, "gem_target": None,
+STATUS = {"logger": False, "stash_mode": False, "vendor_mode": False, "keep_mode": False, "gem_mode": False, "gem_target": None,
           "last": None, "port": None, "area": None, "note": None, "translating": 0}
 
 SLOT_HEADERS = {
@@ -1692,23 +1692,6 @@ def take_item(item: dict, text: str) -> None:
             beep()
     except Exception as e:  # noqa: BLE001 - one item must never stop the logger
         translation.report(f"ERROR while saving: {e}")
-
-
-def check_old_logger():
-    while True:
-        try:
-            r = subprocess.run(
-                ["powershell", "-NoProfile", "-Command",
-                 # Only PowerShell processes that run the script with -File. Leave out $PID: this query contains
-                 # the file name itself and would always find itself otherwise.
-                 "(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and "
-                 "$_.Name -match '^(powershell|pwsh)\\.exe$' -and "
-                 "$_.CommandLine -match '-File\\s+\\S*.*poe-clip\\.ps1' } | Measure-Object).Count"],
-                capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
-            STATUS["old_logger"] = int((r.stdout or "0").strip() or 0) > 0
-        except Exception:
-            pass
-        time.sleep(60)
 
 
 # --- Images (images.py downloads and remembers them) ----------------------------------------------
@@ -4809,10 +4792,9 @@ def main():
     if watch:
         threading.Thread(target=foreign_loop, daemon=True).start()
         threading.Thread(target=logger_loop, daemon=True).start()
-        threading.Thread(target=check_old_logger, daemon=True).start()
     if args.game_data:
         gamedata.DIR = Path(args.game_data).resolve()
-    OFFLINE = args.offline
+    OFFLINE = images.OFFLINE = tree.OFFLINE = args.offline
     if args.releases:
         updates.RELEASES = args.releases
     try:

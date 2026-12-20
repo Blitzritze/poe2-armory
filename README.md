@@ -16,6 +16,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/guide.md">Guide</a> ·
+  <a href="#safety-and-privacy">Can I get banned?</a> ·
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
@@ -36,7 +37,7 @@
 - [Using it in the game](#using-it-in-the-game)
 - [Updates](#updates)
 - [Choosing an AI](#choosing-an-ai)
-- [Privacy and fair play](#privacy-and-fair-play)
+- [Safety and privacy](#safety-and-privacy)
 - [Troubleshooting](#troubleshooting)
 - [Built with Claude](#built-with-claude)
 - [Contributing](#contributing)
@@ -134,11 +135,19 @@ You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is 
 4. Press `F2` in the game, or open <http://127.0.0.1:8737>.
 
 <details>
-<summary><b>Windows warns about the file</b></summary>
+<summary><b>Windows or your antivirus program warns about the file</b></summary>
 
 The package is not signed, because a certificate costs money every year. If you skip **Unblock** in step 2, Windows can show "Windows protected your PC". Click **More info** and then **Run anyway**.
 
-You do not have to trust this blindly: the package is [built by GitHub](.github/workflows/release.yml) from the code in this repository, and `SHA256SUMS.txt` in the release has its checksum. It needs no administrator rights and installs nothing. To remove it, delete the folder.
+An antivirus program can react as well, because the app is new and unsigned, brings its own copy of Python and reads the clipboard. Only make an exception if the checksum is right.
+
+You do not have to trust this blindly: the package is [built by GitHub](.github/workflows/release.yml) from the code in this repository, and `SHA256SUMS.txt` in the release has its checksum. To compare it, open PowerShell in the folder of the download and run:
+
+```
+Get-FileHash .\PoE2-Armory-*.zip
+```
+
+The app needs no administrator rights and installs nothing. [Removing it](#removing-the-app) takes a minute.
 </details>
 
 <details>
@@ -202,17 +211,62 @@ The setup asks you once. Later you find the choice under **Advisor → AI → Pr
 
 The built-in **suitability test** gives a model six tasks with known answers, so you can see for yourself whether it follows the rules.
 
-## Privacy and fair play
+## Safety and privacy
 
-- **It only reads.** The app uses the clipboard, the game's log file, and the screenshots and build files you choose. It never presses keys in the game, reads its memory or changes its files.
-- **The clipboard is only read while the game is in front**, right after you copy something there. What you copy in other programs is never looked at.
-- **Your data stays on your PC** in plain, readable files, one folder per character.
-- **The AI provider you choose** receives item texts, your character data, your questions and the screenshots you want read. With a local model, nothing leaves your PC.
-- **The in-game chat is never sent anywhere.** The log file contains it, but the app only looks for areas, levels and deaths.
-- **API keys** are encrypted for your Windows account and never shown again.
-- **Downloads** come from poe2db.tw, poe2wiki.net, RePoE, GGG's passive tree export and, if your game is not in English, Exiled Exchange 2 (both on GitHub). Start with `--offline` to switch the automatic ones off.
+### Can I get banned for this?
 
-The app does not automate anything in the game. Grinding Gear Games alone decides which tools are allowed, so use it at your own risk.
+**Nobody can promise that you won't.** Grinding Gear Games (GGG) has not approved this app, its rules can change, and GGG alone decides about your account. You use the app at your own risk and responsibility.
+
+The app is built to follow the [rules of GGG for third-party tools](https://www.pathofexile.com/developer/docs#policy), as they were in December 2026:
+
+| What the rules say | What the app does |
+|---|---|
+| Programs that run separately from the game are permitted, but GGG does not encourage them. | It is a program of its own with its own windows. |
+| Programs that interact with the game or its files are forbidden and lead to a ban. | It presses no keys and clicks nothing in the game, does not read the game's memory and changes none of its files. |
+| The clipboard may be read once per key press. | It reads the clipboard once after you copy something, and only while the game is in front. What you copy in other programs is never looked at. |
+| You have to know what happens with data from the clipboard, the screen and the game's log. | It is listed below. There are no automatic screen captures. |
+
+GGG's [privacy policy](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy) says that the game collects a list of the programs running on your PC. So assume that GGG can see that you use this app.
+
+### What it reads and writes
+
+It reads:
+
+- **The item you copy** in the game
+- **The game's log** (`Client.txt`): the area you enter, your level, your deaths, and the passive points you set. Passive points are only used if you click **Read from the game log** or switch one of the two options on. The log also contains the chat. The app skips those lines, and the log itself is never sent anywhere.
+- **The language** in the game's settings file
+- **Screenshots**, when you click the button for it, and **build files** that you choose
+- **Which window is in front**, to know whether you are in the game
+
+It writes only into its own folder, with two exceptions: the window data of the overlay (`%APPDATA%\poe2-armory-overlay`) and, if you enter one, your API key (`%LOCALAPPDATA%\PoE2-Armory`, encrypted for your Windows account). If you let it start with Windows, it also adds a shortcut to your startup folder. There are no accounts, no statistics and no telemetry.
+
+### Every connection it makes
+
+| Address | When | What for |
+|---|---|---|
+| `127.0.0.1` | Always | The app itself. Only your own PC can reach it. |
+| `api.github.com`, `github.com` | At the start and once a day. You can switch this off under the palette icon. | Is there a new version? It is only downloaded after you click **Update now**. |
+| `poe2db.tw`, `cdn.poe2db.tw` | First start, every six hours for new patches, missing images | Modifiers, quests, patch notes, images |
+| `www.poe2wiki.net` | Missing images | Images of items, gems and classes |
+| `raw.githubusercontent.com`, `api.github.com` | First start, new patches | Passive tree from GGG's official export. If your game is not in English, also the item words from Exiled Exchange 2 |
+| `repoe-fork.github.io` | First start, new patches, build files | Names of areas and gems |
+| **The AI you chose** | Only when you ask it something | Item texts, your character data, your question, and a screenshot if you want it read |
+
+Apart from the AI, these sites never receive anything about your character. They see your IP address, as with every website, and the name of an item or gem when the app asks for its picture. With a local model the AI runs on your PC as well.
+
+If you click **Install** for an AI program, the app runs the official installer of that provider. Start the app with `--offline` to switch off all automatic downloads and the check for updates.
+
+### No warranty
+
+The app is free and comes without any warranty. It can contain errors, and an AI can be wrong. Look at an item yourself before you destroy, sell or change it. The [MIT license](LICENSE) says the same in legal terms.
+
+### Removing the app
+
+1. Click the tray icon with the right mouse button and choose **Quit Armory**. If **Start with Windows** is ticked there, switch it off first.
+2. Delete the app folder. Your characters are in it, so keep their folders if you want to come back.
+3. Delete `%APPDATA%\poe2-armory-overlay` and, if it exists, `%LOCALAPPDATA%\PoE2-Armory`.
+
+Nothing else is left. An AI program you installed for the app, for example Claude Code, stays until you remove it yourself.
 
 ## Troubleshooting
 

@@ -181,7 +181,6 @@
     "Last copied: {0} → {1} ({2})": "最後のコピー：{0}→{1}（{2}）",
     "Press Ctrl+Alt+C in the game": "ゲーム内でCtrl+Alt+Cを押してください",
     "{0}: {1} of {2}": "{0}：{1}／{2}",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "古いアイテムロガー（PowerShellのウィンドウ）がまだ動いています。閉じないと、アイテムが戦利品に二重に表示されます。",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "アプリが再起動しました。<a>ページを再読み込み</a>すると最新の状態になります。",
     "Synced on {0}": "{0}に同期",
     "Not synced yet": "まだ同期していません",
@@ -1571,7 +1570,8 @@
     "{0}: {1} {2} needed, you have {3}": "{0}：{2}が{1}必要、現在{3}",
     "Rings, belt, boots and gloves are the easiest places for it.": "指輪、ベルト、靴、手袋で補うのが最も簡単です。",
     "You have kept “{0}”: as {1} it gives {2}% more.": "保管中の「{0}」：{1}として使うと{2}%増えます。",
-    "The quest {0} gives {1}%.": "クエスト「{0}」で{1}%もらえます。"
+    "The quest {0} gives {1}%.": "クエスト「{0}」で{1}%もらえます。",
+    "not loaded yet, and the app was started with --offline": "まだ読み込まれておらず、アプリは --offline で起動されています"
   },
   "_same_as_game": {
     "texts": {

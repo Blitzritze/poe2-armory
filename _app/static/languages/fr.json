@@ -182,7 +182,6 @@
     "Last copied: {0} → {1} ({2})": "Dernière copie : {0} → {1} ({2})",
     "Press Ctrl+Alt+C in the game": "Appuie sur Ctrl+Alt+C en jeu",
     "{0}: {1} of {2}": "{0} : {1} sur {2}",
-    "The old item logger (PowerShell window) is still running. Please close it, otherwise items show up twice in the loot.": "L’ancien logger d’objets (fenêtre PowerShell) tourne encore. Ferme-le, sinon les objets arrivent en double dans le butin.",
     "The app was restarted. <a>Reload the page</a> to get everything up to date.": "L’app a redémarré. <a>Recharge la page</a> pour que tout soit à jour.",
     "Synced on {0}": "Synchronisé le {0}",
     "Not synced yet": "Pas encore synchronisé",
@@ -1572,7 +1571,8 @@
     "{0}: {1} {2} needed, you have {3}": "{0} : {1} {2} requis, tu as {3}",
     "Rings, belt, boots and gloves are the easiest places for it.": "Le plus simple : bagues, ceinture, bottes et gants.",
     "You have kept “{0}”: as {1} it gives {2}% more.": "Tu as gardé « {0} » : comme {1}, il donne {2} % de plus.",
-    "The quest {0} gives {1}%.": "La quête {0} donne {1} %."
+    "The quest {0} gives {1}%.": "La quête {0} donne {1} %.",
+    "not loaded yet, and the app was started with --offline": "pas encore chargé, et l’app a été lancée avec --offline"
   },
   "_same_as_game": {
     "texts": {

@@ -35,7 +35,12 @@ _RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
 
 # --- Loading and compressing the data ----------------------------------------------------------
 
+OFFLINE = False  # --offline
+
+
 def _load(rel: str, target: Path) -> None:
+    if OFFLINE:
+        raise OSError("not loaded yet, and the app was started with --offline")
     req = urllib.request.Request(SOURCE + rel, headers=UA)
     with urllib.request.urlopen(req, timeout=60) as r:
         data = r.read()
