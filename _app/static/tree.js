@@ -563,11 +563,13 @@ function renderTreeLog(log) {
   const list = (ids, sign, kind) => ids.length ? `<div class="small"><b class="${kind}">${sign}${ids.length}</b> ${count(ids)}</div>` : '';
   const empty = !Object.keys(treeOf('current').nodes).length, q = log.question;
   const choice = log.open_choice.slice(0, 4);
-  $('#tree-log').innerHTML = (q ? L`<div class="tree-question"><b>Did you confirm this in the game?</b><div class="quiet small">Passive points changed on ${date(q.time)}</div>` +
+  $('#tree-log').innerHTML = (q?.ask ? L`<div class="tree-question"><b>Did you confirm this in the game?</b><div class="quiet small">Passive points changed on ${date(q.time)}</div>` +
       list(q.gone, '−', 'minus') + list(q.new, '+', 'plus') +
-      L('<span class="button-group"><button class="button gold small" data-log="yes">Yes, confirmed</button><button class="button small" data-log="no">No, cancelled</button></span></div>') : '') +
+      L('<span class="button-group"><button class="button gold small" data-log="yes">Yes, confirmed</button><button class="button small" data-log="no">No, cancelled</button></span></div>')
+      : q ? L`<div class="tree-last"><div class="quiet small">Last change in the game, ${date(q.time)}</div>` + list(q.gone, '−', 'minus') + list(q.new, '+', 'plus') +
+        L('<button class="button small" data-log="no" title="The app assumes that you have confirmed it, because the log does not say so.">I cancelled that</button></div>') : '') +
     (log.lost.length ? L`<div class="note small">You set points in the game that have no connection to this tree: ${count(log.lost)}. Something is missing here. Read the tree from the game log or from a screenshot.</div>` : '') +
-    (!q && log.spent > log.possible ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
+    (!q?.ask && log.spent > log.possible ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
     (choice.length ? L('<div class="small"><b>Which attribute did you choose?</b></div>') + choice.map(k => `<div class="row small" data-node="${k}"><span>${esc(TREE.K[k].name)}</span><span class="button-group">` +
       ['str', 'dex', 'int'].map(a => `<button class="button mini" data-attribute="${a}" value="${k}">${esc(ATTR_NAME[a])}</button>`).join('') + '</span></div>').join('') +
       (log.open_choice.length > 4 ? L`<div class="quiet small">${log.open_choice.length - 4} more after that.</div>` : '') : '') +

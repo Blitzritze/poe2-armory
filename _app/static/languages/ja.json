@@ -896,7 +896,10 @@
     "{0} more after that.": "このあと、あと{0}個あります。",
     "{0} of {1} points set.": "{1}ポイント中{0}ポイントを使用。",
     "{0} points read from the game log.": "ゲームログから{0}ポイントを読み取りました。",
-    "· points from the game until": "· ゲームから取り込んだ最終日時："
+    "· points from the game until": "· ゲームから取り込んだ最終日時：",
+    "Last change in the game, {0}": "ゲーム内の最後の変更、{0}",
+    "I cancelled that": "これは取り消した",
+    "The app assumes that you have confirmed it, because the log does not say so.": "アプリは確定したものとして扱います。ログには記録されません。"
   },
   "server": {
     "Equip": "装備",

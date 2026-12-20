@@ -896,7 +896,10 @@
     "{0} more after that.": "之後還有 {0} 個。",
     "{0} of {1} points set.": "已配置 {0}／{1} 點。",
     "{0} points read from the game log.": "從遊戲記錄檔讀取了 {0} 點。",
-    "· points from the game until": "· 遊戲中的天賦點截至"
+    "· points from the game until": "· 遊戲中的天賦點截至",
+    "Last change in the game, {0}": "遊戲中最後的變更，{0}",
+    "I cancelled that": "這個我取消了",
+    "The app assumes that you have confirmed it, because the log does not say so.": "App 會當作你已確認，因為記錄檔沒有寫。"
   },
   "server": {
     "Equip": "裝備",

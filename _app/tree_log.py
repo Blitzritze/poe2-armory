@@ -4,8 +4,9 @@
 The game writes a line for every click on a node of the passive tree: “Successfully allocated passive skill id: physical14, name: …”. A click is only a
 plan, it counts when you confirm it, and the log says nothing about confirming or cancelling. Therefore:
 
-- A new point next to your tree is taken over at once. If you take it back in the same sitting, it goes again.
-- Taking back older points is a rebuild. It stays open until a later click proves what happened, or until you answer the question of the app.
+- Every change has two possibilities, confirmed and cancelled. Both are followed until a later click is impossible in one of them, or until you answer.
+- New points are shown at once, because you nearly always confirm them. The page offers to take the last change back.
+- Points you take back stay in the tree until it is certain that they are gone. The app asks.
 - What does not fit is never hidden: a point without a connection or more points than your level allows lead to a hint.
 
 The log does not contain the weapon set and the attribute you choose. Chat is thrown away while reading.
@@ -19,6 +20,7 @@ from pathlib import Path
 _LINE = re.compile(r"^(\d{4})/(\d\d)/(\d\d) (\d\d:\d\d:\d\d) (\d+) \w+ \[\w+ Client \d+\] (.*)$")
 _CLICK = re.compile(r"^Successfully (un)?allocated passive skill id: (\w+)")
 _LOGIN = re.compile(r"^Async connecting to \S*login|^\[SCENE\] Set Source \[\(unknown\)\]$")  # back at the selection of the characters
+_WINDOW = "Atlas input suspension DISABLED"  # some window was closed. Between two clicks it shows that you were not in the tree all the time
 _AREA = re.compile(r'^Generating level \d+ area "([^"]+)"')
 _PLACE = re.compile(r"^\[SCENE\] Set Source \[(.+)\]$")
 _LEVEL = re.compile(r"^: (\S+?) ?[(（][^()（）]+[)）]\D*?\d+\D*$")  # the same in every language
@@ -62,7 +64,7 @@ def last_key(path: Path) -> str:
 def read(path: Path, since: str, own: str, named=lambda message: None) -> dict:
     """What happened after “since” while this character was playing:
     {"clicks": [(time, "+" or "-", id of the node, sitting)], "points": [(time, amount, id of the area, its name)], "last": time of the last line,
-    "sitting": the current one}. A sitting ends with a new area, a level-up or the selection of the characters.
+    "sitting": the current one}. A sitting ends with a new area, a level-up, the selection of the characters and sometimes when you close a window.
 
     named: gives the name if a message of the game is about one of the characters of the app. After the selection of the characters it is open who
     plays, the first level-up says it. Without one the clicks count, because they also have to fit the tree. If only others level up, they do not."""
@@ -86,6 +88,8 @@ def read(path: Path, since: str, own: str, named=lambda message: None) -> dict:
                 clicks.append((key, "-" if c[1] else "+", c[2], sitting))
         elif _LOGIN.match(text):
             end()
+            sitting = key
+        elif text == _WINDOW:
             sitting = key
         elif a := _AREA.match(text):
             area, sitting = a[1], key
@@ -142,8 +146,8 @@ def spent(nodes: dict, K: dict) -> int:
 class World:
     """One possibility of what the tree in the game looks like.
 
-    nodes: the tree before the current sitting. clicks: [sign, node, kind] of this sitting, as far as they can still be true. yes: the rebuilds
-    that were confirmed in this possibility."""
+    nodes: the tree before the current sitting. clicks: [sign, node, kind] of this sitting, as far as they can still be true. yes: the changes
+    that are the other way round here than shown."""
 
     def __init__(self, nodes: dict, clicks: list | None = None, yes: list | None = None):
         self.nodes, self.clicks, self.yes = nodes, clicks or [], yes or []
@@ -162,14 +166,24 @@ class World:
             return states[-1]
         return states[next(n for n, x in enumerate(states) if not tree.nothing_gone(self.nodes, x)) - 1]
 
+    def otherwise(self, tree: "Follower") -> tuple[dict, bool] | None:
+        """What it could be instead of what is shown, and whether the app has to ask: not for new points."""
+        states, shown = self.states(tree), self.shown(tree)
+        if shown.keys() != states[-1].keys():
+            return states[-1], True
+        n = len(self.clicks)  # the last clicks of the same kind could have been cancelled
+        while n and self.clicks[n - 1][0] == self.clicks[-1][0]:
+            n -= 1
+        return (states[n], False) if states[n].keys() != shown.keys() else None
+
 
 class Follower:
     """Brings the current tree up to date. current: part of passive-tree.json, is changed in place. Its field “log” keeps what is not settled:
-    {"until": time of the last click, "sitting", "lost": [points without a connection], "rebuilds": [{"id", "time", "gone", "new"}] that are open,
-    "worlds": all possibilities, the first one is shown}.
+    {"until": time of the last click, "sitting", "lost": [points without a connection], "open": [{"id", "time", "gone", "new", "ask"}] the changes
+    that are not certain, "worlds": all possibilities, the first one is shown}.
 
-    A rebuild makes two possibilities out of one: confirmed and cancelled. Both are followed, and as soon as a click is impossible in one of them,
-    it is dropped."""
+    A change makes two possibilities out of one. As soon as a click is impossible in one of them, it is dropped. World.yes has the changes that are
+    the other way round than shown."""
     MOST = 16
 
     def __init__(self, current: dict, K: dict, nb: dict, start: str | None, target: dict | None = None):
@@ -196,7 +210,7 @@ class Follower:
         worlds = [{"gone": [k for k in shown if k not in w.nodes], "new": [[k, v] for k, v in w.nodes.items() if shown.get(k) != v], "clicks": w.clicks, "yes": w.yes}
                   for w in self.worlds]
         self.log["worlds"] = [{k: v for k, v in w.items() if v} for w in worlds]
-        for k in ("worlds", "rebuilds", "lost"):
+        for k in ("worlds", "open", "lost"):
             if not self.log.get(k) or self.log[k] == [{}]:
                 self.log.pop(k, None)
 
@@ -237,30 +251,37 @@ class Follower:
         return None if n is None else World(w.nodes, [*w.clicks[:n], c], w.yes)
 
     def end_of_sitting(self, time: str) -> None:
-        out, rebuild = [], None
+        certain = {r["id"] for r in self.log.get("open") or [] if not r["ask"]}  # new points from the time before: nothing speaks against them
+        if certain:
+            self.keep([w for w in self.worlds if not certain & set(w.yes)] or self.worlds)
+        out, change = [], None
         for w in self.worlds:
-            last, sure = w.states(self)[-1], w.shown(self)
-            if last.keys() == sure.keys():
-                out.append(World(last, yes=w.yes))
-                continue
-            if not rebuild:
-                rebuild = {"id": max([r["id"] for r in self.log.get("rebuilds") or []], default=0) + 1, "time": time,
-                           "gone": [k for k in sure if k not in last], "new": [k for k in last if k not in sure]}
-            out += [World(sure, yes=w.yes), World(last, yes=[*w.yes, rebuild["id"]])]
-        if rebuild:
-            self.log.setdefault("rebuilds", []).append(rebuild)
-        out.sort(key=lambda w: len(w.yes))  # what is shown has as little as possible that is not certain
+            shown, other = w.shown(self), w.otherwise(self)
+            out.append(World(shown, yes=w.yes))
+            if other:
+                if not change:
+                    change = {"id": max([r["id"] for r in self.log.get("open") or []], default=0) + 1, "time": time, **self.difference(shown, *other)}
+                out.append(World(other[0], yes=[*w.yes, change["id"]]))
+        if change:
+            self.log.setdefault("open", []).append(change)
+        out.sort(key=lambda w: len(w.yes))
         self.keep(out[:self.MOST])
 
+    @staticmethod
+    def difference(shown: dict, other: dict, ask: bool) -> dict:
+        """What the player has done: for a question what would change, for new points what has changed."""
+        old, new = (shown, other) if ask else (other, shown)
+        return {"gone": [k for k in old if k not in new], "new": [k for k in new if k not in old], "ask": ask}
+
     def keep(self, worlds: list[World]) -> None:
-        """Drops possibilities that are the same and questions that are settled."""
+        """Drops possibilities that are the same and changes that are certain."""
         out = {}
         for w in worlds:
             out.setdefault((frozenset(w.nodes), tuple(map(tuple, w.clicks))), w)
         self.worlds = list(out.values())
-        answers = [{r["id"] in w.yes for w in self.worlds} for r in self.log.get("rebuilds") or []]
-        self.log["rebuilds"] = [r for r, a in zip(self.log.get("rebuilds") or [], answers) if len(a) > 1]
-        left = {r["id"] for r in self.log["rebuilds"]}
+        answers = [{r["id"] in w.yes for w in self.worlds} for r in self.log.get("open") or []]
+        self.log["open"] = [r for r, a in zip(self.log.get("open") or [], answers) if len(a) > 1]
+        left = {r["id"] for r in self.log["open"]}
         for w in self.worlds:
             w.yes = [x for x in w.yes if x in left]
 
@@ -288,12 +309,22 @@ class Follower:
                 self.log["lost"].remove(x)
                 self.take("+", x)
 
+    def asked(self) -> dict | None:
+        """What to ask first: what is not shown yet, the oldest first. Otherwise the last change."""
+        open_, w = self.log.get("open") or [], self.worlds[0]
+        other = w.otherwise(self)
+        now = other and {"id": None, "time": (self.log.get("until") or "")[:19], **self.difference(w.shown(self), *other)}
+        return next((r for r in open_ if r["ask"]), None) or now or (open_[-1] if open_ else None)
+
     def answer(self, confirmed: bool) -> None:
-        """Your answer to the oldest open question."""
-        if r := next(iter(self.log.get("rebuilds") or []), None):
-            self.keep([w for w in self.worlds if (r["id"] in w.yes) == confirmed] or self.worlds)
+        """Your answer to question()."""
+        if not (r := self.asked()):
+            return
+        other = confirmed == r["ask"]  # new points are shown already, points you take back are not
+        if r["id"] is None:
+            self.keep([World((w.otherwise(self) or [w.shown(self)])[0] if other else w.shown(self), yes=w.yes) for w in self.worlds])
         else:
-            self.keep([World(w.states(self)[-1] if confirmed else w.shown(self), yes=w.yes) for w in self.worlds])
+            self.keep([w for w in self.worlds if (r["id"] in w.yes) == other] or self.worlds)
         self._store()
 
     def edited(self, nodes: dict, everything: bool = False) -> None:
@@ -302,10 +333,10 @@ class Follower:
         The time of the last click stays as it is: perhaps there is one in the log that has not been read yet."""
         shown = self.current["nodes"]
         changed = set(shown) ^ set(nodes)
-        asked = {k for r in self.log.get("rebuilds") or [] for k in (*r["gone"], *r["new"])} | {c[1] for w in self.worlds for c in w.clicks if w.shown(self).keys() != w.states(self)[-1].keys()}
+        asked = {k for r in self.log.get("open") or [] for k in (*r["gone"], *r["new"])} | {c[1] for w in self.worlds for c in w.clicks}
         if everything or changed & asked or len(self.worlds) == 1 and not asked:
             self.worlds = [World(dict(nodes))]
-            self.log.pop("rebuilds", None)
+            self.log.pop("open", None)
         else:
             for w in self.worlds:
                 w.nodes = {**{k: v for k, v in w.nodes.items() if k not in changed}, **{k: v for k, v in nodes.items() if k in changed}}
@@ -314,10 +345,5 @@ class Follower:
         self._store()
 
     def question(self) -> dict | None:
-        """The oldest open rebuild: what would go and what would come."""
-        if r := next(iter(self.log.get("rebuilds") or []), None):
-            return {x: r[x] for x in ("time", "gone", "new")}
-        sure, last = self.worlds[0].shown(self), self.worlds[0].states(self)[-1]
-        if sure.keys() == last.keys():
-            return None
-        return {"time": self.log["until"][:19], "gone": [k for k in sure if k not in last], "new": [k for k in last if k not in sure]}
+        """{"time", "gone", "new", "ask"}: what you have done in the game and whether the app needs your answer."""
+        return (r := self.asked()) and {x: r[x] for x in ("time", "gone", "new", "ask")}

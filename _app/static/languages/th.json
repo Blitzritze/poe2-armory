@@ -896,7 +896,10 @@
     "{0} more after that.": "หลังจากนี้อีก {0} จุด",
     "{0} of {1} points set.": "ใช้ไป {0} จาก {1} แต้ม",
     "{0} points read from the game log.": "อ่านจากล็อกของเกมได้ {0} แต้ม",
-    "· points from the game until": "· แต้มจากเกมถึง"
+    "· points from the game until": "· แต้มจากเกมถึง",
+    "Last change in the game, {0}": "การเปลี่ยนล่าสุดในเกม {0}",
+    "I cancelled that": "ฉันยกเลิกไปแล้ว",
+    "The app assumes that you have confirmed it, because the log does not say so.": "แอปถือว่าคุณยืนยันแล้ว เพราะล็อกไม่ได้บอกไว้"
   },
   "server": {
     "Equip": "สวมใส่",

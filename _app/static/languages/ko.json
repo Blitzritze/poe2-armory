@@ -896,7 +896,10 @@
     "{0} more after that.": "이후 {0}개 더 있습니다.",
     "{0} of {1} points set.": "{1}포인트 중 {0}포인트 사용.",
     "{0} points read from the game log.": "게임 로그에서 {0}포인트를 읽었습니다.",
-    "· points from the game until": "· 게임에서 가져온 포인트:"
+    "· points from the game until": "· 게임에서 가져온 포인트:",
+    "Last change in the game, {0}": "게임에서 마지막 변경, {0}",
+    "I cancelled that": "이 변경은 취소했음",
+    "The app assumes that you have confirmed it, because the log does not say so.": "앱은 확정한 것으로 봅니다. 로그에는 나오지 않습니다."
   },
   "server": {
     "Equip": "장착",

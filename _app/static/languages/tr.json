@@ -897,7 +897,10 @@
     "{0} more after that.": "Sonrasında {0} tane daha.",
     "{0} of {1} points set.": "{1} puanın {0} tanesi kullanıldı.",
     "{0} points read from the game log.": "Oyun günlüğünden {0} puan okundu.",
-    "· points from the game until": "· oyundan alınan son puanlar:"
+    "· points from the game until": "· oyundan alınan son puanlar:",
+    "Last change in the game, {0}": "Oyundaki son değişiklik, {0}",
+    "I cancelled that": "Bunu iptal ettim",
+    "The app assumes that you have confirmed it, because the log does not say so.": "Uygulama onayladığını varsayar, çünkü günlükte bu yazmaz."
   },
   "server": {
     "Equip": "Kuşan",

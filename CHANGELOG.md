@@ -12,7 +12,7 @@ What has changed for players, newest version first. The app shows this text befo
 - **The passive tree keeps itself up to date:** Set a point in the game and it appears in your current tree. The overlay confirms it and names the next point of your guide. This also works for points you set while the app was closed
 - **Your whole tree from the game log:** One click in the Passive Tree tab builds it from every point you have set with this character. You only need a screenshot if the log does not go back far enough
 - **Quests with passive points are ticked off by themselves**
-- The app asks when the log is not clear, for example whether you confirmed or cancelled a rebuild. Both can be switched off
+- The log does not say whether you confirmed or cancelled a change. The app asks when you take points back, and you can undo the last change with one click. Both features can be switched off
 
 ### Known issues
 

@@ -362,6 +362,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-status-block .row { width: 100%; }
 .tree-title { color: var(--gold); font-variant: small-caps; font-size: 16px; }
 .tree-question { display: grid; gap: 6px; margin: 4px 0 10px; padding: 9px 11px; border: 1px solid var(--warn); border-radius: 4px; }
+.tree-last { display: grid; gap: 5px; justify-items: start; margin: 2px 0 10px; }
 .tree-follow { display: flex; align-items: center; gap: 7px; margin: 8px 0; cursor: pointer; }
 #tree-log .row { align-items: center; margin: 3px 0; }
 .tree-paste { margin: 6px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

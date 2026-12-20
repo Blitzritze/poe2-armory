@@ -576,6 +576,8 @@ def game_log_loop() -> None:
                         game_log_lines(data[:end].decode("utf-8", "replace").splitlines(), live)
                         if b"passive skill id" in data or b"Generating level" in data or b"] : " in data:
                             followed = None
+                if time.monotonic() > _ASK_AT[0]:
+                    _ASK_AT[0], followed = float("inf"), None
                 if C.dir != followed:  # also after switching the character: what happened to it in the meantime
                     followed = C.dir
                     follow_log()
@@ -648,6 +650,10 @@ def own_nodes(clicks: list) -> list:
     return [(t, sign, ids[k], sitting) for t, sign, k, sitting in clicks if k in ids]
 
 
+ASK_AFTER_S = 12
+_ASK_AT = [float("inf")]
+
+
 def points_from_log(clicks: list, sitting: str) -> None:
     clicks = own_nodes(clicks)
     with LOCK:
@@ -657,7 +663,9 @@ def points_from_log(clicks: list, sitting: str) -> None:
         f = follower(status, char)
         f.follow(clicks)
         q = f.question()
-        ask = bool(q and b["log"].get("sitting") != sitting and b["log"].get("asked") != q["time"])  # not while you are still clicking
+        ask = bool(q and q["ask"] and b["log"].get("asked") != q["time"])
+        if ask and b["log"].get("sitting") == sitting and (datetime.now() - datetime.strptime(q["time"], "%Y-%m-%d %H:%M:%S")).total_seconds() < ASK_AFTER_S:
+            ask, _ASK_AT[0] = False, time.monotonic() + ASK_AFTER_S  # perhaps you are still clicking
         if ask:
             b["log"]["asked"] = q["time"]
         if json.dumps(b) == before:

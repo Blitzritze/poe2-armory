@@ -33,12 +33,55 @@ class Clicks(unittest.TestCase):
     def nodes(self) -> str:
         return " ".join(sorted(self.current["nodes"]))
 
-    def question(self):
-        return (q := tree_log.Follower(self.current, K, NB, "start").question()) and (" ".join(sorted(q["gone"])), " ".join(sorted(q["new"])))
+    def question(self, ask: bool = True):
+        q = tree_log.Follower(self.current, K, NB, "start").question()
+        return (" ".join(sorted(q["gone"])), " ".join(sorted(q["new"]))) if q and q["ask"] == ask else None
+
+    def last(self):
+        """The last change, shown without a question."""
+        return self.question(ask=False)
 
     def test_new_points(self):
         self.assertEqual(self.click("+c +d").new, ["c", "d"])
         self.assertEqual((self.nodes(), self.question()), ("a b c d", None))
+
+    def test_new_points_that_were_cancelled(self):
+        self.click("+c +d")
+        self.assertEqual((self.nodes(), self.last()), ("a b c d", ("", "c d")))
+        self.click("").answer(False)
+        self.assertEqual((self.nodes(), self.last()), ("a b", None))
+        self.click("+c")
+        self.click("+x", "2")  # the last change is x now, nothing speaks against c
+        self.assertEqual((self.nodes(), self.last()), ("a b c x", ("", "x")))
+        self.click("").answer(False)
+        self.assertEqual(self.nodes(), "a b c")
+
+    def test_set_and_taken_back(self):
+        self.click("+c -c")  # a wrong click, or you confirmed it and cancelled the second change
+        self.assertEqual((self.nodes(), self.last()), ("a b", ("c", "")))
+        self.click("").answer(False)
+        self.assertEqual((self.nodes(), self.last()), ("a b c", None))
+
+    def test_a_real_sequence_of_a_player(self):
+        self.current["nodes"].update(c="main", d="main")
+        self.click("-d -c")
+        self.assertEqual((self.nodes(), self.question()), ("a b c d", ("c d", "")))
+        self.click("").answer(True)  # confirmed
+        self.assertEqual((self.nodes(), self.question()), ("a b", None))
+        self.click("+c +d")  # cancelled
+        self.assertEqual((self.nodes(), self.last()), ("a b c d", ("", "c d")))
+        self.click("+c +d")  # confirmed
+        self.assertEqual((self.nodes(), self.last()), ("a b c d", ("", "c d")))
+        self.click("-d -c", "2")  # cancelled: the points are still there, and the app asks
+        self.assertEqual((self.nodes(), self.question()), ("a b c d", ("c d", "")))
+        self.click("").answer(False)
+        self.assertEqual((self.nodes(), self.question(), self.last()), ("a b c d", None, None))
+
+    def test_the_same_without_an_answer(self):
+        self.current["nodes"].update(c="main", d="main")
+        self.click("-d -c +c +d +c +d")
+        self.click("-d -c", "2")
+        self.assertEqual((self.nodes(), self.question()), ("a b c d", ("c d", "")))
 
     def test_a_wrong_click(self):
         self.click("+c -c +x")
@@ -216,6 +259,11 @@ class Lines(unittest.TestCase):
         self.write(self.LOGIN, self.SET.format("a"), self.SET.format("b"), 'Generating level 5 area "G1_11" with seed 1', self.SET.format("c"), self.ME, self.SET.format("d"))
         s = [c[3] for c in self.read()["clicks"]]
         self.assertEqual((s[0] == s[1], len(set(s))), (True, 3))
+
+    def test_a_closed_window_ends_a_sitting(self):
+        self.write(self.LOGIN, self.ME, self.SET.format("a"), "Atlas input suspension DISABLED", self.BACK.format("a"))
+        s = [c[3] for c in self.read()["clicks"]]
+        self.assertNotEqual(s[0], s[1])
 
     def test_a_long_log(self):
         self.write(self.LOGIN, self.SOMEBODY, *["#Somebody: " + "x" * 200] * 6000, self.SET.format("a"))  # the login is more than a megabyte back

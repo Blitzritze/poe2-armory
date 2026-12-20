@@ -177,7 +177,10 @@ Levels are shown as in the game, including the bonuses from your gear. The requi
 
 The game writes a line into its log for every click on a node. The app reads these lines. Some things are not in them, so it asks you:
 
-- **Did you confirm it?** The log does not say whether you confirmed a change or cancelled it. The app takes over new points at once. If you take back older points, it asks first. Often a later click shows what happened, then the question answers itself.
+- **Did you confirm it?** The log has every click, but not whether you confirmed the change or cancelled it.
+  - **New points** appear at once, because you nearly always confirm them. If you did not, click **I cancelled that**.
+  - **Points you take back** stay in the tree until you answer the question.
+  - Later clicks often show what really happened. Then the app corrects the tree and needs no answer.
 - **Which attribute?** The log does not say whether you chose Strength, Dexterity or Intelligence. If your target names one, the app uses it. The same goes for weapon sets.
 - **Something is missing:** the app tells you when a point has no connection to your tree, or when the tree has more points than your level and quests allow. Then read it from the game log or from a screenshot.
 

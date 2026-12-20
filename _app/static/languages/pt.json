@@ -897,7 +897,10 @@
     "{0} more after that.": "Depois, mais {0}.",
     "{0} of {1} points set.": "{0} de {1} pontos colocados.",
     "{0} points read from the game log.": "{0} pontos lidos do log do jogo.",
-    "· points from the game until": "· pontos do jogo até"
+    "· points from the game until": "· pontos do jogo até",
+    "Last change in the game, {0}": "Última mudança no jogo, {0}",
+    "I cancelled that": "Eu cancelei isso",
+    "The app assumes that you have confirmed it, because the log does not say so.": "O app supõe que você confirmou. O log não diz isso."
   },
   "server": {
     "Equip": "Equipar",

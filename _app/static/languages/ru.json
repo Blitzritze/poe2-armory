@@ -897,7 +897,10 @@
     "{0} more after that.": "Потом ещё {0}.",
     "{0} of {1} points set.": "Вложено очков: {0} из {1}.",
     "{0} points read from the game log.": "Считано очков из лога игры: {0}.",
-    "· points from the game until": "· очки из игры до"
+    "· points from the game until": "· очки из игры до",
+    "Last change in the game, {0}": "Последнее изменение в игре, {0}",
+    "I cancelled that": "Изменение отменено",
+    "The app assumes that you have confirmed it, because the log does not say so.": "Приложение считает, что изменение подтверждено. В логе этого нет."
   },
   "server": {
     "Equip": "Надеть",
