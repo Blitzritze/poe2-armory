@@ -975,7 +975,17 @@
     "with": "มี",
     "without": "ไม่มี",
     "{0} more. Type another word.": "อีก {0} รายการ พิมพ์เพิ่มอีกคำ",
-    "{0} of {1} characters{2}": "{0} จาก {1} ตัวอักษร{2}"
+    "{0} of {1} characters{2}": "{0} จาก {1} ตัวอักษร{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "ข้อความสั้น ๆ บนเกมทันทีที่ AI ตอบ พร้อมเสียงเหมือนตอนคัดลอกไอเทม",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "ตรวจไอเทม {0} ชิ้น",
+    "Everything checked again": "ตรวจใหม่ทั้งหมด",
+    "In a window of its own, next to the game": "ในหน้าต่างแยกข้างเกม",
+    "Kept items": "ไอเทมที่เก็บไว้",
+    "Larger text": "ตัวอักษรใหญ่ขึ้น",
+    "Smaller text": "ตัวอักษรเล็กลง",
+    "Tell me when the AI has answered": "แจ้งเมื่อ AI ตอบแล้ว"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1653,7 +1663,14 @@
     "Resistances you need": "ค่าต้านทานที่ขาด",
     "Weapon for your build": "อาวุธสำหรับบิลด์ของคุณ",
     "Faster boots": "รองเท้าที่เร็วกว่า",
-    "Guide: {0}": "ไกด์: {0}"
+    "Guide: {0}": "ไกด์: {0}",
+    "The AI has answered": "AI ตอบแล้ว",
+    "Equip: {0}": "สวมใส่: {0}",
+    "Buy: {0}": "ซื้อ: {0}",
+    "Craft: {0}": "คราฟท์: {0}",
+    "Keep: {0}": "เก็บไว้: {0}",
+    "Run: {0}": "ลุยเลย: {0}",
+    "Reroll: {0}": "รีโรล: {0}"
   },
   "_same_as_game": {
     "texts": {

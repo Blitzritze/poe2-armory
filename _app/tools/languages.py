@@ -17,7 +17,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
-INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/dialog.js", "static/build-file.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
+INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/answer.html", "static/dialog.js", "static/build-file.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
              "static/campaign.js", "static/search.js", "static/skills.js", "static/ai.js", "static/updates.js", "static/self-test.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
 PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py"]
 FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "addition", "affixes", "topic"}  # dict keys whose values are displayed

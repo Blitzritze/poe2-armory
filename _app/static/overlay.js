@@ -13,6 +13,7 @@
     $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + ');
     $('#ov-opacity').value = settings.opacity;
     $('#ov-tracker').checked = settings.tracker !== false;
+    $('#ov-answers').checked = settings.answers !== false;
     $('#ov-card').checked = settings.card !== false;
     $('#ov-card-more').hidden = settings.card === false;
     $('#ov-card-place').value = settings.card_place || 'top';
@@ -37,6 +38,7 @@
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
   $('#ov-tracker').addEventListener('change', async e => { settings = await ov.tracker(e.target.checked); show(); });
+  $('#ov-answers').addEventListener('change', async e => { settings = await ov.answers(e.target.checked); show(); });
   for (const id of ['#ov-card', '#ov-card-place', '#ov-card-seconds']) $(id).addEventListener('change', async () => {
     settings = await ov.card({ on: $('#ov-card').checked, place: $('#ov-card-place').value, seconds: +$('#ov-card-seconds').value }); show();
   });

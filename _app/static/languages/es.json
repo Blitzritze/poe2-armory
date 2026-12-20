@@ -975,7 +975,17 @@
     "with": "con",
     "without": "sin",
     "{0} more. Type another word.": "{0} más. Escribe otra palabra.",
-    "{0} of {1} characters{2}": "{0} de {1} caracteres{2}"
+    "{0} of {1} characters{2}": "{0} de {1} caracteres{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "Un mensaje corto encima del juego en cuanto la IA responde, con un sonido como al copiar un objeto.",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "Revisión de {0} objetos",
+    "Everything checked again": "Todo revisado de nuevo",
+    "In a window of its own, next to the game": "En su propia ventana, junto al juego",
+    "Kept items": "Objetos guardados",
+    "Larger text": "Texto más grande",
+    "Smaller text": "Texto más pequeño",
+    "Tell me when the AI has answered": "Avisarme cuando la IA haya respondido"
   },
   "server": {
     "Equip": "Equipar",
@@ -1653,7 +1663,14 @@
     "Resistances you need": "Resistencias que te faltan",
     "Weapon for your build": "Arma para tu build",
     "Faster boots": "Botas más rápidas",
-    "Guide: {0}": "Guía: {0}"
+    "Guide: {0}": "Guía: {0}",
+    "The AI has answered": "La IA ha respondido",
+    "Equip: {0}": "Equipar: {0}",
+    "Buy: {0}": "Comprar: {0}",
+    "Craft: {0}": "Craftear: {0}",
+    "Keep: {0}": "Guardar: {0}",
+    "Run: {0}": "Jugar: {0}",
+    "Reroll: {0}": "Rerollear: {0}"
   },
   "_same_as_game": {
     "texts": {

@@ -976,7 +976,17 @@
     "with": "olan",
     "without": "olmayan",
     "{0} more. Type another word.": "{0} tane daha. Bir kelime daha yaz.",
-    "{0} of {1} characters{2}": "{1} karakterden {0}{2}"
+    "{0} of {1} characters{2}": "{1} karakterden {0}{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "Yapay zekâ yanıtlar yanıtlamaz oyunun üstünde kısa bir mesaj, eşya kopyalarkenki gibi bir sesle.",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "{0} eşyanın kontrolü",
+    "Everything checked again": "Her şey yeniden kontrol edildi",
+    "In a window of its own, next to the game": "Oyunun yanında kendi penceresinde",
+    "Kept items": "Saklanan eşyalar",
+    "Larger text": "Daha büyük yazı",
+    "Smaller text": "Daha küçük yazı",
+    "Tell me when the AI has answered": "Yapay zekâ yanıtlayınca haber ver"
   },
   "server": {
     "Equip": "Kuşan",
@@ -1654,6 +1664,13 @@
     "Resistances you need": "Eksik dirençlerin",
     "Weapon for your build": "Build’in için silah",
     "Faster boots": "Daha hızlı çizmeler",
-    "Guide: {0}": "Rehber: {0}"
+    "Guide: {0}": "Rehber: {0}",
+    "The AI has answered": "Yapay zekâ yanıtladı",
+    "Equip: {0}": "Kuşan: {0}",
+    "Buy: {0}": "Satın al: {0}",
+    "Craft: {0}": "Craftla: {0}",
+    "Keep: {0}": "Sakla: {0}",
+    "Run: {0}": "Oyna: {0}",
+    "Reroll: {0}": "Rerolla: {0}"
   }
 }

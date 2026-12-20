@@ -1559,6 +1559,30 @@ def foreign_loop() -> None:
 CARD: dict = {"id": 0, "content": None}  # the card on top of the game after copying, see item_card.py
 
 
+ANSWERED: dict = {"id": 0, "title": "", "text": "", "card": False}  # the last answer of the AI, for the message on top of the game
+_ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+\**([^*\n]+?)\** *$")
+
+
+def answer_text(answer: str) -> str:
+    """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins."""
+    by_verdict, d = {}, dictionary()
+    for name, word in _ITEM_VERDICT.findall(answer):
+        v = translation.canonical(word.strip(" .:"))
+        if v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE):
+            by_verdict.setdefault(v, []).append(d.shown(name.strip("*_` ")) if d else name.strip("*_` "))
+    parts = [f"{v}: {', '.join(by_verdict[v])}" for v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE) if v in by_verdict]
+    if parts:
+        return " · ".join(parts)[:260]
+    plain = re.sub(r"[*_`#>]|^\s*[-\d.]+\s+", "", answer, flags=re.M)
+    return re.sub(r"\s+", " ", plain).strip()[:160]
+
+
+def answered(r: dict, card: bool = False) -> dict:
+    """The overlay looks for a new id. card: the verdict is on the card as well."""
+    ANSWERED.update(id=ANSWERED["id"] + 1, title="The AI has answered", text=answer_text(r.get("answer") or ""), card=card)
+    return r
+
+
 def show_card(item: dict, target: str = "", compared: bool = True, vendor: bool = False, answer: str = "") -> None:
     """Makes the card for the overlay. It never gets in the way of saving an item."""
     try:
@@ -4138,7 +4162,7 @@ class Handler(BaseHTTPRequestHandler):
                     OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20])
                 front = foreground()
                 OVERLAY["game_seen"] = OVERLAY["game_seen"] or front["game"]
-                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"]})
+                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"], "answer": ANSWERED})
             if u.path == "/api/card":
                 return self._json({"id": CARD["id"], "language_key": language_key(), **(CARD["content"] or {})})
             if u.path == "/api/screenshot":  # the latest one, for the preview
@@ -4369,7 +4393,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/skills/guide":
                 return self._json(read_guide_gems(d.get("act"), d))
             if u == "/api/ai/skills":
-                return self._json(ai_skills())
+                return self._json(answered(ai_skills()))
             if u == "/api/searches":
                 with LOCK:
                     everything = read_searches()
@@ -4475,16 +4499,21 @@ class Handler(BaseHTTPRequestHandler):
                 set_stash(str(d["name"]), int(d["amount"]))
                 return self._json({"ok": True})
             if u == "/api/ai/check":
-                r, ids = ai_check(d.get("ids") or []), d.get("ids") or []
+                r, ids, card = ai_check(d.get("ids") or []), d.get("ids") or [], False
                 if len(ids) == 1 and (e := next((x for x in read_drops() if x["id"] == ids[0]), None)):  # you may be back in the game by now
                     show_card(poeitem.parse(e["text"]), vendor=e["vendor"], answer=r["answer"])
-                return self._json(r)
+                    card = True
+                return self._json(answered(r, card))
             if u == "/api/ai/kept":
-                return self._json(ai_kept())
+                return self._json(answered(ai_kept()))
             if u == "/api/ai/overall":
-                return self._json(ai_overall())
+                return self._json(answered(ai_overall()))
             if u == "/api/ai/question":
-                return self._json(ai_question(str(d.get("question") or "")))
+                return self._json(answered(ai_question(str(d.get("question") or ""))))
+            if u == "/api/answer/sound":
+                beep(True)
+                beep(True)
+                return self._json({"ok": True})
             if u == "/api/patch/check":
                 check_patch()
                 return self._json(patch_status())

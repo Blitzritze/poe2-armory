@@ -5,6 +5,21 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.5.0 (2026-12-20)
+
+### New
+
+- **Answers of the AI next to the game:** Click ⧉ at an answer to open it in a small window of its own. It stays on top of the game while you craft, so you do not need the whole app. You can move and resize it, and the game keeps the focus. Open it while the AI is still thinking, and the answer appears there by itself
+- **A message when the AI has answered:** If you have gone back to the game, it appears on top of it with the most important verdicts and a sound. You can switch it off under ⚙ in the overlay
+
+### Changed
+
+- Answers of the AI can be closed with ×
+
+### Fixed
+
+- The answer above the loot stayed there after you had kept, equipped or archived all the items it was about
+
 ## 1.4.0 (2026-12-20)
 
 ### New

@@ -100,6 +100,8 @@ You can do without it and still use **Read from the game log**: one click builds
 
 Copy an item with `Ctrl+Alt+C`, and for a few seconds a small card shows what gets better and what gets worse. It works without an AI, and clicks go through it into the game. You can switch it off or move it.
 
+Ask the AI and go back to the game: a message tells you when it has answered. Click **⧉** at an answer to keep it open in a small window while you craft.
+
 <p align="center">
   <img src="docs/images/card.webp" alt="The card after copying a pair of boots: values, a warning about Dexterity and the resistances now and in the next act" width="800">
   <br>

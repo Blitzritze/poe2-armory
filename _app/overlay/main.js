@@ -24,6 +24,7 @@ let loaded = false, everConnected = false, lastConnection = Date.now(), instance
 let toast = null, toastTimer = null, notificationId = null;
 let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount = 0, trackerHeight = 160;
 let cardWin = null, cardId = null, cardTimer = null, cardReady = false, cardWaiting = false;
+let answerWin = null, answerOpen = false, answerId = null;
 let autostartOn = false, languageSet = null;
 const startTime = Date.now();
 
@@ -53,7 +54,7 @@ function readSettings() {
 function writeSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch { /* does not matter */ } }
 const baseUrl = () => `http://127.0.0.1:${port}`;
 const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false,
-  card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
+  card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, answers: settings.answers !== false, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (e, argv) => {
@@ -149,7 +150,7 @@ async function tick() {
     const r = await fetch(baseUrl() + `/api/window?key=${encodeURIComponent(settings.hotkey)}&electron=${process.versions.electron}${hotkeyError ? '&taken=1' : ''}`, { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
-    if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin]) if (w && !w.isDestroyed()) w.reload(); cardId = null; } // app restarted
+    if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin, answerWin]) if (w && !w.isDestroyed()) w.reload(); cardId = answerId = null; } // app restarted
     // Another character: a visible page loads itself again, but not while a message is open. A hidden one is made ready here
     else if (f.profile && profile && f.profile !== profile && !win.isVisible()) loaded = false;
     if (f.instance) instance = f.instance;
@@ -175,7 +176,16 @@ async function tick() {
     if (cardId !== null && f.card !== cardId && settings.card !== false && gameInFront && !win.isVisible()) showCard();
     cardId = f.card;
   }
+  if (f && f.answer) {
+    // The card already shows the verdict on a single item
+    if (answerId !== null && f.answer.id !== answerId && settings.answers !== false && gameInFront && !win.isVisible()) {
+      if (!f.answer.card || settings.card === false) showToast(f.answer, f.rect);
+      appPost('/api/answer/sound', {}).catch(() => {});
+    }
+    answerId = f.answer.id;
+  }
   if (!gameInFront || win.isVisible()) hideCard();
+  updateAnswer(gameInFront || win.isVisible() || !!f && isOwnPid(f.pid));
   if (f && f.rect) gameRect = f.rect;
   if (gameInFront && !gameSeen) { gameSeen = true; trayMenu(); }
   if (gameInFront && !hotkeyActive) {
@@ -316,6 +326,32 @@ ipcMain.handle('ov:card', (e, d) => {
   writeSettings();
   return publicSettings();
 });
+
+// An answer of the AI in a window of its own, so that you can follow the steps while crafting. It never takes the focus from the game, can be
+// moved and resized, and is only there while the game or the overlay is in front.
+const ANSWER_SIZE = { width: 470, height: 560 };
+function createAnswer() {
+  const b = settings.answer_bounds, area = b && screen.getDisplayMatching(b).workArea, d = displayOfGame().workArea;
+  const there = b && b.x < area.x + area.width - 60 && b.x + b.width > area.x + 60 && b.y >= area.y - 10 && b.y < area.y + area.height - 40;  // the screen could be gone
+  answerWin = new BrowserWindow({ ...(there ? b : { x: d.x + 24, y: d.y + Math.round(d.height * 0.18), ...ANSWER_SIZE }), minWidth: 260, minHeight: 140, show: false, frame: false,
+    resizable: true, maximizable: false, fullscreenable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#0f0f13', title: 'PoE 2 Armory',
+    webPreferences: { preload: path.join(__dirname, 'answer-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
+  answerWin.setAlwaysOnTop(true, 'screen-saver');
+  answerWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  answerWin.webContents.on('will-navigate', e => e.preventDefault());
+  let timer = null;
+  const remember = () => { clearTimeout(timer); timer = setTimeout(() => { if (answerWin && !answerWin.isDestroyed()) { settings.answer_bounds = answerWin.getBounds(); writeSettings(); } }, 400); };
+  answerWin.on('moved', remember); answerWin.on('resized', remember);
+  answerWin.loadURL(baseUrl() + '/static/answer.html').catch(() => {});
+}
+function updateAnswer(wanted) {
+  if (!answerOpen || !answerWin || answerWin.isDestroyed()) return;
+  if (wanted && !answerWin.isVisible()) { answerWin.setAlwaysOnTop(true, 'screen-saver'); answerWin.showInactive(); }
+  else if (!wanted && answerWin.isVisible()) answerWin.hide();
+}
+ipcMain.handle('ov:answer', () => { answerOpen = true; if (!answerWin || answerWin.isDestroyed()) createAnswer(); updateAnswer(true); });
+ipcMain.on('answer:close', () => { answerOpen = false; if (answerWin && !answerWin.isDestroyed()) answerWin.hide(); });
+ipcMain.handle('ov:answers', (e, on) => { settings.answers = !!on; writeSettings(); return publicSettings(); });
 
 // Requests to the app with its token (it is in the start page, which can only be reached locally)
 async function appPost(path, data) {

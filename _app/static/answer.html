@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PoE 2 Armory</title>
+<script>window.LANGUAGE = __LANGUAGE__;
+// An answer of the AI in a window of its own, next to the game. The page of the app puts it into the localStorage (popAnswer in app.js),
+// and it changes here as soon as it changes there, for example when the AI is done.
+function setDesign() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem('armory-design')) || {}; } catch (e) { /* default */ }
+  document.documentElement.dataset.theme = d.theme || 'modern'; document.documentElement.dataset.palette = d.palette || 'sapphire';
+}
+setDesign();</script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/modern.css">
+<link rel="stylesheet" href="/static/languages.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; border: 1px solid rgba(217, 179, 106, .4); }
+  .head { -webkit-app-region: drag; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; border-bottom: 1px solid rgba(255, 255, 255, .08); user-select: none; }
+  .head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--gold); }
+  .head button { -webkit-app-region: no-drag; width: 26px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--quiet); font: inherit; font-size: 13px; cursor: pointer; }
+  .head button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+  #close:hover { background: rgba(196, 64, 48, .6); }
+  #text { margin: 0; overflow: auto; border: 0 !important; border-radius: 0 !important; padding: 4px 16px 14px !important; background: none !important; box-shadow: none !important; }
+  html[data-theme="modern"] body { border-color: rgba(255, 255, 255, .12); } html[data-theme="modern"] .head b { color: var(--m-white); }
+</style>
+</head>
+<body>
+<div class="head"><b id="title"></b><button id="smaller" title="Smaller text">A−</button><button id="larger" title="Larger text">A+</button><button id="close" title="Close">×</button></div>
+<div id="text" class="ai-answer md"></div>
+<script src="/static/language.js"></script>
+<script>
+Language.page('.head');
+const text = document.getElementById('text');
+let size = Math.min(22, Math.max(10, +localStorage.getItem('armory-answer-size') || 14));
+function draw() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem('armory-answer')); } catch (e) { /* nothing there yet */ }
+  document.getElementById('title').textContent = document.title = a?.title || 'PoE 2 Armory';
+  text.innerHTML = a?.html || '';  // made by the app itself, the text of the AI is escaped there
+  text.style.fontSize = `${size}px`;
+}
+function resize(by) { size = Math.min(22, Math.max(10, size + by)); localStorage.setItem('armory-answer-size', size); draw(); }
+document.getElementById('smaller').onclick = () => resize(-1);
+document.getElementById('larger').onclick = () => resize(1);
+document.getElementById('close').onclick = () => (window.answerWindow ? window.answerWindow.close() : window.close());
+text.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); });
+addEventListener('storage', e => { if (e.key === 'armory-design') setDesign(); if (e.key === 'armory-answer') { draw(); text.scrollTop = 0; } });
+draw();
+</script>
+</body>
+</html>

@@ -976,7 +976,17 @@
     "with": "с",
     "without": "без",
     "{0} more. Type another word.": "Ещё {0}. Введи ещё одно слово.",
-    "{0} of {1} characters{2}": "Символов: {0} из {1}{2}"
+    "{0} of {1} characters{2}": "Символов: {0} из {1}{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "Короткое сообщение поверх игры, как только ИИ ответит, со звуком как при копировании предмета.",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "Проверка предметов: {0}",
+    "Everything checked again": "Всё проверено заново",
+    "In a window of its own, next to the game": "В отдельном окне рядом с игрой",
+    "Kept items": "Отложенные предметы",
+    "Larger text": "Крупнее",
+    "Smaller text": "Мельче",
+    "Tell me when the AI has answered": "Сообщать, когда ИИ ответил"
   },
   "server": {
     "Equip": "Надеть",
@@ -1654,7 +1664,14 @@
     "Resistances you need": "Недостающие сопротивления",
     "Weapon for your build": "Оружие для твоего билда",
     "Faster boots": "Сапоги быстрее",
-    "Guide: {0}": "Гайд: {0}"
+    "Guide: {0}": "Гайд: {0}",
+    "The AI has answered": "ИИ ответил",
+    "Equip: {0}": "Надеть: {0}",
+    "Buy: {0}": "Купить: {0}",
+    "Craft: {0}": "Крафтить: {0}",
+    "Keep: {0}": "Отложить: {0}",
+    "Run: {0}": "Запустить: {0}",
+    "Reroll: {0}": "Рероллить: {0}"
   },
   "_same_as_game": {
     "texts": {

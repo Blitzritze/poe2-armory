@@ -975,7 +975,17 @@
     "with": "有",
     "without": "沒有",
     "{0} more. Type another word.": "還有 {0} 項。請再輸入一個字。",
-    "{0} of {1} characters{2}": "{0} / {1} 個字元{2}"
+    "{0} of {1} characters{2}": "{0} / {1} 個字元{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "AI 回答後，遊戲畫面上會出現簡短通知，並像複製物品時一樣發出聲音。",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "檢查 {0} 件物品",
+    "Everything checked again": "全部重新檢查",
+    "In a window of its own, next to the game": "在遊戲旁的獨立視窗開啟",
+    "Kept items": "保留的物品",
+    "Larger text": "放大文字",
+    "Smaller text": "縮小文字",
+    "Tell me when the AI has answered": "AI 回答時通知我"
   },
   "server": {
     "Equip": "裝備",
@@ -1653,7 +1663,14 @@
     "Resistances you need": "你需要的抗性",
     "Weapon for your build": "適合你流派的武器",
     "Faster boots": "更快的鞋子",
-    "Guide: {0}": "攻略：{0}"
+    "Guide: {0}": "攻略：{0}",
+    "The AI has answered": "AI 已回答",
+    "Equip: {0}": "裝備：{0}",
+    "Buy: {0}": "購買：{0}",
+    "Craft: {0}": "製作：{0}",
+    "Keep: {0}": "保留：{0}",
+    "Run: {0}": "直接打：{0}",
+    "Reroll: {0}": "重洗：{0}"
   },
   "_same_as_game": {
     "texts": {

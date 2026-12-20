@@ -606,6 +606,8 @@ function renderLoot() {
   $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
   list.innerHTML = drops.length ? drops.slice().reverse().map(lootCard).join('')
     : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
+  // None of the items it is about is left: kept, equipped or archived
+  if (checked.length && !$('#ai-all .thinking') && !drops.some(d => checked.includes(d.id))) { checked = []; $('#ai-all').innerHTML = ''; }
   for (const [id, html] of Object.entries(remaining)) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 }
 // Kept: is in the stash, the AI knows these items and its own reason from back then
@@ -639,7 +641,7 @@ function renderKept() {
   $('#kept').hidden = !kept.length;
   $('#kept-list').innerHTML = kept.slice().reverse().map(keptCard).join('');
 }
-$('#kept-check').addEventListener('click', e => askAi($('#ai-kept'), '/api/ai/kept', {}, e.target));
+$('#kept-check').addEventListener('click', e => askAi($('#ai-kept'), '/api/ai/kept', {}, e.target, L('Kept items')));
 $('#kept').addEventListener('click', async e => {
   const k = e.target.closest('[data-kept]');
   const a = k && kept.find(x => x.id === k.dataset.id);
@@ -669,10 +671,36 @@ async function aiReady() {
   if (await askYesNo(L`This needs an AI, and none is ready yet. ${LS(S.ai.missing)}`, L('Set up an AI'))) showAiStep();
   return false;
 }
-async function askAi(el, path, data, button) {
+// Answers of the AI can be closed, and opened in a window of their own that stays next to the game. That window shows what is in the
+// localStorage, so it also changes when the answer of the same place changes: you can open it while the AI is still thinking.
+let popped = '';  // id of the element whose answer is in that window
+const answerTools = close => `<div class="answer-tools"><button type="button" data-answer="pop" title="${esc(L('In a window of its own, next to the game'))}" aria-label="${esc(L('In a window of its own, next to the game'))}">⧉</button>` +
+  (close ? `<button type="button" data-answer="close" title="${esc(L('Close'))}" aria-label="${esc(L('Close'))}">×</button>` : '') + '</div>';
+const storeAnswer = (title, html) => localStorage.setItem('armory-answer', JSON.stringify({ title, html }));
+function popAnswer(title, html, id = '') {
+  popped = id;
+  storeAnswer(title, html);
+  if (window.overlay?.answer) window.overlay.answer(); else window.open('/static/answer.html', 'armory-answer', 'popup,width=480,height=620');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-answer]');
+  if (!b) return;
+  e.preventDefault();  // in the list of old answers the button is inside of the line that opens them
+  const el = b.closest('.ai-answer'), entry = b.closest('.ai-entry');
+  if (b.dataset.answer === 'close') { el.innerHTML = ''; return; }
+  const copy = (el || entry.querySelector('.ai-text')).cloneNode(true);
+  copy.querySelector('.answer-tools')?.remove();
+  popAnswer(el ? el.dataset.title || L('AI') : entry.querySelector('.ai-title').innerText, copy.innerHTML, el?.id || '');
+});
+async function askAi(el, path, data, button, title = '') {
   if (!await aiReady()) return;
-  const show = html => { (document.getElementById(el.id) || el).innerHTML = html; };  // the list may have been drawn again in the meantime
-  el.innerHTML = L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>');
+  const show = (html, close = true) => {
+    const there = document.getElementById(el.id) || el;  // the list may have been drawn again in the meantime
+    there.dataset.title = title;
+    there.innerHTML = answerTools(close) + html;
+    if (popped === el.id) storeAnswer(title, html);
+  };
+  show(L('<div class="thinking">The AI is thinking, usually 10–60 seconds</div>'), false);
   if (button) button.disabled = true;
   try {
     const r = await api(path, data);
@@ -684,7 +712,7 @@ $('#loot-list').addEventListener('click', async e => {
   const k = e.target.closest('[data-action]');
   const d = k && drops.find(x => x.id === k.dataset.id);
   if (!d) return;
-  if (k.dataset.action === 'ai') return askAi($('#answer-' + d.id), '/api/ai/check', { ids: [d.id] }, k);
+  if (k.dataset.action === 'ai') return askAi($('#answer-' + d.id), '/api/ai/check', { ids: [d.id] }, k, G(d.item?.name || ''));
   if (k.dataset.action === 'source') { await api('/api/drops/source', { id: d.id, vendor: !!k.dataset.vendor }); return loadDrops(); }
   if (k.dataset.action === 'archive') { await api('/api/drops/archive', { ids: [d.id] }); await loadDrops(); return poll(true); }
   if (k.dataset.action === 'keep') { await api('/api/drops/keep', { id: d.id }); await loadDrops(); return poll(true); }
@@ -696,9 +724,14 @@ $('#loot-list').addEventListener('click', async e => {
     await loadDrops(); poll(true);
   }
 });
-$('#all-check').addEventListener('click', e => { if (drops.length) askAi($('#ai-all'), '/api/ai/check', { ids: [] }, e.target); });
-$('#overall-loot').addEventListener('click', e => askAi($('#ai-all'), '/api/ai/overall', {}, e.target));
-$('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/api/ai/overall', {}, e.target));
+let checked = [];  // the items the answer above the loot is about
+$('#all-check').addEventListener('click', e => {
+  if (!drops.length) return;
+  checked = drops.map(d => d.id);
+  askAi($('#ai-all'), '/api/ai/check', { ids: [] }, e.target, drops.length === 1 ? G(drops[0].item?.name || '') : L`Check of ${drops.length} items`);
+});
+$('#overall-loot').addEventListener('click', e => { checked = []; askAi($('#ai-all'), '/api/ai/overall', {}, e.target, L('Everything checked again')); });
+$('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/api/ai/overall', {}, e.target, L('Everything checked again')));
 $('#all-archive').addEventListener('click', async () => {
   const ids = drops.map(d => d.id);  // items copied while the question is open stay
   if (!ids.length || !await askYesNo(L`Move all ${ids.length} items to the archive?`, L('Archive', 'button'))) return;
@@ -808,7 +841,7 @@ async function loadAdvisor() {
   const entries = (j.ai || '').split(/^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )/m).filter(x => header.test(x)).reverse();
   const entry = e => {
     const m = e.match(header), body = e.slice(e.indexOf('\n') + 1);
-    return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> ${esc(LS(m[5]))}</summary>${md(aiText(body))}</details>`;
+    return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> <span class="ai-title">${esc(LS(m[5]))}</span>${answerTools(false)}</summary><div class="ai-text">${md(aiText(body))}</div></details>`;
   };
   const VISIBLE = 10, older = entries.slice(VISIBLE);
   $('#ai-history').innerHTML = entries.length ? L('<h3>Earlier answers</h3>') + entries.slice(0, VISIBLE).map(entry).join('') +
@@ -817,7 +850,7 @@ async function loadAdvisor() {
 $('#question-send').addEventListener('click', async e => {
   const question = $('#question').value.trim();
   if (!question) return;
-  await askAi($('#answer-new'), '/api/ai/question', { question: question }, e.target);
+  await askAi($('#answer-new'), '/api/ai/question', { question: question }, e.target, question);
   loadAdvisor();
 });
 $('#question').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) $('#question-send').click(); });

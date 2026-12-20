@@ -116,7 +116,7 @@ $('#guide-shot').addEventListener('click', async e => {
   const picture = await chooseScreenshot(L('It should show the section “Skill Gems” of your guide.'));
   if (picture) readGuide(picture, e.target);
 });
-$('#guide-ai').addEventListener('click', e => askAi($('#ai-skills'), '/api/ai/skills', {}, e.target));
+$('#guide-ai').addEventListener('click', e => askAi($('#ai-skills'), '/api/ai/skills', {}, e.target, L('Skills')));
 addEventListener('paste', e => {
   if (!$('#tab-skills').classList.contains('active')) return;
   const file = pastedPicture(e);

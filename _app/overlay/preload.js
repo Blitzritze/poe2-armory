@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('overlay', {
   pin: on => ipcRenderer.invoke('ov:pin', !!on),
   tracker: on => ipcRenderer.invoke('ov:tracker', !!on),
   card: d => ipcRenderer.invoke('ov:card', { on: !!d?.on, place: String(d?.place || ''), seconds: Number(d?.seconds) || 0 }),
+  answer: () => ipcRenderer.invoke('ov:answer'),
+  answers: on => ipcRenderer.invoke('ov:answers', !!on),
   hide: () => ipcRenderer.invoke('ov:hide'),
   browser: () => ipcRenderer.invoke('ov:browser'),
   reset: () => ipcRenderer.invoke('ov:reset'),

@@ -975,7 +975,17 @@
     "with": "あり",
     "without": "なし",
     "{0} more. Type another word.": "あと{0}件。もう1語入力してください。",
-    "{0} of {1} characters{2}": "{1}文字中{0}文字{2}"
+    "{0} of {1} characters{2}": "{1}文字中{0}文字{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "AIが回答するとゲーム画面に短い通知が出て、アイテムをコピーしたときのような音が鳴ります。",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "アイテム{0}個のチェック",
+    "Everything checked again": "すべて再チェック",
+    "In a window of its own, next to the game": "ゲームの横に別ウィンドウで表示",
+    "Kept items": "保管中のアイテム",
+    "Larger text": "文字を大きく",
+    "Smaller text": "文字を小さく",
+    "Tell me when the AI has answered": "AIが回答したら通知"
   },
   "server": {
     "Equip": "装備",
@@ -1653,7 +1663,14 @@
     "Resistances you need": "足りない耐性",
     "Weapon for your build": "ビルド向けの武器",
     "Faster boots": "より速い靴",
-    "Guide: {0}": "ガイド：{0}"
+    "Guide: {0}": "ガイド：{0}",
+    "The AI has answered": "AIが回答しました",
+    "Equip: {0}": "装備：{0}",
+    "Buy: {0}": "購入：{0}",
+    "Craft: {0}": "クラフト：{0}",
+    "Keep: {0}": "保管：{0}",
+    "Run: {0}": "使用：{0}",
+    "Reroll: {0}": "リロール：{0}"
   },
   "_same_as_game": {
     "texts": {

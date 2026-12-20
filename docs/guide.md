@@ -93,6 +93,15 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 - **Craft**: archive the item, craft it and copy it again. The app recognises the result, and the AI tells you whether the craft worked.
 - **Re-check everything** judges your whole character without new loot: kept items, weak spots, tree, currency and next steps.
 
+### Answers of the AI
+
+At the top right of every answer:
+
+- **⧉** opens it in a small window of its own, for example to follow the steps while crafting. It stays on top of the game without taking the focus, and it is only there while the game or the overlay is in front. Drag it by its title, resize it at its edges, and change the size of the text with **A−** and **A+**. It also works while the AI is still thinking: the answer then appears there by itself. Older answers in the Advisor have the button as well.
+- **×** closes the answer. You still find it in the Advisor. The answer above the loot also goes away by itself as soon as none of its items is left there.
+
+If you are back in the game when the AI is done, a message appears with the verdicts, and you hear two short sounds. For a single item the card shows the verdict. You can switch the messages off under ⚙ in the overlay.
+
 ### Vendors and market
 
 Switch on **Vendor mode** at the top right before you copy items from a vendor, and switch it off afterwards. While it is on, copied items count as vendor items and get **Buy** or **Discard**. You can correct a single item with **Is a drop** or **Is a vendor item**.

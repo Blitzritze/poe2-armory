@@ -975,7 +975,17 @@
     "with": "포함",
     "without": "제외",
     "{0} more. Type another word.": "{0}개 더 있습니다. 단어를 더 입력하세요.",
-    "{0} of {1} characters{2}": "{1}자 중 {0}자{2}"
+    "{0} of {1} characters{2}": "{1}자 중 {0}자{2}",
+    "A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.": "AI가 답하면 게임 위에 짧은 알림이 뜨고 아이템을 복사할 때처럼 소리가 납니다.",
+    "A+": "A+",
+    "A−": "A−",
+    "Check of {0} items": "아이템 {0}개 확인",
+    "Everything checked again": "전체 다시 확인",
+    "In a window of its own, next to the game": "게임 옆 별도 창으로 열기",
+    "Kept items": "보관한 아이템",
+    "Larger text": "글자 크게",
+    "Smaller text": "글자 작게",
+    "Tell me when the AI has answered": "AI가 답하면 알림"
   },
   "server": {
     "Equip": "장착",
@@ -1653,7 +1663,14 @@
     "Resistances you need": "필요한 저항",
     "Weapon for your build": "빌드에 맞는 무기",
     "Faster boots": "더 빠른 장화",
-    "Guide: {0}": "가이드: {0}"
+    "Guide: {0}": "가이드: {0}",
+    "The AI has answered": "AI가 답했습니다",
+    "Equip: {0}": "장착: {0}",
+    "Buy: {0}": "구매: {0}",
+    "Craft: {0}": "제작: {0}",
+    "Keep: {0}": "킵: {0}",
+    "Run: {0}": "돌기: {0}",
+    "Reroll: {0}": "리롤: {0}"
   },
   "_same_as_game": {
     "texts": {
