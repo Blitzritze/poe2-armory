@@ -904,7 +904,18 @@
     "Known limits": "已知限制",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>確認或取消：</b> 記錄檔有每次點擊，但看不出你是否儲存。新的天賦點會立刻出現，最後的變更可以復原。取回天賦點時，App 會詢問。",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>配置後又取回：</b> 如果沒有關閉天賦樹就做了這兩件事，看起來就像點錯，App 會略過這一點。",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>屬性和武器組：</b> 記錄檔中沒有。App 會採用你目標中的設定，否則會詢問屬性。"
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>屬性和武器組：</b> 記錄檔中沒有。App 會採用你目標中的設定，否則會詢問屬性。",
+    "Use the weapon of set 1": "使用第 1 套的武器",
+    "Weapon set": "武器組",
+    "Weapon set {0}": "第 {0} 套武器",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "第 {0} 套武器是空的。在遊戲中複製武器，再到戰利品分頁的物品上選擇武器組。兩套都用同一把武器嗎？",
+    "While set {0} is active: {1}": "使用第 {0} 套時：{1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "你有使用第二套武器嗎？在遊戲中切換過去（<kbd>X</kbd>），也複製那把武器。",
+    "You use the same one in both sets": "兩套都使用同一件物品",
+    "as in set 1": "與第 1 套相同",
+    "{0} needs {1} {2}, you would only have {3}": "{0} 需要 {1} {2}，你只會有 {3}",
+    "{0} requires level {1}": "{0} 需要等級 {1}",
+    "⚠ Weapon set {0}: {1}": "⚠ 第 {0} 套武器：{1}"
   },
   "server": {
     "Equip": "裝備",
@@ -1503,7 +1514,9 @@
     "next point: {0}": "下一點：{0}",
     "New passive point: set it in the game (P).": "新的天賦點：在遊戲中配置（P）。",
     "the game log": "遊戲記錄檔",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "新的天賦點：先在遊戲中配置（P），再加到天賦樹。"
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "新的天賦點：先在遊戲中配置（P），再加到天賦樹。",
+    "Weapon (set 3)": "武器（第 3 套）",
+    "Offhand (set 3)": "副手（第 3 套）"
   },
   "_same_as_game": {
     "texts": {

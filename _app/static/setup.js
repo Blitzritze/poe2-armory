@@ -7,6 +7,7 @@ const SETUP_STEPS = ['welcome', 'character', 'ai', 'build', 'gear', 'character_p
 const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
 const SETUP_DURATION = { character: L('1 minute'), ai: L('2 minutes'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
+const SET_SLOTS = ['weapon2', 'offhand2', 'weapon3', 'offhand3']; // the other weapon sets
 const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'flask1', 'flask2'];
 const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', panelWord('Energy Shield')],
   ['mana', panelWord('Mana')], ['spirit', panelWord('Spirit')], ['fire', L('Fire res')], ['cold', L('Cold res')], ['lightning', L('Lightning res')], ['chaos', L('Chaos res')]];
@@ -241,16 +242,18 @@ const SETUP_PAGES = {
     const a = SETUP.st.gear, lbl = S?.slot_label || {};
     const logger = S?.status?.logger, c = S?.charm_slots;
     const charms = Array.from({ length: Math.max(c?.count || 0, c?.worn || 0, 1) }, (_, i) => `charm${i + 1}`);
+    const sets = SET_SLOTS.filter(s => +s.slice(-1) <= (S?.weapon_sets?.possible || 2));
     return L`<h2>Gear</h2>
       <ol class="setup-guide"><li>Open the inventory in the game (<kbd>I</kbd>).</li>
         <li>Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and
       charms.</li>
-        <li>Every item goes to the right slot automatically, a high beep confirms it.</li></ol>
+        <li>Every item goes to the right slot automatically, a high beep confirms it.</li>
+        <li>You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.</li></ol>
       <div class="setup-mode ${SETUP.st.mode ? 'on' : ''}"><span class="setup-dot"></span>Turn ${SETUP.st.mode ? L('on: copied items go straight to your gear') : L('off')} gear mode
         <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('off', 'button') : L('on')}</button></div>
       ${logger === false ? L('<div class="warning small">The item logger is not running, Ctrl+Alt+C is not being picked up right now.</div>') : ''}
-      <div class="setup-slots">${[...SETUP_SLOTS, ...charms].map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
-        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot">×</button>` : ''}</div>`).join('')}</div>
+      <div class="setup-slots">${[...SETUP_SLOTS, ...charms, ...sets].map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
+        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot">×</button>` : SET_SLOTS.includes(s) && a[s.slice(0, -1)] ? L`<button class="button mini" data-setup="same" data-slot="${s}" title="You use the same one in both sets">as in set 1</button>` : ''}</div>`).join('')}</div>
       <p class="quiet small">New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1
       first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.</p>
       <button class="button gold" data-setup="confirm" data-id="gear" ${Object.keys(a).length ? '' : 'disabled'}>Everything recorded</button>`;
@@ -417,6 +420,7 @@ $('#setup').addEventListener('click', async e => {
       return setupGo(SETUP.step + 1);
     }
     if (a === 'mode') { await setField({ action: 'mode', on: !SETUP.st.mode }); return renderSetup(); }
+    if (a === 'same') { await setField({ action: 'same_slot', slot: b.dataset.slot }); return renderSetup(); }
     if (a === 'clear') { await setField({ action: 'clear_slot', slot: b.dataset.slot }); return renderSetup(); }
     if (a === 'confirm') { await setField({ action: 'confirm', id: b.dataset.id }); return setupGo(SETUP.step + 1); }
     if (a === 'quests-until') { await setField({ action: 'quests_until', act: +b.dataset.act }); return renderSetup(); }

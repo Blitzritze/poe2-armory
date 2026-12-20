@@ -905,7 +905,18 @@
     "Known limits": "Известные ограничения",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Подтверждено или отменено:</b> в логе есть каждый щелчок, но не видно, сохранены ли изменения. Новые очки появляются сразу, последнее изменение можно отменить. Про убранные очки приложение спрашивает.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Вложено и сразу убрано:</b> если сделать это, не закрывая дерево, это выглядит как случайный щелчок, и приложение не учитывает очко.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Характеристика и набор оружия:</b> их нет в логе. Приложение берёт их из твоей цели, иначе спрашивает характеристику."
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Характеристика и набор оружия:</b> их нет в логе. Приложение берёт их из твоей цели, иначе спрашивает характеристику.",
+    "Use the weapon of set 1": "Взять оружие из набора 1",
+    "Weapon set": "Набор оружия",
+    "Weapon set {0}": "Набор оружия {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "Набор оружия {0} пуст. Скопируй оружие в игре, потом выбери набор у предмета на вкладке «Добыча». В обоих наборах одно и то же оружие?",
+    "While set {0} is active: {1}": "Когда активен набор {0}: {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "Есть второй набор оружия? Переключись на него в игре (<kbd>X</kbd>) и скопируй и его оружие.",
+    "You use the same one in both sets": "В обоих наборах один и тот же предмет",
+    "as in set 1": "как в наборе 1",
+    "{0} needs {1} {2}, you would only have {3}": "{0}: нужно {1} {2}, у тебя было бы только {3}",
+    "{0} requires level {1}": "{0}: нужен уровень {1}",
+    "⚠ Weapon set {0}: {1}": "⚠ Набор оружия {0}: {1}"
   },
   "server": {
     "Equip": "Надеть",
@@ -1504,7 +1515,9 @@
     "next point: {0}": "следующее очко: {0}",
     "New passive point: set it in the game (P).": "Новое очко пассивных умений: вложи его в игре (P).",
     "the game log": "лог игры",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Новое очко пассивных умений: потрать его в игре (P), потом добавь в дерево пассивок."
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Новое очко пассивных умений: потрать его в игре (P), потом добавь в дерево пассивок.",
+    "Weapon (set 3)": "Оружие (набор 3)",
+    "Offhand (set 3)": "Левая рука (набор 3)"
   },
   "_same_as_game": {
     "texts": {

@@ -5,6 +5,20 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.3.0 (2026-12-20)
+
+### New
+
+- **Weapon sets:** The app knows your second weapon set, and the third one of the Master-at-Arms. A new weapon is compared with the set it belongs to. Switch between the sets in the inventory
+
+### Fixed
+
+- If you fight with two weapons, a new one was only compared with your main hand. Now you see both hands, and weapon DPS is the average of the two
+- A new bow was compared as if you took off your quiver
+- When you equip a two-handed weapon, the offhand is taken off as well. Until now its values were still counted
+- Sceptres can be compared and equipped in the offhand
+- Giant's Blood: two-handed axes, maces and swords fit into one hand, and the higher attribute requirements count
+
 ## 1.2.0 (2026-12-20)
 
 ### New

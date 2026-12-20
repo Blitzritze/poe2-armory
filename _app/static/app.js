@@ -406,19 +406,41 @@ $('#char-screenshot').addEventListener('click', async e => {
 });
 
 // ---------- Character: inventory (gear) ----------
+let weaponSet = 1; // which weapon set the inventory shows
 function renderInventory() {
   if (!INVENTORY || !S) return;
-  const weapon = S.equip.weapon, twoHanded = weapon && TWO_HANDED.includes(weapon.class);
-  let h = `<div class="panel-title">${esc(panelWord('Inventory'))}</div>`;
-  for (const [slot, [x, y, w, hh]] of Object.entries(INVENTORY.slots)) {
+  if (weaponSet > S.weapon_sets.possible) weaponSet = 1;
+  const inSet = slot => (weaponSet > 1 && ['weapon', 'offhand'].includes(slot) ? slot + weaponSet : slot);
+  const weapon = S.equip[inSet('weapon')], twoHanded = weapon && TWO_HANDED.includes(weapon.class);
+  let h = `<div class="panel-title">${esc(panelWord('Inventory'))}</div>` +
+    `<div class="weapon-sets" role="group" aria-label="${esc(L('Weapon set'))}">${Array.from({ length: S.weapon_sets.possible }, (_, i) => i + 1).map(n => `<button type="button" data-set="${n}" ` +
+      `class="${n === weaponSet ? 'active' : ''}${S.weapon_sets.used.includes(n) ? '' : ' unused'}" title="${esc(L`Weapon set ${n}`)}">${'I'.repeat(n)}</button>`).join('')}</div>`;
+  for (const [place, [x, y, w, hh]] of Object.entries(INVENTORY.slots)) {
+    const slot = inSet(place);
     const locked = slot.startsWith('charm') && +slot.slice(5) > S.charm_slots.count, it = S.equip[slot], pos = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
     if (it) h += `<div class="islot" style="${pos}" data-slot="${slot}">${iconImg(it.icon_names)}</div>`;
-    else if (slot === 'offhand' && twoHanded) h += `<div class="islot ghost" style="${pos}" data-slot="weapon">${iconImg(weapon.icon_names)}</div>`;
-    else h += `<div class="islot empty${locked ? ' locked' : ''}" ${locked ? `title="${esc(L('This charm slot is not unlocked yet.'))}"` : ''} style="${pos};--outline:url('/static/frames/slot-${slot.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
+    else if (place === 'offhand' && twoHanded && !S.equip[slot]) h += `<div class="islot ghost" style="${pos}" data-slot="${inSet('weapon')}">${iconImg(weapon.icon_names)}</div>`;
+    else h += `<div class="islot empty${locked ? ' locked' : ''}" ${locked ? `title="${esc(L('This charm slot is not unlocked yet.'))}"` : ''} style="${pos};--outline:url('/static/frames/slot-${place.replace(/\d/, '')}.svg')" data-label="${esc(S.slot_label?.[slot] || slot)}"></div>`;
   }
   $('#inventory').innerHTML = h;
+  renderWeaponSet();
   renderCharmSlots();
 }
+// What is different while another weapon set is active, and how a weapon gets into it
+function renderWeaponSet() {
+  const x = (S.calculated.sets || []).find(y => y.set === weaponSet), r = S.calculated.resi;
+  $('#weapon-set').innerHTML = weaponSet === 1 ? (S.calculated.sets || []).filter(y => y.missing.length).map(y => L`<div class="warning small">⚠ Weapon set ${y.set}: ${missingText(y)}</div>`).join('')
+    : !x ? L`<div class="quiet small">Weapon set ${weaponSet} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?
+        <button class="button mini" data-same="weapon${weaponSet}">Use the weapon of set 1</button></div>`
+      : L`<div class="small">While set ${weaponSet} is active: ${Object.keys(ELEM).map(e => `<span class="e-${e}">${ELEM[e]}</span> <span class="${x.resi[e].value < r[e].value ? 'minus' : ''}">${x.resi[e].value}%</span>`).join(' · ')}` +
+        `${x.spirit == null ? '' : ` · ${G('Spirit')} ${x.spirit}`}</div>` + (x.missing.length ? `<div class="warning small">⚠ ${missingText(x)}</div>` : '');
+}
+const missingText = x => x.missing.map(m => m.attr === 'level' ? L`${esc(S.slot_label[m.slot])} requires level ${m.needs}` : L`${esc(m.slot === 'gem' ? G(m.name) : S.slot_label[m.slot])} needs ${m.needs} ${G(ATTR[m.attr])}, you would only have ${m.has}`).join(' · ');
+$('#weapon-set').addEventListener('click', async e => {
+  const b = e.target.closest('[data-same]');
+  if (!b) return;
+  try { await api('/api/setup', { action: 'same_slot', slot: b.dataset.same }); await poll(true); } catch (err) { showMessage(err.message); }
+});
 // How many charm slots there are: counted by the app, or chosen. A new charm is only compared with that many
 function renderCharmSlots() {
   const c = S.charm_slots, box = $('#charm-slots');
@@ -434,7 +456,7 @@ $('#charm-slots').addEventListener('change', async e => {
   try { await api('/api/character', { charm_slots: +e.target.value || null }); await poll(true); } catch (err) { showMessage(err.message); }
 });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
-$('#inventory').addEventListener('click', e => { const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
+$('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { weaponSet = +b.dataset.set; renderInventory(); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
 // ---------- Character: build overview (only what the panel does not show) ----------
 function resiClass(v) { return v >= 75 ? 'cap' : v >= 40 ? 'good' : v >= 30 ? 'ok' : 'bad'; }
@@ -562,6 +584,8 @@ function lootCard(d) {
       va.warnings.map(w => `<div class="warning">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') +
       `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div></div>`;
   }
+  if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => `<button class="button mini" data-action="equip" data-id="${d.id}" data-slot="${s}">${forSale ? L('Bought: equip as') : L('Equip as')} ` +
+    `${esc(LS(S.slot_label[s]))}</button>`).join('')}</div>`;
   r += baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting);
   r += L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
     L`<button class="button small${d.verdict === 'Keep' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="You put it in your stash: it goes on the “Kept” list, and the AI knows with every question that you have it.">${forSale ? L('Bought: keep') : L('Keep')}</button>` +
@@ -603,12 +627,13 @@ function keptCard(a) {
       `${resi.length ? L` <span class="quiet">(Act ${S.calculated.act + 1})</span>` : ''}</span>` +
       va.warnings.map(w => `<div class="warning small">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') + '</div>';
   }).join('');
+  const others = (v?.other_slots || []).map(s => L`<button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${s}">Equip as ${esc(LS(S.slot_label[s]))}</button>`).join('');
   return `<div class="kept-card window"><div class="kept-header">${iconImg(it.icon_names, 'kept-icon')}` +
     `<div><div class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</div>` +
     L`<div class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) + ' · ' : '')}kept since ${shortTime(a.time)}</div></div>` +
     L`<span class="button-group">${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></span></div>` +
     (a.verdict ? L`<div><span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI now: ${esc(LS(a.verdict))}</span></div>` : '') +
-    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(aiText(a.reason_now || a.reason)))}</div>` : '') + variants + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
+    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(aiText(a.reason_now || a.reason)))}</div>` : '') + variants + (others ? `<div class="button-group other-slots">${others}</div>` : '') + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
 }
 function renderKept() {
   $('#kept').hidden = !kept.length;
@@ -629,11 +654,11 @@ tooltipArea($('#kept'), el => { const k = el.closest('[data-kept-tip]'); const a
 
 // Asks before equipping. What is taken off goes to the archive or, if you want, to the kept items. If the AI wants to keep it, that is ticked
 async function askEquip(d, slot) {
-  const va = (d.comparison?.variants || []).find(v => v.slot === slot), old = va?.old_name, reason = shortReason(aiText(va?.keep_old || '')).replace(/^[^:]*:\s*/, '');
+  const va = (d.comparison?.variants || []).find(v => v.slot === slot), old = S.weapon_sets.same.includes(slot) ? null : va ? va.old_name : S.equip[slot]?.name, reason = shortReason(aiText(va?.keep_old || '')).replace(/^[^:]*:\s*/, '');
   let box = null;
   const answer = await runDialog(L`<p>Equip “${esc(G(d.item.name))}” as ${esc(LS(S.slot_label[slot]))}?</p>
-    ${old ? L`<label class="ask-check"><input type="checkbox" ${va.keep_old ? 'checked' : ''}> <span>Keep “${esc(G(old))}” in the stash</span></label>
-    <div class="quiet small ask-hint-check">${va.keep_old ? `${L('AI')}: ${esc(reason)}` : L('Otherwise it moves to the archive.')}</div>` : ''}
+    ${old ? L`<label class="ask-check"><input type="checkbox" ${va?.keep_old ? 'checked' : ''}> <span>Keep “${esc(G(old))}” in the stash</span></label>
+    <div class="quiet small ask-hint-check">${va?.keep_old ? `${L('AI')}: ${esc(reason)}` : L('Otherwise it moves to the archive.')}</div>` : ''}
     <div class="button-group"><button class="button gold" value="yes">Equip</button><button class="button" value="">Cancel</button></div>`, x => { box = x.querySelector('input'); });
   return answer === 'yes' ? { keep_old: !!box?.checked } : null;
 }

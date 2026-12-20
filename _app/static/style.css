@@ -154,6 +154,13 @@ main { padding: 26px 22px 50px; }
 .islot:hover { box-shadow: 0 0 0 1px var(--gold), 0 0 14px #d9b36a55, inset 0 3px 12px #000e; }
 .islot.ghost img { opacity: .2; filter: grayscale(1); }
 .islot.locked { opacity: .28; }
+.weapon-sets { position: absolute; left: 10.2%; top: 58%; width: 11.4%; display: flex; justify-content: center; gap: 5px; }
+.weapon-sets button { min-width: 26px; padding: 3px 6px; border: 1px solid #5b4322; border-radius: 3px; background: #14100b; color: var(--quiet); font: inherit; font-size: 13px; line-height: 1.1; cursor: pointer; }
+.weapon-sets button:hover { color: var(--gold); border-color: var(--gold); }
+.weapon-sets button.active { color: #1a1206; background: var(--gold); border-color: var(--gold); }
+.weapon-sets button.unused:not(.active) { opacity: .55; }
+#weapon-set { margin: 8px 2px 0; }
+.other-slots { margin-top: 6px; }
 .charm-slots { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 10px 2px 0; font-size: 14px; }
 .charm-slots label { display: inline-flex; gap: 8px; align-items: center; }
 .charm-slots .warning { flex-basis: 100%; margin: 0; }

@@ -105,6 +105,13 @@ The app keeps the values up to date when you level, finish quests or swap items.
 
 **Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
 
+**Weapon sets:** **I** and **II** next to the weapon switch between your sets, **III** appears with the notable Manifold Master.
+
+- A copied weapon is compared within the set that has a weapon of the same kind. If no set has one, you see the comparison for each set. A button at the item equips it in another set.
+- If you fight with two weapons, a new one is compared with both hands. Weapon DPS is the average of the two, because the attacks alternate.
+- If one weapon is used in several sets, click **Use the weapon of set 1** in the empty set. It then changes along with the first one.
+- The values of the character panel belong to set 1, so have that set active when you read them in. Below the inventory you see what is different with the other set, and a warning if you do not meet a requirement there.
+
 **Charm slots:** you can have six at most, and most characters have fewer. The app counts them: one or two from the belt, and one each from the Medallion quest (tick it off), the notable Hunter's Talisman (in your tree or on your amulet), a Rune of Liberation in your weapon and an Idol of Maxarius in your body armour. The line below the inventory shows what it found. If that is wrong, choose the number there. A new charm is only compared with the slots you have.
 
 **Gear according to the guide** shows what your guide wants for each slot, and the AI knows it too. It comes from a build file or from a screenshot of the gear section.

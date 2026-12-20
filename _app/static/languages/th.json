@@ -904,7 +904,18 @@
     "Known limits": "ข้อจำกัดที่ทราบ",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>ยืนยันหรือยกเลิก:</b> ล็อกมีทุกคลิก แต่ไม่บอกว่าคุณบันทึกหรือไม่ แต้มใหม่จะปรากฏทันที และย้อนการเปลี่ยนล่าสุดได้ ถ้าคุณเอาแต้มออก แอปจะถาม",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>อัพแล้วเอาออก:</b> ถ้าทำทั้งสองอย่างโดยไม่ปิดตาราง จะดูเหมือนคลิกผิด แอปจึงไม่นับแต้มนั้น",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>ค่าสถานะและชุดอาวุธ:</b> ไม่มีในล็อก แอปจะใช้จากเป้าหมายของคุณ ถ้าไม่มีก็จะถามค่าสถานะ"
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>ค่าสถานะและชุดอาวุธ:</b> ไม่มีในล็อก แอปจะใช้จากเป้าหมายของคุณ ถ้าไม่มีก็จะถามค่าสถานะ",
+    "Use the weapon of set 1": "ใช้อาวุธของชุด 1",
+    "Weapon set": "ชุดอาวุธ",
+    "Weapon set {0}": "ชุดอาวุธ {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "ชุดอาวุธ {0} ว่างอยู่ ให้คัดลอกอาวุธในเกม แล้วเลือกชุดที่ไอเท็มในแท็บของดรอป คุณใช้อาวุธเดียวกันทั้งสองชุดหรือไม่?",
+    "While set {0} is active: {1}": "ขณะใช้ชุด {0}: {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "ใช้ชุดอาวุธที่สองด้วยหรือไม่? สลับไปชุดนั้นในเกม (<kbd>X</kbd>) แล้วคัดลอกอาวุธของชุดนั้นด้วย",
+    "You use the same one in both sets": "ใช้ไอเท็มเดียวกันทั้งสองชุด",
+    "as in set 1": "เหมือนชุด 1",
+    "{0} needs {1} {2}, you would only have {3}": "{0} ต้องการ {1} {2} แต่จะมีแค่ {3}",
+    "{0} requires level {1}": "{0} ต้องเลเวล {1}",
+    "⚠ Weapon set {0}: {1}": "⚠ ชุดอาวุธ {0}: {1}"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1503,7 +1514,9 @@
     "next point: {0}": "แต้มถัดไป: {0}",
     "New passive point: set it in the game (P).": "ได้แต้มพาสซีฟใหม่: อัพในเกม (P)",
     "the game log": "ล็อกของเกม",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "ได้แต้มพาสซีฟใหม่: อัพในเกม (P) แล้วเพิ่มลงตารางพาสซีฟ"
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "ได้แต้มพาสซีฟใหม่: อัพในเกม (P) แล้วเพิ่มลงตารางพาสซีฟ",
+    "Weapon (set 3)": "อาวุธ (ชุด 3)",
+    "Offhand (set 3)": "มือรอง (ชุด 3)"
   },
   "_same_as_game": {
     "texts": {

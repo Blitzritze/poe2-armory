@@ -905,7 +905,18 @@
     "Known limits": "Limites connues",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Validé ou annulé :</b> le journal contient chaque clic, mais pas si tu as enregistré. Les nouveaux points apparaissent aussitôt et tu peux annuler le dernier changement. Pour les points retirés, l’app demande.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Placé puis retiré :</b> si tu fais les deux sans fermer l’arbre, cela ressemble à un clic raté et l’app laisse le point de côté.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut et set d’armes :</b> ils ne sont pas dans le journal. L’app les prend dans ta cible, sinon elle demande l’attribut."
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut et set d’armes :</b> ils ne sont pas dans le journal. L’app les prend dans ta cible, sinon elle demande l’attribut.",
+    "Use the weapon of set 1": "Utiliser l’arme de l’ensemble 1",
+    "Weapon set": "Ensemble d’armes",
+    "Weapon set {0}": "Ensemble d’armes {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "L’ensemble d’armes {0} est vide. Copie l’arme en jeu, puis choisis l’ensemble sur l’objet dans l’onglet Butin. Tu utilises la même arme dans les deux ensembles ?",
+    "While set {0} is active: {1}": "Quand l’ensemble {0} est actif : {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "Tu utilises un deuxième ensemble d’armes ? Passe dessus en jeu (<kbd>X</kbd>) et copie aussi son arme.",
+    "You use the same one in both sets": "Tu utilises le même objet dans les deux ensembles",
+    "as in set 1": "comme l’ensemble 1",
+    "{0} needs {1} {2}, you would only have {3}": "{0} demande {1} {2}, tu n’aurais que {3}",
+    "{0} requires level {1}": "{0} demande le niveau {1}",
+    "⚠ Weapon set {0}: {1}": "⚠ Ensemble d’armes {0} : {1}"
   },
   "server": {
     "Equip": "Équiper",
@@ -1504,7 +1515,9 @@
     "next point: {0}": "prochain point : {0}",
     "New passive point: set it in the game (P).": "Nouveau point de talent : place-le en jeu (P).",
     "the game log": "le journal du jeu",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nouveau point de talent : attribue-le en jeu (P), puis ajoute-le à l’arbre des talents."
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nouveau point de talent : attribue-le en jeu (P), puis ajoute-le à l’arbre des talents.",
+    "Weapon (set 3)": "Arme (ensemble 3)",
+    "Offhand (set 3)": "Main secondaire (ensemble 3)"
   },
   "_same_as_game": {
     "texts": {

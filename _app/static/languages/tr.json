@@ -905,7 +905,18 @@
     "Known limits": "Bilinen sınırlar",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Onaylandı mı, iptal mi:</b> günlükte her tıklama var, ama kaydedip kaydetmediğin yok. Yeni puanlar hemen görünür ve son değişikliği geri alabilirsin. Puan geri aldığında uygulama sorar.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Konup geri alınan:</b> ikisini de ağacı kapatmadan yaparsan yanlış tıklama gibi görünür ve uygulama o puanı saymaz.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Nitelik ve silah seti:</b> günlükte yoktur. Uygulama bunları hedefinden alır, yoksa niteliği sorar."
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Nitelik ve silah seti:</b> günlükte yoktur. Uygulama bunları hedefinden alır, yoksa niteliği sorar.",
+    "Use the weapon of set 1": "1. setin silahını kullan",
+    "Weapon set": "Silah seti",
+    "Weapon set {0}": "Silah seti {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "Silah seti {0} boş. Silahı oyunda kopyala, sonra Ganimet sekmesindeki eşyada seti seç. İki sette de aynı silahı mı kullanıyorsun?",
+    "While set {0} is active: {1}": "Set {0} etkinken: {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "İkinci bir silah seti mi kullanıyorsun? Oyunda ona geç (<kbd>X</kbd>) ve onun silahını da kopyala.",
+    "You use the same one in both sets": "İki sette de aynı eşyayı kullanıyorsun",
+    "as in set 1": "1. setteki gibi",
+    "{0} needs {1} {2}, you would only have {3}": "{0}: {1} {2} gerekiyor, sende yalnızca {3} olur",
+    "{0} requires level {1}": "{0}: seviye {1} gerekiyor",
+    "⚠ Weapon set {0}: {1}": "⚠ Silah seti {0}: {1}"
   },
   "server": {
     "Equip": "Kuşan",
@@ -1504,6 +1515,8 @@
     "next point: {0}": "sıradaki puan: {0}",
     "New passive point: set it in the game (P).": "Yeni pasif puan: oyunda koy (P).",
     "the game log": "oyun günlüğü",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Yeni pasif puan: oyunda harca (P), sonra pasif ağacına ekle."
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Yeni pasif puan: oyunda harca (P), sonra pasif ağacına ekle.",
+    "Weapon (set 3)": "Silah (set 3)",
+    "Offhand (set 3)": "Offhand (set 3)"
   }
 }

@@ -57,6 +57,7 @@ SLOT_HEADERS = {
     "ring1": "ring1", "ring2": "ring2", "gloves": "gloves", "boots": "boots", "belt": "belt",
     "life flask": "flask1", "mana flask": "flask2", "charm1": "charm1", "charm2": "charm2",
     "charm3": "charm3", "charm4": "charm4", "charm5": "charm5", "charm6": "charm6", "gold": "gold",
+    **{s: s for s in poeitem.SET_SLOTS},
 }
 # Header lines in gear.txt until December 2026. They stay in the file and are still read
 OLD_SLOT_HEADERS = {"waffe": "weapon", "kopf": "helmet", "brust": "body", "amulett": "amulet", "hände": "gloves", "füße": "boots",
@@ -1058,6 +1059,9 @@ def read_gear() -> tuple[dict, dict]:
         text = "\n".join(lines).strip()
         raw[slot] = text
         equip[slot] = poeitem.parse(text)
+    for slot in poeitem.SET_SLOTS:  # the weapon of the first set is used in this one as well
+        if raw.get(slot) == poeitem.SAME:
+            equip[slot] = equip.get(slot.rstrip("23"))
     return equip, raw
 
 
@@ -1086,6 +1090,18 @@ def set_slot(slot: str, text: str) -> str | None:
         lines.extend(content)
     write(C.gear, nl.join(lines).rstrip() + nl)
     return old_text if game_language.code_of(old_text) else None
+
+
+def empty_other_hand(slot: str) -> list[tuple[str, str]]:
+    """The game takes off the offhand when a two-handed weapon goes into the main hand, and a quiver without a bow. → [(slot, text of the item)]"""
+    for n, (hand, other) in poeitem.WEAPON_SETS.items():
+        if slot == hand:
+            gear = poeitem.in_set(read_gear()[0], n)
+            main, off = gear.get("weapon"), gear.get("offhand")
+            if main and off and (main["class"] != "Bows" if off["class"] == "Quivers" else poeitem.two_handed(main, gear)):
+                old = set_slot(other, "")
+                return [(other, old)] if old else []
+    return []
 
 
 # --- Character, stash ---------------------------------------------------------------------------
@@ -1140,7 +1156,7 @@ def state() -> dict:
         char["sync"] = sync
         write_json(C.character, char)
     char = {**char, "_gems": gem_requirements()}
-    return {"equip": equip, "char": char, "calculated": poeitem.calculate(equip, char)}
+    return {"equip": equip, "char": char, "calculated": {**poeitem.calculate(equip, char), "sets": poeitem.other_sets(equip, char)}}
 
 
 # --- Clipboard (built-in logger) --------------------------------------------------------------
@@ -1275,6 +1291,22 @@ def charm_passives() -> tuple[dict[str, int], list[str]]:
 
 _CHARM_NODES: dict = {}
 poeitem.charm_passives = charm_passives
+_ALLOCATED: dict = {"of": None, "names": frozenset()}
+
+
+def allocated_names() -> frozenset:
+    """Names of the allocated notables and keystones. Some of them change which weapons you can use."""
+    try:
+        of = (C.tree, C.tree.stat().st_mtime_ns)
+        if _ALLOCATED["of"] != of and (tree.DIR / "compact.json").exists():
+            nodes = tree.compact()["nodes"]
+            _ALLOCATED.update(of=of, names=frozenset(nodes[k]["n"] for k in tree.read(C.tree)["current"]["nodes"] if nodes[k]["t"] in ("notable", "keystone")))
+        return _ALLOCATED["names"] if _ALLOCATED["of"] == of else frozenset()
+    except (OSError, ValueError, KeyError, AttributeError):  # no tree read in yet
+        return frozenset()
+
+
+poeitem.allocated = allocated_names
 
 
 def all_quests() -> dict:
@@ -1781,7 +1813,8 @@ def patch_key() -> str:
 
 def own_items() -> list[tuple[str, dict]]:
     """Equipped and kept items with their place."""
-    out = [(poeitem.SLOT_LABEL.get(s, s), it) for s, it in read_gear()[0].items() if it]
+    equip, raw = read_gear()
+    out = [(poeitem.SLOT_LABEL.get(s, s), it) for s, it in equip.items() if it and raw.get(s) != poeitem.SAME]
     return out + [("kept", it) for it in (poeitem.parse(a["text"]) for a in read_kept()) if it]
 
 
@@ -2135,6 +2168,11 @@ def char_text(z: dict) -> str:
                  + (f", +Level Physical {s.get('lvl_phys', 0)}, +Level all {s.get('lvl_all', 0)}, "
                     f"increased Spell Damage {s.get('spell_inc', 0)}%, Cast Speed {s.get('cast_speed', 0)}%"
                     if not sp or "spells" in sp else ""))
+    for x in b.get("sets") or []:
+        r = x["resi"]
+        lines.append(f"With weapon set {x['set']} active: Str {x['attributes']['str']}, Dex {x['attributes']['dex']}, Int {x['attributes']['int']}; resistances "
+                     + ", ".join(f"{poeitem.ELEM_NAME[e]} {r[e]['value']}" for e in poeitem.ELEMENTS)
+                     + "".join(f"; WARNING: {poeitem.SLOT_LABEL[m['slot']]} needs {m['needs']} {m['attr']}, only {m['has']} there" for m in x["missing"]))
     charms = poeitem.charm_count(z["equip"], char)
     lines.append(f"Charm slots: {charms['count']} of at most {charms['max']}, {charms['worn']} in use")
     modes = char.get("mode") or {}
@@ -2155,6 +2193,10 @@ CONTEXT_PARTS = ("knowledge", "character", "deaths", "maps", "gear", "guide_gear
 # and stash always stay.
 SHORTEN_ORDER = {"history": "History", "deaths": "Deaths", "maps": "maps", "patch": "Patch status", "guide_gear": "guide gear",
                  "tree": "Passive Tree", "skills": "Skills", "goals": "Goals", "kept": "kept items"}
+
+
+SETS_FOR_AI = ("The player has several weapon sets. Only one is active at a time, each skill can be assigned to one of them. The other gear is the same in all sets. "
+               "The comparison by the app is made within the set that the item belongs to.\n\n")
 
 
 def gear_short(z: dict) -> str:
@@ -2179,7 +2221,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
     parts = {
         "knowledge": lambda: "# Knowledge about the build and rules\n" + read(C.knowledge),
         "character": lambda: "# Character (calculated by the app)\n" + char_text(z),
-        "gear": lambda: "# Equipped gear\n" + "\n\n".join(
+        "gear": lambda: "# Equipped gear\n" + SETS_FOR_AI * (len(poeitem.sets_in_use(z["equip"])) > 1) + "\n\n".join(
             f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
             for s, t in raw.items() if t and s != "gold"),
         "deaths": lambda: "# Deaths (from the game log; the log does not say what killed the player)\n" + deaths_text(),
@@ -3761,6 +3803,8 @@ class Handler(BaseHTTPRequestHandler):
                     "char": z["char"], "calculated": z["calculated"],
                     "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
+                    "weapon_sets": {"possible": poeitem.sets_possible(z["equip"]), "used": poeitem.sets_in_use(z["equip"]),
+                                    "same": [s for s, t in read_gear()[1].items() if t == poeitem.SAME]},
                     "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": STATUS, "drops_hash": drops_hash(),
                     "game": {"log": bool(GAME_LOG), "place": game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
@@ -3937,14 +3981,15 @@ class Handler(BaseHTTPRequestHandler):
                         old = set_slot(slot, a["text"])
                         label = poeitem.SLOT_LABEL.get(slot, slot)
                         entries = [(f"{now()} · {translation.ls(f'equipped ({label})')}", a["text"])]
-                        if old:
-                            entries.append((f"{now()} · {translation.ls(f'taken off ({label})')}", old))
+                        both = [(slot, old)] * bool(old) + empty_other_hand(slot)
+                        entries += [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in both]
                         put_in_archive(entries)
                         old_it = poeitem.parse(old) if old else None
                         text = f"{name} equipped from the stash as {label}" + (f", {old_it['name']} taken off." if old_it else ".")
                     add_to_history(text)
-                    if d.get("keep_old") and old_it:
-                        keep_replaced(old, name)
+                    if d.get("keep_old") and action == "equip":
+                        for _, t in both:
+                            keep_replaced(t, name)
                 return self._json({"ok": True})
             if u == "/api/ai":
                 return self._json(ai_action(d))
@@ -3968,16 +4013,17 @@ class Handler(BaseHTTPRequestHandler):
                     old = set_slot(slot, text_new)
                     label = poeitem.SLOT_LABEL.get(slot, slot)
                     entries = [(f"{e['time']} · {translation.ls(f'equipped ({label})')}", text_new)]
-                    if old:
-                        entries.append((f"{now()} · {translation.ls(f'taken off ({label})')}", old))
+                    both = [(slot, old)] * bool(old) + empty_other_hand(slot)
+                    entries += [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in both]
                     put_in_archive(entries)
                     write_drops([x for x in everything if x["id"] != e["id"]])
                     new_it, old_it = poeitem.parse(e["text"]), poeitem.parse(old) if old else None
                     add_to_history(f"{new_it['name'] if new_it else '?'}" +
                                   (f" ({new_it['base']})" if new_it and new_it['base'] and new_it['base'] != new_it['name'] else "") +
                                   f" equipped as {label}{purchase}" + (f", {old_it['name']} taken off." if old_it else "."))
-                    if d.get("keep_old") and old_it and new_it:
-                        keep_replaced(old, new_it["name"])
+                    if d.get("keep_old") and new_it:
+                        for _, t in both:
+                            keep_replaced(t, new_it["name"])
                 return self._json({"ok": True})
             if u == "/api/character":
                 with LOCK:
@@ -4427,11 +4473,12 @@ def setup_slot(item: dict) -> str | None:
         return free(*poeitem.CHARM_SLOTS[:max(1, poeitem.charm_count(equip, read_char())["count"])])
     if type_ == "flask":
         return "flask2" if "Mana" in cl else "flask1"
-    if type_ == "weapon":
-        w = equip.get("weapon")
-        if w and cl not in poeitem.TWO_HANDED and w["class"] not in poeitem.TWO_HANDED and not equip.get("offhand"):
-            return "offhand"  # second one-handed weapon
-        return "weapon"
+    if type_ in ("weapon", "offhand"):
+        every = [poeitem.WEAPON_SETS[n][h == "offhand"] for n in range(1, poeitem.sets_possible(equip) + 1) for h in poeitem.hands(item, poeitem.in_set(equip, n))]
+        empty = next((s for s in every if not equip.get(s)), None)
+        alike = next((s for s in every if equip.get(s) and equip[s]["class"] == cl), None)
+        recorded = ((read_char().get("setup") or {}).get("confirmed") or {}).get("gear")  # afterwards a copied weapon is a better one, not one for the next set
+        return (alike or empty if recorded else empty or alike) or (every or [type_])[0]
     return type_
 
 
@@ -4573,7 +4620,7 @@ def setup_action(d: dict) -> dict:
         STATUS["gear_mode"] = bool(d.get("on"))
         if STATUS["gear_mode"]:
             STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = False
-    elif a in ("confirm", "later", "clear_slot", "quests_until"):
+    elif a in ("confirm", "later", "clear_slot", "same_slot", "quests_until"):
         with LOCK:
             char = read_char()
             e = char.setdefault("setup", {})
@@ -4585,6 +4632,10 @@ def setup_action(d: dict) -> dict:
                 if d.get("slot") not in poeitem.WORN_SLOTS:
                     raise RuntimeError("Unknown slot.\x04setup")  # context for the translation, see translation.CONTEXT
                 set_slot(d["slot"], "")
+            elif a == "same_slot":  # the weapon of the first set is used in this one as well
+                if d.get("slot") not in poeitem.SET_SLOTS:
+                    raise RuntimeError("Unknown slot.\x04setup")
+                set_slot(d["slot"], poeitem.SAME)
             elif a == "quests_until":
                 until = int(d.get("act") or 0)
                 for q in char.get("quests", []):

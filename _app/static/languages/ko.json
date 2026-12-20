@@ -904,7 +904,18 @@
     "Known limits": "알려진 한계",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>확정 또는 취소:</b> 로그에는 모든 클릭이 남지만 저장했는지는 나오지 않습니다. 새 포인트는 바로 나타나며 마지막 변경은 되돌릴 수 있습니다. 포인트를 회수하면 앱이 물어봅니다.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>찍고 나서 회수:</b> 트리를 닫지 않고 둘 다 하면 잘못 누른 것처럼 보여서 앱이 그 포인트를 뺍니다.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>능력치와 무기 세트:</b> 로그에 없습니다. 앱은 목표에서 가져오고, 없으면 능력치를 물어봅니다."
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>능력치와 무기 세트:</b> 로그에 없습니다. 앱은 목표에서 가져오고, 없으면 능력치를 물어봅니다.",
+    "Use the weapon of set 1": "세트 1의 무기 사용",
+    "Weapon set": "무기 세트",
+    "Weapon set {0}": "무기 세트 {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "무기 세트 {0}이(가) 비어 있습니다. 게임에서 무기를 복사한 뒤 전리품 탭의 아이템에서 세트를 고르세요. 두 세트에 같은 무기를 쓰나요?",
+    "While set {0} is active: {1}": "세트 {0} 사용 중: {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "두 번째 무기 세트를 쓰나요? 게임에서 세트를 바꾸고(<kbd>X</kbd>) 그 무기도 복사하세요.",
+    "You use the same one in both sets": "두 세트에 같은 아이템을 씁니다",
+    "as in set 1": "세트 1과 같음",
+    "{0} needs {1} {2}, you would only have {3}": "{0}: {2} {1} 필요, {3}밖에 되지 않습니다",
+    "{0} requires level {1}": "{0}: 레벨 {1} 필요",
+    "⚠ Weapon set {0}: {1}": "⚠ 무기 세트 {0}: {1}"
   },
   "server": {
     "Equip": "장착",
@@ -1503,7 +1514,9 @@
     "next point: {0}": "다음 포인트: {0}",
     "New passive point: set it in the game (P).": "새 패시브 포인트: 게임에서 찍으세요(P).",
     "the game log": "게임 로그",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "새 패시브 포인트: 게임에서 할당한 뒤(P) 패시브 트리에 추가하세요."
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "새 패시브 포인트: 게임에서 할당한 뒤(P) 패시브 트리에 추가하세요.",
+    "Weapon (set 3)": "무기 (세트 3)",
+    "Offhand (set 3)": "보조 장비 (세트 3)"
   },
   "_same_as_game": {
     "texts": {

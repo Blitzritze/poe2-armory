@@ -905,7 +905,18 @@
     "Known limits": "Bekannte Grenzen",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Übernommen oder abgebrochen:</b> Im Log steht jeder Klick, aber nicht, ob du gespeichert hast. Neue Punkte erscheinen sofort, die letzte Änderung kannst du rückgängig machen. Bei zurückgenommenen Punkten fragt die App.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Gesetzt und zurückgenommen:</b> Machst du beides, ohne den Baum zu schließen, sieht es wie ein Verklicken aus, und die App lässt den Punkt weg.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut und Waffenset:</b> Sie stehen nicht im Log. Die App nimmt sie aus deinem Ziel, sonst fragt sie nach dem Attribut."
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut und Waffenset:</b> Sie stehen nicht im Log. Die App nimmt sie aus deinem Ziel, sonst fragt sie nach dem Attribut.",
+    "Use the weapon of set 1": "Waffe aus Set 1 nutzen",
+    "Weapon set": "Waffenset",
+    "Weapon set {0}": "Waffenset {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "Waffenset {0} ist leer. Kopier die Waffe im Spiel und wähl dann im Loot-Tab beim Item das Set. Nutzt du in beiden Sets dieselbe Waffe?",
+    "While set {0} is active: {1}": "Während Set {0} aktiv ist: {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "Du nutzt ein zweites Waffenset? Wechsle im Spiel dorthin (<kbd>X</kbd>) und kopier auch dessen Waffe.",
+    "You use the same one in both sets": "Du nutzt in beiden Sets dasselbe Item",
+    "as in set 1": "wie in Set 1",
+    "{0} needs {1} {2}, you would only have {3}": "{0} braucht {1} {2}, du hättest nur {3}",
+    "{0} requires level {1}": "{0} braucht Level {1}",
+    "⚠ Weapon set {0}: {1}": "⚠ Waffenset {0}: {1}"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1504,7 +1515,9 @@
     "next point: {0}": "nächster Punkt: {0}",
     "New passive point: set it in the game (P).": "Neuer Passivpunkt: im Spiel setzen (P).",
     "the game log": "das Spiel-Log",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Neuer Passivpunkt: im Spiel verteilen (P), dann im Passivbaum eintragen."
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Neuer Passivpunkt: im Spiel verteilen (P), dann im Passivbaum eintragen.",
+    "Weapon (set 3)": "Waffe (Set 3)",
+    "Offhand (set 3)": "Offhand (Set 3)"
   },
   "_same_as_game": {
     "texts": {

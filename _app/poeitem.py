@@ -21,13 +21,18 @@ _FLAG_LINES = {"Fractured Item", "Corrupted", "Mirrored", "Unidentified", "Sanct
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
 CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most players have fewer: charm_count()
-WORN_SLOTS = [*GEAR_SLOTS, "flask1", "flask2", *CHARM_SLOTS]
+# Weapon sets: (main hand, offhand). The other gear is the same in all of them. The third one comes with the notable Manifold Master
+WEAPON_SETS = {1: ("weapon", "offhand"), 2: ("weapon2", "offhand2"), 3: ("weapon3", "offhand3")}
+SET_SLOTS = [s for n in (2, 3) for s in WEAPON_SETS[n]]
+SAME = "(same as in set 1)"  # instead of an item: one weapon can be used in several sets
+WORN_SLOTS = [*GEAR_SLOTS, *SET_SLOTS, "flask1", "flask2", *CHARM_SLOTS]
 SLOT_LABEL = {
     "weapon": "Weapon", "offhand": "Offhand", "helmet": "Helmet", "body": "Body Armour", "gloves": "Gloves",
     "boots": "Boots", "belt": "Belt", "amulet": "Amulet", "ring1": "Ring 1", "ring2": "Ring 2",
     "flask1": "Life Flask", "flask2": "Mana Flask", "charm1": "Charm 1", "charm2": "Charm 2", "charm3": "Charm 3",
     "charm4": "Charm 4", "charm5": "Charm 5", "charm6": "Charm 6",
     "gem": "Skill Gem",
+    "weapon2": "Weapon (set 2)", "offhand2": "Offhand (set 2)", "weapon3": "Weapon (set 3)", "offhand3": "Offhand (set 3)",
 }
 ARMOUR_CLASSES = {"Helmets", "Body Armours", "Gloves", "Boots"}
 SLOT_FOR_CLASS = {
@@ -36,6 +41,9 @@ SLOT_FOR_CLASS = {
     "Bucklers": "offhand", "Quivers": "offhand", "Life Flasks": "flask", "Mana Flasks": "flask", "Charms": "charm",
 }
 TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
+PAIRS = {"One Hand Maces", "One Hand Swords", "One Hand Axes", "Daggers"}  # two of the same kind can be used at once, other weapons cannot
+IN_ONE_HAND = {"Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}  # with Giant’s Blood
+CASTER = {"Staves", "Wands", "Sceptres"}  # all other weapons are martial weapons
 _WEAPON_WORDS = ("Staves", "Wands", "Sceptres", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Spears",
                  "Maces", "Swords", "Axes", "Flails", "Daggers", "Claws", "Traps")
 ELEMENTS = ("fire", "cold", "lightning", "chaos")
@@ -397,10 +405,82 @@ def total(equip: dict) -> dict:
     for slot in GEAR_SLOTS:
         for k, v in values(equip.get(slot)).items():
             if slot == "offhand" and k in WEAPON_KEYS:
-                continue  # second one-handed weapon: attacks alternate, its DPS does not add up
+                continue
             _add(t, k, v)
-    t["life_eq"] = t.get("life", 0) + 2 * t.get("str", 0)  # PoE 2: 1 Str = +2 Life (checked in the game)
+    one, two = (values(equip.get(s)) for s in ("weapon", "offhand"))
+    if one.get("dps") and two.get("dps"):  # two weapons: the attacks alternate, so it is the average and not the sum
+        t.update({k: round((one.get(k, 0) + two.get(k, 0)) / 2, 2) for k in WEAPON_KEYS if k in one or k in two})
+    per_str = 1 if "Giant's Blood" in allocated() else 2  # PoE 2: 1 Str = +2 Life (checked in the game)
+    t["life_eq"] = t.get("life", 0) + per_str * t.get("str", 0)
     return t
+
+
+# --- Weapon sets ------------------------------------------------------------------------------------
+
+allocated = lambda: set()  # noqa: E731 - set by server.py: names of the allocated notables and keystones
+
+
+def sets_in_use(equip: dict) -> list[int]:
+    return [n for n, slots in WEAPON_SETS.items() if n == 1 or any(equip.get(s) for s in slots)]
+
+
+def sets_possible(equip: dict) -> int:
+    return max(3 if "Manifold Master" in allocated() else 2, *sets_in_use(equip))
+
+
+def in_set(equip: dict, n: int) -> dict:
+    """The gear while this weapon set is active."""
+    return equip if n == 1 else {**equip, "weapon": equip.get(WEAPON_SETS[n][0]), "offhand": equip.get(WEAPON_SETS[n][1])}
+
+
+def two_handed(item: dict | None, equip: dict) -> bool:
+    if not item or item["class"] not in TWO_HANDED:
+        return False
+    if item["class"] not in IN_ONE_HAND:
+        return True
+    helmet = equip.get("helmet")
+    return not ("Giant's Blood" in allocated() or helmet and "in one hand" in helmet.get("text", ""))
+
+
+def hands(item: dict, equip: dict) -> list[str]:
+    """In which hand of this set the item can go, next to what is in the other one."""
+    cl, main, off = item["class"], equip.get("weapon"), equip.get("offhand")
+    if slot_type(cl) == "offhand":
+        return ["offhand"] if cl == "Quivers" and (not main or main["class"] == "Bows") or cl != "Quivers" and not two_handed(main, equip) else []
+    if two_handed(item, equip):
+        return ["weapon"]
+    second = main and not two_handed(main, equip) and (not off or slot_type(off["class"]) == "weapon")
+    if cl == "Sceptres":  # in either hand, but not in both
+        return ["weapon"] if not second or main["class"] == "Sceptres" else ["offhand"] if off else ["offhand", "weapon"]
+    pair = lambda a, b: a == b or {a, b} <= IN_ONE_HAND | PAIRS and a.split()[-1] == b.split()[-1]  # noqa: E731 - with Giant’s Blood also one- with two-handed
+    return ["weapon", "offhand"] if second and cl in PAIRS | IN_ONE_HAND and pair(cl, main["class"]) else ["weapon"]
+
+
+def places(item: dict, equip: dict) -> tuple[list[tuple[int, str]], list[str]]:
+    """What a weapon or an offhand is compared with: [(set, hand)], and the other slots it can go to.
+
+    It belongs to the set that has something of the same kind. If there is none, it is compared with every set it fits."""
+    fits = [(n, h) for n in sets_in_use(equip) for h in hands(item, in_set(equip, n))]
+    kind = lambda n, h: (in_set(equip, n).get(h) or {}).get("class")  # noqa: E731
+    same = [(n, h) for n, h in fits if kind(n, h) == item["class"] or h == "offhand" and not kind(n, h) and kind(n, "weapon") == item["class"]]
+    best = same or fits or [(1, slot_type(item["class"]))]
+    slot = lambda n, h: WEAPON_SETS[n][h == "offhand"]  # noqa: E731
+    every = [slot(n, h) for n in range(1, sets_possible(equip) + 1) for h in hands(item, in_set(equip, n))]
+    return best, [s for s in every if s not in {slot(*x) for x in best}]
+
+
+def other_sets(equip: dict, char: dict) -> list[dict]:
+    """The second and third weapon set: what is different from the first one, and what you would not meet the requirements of."""
+    first, out = calculate(equip, char), []
+    fine = {(x["slot"], x["attr"]) for x in first["requirements"] if x["ok"]}
+    for n in sets_in_use(equip)[1:]:
+        b = calculate(in_set(equip, n), char)
+        missing = [{**x, "slot": WEAPON_SETS[n][x["slot"] == "offhand"] if x["slot"] in ("weapon", "offhand") else x["slot"]}
+                   for x in b["requirements"] if not x["ok"] and (x["slot"] in ("weapon", "offhand") or (x["slot"], x["attr"]) in fine)]
+        out.append({"set": n, "attributes": b["attributes"], "resi": b["resi"], "resi_next": b["resi_next"], "life": b["life_estimated"],
+                    "spirit": b["spirit_estimated"], "total": b["total"], "missing": missing,
+                    "lower": [e for e in ELEMENTS if b["resi"][e]["value"] < first["resi"][e]["value"]]})
+    return out
 
 
 def penalty(char: dict, act: int) -> int:
@@ -443,8 +523,10 @@ def calculate(equip: dict, char: dict) -> dict:
         it = equip.get(slot)
         if not it:
             continue
+        heavy = "Giant's Blood" in allocated() and slot_type(it["class"]) == "weapon" and it["class"] not in CASTER
         for a, need in it.get("requirements", {}).items():
             have = level if a == "level" else attr.get(a, 0)
+            need = need * 3 if heavy and a != "level" else need
             reqs.append({"slot": slot, "name": it["name"], "attr": a, "needs": need, "has": have,
                          "ok": have >= need, "margin": have - need})
     # Skill gems have attribute requirements as well (passed on by the server as char["_gems"]).
@@ -722,17 +804,21 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
             res["notes"].append("Sceptre: one-handed weapon with Spirit, not your build’s weapon according to the guide.")
         else:
             res["notes"].append(f"{cl}: not a weapon for your build according to the guide.")
+    where, res["other_slots"] = places(item, equip) if type_ in ("weapon", "offhand") else ([(1, s) for s in (["ring1", "ring2"] if type_ == "ring" else [type_])], [])
     if cl == "Quivers":
         res["notes"].append("Quiver: only usable with a bow.")
-    elif type_ == "offhand" and weapon and weapon["class"] in TWO_HANDED:
+    elif type_ == "offhand" and weapon and not any(hands(item, in_set(equip, n)) for n, _ in where):
         res["notes"].append("Not possible: your weapon is two-handed.")
 
-    before = calculate(equip, char)
-    level = char.get("level", 1)
-    for slot in (["ring1", "ring2"] if type_ == "ring" else [type_]):
+    whole, level = equip, char.get("level", 1)
+    for n, slot in where:
+        equip = in_set(whole, n)
+        named = lambda s: SLOT_LABEL[WEAPON_SETS[n][s == "offhand"] if s in ("weapon", "offhand") else s]  # noqa: B023, E731 - used within this round
+        before = calculate(equip, char)
         new = dict(equip)
         new[slot] = item
-        if slot == "weapon" and item["class"] in TWO_HANDED:
+        off = new.get("offhand")
+        if slot == "weapon" and off and (cl != "Bows" if off["class"] == "Quivers" else two_handed(item, new)):
             new["offhand"] = None
         after = calculate(new, char)
         deltas = []
@@ -760,7 +846,7 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
                 else:
                     warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would only have {x['has']}.")
             elif (x["slot"], x["attr"]) in old_ok:
-                warn.append(f"{ATTR_NAME[x['attr']]} trap: {SLOT_LABEL[x['slot']]} ({x['name']}) requires "
+                warn.append(f"{ATTR_NAME[x['attr']]} trap: {named(x['slot'])} ({x['name']}) requires "
                             f"{x['needs']}, you would only have {x['has']} left.")
         c_before, c_after = charm_count(equip, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
         slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
@@ -772,8 +858,8 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
                  "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}
                 for k in sorted(set(w_before) | set(w_after)) if w_before.get(k) != w_after.get(k)]
         res["variants"].append({
-            "slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old["name"] if old else None,
-            "deltas": deltas, "resi": resi, "warnings": warn, "more": more,
+            "slot": WEAPON_SETS[n][slot == "offhand"] if slot in ("weapon", "offhand") else slot, "slot_label": named(slot),
+            "old_name": old["name"] if old else None, "deltas": deltas, "resi": resi, "warnings": warn, "more": more,
         })
     return res
 

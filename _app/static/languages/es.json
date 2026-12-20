@@ -904,7 +904,18 @@
     "Known limits": "Límites conocidos",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Confirmado o cancelado:</b> el registro tiene cada clic, pero no si guardaste. Los puntos nuevos aparecen al momento y puedes deshacer el último cambio. Si quitas puntos, la app pregunta.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Puesto y quitado:</b> si haces las dos cosas sin cerrar el árbol, parece un clic equivocado y la app deja fuera el punto.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Atributo y conjunto de armas:</b> no están en el registro. La app los toma de tu objetivo; si no, pregunta por el atributo."
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Atributo y conjunto de armas:</b> no están en el registro. La app los toma de tu objetivo; si no, pregunta por el atributo.",
+    "Use the weapon of set 1": "Usar el arma del set 1",
+    "Weapon set": "Set de armas",
+    "Weapon set {0}": "Set de armas {0}",
+    "Weapon set {0} is empty. Copy the weapon in the game, then choose the set at the item in the loot tab. Do you use the same weapon in both sets?": "El set de armas {0} está vacío. Copia el arma en el juego y elige después el set en el objeto, en la pestaña Botín. ¿Usas la misma arma en los dos sets?",
+    "While set {0} is active: {1}": "Mientras el set {0} está activo: {1}",
+    "You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.": "¿Usas un segundo set de armas? Cambia a él en el juego (<kbd>X</kbd>) y copia también su arma.",
+    "You use the same one in both sets": "Usas el mismo objeto en los dos sets",
+    "as in set 1": "como en el set 1",
+    "{0} needs {1} {2}, you would only have {3}": "{0} necesita {1} {2}, solo tendrías {3}",
+    "{0} requires level {1}": "{0} necesita nivel {1}",
+    "⚠ Weapon set {0}: {1}": "⚠ Set de armas {0}: {1}"
   },
   "server": {
     "Equip": "Equipar",
@@ -1503,7 +1514,9 @@
     "next point: {0}": "próximo punto: {0}",
     "New passive point: set it in the game (P).": "Nuevo punto de pasiva: ponlo en el juego (P).",
     "the game log": "el registro del juego",
-    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nuevo punto de pasiva: asígnalo en el juego (P) y después añádelo al árbol de pasivas."
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nuevo punto de pasiva: asígnalo en el juego (P) y después añádelo al árbol de pasivas.",
+    "Weapon (set 3)": "Arma (set 3)",
+    "Offhand (set 3)": "Mano secundaria (set 3)"
   },
   "_same_as_game": {
     "texts": {
