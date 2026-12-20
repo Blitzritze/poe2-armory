@@ -725,24 +725,26 @@ class Run:
         nav = f"{dialog} nav button"
         n = self.page.locator(nav).locator("visible=true").count()
         for i in range(n):
-            self.step(f"setup: page {i + 1}", lambda i=i: self.page.locator(nav).locator("visible=true").nth(i).click(), looks=True)
+            title = self.page.locator(nav).locator("visible=true").nth(i).locator("span").nth(1).inner_text()
+            self.step(f"setup: page {title}", lambda i=i: self.page.locator(nav).locator("visible=true").nth(i).click(), looks=True)
 
-        def page(i: int):
-            return lambda: (self.page.locator(nav).locator("visible=true").nth(i).click(), self.settle())
+        def page(english: str):  # by name: the two versions can have a different number of pages
+            exact = re.compile(f"^({'|'.join(map(re.escape, self.label(english)))})$")
+            return lambda: (self.page.locator(nav).filter(has=self.page.locator("span", has_text=exact)).first.click(), self.settle())
         fields = f"{dialog} input[type=number]"
-        self.step("setup: save the character", page(1), self.click("Save", tags="body > div button"))
-        self.step("setup: build without input", page(2), lambda: self.page.locator(f"{dialog} details").evaluate_all("d => d.forEach(x => { x.open = true; })"), self.click("Evaluate with AI", tags="body > div button"))
+        self.step("setup: save the character", page("Character"), self.click("Save", tags="body > div button"))
+        self.step("setup: build without input", page("Build"), lambda: self.page.locator(f"{dialog} details").evaluate_all("d => d.forEach(x => { x.open = true; })"), self.click("Evaluate with AI", tags="body > div button"))
         self.step("setup: build", self.fill("Paste the copied guide here …", "Guide text. Act 3\nRegex: \"a|b\"\n" + "Entangle first, then life. " * 12), self.click("Evaluate with AI", tags="body > div button"), looks=True)
-        self.step("setup: gear mode off and on", page(3), lambda: self.page.locator(f"{dialog} button").locator("visible=true").nth(n).click())
+        self.step("setup: gear mode off and on", page("Gear"), lambda: self.page.locator(f"{dialog} button").locator("visible=true").nth(n).click())
         self.step("setup: clear a slot", self.say(True), self.click("Clear slot", nth=2))
         self.step("setup: everything recorded", self.click("Everything recorded"))
-        self.step("setup: read the screenshot", page(4), self.click("Read latest screenshot", tags=f"{dialog} button"))
+        self.step("setup: read the screenshot", page("Character panel"), self.click("Read latest screenshot", tags=f"{dialog} button"))
         self.step("setup: apply", self.fill_at(fields, 0, "43"), self.click("Apply", tags="body > div button"))
-        self.step("setup: quests", page(5), lambda: self.page.locator(f"{dialog} input[type=checkbox]").locator("visible=true").nth(12).click())
+        self.step("setup: quests", page("Quest rewards"), lambda: self.page.locator(f"{dialog} input[type=checkbox]").locator("visible=true").nth(12).click())
         self.step("setup: all quests before this act", self.click("Tick off everything before Act {0}", 4))
-        self.step("setup: to the tree tab", page(6), self.click("Do it now in the {0} tab", self.label("Passive Tree")[0]))
+        self.step("setup: to the tree tab", page("Passive Tree"), self.click("Do it now in the {0} tab", self.label("Passive Tree")[0]))
         self.step("new character", self.choose(0, "＋", "header"), looks=True)
-        self.step("new character: form", page(1), looks=True)
+        self.step("new character: form", page("Character"), looks=True)
         self.step("new character: no name", self.click("Create character"))
         self.step("new character: create", lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Thornling"), self.choose(0, 1, dialog), self.choose(1, 1, dialog),
                   self.fill_at(fields, 0, "3"), self.click("SSF", tags="body > div label"), self.reloads(lambda: self.page.locator(f"{dialog} button", has_text=self.label("Create character")[0]).click()), looks=True)
@@ -750,7 +752,7 @@ class Run:
         for t in TABS:
             self.step(f"new character: {t}", self.tab(t), self.open_all)
         self.close_all()
-        self.step("new character: same name again", self.choose(0, "＋", "header"), page(1), lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Briarwen"), self.click("Create character"))
+        self.step("new character: same name again", self.choose(0, "＋", "header"), page("Character"), lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Briarwen"), self.click("Create character"))
         self.step("new character: cancel", self.click("Cancel"))
         self.step("game switches the profile", self.reloads(self.game(": Briarwen (Druid) is now level 44")))
         self.step("switch the profile by hand", self.reloads(self.choose(0, 1, "header")))
