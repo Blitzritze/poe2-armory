@@ -106,7 +106,7 @@ Commit and push.
 | Preparation | done |
 | French | done, not proofread by a person yet |
 | Spanish | done, not proofread by a person yet |
-| Portuguese (Brazil) | open |
+| Portuguese (Brazil) | done, not proofread by a person yet |
 | Russian | open |
 | Korean | open |
 | Japanese | open |
