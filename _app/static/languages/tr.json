@@ -1453,6 +1453,13 @@
     "Keystone": "Keystone",
     "fractured": "fractured",
     "Unique": "Unique",
-    "Reforging Bench": "Reforging Bench"
+    "Reforging Bench": "Reforging Bench",
+    "{0}: not the expected page": "{0}: beklenen sayfa değil",
+    "{0}: not the expected file": "{0}: beklenen dosya değil",
+    "incomplete: {0} nodes": "eksik: {0} düğüm",
+    "incomplete: {0} instead of {1} entries": "eksik: {1} yerine {0} kayıt",
+    "The new passive tree could not be loaded, the old one stays: {0}": "Yeni pasif ağacı yüklenemedi, eskisi kalıyor: {0}",
+    "Passive tree: {0}": "Pasif ağacı: {0}",
+    "New passive tree: version {0}": "Yeni pasif ağacı: sürüm {0}"
   }
 }

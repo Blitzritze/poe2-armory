@@ -1453,7 +1453,14 @@
     "Keystone": "Keystone",
     "fractured": "fractured",
     "Unique": "Unique",
-    "Reforging Bench": "Reforging Bench"
+    "Reforging Bench": "Reforging Bench",
+    "{0}: not the expected page": "{0} : ce n’est pas la page attendue",
+    "{0}: not the expected file": "{0} : ce n’est pas le fichier attendu",
+    "incomplete: {0} nodes": "incomplet : {0} nœuds",
+    "incomplete: {0} instead of {1} entries": "incomplet : {0} entrées au lieu de {1}",
+    "The new passive tree could not be loaded, the old one stays: {0}": "Le nouvel arbre des talents n’a pas pu être chargé, l’ancien reste : {0}",
+    "Passive tree: {0}": "Arbre des talents : {0}",
+    "New passive tree: version {0}": "Nouvel arbre des talents : version {0}"
   },
   "_same_as_game": {
     "texts": {

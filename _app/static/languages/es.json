@@ -1452,7 +1452,14 @@
     "Keystone": "Keystone",
     "fractured": "fractured",
     "Unique": "Unique",
-    "Reforging Bench": "Reforging Bench"
+    "Reforging Bench": "Reforging Bench",
+    "{0}: not the expected page": "{0}: no es la página esperada",
+    "{0}: not the expected file": "{0}: no es el archivo esperado",
+    "incomplete: {0} nodes": "incompleto: {0} nodos",
+    "incomplete: {0} instead of {1} entries": "incompleto: {0} entradas en vez de {1}",
+    "The new passive tree could not be loaded, the old one stays: {0}": "No se pudo cargar el nuevo árbol de pasivas, se mantiene el anterior: {0}",
+    "Passive tree: {0}": "Árbol de pasivas: {0}",
+    "New passive tree: version {0}": "Nuevo árbol de pasivas: versión {0}"
   },
   "_same_as_game": {
     "texts": {

@@ -1452,7 +1452,14 @@
     "Keystone": "Keystone",
     "fractured": "fractured",
     "Unique": "Unique",
-    "Reforging Bench": "Reforging Bench"
+    "Reforging Bench": "Reforging Bench",
+    "{0}: not the expected page": "{0}: 예상한 페이지가 아닙니다",
+    "{0}: not the expected file": "{0}: 예상한 파일이 아닙니다",
+    "incomplete: {0} nodes": "불완전함: 노드 {0}개",
+    "incomplete: {0} instead of {1} entries": "불완전함: 항목 {1}개 중 {0}개",
+    "The new passive tree could not be loaded, the old one stays: {0}": "새 패시브 트리를 불러오지 못해 기존 트리를 유지합니다: {0}",
+    "Passive tree: {0}": "패시브 트리: {0}",
+    "New passive tree: version {0}": "새 패시브 트리: 버전 {0}"
   },
   "_same_as_game": {
     "texts": {

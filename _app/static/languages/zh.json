@@ -1452,7 +1452,14 @@
     "Keystone": "Keystone",
     "fractured": "fractured",
     "Unique": "Unique",
-    "Reforging Bench": "Reforging Bench"
+    "Reforging Bench": "Reforging Bench",
+    "{0}: not the expected page": "{0}：不是預期的頁面",
+    "{0}: not the expected file": "{0}：不是預期的檔案",
+    "incomplete: {0} nodes": "不完整：{0} 個節點",
+    "incomplete: {0} instead of {1} entries": "不完整：{0} 筆，應為 {1} 筆",
+    "The new passive tree could not be loaded, the old one stays: {0}": "無法載入新的天賦樹，繼續使用舊的：{0}",
+    "Passive tree: {0}": "天賦樹：{0}",
+    "New passive tree: version {0}": "新的天賦樹：版本 {0}"
   },
   "_same_as_game": {
     "texts": {
