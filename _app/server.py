@@ -1227,7 +1227,7 @@ def state() -> dict:
         sync["life_from_gear"] = poeitem.total(equip)["life_eq"]
         char["sync"] = sync
         write_json(C.character, char)
-    char = {**char, "_gems": gem_requirements()}
+    char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     return {"equip": equip, "char": char, "calculated": {**poeitem.calculate(equip, char), "sets": poeitem.other_sets(equip, char)}}
 
 
@@ -2284,7 +2284,9 @@ SHORTEN_ORDER = {"history": "History", "deaths": "Deaths", "maps": "maps", "patc
 
 SETS_FOR_AI = ("The player has several weapon sets. Only one is active at a time, each skill can be assigned to one of them. The other gear is the same in all sets. "
                "The comparison by the app has every set that a weapon or an offhand fits into. Judge each set separately, and if it should be equipped, "
-               "name the set and the hand.\n\n")
+               "name the set and the hand. The build decides what each set is for: if the guide, the guide gear or the build rules say what belongs into a set, "
+               "that comes before better values. For example, do not put a shield into a set that the build plays with two weapons, but check whether it belongs into "
+               "the other one. If the guide names a set that the player has not recorded yet, the comparison shows it as empty.\n\n")
 
 
 def gear_short(z: dict) -> str:
@@ -2309,7 +2311,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
     parts = {
         "knowledge": lambda: "# Knowledge about the build and rules\n" + read(C.knowledge),
         "character": lambda: "# Character (calculated by the app)\n" + char_text(z),
-        "gear": lambda: "# Equipped gear\n" + SETS_FOR_AI * (len(poeitem.sets_in_use(z["equip"])) > 1) + "\n\n".join(
+        "gear": lambda: "# Equipped gear\n" + SETS_FOR_AI * (len(poeitem.sets_in_use(z["equip"])) > 1 or bool(z["char"].get("_guide_sets"))) + "\n\n".join(
             f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
             for s, t in raw.items() if t and s != "gold"),
         "deaths": lambda: "# Deaths (from the game log; the log does not say what killed the player)\n" + deaths_text(),
@@ -2921,6 +2923,16 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
     return {**skills_answer(), "read_in": {"act": a, "amount": len(entry["skills"])}}
 
 
+def guide_sets(char: dict) -> list[int]:
+    """The second and third weapon set, if the guide has something for them at this level."""
+    try:
+        g, level = guide_gear_for(int(char.get("act") or 1)), int(char.get("level") or 1)
+        named = {translation.english(x["slot"]) for x in (g or {}).get("slots", []) if build_file.applies(x.get("levels"), level)}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):  # only an addition to the comparison
+        return []
+    return [n for n, slots in poeitem.WEAPON_SETS.items() if n > 1 and any(poeitem.SLOT_LABEL[s] in named for s in slots)]
+
+
 def guide_gear_for(act: int) -> dict | None:
     """Guide gear for the act (keys as in the passive tree: 1–4, “5” = acts 5 & 6), otherwise that of the last earlier one."""
     acts = read_json(C.guide_gear, {"acts": {}}).get("acts", {})
@@ -2947,7 +2959,8 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
         "Answer only with a JSON object, without any text before or after it:\n"
         '{"is_gear": true, "act_in_picture": null, "slots": [{"slot": "Weapon", "item": "Rare Staff", '
         '"values": ["+Level of all Physical Spell Skills", "Spell Damage"]}], "notes": ""}\n'
-        "Slots: Weapon, Offhand, Helmet, Body Armour, Gloves, Boots, Belt, Amulet, Ring, Charm, Flask. Item and "
+        "Slots: Weapon, Offhand, Helmet, Body Armour, Gloves, Boots, Belt, Amulet, Ring, Charm, Flask. If the guide shows a second weapon set "
+        "(weapon swap), its slots are “Weapon (set 2)” and “Offhand (set 2)”. Item and "
         "values as in the picture. Do not make anything up, leave out what you cannot read. act_in_picture: a number if a tab for an act is "
         "clearly selected (5 for a shared tab “Acts 5 & 6”), otherwise null. No gear in the picture: "
         "is_gear = false."
@@ -4683,10 +4696,11 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
         "- Offensive priorities as a numbered order (which mods count).\n"
         "- Defensive priorities (Life/ES/Armour/Evasion, resistances, Movement Speed).\n"
         "- Weapon and offhand (which bases), important uniques, goals per act if the guide gives any.\n"
+        "- If the build uses two weapon sets: what belongs into set 1 and into set 2, and which skills use which set.\n"
         "- Which attributes the gems mainly need.\n"
         "- What is useless for the build (mods, item classes).\n"
         "- Do not make anything up: what neither the guide nor the description says belongs in “unsure”.\n"
-        f"relevant_weapons: weapon and offhand classes of the build, only values from {list(WEAPON_CLASSES)}.\n"
+        f"relevant_weapons: weapon and offhand classes of the build, from both weapon sets, only values from {list(WEAPON_CLASSES)}.\n"
         f"focus: only values from {list(FOCUS)}.\n"
         "keywords: up to 30 names of skills, supports, ascendancy nodes, keystones and uniques of the build (as in the game).\n"
         "vendor_regex: a search regex for vendors if the guide gives one (copy it exactly), otherwise null."

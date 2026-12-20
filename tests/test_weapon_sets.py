@@ -1,5 +1,6 @@
 """Two weapons, weapon sets and what goes into which hand. Run: python -m unittest discover tests"""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -64,6 +65,25 @@ class Sets(unittest.TestCase):
         self.assertEqual(self.also, ["weapon2"])
         self.where(item("Shields"), weapon=item("Staves"), weapon2=item("Wands"), offhand2=item("Shields"))
         self.assertEqual(self.also, [])  # nothing fits next to a staff
+
+    def test_a_set_that_only_the_guide_names(self):
+        """Set 1 with two maces, set 2 with a mace and a shield, and the second set has not been recorded yet."""
+        worn, plan = {"weapon": item("One Hand Maces", "A"), "offhand": item("One Hand Maces", "B")}, {**CHAR, "_guide_sets": [2]}
+        slots = lambda new, char: [(x["slot"], x["old_name"], bool(x.get("also"))) for x in poeitem.compare(new, worn, char)["variants"]]  # noqa: E731
+        self.assertEqual(slots(item("Shields"), CHAR), [("offhand", "B", False)])
+        self.assertEqual(slots(item("Shields"), plan), [("offhand", "B", False), ("offhand2", None, False)])
+        self.assertEqual(slots(item("One Hand Maces"), plan), [("weapon", "A", False), ("offhand", "B", False), ("weapon2", None, True)])
+
+    def test_which_sets_the_guide_wants(self):
+        gear = {"acts": {"3": {"slots": [{"slot": "Weapon", "item": "Mace"}, {"slot": "Offhand (set 2)", "item": "Shield", "levels": [25, 100]}]}}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(server, "C", server.Paths(Path(d))):
+            server.write_json(server.C.character, {"level": 40, "act": 3})
+            self.assertEqual(server.guide_sets({"level": 40, "act": 3}), [])  # no guide
+            server.write_json(server.C.guide_gear, gear)
+            self.assertEqual(server.guide_sets({"level": 40, "act": 3}), [2])
+            self.assertEqual(server.guide_sets({"level": 20, "act": 3}), [])  # only later
+            server.write_json(server.C.guide_gear, {"acts": "broken"})
+            self.assertEqual(server.guide_sets({"level": 40, "act": 3}), [])
 
     def test_weapons_that_are_not_for_the_build_only_show_their_own_place(self):
         worn = {"weapon": item("Wands"), "offhand": item("Foci"), "weapon2": item("Staves")}

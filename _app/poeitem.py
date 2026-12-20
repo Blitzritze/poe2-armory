@@ -458,16 +458,18 @@ def hands(item: dict, equip: dict, swap: bool = False) -> list[str]:
     return ["weapon", "offhand"] if second and cl in PAIRS | IN_ONE_HAND and pair(cl, main["class"]) else ["weapon"]
 
 
-def places(item: dict, equip: dict, every_set: bool = True) -> tuple[list[tuple[int, str]], list[tuple[int, str]], list[str]]:
+def places(item: dict, equip: dict, every_set: bool = True, planned: list[int] = ()) -> tuple[list[tuple[int, str]], list[tuple[int, str]], list[str]]:
     """What a weapon or an offhand is compared with: ([(set, hand)], the same for what else it could replace, the slots nothing is compared with).
 
     It belongs to the set that has something of the same kind. If there is none, it belongs to every set it fits. What else it could replace is
-    for example the focus of the other set, for a new shield. every_set=False leaves that out (not a weapon of the build)."""
-    fits = [(n, h) for n in sets_in_use(equip) for h in hands(item, in_set(equip, n))]
+    for example the focus of the other set, for a new shield. every_set=False leaves that out (not a weapon of the build).
+    planned: sets the guide wants now, they count even if nothing has been recorded for them yet."""
+    sets = sorted({*sets_in_use(equip), *(n for n in planned if n in WEAPON_SETS)})
+    fits = [(n, h) for n in sets for h in hands(item, in_set(equip, n))]
     kind = lambda n, h: (in_set(equip, n).get(h) or {}).get("class")  # noqa: E731
     same = [(n, h) for n, h in fits if kind(n, h) == item["class"] or h == "offhand" and not kind(n, h) and kind(n, "weapon") == item["class"]]
     best = same or fits or [(1, slot_type(item["class"]))]
-    also = [x for n in sets_in_use(equip) for h in sorted(hands(item, in_set(equip, n), True), reverse=True) if (x := (n, h)) not in best] if every_set else []
+    also = [x for n in sets for h in sorted(hands(item, in_set(equip, n), True), reverse=True) if (x := (n, h)) not in best] if every_set else []
     slot = lambda n, h: WEAPON_SETS[n][h == "offhand"]  # noqa: E731
     every = [slot(n, h) for n in range(1, sets_possible(equip) + 1) for h in hands(item, in_set(equip, n))]
     return best, also, [s for s in every if s not in {slot(*x) for x in best + also}]
@@ -810,7 +812,7 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
             res["notes"].append(f"{cl}: not a weapon for your build according to the guide.")
     where, also, res["other_slots"] = [(1, s) for s in (["ring1", "ring2"] if type_ == "ring" else [type_])], [], []
     if type_ in ("weapon", "offhand"):
-        where, also, res["other_slots"] = places(item, equip, type_ == "offhand" or not relevant or cl in relevant)
+        where, also, res["other_slots"] = places(item, equip, type_ == "offhand" or not relevant or cl in relevant, char.get("_guide_sets") or [])
     if cl == "Quivers":
         res["notes"].append("Quiver: only usable with a bow.")
     elif type_ == "offhand" and weapon and not any(hands(item, in_set(equip, n)) for n, _ in where):
