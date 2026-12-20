@@ -13,6 +13,7 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### Fixed
 
+- In version 1.3.0 with the modern design, you could not click the act, “Read screenshot”, “Reset” and “Apply” in the Character tab if the inventory was below them
 - Targes and crest shields were not recognised as offhand, so the app did not compare them and you could not equip them. Tower shields and bucklers always worked
 
 ## 1.3.0 (2026-12-20)

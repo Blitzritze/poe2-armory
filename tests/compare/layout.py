@@ -61,6 +61,19 @@ DIALOGS = {
     "self-test": "showSelfTest({})",
 }
 
+COVERED = """() => {
+  const found = [];
+  for (const e of document.querySelectorAll('.tab.active :is(button, input, select, summary, a)')) {
+    if (!e.checkVisibility() || e.disabled) continue;
+    e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (r.width < 2 || !top || e.contains(top) || top.contains(e) || [...(e.labels || [])].some(l => l.contains(top)) || !top.closest('.tab.active')) continue;
+    found.push(`${e.id || e.innerText || e.className} cannot be clicked, ${top.className || top.id || top.tagName} is on top of it`);
+  }
+  scrollTo(0, 0);
+  return found;
+}"""
+
 
 class Layout(Run):
     """One language: opens everything and measures it in every width."""
@@ -101,6 +114,13 @@ class Layout(Run):
                 name = re.sub(r"[^\w-]+", "-", f"{where} {view} {w}")
                 self.page.screenshot(path=str(self.shots / f"{name}.png"), full_page="overlay" not in where, timeout=60000)
 
+    def clickable(self, where: str, view: str, widths: tuple) -> None:
+        """Nothing invisible may lie on top of a button or a field."""
+        for w in widths:
+            self.page.set_viewport_size({"width": w, "height": 900})
+            for x in self.page.evaluate(COVERED):
+                raise RuntimeError(f"{where}, {view}, {w} px: {x}")
+
     def js(self, code: str) -> None:
         self.page.evaluate(f"() => {{ {code}; }}")
         self.settle_open()
@@ -119,6 +139,7 @@ class Layout(Run):
             self.page.evaluate("document.querySelectorAll('main details:not([open])').forEach(d => { d.open = true; })")
             self.settle_open()
             self.measure(where, tab, widths)
+            self.clickable(where, tab, widths)
             if tab == "campaign":
                 self.js("openBuilder({ classes: ['Rings', 'Boots'], rarities: ['Rare'], level: 60, rows: [{ mods: [{ text: '+#% to Fire Resistance', min: 25 }, { text: '+# to maximum Life', min: null }], not: false }], rest: ['\"abc\"'] })")
                 self.measure(where, "search builder", widths, "#search-builder")

@@ -268,7 +268,8 @@ html[data-theme="modern"] .mc-attr-int .mc-label i { background: #60a5fa; }
 @media (max-width: 700px) { html[data-theme="modern"] .mc-grid { --n: 2 !important; } }
 
 /* Inventory: slots as tiles, empty slots dashed. The classic frame has its title above the slots, without it the box is shorter by that much */
-html[data-theme="modern"] .inv-area { inset: auto 0 0; aspect-ratio: 875 / 786; }
+html[data-theme="modern"] .inv-area { inset: auto 0 0; aspect-ratio: 875 / 786; pointer-events: none; }  /* it is higher than its box and must not cover the buttons above */
+html[data-theme="modern"] .inv-area > * { pointer-events: auto; }
 html[data-theme="modern"] .inventory {
   aspect-ratio: 875 / 670;
   background: radial-gradient(circle at 50% 42%, rgba(var(--a-rgb), .07), transparent 62%), var(--m-f1);
