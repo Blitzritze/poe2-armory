@@ -67,6 +67,8 @@ def load_data(app: Path, work: Path, profile: Path) -> None:
     prepare_profile(folder / "base", profile, "en")
     for _ in range(2):  # the pictures of the recommended supports are only known after the first round
         load_once(app, work, folder)
+    if not list((app / "_app" / "tree-data").glob("*.json")):
+        raise SystemExit(f"{app} has no data, the comparison would be worthless")
 
 
 def load_once(app: Path, work: Path, folder: Path) -> None:

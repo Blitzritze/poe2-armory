@@ -3,7 +3,8 @@
     python boot.py <server.py> <clock file> <cache folder> <online|offline> [arguments for server.py]
 
 The clock file contains "2026-12-18 12:00:00" and may change while the app runs. Online: a page that is not in the cache is
-downloaded once and kept; when the app goes to sleep for hours, everything is loaded and "<clock file>.done" appears.
+downloaded once and kept; when a part of the app goes to sleep for hours and nothing has been downloaded for a while,
+everything is loaded and "<clock file>.done" appears.
 Offline: a page that is not in the cache counts as unreachable. Only the standard library is replaced, nothing of the app.
 """
 import datetime
@@ -15,6 +16,7 @@ import re
 import runpy
 import secrets
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -23,6 +25,8 @@ from pathlib import Path
 server, clock_file, cache, mode = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
 real_datetime, real_strftime, real_urlopen, real_sleep = datetime.datetime, time.strftime, urllib.request.urlopen, time.sleep
 counter = iter(range(10 ** 9))
+QUIET = 8  # seconds without a download: other parts of the app can still be loading when the first one goes to sleep
+loading, last, watching = 0, time.monotonic(), threading.Event()
 
 
 def now() -> datetime.datetime:
@@ -40,9 +44,16 @@ class FixedDatetime(real_datetime):
         return now()
 
 
+def report_when_quiet() -> None:
+    while loading or time.monotonic() - last < QUIET:
+        real_sleep(.2)
+    clock_file.with_name(clock_file.name + ".done").touch()
+
+
 def sleep(seconds: float) -> None:
-    if mode == "online" and seconds > 2 * 3600:
-        clock_file.with_name(clock_file.name + ".done").touch()
+    if mode == "online" and seconds > 2 * 3600 and not watching.is_set():
+        watching.set()
+        threading.Thread(target=report_when_quiet, daemon=True).start()
     if seconds == 2:  # only the loop that reads the game log waits this long: tell the scenario that it has finished another round
         with open(clock_file.with_name(clock_file.name + ".rounds"), "a") as f:
             f.write(".")
@@ -58,6 +69,15 @@ class Answer(io.BytesIO):
 
 
 def urlopen(request, *args, **kwargs):
+    global loading, last
+    loading += 1
+    try:
+        return load(request, *args, **kwargs)
+    finally:
+        loading, last = loading - 1, time.monotonic()
+
+
+def load(request, *args, **kwargs):
     url = request if isinstance(request, str) else request.full_url
     if re.match(r"https?://(127\.0\.0\.1|localhost)[:/]", url):
         return real_urlopen(request, *args, **kwargs)
