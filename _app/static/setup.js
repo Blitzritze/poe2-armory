@@ -283,7 +283,7 @@ const SETUP_PAGES = {
         const auto = q.id.startsWith('trial');
         return `<label class="setup-quest" ${auto ? `title="${L('Derived from the ascendancy points in the passive tree')}"` : ''}>` +
           `<input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''} ${auto ? 'disabled' : ''}>` +
-          `<span>${esc(LS(G(q.name.split(' (')[0])))}<span class="quiet small"> · ${esc(LS(G(q.reward || '')))}</span></span></label>`;
+          `<span>${esc(LS(G(q.name.split(' (')[0])))}<span class="quiet small"> · ${esc(S?.quest_choices?.[q.id] && !q.settled ? S.quest_choices[q.id].map(o => rewardText(o.reward)).join(' / ') : rewardText(q.reward))}</span></span></label>`;
       }).join('')}</div>`).join('')}</div>
       <button class="button gold" data-setup="confirm" data-id="quests">Looks good</button>`;
   },

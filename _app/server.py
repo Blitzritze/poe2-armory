@@ -1908,12 +1908,14 @@ def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, t
     return r
 
 
-def quest_reward_text(q: dict) -> str:
-    """For the AI: the reward, and with a choice all of them and what the guide says."""
+def quest_reward_text(q: dict, act: int) -> str:
+    """For the AI: the reward, and with a choice in your act all of them and what the guide says. Small models need the room for other things."""
     choices = campaign.CHOICES.get(q.get("id"))
+    advice = next((c["reward"] for c in choices or () if c["key"] == q.get("guide")), None)
+    if choices and not q.get("pick") and (q.get("act") != act or ai.limit_chars()):
+        return advice or "a choice"
     if not choices or q.get("pick"):
         return translation.english(q.get("reward", ""))
-    advice = next((c["reward"] for c in choices if c["key"] == q.get("guide")), None)
     return "choose one: " + " / ".join(c["reward"] for c in choices) + (f"; the guide takes {advice}" if advice else "")
 
 
@@ -1943,7 +1945,7 @@ def char_text(z: dict) -> str:
     lines.append("Game mode: " + ("trade with other players is possible" if modes.get("trade", True)
                                   else "SSF, no trade with players (only vendors, own drops and crafting)")
                  + (", Hardcore: one death ends the character, defence comes first" if modes.get("hardcore") else ", Softcore"))
-    remaining = [f"{translation.english(q['name'])} ({quest_reward_text(q)})" for q in char.get("quests", [])
+    remaining = [f"{translation.english(q['name'])} ({quest_reward_text(q, b['act'])})" for q in char.get("quests", [])
                  if not q.get("done") and q.get("act", 0) >= b["act"]]
     if remaining:
         lines.append("Open quest rewards: " + "; ".join(remaining[:8]))
@@ -4175,7 +4177,7 @@ def setup_status() -> dict:
             "gear": {sl: equip[sl]["name"] for sl in poeitem.WORN_SLOTS
                             if equip.get(sl)},
             "weapon_classes": list(WEAPON_CLASSES), "sync": a, "mode": bool(STATUS.get("gear_mode")),
-            "quests": [{k: q.get(k) for k in ("id", "act", "name", "reward", "done")} for q in char.get("quests", [])]}
+            "quests": [{**{k: q.get(k) for k in ("id", "act", "name", "reward", "done")}, "settled": bool(q.get("pick") or q.get("guide"))} for q in char.get("quests", [])]}
 
 
 def setup_short() -> dict:

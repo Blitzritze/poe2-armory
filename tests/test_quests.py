@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -11,6 +12,7 @@ import campaign  # noqa: E402
 import gamedata  # noqa: E402
 import poeitem  # noqa: E402
 import quests  # noqa: E402
+import server  # noqa: E402
 
 GUIDE = """Some guide
 Quest Rewards
@@ -68,6 +70,15 @@ class Choices(unittest.TestCase):
         char["sync"] = {"quest_at_sync": poeitem.quest_bonuses(char)}  # entered from the character panel afterwards: it is part of the base
         self.assertEqual(poeitem.calculate({}, char)["attributes"]["dex"], 10)
         self.assertEqual(poeitem.quest_bonuses({"quests": campaign.apply_choices(done("tawhoa", "lightning"))[0]})["lightning"], 5)
+
+    def test_what_the_ai_gets(self):
+        q = rewards(GUIDE)
+        text = lambda i, act=4: server.quest_reward_text(q[i], act)  # noqa: E731
+        with mock.patch.object(server.ai, "limit_chars", lambda: 0):
+            self.assertEqual(text("tawhoa"), "choose one: +5% Lightning / +5 Dexterity; the guide takes +5 Dexterity")
+            self.assertEqual((text("tawhoa", 3), text("tasalio", 3), text("king")), ("+5 Dexterity", "a choice", "+30 Spirit"))  # not your turn yet
+        with mock.patch.object(server.ai, "limit_chars", lambda: 40_000):  # a small model on your own PC
+            self.assertEqual((text("tawhoa"), text("tasalio")), ("+5 Dexterity", "a choice"))
 
     def test_every_choice_can_be_told_apart(self):
         for q in campaign.REWARDS:
