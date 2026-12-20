@@ -858,7 +858,9 @@
     "What is your damage based on?": "Sur quoi reposent tes dégâts ?",
     "Save build": "Enregistrer le build",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "L’arbre cible, les gemmes et l’équipement sont importés. Complète maintenant le reste ici.",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Pour cela, l’app a besoin du programme gratuit « {0} » de {1}, à installer une seule fois. Il travaille en arrière-plan sans se montrer."
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Pour cela, l’app a besoin du programme gratuit « {0} » de {1}, à installer une seule fois. Il travaille en arrière-plan sans se montrer.",
+    "Tick off everything before the endgame": "Cocher tout ce qui précède l’Endgame",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Les réponses de l’IA n’ont été testées qu’en anglais et en allemand pour l’instant. Si elles se lisent mal dans ta langue, active « L’IA répond en anglais »."
   },
   "server": {
     "Equip": "Équiper",
@@ -1194,7 +1196,6 @@
     "+{0} charm slot": "+{0} emplacement de charm",
     "{0} ascendancy points": "{0} points d’ascendance",
     "Ascension {0}: {1}": "Ascendance {0} : {1}",
-    "the other trial, e.g. Trial of Chaos": "l’autre épreuve, ex. Trial of Chaos",
     "{0} with {1} rooms": "{0} avec {1} salles",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (donne le Shark Fin à Kaimana à Ngakanu ou à Kingsmarch)",
     "newly created": "vient d’être créé",
@@ -1425,7 +1426,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Elle explique ce qu’un objet apporte à ton build, lit les guides et les captures d’écran, et répond à tes questions.",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Sans build, l’app et l’IA ne savent pas quels mods comptent pour toi ni quels objets sont inutiles.",
     "Please give the build a name.": "Donne un nom au build.",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Il faut Claude Pro ou mieux, l’offre gratuite ne suffit pas."
+    "Needs Claude Pro or higher, the free plan is not enough.": "Il faut Claude Pro ou mieux, l’offre gratuite ne suffit pas.",
+    "the other trial, e.g. {0}": "l’autre épreuve, ex. {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1539,7 +1543,6 @@
       "Kalguuran Runes": "Runes kalguuriennes",
       "Idols": "Idoles",
       "+{0} charm slot": "+{0} emplacement de Charme",
-      "the other trial, e.g. Trial of Chaos": "l’autre épreuve, ex. Épreuve de Chaos",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (donne l’Aileron de requin à Kaimana à Ngakanu ou à Marcheroi)",
       "uncapped": "totale",
       "Synced with the character panel: level {0}, {1}, {2} Life, Str/Dex/Int {3}, resistances (uncapped) {4}": "Synchronisé avec le panneau du personnage : niveau {0}, {1}, {2} de vie, For/Dex/Int {3}, résistances (totales) {4}",
@@ -1569,7 +1572,9 @@
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "Ascendance 3 : Épreuve de Chaos avec 7 salles (dès le niveau 55) ou Épreuve des Sekhemas dès le niveau de zone 60",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "Ascendance 4 : Épreuve de Chaos avec 10 salles (dès le niveau 65) ou Épreuve des Sekhemas dès le niveau de zone 75",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Les gemmes de soutien n’y sont que sous forme de texte. L’app l’affiche, mais ne peut pas les comparer à tes gemmes.",
-      "Abyss": "Abysse"
+      "Abyss": "Abysse",
+      "Block": "Blocage",
+      "Ritual": "Rituel"
     }
   }
 }

@@ -858,7 +858,9 @@
     "What is your damage based on?": "No que se baseia o seu dano?",
     "Save build": "Salvar a build",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "A árvore-objetivo, as gemas e o equipamento foram importados. Agora complete o resto aqui.",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Para isso o app precisa do programa gratuito “{0}”, da {1}, instalado uma única vez. Ele trabalha escondido em segundo plano."
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Para isso o app precisa do programa gratuito “{0}”, da {1}, instalado uma única vez. Ele trabalha escondido em segundo plano.",
+    "Tick off everything before the endgame": "Marcar tudo antes do Endgame",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Por enquanto, as respostas da IA só foram testadas em inglês e alemão. Se ficarem ruins de ler no seu idioma, ative “A IA responde em inglês”."
   },
   "server": {
     "Equip": "Equipar",
@@ -1194,7 +1196,6 @@
     "+{0} charm slot": "+{0} espaço de charm",
     "{0} ascendancy points": "{0} pontos de ascendência",
     "Ascension {0}: {1}": "Ascensão {0}: {1}",
-    "the other trial, e.g. Trial of Chaos": "a outra provação, ex.: Trial of Chaos",
     "{0} with {1} rooms": "{0} com {1} salas",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (entregue a Shark Fin a Kaimana em Ngakanu ou Kingsmarch)",
     "newly created": "recém-criado",
@@ -1425,7 +1426,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Ela explica o que um item significa para a sua build, lê guias e prints e responde às suas perguntas.",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Sem uma build, o app e a IA não sabem quais mods importam para você e quais itens são inúteis.",
     "Please give the build a name.": "Dê um nome à build.",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Precisa do Claude Pro ou superior; o plano gratuito não basta."
+    "Needs Claude Pro or higher, the free plan is not enough.": "Precisa do Claude Pro ou superior; o plano gratuito não basta.",
+    "the other trial, e.g. {0}": "a outra provação, ex.: {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1540,7 +1544,6 @@
       "Kalguuran Runes": "Runas kalguuranas",
       "Idols": "Ídolos",
       "+{0} charm slot": "+{0} espaço de patuá",
-      "the other trial, e.g. Trial of Chaos": "a outra provação, ex.: Provação do Caos",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (entregue a Barbatana de Tubarão a Kaimana em Ngakanu ou Kingsmarch)",
       "Synced with the character panel: level {0}, {1}, {2} Life, Str/Dex/Int {3}, resistances (uncapped) {4}": "Sincronizado com o painel do personagem: nível {0}, {1}, {2} de vida, For/Des/Int {3}, resistências (sem limite) {4}",
       "Skills recorded: {0}": "Habilidades registradas: {0}",
@@ -1569,7 +1572,8 @@
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "Ascensão 3: Provação do Caos com 7 salas (a partir do nível 55) ou Provação das Sekhemas a partir do nível de área 60",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "Ascensão 4: Provação do Caos com 10 salas (a partir do nível 65) ou Provação das Sekhemas a partir do nível de área 75",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "As gemas de reforço só aparecem como texto. O app mostra o texto, mas não consegue compará-las com as suas gemas.",
-      "Abyss": "Abismo"
+      "Abyss": "Abismo",
+      "Block": "Bloqueio"
     }
   }
 }

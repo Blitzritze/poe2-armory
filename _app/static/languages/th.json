@@ -857,7 +857,9 @@
     "What is your damage based on?": "ความเสียหายมาจากอะไร",
     "Save build": "บันทึกบิลด์",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "นำเข้าตารางเป้าหมาย Skill Gem และอุปกรณ์แล้ว กรอกส่วนที่เหลือที่นี่ได้เลย",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "ต้องใช้โปรแกรมฟรี “{0}” ของ {1} ติดตั้งครั้งเดียวพอ โปรแกรมจะทำงานเบื้องหลังโดยมองไม่เห็น"
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "ต้องใช้โปรแกรมฟรี “{0}” ของ {1} ติดตั้งครั้งเดียวพอ โปรแกรมจะทำงานเบื้องหลังโดยมองไม่เห็น",
+    "Tick off everything before the endgame": "ติ๊กทุกอย่างก่อนเอนด์เกม",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "ตอนนี้คำตอบของ AI ทดสอบแล้วเฉพาะภาษาอังกฤษและเยอรมัน ถ้าอ่านแล้วแปลก ให้เปิด “ให้ AI ตอบเป็นภาษาอังกฤษ”"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1193,7 +1195,6 @@
     "+{0} charm slot": "ช่อง Charm +{0}",
     "{0} ascendancy points": "{0} แต้ม Ascendancy",
     "Ascension {0}: {1}": "Ascendancy ครั้งที่ {0}: {1}",
-    "the other trial, e.g. Trial of Chaos": "บททดสอบอีกแบบ เช่น Trial of Chaos",
     "{0} with {1} rooms": "{0} แบบ {1} ห้อง",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (นำ Shark Fin ไปให้ Kaimana ที่ Ngakanu หรือ Kingsmarch)",
     "newly created": "สร้างใหม่",
@@ -1424,7 +1425,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "อธิบายว่าไอเทมมีผลกับบิลด์อย่างไร อ่านไกด์และภาพหน้าจอ และตอบคำถาม",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "ถ้าไม่มีบิลด์ แอปและ AI จะไม่รู้ว่าม็อดไหนสำคัญและไอเทมไหนไม่มีประโยชน์",
     "Please give the build a name.": "ตั้งชื่อบิลด์ก่อน",
-    "Needs Claude Pro or higher, the free plan is not enough.": "ต้องมี Claude Pro ขึ้นไป แพ็กเกจฟรีไม่พอ"
+    "Needs Claude Pro or higher, the free plan is not enough.": "ต้องมี Claude Pro ขึ้นไป แพ็กเกจฟรีไม่พอ",
+    "the other trial, e.g. {0}": "บททดสอบอีกแบบ เช่น {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1534,7 +1538,6 @@
       "+{0} charm slot": "ช่องของขลัง +{0}",
       "{0} ascendancy points": "{0} แต้มคลาสเสริม",
       "Ascension {0}: {1}": "คลาสเสริมครั้งที่ {0}: {1}",
-      "the other trial, e.g. Trial of Chaos": "บททดสอบอีกแบบ เช่น บททดสอบแห่งเคออส",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (นำครีบฉลามไปให้ไคมาน่าที่นาคานูหรือคิงส์มาร์ช)",
       "flasks gain charges more slowly": "ขวดยาได้รับชาร์จช้าลง",
       "Charm 1": "ของขลัง 1",
@@ -1559,7 +1562,9 @@
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "คลาสเสริมครั้งที่ 3: บททดสอบแห่งเคออสแบบ 7 ห้อง (ตั้งแต่เลเวล 55) หรือบททดสอบแห่งเซ็คเคมาตั้งแต่ด่านเลเวล 60",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "คลาสเสริมครั้งที่ 4: บททดสอบแห่งเคออสแบบ 10 ห้อง (ตั้งแต่เลเวล 65) หรือบททดสอบแห่งเซ็คเคมาตั้งแต่ด่านเลเวล 75",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "ในไฟล์มีหินเสริมเป็นข้อความเท่านั้น แอปจะแสดงข้อความ แต่เทียบกับหินที่มีไม่ได้",
-      "Abyss": "อะบิส"
+      "Abyss": "อะบิส",
+      "Block": "บล็อค",
+      "Ritual": "พิธีกรรม"
     }
   }
 }

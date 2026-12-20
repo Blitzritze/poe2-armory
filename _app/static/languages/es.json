@@ -857,7 +857,9 @@
     "What is your damage based on?": "¿En qué se basa tu daño?",
     "Save build": "Guardar la build",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "El árbol objetivo, las gemas y el equipo ya están cargados. Ahora completa aquí el resto.",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Para esto la app necesita el programa gratuito «{0}» de {1}, que se instala una sola vez. Trabaja en segundo plano sin que se vea."
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Para esto la app necesita el programa gratuito «{0}» de {1}, que se instala una sola vez. Trabaja en segundo plano sin que se vea.",
+    "Tick off everything before the endgame": "Marcar todo lo anterior al Endgame",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Por ahora las respuestas de la IA solo se han probado en inglés y alemán. Si se leen mal en tu idioma, activa «La IA responde en inglés»."
   },
   "server": {
     "Equip": "Equipar",
@@ -1193,7 +1195,6 @@
     "+{0} charm slot": "+{0} espacio de charm",
     "{0} ascendancy points": "{0} puntos de ascendencia",
     "Ascension {0}: {1}": "Ascensión {0}: {1}",
-    "the other trial, e.g. Trial of Chaos": "la otra prueba, ej.: Trial of Chaos",
     "{0} with {1} rooms": "{0} con {1} salas",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (entrega la Shark Fin a Kaimana en Ngakanu o Kingsmarch)",
     "newly created": "recién creado",
@@ -1424,7 +1425,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Explica qué aporta un objeto a tu build, lee guías y capturas, y responde a tus preguntas.",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Sin build, la app y la IA no saben qué mods te importan ni qué objetos no te sirven.",
     "Please give the build a name.": "Ponle un nombre a la build.",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Necesita Claude Pro o superior; el plan gratuito no basta."
+    "Needs Claude Pro or higher, the free plan is not enough.": "Necesita Claude Pro o superior; el plan gratuito no basta.",
+    "the other trial, e.g. {0}": "la otra prueba, ej.: {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1546,7 +1550,6 @@
       "Kalguuran Runes": "Runas kalguranas",
       "Idols": "Ídolos",
       "+{0} charm slot": "+{0} espacio para vial",
-      "the other trial, e.g. Trial of Chaos": "la otra prueba, ej.: Prueba de Caos",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (entrega la Aleta de tiburón a Kaimana en Ngakanu o Marca del rey)",
       "uncapped": "sin limitar",
       "Synced with the character panel: level {0}, {1}, {2} Life, Str/Dex/Int {3}, resistances (uncapped) {4}": "Sincronizado con el panel del personaje: nivel {0}, {1}, {2} de vida, Fue/Des/Int {3}, resistencias (sin limitar) {4}",
@@ -1576,7 +1579,8 @@
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "Ascensión 3: Prueba de Caos con 7 salas (desde el nivel 55) o Prueba de las sekhemas desde el nivel de área 60",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "Ascensión 4: Prueba de Caos con 10 salas (desde el nivel 65) o Prueba de las sekhemas desde el nivel de área 75",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Las gemas de asistencia solo aparecen como texto. La app muestra el texto, pero no puede compararlas con tus gemas.",
-      "Abyss": "Abismo"
+      "Abyss": "Abismo",
+      "Block": "Bloqueo"
     }
   }
 }

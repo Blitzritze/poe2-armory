@@ -34,7 +34,7 @@ Names, comments and the texts in the code are English. The translations are in `
 ## Rules of the project
 
 - **Everything is written in English.** Names, comments, texts in the code, log messages, file names, documentation and commit messages.
-- **Every text is translated.** A change that adds or alters a visible text also updates every file in `_app\static\languages`. This covers the web app, the overlay, the quest tracker and the log.
+- **Every text is translated.** A change that adds or alters a visible text also updates every file in `_app\static\languages`. This covers the web app, the overlay, the quest tracker and the log. You do not speak all of these languages? Send the pull request anyway and say so, we add the missing ones before the release.
 - **Every change that players notice** gets a line in [CHANGELOG.md](CHANGELOG.md), under **New**, **Changed** or **Fixed**. Write it for players: what is different, not how it was built.
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.

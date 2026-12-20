@@ -81,6 +81,9 @@ _TAGS = re.compile(r"\s*[,、，]\s*")
 
 # --- Small helpers -------------------------------------------------------------------------------
 
+_MARKUP = re.compile(r"<\w+(?::[\w.]+)?>\{([^{}]*)\}")
+
+
 def squeeze(text: str) -> str:
     """One line with normal spaces and normal dashes between numbers."""
     text = re.sub(r"(?<=\d)[–—](?=[+-]?\d)", "-", text or "")
@@ -169,8 +172,13 @@ def read_words(script: str) -> dict:
     return words
 
 
+def without_markup(text: str) -> str:
+    """“<size:37>{Lightning Arrow}” → “Lightning Arrow”. The Thai texts of the game still have some of these marks."""
+    return _MARKUP.sub(r"\1", text)
+
+
 def _json_lines(raw: str) -> list[dict]:
-    return [json.loads(z) for z in raw.split("\n") if z.strip()]
+    return [json.loads(z) for z in without_markup(raw).split("\n") if z.strip()]
 
 
 def read_stats(local: str, english: str) -> list:
@@ -742,7 +750,8 @@ class Dictionary:
             whole = f"Grants Skill: Level {m[1] or 1} {m[2]}"
             if (z := self.local(whole)) != whole:
                 z = _COLON.split(z, maxsplit=1)[-1]
-                return z if m[1] else squeeze(re.sub(rf"{re.escape(self.words['LEVEL'])} ?1(?!\d)|1 ?{re.escape(self.words['LEVEL'])}", "", z, flags=re.I))
+                word = re.escape(self.words["LEVEL"][:4]) + r"\w*"  # in some languages with another ending and a small word before it: “… 1 уровня”, “… de nivel 1”
+                return z if m[1] else squeeze(re.sub(rf"(?: (?:de|du))? ?{word} ?1(?!\d)|(?<!\d)1 ?{word}", "", z, flags=re.I))
             if m[1] and (n := self.local_name(m[2], ("GEM",))):
                 return f"{self.words['LEVEL']} {m[1]} {n}"
             if not m[1] and (z := self.local(f"Grants Skill: {text}")) != f"Grants Skill: {text}":
@@ -864,6 +873,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
 
 def read(text: str, code: str, source=_fetch) -> dict:
     """A copied item → its English form, as english(). Loads what is still missing: the dictionary and the modifiers of this type of item."""
+    text = without_markup(text)
     d = load(code, source=source)
     pages = lambda d, name: gem_lines(d, name, source)  # noqa: E731
     found = english(text, d, pages)

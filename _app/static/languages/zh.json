@@ -857,7 +857,9 @@
     "What is your damage based on?": "你的傷害以什麼為主？",
     "Save build": "儲存流派",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "目標天賦樹、寶石和裝備已匯入。現在請在這裡填入其餘內容。",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "這需要 {1} 的免費程式「{0}」，只要安裝一次。它會在背景執行，不會顯示出來。"
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "這需要 {1} 的免費程式「{0}」，只要安裝一次。它會在背景執行，不會顯示出來。",
+    "Tick off everything before the endgame": "把終局之前的全部打勾",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "AI 的回答目前只測試過英文和德文。如果用你的語言讀起來不順，請開啟「AI 以英文回答」。"
   },
   "server": {
     "Equip": "裝備",
@@ -1193,7 +1195,6 @@
     "+{0} charm slot": "+{0} 個 Charm 欄位",
     "{0} ascendancy points": "{0} 點昇華點數",
     "Ascension {0}: {1}": "第 {0} 次昇華：{1}",
-    "the other trial, e.g. Trial of Chaos": "另一個試煉，例如 Trial of Chaos",
     "{0} with {1} rooms": "{0}，{1} 個房間",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0}（把 Shark Fin 交給 Ngakanu 或 Kingsmarch 的 Kaimana）",
     "newly created": "新建立",
@@ -1424,7 +1425,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "它會說明一件物品對你的流派有什麼意義、讀取攻略和截圖，並回答問題。",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "沒有流派資料，程式和 AI 就不知道哪些詞綴對你重要、哪些物品沒有用。",
     "Please give the build a name.": "請為流派取個名稱。",
-    "Needs Claude Pro or higher, the free plan is not enough.": "需要 Claude Pro 或更高方案，免費方案不夠。"
+    "Needs Claude Pro or higher, the free plan is not enough.": "需要 Claude Pro 或更高方案，免費方案不夠。",
+    "the other trial, e.g. {0}": "另一個試煉，例如 {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1500,7 +1504,6 @@
       "Kalguuran Runes": "卡爾葛符文",
       "Idols": "魔偶",
       "+{0} charm slot": "+{0} 個護符欄位",
-      "the other trial, e.g. Trial of Chaos": "另一個試煉，例如混沌試煉",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0}（把鯊魚鰭交給尼加卡努或金司馬區的凱馬拿）",
       "uncapped": "未限",
       "Synced with the character panel: level {0}, {1}, {2} Life, Str/Dex/Int {3}, resistances (uncapped) {4}": "已和角色視窗同步：等級 {0}，{1}，生命 {2}，力量／敏捷／智慧 {3}，抗性（未限）{4}",
@@ -1524,7 +1527,9 @@
       "+30% increased Armour, Evasion and Energy Shield (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "增加 30% 護甲、閃避和能量護盾（把鯊魚鰭交給尼加卡努或金司馬區的凱馬拿）",
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "第 3 次昇華：7 個房間的混沌試煉（等級 55 起），或區域等級 60 起的絲克瑪試煉",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "第 4 次昇華：10 個房間的混沌試煉（等級 65 起），或區域等級 75 起的絲克瑪試煉",
-      "Abyss": "深淵"
+      "Abyss": "深淵",
+      "Block": "格擋",
+      "Ritual": "祭祀"
     }
   }
 }

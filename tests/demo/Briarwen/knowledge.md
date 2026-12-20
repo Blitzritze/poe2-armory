@@ -28,7 +28,7 @@ General rules; the setup writes the build section.
 - Vendors change their stock when you level up. Vendor regexes from the guide are in the search strings.
 
 ## Patches
-- What has changed since 1.0.0 is in patch-stand.md (the app sends the file with every question).
+- What has changed since 1.0.0 is in patch-status.md (the app sends the file with every question).
 
 ## Player preferences
 - Wants short, clear verdicts. Sometimes decides differently than recommended, which is fine.

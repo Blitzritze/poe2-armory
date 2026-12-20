@@ -858,7 +858,9 @@
     "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Dafür braucht die App einmalig das kostenlose Programm „{0}“ von {1}. Es arbeitet unsichtbar im Hintergrund.",
     "The AI explains what an item means for your build, reads guides and screenshots, and answers questions. You use an account you may already have, for example Claude, or a free model on your own PC. The comparison with your gear, the crafting help, the passive tree and the campaign work without it.": "Die KI erklärt, was ein Item für deinen Build bedeutet, liest Guides und Screenshots und beantwortet Fragen. Du nutzt dafür ein Konto, das du vielleicht schon hast, zum Beispiel Claude, oder ein kostenloses Modell auf deinem eigenen PC. Der Vergleich mit deiner Ausrüstung, die Craft-Hilfe, der Passivbaum und die Kampagne funktionieren auch ohne.",
     "Translated by an AI and not proofread yet.": "Von einer KI übersetzt und noch nicht Korrektur gelesen.",
-    "<a>Report a mistake</a>": "<a>Fehler melden</a>"
+    "<a>Report a mistake</a>": "<a>Fehler melden</a>",
+    "Tick off everything before the endgame": "Alles vor dem Endgame abhaken",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Die Antworten der KI sind bisher nur auf Englisch und Deutsch getestet. Lesen sie sich in deiner Sprache schlecht, schalte „Die KI antwortet auf Englisch“ ein."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1194,7 +1196,6 @@
     "+{0} charm slot": "+{0} Charm-Slot",
     "{0} ascendancy points": "{0} Aszendenz-Punkte",
     "Ascension {0}: {1}": "Aufstieg {0}: {1}",
-    "the other trial, e.g. Trial of Chaos": "die andere Prüfung, z. B. Trial of Chaos",
     "{0} with {1} rooms": "{0} mit {1} Räumen",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (Shark Fin bei Kaimana in Ngakanu oder Kingsmarch abgeben)",
     "newly created": "neu angelegt",
@@ -1425,7 +1426,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Sie erklärt, was ein Item für deinen Build bedeutet, liest Guides und Screenshots und beantwortet Fragen.",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Ohne Build wissen die App und die KI nicht, welche Mods dir wichtig sind und welche Items nutzlos sind.",
     "Please give the build a name.": "Bitte gib dem Build einen Namen.",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Braucht Claude Pro oder höher, das kostenlose Konto reicht nicht."
+    "Needs Claude Pro or higher, the free plan is not enough.": "Braucht Claude Pro oder höher, das kostenlose Konto reicht nicht.",
+    "the other trial, e.g. {0}": "die andere Prüfung, z. B. {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1480,7 +1484,6 @@
       "Resistance, life and spirit rewards are part of the calculation.": "Belohnungen mit Resi, Leben und Wille fließen in die Berechnung ein.",
       "+{0} charm slot": "+{0} Phiolen-Platz",
       "+1 charm slot": "+1 Phiolen-Platz",
-      "the other trial, e.g. Trial of Chaos": "die andere Prüfung, z. B. Prüfung des Chaos",
       "flasks gain charges more slowly": "Fläschchen laden langsamer",
       "Charm 1": "Phiole 1",
       "Charm 2": "Phiole 2",

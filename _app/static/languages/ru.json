@@ -858,7 +858,9 @@
     "What is your damage based on?": "На чём основан твой урон?",
     "Save build": "Сохранить билд",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "Целевое дерево, камни и экипировка загружены. Теперь заполни здесь остальное.",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Для этого нужна бесплатная программа «{0}» от {1}, её достаточно установить один раз. Она незаметно работает в фоне."
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Для этого нужна бесплатная программа «{0}» от {1}, её достаточно установить один раз. Она незаметно работает в фоне.",
+    "Tick off everything before the endgame": "Отметить всё до эндгейма",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Ответы ИИ пока проверены только на английском и немецком. Если на твоём языке они читаются плохо, включи «ИИ отвечает на английском»."
   },
   "server": {
     "Equip": "Надеть",
@@ -1194,7 +1196,6 @@
     "+{0} charm slot": "слотов для чармов: +{0}",
     "{0} ascendancy points": "Очков восхождения: {0}",
     "Ascension {0}: {1}": "Восхождение {0}: {1}",
-    "the other trial, e.g. Trial of Chaos": "другое испытание, напр. Trial of Chaos",
     "{0} with {1} rooms": "{0}, комнат: {1}",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (отдай Shark Fin персонажу Kaimana в Ngakanu или Kingsmarch)",
     "newly created": "только что создан",
@@ -1425,7 +1426,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Объясняет, что предмет даёт твоему билду, читает гайды и скриншоты и отвечает на вопросы.",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Без билда приложение и ИИ не знают, какие моды тебе важны, а какие предметы бесполезны.",
     "Please give the build a name.": "Дай билду название.",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Нужен Claude Pro или выше, бесплатного тарифа недостаточно."
+    "Needs Claude Pro or higher, the free plan is not enough.": "Нужен Claude Pro или выше, бесплатного тарифа недостаточно.",
+    "the other trial, e.g. {0}": "другое испытание, напр. {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1529,7 +1533,6 @@
       "Kalguuran Runes": "Калгууранские руны",
       "Idols": "Идолы",
       "+{0} charm slot": "ячеек для оберегов: +{0}",
-      "the other trial, e.g. Trial of Chaos": "другое испытание, напр. Испытание Хаоса",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (отдай Акулий плавник Каймане в Нгакану или Кингсмарше)",
       "Skills recorded: {0}": "Записаны умения: {0}",
       "Skill {0} removed": "Умение убрано: {0}",
@@ -1557,7 +1560,9 @@
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "Восхождение 3: Испытание Хаоса, 7 комнат (с уровня 55) или Испытание Сехем с уровня области 60",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "Восхождение 4: Испытание Хаоса, 10 комнат (с уровня 65) или Испытание Сехем с уровня области 75",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "Камни поддержки указаны только текстом. Приложение покажет текст, но не сможет сравнить его с твоими камнями.",
-      "Abyss": "Бездна"
+      "Abyss": "Бездна",
+      "Block": "Блок",
+      "Ritual": "Ритуал"
     }
   }
 }

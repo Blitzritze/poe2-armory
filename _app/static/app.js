@@ -335,7 +335,7 @@ function renderCharacter(force) {
     [['life', 'Life'], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t], n) => sym(k, 16.5 + n * 22.4, 41.9) + txt(panelWord(t), 16.5 + n * 22.4, 46.9)).join('') +
     [['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t], n) => sym(k, 26.85 + n * 23.55, 60.6, 5) + txt(panelWord(t), 26.85 + n * 23.55, 65)).join('') +
     txt(panelWord('Resistances'), 50, 75.25, 'quiet') +
-    [['fire', 'Fire', 0, 0], ['cold', 'Cold', 1, 0], ['lightning', 'Lightning', 0, 1], ['chaos', L('Chaos'), 1, 1]].map(([k, t, x, y]) =>
+    [['fire', 'Fire', 0, 0], ['cold', 'Cold', 1, 0], ['lightning', 'Lightning', 0, 1], ['chaos', 'Chaos', 1, 1]].map(([k, t, x, y]) =>
       sym(k, 12.74 + x * 43, 82.8 + y * 9.8, 3.9) + txt(panelWord(t), 17.6 + x * 43, 82.8 + y * 9.8, 'left')).join('');
   h += box('level', 'cf-level', L`Level ${field('level')} ${esc(G(ascendancy))}`);
   h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(G(w.place))}" data-english="${esc(w.place)}" placeholder="Location"></div>`;

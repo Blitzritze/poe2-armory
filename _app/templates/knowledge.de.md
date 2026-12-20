@@ -28,7 +28,7 @@ Allgemeine Regeln aus dem bisherigen Profil übernommen; den Build-Abschnitt sch
 - Händler wechseln ihr Angebot beim Level-up. Händler-Regex aus dem Guide stehen in den Such-Strings.
 
 ## Patches
-- Was sich seit 1.0.0 geändert hat, steht in patch-stand.md (die App schickt die Datei bei jeder Frage mit).
+- Was sich seit 1.0.0 geändert hat, steht in patch-status.md (die App schickt die Datei bei jeder Frage mit).
 
 ## Vorlieben des Spielers
 - Will kurze, klare Urteile auf Deutsch. Entscheidet manchmal anders als empfohlen, das ist in Ordnung.

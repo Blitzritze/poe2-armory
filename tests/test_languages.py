@@ -59,6 +59,18 @@ class Files(unittest.TestCase):
         finally:
             shutil.rmtree(folder)
 
+    def test_second_trial_with_a_name_from_the_game(self):
+        """The name of the trial is replaced first, the sentence around it has to be found anyway."""
+        old = translation._active["code"]
+        try:
+            for p in FILES:
+                translation.activate(p.stem)
+                text = translation.ls("Ascension 2: the other trial, e.g. ＜name＞")
+                self.assertIn("＜name＞", text, p.name)
+                self.assertNotIn("other trial", text, p.name)
+        finally:
+            translation.activate(old)
+
     def test_verdicts(self):
         """The app reads the verdicts of every language from older answers. One word must not stand for two of them, not even in two languages."""
         words = {}

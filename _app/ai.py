@@ -46,7 +46,7 @@ except OSError:
 CLAUDE_MODELS = {"claude-opus-5-5": "Opus 5.5 (thorough)", "claude-sonnet-5-5": "Sonnet 5.5 (faster)",
                  "claude-haiku-5-5": "Haiku 5.5 (fastest)"}
 CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-5", "xhigh"
-TESTED_LANGUAGES = {"de", "en"}
+TESTED_LANGUAGES = {"de", "en"}  # for the answers. The questions are English in every language
 TEST_VERSION = "2"  # raise this when the tasks of the suitability test change: old results do not count any more
 TESTED = {("claude", "claude-opus-5-5")}  # the interface shows everything else as experimental
 
@@ -643,14 +643,18 @@ def pull_ollama(m: str) -> None:
 
 
 def tested() -> bool:
-    return (provider(), model()) in TESTED and translation.answer_code() in TESTED_LANGUAGES
+    return (provider(), model()) in TESTED
+
+
+def language_tested() -> bool:
+    return translation.answer_code() in TESTED_LANGUAGES
 
 
 def overview() -> dict:
     """Everything for the settings. Keys only as “set”, never the value."""
     k, keys = _ai_settings(), _key_file()
     return {"provider": provider(), "model": model(), "name": display_name(), "missing": not_ready(), "local": is_local(provider()),
-            "local_note": local_note(provider()), "tested": tested(), "answers_english": translation.answers_english(), "context": context_length(), "context_steps": CONTEXT_STEPS,
+            "local_note": local_note(provider()), "tested": tested(), "language_tested": language_tested(), "answers_english": translation.answers_english(), "context": context_length(), "context_steps": CONTEXT_STEPS,
             "list": [{"id": i, "name": x["name"], "kind": x["kind"], "local": is_local(i), "local_note": local_note(i), "model": model(i), "note": x.get("note", ""),
                        "page": x.get("page"), "key": i in keys, "needs_key": x["kind"] == "openai" and not x.get("key_optional"),
                        "url": address(i) if i == "own" else None, "subscription": ai_accounts.overview(i) if i in ai_accounts.PROGRAMS else None, "missing": not_ready(i)} for i, x in PROVIDERS.items()],

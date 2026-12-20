@@ -858,7 +858,9 @@
     "What is your damage based on?": "Hasarın neye dayanıyor?",
     "Save build": "Build’i kaydet",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "Hedef ağaç, gem’ler ve ekipman içe aktarıldı. Şimdi kalanını buraya gir.",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Bunun için uygulamaya {1} tarafından sunulan ücretsiz “{0}” programı gerekir, bir kez kurman yeterli. Arka planda görünmeden çalışır."
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "Bunun için uygulamaya {1} tarafından sunulan ücretsiz “{0}” programı gerekir, bir kez kurman yeterli. Arka planda görünmeden çalışır.",
+    "Tick off everything before the endgame": "Endgame öncesini işaretle",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "Yapay zekânın yanıtları şimdiye kadar yalnızca İngilizce ve Almanca test edildi. Senin dilinde kötü okunuyorsa “Yapay zekâ İngilizce yanıt versin” seçeneğini aç."
   },
   "server": {
     "Equip": "Kuşan",
@@ -1194,7 +1196,6 @@
     "+{0} charm slot": "+{0} charm yuvası",
     "{0} ascendancy points": "{0} Ascendancy puanı",
     "Ascension {0}: {1}": "Ascension {0}: {1}",
-    "the other trial, e.g. Trial of Chaos": "diğer Trial, örn. Trial of Chaos",
     "{0} with {1} rooms": "{0}, {1} oda",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0} (Shark Fin’i Ngakanu veya Kingsmarch’ta Kaimana’ya ver)",
     "newly created": "yeni oluşturuldu",
@@ -1425,6 +1426,9 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "Bir eşyanın build’in için ne anlama geldiğini açıklar, rehberleri ve ekran görüntülerini okur, soruları yanıtlar.",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "Build olmadan uygulama ve yapay zekâ hangi özelliklerin senin için önemli, hangi eşyaların işe yaramaz olduğunu bilemez.",
     "Please give the build a name.": "Lütfen build’e bir ad ver.",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro veya üstü gerekir, ücretsiz plan yetmez."
+    "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro veya üstü gerekir, ücretsiz plan yetmez.",
+    "the other trial, e.g. {0}": "diğer Trial, örn. {0}",
+    "Block": "Block",
+    "Ritual": "Ritual"
   }
 }

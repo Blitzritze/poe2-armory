@@ -277,7 +277,7 @@ const SETUP_PAGES = {
     for (const q of SETUP.st.quests) (byAct[q.act] = byAct[q.act] || []).push(q);
     return L`<h2>Quest rewards</h2><p class="setup-text">Rewards with resistances, life, spirit or charm slots are part of the
       calculation. Tick off what you already have. With a new character there is nothing to do here.</p>
-      ${act > 1 ? L`<button class="button small" data-setup="quests-until" data-act="${act}">Tick off everything before Act ${act > 6 ? L('Endgame') : act}</button>` : ''}
+      ${act > 1 ? `<button class="button small" data-setup="quests-until" data-act="${act}">${act > 6 ? L('Tick off everything before the endgame') : L`Tick off everything before Act ${act}`}</button>` : ''}
       <div class="setup-quests">${Object.entries(byAct).map(([a, qs]) => `<div><h4>${a >= 7 ? L('Endgame') : L('Act ') + a}</h4>${qs.map(q => {
         const auto = q.id.startsWith('trial');
         return `<label class="setup-quest" ${auto ? `title="${L('Derived from the ascendancy points in the passive tree')}"` : ''}>` +

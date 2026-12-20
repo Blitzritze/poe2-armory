@@ -93,6 +93,18 @@ class Dictionary(unittest.TestCase):
         self.assertIn("Grants Skill: Shrapnel Trap", found["text"])
         self.assertEqual(found["unknown"], [])
 
+    def test_name_of_a_skill_without_its_level(self):
+        """The name of a skill is only known from the line “Grants Skill: Level 7 …”. Every language puts the level somewhere else."""
+        for word, line, name in (("Уровень", "Дарует умение: Сокрушающая земля # уровня", "Сокрушающая земля"), ("Nivel", "Otorga la habilidad: Tierra aplastante de nivel #", "Tierra aplastante"),
+                                 ("Niveau", "Octroie : Écrasement de niveau #", "Écrasement"), ("레벨", "스킬 부여: #레벨 타쇄하는 대지", "타쇄하는 대지"), ("レベル", "スキルを付与: レベル# クラッシングアース", "クラッシングアース")):
+            data = json.loads(json.dumps(DATA["dictionary"]))
+            known = [x for x in data["stats"] if x[1] == "Grants Skill: Level # Crushing Earth"]
+            data["stats"] = [x for x in data["stats"] if x not in known] + [[line, *known[0][1:]]]
+            data["words"]["LEVEL"] = word
+            d = gl.Dictionary(data)
+            self.assertEqual(d.shown("Crushing Earth"), name)
+            self.assertIn("12", d.shown("Level 12 Crushing Earth"))
+
     def test_unknown_lines_are_marked(self):
         text = ("Gegenstandsklasse: Ringe\nSeltenheit: Selten\nErfundener Ring\nSaphirring\n--------\nGegenstandsstufe: 30\n--------\n"
                 "{ Suffix-Modifikator \"des Unbekannten\" (Level: 3) }\n12(10-15)% mehr Glück beim Würfeln")
@@ -230,6 +242,13 @@ class Places(unittest.TestCase):
 
 
 class Recognising(unittest.TestCase):
+    def test_marks_of_the_game(self):
+        """The Thai texts of the game still have marks for the size of the letters."""
+        self.assertEqual(gl.without_markup("<size:37>{ศรสายฟ้า}\nเลเวลของ สกิล<size:37>{บอลไฟ} ทุกสกิล +2"), "ศรสายฟ้า\nเลเวลของ สกิลบอลไฟ ทุกสกิล +2")
+        for same in ("{ Prefix Modifier \"Hale\" (Tier: 1) — Life }", "<<set:MS>><<set:M>>", "+(10-20)% to Fire Resistance", "a < b {c}"):
+            self.assertEqual(gl.without_markup(same), same)
+        self.assertEqual(gl.read_names('{"name":"<size:37>{ศรสายฟ้า}","refName":"Lightning Arrow","namespace":"GEM"}\n')[0][:2], ["ศรสายฟ้า", "Lightning Arrow"])
+
     def test_language_of_an_item(self):
         self.assertEqual(gl.code_of("Item Class: Rings\nRarity: Rare"), "en")
         self.assertEqual(gl.code_of("Gegenstandsklasse: Ringe\r\nSeltenheit: Selten"), "de")

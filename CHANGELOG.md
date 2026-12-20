@@ -5,6 +5,26 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.1.0 (2026-12-20)
+
+### New
+
+- **Nine more languages:** French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. The app uses the words of your game and switches to its language by itself. You can choose another one at the palette icon
+
+### Changed
+
+- The warning “experimental, not tested” now only depends on the model. If the answers of the AI have not been tested in your language, the AI settings say so
+
+### Fixed
+
+- Games in Thai: some names and modifiers contained leftover marks of the game, so the app did not recognise them
+- Quest rewards: the second ascendancy trial was half English if your game was not in English
+
+### Known issues
+
+- An AI made the translations and nobody has proofread them yet. Found a mistake? There is a link for it below the languages
+- The app cannot read a game in Turkish
+
 ## 1.0.2 (2026-12-20)
 
 ### New

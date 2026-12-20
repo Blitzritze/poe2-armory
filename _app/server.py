@@ -3521,7 +3521,7 @@ class Handler(BaseHTTPRequestHandler):
                     "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False},
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
-                           "tested": ai.tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined()},
+                           "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined()},
                     "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })

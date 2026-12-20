@@ -16,6 +16,7 @@ function aiState(k) {
   $('#ai-active').title = LS(k.provider);
   $('#ai-line').textContent = k.missing ? L`AI: ${LS(k.missing)}` : L`AI: ${k.name}${k.local ? L(' (local)') : ''}`;
   $('#ai-warning').hidden = !!k.tested;
+  $('#ai-language-note').hidden = !k.tested || !!k.language_tested || !!k.missing;
   $('#ai-warning-local').innerHTML = aiLocalText(k.local_note);
   const l = k.progress || {};
   $('#ai-progress').innerHTML = l.running ? `<span class="thinking">${esc(LS(l.text))}</span><div class="ai-progress"><i style="width:${l.percent || 0}%"></i></div>`
@@ -26,10 +27,13 @@ function aiState(k) {
 }
 
 async function loadAi(fresh) {
+  const first = !AI.d && !fresh;
+  if (first) aiMessage(L('One moment …'), 'thinking'); // asking all programs on this PC takes a second or two
   try {
     AI.d = fresh || await api('/api/ai');
     AI.shown = AI.shown || AI.d.provider;
     renderAi();
+    if (first) aiMessage('');
   } catch (e) { aiMessage(e.message, 'error'); }
 }
 const aiMessage = (t, cls = 'quiet') => { $('#ai-message').innerHTML = t ? `<span class="${cls}">${esc(t)}</span>` : ''; };

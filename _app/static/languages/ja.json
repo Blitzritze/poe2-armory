@@ -857,7 +857,9 @@
     "What is your damage based on?": "ダメージの元は何ですか？",
     "Save build": "ビルドを保存",
     "The target tree, the gems and the gear are read in. Now enter the rest here.": "目標ツリー、ジェム、装備を読み込みました。残りをここに入力してください。",
-    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "これには{1}の無料プログラム「{0}」が必要です。インストールは一度だけです。画面には出ず、裏で動きます。"
+    "For this the app needs the free program “{0}” by {1}, installed once. It works invisibly in the background.": "これには{1}の無料プログラム「{0}」が必要です。インストールは一度だけです。画面には出ず、裏で動きます。",
+    "Tick off everything before the endgame": "エンドゲームより前をすべてチェック",
+    "The answers of the AI have only been tested in English and German so far. If they read badly in your language, turn on “The AI answers in English”.": "AIの回答は、今のところ英語とドイツ語でしかテストされていません。読みにくい場合は「AIの回答を英語にする」をオンにしてください。"
   },
   "server": {
     "Equip": "装備",
@@ -1193,7 +1195,6 @@
     "+{0} charm slot": "Charm枠+{0}",
     "{0} ascendancy points": "アセンダンシーポイント+{0}",
     "Ascension {0}: {1}": "アセンダンシー{0}：{1}",
-    "the other trial, e.g. Trial of Chaos": "もう一方の試練（例：Trial of Chaos）",
     "{0} with {1} rooms": "{0}（{1}部屋）",
     "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0}（Shark FinをNgakanuかKingsmarchのKaimanaに渡す）",
     "newly created": "新規作成",
@@ -1424,7 +1425,10 @@
     "It explains what an item means for your build, reads guides and screenshots, and answers questions.": "アイテムがビルドにとってどんな意味を持つかを説明し、ガイドやスクリーンショットを読み取り、質問に答えます。",
     "Without a build the app and the AI do not know which mods matter to you and which items are useless.": "ビルドがないと、アプリにもAIにも、どのモッドが重要で、どのアイテムが不要なのか分かりません。",
     "Please give the build a name.": "ビルドに名前を付けてください。",
-    "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro以上が必要です。無料プランでは使えません。"
+    "Needs Claude Pro or higher, the free plan is not enough.": "Claude Pro以上が必要です。無料プランでは使えません。",
+    "the other trial, e.g. {0}": "もう一方の試練（例：{0}）",
+    "Block": "Block",
+    "Ritual": "Ritual"
   },
   "_same_as_game": {
     "texts": {
@@ -1509,7 +1513,6 @@
       "Kalguuran Runes": "カルグールのルーン",
       "Idols": "アイドル",
       "+{0} charm slot": "チャームスロット+{0}",
-      "the other trial, e.g. Trial of Chaos": "もう一方の試練（例：カオスの試練）",
       "{0} (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)": "{0}（鮫のヒレをナカヌかキングスマーチのカイマナに渡す）",
       "flasks gain charges more slowly": "フラスコのチャージ獲得が遅くなる",
       "Charm 1": "チャーム1",
@@ -1533,7 +1536,9 @@
       "Ascension 3: Trial of Chaos with 7 rooms (from level 55) or Trial of the Sekhemas from area level 60": "アセンダンシー3：7部屋のカオスの試練（レベル55から）、またはエリアレベル60以上のセケマの試練",
       "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75": "アセンダンシー4：10部屋のカオスの試練（レベル65から）、またはエリアレベル75以上のセケマの試練",
       "The supports are only there as text. The app shows the text, but cannot compare it with your gems.": "サポートジェムはテキストとしてのみ入っています。アプリに表示はできますが、自分のジェムとは比べられません。",
-      "Abyss": "アビス"
+      "Abyss": "アビス",
+      "Block": "ブロック",
+      "Ritual": "リチュアル"
     }
   }
 }
