@@ -570,7 +570,9 @@ function lootCard(d) {
   r += v.notes.map(h => `<div class="note">${esc(namesOfGame(LS(h)))}</div>`).join('');
   for (const va of v.variants) {
     const now = va.resi.filter(x => x.act === S.calculated.act), next = va.resi.filter(x => x.act === S.calculated.act + 1);
-    r += L`<div class="variant"><div class="var-title">Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}</div><div class="deltas">` +
+    const title = L`Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}`;
+    // Another kind of weapon or offhand, or the one of another set: folded up, because it is usually not what you want to replace
+    r += (va.also ? `<details class="variant also"><summary class="var-title">${title}</summary>` : `<div class="variant"><div class="var-title">${title}</div>`) + '<div class="deltas">' +
       va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
       now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
       (next.length ? L`<div class="quiet small">In Act ${S.calculated.act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
@@ -580,7 +582,7 @@ function lootCard(d) {
         L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') +
       (!va.deltas.length && !va.resi.length && !(va.infos || []).length ? L('<div class="quiet">No change to the tracked stats.</div>') : '') +
       va.warnings.map(w => `<div class="warning">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') +
-      `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div></div>`;
+      `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div>${va.also ? '</details>' : '</div>'}`;
   }
   if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => `<button class="button mini" data-action="equip" data-id="${d.id}" data-slot="${s}">${forSale ? L('Bought: equip as') : L('Equip as')} ` +
     `${esc(LS(S.slot_label[s]))}</button>`).join('')}</div>`;

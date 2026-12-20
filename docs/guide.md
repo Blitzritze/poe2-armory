@@ -109,7 +109,8 @@ The app keeps the values up to date when you level, finish quests or swap items.
 
 **Weapon sets:** **I** and **II** next to the weapon switch between your sets, **III** appears with the notable Manifold Master.
 
-- A copied weapon is compared within the set that has a weapon of the same kind. If no set has one, you see the comparison for each set. A button at the item equips it in another set.
+- A copied weapon or offhand is compared within the set that has one of the same kind. If no set has one, you see the comparison for each set. What else it could replace, for example the focus of your other set, is folded up below it. The card in the game only shows the first part.
+- The AI gets all of these comparisons and judges each set separately. If you use a two-handed weapon, the app also calculates a one-handed weapon and an offhand as a pair against it. The partner comes from your kept items or from the loot you check together, so keep a good shield, focus or wand if you are thinking about a change.
 - If you fight with two weapons, a new one is compared with both hands. Weapon DPS is the average of the two, because the attacks alternate.
 - If one weapon is used in several sets, click **Use the weapon of set 1** in the empty set. It then changes along with the first one.
 - The values of the character panel belong to set 1, so have that set active when you read them in. Below the inventory you see what is different with the other set, and a warning if you do not meet a requirement there.

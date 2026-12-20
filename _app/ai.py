@@ -670,7 +670,7 @@ def allowed_verdicts(block: str) -> tuple[str, ...]:
         return "Run", "Reroll", "Discard"
     if re.search(r"\((?:vendor item|market)\b", block.split("\n", 1)[0]):
         return "Buy", "Discard"
-    variants = re.split(r"^Instead of ", block, flags=re.M)[1:]
+    variants = re.split(r"^(?:Instead of|As a pair with) ", block, flags=re.M)[1:]
     trap = bool(variants) and all(re.search(r"^  WARNING: ", v, re.M) for v in variants)
     return (() if trap else ("Equip",)) + ("Craft", "Keep", "Discard")
 

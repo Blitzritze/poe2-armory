@@ -330,7 +330,7 @@ def resi_warning() -> str:
             it = poeitem.parse(a["text"])
             v = poeitem.compare(it, z["equip"], z["char"]) if it else None
             for va in (v or {}).get("variants", []):
-                for r in va["resi"]:
+                for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                     if r["act"] == b["act"] and r["element"] == e and r["after"] - r["before"] > (best or (0, 0, ""))[0]:
                         best = (r["after"] - r["before"], va["slot_label"], it["name"])
         if best:
@@ -345,7 +345,7 @@ def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
     best = None
     for it in filter(None, (poeitem.parse(a["text"]) for a in read_kept())):
         for va in poeitem.compare(it, z["equip"], z["char"])["variants"]:
-            for r in va["resi"]:
+            for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                 if r["act"] == act and r["element"] == element and r["after"] - r["before"] > (best or (0,))[0]:
                     best = (r["after"] - r["before"], va["slot_label"], it["name"])
     return best
@@ -1075,13 +1075,14 @@ def kept_text(z: dict | None = None) -> str:
         return "none"
     z = z or state()
     stash = read_stash()["items"]
-    blocks = []
+    blocks, offhands = [], [(x, "also kept") for x in (poeitem.parse(a["text"]) for a in items) if x and poeitem.slot_type(x["class"]) == "offhand"]
     for a in items:
         it = poeitem.parse(a["text"]) or {}
         new = ai_advice(it.get("name", "")) if it else ""
         reason = new if new and new[1:17] > a["time"][:16] else (a.get("reason") or "")
         reason = re.sub(r"\s+", " ", reason).strip()[:700]
-        comparison = poeitem.comparison_text(it, poeitem.compare(it, z["equip"], z["char"])) if it else ""
+        together = poeitem.pairs(it, z["equip"], z["char"], offhands) if it and poeitem.slot_type(it["class"]) == "weapon" else None  # the pair is listed once, with the weapon
+        comparison = poeitem.comparison_text(it, poeitem.compare(it, z["equip"], z["char"]), together or None) if it else ""
         blocks.append(f"## {it.get('name', '?')} (kept since {a['time'][:16]})\n```\n{a['text']}\n```" +
                       (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
                       (f"\nYour last assessment: {reason}" if reason else ""))
@@ -2282,7 +2283,8 @@ SHORTEN_ORDER = {"history": "History", "deaths": "Deaths", "maps": "maps", "patc
 
 
 SETS_FOR_AI = ("The player has several weapon sets. Only one is active at a time, each skill can be assigned to one of them. The other gear is the same in all sets. "
-               "The comparison by the app is made within the set that the item belongs to.\n\n")
+               "The comparison by the app has every set that a weapon or an offhand fits into. Judge each set separately, and if it should be equipped, "
+               "name the set and the hand.\n\n")
 
 
 def gear_short(z: dict) -> str:
@@ -2465,6 +2467,8 @@ def ai_check(ids: list[str]) -> dict:
         raise RuntimeError("No drops to check.")
     blocks, crafts, markets = [], [], []
     archive = archived_drops()
+    hand = lambda texts, place: [(x, place) for x in map(poeitem.parse, texts) if x and poeitem.slot_type(x["class"]) in ("weapon", "offhand")]  # noqa: E731
+    partners = hand([a["text"] for a in read_kept()], "kept item") + hand([d["text"] for d in drops if not d["vendor"] and not market_info(poeitem.parse(d["text"]))], "among these items")
     for i, d in enumerate(drops, 1):
         item = poeitem.parse(d["text"])
         market = market_info(item)
@@ -2472,7 +2476,7 @@ def ai_check(ids: list[str]) -> dict:
         where = (f" (market, price {market['display']})" if market else
                  " (vendor item)" if d["vendor"] else "")
         block = (f"## Item {i}: {item['name'] if item else '?'}{where}\n```\n{d['text']}\n```\n"
-                 f"Comparison by the app:\n{poeitem.comparison_text(item, v) if item else ''}")
+                 f"Comparison by the app:\n{poeitem.comparison_text(item, v, poeitem.pairs(item, z['equip'], z['char'], [x for x in partners if x[0]['name'] != item['name']])) if item else ''}")
         if market:
             block += "\n" + market_text(market)
             markets.append(item["name"])

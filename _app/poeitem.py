@@ -442,31 +442,35 @@ def two_handed(item: dict | None, equip: dict) -> bool:
     return not ("Giant's Blood" in allocated() or helmet and "in one hand" in helmet.get("text", ""))
 
 
-def hands(item: dict, equip: dict) -> list[str]:
-    """In which hand of this set the item can go, next to what is in the other one."""
+def hands(item: dict, equip: dict, swap: bool = False) -> list[str]:
+    """In which hand of this set the item can go, next to what is in the other one. swap: a second weapon can also replace a shield or a focus."""
     cl, main, off = item["class"], equip.get("weapon"), equip.get("offhand")
     if slot_type(cl) == "offhand":
         return ["offhand"] if cl == "Quivers" and (not main or main["class"] == "Bows") or cl != "Quivers" and not two_handed(main, equip) else []
     if two_handed(item, equip):
         return ["weapon"]
-    second = main and not two_handed(main, equip) and (not off or slot_type(off["class"]) == "weapon")
+    second = main and not two_handed(main, equip) and (not off or swap or slot_type(off["class"]) == "weapon")
     if cl == "Sceptres":  # in either hand, but not in both
+        if swap and second and main["class"] != "Sceptres":
+            return ["offhand"] if off and off["class"] == "Sceptres" else ["offhand", "weapon"]
         return ["weapon"] if not second or main["class"] == "Sceptres" else ["offhand"] if off else ["offhand", "weapon"]
     pair = lambda a, b: a == b or {a, b} <= IN_ONE_HAND | PAIRS and a.split()[-1] == b.split()[-1]  # noqa: E731 - with Giant’s Blood also one- with two-handed
     return ["weapon", "offhand"] if second and cl in PAIRS | IN_ONE_HAND and pair(cl, main["class"]) else ["weapon"]
 
 
-def places(item: dict, equip: dict) -> tuple[list[tuple[int, str]], list[str]]:
-    """What a weapon or an offhand is compared with: [(set, hand)], and the other slots it can go to.
+def places(item: dict, equip: dict, every_set: bool = True) -> tuple[list[tuple[int, str]], list[tuple[int, str]], list[str]]:
+    """What a weapon or an offhand is compared with: ([(set, hand)], the same for what else it could replace, the slots nothing is compared with).
 
-    It belongs to the set that has something of the same kind. If there is none, it is compared with every set it fits."""
+    It belongs to the set that has something of the same kind. If there is none, it belongs to every set it fits. What else it could replace is
+    for example the focus of the other set, for a new shield. every_set=False leaves that out (not a weapon of the build)."""
     fits = [(n, h) for n in sets_in_use(equip) for h in hands(item, in_set(equip, n))]
     kind = lambda n, h: (in_set(equip, n).get(h) or {}).get("class")  # noqa: E731
     same = [(n, h) for n, h in fits if kind(n, h) == item["class"] or h == "offhand" and not kind(n, h) and kind(n, "weapon") == item["class"]]
     best = same or fits or [(1, slot_type(item["class"]))]
+    also = [x for n in sets_in_use(equip) for h in sorted(hands(item, in_set(equip, n), True), reverse=True) if (x := (n, h)) not in best] if every_set else []
     slot = lambda n, h: WEAPON_SETS[n][h == "offhand"]  # noqa: E731
     every = [slot(n, h) for n in range(1, sets_possible(equip) + 1) for h in hands(item, in_set(equip, n))]
-    return best, [s for s in every if s not in {slot(*x) for x in best}]
+    return best, also, [s for s in every if s not in {slot(*x) for x in best + also}]
 
 
 def other_sets(equip: dict, char: dict) -> list[dict]:
@@ -804,71 +808,103 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
             res["notes"].append("Sceptre: one-handed weapon with Spirit, not your build’s weapon according to the guide.")
         else:
             res["notes"].append(f"{cl}: not a weapon for your build according to the guide.")
-    where, res["other_slots"] = places(item, equip) if type_ in ("weapon", "offhand") else ([(1, s) for s in (["ring1", "ring2"] if type_ == "ring" else [type_])], [])
+    where, also, res["other_slots"] = [(1, s) for s in (["ring1", "ring2"] if type_ == "ring" else [type_])], [], []
+    if type_ in ("weapon", "offhand"):
+        where, also, res["other_slots"] = places(item, equip, type_ == "offhand" or not relevant or cl in relevant)
     if cl == "Quivers":
         res["notes"].append("Quiver: only usable with a bow.")
     elif type_ == "offhand" and weapon and not any(hands(item, in_set(equip, n)) for n, _ in where):
         res["notes"].append("Not possible: your weapon is two-handed.")
 
-    whole, level = equip, char.get("level", 1)
-    for n, slot in where:
-        equip = in_set(whole, n)
-        named = lambda s: SLOT_LABEL[WEAPON_SETS[n][s == "offhand"] if s in ("weapon", "offhand") else s]  # noqa: B023, E731 - used within this round
-        before = calculate(equip, char)
-        new = dict(equip)
-        new[slot] = item
+    for n, slot in where + also:
+        now = in_set(equip, n)
+        new = {**now, slot: item}
         off = new.get("offhand")
         if slot == "weapon" and off and (cl != "Bows" if off["class"] == "Quivers" else two_handed(item, new)):
             new["offhand"] = None
-        after = calculate(new, char)
-        deltas = []
-        for k, label, unit in DELTA_KEYS:
-            a, b = before["total"].get(k, 0), after["total"].get(k, 0)
-            if round(b - a, 2) != 0:
-                deltas.append({"key": k, "label": label, "before": a, "after": b,
-                               "delta": round(b - a, 2), "unit": unit})
-        resi = []
-        for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):
-            for e in ELEMENTS:
-                a, b = before[act_key][e]["value"], after[act_key][e]["value"]
-                ua, ub = before[act_key][e]["uncapped"], after[act_key][e]["uncapped"]
-                if ua != ub:
-                    resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
-                                 "uncapped_before": ua, "uncapped_after": ub})
-        warn = []
-        old_ok = {(x["slot"], x["attr"]) for x in before["requirements"] if x["ok"]}
-        for x in after["requirements"]:
-            if x["ok"]:
-                continue
-            if x["slot"] == slot:
-                if x["attr"] == "level":
-                    warn.append(f"Requires level {x['needs']} (you: {level}).")
-                else:
-                    warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would only have {x['has']}.")
-            elif (x["slot"], x["attr"]) in old_ok:
-                warn.append(f"{ATTR_NAME[x['attr']]} trap: {named(x['slot'])} ({x['name']}) requires "
-                            f"{x['needs']}, you would only have {x['has']} left.")
-        c_before, c_after = charm_count(equip, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
-        slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
-        if slots_new < c_before["count"] and c_before["worn"] > slots_new:
-            warn.append(f"Only {slots_new} charm slots, you are using {c_before['worn']} charms.")
-        old = equip.get(slot)
-        w_before, w_after = more_total(equip), more_total(new)
-        more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
-                 "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}
-                for k in sorted(set(w_before) | set(w_after)) if w_before.get(k) != w_after.get(k)]
-        res["variants"].append({
-            "slot": WEAPON_SETS[n][slot == "offhand"] if slot in ("weapon", "offhand") else slot, "slot_label": named(slot),
-            "old_name": old["name"] if old else None, "deltas": deltas, "resi": resi, "warnings": warn, "more": more,
-        })
+        old = now.get(slot)
+        res["variants"].append({"slot": WEAPON_SETS[n][slot == "offhand"] if slot in ("weapon", "offhand") else slot, "slot_label": set_label(n, slot),
+                                "old_name": old["name"] if old else None, **({"also": True} if (n, slot) in also else {}), **change(now, new, char, n, {slot})})
     return res
 
 
-def comparison_text(item: dict, v: dict) -> str:
-    """Short version for the prompt of the AI."""
+def set_label(n: int, slot: str) -> str:
+    return SLOT_LABEL[WEAPON_SETS[n][slot == "offhand"] if slot in ("weapon", "offhand") else slot]
+
+
+def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
+    """What is different with the new gear. n: the weapon set that both belong to, own: the slots of the new items."""
+    before, after, level = calculate(now, char), calculate(new, char), char.get("level", 1)
+    deltas = []
+    for k, label, unit in DELTA_KEYS:
+        a, b = before["total"].get(k, 0), after["total"].get(k, 0)
+        if round(b - a, 2) != 0:
+            deltas.append({"key": k, "label": label, "before": a, "after": b,
+                           "delta": round(b - a, 2), "unit": unit})
+    resi = []
+    for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):
+        for e in ELEMENTS:
+            a, b = before[act_key][e]["value"], after[act_key][e]["value"]
+            ua, ub = before[act_key][e]["uncapped"], after[act_key][e]["uncapped"]
+            if ua != ub:
+                resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
+                             "uncapped_before": ua, "uncapped_after": ub})
+    warn = []
+    old_ok = {(x["slot"], x["attr"]) for x in before["requirements"] if x["ok"]}
+    for x in after["requirements"]:
+        if x["ok"]:
+            continue
+        if x["slot"] in own:
+            if x["attr"] == "level":
+                warn.append(f"Requires level {x['needs']} (you: {level}).")
+            else:
+                warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would only have {x['has']}.")
+        elif (x["slot"], x["attr"]) in old_ok:
+            warn.append(f"{ATTR_NAME[x['attr']]} trap: {set_label(n, x['slot'])} ({x['name']}) requires "
+                        f"{x['needs']}, you would only have {x['has']} left.")
+    c_before, c_after = charm_count(now, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
+    slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
+    if slots_new < c_before["count"] and c_before["worn"] > slots_new:
+        warn.append(f"Only {slots_new} charm slots, you are using {c_before['worn']} charms.")
+    w_before, w_after = more_total(now), more_total(new)
+    more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
+             "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}
+            for k in sorted(set(w_before) | set(w_after)) if w_before.get(k) != w_after.get(k)]
+    return {"deltas": deltas, "resi": resi, "warnings": warn, "more": more}
+
+
+def pairs(item: dict, equip: dict, char: dict, others: list[tuple[dict, str]], most: int = 3) -> list[dict] | None:
+    """Instead of a two-handed weapon: the item together with one the player has already, [(item, where it is)]. Only for the AI.
+
+    None if the item has nothing to do with this, an empty list if there is no partner for it."""
+    relevant, off_type = set(char.get("relevant_weapons", [])), slot_type(item["class"]) == "offhand"
+    sets = [n for n in sets_in_use(equip) if two_handed(in_set(equip, n).get("weapon"), in_set(equip, n))]
+    if not sets or item["class"] == "Quivers" or not off_type and (slot_type(item["class"]) != "weapon" or two_handed(item, equip) or relevant and item["class"] not in relevant):
+        return None
+    out = []
+    for other, place in sorted(others, key=lambda x: -(x[0]["requirements"].get("level") or 0)):
+        if slot_type(other["class"]) not in ("weapon", "offhand"):
+            continue
+        for main, off in ((item, other), (other, item)):
+            empty = {**equip, "weapon": main, "offhand": None}
+            if slot_type(main["class"]) == "weapon" and not two_handed(main, equip) and "offhand" in hands(off, empty) and not (relevant and main["class"] not in relevant):
+                out += [{"with": other["name"], "place": place, "slot_label": set_label(n, "weapon"), "old_name": in_set(equip, n)["weapon"]["name"],
+                         **change(in_set(equip, n), {**in_set(equip, n), "weapon": main, "offhand": off}, char, n, {"weapon", "offhand"})} for n in sets]
+                break
+    if not out and off_type and any(hands(item, in_set(equip, n)) for n in sets_in_use(equip)):
+        return None  # it has its place in another set
+    return out[:most]
+
+
+def comparison_text(item: dict, v: dict, together: list[dict] | None = None) -> str:
+    """Short version for the prompt of the AI. together: what pairs() has found."""
     out = [f"Category: {v['category']}"] + [f"Note: {h}" for h in v["notes"]]
-    for var in v["variants"]:
-        out.append(f"Instead of {var['slot_label']} ({var['old_name'] or 'empty'}):")
+    if together == []:
+        out.append("Note: Only a one-handed weapon and an offhand together can replace the two-handed weapon. The player has no partner for this item "
+                   "among the kept items and the new ones.")
+    for var in v["variants"] + (together or []):  # ai.allowed_verdicts() looks for these two beginnings
+        out.append(f"As a pair with “{var['with']}” ({var['place']}) instead of {var['slot_label']} ({var['old_name']}), both have to be equipped:" if "with" in var else
+                   f"Instead of {var['slot_label']} ({var['old_name'] or 'empty'}):")
         for d in var["deltas"]:
             out.append(f"  {d['label']}: {d['before']:g} -> {d['after']:g} ({d['delta']:+g}{d['unit']})"
                        + (" (lower is better)" if d.get("lower_is_better") else ""))

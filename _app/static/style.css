@@ -164,6 +164,7 @@ main { padding: 26px 22px 50px; }
 .weapon-sets button.unused:not(.active) { opacity: .55; }
 #weapon-set { margin: 8px 2px 0; }
 .other-slots { margin-top: 6px; }
+.variant.also > summary { cursor: pointer; }
 .charm-slots { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 10px 2px 0; font-size: 14px; }
 .charm-slots label { display: inline-flex; gap: 8px; align-items: center; }
 .charm-slots .warning { flex-basis: 100%; margin: 0; }

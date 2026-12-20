@@ -30,7 +30,7 @@ def variant(va: dict, act: int, attacks_only: bool = False, most: int = 8) -> di
 def content(item: dict, comparison: dict | None, act: int, *, focus: list[str] = (), tag: str = "", target: str = "", waystone: dict | None = None) -> dict:
     """What the card shows. tag: vendor item or price. target: where the item has gone."""
     attacks_only = bool(focus) and "spells" not in focus
-    variants = (comparison or {}).get("variants") or []
+    variants = [v for v in (comparison or {}).get("variants") or [] if not v.get("also")]  # what else it could replace is in the loot tab
     few = len(variants) > 2
     card = {"name": item["name"], "base": item["base"] if item["base"] != item["name"] else "", "class": item["class"], "rarity": item["rarity"], "tag": tag, "target": target,
             "act": act, "notes": (comparison or {}).get("notes") or [], "variants": [variant(v, act, attacks_only, 3 if few else 8) for v in variants[:3]]}

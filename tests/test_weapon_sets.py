@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import ai  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 
@@ -23,7 +24,8 @@ class Sets(unittest.TestCase):
     def where(self, new: dict, names=(), **equip) -> tuple[list[str], list[str]]:
         with mock.patch.object(poeitem, "allocated", lambda: set(names)):
             v = poeitem.compare(new, equip, CHAR)
-        return [x["slot"] for x in v["variants"]], v["other_slots"]
+        self.also = [x["slot"] for x in v["variants"] if x.get("also")]
+        return [x["slot"] for x in v["variants"] if not x.get("also")], v["other_slots"]
 
     def test_one_weapon_as_before(self):
         self.assertEqual(self.where(item("Staves"), weapon=item("Staves")), (["weapon"], ["weapon2"]))
@@ -45,6 +47,58 @@ class Sets(unittest.TestCase):
         self.assertEqual(self.where(item(BOW), **worn)[0], ["weapon2"])
         self.assertEqual(self.where(item("Quivers"), **worn)[0], ["offhand2"])
         self.assertEqual(self.where(item("Wands"), **worn)[0], ["weapon", "weapon2"])  # fits none, so you see both
+
+    def test_it_is_also_compared_with_everything_else_it_could_replace(self):
+        worn = {"weapon": item("Wands"), "offhand": item("Foci"), "weapon2": item("Wands"), "offhand2": item("Shields")}
+        self.assertEqual(self.where(item("Shields"), **worn), (["offhand2"], []))
+        self.assertEqual(self.also, ["offhand"])  # the focus of the other set
+        self.assertEqual(self.where(item("Foci"), **worn)[0], ["offhand"])
+        self.assertEqual(self.also, ["offhand2"])
+        self.where(item(SWORD), weapon=item(SWORD), offhand=item("Shields"))
+        self.assertEqual(self.also, ["offhand"])  # a second sword instead of the shield
+        self.where(item("Sceptres"), weapon=item("Wands"), offhand=item("Foci"))
+        self.assertEqual(self.also, ["offhand"])
+        self.where(item("Sceptres"), weapon=item("Wands"), offhand=item("Sceptres"))
+        self.assertEqual(self.also, [])  # not a sceptre in both hands
+        self.where(item("Wands"), weapon=item("Wands"), offhand=item("Foci"), weapon2=item("Staves"))
+        self.assertEqual(self.also, ["weapon2"])
+        self.where(item("Shields"), weapon=item("Staves"), weapon2=item("Wands"), offhand2=item("Shields"))
+        self.assertEqual(self.also, [])  # nothing fits next to a staff
+
+    def test_weapons_that_are_not_for_the_build_only_show_their_own_place(self):
+        worn = {"weapon": item("Wands"), "offhand": item("Foci"), "weapon2": item("Staves")}
+        v = poeitem.compare(item(SWORD), worn, {**CHAR, "relevant_weapons": ["Wands", "Staves"]})
+        self.assertFalse([x for x in v["variants"] if x.get("also")])
+
+    def test_a_pair_instead_of_a_two_handed_weapon(self):
+        char, staff = {**CHAR, "relevant_weapons": ["Staves", "Wands"]}, {"weapon": item("Staves", "Old Staff", mod="+30% to Fire Resistance")}
+        wand, shield = item("Wands", "New Wand", mod="+10% to Fire Resistance"), item("Shields", "Kept Shield", mod="+50 to maximum Life")
+        for a, b in ((wand, shield), (shield, wand)):
+            p = poeitem.pairs(a, staff, char, [(b, "kept item"), (item("Helmets"), "kept item"), (item(SWORD), "kept item"), (item("Staves"), "kept item")])
+            self.assertEqual([(x["with"], x["slot_label"], x["old_name"]) for x in p], [(b["name"], "Weapon", "Old Staff")])
+            self.assertEqual({d["key"]: d["delta"] for d in p[0]["deltas"]}["life_eq"], 50)
+            self.assertEqual([(r["uncapped_after"] - r["uncapped_before"]) for r in p[0]["resi"]], [-20, -20])
+        self.assertEqual(poeitem.pairs(shield, staff, char, []), [])
+        self.assertIsNone(poeitem.pairs(item("Quivers"), staff, char, []))
+        self.assertIsNone(poeitem.pairs(item("Rings"), staff, char, []))
+        self.assertIsNone(poeitem.pairs(shield, {"weapon": wand}, char, []))  # no two-handed weapon, nothing to say
+        two = poeitem.pairs(shield, {"weapon": wand, "weapon2": staff["weapon"]}, char, [(wand, "kept item")])
+        self.assertEqual([x["slot_label"] for x in two], ["Weapon (set 2)"])
+
+    def test_the_ai_gets_all_of_it(self):
+        worn, shield = {"weapon": item("Staves", "Old Staff"), "weapon2": item("Wands", "W"), "offhand2": item("Foci", "Old Focus")}, item("Shields", "New Shield")
+        t = poeitem.comparison_text(shield, poeitem.compare(shield, worn, CHAR), poeitem.pairs(shield, worn, CHAR, [(item("Wands", "Kept Wand"), "kept item")]))
+        self.assertIn("Instead of Offhand (set 2) (Old Focus):", t)
+        self.assertIn("As a pair with “Kept Wand” (kept item) instead of Weapon (Old Staff), both have to be equipped:", t)
+        self.assertIsNone(poeitem.pairs(shield, worn, CHAR, []))  # it fits into set 2
+        alone = {"weapon": worn["weapon"]}
+        self.assertIn("no partner", poeitem.comparison_text(shield, poeitem.compare(shield, alone, CHAR), poeitem.pairs(shield, alone, CHAR, [])))
+        self.assertNotIn("pair", poeitem.comparison_text(shield, poeitem.compare(shield, worn, CHAR)))
+
+    def test_a_pair_without_a_trap_may_be_equipped(self):
+        block = "## Item 1: X\nInstead of Offhand (empty):\n  WARNING: Requires 90 Str, you would only have 50.\n"
+        self.assertNotIn("Equip", ai.allowed_verdicts(block))
+        self.assertIn("Equip", ai.allowed_verdicts(block + "As a pair with “Y” (kept item) instead of Weapon (Z), both have to be equipped:\n  Mana: 1 -> 2 (+1)\n"))
 
     def test_passives_that_change_the_rules(self):
         worn = {"weapon": item(MACE2), "offhand": item(MACE2)}
