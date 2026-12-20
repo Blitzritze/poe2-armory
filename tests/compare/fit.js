@@ -32,6 +32,18 @@
     const report = (kind, el, text, by) => problems.push([kind, at(el), tidy(text).slice(0, 90), Math.round(by)]);
     const shown = el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest('script, style, noscript, option, datalist, svg');
 
+    // The part of the window in which something can be seen at all: the rest of a list is scrolled away below its frame
+    const visible = el => {
+      const v = { l: -1e9, r: 1e9, t: -1e9, b: 1e9 };
+      for (let a = el; a && a !== document.body; a = a.parentElement) {
+        if (!/auto|scroll|hidden|clip/.test(`${css(a).overflowX}${css(a).overflowY}`)) continue;
+        const q = box(a);
+        Object.assign(v, { l: Math.max(v.l, q.left), r: Math.min(v.r, q.right), t: Math.max(v.t, q.top), b: Math.min(v.b, q.bottom) });
+      }
+      return v;
+    };
+    const add = (p, v) => { if (p.r > v.l && p.l < v.r && p.b > v.t && p.t < v.b) pieces.push({ ...p, l: Math.max(p.l, v.l), r: Math.min(p.r, v.r), t: Math.max(p.t, v.t), b: Math.min(p.b, v.b) }); };
+
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n; (n = walker.nextNode());) {
       const el = n.parentElement, text = tidy(n.data);
@@ -42,7 +54,8 @@
       if (!rects.length) continue;
       let own = el;
       while (own !== root && INLINE.test(css(own).display)) own = own.parentElement;
-      for (const r of rects) pieces.push({ n, own, text, l: r.left, r: r.right, t: r.top + r.height * .2, b: r.bottom - r.height * .2 });
+      const seenPart = visible(own);
+      for (const r of rects) add({ n, own, text, l: r.left, r: r.right, t: r.top + r.height * .2, b: r.bottom - r.height * .2 }, seenPart);
 
       const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right));
       const top = Math.min(...rects.map(r => r.top + r.height * .15)), bottom = Math.max(...rects.map(r => r.bottom - r.height * .15));
@@ -61,7 +74,7 @@
         if (a === root) break;
       }
       // Short labels on one line in German: more lines elsewhere push everything around them apart
-      const label = el.closest('button, th, summary, label, h1, h2, h3, h4, h5, figcaption, .plate, .verdict, .tag, .panel-title, .cf-txt, .mc-label, .sk-name, .sk-level, .sk-box, .setup-required');
+      const label = el.closest('button, th, h1, h2, h3, h5, figcaption, .plate, .mode-name, .verdict, .tag, .panel-title, .cf-txt, .mc-label, .sk-name, .sk-level, .sk-box, .setup-required');
       if (label) {
         const tops = [...new Set(rects.map(r => Math.round(r.top / 6)))].length;
         lines[at(label)] = Math.max(lines[at(label)] || 0, tops);
@@ -76,7 +89,7 @@
         if (by > 1.5) report(el.tagName === 'SELECT' ? 'choice cut off' : el.value ? 'value cut off' : 'hint in the field cut off', el, text, by);
       }
       const q = box(el);
-      pieces.push({ n: el, own: el, text: `[${el.tagName.toLowerCase()}]`, l: q.left, r: q.right, t: q.top + 2, b: q.bottom - 2 });
+      add({ n: el, own: el, text: `[${el.tagName.toLowerCase()}]`, l: q.left, r: q.right, t: q.top + 2, b: q.bottom - 2 }, visible(el));
     }
 
     // Two texts on top of each other

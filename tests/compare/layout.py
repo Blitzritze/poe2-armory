@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -174,6 +175,16 @@ def news(found: dict, model: dict) -> dict:
     return out
 
 
+def places(views: list[str]) -> str:
+    """“browser modern 1120, 1366: character, loot; overlay …”"""
+    out: dict = {}
+    for v in dict.fromkeys(views):
+        where, view, width = v.split(" | ")
+        out.setdefault(where, ({}, {}))
+        out[where][0][width] = out[where][1][view] = None
+    return "; ".join(f"{where} {', '.join(sorted(widths, key=int))}: {', '.join(list(names)[:4])}{f' … {len(names)} views' if len(names) > 4 else ''}" for where, (widths, names) in out.items())
+
+
 def prepare(app: Path, work: Path, code: str) -> None:
     """Lets the app load the texts of the game in this language, with the pages from the cache."""
     folder = work / f"load-game-{code}"
@@ -182,11 +193,19 @@ def prepare(app: Path, work: Path, code: str) -> None:
     compare.prepare_profile(folder / "base", HERE.parent / "demo", "en")
     settings = folder / "base" / "armory-settings.json"
     settings.write_text(json.dumps({**json.loads(settings.read_text(encoding="utf-8")), "game_language": code}), encoding="utf-8")
-    data = app / "_app" / "game-data"
-    for _ in range(3):  # the dictionary can still be loading when the first round ends
-        compare.load_once(app, work, folder)
-        if (data / f"tree-{code}.json").exists() and len(json.loads((data / f"language-{code}.json").read_text(encoding="utf-8"))["gems"]) > 5:
-            return
+    (folder / "clock").write_text("2026-12-18 12:00:00")
+    words, tree = (app / "_app" / "game-data" / f"{name}-{code}.json" for name in ("language", "tree"))
+    with open(folder / "log", "w") as log:
+        p = subprocess.Popen([sys.executable, str(HERE / "boot.py"), str(app / "_app" / "server.py"), str(folder / "clock"), str(work / "cache"), "online", "--base", str(folder / "base"),
+                              "--port", str(compare.free_ports(1)[0]), "--no-browser", "--no-logger", "--no-overlay", "--game-log", str(HERE.parent / "client.txt")], stdout=log, stderr=log)
+        try:
+            for _ in range(600):  # the app loads one text after the other: everything is there when it has written nothing new for a while
+                time.sleep(1)
+                if words.exists() and tree.exists() and time.time() - words.stat().st_mtime > 15:
+                    return
+        finally:
+            p.kill()
+            p.wait()
     raise SystemExit(f"The texts of the game in “{code}” could not be loaded, see {folder / 'log'}")
 
 
@@ -256,7 +275,7 @@ def main() -> int:
             result = news(run(app, work, c, game, next(ports), browser, shots, change), model)
             print(f"\n[{c}{', game in the same language' if game else ''}] {len(result)} place(s) where something does not fit")
             for (kind, place), e in sorted(result.items(), key=lambda x: (x[0][0], -len(x[1]["where"]))):
-                print(f"  {kind}: “{e['text']}” ({e['by']}) in {place}\n      " + "; ".join(e["where"][:4]) + (f" … {len(e['where'])} views" if len(e["where"]) > 4 else ""))
+                print(f"  {kind}: “{e['text']}” ({e['by']}) in {place}\n      {places(e['where'])}")
             total += len(result)
             if change:
                 missing = [k for k, v in change.items() if not any(v[:20] in e["text"] or v in e["text"] for e in result.values())]
