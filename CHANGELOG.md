@@ -5,6 +5,19 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.2.0 (2026-12-20)
+
+### New
+
+- **The passive tree keeps itself up to date:** Set a point in the game and it appears in your current tree. The overlay confirms it and names the next point of your guide. This also works for points you set while the app was closed
+- **Your whole tree from the game log:** One click in the Passive Tree tab builds it from every point you have set with this character. You only need a screenshot if the log does not go back far enough
+- **Quests with passive points are ticked off by themselves**
+- The app asks when the log is not clear, for example whether you confirmed or cancelled a rebuild. Both can be switched off
+
+### Known issues
+
+- The log does not contain the attribute you choose and the weapon set. The app takes them from your guide or asks
+
 ## 1.1.0 (2026-12-20)
 
 ### New

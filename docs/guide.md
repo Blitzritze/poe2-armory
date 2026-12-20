@@ -166,11 +166,22 @@ Levels are shown as in the game, including the bonuses from your gear. The requi
 
 **Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
 
+- **From the game:** a point you set in the game appears in **Current** by itself, also if the app was closed in the meantime. **Read from the game log** builds the whole tree from every point the log has for your character. See [below](#points-from-the-game).
 - **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot → Current** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
 - **Read a build file:** fills the target, including the ascendancy. See [Build files](#build-files).
 - **Targets:** one for each act, one final tree and as many of your own as you like. With the automatic setting the app uses the target of your current act.
 - **Edit by hand:** **Edit current** or **Edit target**, then click as in the game. Right-click an attribute node to choose the attribute. Undo is always possible.
 - **Next points** suggests the nodes that bring you to the next notable. ✓ adds a point once you have taken it.
+
+### Points from the game
+
+The game writes a line into its log for every click on a node. The app reads these lines. Some things are not in them, so it asks you:
+
+- **Did you confirm it?** The log does not say whether you confirmed a change or cancelled it. The app takes over new points at once. If you take back older points, it asks first. Often a later click shows what happened, then the question answers itself.
+- **Which attribute?** The log does not say whether you chose Strength, Dexterity or Intelligence. If your target names one, the app uses it. The same goes for weapon sets.
+- **Something is missing:** the app tells you when a point has no connection to your tree, or when the tree has more points than your level and quests allow. Then read it from the game log or from a screenshot.
+
+Points of your other characters do not count. You can switch it off under **From the game**.
 
 ## Stash
 
@@ -185,10 +196,12 @@ The app follows the game log:
 - **Level:** the overlay briefly shows the next passive point of your target.
 - **Area:** it tells you when an area has an open quest reward.
 - **Act:** it goes up when you enter the next town, and the app shows which resistances fall below 75%. You can correct the act by hand in the Character tab.
+- **Passive points:** see [Points from the game](#points-from-the-game).
 - **Deaths:** time, area and level are recorded. The log does not say what killed you.
 
 **Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations.
 
+- Quests that give **passive points** are ticked off by themselves, because the game writes that into its log. If several are possible, the app asks. The other rewards are not in the log. You can switch it off above the list.
 - Some quests let you choose. **★** is what your guide takes. The app finds it in the text of the guide that you pasted in the setup. If the guide says nothing, **Ask AI** prepares the question for the Advisor.
 - Click the reward you have taken. If you only tick the quest, the app assumes the one from your guide.
 - **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.

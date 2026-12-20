@@ -63,7 +63,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Loot check** | Compares every copied item with each slot it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
-| **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot and suggests the next points. |
+| **Passive tree** | Your current tree next to the target from your guide. Points you set in the game appear by themselves, and the app suggests the next ones. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. |

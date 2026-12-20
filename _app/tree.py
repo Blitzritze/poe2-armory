@@ -384,6 +384,8 @@ def read(p: Path) -> dict:
         for z in (d["current"], d["target"], *d["targets"].values()):
             if any(k not in K for k in z["nodes"]):
                 z["nodes"] = {k: v for k, v in z["nodes"].items() if k in K}
+        if any(c[1] not in K for c in ((d["current"].get("log") or {}).get("open") or {}).get("clicks", [])):
+            del d["current"]["log"]["open"]
     return d
 
 

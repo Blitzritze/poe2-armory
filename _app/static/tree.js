@@ -21,17 +21,20 @@ const cv = $('#tree-canvas');
 const ctx = cv.getContext('2d');
 
 // ---------- Loading ----------
+// The nodes as the app has them: while you edit here, the game log can bring new ones
+function loaded(a) { TREE.status = a.status; TREE.info = a; TREE.loaded = Object.keys(a.status.current.nodes); }
+
 async function loadTree() {
   if (TREE.loading) return;
   TREE.loading = true;
   try {
     let a = await api(treePath());
-    TREE.status = a.status; TREE.info = a;
+    loaded(a);
     if (!TREE.K || TREE.version !== a.version) {  // an update of the app can bring a newer tree
       $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
-      if (!a.class) { a = await api(treePath()); TREE.status = a.status; TREE.info = a; }
+      if (!a.class) { a = await api(treePath()); loaded(a); }
       TREE.version = d.version || a.version;
       prepare(d, a);
       await loadTreeTexts();
@@ -191,15 +194,16 @@ function removeNode(kind, k) {
 
 function saveSoon(kind, k) {
   clearTimeout(TREE.saveTimer);
+  TREE.waiting = [kind, k];
   TREE.saveTimer = setTimeout(() => save(kind, k), 700);
 }
 async function save(kind, k) {
   TREE.saveTimer = null; TREE.saving = true;
   try {
     const b = kind === 'target' ? targetTree(k) : TREE.status.current;
-    let a = await api('/api/tree', { kind: kind, nodes: b.nodes, attributes: b.attributes, target: kind === 'target' ? k : undefined });
+    let a = await api('/api/tree', { kind: kind, nodes: b.nodes, attributes: b.attributes, target: kind === 'target' ? k : undefined, loaded: kind === 'current' ? TREE.loaded : undefined });
     if (TREE.targetChoice && a.target_key !== TREE.targetChoice) a = await api(treePath());
-    if (!TREE.saveTimer) { TREE.status = a.status; TREE.info = a; renderTreePage(); draw(); }
+    if (!TREE.saveTimer) { loaded(a); renderTreePage(); draw(); }
   } catch (e) { TREE.message = L('Saving failed: ') + e.message; renderTreePage(); }
   finally { TREE.saving = false; }
 }
@@ -481,7 +485,7 @@ async function manageTargets(data) {
   try {
     const a = await api('/api/tree/targets', data);
     TREE.targetChoice = data.action === 'delete' ? null : (a.target_key || TREE.targetChoice);
-    TREE.status = a.status; TREE.info = data.action === 'delete' ? await api(treePath()) : a;
+    loaded(a); TREE.info = data.action === 'delete' ? await api(treePath()) : a;
     renderTreePage(); draw();
   } catch (err) { showMessage(err.message); renderTargetChoice(); }
 }
@@ -495,7 +499,7 @@ $('#tree-target').addEventListener('change', async e => {
     return manageTargets({ action: 'new', name: name.trim(), copy_of: copy ? template : null });
   }
   TREE.targetChoice = e.target.value === 'auto' ? null : e.target.value;
-  const a = await api(treePath()); TREE.status = a.status; TREE.info = a; renderTreePage(); draw();
+  loaded(await api(treePath())); renderTreePage(); draw();
 });
 $('#tree-status').addEventListener('click', async e => {
   const b = e.target.closest('[data-target-action]');
@@ -529,12 +533,13 @@ function renderTreePage() {
     : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') + L`<div class="quiet small">${info.open} target points still missing.</div>`
       : L('<div class="good">Target reached.</div>');
   if (info.later) $('#tree-next').innerHTML += L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow, the first from level ${info.later.level}.</div>`;
+  renderTreeLog(info.log);
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind);
     return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Current') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
       `<span class="value">${counterText(info.counts?.[kind])}</span></div>` +
       `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
-      `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}</div>` +
+      `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}${b.from_log && !LS(b.source || '').includes(LS('the game log')) ? L(' · points from the game until ') + date(b.from_log) : ''}</div>` +
       L`<span class="button-group"><button class="button small" data-screenshot="${kind}">Screenshot → ${kind === 'current' ? L('Current') : L('Target')}</button>` +
       (kind === 'target' ? L('<button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Build file</button>') : '') +
       (kind === 'target' && !/^[1-6]$/.test(targetKey()) ? (info.final_target === targetKey()
@@ -550,6 +555,51 @@ function renderTreePage() {
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
 }
+// What the app knows from the game log: an open question, what is missing, and the switch for it
+function renderTreeLog(log) {
+  $('#tree-log-window').hidden = !log?.there;
+  if (!log?.there) return;
+  const count = ids => { const n = new Map(); for (const k of ids) { const x = TREE.K[k]?.name || k; n.set(x, (n.get(x) || 0) + 1); } return [...n].map(([x, a]) => esc(x) + (a > 1 ? ` ×${a}` : '')).join(', '); };
+  const list = (ids, sign, kind) => ids.length ? `<div class="small"><b class="${kind}">${sign}${ids.length}</b> ${count(ids)}</div>` : '';
+  const empty = !Object.keys(treeOf('current').nodes).length, q = log.question;
+  const choice = log.open_choice.slice(0, 4);
+  $('#tree-log').innerHTML = (q ? L`<div class="tree-question"><b>Did you confirm this in the game?</b><div class="quiet small">Passive points changed on ${date(q.time)}</div>` +
+      list(q.gone, '−', 'minus') + list(q.new, '+', 'plus') +
+      L('<span class="button-group"><button class="button gold small" data-log="yes">Yes, confirmed</button><button class="button small" data-log="no">No, cancelled</button></span></div>') : '') +
+    (log.lost.length ? L`<div class="note small">You set points in the game that have no connection to this tree: ${count(log.lost)}. Something is missing here. Read the tree from the game log or from a screenshot.</div>` : '') +
+    (!q && log.spent > log.possible ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
+    (choice.length ? L('<div class="small"><b>Which attribute did you choose?</b></div>') + choice.map(k => `<div class="row small" data-node="${k}"><span>${esc(TREE.K[k].name)}</span><span class="button-group">` +
+      ['str', 'dex', 'int'].map(a => `<button class="button mini" data-attribute="${a}" value="${k}">${esc(ATTR_NAME[a])}</button>`).join('') + '</span></div>').join('') +
+      (log.open_choice.length > 4 ? L`<div class="quiet small">${log.open_choice.length - 4} more after that.</div>` : '') : '') +
+    (empty ? L('<div class="small">The game log may know your whole tree, then you need no screenshot.</div>') : log.spent <= log.possible ? L`<div class="quiet small">${log.spent} of ${log.possible} points set.</div>` : '') +
+    L`<label class="small tree-follow" title="Points you set in the game appear here by themselves. The app reads them in the game log."><input type="checkbox" id="tree-follow" ${log.on ? 'checked' : ''}> <span>Take over points from the game</span></label>` +
+    L`<button class="button small${empty ? ' gold' : ''}" data-log="rebuild" title="Builds the current tree from all points the log has for this character">Read from the game log</button>`;
+}
+async function askTreeLog(data) {
+  if (TREE.saveTimer) { clearTimeout(TREE.saveTimer); await save(...TREE.waiting); }  // your last clicks first
+  const old = treeOf('current');
+  try {
+    const a = await api('/api/tree/log', { ...data, target: TREE.targetChoice || undefined });
+    if (a.import) {
+      TREE.undo.push({ kind: 'current', target: targetKey(), nodes: { ...old.nodes }, attributes: { ...old.attributes } });
+      $('#tree-undo').disabled = false;
+      TREE.message = L`<span class="good">${a.import.recognised} points read from the game log.</span> ` + (a.import.added.length || a.import.removed.length
+        ? L`+${a.import.added.length} new, −${a.import.removed.length} removed.` : L('Your tree was right already.'));
+    }
+    if (!TREE.saveTimer) loaded(a);  // a click in the meantime is saved next, the answer to that has everything
+    if (a.import) fitView();
+  } catch (e) { TREE.message = `<span class="error">${esc(e.message)}</span>`; }
+  renderTreePage(); draw();
+}
+$('#tree-log').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.attribute) { changeTree('current', t => { t.attributes[b.value] = b.dataset.attribute; }); TREE.info.log.open_choice = TREE.info.log.open_choice.filter(k => k !== b.value); renderTreePage(); return; }
+  b.disabled = true;
+  askTreeLog(b.dataset.log === 'rebuild' ? { rebuild: true } : { confirmed: b.dataset.log === 'yes' });
+});
+$('#tree-log').addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
+
 const page = $('.tree-sidebar');
 page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.marked = k; draw(); } });
 page.addEventListener('mouseleave', () => { TREE.marked = null; draw(); });
@@ -579,7 +629,7 @@ async function readScreenshot(kind, picture, button) {
     const before = a.import.before;
     TREE.undo.push({ kind: kind, target: targetKey(), nodes: Object.fromEntries(before.map(k => [k, treeOf(kind).nodes[k] || 'main'])), attributes: { ...treeOf(kind).attributes } });
     $('#tree-undo').disabled = false;
-    TREE.status = a.status; TREE.info = a;
+    loaded(a);
     const name = k => TREE.K[k]?.n || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);
     const added = a.import.added, path = a.import.removed;
@@ -612,7 +662,7 @@ setInterval(async () => {
   try {
     const a = await api(treePath());
     if (TREE.status !== before || TREE.saveTimer || TREE.saving) return;  // a click in the meantime is newer than this answer
-    if (JSON.stringify(a.status) !== JSON.stringify(TREE.status) || a.target_key !== TREE.info?.target_key) { TREE.status = a.status; TREE.info = a; renderTreePage(); draw(); }
+    if (JSON.stringify(a.status) !== JSON.stringify(TREE.status) || a.target_key !== TREE.info?.target_key || JSON.stringify(a.log) !== JSON.stringify(TREE.info?.log)) { loaded(a); renderTreePage(); draw(); }
   } catch { /* app not reachable: the header shows that already */ }
 }, 3000);
 if ($('#tab-tree').classList.contains('active')) window.showTree();

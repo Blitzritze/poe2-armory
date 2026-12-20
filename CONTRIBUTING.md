@@ -20,7 +20,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\poeitem.py` | Reads item texts and compares items |
 | `_app\game_language.py` | Items from a game that is not in English |
 | `_app\gamedata.py`, `images.py` | Game data and images |
-| `_app\tree.py`, `tree_image.py` | Passive tree and reading it from screenshots |
+| `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
 | `_app\translation.py` | Languages on the server |
@@ -69,6 +69,12 @@ The app compares these with the sources and says in the **Advisor** under **Game
 3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).
 
 ## Publishing a version
+
+Version numbers are `major.feature.patch`:
+
+- **Patch** (1.2.1): only fixes
+- **Feature** (1.3.0): something new. Everything that is stored keeps working
+- **Major** (2.0.0): rare. Players have to do something themselves, something important is gone, or the app changes completely
 
 1. Write what has changed for players into `CHANGELOG.md`, with the date. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
 2. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog.

@@ -29,6 +29,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import tree
+import tree_log
 import build_file
 import images
 import characters
@@ -281,7 +282,7 @@ def level_reached(level: int, live: bool) -> None:
     if live:
         p = next_point()
         text = (f"New passive point. Next towards the target: {p['shown'][0]}" + (f" ({p['shown'][1]})" if p["shown"][1] else "")
-                if p else "New passive point: allocate it in the game (P), then add it to the passive tree.")
+                if p else "New passive point: set it in the game (P).")
         set_notification("level", f"Level {level}", text + " · Vendors have new items (search strings: overlay → Campaign).")
 
 
@@ -557,7 +558,7 @@ def game_log_loop() -> None:
     if language_of_game() != "en":
         gamedata.areas(load=not OFFLINE)
         _LOG_CACHE["key"] = None
-    pos = None
+    pos = followed = None
     while True:
         try:
             if GAME_LOG and GAME_LOG.exists():
@@ -573,11 +574,198 @@ def game_log_loop() -> None:
                     if end >= 0:
                         pos += end + 1
                         game_log_lines(data[:end].decode("utf-8", "replace").splitlines(), live)
+                        if b"passive skill id" in data or b"Generating level" in data or b"] : " in data:
+                            followed = None
+                if C.dir != followed:  # also after switching the character: what happened to it in the meantime
+                    followed = C.dir
+                    follow_log()
         except Exception as e:  # noqa: BLE001 - keep reading
             translation.report(f"Game log: {e}")
         if STATUS["logger"]:
             read_game_settings()
         time.sleep(2)
+
+
+# --- Passive points and points from quests out of the game log ----------------------------------------
+
+def follows(what: str) -> bool:
+    """Both can be switched off: “log_tree” and “log_quests”."""
+    return ai._read().get(what, True) is not False
+
+
+def set_follows(what: str, on: bool) -> None:
+    """Switched on again, the app goes on from now and does not catch up on what you did not want."""
+    with ai._LOCK:
+        ai._write({**ai._read(), what: on})
+    if on and GAME_LOG:
+        with LOCK:
+            if what == "log_quests":
+                write_json(C.character, {**read_char(), "quest_log": tree_log.last_key(GAME_LOG)})
+            else:
+                status = tree.read(C.tree)
+                status["current"].setdefault("log", {})["until"] = tree_log.last_key(GAME_LOG)
+                write_json(C.tree, status)
+
+
+def read_game_log(since: str) -> dict:
+    names = character_names()
+    return tree_log.read(GAME_LOG, since, read_char().get("name") or "", lambda text: (x := game_language.log_message(text, names)) and x[1])
+
+
+def follow_log() -> None:
+    """Takes over what is new in the game log, also from the time when the app was not running."""
+    char = read_char()
+    if not GAME_LOG or not char.get("name") or not (tree.DIR / "compact.json").exists():
+        return
+    current = tree.read(C.tree)["current"]
+    begin = (char.get("setup") or {}).get("start") or now()
+    of_tree = (current.get("log") or {}).get("until") or current.get("changed") or begin
+    of_quests = char.get("quest_log")
+    found = read_game_log(min(of_tree, of_quests or of_tree))
+    if follows("log_tree"):
+        points_from_log([c for c in found["clicks"] if c[0] > of_tree], found["sitting"])
+    if not of_quests:  # what was before is ticked off by hand
+        with LOCK:
+            write_json(C.character, {**read_char(), "quest_log": found["last"]})
+    elif follows("log_quests"):
+        for p in found["points"]:
+            if p[0] > of_quests:
+                quest_from_log(*p)
+
+
+def node_name(k: str) -> str:
+    return (tree_texts().get("nodes", {}).get(k) or [tree.compact()["nodes"][k]["n"]])[0]
+
+
+def follower(status: dict, char: dict) -> tree_log.Follower:
+    class_ = tree.find_class(char.get("class", ""))[0]
+    target = tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))
+    return tree_log.Follower(status["current"], tree.compact()["nodes"], tree.graph(), class_ and class_["start"], target)
+
+
+def own_nodes(clicks: list) -> list:
+    ids = tree.node_ids()
+    return [(t, sign, ids[k], sitting) for t, sign, k, sitting in clicks if k in ids]
+
+
+def points_from_log(clicks: list, sitting: str) -> None:
+    clicks = own_nodes(clicks)
+    with LOCK:
+        status, char = tree.read(C.tree), read_char()
+        b = status["current"]
+        before, old = json.dumps(b), dict(b["nodes"])
+        f = follower(status, char)
+        f.follow(clicks)
+        open_ = b["log"].get("open")
+        ask = bool(open_ and open_["sitting"] != sitting and not open_.get("asked"))
+        if ask:
+            open_["asked"] = True
+        if json.dumps(b) == before:
+            return
+        if b["nodes"] != old:
+            b["changed"] = b["from_log"] = now()
+        write_json(C.tree, status)
+        target = tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"]
+        txt = tree.change_text(old, b["nodes"])
+    if txt:
+        add_to_history(f"Passive tree (from the game log) {txt}")
+        add_quests_from_guide()  # ascendancy points → tick off the ascendancy trials
+    if f.new:
+        names = ", ".join(dict.fromkeys(map(node_name, f.new[-3:])))
+        text = f"{len(f.new)} points are in your tree now" if len(f.new) > 1 else "The point is in your tree now"
+        if target and not any(k in target for k in f.new):
+            text += " · not in the target of your guide"
+        if p := next_point():
+            text += f" · next point: {p['shown'][0]}"
+        set_notification("points", names, text)
+    if ask:
+        q = tree_log.question(b)
+        set_notification("points", "Passive tree", f"You took back {len(q['gone'])} points and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
+
+
+def tree_from_log() -> dict:
+    """Builds the current tree from everything the log has about this character. → {"before", "added", "removed"} for the page"""
+    if not GAME_LOG:
+        raise RuntimeError("Game log not found")
+    char, clicks = read_char(), own_nodes(read_game_log("")["clicks"])
+    with LOCK:
+        status = tree.read(C.tree)
+        old = status["current"]
+        status["current"] = {"nodes": {}, "attributes": {}}
+        follower(status, char).follow(clicks)
+        b = status["current"]
+        if not b["nodes"]:
+            raise RuntimeError("The game log has no passive points of this character.")
+        b["attributes"].update({k: v for k, v in old["attributes"].items() if k in b["nodes"]})  # the log does not know them
+        b["nodes"].update({k: v for k, v in old["nodes"].items() if k in b["nodes"]})  # nor the weapon sets
+        b.update(changed=now(), from_log=now(), source="the game log")
+        b["log"]["until"] = tree_log.last_key(GAME_LOG)
+        write_json(C.tree, status)
+    add_to_history(f"Passive tree: {len(b['nodes'])} points read from the game log")
+    add_quests_from_guide()
+    return {"before": list(old["nodes"]), "before_attributes": old["attributes"], "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
+            "removed": [k for k in old["nodes"] if k not in b["nodes"]]}
+
+
+def answer_rebuild(confirmed: bool) -> None:
+    with LOCK:
+        status = tree.read(C.tree)
+        b = status["current"]
+        if not (b.get("log") or {}).get("open"):
+            return
+        old = dict(b["nodes"])
+        follower(status, read_char()).settle(confirmed)
+        if b["nodes"] != old:
+            b["changed"] = b["from_log"] = now()
+        write_json(C.tree, status)
+        txt = tree.change_text(old, b["nodes"])
+    if txt:
+        add_to_history(f"Passive tree (from the game log) {txt}")
+        add_quests_from_guide()
+
+
+def possible_points(char: dict) -> int:
+    """Passive points by level and by the quests that are ticked off."""
+    amount = {"two": 2, "2": 2, "four": 4, "4": 4}
+    won = [re.search(r"(\w+) Weapon Set Passive Skill Points", translation.english(q.get("reward") or "")) for q in char.get("quests", []) if q.get("done")]
+    return int(char.get("level") or 1) - 1 + sum(amount.get(m[1].lower(), 0) for m in won if m)
+
+
+def log_answer(status: dict, char: dict) -> dict:
+    """What the tree page shows about the game log."""
+    b, K = status["current"], tree.compact()["nodes"]
+    return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": tree_log.question(b), "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
+            "open_choice": [k for k in b["nodes"] if K[k]["t"] == "attribute" and k not in b["attributes"]] if b.get("from_log") else [],
+            "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char)}
+
+
+def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
+    """You got passive points from a quest. Which one, the log does not say: it is the one of this area, or in a town an open one of this act whose
+    area you have visited. If several are possible, the app asks."""
+    known = gamedata.areas()
+    area = known.get(area_id) or area_in_english(place or "", area_id)
+    with LOCK:
+        char = read_char()
+        char["quest_log"] = stamp
+        points = [q for q in char.get("quests", []) if "Weapon Set Passive Skill Points" in translation.english(q.get("reward") or "")]
+        just = (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+        act = int(char.get("act") or 1)
+        here = [q for q in points if q.get("area") == area]
+        hits = [q for q in here if not q.get("done")]
+        if not here and not any(q.get("done_at", "") > just for q in points):  # you were faster and have ticked it off yourself
+            visited = {known.get(i) or area_in_english(n, i) for i, n in tree_log.places(GAME_LOG)}
+            hits = [q for q in points if q["act"] == act and not q.get("done") and q.get("area") in visited]
+        if len(hits) == 1:
+            hits[0].update(done=True, done_at=now())
+        elif hits:
+            char["quest_question"] = {"time": stamp[:19], "points": amount, "ids": [q["id"] for q in hits]}
+        write_json(C.character, char)
+    if len(hits) == 1:
+        q = quest_in_game(hits[0])
+        add_to_history(f"Quest reward ticked off (from the game log): {hits[0]['name']}")
+        set_notification("quest", q["name"], f"Ticked off: you got {amount} passive points.")
+    elif hits:
+        set_notification("quest", "Quest rewards", f"You got {amount} passive points. From which quest? Please answer in the Campaign tab.")
 
 
 def add_quests_from_guide() -> None:
@@ -2954,10 +3142,11 @@ def tree_answer(target_key: str | None = None) -> dict:
     active = tree.active_target_key(status, int(char.get("act") or 1))
     key = target_key if tree.valid_key(status, target_key) else active
     _, g = guide_gems_for(int(char.get("act") or 1))  # a build file without a tree: show what the guide writes about it
-    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "version": tree.compact().get("version", tree.VERSION), "target_active": active, **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
+    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "version": tree.compact().get("version", tree.VERSION), "target_active": active, "log": log_answer(status, char), **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
 
 
-def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None) -> dict:
+def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None, loaded: list | None = None) -> dict:
+    """loaded: the current nodes the page knew before your clicks. What the game log has changed since then stays."""
     if kind not in ("current", "target"):
         raise RuntimeError("Unknown tree.")
     with LOCK:
@@ -2969,7 +3158,11 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
             b = status["current"]
         old, old_at = b["nodes"], b.get("attributes", {})
         kn, at = tree.check(nodes, attributes)
+        if kind == "current" and loaded is not None:
+            kn = {**{k: v for k, v in kn.items() if k in old or k not in loaded}, **{k: v for k, v in old.items() if k not in loaded}}
         b.update({"nodes": kn, "attributes": at, "changed": now()})
+        if kind == "current" and kn != old:
+            tree_log.edited(b, set(old) ^ set(kn), everything=bool(source))
         if source:  # import from a screenshot: new basis
             b["source"] = source
             for f in ("edited", *tree.GUIDE_FIELDS):
@@ -3577,7 +3770,7 @@ class Handler(BaseHTTPRequestHandler):
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
                     "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False},
-                    "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES,
+                    "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined()},
                     "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
@@ -3800,8 +3993,12 @@ class Handler(BaseHTTPRequestHandler):
                     for q in char.get("quests", []):
                         if q["id"] in (d.get("quests") or {}):
                             q["done"] = bool(d["quests"][q["id"]])
+                            q["done_at"] = now()
                             if not q["done"]:
                                 q.pop("pick", None)
+                                q.pop("done_at")
+                    if d.get("quests"):
+                        char.pop("quest_question", None)
                         if q["id"] in (d.get("picks") or {}):  # which of several rewards you have taken
                             q["pick"], q["done"] = str(d["picks"][q["id"]]), True
                     if d.get("quests") or d.get("picks"):
@@ -3917,6 +4114,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"strings": everything})
             if u == "/api/ai/search":
                 return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt")))
+            if u == "/api/tree/log":
+                result = None
+                if "on" in d:
+                    set_follows("log_tree", bool(d["on"]))
+                elif "confirmed" in d:
+                    answer_rebuild(bool(d["confirmed"]))
+                elif d.get("rebuild"):
+                    result = tree_from_log()
+                return self._json({**tree_answer(d.get("target")), **({"import": result} if result else {})})
+            if u == "/api/quests/log":
+                if "on" in d:
+                    set_follows("log_quests", bool(d["on"]))
+                else:  # none of the quests
+                    with LOCK:
+                        write_json(C.character, {k: v for k, v in read_char().items() if k != "quest_question"})
+                return self._json({"on": follows("log_quests")})
             if u == "/api/tree/point":  # enter the next point towards the target as allocated (button in Campaign/notification)
                 with LOCK:
                     status = tree.read(C.tree)
@@ -3998,7 +4211,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(ai_screenshot(d))
             if u == "/api/tree":
                 return self._json(save_tree(str(d.get("kind")), d.get("nodes") or {}, d.get("attributes") or {},
-                                            target_key=d.get("target")))
+                                            target_key=d.get("target"), loaded=d.get("loaded")))
             if u == "/api/tree/targets":  # own targets: new (empty or as a copy), rename, delete, set the final target
                 with LOCK:
                     status = tree.read(C.tree)

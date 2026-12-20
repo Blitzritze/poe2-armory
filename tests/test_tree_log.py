@@ -1,0 +1,199 @@
+"""Passive points and quests out of the game log. Run: python -m unittest discover tests"""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import tree_log  # noqa: E402
+
+# start – a – b – c – d, a – x – y, s – p: and two ascendancies
+EDGES = [("start", "a"), ("a", "b"), ("b", "c"), ("c", "d"), ("a", "x"), ("x", "y"), ("b", "at"), ("as1", "o1"), ("as2", "p1")]
+K = {k: {"t": "normal", "n": k.upper(), "s": []} for k in ("a", "b", "c", "d", "x", "y")}
+K.update(start={"t": "start"}, at={"t": "attribute", "n": "Attribute", "s": []}, as1={"t": "asc-start", "a": "One"}, as2={"t": "asc-start", "a": "Two"},
+         o1={"t": "notable", "n": "O1", "a": "One"}, p1={"t": "notable", "n": "P1", "a": "Two"})
+NB = {}
+for one, two in EDGES:
+    NB.setdefault(one, set()).add(two)
+    NB.setdefault(two, set()).add(one)
+
+
+class Clicks(unittest.TestCase):
+    def setUp(self):
+        self.current = {"nodes": {"a": "main", "b": "main"}, "attributes": {}}
+        self.time = 0
+
+    def click(self, clicks: str, sitting: str = "1", target: dict | None = None) -> tree_log.Follower:
+        f = tree_log.Follower(self.current, K, NB, "start", target)
+        for c in clicks.split():
+            self.time += 1
+            f.follow([(f"2026-12-20 10:00:00 {self.time:012d}", c[0], c[1:], sitting)])
+        return f
+
+    def nodes(self) -> str:
+        return " ".join(sorted(self.current["nodes"]))
+
+    def question(self):
+        return (q := tree_log.question(self.current)) and (" ".join(sorted(q["gone"])), " ".join(sorted(q["new"])))
+
+    def test_new_points(self):
+        self.assertEqual(self.click("+c +d").new, ["c", "d"])
+        self.assertEqual((self.nodes(), self.question()), ("a b c d", None))
+
+    def test_a_wrong_click(self):
+        self.click("+c -c +x")
+        self.assertEqual((self.nodes(), self.question()), ("a b x", None))
+
+    def test_a_rebuild_is_open_until_you_answer(self):
+        self.click("-b +x +y")
+        self.assertEqual((self.nodes(), self.question()), ("a b", ("b", "x y")))
+        self.click("").settle(True)
+        self.assertEqual((self.nodes(), self.question()), ("a x y", None))
+
+    def test_a_cancelled_rebuild(self):
+        self.click("-b +x")
+        self.click("").settle(False)
+        self.assertEqual((self.nodes(), self.question()), ("a b", None))
+
+    def test_everything_set_again_is_no_rebuild(self):
+        self.click("-b +b")
+        self.assertEqual((self.nodes(), self.question()), ("a b", None))
+
+    def test_taking_back_a_point_twice_shows_that_it_was_cancelled(self):
+        self.current["nodes"].update(c="main", d="main")
+        self.click("-d -c -b -d +x")
+        self.assertEqual((self.nodes(), self.question()), ("a b c d", ("d", "x")))
+
+    def test_a_later_click_proves_that_a_rebuild_was_confirmed(self):
+        for clicks in ("+y", "+b", "-x"):  # only next to x, taken back before, only there after the rebuild
+            with self.subTest(clicks):
+                self.setUp()
+                self.click("-b +x")
+                f = self.click(clicks, "2")
+                self.assertIs(f.settled, True)
+                self.assertNotIn("b" if clicks != "+b" else "-", self.current["nodes"])
+
+    def test_a_later_click_proves_that_a_rebuild_was_cancelled(self):
+        for clicks in ("+c", "-b", "+x"):  # only next to b, still there, can be set again
+            with self.subTest(clicks):
+                self.setUp()
+                self.click("-b +x")
+                self.assertIs(self.click(clicks, "2").settled, False)
+                self.assertIn("b", self.current["nodes"])
+
+    def test_a_point_that_fits_both_is_taken_over_at_once(self):
+        self.current["nodes"].update(x="main")
+        self.click("-b")
+        f = self.click("+y", "2")
+        self.assertEqual((f.new, self.nodes(), self.question()), (["y"], "a b x y", ("b", "")))
+
+    def test_a_point_without_a_connection_is_a_hint_until_the_link_is_there(self):
+        self.click("+d")
+        self.assertEqual((self.nodes(), self.current["log"]["lost"]), ("a b", ["d"]))
+        self.click("+c")
+        self.assertEqual((self.nodes(), self.current["log"]["lost"]), ("a b c d", []))
+
+    def test_an_empty_tree_starts_at_the_class(self):
+        self.current["nodes"].clear()
+        self.click("+c +a +b")
+        self.assertEqual((self.nodes(), self.current["log"].get("lost")), ("a b", None))
+
+    def test_attributes(self):
+        self.click("+at", target={"nodes": {"at": "set1"}, "attributes": {"at": "int"}})
+        self.assertEqual((self.current["nodes"]["at"], self.current["attributes"]), ("set1", {"at": "int"}))
+        self.click("+at", "2")  # chosen again without taking it back: the app cannot know more
+        self.assertEqual(self.current["attributes"], {"at": "int"})
+        self.click("-at +at", "3")  # that is how you change it
+        self.assertEqual((self.current["attributes"], self.question()), ({}, None))
+
+    def test_another_ascendancy(self):
+        self.click("+o1")
+        self.assertEqual(self.nodes(), "a b o1")
+        self.click("+p1", "2")
+        self.assertEqual(self.nodes(), "a b p1")
+
+    def test_changing_the_tree_yourself(self):
+        self.click("-b +x")
+        self.current["nodes"]["at"] = "main"
+        tree_log.edited(self.current, {"at"})  # has nothing to do with the question
+        self.assertEqual(self.question(), ("b", "x"))
+        until = self.current["log"]["until"]
+        self.current["nodes"]["x"] = "main"
+        tree_log.edited(self.current, {"x"})
+        self.assertEqual((self.question(), self.current["log"]["until"]), (None, until))
+        self.click("+d", "2")
+        tree_log.edited(self.current, set(), everything=True)
+        self.assertNotIn("lost", self.current["log"])
+
+    def test_unknown_points_do_no_harm(self):
+        self.click("+new -new -d")
+        self.assertEqual((self.nodes(), self.question()), ("a b", None))
+
+    def test_points_in_use(self):
+        self.assertEqual(tree_log.spent({"a": "main", "b": "set1", "c": "set2", "d": "set2", "o1": "main"}, K), 3)
+
+
+class Lines(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.path, self.lines = Path(d.name) / "Client.txt", []
+
+    def write(self, *texts: str, time: str = "10:00:00") -> None:
+        for x in texts:
+            self.lines.append(f"2026/12/20 {time} {1000 + len(self.lines)} abc [INFO Client 1] {x}")
+        self.path.write_text("\n".join(self.lines) + "\n", encoding="utf-8")
+
+    def read(self, since: str = "") -> dict:
+        return tree_log.read(self.path, since, "Me", lambda text: "Me" if text.startswith(": Me ") else None)
+
+    def clicks(self, since: str = "") -> str:
+        return " ".join(c[1] + c[2] for c in self.read(since)["clicks"])
+
+    LOGIN, ME, SOMEBODY = "Async connecting to fra.login.pathofexile2.com:1", ": Me (Druid) is now level 2", ": Somebody (Witch) is now level 9"
+    SET, BACK = "Successfully allocated passive skill id: {}, name: Physical Damage", "Successfully unallocated passive skill id: {}, name: Physical Damage"
+
+    def test_clicks_and_chat(self):
+        self.write(self.LOGIN, self.ME, self.SET.format("a1"), self.BACK.format("b2_"), "#Somebody: Successfully allocated passive skill id: c3, name: x",
+                   "@From Somebody: Successfully allocated passive skill id: d4, name: x")
+        self.assertEqual(self.clicks(), "+a1 -b2_")
+
+    def test_only_what_is_new(self):
+        self.write(self.LOGIN, self.ME, self.SET.format("a1"))
+        last = self.read()["last"]
+        self.write(self.SET.format("b2"))  # in the same second
+        self.assertEqual((self.clicks(last), self.clicks()), ("+b2", "+a1 +b2"))
+
+    def test_other_characters(self):
+        self.write(self.LOGIN, self.SET.format("a1"), self.ME, self.SET.format("a2"), self.SOMEBODY, self.SET.format("a3"),  # a party
+                   self.LOGIN, self.SET.format("b1"), self.SOMEBODY, self.SET.format("b2"),  # another character of yours
+                   self.LOGIN, self.SET.format("c1"))  # nobody has said who it is: the point has to fit the tree
+        self.assertEqual(self.clicks(), "+a1 +a2 +a3 +c1")
+
+    def test_points_from_quests_in_any_language(self):
+        for a, b in ((": You have received 2 Passive Skill Points.", ": You have received 2 Weapon Set Passive Skill Points."),
+                     (": 패시브 스킬 포인트 2점을 받았습니다.", ": 무기 세트 패시브 스킬 포인트 2점을 받았습니다.")):
+            with self.subTest(a):
+                self.lines = []
+                self.write(self.LOGIN, self.ME, 'Generating level 5 area "G1_11" with seed 1', "[SCENE] Set Source [Hunting Grounds]", a, b)
+                self.assertEqual([p[1:] for p in self.read()["points"]], [(2, "G1_11", "Hunting Grounds")])
+
+    def test_other_messages_are_no_points(self):
+        self.write(self.LOGIN, self.ME, ": 3 Items identified", ": 3 Items identified", ": 5 Items identified", ": 1 Item identified", ": Trade accepted.", ": Trade accepted.")
+        self.write(": You have received 2 Passive Skill Points.")
+        self.write(": You have received 2 Weapon Set Passive Skill Points.", time="10:00:09")
+        self.assertEqual(self.read()["points"], [])
+
+    def test_a_sitting_ends_with_a_new_area_or_level(self):
+        self.write(self.LOGIN, self.SET.format("a"), self.SET.format("b"), 'Generating level 5 area "G1_11" with seed 1', self.SET.format("c"), self.ME, self.SET.format("d"))
+        s = [c[3] for c in self.read()["clicks"]]
+        self.assertEqual((s[0] == s[1], len(set(s))), (True, 3))
+
+    def test_a_long_log(self):
+        self.write(self.LOGIN, self.SOMEBODY, *["#Somebody: " + "x" * 200] * 6000, self.SET.format("a"))  # the login is more than a megabyte back
+        self.assertEqual(self.clicks(), "")
+        self.assertEqual(self.clicks("2026-12-20 09:00:00"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
