@@ -50,7 +50,6 @@
     "e.g. \"Rings\" \"Lightning Res\"": "예: \"Rings\" \"Lightning Res\"",
     "Save": "저장",
     "Quest rewards": "퀘스트 보상",
-    "From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "가이드에서 가져온 목록입니다. 아직 받지 않은 보상이 있는 지역에 들어가면 오버레이가 알려 줍니다. 끝낸 것은 체크하세요.",
     "Ready for maps?": "맵을 돌 준비가 됐나요?",
     "Checklist": "체크리스트",
     "The AI uses everything the app knows about you to list what you should do before maps": "앱이 알고 있는 모든 정보를 바탕으로 맵에 들어가기 전에 할 일을 AI가 정리합니다",
@@ -865,7 +864,17 @@
     "You are wearing {0} charms. Please choose the right number.": "charm을 {0}개 착용 중입니다. 올바른 개수를 고르세요.",
     "This charm slot is not unlocked yet.": "아직 열리지 않은 charm 슬롯입니다.",
     "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "새 charm은 이 개수만큼만 비교합니다. 허리띠, 퀘스트, 패시브 트리, 룬, 우상은 앱이 직접 셉니다.",
-    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "게임 언어: {0}. 그래서 아이템, 젬, 퀘스트, 속성은 게임에 나오는 이름 그대로 표시됩니다."
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "게임 언어: {0}. 그래서 아이템, 젬, 퀘스트, 속성은 게임에 나오는 이름 그대로 표시됩니다.",
+    "choose one:": "하나 선택:",
+    "Your guide takes this. Click it when you have taken it.": "가이드가 고른 보상입니다. 받았으면 클릭하세요.",
+    "Your guide does not say which one.": "가이드에 어느 것인지 나와 있지 않습니다.",
+    "Which reward should I take for “{0}”: {1}?": "“{0}”에서 어떤 보상을 골라야 하나요: {1}?",
+    "Which reward did you take?": "어떤 보상을 받았나요?",
+    "Side quest": "보조 퀘스트",
+    "Main quest": "주 퀘스트",
+    "Click it when you have taken it.": "받았으면 클릭하세요.",
+    "All quests ({0} of {1})": "모든 퀘스트 ({1}개 중 {0}개 완료)",
+    "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "영구적으로 남는 모든 보상입니다. ★은 가이드가 고른 것입니다. 받지 않은 보상이 있는 지역에 들어가면 오버레이가 알려 줍니다. 끝낸 것은 체크하세요."
   },
   "server": {
     "Equip": "장착",
@@ -1442,7 +1451,8 @@
     "Notable": "Notable",
     "Keystone": "Keystone",
     "fractured": "fractured",
-    "Unique": "Unique"
+    "Unique": "Unique",
+    "Reforging Bench": "Reforging Bench"
   },
   "_same_as_game": {
     "texts": {
@@ -1570,7 +1580,8 @@
       "Notable": "주요",
       "Keystone": "핵심노드",
       "fractured": "분열된",
-      "Unique": "고유"
+      "Unique": "고유",
+      "Reforging Bench": "재련 작업대"
     }
   }
 }

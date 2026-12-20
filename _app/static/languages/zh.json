@@ -50,7 +50,6 @@
     "e.g. \"Rings\" \"Lightning Res\"": "例如 \"Rings\" \"Lightning Res\"",
     "Save": "儲存",
     "Quest rewards": "任務獎勵",
-    "From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "內容來自你的攻略。進入還有獎勵沒拿的區域時，覆蓋視窗會通知你。完成的就打勾。",
     "Ready for maps?": "準備好打地圖了嗎？",
     "Checklist": "檢查清單",
     "The AI uses everything the app knows about you to list what you should do before maps": "AI 會根據程式掌握的所有資料，列出打地圖前該做的事",
@@ -865,7 +864,17 @@
     "You are wearing {0} charms. Please choose the right number.": "你配戴了 {0} 個 Charm。請選擇正確的數量。",
     "This charm slot is not unlocked yet.": "這個 Charm 欄位還沒有解鎖。",
     "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新的 Charm 只會和這個數量比較。腰帶、任務、天賦樹、符文和神像由程式自動計算。",
-    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "你的遊戲語言是{0}。因此物品、寶石、任務和詞綴會用遊戲中的名稱顯示。"
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "你的遊戲語言是{0}。因此物品、寶石、任務和詞綴會用遊戲中的名稱顯示。",
+    "choose one:": "擇一：",
+    "Your guide takes this. Click it when you have taken it.": "攻略選的是這個。拿到後請點一下。",
+    "Your guide does not say which one.": "攻略沒有說是哪一個。",
+    "Which reward should I take for “{0}”: {1}?": "「{0}」該拿哪個獎勵：{1}？",
+    "Which reward did you take?": "你拿了哪個獎勵？",
+    "Side quest": "支線任務",
+    "Main quest": "主線任務",
+    "Click it when you have taken it.": "拿到後請點一下。",
+    "All quests ({0} of {1})": "所有任務（{1} 個中的 {0} 個）",
+    "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "所有永久保留的獎勵。★ 是攻略的選擇。進入有未領取獎勵的區域時，覆蓋視窗會通知你。完成的請打勾。"
   },
   "server": {
     "Equip": "裝備",
@@ -1442,7 +1451,8 @@
     "Notable": "Notable",
     "Keystone": "Keystone",
     "fractured": "fractured",
-    "Unique": "Unique"
+    "Unique": "Unique",
+    "Reforging Bench": "Reforging Bench"
   },
   "_same_as_game": {
     "texts": {
@@ -1552,7 +1562,8 @@
       "Notable": "核心天賦",
       "Keystone": "關鍵天賦",
       "fractured": "已破裂",
-      "Unique": "傳奇"
+      "Unique": "傳奇",
+      "Reforging Bench": "重鑄台"
     }
   }
 }

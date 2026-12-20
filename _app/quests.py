@@ -1,0 +1,143 @@
+"""All quests of the game with their rewards, from the quest page of poe2db.tw (CC BY-NC-SA 3.0, game content © GGG).
+
+The page is loaded once and kept on this PC, for a game in another language also in that language. The link of a quest is the same in both. The permanent rewards (resistances, Spirit, passive points …) are in templates/quests.json, see campaign.py.
+"""
+from __future__ import annotations
+
+import re
+import threading
+import urllib.error
+from datetime import datetime
+
+import game_language
+import gamedata
+
+PAGE = "Quest"
+DAYS = 14       # a patch can add quests
+FORMAT = 1
+KINDS = {"Normal": "main", "Important": "main", "Optional": "side"}  # the others are no quests of the log
+_LOCK = threading.Lock()
+
+
+def _section(page: str, next_one: bool = False) -> str:
+    """The table with the rewards, or the part behind it with the quests: its name is different in every language."""
+    panes = re.split(r'(?=id="[^"]*" class="tab-pane)', page)
+    i = next((n for n, p in enumerate(panes) if p.startswith('id="QuestRewards"')), None)
+    return "" if i is None or i + next_one >= len(panes) else panes[i + next_one]
+
+
+def _items(cell: str) -> list[str]:
+    """“Uncut Skill Gem Level 5(iLv15), Ruby Charm (iLv11)” → the names without the level of the item. Names can contain commas,
+    so only a comma before the next link or number separates two of them."""
+    cell = re.sub(r'<img[^>]*data-bs-title="([^"<&]+)[^>]*>', r"\1", cell)  # a workbench is only a picture with an explanation
+    return [z for x in re.split(r"<br\s*/?>|\s*[,、，]\s*(?=<a |\d)", cell) if (z := re.sub(r"\s*\(iLv\d+\)", "", gamedata.plain(x)).strip())]
+
+
+def _address(part: str) -> str:
+    """The link to the page of a quest. It is the same in every language."""
+    m = re.search(r'<a class="Quest"[^>]*href="([^"]+)"', part)
+    return m[1] if m else ""
+
+
+def _cards(page: str) -> list[dict]:
+    out = []
+    for s in _section(page, True).split('<div class="col">')[1:]:
+        names = [x for x in (gamedata.plain(z) for z in re.findall(r'<a class="Quest"[^>]*>(.*?)</a>', s, re.S)) if x]
+        properties = re.findall(r'<div class="property">(.*?)</div>', s, re.S)
+        text = " ".join(gamedata.plain(z) for z in re.findall(r'<div class="implicitMod">(.*?)</div>', s, re.S))
+        reward = next((re.sub(r"^[^:：<]*[:：]", "", z) for z in properties[2:]), "")
+        out.append({"address": _address(s), "name": names[-1] if names else "", "kind": gamedata.plain(properties[0]) if properties else "",
+                    "act": int(m[1]) if len(properties) > 1 and (m := re.search(r"(\d+)", gamedata.plain(properties[1]))) else 0,
+                    "text": "" if "{0}" in text else text, "rewards": _items(reward)})
+    return out
+
+
+def _rows(page: str) -> list[dict]:
+    """The table with the rewards. Unlike the cards it names everything you can choose from."""
+    out = []
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", _section(page), re.S):
+        z = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
+        if len(z) == 2:
+            m = re.search(r"(\d+)\D*$", gamedata.plain(z[0]))
+            out.append({"address": _address(z[0]), "act": int(m[1]) if m else 0, "rewards": _items(z[1])})
+    return out
+
+
+def _pairs(english: list[dict], local: list[dict]) -> list[tuple[dict, dict]]:
+    """Every entry with its translation. A page can lack some, and some quests are listed twice."""
+    waiting: dict = {}
+    for x in local:
+        waiting.setdefault((x["address"], x["act"]), []).append(x)
+    return [(x, w.pop(0) if (w := waiting.get((x["address"], x["act"]))) else x) for x in english]
+
+
+def _same(english: list[str], local: list[str]) -> list[list[str]]:
+    return [[a, b] for a, b in zip(english, local if len(local) == len(english) else english)]
+
+
+def read(english: str, local: str | None = None) -> list[dict]:
+    """[{"id", "act", "kind", "name", "text", "rewards": [[what you get or can choose from], …]}], names as in the game."""
+    cards, rows = _cards(english), _rows(english)
+    if len(cards) < 60 or len(rows) < 25:
+        raise ValueError("The quest list has a different structure now")
+    table = _pairs(rows, _rows(local) if local else rows)
+    gold = re.search(r'/rewardgold[^>]*data-bs-title="([^"&]+)', local or "")  # “100 Gold” stands there in English
+    out: dict[str, dict] = {}
+    for c, own in _pairs(cards, _cards(local) if local else cards):
+        kind = KINDS.get(c["kind"])
+        if not kind or not c["act"] or not c["name"] or "[DNT]" in c["name"]:
+            continue
+        rewards, mine = [], _same(c["rewards"], own["rewards"])
+        if gold:
+            mine = [[a, b.replace("Gold", gold[1]) if re.fullmatch(r"[\d,.]+ Gold", b) else b] for a, b in mine]
+        n = next((i for i, (x, _) in enumerate(table) if (x["address"], x["act"]) == (c["address"], c["act"])), None) if mine else None
+        if n is None:
+            rewards = [[x] for x in mine]
+        else:
+            x, y = table.pop(n)
+            for pair in _same(x["rewards"], y["rewards"]):
+                # The card names what everybody gets and the first of several to choose from. The others follow it in the table
+                if pair[0] in c["rewards"] or not rewards:
+                    rewards.append([pair])
+                elif pair not in rewards[-1]:
+                    rewards[-1].append(pair)
+            there = {a for group in rewards for a, _ in group}
+            rewards = [[x] for x in mine if x[0] not in there and re.match(r"[\d,.]+ |.*Unlock$", x[0])] + rewards  # gold, points, workbenches
+        key = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-") + f"-{c['act']}"
+        if old := out.get(key):  # listed twice, once without a reward
+            old["rewards"] += [x for x in rewards if x not in old["rewards"]]
+            old["text"] = old["text"] or own["text"]
+        else:
+            out[key] = {"id": key, "act": c["act"], "kind": kind, "english": c["name"], "name": own["name"] or c["name"], "text": own["text"], "rewards": rewards}
+    return sorted(out.values(), key=lambda q: q["act"])  # stable: the order of the page within an act
+
+
+def stored(code: str) -> dict:
+    d = gamedata._read(f"quests-{code}.json", {})
+    return d if d.get("format") == FORMAT else {}
+
+
+def load(code: str, offline: bool = False, source=game_language._fetch) -> list[dict]:
+    """code: language of the game. Without a connection the stored list stays in use."""
+    with _LOCK:
+        d = stored(code)
+        age = (datetime.now() - datetime.strptime(d["time"], gamedata.TIME_FORMAT)).days if d else None
+        if offline or age is not None and age < DAYS:
+            return d.get("quests", [])
+        try:
+            english = source(f"{game_language.DB_URL}us/{PAGE}")
+            local = source(f"{game_language.DB_URL}{game_language.LANGUAGES[code]['db']}/{PAGE}") if code in game_language.LANGUAGES else None
+            quests = read(english, local)
+        except (OSError, ValueError, urllib.error.URLError):
+            return d.get("quests", [])
+        gamedata._write(f"quests-{code}.json", {"format": FORMAT, "time": datetime.now().strftime(gamedata.TIME_FORMAT), "quests": quests})
+        return quests
+
+
+def recommended(quest: dict, guide: str) -> dict:
+    """Marks the items the guide names, if it names only some of those you can choose from."""
+    rewards = []
+    for group in quest["rewards"]:
+        named = [a for a, _ in group if len(group) > 1 and re.search(rf"\b{re.escape(a)}\b", guide, re.I)]
+        rewards.append([{"english": a, "name": b, "guide": len(named) < len(group) and a in named} for a, b in group])
+    return {**quest, "rewards": rewards}

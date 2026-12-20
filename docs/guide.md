@@ -103,6 +103,8 @@ The character panel and inventory, followed by the build overview: resistances i
 
 The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **Read screenshot** and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
 
+**Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
+
 **Charm slots:** you can have six at most, and most characters have fewer. The app counts them: one or two from the belt, and one each from the Medallion quest (tick it off), the notable Hunter's Talisman (in your tree or on your amulet), a Rune of Liberation in your weapon and an Idol of Maxarius in your body armour. The line below the inventory shows what it found. If that is wrong, choose the number there. A new charm is only compared with the slots you have.
 
 **Gear according to the guide** shows what your guide wants for each slot, and the AI knows it too. It comes from a build file or from a screenshot of the gear section.
@@ -184,6 +186,12 @@ The app follows the game log:
 - **Area:** it tells you when an area has an open quest reward.
 - **Act:** it goes up when you enter the next town, and the app shows which resistances fall below 75%. You can correct the act by hand in the Character tab.
 - **Deaths:** time, area and level are recorded. The log does not say what killed you.
+
+**Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations.
+
+- Some quests let you choose. **★** is what your guide takes. The app finds it in the text of the guide that you pasted in the setup. If the guide says nothing, **Ask AI** prepares the question for the Advisor.
+- Click the reward you have taken. If you only tick the quest, the app assumes the one from your guide.
+- **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.
 
 The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game.
 

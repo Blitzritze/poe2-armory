@@ -411,9 +411,10 @@ def quest_bonuses(char: dict) -> dict:
     out = {e: 0 for e in ELEMENTS}
     out["spirit"] = 0
     out["life"] = 0
+    out.update({a: 0 for a in ATTRS})
     for q in char.get("quests", []):
         if q.get("done"):
-            for k, v in (q.get("resi") or {}).items():
+            for k, v in {**(q.get("resi") or {}), **(q.get("attributes") or {})}.items():
                 out[k] = out.get(k, 0) + v
             out["spirit"] += q.get("spirit", 0)
             out["life"] += q.get("life", 0)
@@ -433,8 +434,9 @@ def resi_in_act(t: dict, char: dict, act: int) -> dict:
 
 def calculate(equip: dict, char: dict) -> dict:
     t = total(equip)
-    base = char.get("base_attributes", {})
-    attr = {a: base.get(a, 0) + t.get(a, 0) for a in ATTRS}
+    base, q_now, q_then = char.get("base_attributes", {}), quest_bonuses(char), (char.get("sync") or {}).get("quest_at_sync")
+    # At the last sync the attributes from quests became part of the base, only what came after it is added. Older syncs do not say what there was
+    attr = {a: base.get(a, 0) + t.get(a, 0) + q_now[a] - (0 if q_then is None else q_then.get(a, q_now[a])) for a in ATTRS}
     level = char.get("level", 1)
     reqs = []
     for slot in GEAR_SLOTS:

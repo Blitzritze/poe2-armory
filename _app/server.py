@@ -36,6 +36,7 @@ import endgame
 import campaign
 import ai
 import poeitem
+import quests
 import gamedata
 import game_language
 import translation
@@ -586,7 +587,8 @@ def add_quests_from_guide() -> None:
         char = read_char()
         new, changed = campaign.merge_quests(char.get("quests", []), guide) if guide else (char.get("quests", []), False)
         new, g2 = campaign.add_trials(new, ascendancy_points())
-        changed = changed or g2
+        new, g3 = campaign.apply_choices(new, read(C.guide), translation.english)
+        changed = changed or g2 or g3
         if changed:
             char["quests"] = new
             write_json(C.character, char)
@@ -1090,6 +1092,17 @@ _CHARM_NODES: dict = {}
 poeitem.charm_passives = charm_passives
 
 
+def all_quests() -> dict:
+    """Every quest of the game, also those without a permanent reward. They are ticked off separately, the others together with the reward."""
+    guide = read(C.guide) + "\n" + "\n".join(x.get("item") or "" for g in read_json(C.guide_gear, {"acts": {}}).get("acts", {}).values() for x in g.get("slots", []))
+    rewards = {(q["quest"], q["act"]): q["id"] for q in campaign.REWARDS if "quest" in q}
+    char = read_char()
+    for q in char.get("quests", []):  # where the guide only says what you get, the item for it is known as well
+        guide += "\n" + next((c["item"] for c in campaign.CHOICES.get(q["id"], ()) if c["key"] == q.get("guide") and "item" in c), "")
+    return {"list": [{**quests.recommended(q, guide), "reward_id": rewards.get((q["english"], q["act"]))} for q in quests.load(language_of_game(), OFFLINE)],
+            "done": char.get("side_quests") or []}
+
+
 def quest_in_game(q: dict) -> dict:
     """A quest with the names as they are in the game, for the display."""
     name, reward, area = q["name"].split(" (")[0], q.get("reward") or "", q.get("area") or ""
@@ -1099,7 +1112,7 @@ def quest_in_game(q: dict) -> dict:
     if (shown := d.shown(name)) == name:  # “Ascension 1: Trial of the Sekhemas”
         for english, local in game_language.names_in(name, d).items():
             shown = shown.replace(english, local)
-    return {**q, "name": shown, "reward": d.reward(reward), "area": place_in_game(area)}
+    return {**q, "name": shown, "reward": d.reward(reward), "area": place_in_game(area), **({"options": [d.reward(x) for x in q["options"]]} if "options" in q else {})}
 
 
 def place_in_game(area: str) -> str:
@@ -1120,6 +1133,8 @@ def quest_texts(quests: list[dict]) -> dict[str, str]:
     for q in quests:
         x = quest_in_game(q)
         out.update({q["name"].split(" (")[0]: x["name"], q.get("reward") or "": x["reward"], q.get("area") or "": x["area"]})
+        for c in campaign.CHOICES.get(q.get("id"), ()) if (d := dictionary()) else ():
+            out.update({c["reward"]: d.reward(c["reward"]), c.get("item") or "": d.shown(c.get("item") or "")})
     return {a: b for a, b in out.items() if a and a != b}
 
 
@@ -1893,6 +1908,15 @@ def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, t
     return r
 
 
+def quest_reward_text(q: dict) -> str:
+    """For the AI: the reward, and with a choice all of them and what the guide says."""
+    choices = campaign.CHOICES.get(q.get("id"))
+    if not choices or q.get("pick"):
+        return translation.english(q.get("reward", ""))
+    advice = next((c["reward"] for c in choices if c["key"] == q.get("guide")), None)
+    return "choose one: " + " / ".join(c["reward"] for c in choices) + (f"; the guide takes {advice}" if advice else "")
+
+
 def char_text(z: dict) -> str:
     char, b = z["char"], z["calculated"]
     lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently in Act {b['act']}"]
@@ -1919,7 +1943,7 @@ def char_text(z: dict) -> str:
     lines.append("Game mode: " + ("trade with other players is possible" if modes.get("trade", True)
                                   else "SSF, no trade with players (only vendors, own drops and crafting)")
                  + (", Hardcore: one death ends the character, defence comes first" if modes.get("hardcore") else ", Softcore"))
-    remaining = [f"{translation.english(q['name'])} ({translation.english(q.get('reward', ''))})" for q in char.get("quests", [])
+    remaining = [f"{translation.english(q['name'])} ({quest_reward_text(q)})" for q in char.get("quests", [])
                  if not q.get("done") and q.get("act", 0) >= b["act"]]
     if remaining:
         lines.append("Open quest rewards: " + "; ".join(remaining[:8]))
@@ -3540,7 +3564,7 @@ class Handler(BaseHTTPRequestHandler):
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
                     "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False},
-                    "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])),
+                    "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES,
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined()},
                     "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
@@ -3591,7 +3615,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/tracker":  # quest tracker on top of the game: open rewards of the act, the current area first
                 char = read_char()
                 act, area = int(char.get("act") or 1), STATUS.get("area")
-                remaining = [q for q in char.get("quests", []) if not q.get("done") and q.get("act") == act]
+                remaining = [{**q, **({"options": [c["reward"] for c in campaign.CHOICES[q["id"]]]} if q["id"] in campaign.CHOICES and not q.get("guide") else {})}
+                             for q in char.get("quests", []) if not q.get("done") and q.get("act") == act]
                 m = map_current()
                 return self._json({"language": language_key(), "area": place_in_game(area or "") or None, "act": act,
                                    "here": [quest_in_game(q) for q in remaining if q.get("area") == area],
@@ -3608,6 +3633,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"area": STATUS.get("area"), "next_point": next_point(),
                                    "note": STATUS.get("note"), "log": bool(GAME_LOG),
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
+            if u.path == "/api/quests":
+                return self._json(all_quests())
             if u.path == "/api/searches":
                 return self._json({"strings": read_searches()})
             if u.path == "/api/version":
@@ -3760,6 +3787,14 @@ class Handler(BaseHTTPRequestHandler):
                     for q in char.get("quests", []):
                         if q["id"] in (d.get("quests") or {}):
                             q["done"] = bool(d["quests"][q["id"]])
+                            if not q["done"]:
+                                q.pop("pick", None)
+                        if q["id"] in (d.get("picks") or {}):  # which of several rewards you have taken
+                            q["pick"], q["done"] = str(d["picks"][q["id"]]), True
+                    if d.get("quests") or d.get("picks"):
+                        char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
+                    if d.get("side_quests"):
+                        char["side_quests"] = sorted({*(char.get("side_quests") or []), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
                     write_json(C.character, char)
                 return self._json({"ok": True})
             if u == "/api/sync":

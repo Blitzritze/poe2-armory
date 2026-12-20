@@ -101,7 +101,7 @@ async function post(path, d, retry = true) {
 }
 const row = (q, here) => L`<label class="q${here ? ' here' : ''}"><input type="checkbox" data-id="${esc(q.id)}" title="Done">` +
   `<div><div class="name">${esc(LS(q.name.split(' (')[0]))}</div>${here ? '' : `<div class="area">${esc(q.area || '')}</div>`}` +
-  `<div class="reward">${esc(LS(q.reward || ''))}</div></div></label>`;
+  `<div class="reward">${q.guide ? '★ ' : ''}${esc(q.options ? q.options.map(LS).join(' / ') : LS(q.reward || ''))}</div></div></label>`;
 
 function render() {
   if (!data) return;

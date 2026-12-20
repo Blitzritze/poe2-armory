@@ -10,6 +10,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### New
 
 - **Nine more languages:** French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. The app uses the words of your game and switches to its language by itself. You can choose another one at the palette icon
+- **Every quest of the game:** For each act, with rewards and what to do. The permanent rewards are complete now, and where you can choose, ★ shows what your guide takes
 - **Up to six charms:** The app counts your charm slots: belt, quest, passive tree, rune and idol. If it is wrong, choose the number below your inventory. A new charm is only compared with the slots you really have
 
 ### Changed

@@ -51,7 +51,6 @@
     "e.g. \"Rings\" \"Lightning Res\"": "örn. \"Rings\" \"Lightning Res\"",
     "Save": "Kaydet",
     "Quest rewards": "Görev ödülleri",
-    "From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "Rehberinden alındı. Alınmamış ödülü olan bir bölgeye girdiğinde overlay haber verir. Tamamladıklarını işaretle.",
     "Ready for maps?": "Haritalara hazır mısın?",
     "Checklist": "Kontrol listesi",
     "The AI uses everything the app knows about you to list what you should do before maps": "Yapay zekâ, uygulamanın senin hakkında bildiği her şeyi kullanarak haritalardan önce yapman gerekenleri listeler",
@@ -866,7 +865,17 @@
     "You are wearing {0} charms. Please choose the right number.": "{0} charm takıyorsun. Lütfen doğru sayıyı seç.",
     "This charm slot is not unlocked yet.": "Bu charm yuvası henüz açılmadı.",
     "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Yeni bir charm yalnızca bu kadarıyla karşılaştırılır. Kemeri, görevi, pasif ağacı, runeları ve idolleri uygulama kendisi sayar.",
-    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Oyunun dili: {0}. Bu yüzden eşyalar, gem’ler, görevler ve özellikler burada oyundaki adlarıyla görünür."
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Oyunun dili: {0}. Bu yüzden eşyalar, gem’ler, görevler ve özellikler burada oyundaki adlarıyla görünür.",
+    "choose one:": "birini seç:",
+    "Your guide takes this. Click it when you have taken it.": "Rehberin bunu alıyor. Aldığında tıkla.",
+    "Your guide does not say which one.": "Rehberin hangisi olduğunu söylemiyor.",
+    "Which reward should I take for “{0}”: {1}?": "“{0}” için hangi ödülü almalıyım: {1}?",
+    "Which reward did you take?": "Hangi ödülü aldın?",
+    "Side quest": "Yan görev",
+    "Main quest": "Ana görev",
+    "Click it when you have taken it.": "Aldığında tıkla.",
+    "All quests ({0} of {1})": "Tüm görevler ({1} görevden {0} tanesi)",
+    "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "Kalıcı olan her şey. ★ rehberinin seçimidir. Açık ödülü olan bir bölgeye girdiğinde overlay haber verir. Bitenleri işaretle."
   },
   "server": {
     "Equip": "Kuşan",
@@ -1443,6 +1452,7 @@
     "Notable": "Notable",
     "Keystone": "Keystone",
     "fractured": "fractured",
-    "Unique": "Unique"
+    "Unique": "Unique",
+    "Reforging Bench": "Reforging Bench"
   }
 }

@@ -818,27 +818,77 @@ function renderQuests() {
   const row = q => {
     const here = area && q.area === area;
     const image = (S.quest_images || {})[q.id];
+    const open = !q.done && S.quest_choices[q.id];
     return `<label class="${here ? 'quest-here' : ''}"><input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''}>` +
       `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done ? 'done' : ''}">` +
-      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · <b>${esc(LS(G(q.reward || '')))}</b></span></label>`;
+      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · ${open ? L('choose one:') : `<b>${esc(rewardText(q.reward))}</b>`}</span></label>` +
+      (open ? `<div class="quest-options">${open.map(o => `<button type="button" class="quest-option${o.key === q.guide ? ' guide' : ''}" data-pick="${esc(q.id)}" value="${esc(o.key)}" ` +
+        `title="${o.key === q.guide ? L('Your guide takes this. Click it when you have taken it.') : L('Click it when you have taken it.')}">${o.key === q.guide ? '★ ' : ''}${esc(rewardText(o.reward))}</button>`).join('')}` +
+        (q.guide ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
+  };
+  // Every quest of the act, also those without a permanent reward. Those that are listed above share their tick
+  const everything = act => {
+    const list = (ALL_QUESTS?.list || []).filter(q => q.act === act);
+    if (!list.length) return '';
+    const own = new Map((S.char.quests || []).map(q => [q.id, q.done])), done = q => (own.has(q.reward_id) ? own.get(q.reward_id) : ALL_QUESTS.done.includes(q.id));
+    return `<details class="act-all" data-all="${act}" ${renderQuests.all.has(act) ? 'open' : ''}><summary>${L`All quests (${list.filter(done).length} of ${list.length})`}</summary>` +
+      list.map(q => `<label><input type="checkbox" ${own.has(q.reward_id) ? `data-quest="${esc(q.reward_id)}"` : `data-side="${esc(q.id)}"`} ${done(q) ? 'checked' : ''}><span class="${done(q) ? 'done' : ''}">` +
+        `<b>${esc(q.name)}</b> <span class="quest-kind">${q.kind === 'main' ? L('Main quest') : L('Side quest')}</span>` +
+        (q.rewards.length ? ` ${q.rewards.map(g => g.map(x => (x.guide ? '★ ' : '') + esc(x.name)).join(' / ')).join(' · ')}` : '') +
+        (q.text ? `<div class="quiet small">${esc(q.text)}</div>` : '') + '</span></label>').join('') + '</details>';
   };
   let h = '';
   for (const [act, qs] of byAct) {
     const name = act >= 7 ? L('Endgame') : L('Act ') + act;
     if (act < currentAct && qs.every(q => q.done)) {  // finished acts: one line, can be opened
-      h += L`<details class="act-done" data-act="${act}" ${renderQuests.open.has(act) ? 'open' : ''}><summary>${name} <span class="quiet">· all ${qs.length} done</span></summary>${qs.map(row).join('')}</details>`;
+      h += L`<details class="act-done" data-act="${act}" ${renderQuests.open.has(act) ? 'open' : ''}><summary>${name} <span class="quiet">· all ${qs.length} done</span></summary>${qs.map(row).join('')}${everything(act)}</details>`;
     } else {
-      h += `<div class="act-header${act === currentAct ? ' now' : ''}">${name}${act === currentAct ? L(' · you are here') : ''}</div>` + qs.map(row).join('');
+      h += `<div class="act-header${act === currentAct ? ' now' : ''}">${name}${act === currentAct ? L(' · you are here') : ''}</div>` + qs.map(row).join('') + everything(act);
     }
   }
   box.innerHTML = h;
 }
 renderQuests.open = new Set();
+renderQuests.all = new Set();
+const rewardText = r => LS(G(r || ''));
+let ALL_QUESTS = null; // loaded with the tab
+async function loadAllQuests() {
+  try { ALL_QUESTS = await api('/api/quests'); } catch { ALL_QUESTS = null; }
+  if (S) renderQuests();
+}
+window.addEventListener('gamelanguage', () => { if (ALL_QUESTS) loadAllQuests(); });
 $('#quests').addEventListener('toggle', e => {
   const d = e.target.closest('.act-done');
-  if (d) d.open ? renderQuests.open.add(+d.dataset.act) : renderQuests.open.delete(+d.dataset.act);
+  if (d && e.target === d) d.open ? renderQuests.open.add(+d.dataset.act) : renderQuests.open.delete(+d.dataset.act);
+  const all = e.target.closest('.act-all');
+  if (all) all.open ? renderQuests.all.add(+all.dataset.all) : renderQuests.all.delete(+all.dataset.all);
 }, true);
-$('#quests').addEventListener('change', e => { const cb = e.target.closest('[data-quest]'); if (cb) saveChar({ quests: { [cb.dataset.quest]: cb.checked } }); });
+$('#quests').addEventListener('change', async e => {
+  const cb = e.target;
+  cb.blur();  // the list is not drawn again while something in it has the focus
+  if (cb.dataset.side) {
+    ALL_QUESTS.done = cb.checked ? [...ALL_QUESTS.done, cb.dataset.side] : ALL_QUESTS.done.filter(x => x !== cb.dataset.side);
+    renderQuests();
+    return saveChar({ side_quests: { [cb.dataset.side]: cb.checked } });
+  }
+  const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id);
+  if (cb.checked && S.quest_choices[id] && !q.guide) {  // without a guide only you know what you took
+    const key = await runDialog(L`<p>Which reward did you take?</p><div class="ask-options">${S.quest_choices[id].map(o => `<button class="button" value="${esc(o.key)}">${esc(rewardText(o.reward))}</button>`).join('')}</div>`, () => {});
+    if (!key) { cb.checked = false; return; }
+    return saveChar({ picks: { [id]: key } });
+  }
+  saveChar({ quests: { [id]: cb.checked } });
+});
+$('#quests').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick], [data-ask-reward]');
+  if (!b) return;
+  b.blur();
+  if (b.dataset.pick) return saveChar({ picks: { [b.dataset.pick]: b.value } });
+  const q = S.char.quests.find(x => x.id === b.dataset.askReward);
+  showTab('advisor');
+  $('#question').value = L`Which reward should I take for “${rewardText(q.name.split(' (')[0])}”: ${S.quest_choices[q.id].map(o => rewardText(o.reward)).join(' / ')}?`;
+  $('#question').focus();
+});
 
 // ---------- Advisor: patch status ----------
 function renderPatch() {

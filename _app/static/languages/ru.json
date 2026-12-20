@@ -51,7 +51,6 @@
     "e.g. \"Rings\" \"Lightning Res\"": "напр. \"Rings\" \"Lightning Res\"",
     "Save": "Сохранить",
     "Quest rewards": "Награды за задания",
-    "From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "Из твоего гайда. Оверлей сообщит, когда ты войдёшь в область с невзятой наградой. Отмечай, что уже сделано.",
     "Ready for maps?": "Всё готово к картам?",
     "Checklist": "Чек-лист",
     "The AI uses everything the app knows about you to list what you should do before maps": "ИИ берёт всё, что приложение знает о тебе, и составляет список дел до карт",
@@ -866,7 +865,17 @@
     "You are wearing {0} charms. Please choose the right number.": "На тебе чармов: {0}. Выбери верное число.",
     "This charm slot is not unlocked yet.": "Этот слот для чарма ещё не открыт.",
     "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Новый чарм сравнивается только с таким числом. Пояс, задание, дерево пассивок, руны и идолов приложение считает само.",
-    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Язык твоей игры: {0}. Поэтому предметы, камни, задания и моды называются здесь так же, как там."
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Язык твоей игры: {0}. Поэтому предметы, камни, задания и моды называются здесь так же, как там.",
+    "choose one:": "на выбор:",
+    "Your guide takes this. Click it when you have taken it.": "Это берёт твой гайд. Нажми, когда возьмёшь.",
+    "Your guide does not say which one.": "Гайд не говорит, что именно.",
+    "Which reward should I take for “{0}”: {1}?": "Какую награду взять в задании «{0}»: {1}?",
+    "Which reward did you take?": "Какую награду ты берёшь?",
+    "Side quest": "Побочное задание",
+    "Main quest": "Основное задание",
+    "Click it when you have taken it.": "Нажми, когда возьмёшь.",
+    "All quests ({0} of {1})": "Все задания ({0} из {1})",
+    "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "Всё, что останется навсегда. ★ отмечает выбор твоего гайда. Оверлей сообщит, когда ты войдёшь в область с неполученной наградой. Отмечай то, что сделано."
   },
   "server": {
     "Equip": "Надеть",
@@ -1443,7 +1452,8 @@
     "Notable": "Notable",
     "Keystone": "Keystone",
     "fractured": "fractured",
-    "Unique": "Unique"
+    "Unique": "Unique",
+    "Reforging Bench": "Reforging Bench"
   },
   "_same_as_game": {
     "texts": {
@@ -1585,7 +1595,8 @@
       "Notable": "Значимое умение",
       "Keystone": "Ключевое умение",
       "fractured": "расколотое",
-      "Unique": "Уникальный"
+      "Unique": "Уникальный",
+      "Reforging Bench": "Верстак для перековки"
     }
   }
 }

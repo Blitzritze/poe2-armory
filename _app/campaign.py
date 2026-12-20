@@ -3,7 +3,9 @@
 search strings from the guide."""
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 # Town → act (towns according to poe2wiki; the Ziggurat Refuge is the epilogue = endgame)
 TOWN_ACT = {"Clearfell Encampment": 1, "The Ardura Caravan": 2, "Ziggurat Encampment": 3, "Kingsmarch": 4,
@@ -39,6 +41,54 @@ def quests_from_guide(text: str) -> list[dict]:
         q["reward"] = ", ".join(q["reward"])
     names = {q["quest"] for q in out}
     return [q for q in out if DOUBLE_IN_GUIDE.get(q["quest"]) not in names]
+
+
+# --- Rewards to choose from ----------------------------------------------------------------------------
+
+REWARDS = json.loads((Path(__file__).resolve().parent / "templates" / "quests.json").read_text(encoding="utf-8"))  # all permanent rewards of the game
+CHOICES = {q["id"]: q["choices"] for q in REWARDS if "choices" in q}
+VALUES = ("resi", "attributes", "spirit", "life")
+
+
+def _fitting(choices: list[dict], reward: str) -> str | None:
+    hits = [c["key"] for c in choices if re.search(c["match"], reward, re.I)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def apply_choices(quests: list[dict], guide: str = "", english=lambda t: t) -> tuple[list[dict], bool]:
+    """Adds permanent rewards that are missing and settles the ones with a choice. What you have taken counts, then what your guide says.
+
+    guide: text of the guide. english: turns a stored reward of an old profile into English. Returns (list, changed)."""
+    out = [dict(q) for q in quests]
+    names = {q["name"].split(" (")[0].lower() for q in out}
+    for t in REWARDS:
+        if not any(q["id"] == t["id"] for q in out) and t["name"].split(" (")[0].lower() not in names:
+            out.append({k: v for k, v in t.items() if k not in ("choices", "quest")})
+    listed = quests_from_guide(guide)
+    for q in out:
+        choices = CHOICES.get(q["id"])
+        if not choices:
+            continue
+        there = next((g["reward"] for g in listed if g["act"] == q["act"] and g["quest"].lower() in q["name"].lower()), None)
+        advice = _fitting(choices, there) if there else None
+        if not advice:  # guides without such a list name the item
+            named = [c["key"] for c in choices if c.get("item") and re.search(rf"\b{re.escape(c['item'])}\b", guide, re.I)]
+            advice = named[0] if len(named) == 1 else None
+        taken = q.get("pick") if q.get("pick") in {c["key"] for c in choices} else None
+        if not taken and q.get("done") and "guide" not in q:
+            taken = _fitting(choices, english(q.get("reward") or ""))
+        chosen = next((c for c in choices if c["key"] == (taken or advice)), None)
+        for k in (*VALUES, "pick", "guide"):
+            q.pop(k, None)
+        q["guide"] = advice
+        if taken:
+            q["pick"] = taken
+        q["reward"] = chosen["reward"] if chosen else next(t["reward"] for t in REWARDS if t["id"] == q["id"])
+        q.update({k: chosen[k] for k in VALUES if chosen and k in chosen})
+    rank = {t["id"]: n for n, t in enumerate(REWARDS)}
+    if len(out) > len(quests):  # new ones at their place, your own order stays
+        out.sort(key=lambda q: (q.get("act", 99), 0 if any(x["id"] == q["id"] for x in quests) else 1, rank.get(q["id"], 999)))
+    return out, out != quests
 
 
 def _slug(s: str) -> str:

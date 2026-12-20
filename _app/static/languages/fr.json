@@ -51,7 +51,6 @@
     "e.g. \"Rings\" \"Lightning Res\"": "ex. \"Rings\" \"Lightning Res\"",
     "Save": "Enregistrer",
     "Quest rewards": "Récompenses de quête",
-    "From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "D’après ton guide. L’overlay te prévient quand tu entres dans une zone où une récompense t’attend. Coche ce qui est fait.",
     "Ready for maps?": "Prêt pour les maps ?",
     "Checklist": "Checklist",
     "The AI uses everything the app knows about you to list what you should do before maps": "L’IA se sert de tout ce que l’app sait de toi pour lister ce qu’il faut faire avant les maps",
@@ -866,7 +865,17 @@
     "You are wearing {0} charms. Please choose the right number.": "Tu portes {0} charms. Choisis le bon nombre.",
     "This charm slot is not unlocked yet.": "Cet emplacement de charm n’est pas encore débloqué.",
     "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Un nouveau charm n’est comparé qu’à ce nombre. L’app compte elle-même la ceinture, la quête, l’arbre des talents, les runes et les idoles.",
-    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Ton jeu est en {0}. Les objets, gemmes, quêtes et mods gardent donc le nom qu’ils y portent."
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "Ton jeu est en {0}. Les objets, gemmes, quêtes et mods gardent donc le nom qu’ils y portent.",
+    "choose one:": "au choix :",
+    "Your guide takes this. Click it when you have taken it.": "Ton guide prend ceci. Clique dessus quand tu l’as pris.",
+    "Your guide does not say which one.": "Ton guide ne précise pas laquelle.",
+    "Which reward should I take for “{0}”: {1}?": "Quelle récompense dois-je prendre pour « {0} » : {1} ?",
+    "Which reward did you take?": "Quelle récompense as-tu prise ?",
+    "Side quest": "Quête secondaire",
+    "Main quest": "Quête principale",
+    "Click it when you have taken it.": "Clique dessus quand tu l’as pris.",
+    "All quests ({0} of {1})": "Toutes les quêtes ({0} sur {1})",
+    "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "Tout ce que tu gardes pour de bon. ★ indique ce que prend ton guide. L’overlay te prévient quand tu entres dans une zone avec une récompense en attente. Coche ce qui est fait."
   },
   "server": {
     "Equip": "Équiper",
@@ -1443,7 +1452,8 @@
     "Notable": "Notable",
     "Keystone": "Keystone",
     "fractured": "fractured",
-    "Unique": "Unique"
+    "Unique": "Unique",
+    "Reforging Bench": "Reforging Bench"
   },
   "_same_as_game": {
     "texts": {
@@ -1596,7 +1606,8 @@
       "Inventory": "Inventaire",
       "Notable": "Éminent",
       "Keystone": "Charnière",
-      "fractured": "fissuré"
+      "fractured": "fissuré",
+      "Reforging Bench": "Établi de reforgeage"
     }
   }
 }

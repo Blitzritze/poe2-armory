@@ -55,6 +55,15 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-ligh
 .act-done { margin: 6px 0 2px; }
 .act-done > summary { cursor: pointer; font-variant: small-caps; color: var(--gold); font-size: 13px; }
 .act-done[open] > summary { margin-bottom: 4px; }
+.act-all { margin: 2px 0 8px 31px; }
+.act-all > summary { cursor: pointer; color: var(--quiet); font-size: 12.5px; }
+.act-all > label { padding: 4px 0; font-size: 13.5px; }
+.quest-kind { margin: 0 4px; padding: 0 6px; border: 1px solid #3a2f21; border-radius: 8px; color: var(--quiet); font-size: 11px; white-space: nowrap; }
+.quest-options { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: -1px 0 4px 55px; }
+.quest-option { padding: 2px 9px; border: 1px solid #3a2f21; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.quest-option:hover { border-color: var(--bronze-light); color: var(--white); }
+.quest-option.guide { border-color: var(--gold); color: var(--gold); }
+.ask-options { display: grid; gap: 6px; } .ask-options .button { text-align: left; }
 .older { margin-top: 10px; } .older > summary { cursor: pointer; color: var(--quiet); font-variant: small-caps; padding: 6px 0; }
 .older > summary:hover { color: var(--gold); }
 .archive-old { margin-top: 10px; border-top: 1px solid #2e261b; padding-top: 8px; }

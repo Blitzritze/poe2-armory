@@ -35,7 +35,8 @@
   "reward": "Grants Two Weapon Set Passive Skill Points",
   "from_guide": true,
   "area": "Ogham Farmlands",
-  "done": false
+  "done": false,
+  "quest": "The Lost Lute"
  },
  {
   "id": "candlemass",
@@ -61,7 +62,22 @@
   "name": "Medallion (Valley of the Titans)",
   "reward": "+1 charm slot",
   "area": "Valley of the Titans",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "charges",
+    "reward": "+1 charm slot, 30% increased Charm Charges gained",
+    "match": "charges gained",
+    "item": "Kabala Clan Relic"
+   },
+   {
+    "key": "duration",
+    "reward": "+1 charm slot, 30% increased Charm Effect Duration",
+    "match": "effect duration",
+    "item": "Sun Clan Relic"
+   }
+  ],
+  "quest": "Ancient Vows"
  },
  {
   "id": "final-letter",
@@ -70,7 +86,8 @@
   "reward": "Grants Two Weapon Set Passive Skill Points",
   "from_guide": true,
   "area": "Deshar",
-  "done": false
+  "done": false,
+  "quest": "Tradition's Toll"
  },
  {
   "id": "sisters",
@@ -105,10 +122,30 @@
   "id": "venom-draught",
   "act": 3,
   "name": "Venom Draught (The Venom Crypts)",
-  "reward": "25% increased Stun Threshold",
-  "from_guide": true,
+  "reward": "25% increased Stun Threshold or 30% increased Elemental Ailment Threshold or 25% increased Mana Regeneration Rate",
   "area": "The Venom Crypts",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "stone",
+    "reward": "25% increased Stun Threshold",
+    "match": "stun threshold|betäubungsschwelle",
+    "item": "Venom Draught of Stone"
+   },
+   {
+    "key": "veil",
+    "reward": "30% increased Elemental Ailment Threshold",
+    "match": "ailment threshold",
+    "item": "Venom Draught of the Veil"
+   },
+   {
+    "key": "clarity",
+    "reward": "25% increased Mana Regeneration Rate",
+    "match": "mana regeneration",
+    "item": "Venom Draught of Clarity"
+   }
+  ],
+  "quest": "The Slithering Dead"
  },
  {
   "id": "blackjaw",
@@ -128,7 +165,8 @@
   "reward": "+30 Spirit",
   "spirit": 30,
   "area": "The Azak Bog",
-  "done": false
+  "done": false,
+  "quest": "Tribal Vengeance"
  },
  {
   "id": "the-molten-vault",
@@ -137,7 +175,8 @@
   "reward": "Reforging Bench",
   "from_guide": true,
   "area": "The Molten Vault",
-  "done": false
+  "done": false,
+  "quest": "Treasures of Utzaal"
  },
  {
   "id": "blood-sacrifice",
@@ -164,16 +203,31 @@
   "reward": "Two Weapon Set Passive Skill Points, Skill Gem(Lv 13), Delirium Drop",
   "from_guide": true,
   "area": "Journey's End",
-  "done": false
+  "done": false,
+  "quest": "Dark Mists"
  },
  {
   "id": "great-white-one",
   "act": 4,
   "name": "Great White One (Whakapanu Island)",
-  "reward": "+30% increased Armour, Evasion and Energy Shield (hand in the Shark Fin to Kaimana in Ngakanu or Kingsmarch)",
-  "from_guide": true,
+  "reward": "30% increased Global Armour, Evasion and Energy Shield or +15% of Armour also applies to Elemental Damage, Gain Deflection Rating equal to 12% of Evasion Rating, 12% faster start of Energy Shield Recharge",
   "area": "Whakapanu Island",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "kaom",
+    "reward": "30% increased Global Armour, Evasion and Energy Shield",
+    "match": "armour, evasion|rüstung, ausweichen",
+    "item": "Kaom's Lesson"
+   },
+   {
+    "key": "rakiata",
+    "reward": "+15% of Armour also applies to Elemental Damage, Gain Deflection Rating equal to 12% of Evasion Rating, 12% faster start of Energy Shield Recharge",
+    "match": "also applies to elemental|deflection",
+    "item": "Rakiata's Lesson"
+   }
+  ],
+  "quest": "Tribal Medicine"
  },
  {
   "id": "navali-s-rest",
@@ -197,43 +251,118 @@
   "id": "tawhoa",
   "act": 4,
   "name": "Tawhoa's Test (Halls of the Dead)",
-  "reward": "+5% Lightning",
-  "resi": {
-   "lightning": 5
-  },
+  "reward": "+5% Lightning or +5 Dexterity",
   "area": "Halls of the Dead",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "lightning",
+    "reward": "+5% Lightning",
+    "match": "lightning|blitz",
+    "item": "Lightning Tattoo of Tawhoa",
+    "resi": {
+     "lightning": 5
+    }
+   },
+   {
+    "key": "dex",
+    "reward": "+5 Dexterity",
+    "match": "dexterity|geschick",
+    "item": "Dexterity Tattoo of Tawhoa",
+    "attributes": {
+     "dex": 5
+    }
+   }
+  ],
+  "quest": "Tawhoa's Test"
  },
  {
   "id": "goddess-of-justice",
   "act": 4,
   "name": "Goddess of Justice (Abandoned Prison)",
-  "reward": "30% increased Mana Recovery from Flasks",
-  "from_guide": true,
+  "reward": "30% increased Life Recovery from Flasks or 30% increased Mana Recovery from Flasks",
   "area": "Abandoned Prison",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "life",
+    "reward": "30% increased Life Recovery from Flasks",
+    "match": "life recovery|leben"
+   },
+   {
+    "key": "mana",
+    "reward": "30% increased Mana Recovery from Flasks",
+    "match": "mana recovery|mana"
+   }
+  ],
+  "quest": "Abandoned Prison"
  },
  {
   "id": "tasalio",
   "act": 4,
   "name": "Tasalio's Test (Halls of the Dead)",
-  "reward": "+5% Cold",
-  "resi": {
-   "cold": 5
-  },
+  "reward": "+5% Cold or +5 Intelligence",
   "area": "Halls of the Dead",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "cold",
+    "reward": "+5% Cold",
+    "match": "cold|kälte",
+    "item": "Cold Tattoo of Tasalio",
+    "resi": {
+     "cold": 5
+    }
+   },
+   {
+    "key": "int",
+    "reward": "+5 Intelligence",
+    "match": "intelligence|intelligenz",
+    "item": "Intelligence Tattoo of Tasalio",
+    "attributes": {
+     "int": 5
+    }
+   }
+  ],
+  "quest": "Tasalio's Test"
  },
  {
   "id": "ngamahu",
   "act": 4,
   "name": "Ngamahu's Test (Halls of the Dead)",
-  "reward": "+5% Fire",
-  "resi": {
-   "fire": 5
-  },
+  "reward": "+5% Fire or +5 Strength",
   "area": "Halls of the Dead",
-  "done": false
+  "done": false,
+  "choices": [
+   {
+    "key": "fire",
+    "reward": "+5% Fire",
+    "match": "fire|feuer",
+    "item": "Fire Tattoo of Ngamahu",
+    "resi": {
+     "fire": 5
+    }
+   },
+   {
+    "key": "str",
+    "reward": "+5 Strength",
+    "match": "strength|stärke",
+    "item": "Strength Tattoo of Ngamahu",
+    "attributes": {
+     "str": 5
+    }
+   }
+  ],
+  "quest": "Ngamahu's Test"
+ },
+ {
+  "id": "trial-of-the-ancestors",
+  "act": 4,
+  "name": "Trial of the Ancestors (Trial of the Ancestors)",
+  "reward": "Grants Two Weapon Set Passive Skill Points",
+  "area": "Trial of the Ancestors",
+  "done": false,
+  "quest": "Trial of the Ancestors"
  },
  {
   "id": "theater-of-flesh",
@@ -242,7 +371,8 @@
   "reward": "Grants Two Weapon Set Passive Skill Points",
   "from_guide": true,
   "area": "Den of Pleasure",
-  "done": false
+  "done": false,
+  "quest": "Dear Veronica"
  },
  {
   "id": "thrax-cyclops-of-trarthus",
@@ -260,7 +390,17 @@
   "reward": "+40 Spirit",
   "spirit": 40,
   "area": "Blighted Crypt",
-  "done": false
+  "done": false,
+  "quest": "The Blighted"
+ },
+ {
+  "id": "mysterious-vial",
+  "act": 5,
+  "name": "Mysterious Vial (The Cisterns)",
+  "reward": "5% increased maximum Life",
+  "area": "The Cisterns",
+  "done": false,
+  "quest": "Restoring the Supply"
  },
  {
   "id": "church-of-the-fractured",
@@ -269,6 +409,14 @@
   "reward": "Grants Two Weapon Set Passive Skill Points",
   "from_guide": true,
   "area": "Oriana's Dream",
+  "done": false
+ },
+ {
+  "id": "the-beast",
+  "act": 6,
+  "name": "The Beast (Nexus of Nightmare)",
+  "reward": "Grants Two Weapon Set Passive Skill Points",
+  "area": "Nexus of Nightmare",
   "done": false
  },
  {
@@ -287,6 +435,44 @@
   "kind": "trial",
   "name": "Ascension 4: Trial of Chaos with 10 rooms (from level 65) or Trial of the Sekhemas from area level 75",
   "reward": "2 ascendancy points",
+  "done": false
+ },
+ {
+  "id": "olroth",
+  "act": 7,
+  "name": "Olroth's Boon (Grand Expedition)",
+  "reward": "Grants a Passive Skill Point",
+  "area": null,
+  "done": false
+ },
+ {
+  "id": "vorana",
+  "act": 7,
+  "name": "Vorana's Boon (Grand Expedition)",
+  "reward": "+5% to all Elemental Resistances",
+  "resi": {
+   "fire": 5,
+   "cold": 5,
+   "lightning": 5
+  },
+  "area": null,
+  "done": false
+ },
+ {
+  "id": "uhtred",
+  "act": 7,
+  "name": "Uhtred's Boon (Grand Expedition)",
+  "reward": "+10 Spirit",
+  "spirit": 10,
+  "area": null,
+  "done": false
+ },
+ {
+  "id": "medved",
+  "act": 7,
+  "name": "Medved's Boon (Grand Expedition)",
+  "reward": "5% increased maximum Life, 5% increased maximum Mana",
+  "area": null,
   "done": false
  }
 ]

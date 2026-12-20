@@ -50,7 +50,6 @@
     "e.g. \"Rings\" \"Lightning Res\"": "เช่น \"Rings\" \"Lightning Res\"",
     "Save": "บันทึก",
     "Quest rewards": "รางวัลเควสต์",
-    "From your guide. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "มาจากไกด์ที่ใช้ โอเวอร์เลย์จะแจ้งเตือนเมื่อเข้าพื้นที่ที่ยังมีรางวัลเหลืออยู่ อันไหนทำเสร็จแล้วก็ติ๊กไว้",
     "Ready for maps?": "พร้อมลงแมพหรือยัง?",
     "Checklist": "เช็กลิสต์",
     "The AI uses everything the app knows about you to list what you should do before maps": "AI ใช้ทุกอย่างที่แอปรู้มาสรุปว่าควรทำอะไรก่อนลงแมพ",
@@ -865,7 +864,17 @@
     "You are wearing {0} charms. Please choose the right number.": "ใส่ Charm อยู่ {0} ชิ้น เลือกจำนวนที่ถูกต้อง",
     "This charm slot is not unlocked yet.": "ช่อง Charm นี้ยังไม่ปลดล็อก",
     "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Charm ชิ้นใหม่จะเทียบแค่ตามจำนวนนี้ แอปนับเข็มขัด เควสต์ ตารางพาสซีฟ อักขระ และเทวรูปให้เอง",
-    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "เกมใช้ภาษา {0} ไอเทม Skill Gem เควสต์ และม็อดจึงแสดงชื่อตามในเกม"
+    "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "เกมใช้ภาษา {0} ไอเทม Skill Gem เควสต์ และม็อดจึงแสดงชื่อตามในเกม",
+    "choose one:": "เลือกหนึ่งอย่าง:",
+    "Your guide takes this. Click it when you have taken it.": "ไกด์เลือกอันนี้ คลิกเมื่อรับแล้ว",
+    "Your guide does not say which one.": "ไกด์ไม่ได้บอกว่าอันไหน",
+    "Which reward should I take for “{0}”: {1}?": "ควรเลือกรางวัลไหนใน “{0}”: {1}?",
+    "Which reward did you take?": "รับรางวัลไหนไป",
+    "Side quest": "เควสต์รอง",
+    "Main quest": "เควสต์หลัก",
+    "Click it when you have taken it.": "คลิกเมื่อรับแล้ว",
+    "All quests ({0} of {1})": "เควสต์ทั้งหมด ({0} จาก {1})",
+    "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "ทุกอย่างที่ได้ถาวร ★ คือสิ่งที่ไกด์เลือก โอเวอร์เลย์จะแจ้งเมื่อเข้าพื้นที่ที่ยังมีรางวัลค้างอยู่ ติ๊กสิ่งที่ทำเสร็จแล้ว"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1442,7 +1451,8 @@
     "Notable": "Notable",
     "Keystone": "Keystone",
     "fractured": "fractured",
-    "Unique": "Unique"
+    "Unique": "Unique",
+    "Reforging Bench": "Reforging Bench"
   },
   "_same_as_game": {
     "texts": {
@@ -1587,7 +1597,8 @@
       "Notable": "พาสซีฟกลาง",
       "Keystone": "คีย์สโตน",
       "fractured": "แตกร้าว",
-      "Unique": "ยูนิค"
+      "Unique": "ยูนิค",
+      "Reforging Bench": "โต๊ะหลอม"
     }
   }
 }
