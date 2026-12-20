@@ -624,7 +624,7 @@ class Run:
         self.notes.append("clipboard: " + self.page.evaluate("navigator.clipboard.readText()"))
         self.step("campaign: delete, but cancel", self.say(False), self.click("Delete", tags="main button"))
         self.step("campaign: delete", self.click("Delete", tags="main button", nth=1))
-        self.step("campaign: tick off a quest", self.tick(-1), self.tick(4))
+        self.step("campaign: tick off a quest", self.tick(-1, "#quests"), self.tick(4, "#quests"))
         self.step("campaign: vendor speaks", self.game("[SCENE] Set Source [Ziggurat Encampment]", "Servi: Welcome back."))
         self.step("campaign: next act", self.game("[SCENE] Set Source [Kingsmarch]"), looks=True)
 
