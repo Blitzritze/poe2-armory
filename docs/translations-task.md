@@ -109,7 +109,7 @@ Commit and push.
 | Portuguese (Brazil) | done, not proofread by a person yet |
 | Russian | done, not proofread by a person yet |
 | Korean | done, not proofread by a person yet |
-| Japanese | open |
+| Japanese | done, not proofread by a person yet |
 | Traditional Chinese | open |
 | Thai | open |
 | Turkish | open |
