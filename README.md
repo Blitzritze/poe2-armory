@@ -66,9 +66,9 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot and suggests the next points. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
-| **Campaign** | Follows your act, area and level, lists open quest rewards and shows a small quest tracker on top of the game. |
+| **Campaign** | Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
-| **Your game's language** | Play in English, German or one of [eight other languages](docs/guide.md#language-of-the-game). The app recognises it and shows items as they are in your game. |
+| **Your game's language** | Play in English, German or one of [eight other languages](docs/guide.md#language-of-the-game). The app recognises it and shows items as they are in your game. The app itself speaks all of them, and Turkish. |
 | **Advisor** | Answers questions about your character and knows your gear, tree, goals and the latest patch notes. |
 
 <table>
