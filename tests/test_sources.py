@@ -1,0 +1,171 @@
+"""The sources of the game data give broken answers or the game has changed. Nothing stored gets lost. Run: python -m unittest discover tests"""
+import io
+import json
+import sys
+import tempfile
+import unittest
+import urllib.error
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import game_language as gl  # noqa: E402
+import gamedata  # noqa: E402
+import server  # noqa: E402
+import tree  # noqa: E402
+import updates  # noqa: E402
+
+OLD = "2026-01-01 10:00:00"
+STRANGE = [b"", b"<html>Log in to the Wi-Fi</html>", b"[]", b"{}", b"null", b'[1, null, "x"]', b'{"a": [1, 2], "b": null}']
+
+
+def tree_data(first: int = 1) -> dict:
+    """A tree of 2,500 nodes in a row, the first one is the start of the Druid."""
+    nodes = {str(i): {"x": i, "y": 0, "name": f"Node {i}", "group": 1, "orbit": 0, "id": f"node{i}", "in": [], "out": [str(i + 1)] if i < first + 2499 else []} for i in range(first, first + 2500)}
+    nodes[str(first)]["classStartIndex"] = [0]
+    nodes[str(first + 1)].update(isAscendancyStart=True, ascendancyId="Druid1", name="Oracle")
+    return {"min_x": 0, "min_y": 0, "max_x": 9, "max_y": 9, "groups": {"1": {"x": 0, "y": 0}}, "nodes": nodes,
+            "edges": [{"from": i, "to": i + 1} for i in range(first, first + 2499)],
+            "classes": [{"name": "Druid", "ascendancies": [{"id": "Druid1", "name": "Oracle"}]}]}
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.dir = Path(d.name)
+
+
+class Lists(Folder):
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(gamedata, "DIR", self.dir)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_gem_names_and_areas_stay(self):
+        gems, areas = {f"SkillGem{i}": f"Gem {i}" for i in range(10)}, {f"G{i}": f"Area {i}" for i in range(10)}
+        gamedata._write("names.json", {"format": gamedata.NAMES_FORMAT, "time": OLD, "gems": gems, "bases": ["Ruby Ring"]})
+        gamedata._write("areas.json", {"time": OLD, "areas": areas})
+        few = json.dumps({"Metadata/Items/Gems/SkillGemNew": {"name": "New"}}).encode()
+        for answer in (*STRANGE, few):
+            with self.subTest(answer):
+                self.assertEqual(gamedata.names([], lambda: answer), (gems, {"Ruby Ring"}))
+                self.assertEqual(gamedata.areas(True, lambda url: answer), areas)
+
+    def test_without_stored_gem_names_there_is_a_message(self):
+        for answer in STRANGE:
+            with self.subTest(answer), self.assertRaises(RuntimeError):
+                gamedata.names([], lambda: answer)
+
+    def test_recommended_supports_stay(self):
+        gamedata._write("supports.json", {"Entangle": {"time": OLD, "tiers": [["Zenith II"]]}})
+        gamedata.load_supports(["Entangle"], lambda page: "<html>something else</html>", pause=0)
+        self.assertEqual(gamedata.supports()["Entangle"]["tiers"], [["Zenith II"]])
+
+    def test_a_strange_answer_while_looking_for_updates(self):
+        for answer in STRANGE:
+            with self.subTest(answer), mock.patch.object(updates, "look", lambda: updates_look("1.0.0", lambda url: answer)), \
+                    mock.patch.object(server.translation, "report", lambda *a: None):
+                server.look_for_update()  # no exception
+
+
+    def test_a_page_that_is_not_from_the_source_does_not_count_as_loaded(self):
+        class Answer(io.BytesIO):
+            headers = {}
+        for text, fine in (("<html>Log in to the Wi-Fi</html>", False), ("", False), ('<img src="https://cdn.poe2db.tw/x.webp">', True)):
+            with self.subTest(text), mock.patch.object(gl.urllib.request, "urlopen", lambda *a, **k: Answer(text.encode())):
+                if fine:
+                    self.assertEqual(gl._fetch(gl.DB_URL + "de/Rings"), text)
+                else:
+                    self.assertRaises(OSError, gl._fetch, gl.DB_URL + "de/Rings")
+
+    def test_gems_and_areas_are_renewed_and_stay_until_then(self):
+        data = {"format": gl.FORMAT, "code": "de", "loaded": OLD, "words": {}, "words_en": {}, "names": {}, "stats": [], "tags": {}, "lines": [], "mods": [],
+                "pages": ["Rings"], "skills": {}, "magic": {}, "classes": {}, "gems": {"Entangle": [["Alt", "Old"]]}, "places": {"Azak Bog": "Alter Name"},
+                "place_pages": list(gl.PLACE_PAGES), "place_tried": ["Azak Bog"]}
+        gamedata._write("language-de.json", data)
+        self.addCleanup(gl._CACHE.pop, "de", None)
+        gl._CACHE.pop("de", None)
+        fresh = {**{k: v for k, v in data.items() if k not in ("places", "place_pages", "place_tried")}, "gems": {}, "pages": [], "loaded": server.now()}
+        with mock.patch.object(gl, "build", lambda code, source: fresh):
+            d = gl.load("de")
+        self.assertEqual((d.data["gems"], d.data["places"]), (data["gems"], data["places"]))
+
+        def offline(url):
+            raise OSError("no connection")
+        self.assertEqual(gl.gem_lines(d, "Entangle", offline), [["Alt", "Old"]])
+        gl.load_places(d, [], offline, 0)
+        self.assertEqual((d.data["places"], d.data["place_pages"]), (data["places"], []))
+        with mock.patch.object(gl, "gem_box", lambda page: [[page]]):
+            self.assertEqual(gl.gem_lines(d, "Entangle", lambda url: "Neu" if "/de/" in url else "New"), [["Neu", "New"]])
+            self.assertEqual(gl.gem_lines(d, "Entangle", offline), [["Neu", "New"]])  # only once
+        with mock.patch.object(gl, "read_places", lambda local, english: {"Azak Bog": "Neuer Name"}), mock.patch.object(gl, "gem_box", lambda page: []):
+            gl.load_places(d, [], lambda url: "", 0)
+        self.assertEqual(d.data["places"], {"Azak Bog": "Neuer Name"})
+
+
+updates_look = updates.look
+
+
+class Tree(Folder):
+    def setUp(self):
+        super().setUp()
+        for target, name, value in ((tree, "DIR", self.dir), (tree, "_COMPACT", None), (tree, "_GRAPH", None), (tree, "VERSION", "1.0.0"),
+                                    (tree, "_RETRY", {"at": 0.0}), (tree, "_load", self.load), (tree.translation, "report", lambda *a: None)):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(tree.node_ids.cache_clear)
+        tree.node_ids.cache_clear()
+        self.source, self.broken = tree_data(), None
+        tree.ensure()
+        tree.compact()
+        tree.VERSION, self.source = "1.1.0", tree_data(first=11)  # ten nodes are gone, ten are new
+
+    def load(self, rel, target):
+        if rel == self.broken:
+            raise urllib.error.URLError("no connection")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(self.source if rel == "data.json" else {}), encoding="utf-8")
+
+    def test_a_new_version_replaces_the_stored_one(self):
+        self.assertTrue(tree.outdated())
+        tree.ensure()
+        self.assertFalse(tree.outdated())
+        self.assertEqual((tree.compact()["version"], "5" in tree.compact()["nodes"], "2505" in tree.compact()["nodes"]), ("1.1.0", False, True))
+        self.assertEqual(tree.node_ids()["node2505"], "2505")
+        self.assertFalse((self.dir / "new").exists())
+
+    def test_the_old_one_stays_if_anything_is_missing(self):
+        before = (self.dir / "data.json").read_bytes()
+        for self.broken in ("data.json", "assets/frame.webp"):
+            tree._RETRY["at"] = 0.0
+            tree.ensure()
+            self.assertEqual((tree.compact()["version"], "5" in tree.compact()["nodes"], (self.dir / "data.json").read_bytes() == before), ("1.0.0", True, True))
+        self.broken, self.source = None, {"nodes": {}, "groups": {}, "classes": [], "min_x": 0, "min_y": 0, "max_x": 0, "max_y": 0}
+        tree._RETRY["at"] = 0.0
+        tree.ensure()
+        self.assertEqual(tree.compact()["version"], "1.0.0")
+
+    def test_saved_trees_lose_only_the_nodes_that_are_gone(self):
+        saved = self.dir / "saved.json"
+        saved.write_text(json.dumps({"current": {"nodes": {"5": "main", "20": "main"}}, "target": {"nodes": {"6": "main", "21": "set1"}, "levels": {"6": [[1, 9, "main"]]}},
+                                     "targets": {"act1": {"nodes": {"7": "main"}}}}), encoding="utf-8")
+        self.assertEqual(len(tree.read(saved)["current"]["nodes"]), 2)
+        tree.ensure()
+        d = tree.read(saved)
+        self.assertEqual((d["current"]["nodes"], d["target"]["nodes"], d["targets"]["act1"]["nodes"]), ({"20": "main"}, {"21": "set1"}, {}))
+        tree.overview(d, "Druid / Oracle", "final", 40)
+        self.assertIn("1 main points", tree.summary(d, "Druid / Oracle", 3, 40))
+
+    def test_a_damaged_file_is_loaded_again(self):
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        for n in ("data.json", "compact.json"):
+            (self.dir / n).write_text('{"nodes": {"1"', encoding="utf-8")
+        tree._COMPACT = None
+        self.assertEqual(len(tree.compact()["nodes"]), 2500)
+
+
+if __name__ == "__main__":
+    unittest.main()

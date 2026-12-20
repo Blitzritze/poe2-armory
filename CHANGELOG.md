@@ -24,6 +24,8 @@ What has changed for players, newest version first. The app shows this text befo
 - Charm slots from the quest, from runes, idols and the passive tree were not counted
 - A few words such as “Level”, “Notable” and “Inventory” were always in English
 - Quest rewards: the second ascendancy trial was half English if your game was not in English
+- **When the game changes:** An update of the app can now bring a new passive tree and changed quest rewards to the characters you already have. Your ticks stay. In saved trees, only points that no longer exist are left out
+- If a source of the game data is down or sends something unexpected, the app keeps what it has and tries again later. Until now it could lose supports, names of areas or texts of gems that way
 
 ### Known issues
 

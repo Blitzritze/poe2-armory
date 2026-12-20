@@ -147,7 +147,10 @@ def is_unknown_language(text: str | None) -> bool:
 def _fetch(url: str) -> str:
     with urllib.request.urlopen(urllib.request.Request(url, headers=gamedata.UA), timeout=45) as r:
         raw = r.read()
-        return (gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw).decode("utf-8", "replace")
+        text = (gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw).decode("utf-8", "replace")
+    if url.startswith(DB_URL) and not url.endswith(".json") and "poe2db.tw" not in text:
+        raise OSError(f"{url}: not the expected page")  # for example the login page of a Wi-Fi. It must not count as loaded
+    return text
 
 
 def read_words(script: str) -> dict:
@@ -373,7 +376,8 @@ def load(code: str, wanted: bool = False, source=_fetch) -> "Dictionary":
             old = gamedata._read(_file(code), {})
             fresh["magic"] = old.get("magic") or {}
             if old.get("format") == FORMAT:
-                fresh.update({k: old[k] for k in ("gems", "places", "place_pages", "place_tried") if old.get(k)})
+                fresh.update({k: old[k] for k in ("gems", "places") if old.get(k)})  # in use until they are loaded again, a patch can change them
+                fresh["gems_old"] = list(fresh["gems"])
             gamedata._write(_file(code), fresh)
             entry = _CACHE[code] = Dictionary(fresh)
         return entry
@@ -425,6 +429,7 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
 
     wanted: names of your own quest list. What is not on the lists can have a page of its own. Guides also use names that the game does not know."""
     there = d.data.setdefault("place_pages", [])
+    found = dict(d.data.get("places") or {}) if there else {}  # what an earlier page says counts, but not what is there from last week
     for page in PLACE_PAGES:
         if page in there:
             continue
@@ -433,8 +438,8 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
         except OSError:
             continue
         with _LOCK:
-            known = d.data.setdefault("places", {})
-            d.data["places"] = {**read_places(local, english), **known}
+            found = {**read_places(local, english), **found}
+            d.data["places"] = {**(d.data.get("places") or {}), **found}
             if page == REWARD_PAGE:
                 rows = [[z for part in gem_box(x) for z in part] for x in (local, english)]
                 _add(d.data["lines"], [[a, b] for a, b in zip(*rows) if b.startswith("Grants ") and a != b])
@@ -446,7 +451,7 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
     for name in [x for x in dict.fromkeys(wanted) if x and x not in tried and not d.place(x)]:
         address = urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_")
         try:
-            title = re.search(r"<title>(.*?) - PoE2DB", source(f"{DB_URL}{LANGUAGES[d.code]['db']}/{address}"))
+            title = re.search(r"<title>(.*?) - (?:PoE2DB|流亡2編年史)", source(f"{DB_URL}{LANGUAGES[d.code]['db']}/{address}"))
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 return
@@ -463,18 +468,20 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
 
 
 def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
-    """Pairs of lines of a skill gem. Their texts are only on the page of the gem, which is loaded once."""
-    gems = d.data["gems"]
-    if name in gems:
+    """Pairs of lines of a skill gem. Their texts are only on the page of the gem, which is loaded once and again with every new dictionary."""
+    gems, old = d.data["gems"], d.data.setdefault("gems_old", [])
+    if name in gems and name not in old:
         return gems[name]
     try:
         local, english = map(gem_box, _both(d.data, urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_"), source))
     except OSError:
-        return []  # tried again with the next copy
+        return gems.get(name, [])  # tried again with the next copy
     if local and local[-1] and local[-1][-1] == name != local[0][0]:  # the other languages show the English name as well
         local[-1].pop()
     with _LOCK:
-        gems[name] = [x for a, b in zip(local, english) for x in _pair(a, b)] if len(local) == len(english) else []
+        gems[name] = ([x for a, b in zip(local, english) for x in _pair(a, b)] if len(local) == len(english) else []) or gems.get(name, [])
+        if name in old:
+            old.remove(name)
         d.learn()
         gamedata._write(_file(d.code), d.data)
     return gems[name]
@@ -521,7 +528,7 @@ def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, so
                     found["nodes"][k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, english)]
                 known, fits = {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}, True
                 gamedata._write(name, known)
-            except (OSError, ValueError, KeyError):
+            except gamedata.UNREADABLE:
                 pass  # the old one stays, without one the tree is English
         if not fits:
             return {}

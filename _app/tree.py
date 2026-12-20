@@ -11,14 +11,16 @@ import functools
 import json
 import math
 import re
+import shutil
 import threading
+import time
 import urllib.request
 from collections import deque
 from pathlib import Path
 
 import translation
 
-VERSION = "1.0.0"
+VERSION = "1.0.0"  # a newer tree comes with an update of the app: raise this, then every installation loads it and keeps the old one until it is there
 FORMAT = 3  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
 SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
@@ -28,6 +30,7 @@ KINDS = ("main", "set1", "set2")
 _LOCK = threading.Lock()
 _COMPACT: dict | None = None
 _GRAPH: dict | None = None
+_RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
 
 
 # --- Loading and compressing the data ----------------------------------------------------------
@@ -36,6 +39,8 @@ def _load(rel: str, target: Path) -> None:
     req = urllib.request.Request(SOURCE + rel, headers=UA)
     with urllib.request.urlopen(req, timeout=60) as r:
         data = r.read()
+    if rel.endswith(".webp") and data[:4] != b"RIFF" or rel.endswith(".json") and not isinstance(json.loads(data), dict):
+        raise ValueError(f"{rel}: not the expected file")  # for example the login page of a Wi-Fi
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".tmp")
     tmp.write_bytes(data)
@@ -48,13 +53,69 @@ def image_files(class_: str) -> list[str]:
 
 
 def ensure(class_: str = "Druid") -> None:
-    """Loads missing files once from GGG's export on GitHub."""
+    """Loads missing files once from GGG's export on GitHub, and everything again when the app wants a newer version of the tree."""
     with _LOCK:
-        if not (DIR / "data.json").exists():
+        if outdated():
+            if time.monotonic() < _RETRY["at"]:
+                return
+            try:
+                _renew(class_)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+                _RETRY["at"] = time.monotonic() + 3600
+                translation.report(f"The new passive tree could not be loaded, the old one stays: {e}")
+                return
+        if not _readable(DIR / "data.json"):
             _load("data.json", DIR / "data.json")
         for n in image_files(class_):
             if not (DIR / "assets" / n).exists():
                 _load("assets/" + n, DIR / "assets" / n)
+
+
+def _readable(p: Path) -> bool:
+    """A file that was cut off is loaded again."""
+    try:
+        with open(p, "rb") as f:
+            f.seek(-1, 2)
+            return f.read(1) == b"}"
+    except OSError:
+        return False
+
+
+def _stored() -> dict:
+    try:
+        d = json.loads((DIR / "compact.json").read_text(encoding="utf-8"))
+        return d if d.get("nodes") else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def outdated() -> bool:
+    return (DIR / "compact.json").exists() and (_COMPACT or _stored()).get("version", VERSION) != VERSION
+
+
+def _renew(class_: str) -> None:
+    """Loads all files of the new version next to the old ones and only replaces them when they are complete and can be read."""
+    global _COMPACT, _GRAPH
+    new = DIR / "new"
+    shutil.rmtree(new, ignore_errors=True)
+    old_backgrounds = {p.name for p in (DIR / "assets").glob("background-*")}
+    _load("data.json", new / "data.json")
+    compressed = _compress(json.loads((new / "data.json").read_text(encoding="utf-8")))
+    if len(compressed["nodes"]) < 2000 or not any(c["ascendancies"] for c in compressed["classes"]):
+        raise ValueError(f"incomplete: {len(compressed['nodes'])} nodes")
+    for n in image_files(class_):
+        _load("assets/" + n, new / "assets" / n)
+    (DIR / "assets").mkdir(parents=True, exist_ok=True)
+    for n in old_backgrounds - set(image_files(class_)):
+        (DIR / "assets" / n).unlink()  # loaded again when you play this class
+    for p in (new / "assets").iterdir():
+        p.replace(DIR / "assets" / p.name)
+    (new / "data.json").replace(DIR / "data.json")
+    _write_compact(compressed)
+    shutil.rmtree(new, ignore_errors=True)
+    _COMPACT, _GRAPH = compressed, None
+    node_ids.cache_clear()
+    translation.report(f"New passive tree: version {VERSION}")
 
 
 def existing() -> bool:
@@ -137,17 +198,25 @@ def _compress(d: dict) -> dict:
             "classes": classes, "nodes": nodes, "edges": edges}
 
 
+def _write_compact(d: dict) -> None:
+    tmp = DIR / "compact.json.tmp"
+    tmp.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(DIR / "compact.json")
+
+
 def compact() -> dict:
     global _COMPACT
     if _COMPACT is None:
-        p = DIR / "compact.json"
-        known = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        known = _stored()
         if known.get("format") == FORMAT:
             _COMPACT = known
         else:
-            d = json.loads((DIR / "data.json").read_text(encoding="utf-8"))
-            _COMPACT = _compress(d)
-            p.write_text(json.dumps(_COMPACT, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            if not _readable(DIR / "data.json"):
+                ensure()
+            d = _compress(json.loads((DIR / "data.json").read_text(encoding="utf-8")))
+            d["version"] = known.get("version", VERSION)  # the stored data can be from an older version
+            _write_compact(d)
+            _COMPACT = d
     return _COMPACT
 
 
@@ -307,6 +376,14 @@ def read(p: Path) -> dict:
     for z in d.setdefault("targets", {}).values():
         z.setdefault("nodes", {})
         z.setdefault("attributes", {})
+    if (DIR / "compact.json").exists():  # a patch can remove nodes, then the saved trees still have them
+        try:
+            K = compact()["nodes"]
+        except (OSError, ValueError):
+            return d
+        for z in (d["current"], d["target"], *d["targets"].values()):
+            if any(k not in K for k in z["nodes"]):
+                z["nodes"] = {k: v for k, v in z["nodes"].items() if k in K}
     return d
 
 

@@ -27,11 +27,12 @@ async function loadTree() {
   try {
     let a = await api(treePath());
     TREE.status = a.status; TREE.info = a;
-    if (!TREE.K) {
+    if (!TREE.K || TREE.version !== a.version) {  // an update of the app can bring a newer tree
       $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
       if (!a.class) { a = await api(treePath()); TREE.status = a.status; TREE.info = a; }
+      TREE.version = d.version || a.version;
       prepare(d, a);
       await loadTreeTexts();
       await Promise.all(SPRITE_NAMES.concat(['background-' + TREE.class.toLowerCase()]).map(loadSprite));
@@ -57,14 +58,16 @@ window.addEventListener('gamelanguage', () => { if (TREE.ready) loadTreeTexts().
 
 async function loadSprite(n) {
   const [meta, image] = await Promise.all([
-    loadJson('/api/tree/file?name=' + n + '.json'),
-    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = failed; i.src = '/api/tree/file?name=' + n + '.webp'; }),
+    loadJson('/api/tree/file?name=' + n + '.json&v=' + TREE.version),
+    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = failed; i.src = '/api/tree/file?name=' + n + '.webp&v=' + TREE.version; }),
   ]);
   TREE.img[n] = image;
   for (const [k, v] of Object.entries(meta.frames)) TREE.fr[k] = { ...v.frame, image: n };
 }
 
 function prepare(d, info) {
+  for (const x of [TREE.pos, TREE.nb, TREE.grid]) x.clear();
+  TREE.edges = [];
   TREE.K = d.nodes;
   TREE.class = info.class || 'Druid';
   TREE.start = info.start;

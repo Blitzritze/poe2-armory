@@ -433,10 +433,20 @@ def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None
             if e.code != 404:
                 raise
             tiers = []
+        tiers = tiers or (supports().get(n) or {}).get("tiers") or []  # a page that says nothing any more does not delete what is known
         _write("supports.json", {**supports(), n: {"time": datetime.now().strftime(TIME_FORMAT), "tiers": tiers}})
 
 
 # --- Names for build files ------------------------------------------------------------------------
+
+UNREADABLE = (OSError, ValueError, AttributeError, TypeError, KeyError)  # no connection, or the source has a different structure now
+
+
+def _enough(new, old) -> None:
+    """A list that suddenly is empty or much shorter is an error of the source, not a patch."""
+    if not new or len(new) < 0.8 * len(old):
+        raise ValueError(f"incomplete: {len(new)} instead of {len(old)} entries")
+
 
 def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
     """Names of the gems, {end of the id: name}, for example {"SupportGemArcaneTempo": "Rapid Casting I"}, and of all item bases. wanted: ids of gems.
@@ -452,7 +462,8 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
     if (age is None or age.days >= GEM_NAMES_DAYS or missing and age.total_seconds() > 3600):
         try:
             everything = json.loads((source or _base_items)())
-        except (OSError, ValueError) as e:
+            _enough({i for i, x in everything.items() if x.get("name") and re.search(r"/S(?:kill|upport)Gem\w+$", i)}, gems)
+        except UNREADABLE as e:
             if not gems:
                 raise RuntimeError(f"The names of the gems could not be loaded: {e}")
             return gems, set(bases)
@@ -470,7 +481,8 @@ def areas(load: bool = False, source=None) -> dict[str, str]:
     if load and (age is None or age >= GEM_NAMES_DAYS):
         try:
             found = {i: x["name"] for i, x in json.loads((source or _base_items)(AREAS_URL)).items() if x.get("name") and i != "NULL"}
-        except (OSError, ValueError):
+            _enough(found, d.get("areas") or {})
+        except UNREADABLE:
             return d.get("areas") or {}
         d = {"time": datetime.now().strftime(TIME_FORMAT), "areas": found}
         _write("areas.json", d)

@@ -45,7 +45,11 @@ def quests_from_guide(text: str) -> list[dict]:
 
 # --- Rewards to choose from ----------------------------------------------------------------------------
 
-REWARDS = json.loads((Path(__file__).resolve().parent / "templates" / "quests.json").read_text(encoding="utf-8"))  # all permanent rewards of the game
+# All permanent rewards of the game. When a patch changes one, it is enough to change this file: every character takes it over. The id stays the same.
+# An entry that the game no longer has becomes {"id": "…", "gone": true}, then it is taken out of the lists of the characters as well.
+_TEMPLATE = json.loads((Path(__file__).resolve().parent / "templates" / "quests.json").read_text(encoding="utf-8"))
+REWARDS = [q for q in _TEMPLATE if not q.get("gone")]
+GONE = {q["id"] for q in _TEMPLATE if q.get("gone")}
 CHOICES = {q["id"]: q["choices"] for q in REWARDS if "choices" in q}
 VALUES = ("resi", "attributes", "spirit", "life")
 
@@ -56,10 +60,16 @@ def _fitting(choices: list[dict], reward: str) -> str | None:
 
 
 def apply_choices(quests: list[dict], guide: str = "", english=lambda t: t) -> tuple[list[dict], bool]:
-    """Adds permanent rewards that are missing and settles the ones with a choice. What you have taken counts, then what your guide says.
+    """Brings the list up to date with the template (new, changed and removed rewards, your ticks stay) and settles the ones with a choice. What you
+    have taken counts, then what your guide says.
 
     guide: text of the guide. english: turns a stored reward of an old profile into English. Returns (list, changed)."""
-    out = [dict(q) for q in quests]
+    out, ours = [dict(q) for q in quests if q["id"] not in GONE], {t["id"]: t for t in REWARDS}
+    for q in out:
+        if t := ours.get(q["id"]):
+            for k in (*VALUES, *(("reward",) if "choices" not in t else ())):
+                q.pop(k, None) if k not in t else q.update({k: t[k]})
+            q.update({k: t[k] for k in ("act", "name", "area") if t.get(k)})
     names = {q["name"].split(" (")[0].lower() for q in out}
     for t in REWARDS:
         if not any(q["id"] == t["id"] for q in out) and t["name"].split(" (")[0].lower() not in names:
@@ -86,7 +96,7 @@ def apply_choices(quests: list[dict], guide: str = "", english=lambda t: t) -> t
         q["reward"] = chosen["reward"] if chosen else next(t["reward"] for t in REWARDS if t["id"] == q["id"])
         q.update({k: chosen[k] for k in VALUES if chosen and k in chosen})
     rank = {t["id"]: n for n, t in enumerate(REWARDS)}
-    if len(out) > len(quests):  # new ones at their place, your own order stays
+    if {q["id"] for q in out} - {q["id"] for q in quests}:  # new ones at their place, your own order stays
         out.sort(key=lambda q: (q.get("act", 99), 0 if any(x["id"] == q["id"] for x in quests) else 1, rank.get(q["id"], 999)))
     return out, out != quests
 
@@ -110,7 +120,7 @@ def merge_quests(existing: list[dict], guide: list[dict]) -> tuple[list[dict], b
                 hit["id"] += "-2"
             out.append(hit)
             changed = True
-        if hit.get("area") != g["area"]:
+        if hit.get("area") != g["area"] and (hit.get("from_guide") or not next((t.get("area") for t in REWARDS if t["id"] == hit["id"]), None)):
             hit["area"] = g["area"]
             changed = True
         rank[hit["id"]] = n

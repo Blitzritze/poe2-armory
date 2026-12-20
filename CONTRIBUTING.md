@@ -43,6 +43,19 @@ Names, comments and the texts in the code are English. The translations are in `
 - **No extra Python packages** for the app itself. Only reading tree screenshots needs numpy and Pillow.
 - **No game files in the repository.** Each installation downloads images and data itself.
 
+## When a patch changes the game
+
+Items, modifiers, gems, areas and the list of all quests are loaded by each installation and renewed every one or two weeks. If a source is down or has a different structure, the stored data stays. These things come with an update of the app:
+
+| What | Where |
+|---|---|
+| **Passive tree**, classes and ascendancies | `VERSION` in `_app\tree.py`. Every installation then loads this version of GGG's export and keeps the old one until everything is there |
+| **Permanent quest rewards** | `_app\templates\quests.json`. Keep the `id` when something changes. For a reward that no longer exists, leave `{"id": "…", "gone": true}`. Characters take over the changes, their ticks stay |
+| **Towns** | `TOWN_ACT` in `_app\campaign.py` |
+| **Crafting rules and mechanics** for the AI | `_app\templates\knowledge.*.md` |
+
+The app compares these with the sources and says in the **Advisor** under **Game data** when something no longer matches.
+
 ## Before a pull request
 
 1. Work with a copy of your character folder and another port:

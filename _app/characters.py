@@ -311,7 +311,7 @@ def create(base: Path, name: str, source: Path | None) -> Path:
         (target / "patch-status.md").write_text(patch_general((source / "patch-status.md").read_text(encoding="utf-8")), encoding="utf-8")
         if (source / "patch-status.json").exists():
             shutil.copy2(source / "patch-status.json", target / "patch-status.json")
-    quests = _read_json(TEMPLATES / "quests.json", [])
+    quests = [q for q in _read_json(TEMPLATES / "quests.json", []) if not q.get("gone")]
     penalty = _read_json(source / "character.json", {}) if source else {}
     char = {"name": "", "class": "", "level": 1, "act": 1, "base_attributes": {},
             "other_resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, "relevant_weapons": [],

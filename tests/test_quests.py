@@ -58,7 +58,7 @@ class Choices(unittest.TestCase):
         new, changed = campaign.apply_choices(old, GUIDE)
         q = {x["id"]: x for x in new}
         self.assertTrue(changed)
-        self.assertEqual((q["tawhoa"]["pick"], q["tawhoa"]["resi"], q["king"]), ("lightning", {"lightning": 5}, old[1]))
+        self.assertEqual((q["tawhoa"]["pick"], q["tawhoa"]["resi"], q["king"]), ("lightning", {"lightning": 5}, {**old[1], "area": "Freythorn"}))
         self.assertEqual(len(new), len(campaign.REWARDS))
         self.assertEqual(campaign.apply_choices(new, GUIDE), (new, False), "the second time nothing changes")
         self.assertEqual([x["act"] for x in new], sorted(x["act"] for x in new))
@@ -79,6 +79,31 @@ class Choices(unittest.TestCase):
             self.assertEqual((text("tawhoa", 3), text("tasalio", 3), text("king")), ("+5 Dexterity", "a choice", "+30 Spirit"))  # not your turn yet
         with mock.patch.object(server.ai, "limit_chars", lambda: 40_000):  # a small model on your own PC
             self.assertEqual((text("tawhoa"), text("tasalio")), ("+5 Dexterity", "a choice"))
+
+    def test_changes_of_a_new_version_reach_every_character(self):
+        mine = rewards(GUIDE)
+        mine = [{**q, "done": q["act"] < 3} for q in mine.values()]
+        template = [dict(t) for t in campaign.REWARDS]
+        plain = [t for t in template if "choices" not in t and not t["id"].startswith("trial")]
+        changed, renamed, gone = plain[0], plain[1], plain[2]
+        changed.update(reward="+99 Spirit", spirit=99)
+        renamed.update(name="New Name", area="New Area", act=2)
+        template = [t for t in template if t is not gone] + [{"id": "seventh", "act": 6, "name": "New Boss", "area": "New Area", "reward": "+5 Life", "life": 5}]
+        with mock.patch.object(campaign, "REWARDS", template), mock.patch.object(campaign, "GONE", {gone["id"]}):
+            new, different = campaign.apply_choices(mine, GUIDE)
+            again = campaign.apply_choices(new, GUIDE)[1]
+        q, before = {x["id"]: x for x in new}, {x["id"]: x for x in mine}
+        self.assertEqual((different, again), (True, False))
+        self.assertEqual((q[changed["id"]]["reward"], q[changed["id"]]["spirit"], q[changed["id"]]["done"]), ("+99 Spirit", 99, before[changed["id"]]["done"]))
+        self.assertEqual((q[renamed["id"]]["name"], q[renamed["id"]]["area"], q[renamed["id"]]["act"]), ("New Name", "New Area", 2))
+        self.assertNotIn(gone["id"], q)
+        self.assertIn("seventh", q)
+        self.assertEqual([(i, x["done"], x.get("guide"), x["reward"]) for i, x in before.items() if i not in (changed["id"], gone["id"])],
+                         [(i, before[i]["done"], q[i].get("guide"), q[i]["reward"]) for i in before if i not in (changed["id"], gone["id"])])
+
+    def test_what_a_guide_adds_stays(self):
+        own = {"id": "own", "act": 2, "name": "From the guide", "area": "Somewhere", "reward": "+1", "done": True, "from_guide": True}
+        self.assertIn(own, campaign.apply_choices([own], "")[0])
 
     def test_every_choice_can_be_told_apart(self):
         for q in campaign.REWARDS:

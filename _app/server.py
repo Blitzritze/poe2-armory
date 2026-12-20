@@ -1070,7 +1070,7 @@ def tree_texts(load: bool = False) -> dict:
     d = dictionary()
     if not d or not (tree.DIR / "compact.json").exists():
         return {}
-    return game_language.tree_texts(d, tree.compact(), tree.VERSION, load and not OFFLINE)
+    return game_language.tree_texts(d, tree.compact(), tree.compact().get("version", tree.VERSION), load and not OFFLINE)
 
 
 def charm_passives() -> tuple[dict[str, int], list[str]]:
@@ -1170,7 +1170,7 @@ def prepare_language(pause: float = 0.5) -> None:
         for job, what in dict.fromkeys(jobs + [(game_language.gem_lines, n) for n in gems]):
             if language_of_game() != code or game_language.stored(code) is not d:
                 return
-            if what and what not in d.data["pages"] and what not in d.data["gems"]:
+            if what and what not in d.data["pages"] and (what not in d.data["gems"] or what in d.data.get("gems_old", ())):
                 job(d, what)
                 time.sleep(pause)
     except Exception as e:  # noqa: BLE001 - tried again with the first copied item
@@ -1687,7 +1687,7 @@ _QUEST_WORDS = {"Cold|Kälte": "Cold Resistance", "Fire|Feuer": "Fire Resistance
 
 def _quests_to_check() -> list[dict]:
     """The quest list of this profile (it can contain entries from the guide), otherwise the template."""
-    return read_char().get("quests") or read_json(characters.TEMPLATES / "quests.json", [])
+    return read_char().get("quests") or campaign.REWARDS
 
 
 def facts_quests() -> list[str]:
@@ -1792,9 +1792,20 @@ def game_data_short() -> dict:
             + sum(1 for f in s.get("facts") or [] if f["ok"] is False), **(STATUS.get("game_data") or {"running": False})}
 
 
+def renew_tree() -> None:
+    """After an update of the app that wants a newer passive tree. Without a connection the old one stays in use."""
+    if OFFLINE or not tree.outdated():
+        return
+    try:
+        tree.ensure((tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid"))
+    except Exception as e:  # noqa: BLE001 - next attempt in the loop
+        translation.report(f"Passive tree: {e}")
+
+
 def check_loop() -> None:
     """Every 6 hours: missing images, new patch notes, then the game data if needed."""
     while True:
+        renew_tree()
         load_images()
         check_patch()
         reason = gamedata.is_due(patch_key())
@@ -2943,7 +2954,7 @@ def tree_answer(target_key: str | None = None) -> dict:
     active = tree.active_target_key(status, int(char.get("act") or 1))
     key = target_key if tree.valid_key(status, target_key) else active
     _, g = guide_gems_for(int(char.get("act") or 1))  # a build file without a tree: show what the guide writes about it
-    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "target_active": active, **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
+    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "version": tree.compact().get("version", tree.VERSION), "target_active": active, **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
 
 
 def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None) -> dict:
@@ -3182,7 +3193,7 @@ def look_for_update() -> None:
     try:
         UPDATE["found"] = updates.look()
         UPDATE["checked"] = now()
-    except (OSError, ValueError, KeyError) as e:
+    except gamedata.UNREADABLE as e:
         UPDATE["error"] = "GitHub cannot be reached. Please try again later."
         translation.report(f"Looking for updates: {e}")
 
@@ -3656,7 +3667,7 @@ class Handler(BaseHTTPRequestHandler):
                     if (tree.DIR / "compact.json").exists() else "Druid"
                 tree.ensure(class_)
                 return self._send(200, tree.compact_bytes(), "application/json; charset=utf-8",
-                                  {"Cache-Control": "max-age=3600"})
+                                  {"Cache-Control": "no-cache"})
             if u.path == "/api/tree/file":
                 name = q.get("name", [""])[0]
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid")
