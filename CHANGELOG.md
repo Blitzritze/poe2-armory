@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.4.0 (2026-12-20)
+
+### New
+
+- **Build search strings by clicking:** For the search field of vendors and your stash, without an AI. Choose items, rarity and modifiers with a least value, and the app writes a short search string in the language of your game. It suggests searches for your character, for example the resistances you need. You can change saved searches later or paste one from somewhere else and go on with it. You find it in the Campaign tab
+
 ## 1.3.1 (2026-12-20)
 
 ### Fixed

@@ -67,8 +67,9 @@ function renderSearches() {
     `<span class="search-source">${esc(LS(s.source))}</span></div>` +
     `<code class="search-string" title="${esc(s.string)}">${esc(s.string)}</code>` +
     (s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : '') +
-    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`) +
+    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`) +
     L`<div class="button-group"><button class="button gold mini" data-search="copy" data-id="${s.id}">Copy</button>` +
+    L`<button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
     L`<span class="quiet small">${s.string.length} characters</span></div></div>`).join('') || L('<div class="quiet small">No search strings yet.</div>');
 }
@@ -89,6 +90,7 @@ $('#search-list').addEventListener('click', async e => {
     setTimeout(() => { b.textContent = L('Copy'); }, 1800);
     return;
   }
+  if (b.dataset.search === 'change') return readSearch(s.string, { game: 'en', ...s });
   if (b.dataset.search === 'adapt') {
     b.disabled = true; b.textContent = L('The AI is building the search string');
     try { SEARCHES = (await api('/api/ai/search', { adapt: s.id })).strings; } catch (err) { showMessage(err.message); }

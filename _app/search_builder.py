@@ -1,0 +1,438 @@
+# -*- coding: utf-8 -*-
+"""Search strings for the search field of the game, put together by clicking. No AI.
+
+There is no list of patterns in here: the modifiers come from the game data, their words in the language of the game from its dictionary, and the
+shortest text that no other line of an item contains is worked out each time. So new modifiers after a patch work without an update of the app.
+
+The game looks at the lines of an item one by one, upper and lower case are the same. Terms in quotation marks must all be found, inside a term
+regular expressions apply, and ! in front turns a term around. It looks at the detailed text, the same that is copied, so a value can have its range
+behind it: “+35(31-35)% to Fire Resistance”. The numbers of the range must not be taken for the value."""
+from __future__ import annotations
+
+import functools
+import re
+
+import game_language
+import gamedata
+
+LIMIT = 250
+RARITIES = ("Normal", "Magic", "Rare", "Unique")
+KINDS = ("normal", "essence", "perfect", "desecrated", "corrupted")
+PROPERTIES = ("Requires: Level #, # Str, # Dex, # Int", "Sockets: S S S", "Quality: #%", "Armour: #", "Evasion Rating: #", "Energy Shield: #", "Block chance: #%", "Spirit: #",
+              "Physical Damage: #-#", "Fire Damage: #-#", "Cold Damage: #-#", "Lightning Damage: #-#", "Chaos Damage: #-#", "Critical Hit Chance: #%",
+              "Attacks per Second: #", "Reload Time: #", "Corrupted", "Mirrored", "Unidentified", "Grants Skill: Level #", "Stack Size: #/#")
+TAGS = ("Attribute", "Mana", "Caster", "Gem", "Elemental", "Fire", "Cold", "Lightning", "Chaos", "Physical", "Life", "Speed", "Critical", "Ailment", "Damage", "Curse",
+        "Minion", "Resistance", "Attack", "Defences", "Aura", "Charm", "Flask", "Energy Shield", "Armour", "Evasion")
+ENOUGH = 4  # of a text next to a value: items also have lines that are not in the game data, for example those of uniques
+SHORTEST = 5  # shorter pieces are often part of a random name of a rare item
+_VALUE = re.compile(r"\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)|\d+(?:\.\d+)?")
+_SPECIAL = re.compile(r"[.()\[\]{}*?^$|\\]")
+
+
+# --- What there is ------------------------------------------------------------------------------------
+
+def class_of(page: str) -> str:
+    """Boots_dex_int → Boots, Ruby → Jewels."""
+    name = re.sub(r"(?:_(?:str|dex|int))+$", "", page).replace("_", " ")
+    return "Jewels" if re.search(r"Ruby|Emerald|Sapphire|Diamond", name) else name
+
+
+def classes() -> list[str]:
+    return list(dict.fromkeys(class_of(p) for p in gamedata.data().get("pages") or {}))
+
+
+def _ends(value: str) -> tuple[float, float]:
+    n = [float(x) for x in re.findall(r"(?<!\d)-?\d+(?:\.\d+)?", value)]
+    return min(n), max(n)
+
+
+def _lines(pages: dict) -> list[tuple[str, str]]:
+    """(page, line of a modifier) of everything that can be on an item."""
+    out = [(p, z) for p, d in pages.items() for k in KINDS for m in d.get(k, []) for z in m[-1].split(" / ")]
+    return out + [(p, z) for p, rows in (gamedata.data().get("bases") or {}).items() for b in rows if len(b) > 4 for i in b[4] for z in i.split(" / ")]
+
+
+@functools.lru_cache(maxsize=4)
+def _everything(stamp: str) -> dict[str, dict]:
+    """Template of a modifier → {"classes", "from", "to", "whole"}. # stands for a value, a number that is always the same stays in the text."""
+    found: dict[str, list] = {}
+    for page, z in _lines(gamedata.data().get("pages") or {}):
+        if "[" in z or z.startswith("local "):  # names of the developers, no text of the game
+            continue
+        found.setdefault(_VALUE.sub("#", z), []).append((class_of(page), _VALUE.findall(z)))
+    out = {}
+    for t, entries in found.items():
+        values = list(zip(*(v for _, v in entries)))
+        # “within 2m” is part of the text, if there are other numbers in front of it
+        fixed = [i > 0 and len(set(v)) == 1 and "-" not in v[0] for i, v in enumerate(values)]
+        parts = t.split("#")
+        text = "".join(p + ("" if i >= len(values) else values[i][0] if fixed[i] else "#") for i, p in enumerate(parts))
+        rolled = [v for v, f in zip(values, fixed) if not f]
+        main = rolled[1 if re.match(r"Adds # to #", text) and len(rolled) > 1 else 0] if rolled else ()
+        ends = [_ends(v) for v in main]
+        out[text] = {"classes": sorted({c for c, _ in entries}), "from": min((a for a, _ in ends), default=None), "to": max((b for _, b in ends), default=None),
+                     "whole": all(float(x).is_integer() for e in ends for x in e)}
+    return out
+
+
+def everything() -> dict[str, dict]:
+    d = gamedata.data()
+    return _everything(f"{d.get('loaded')}{len(d.get('pages') or {})}")
+
+
+def modifiers(wanted: list[str] = ()) -> dict[str, dict]:
+    """The modifiers that can be on these classes of items, the most common ones first."""
+    chosen = {t: m for t, m in everything().items() if not wanted or set(m["classes"]) & set(wanted)}
+    return dict(sorted(chosen.items(), key=lambda x: (-len(set(x[1]["classes"]) & set(wanted or x[1]["classes"])), len(x[0]))))
+
+
+# --- The words of the game -------------------------------------------------------------------------------
+
+class Words:
+    """How the game writes the lines of an item. d: dictionary of its language, None for English."""
+
+    def __init__(self, d=None):
+        self.d = d
+        w = d.words if d else {}
+        label = lambda k, english: re.sub(r"\s+", " ", w.get(k) or english)  # noqa: E731
+        self.class_label, self.rarity_label, self.level_label = label("ITEM_CLASS", "Item Class: "), label("RARITY", "Rarity: "), label("ITEM_LEVEL", "Item Level: ")
+
+    def item_class(self, name: str) -> str:
+        return self.class_label + (self.d.local_classes.get(name, name) if self.d else name)
+
+    def rarity(self, name: str) -> str:
+        return self.rarity_label + ((self.d.words.get(f"RARITY_{name.upper()}") if self.d else None) or name)
+
+    def known(self, t: str) -> bool:
+        return not self.d or self.modifier(t) != t
+
+    @functools.lru_cache(maxsize=4000)  # noqa: B019 - there is one of these for each language
+    def modifier(self, t: str) -> str:
+        return self.d.local(t) if self.d else t
+
+    @functools.lru_cache(maxsize=40)  # noqa: B019
+    def parts(self, wanted: tuple[str, ...]) -> list[tuple[str, str, str, str]]:
+        """Of each of these lines: itself, the text in front of its last value, behind its first one, and the two characters in front of that one."""
+        out = []
+        for z in self.lines(wanted):
+            line = f"^{re.sub(chr(92) + 'd+', '#', z)}$"
+            first, last = line.find("#"), line.rfind("#")
+            out.append((z, line[:last] if last > 0 else "", line[first + 1:] if first > 0 else "", line[max(0, first - 2):first] if first > 0 else ""))
+        return out
+
+    @functools.lru_cache(maxsize=40)  # noqa: B019
+    def lines(self, wanted: tuple[str, ...] = ()) -> list[str]:
+        """Every line an item of these classes can have, in small letters. A search must only find the one that is meant."""
+        shown = (lambda x: self.d.shown(x)) if self.d else (lambda x: x)
+        names = [b[0] for rows in (gamedata.data().get("bases") or {}).values() for b in rows]
+        skills = [f"Grants Skill: Level # {n}" for n in (gamedata._read("gems.json", {}).get("names") or {}).values()]
+        affixes = [m[0] for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])]
+        own = [self.item_class(c) for c in classes()] + [self.rarity(r) for r in RARITIES] + [self.level_label + "#"]
+        own += [f"— {x}" for x in (self.d.data["tags"] if self.d else TAGS)]  # the line above a modifier: { Prefix Modifier "Robust" (Tier: 5) — Life }
+        own += [re.sub(r"[:：«»]", "", self.d.words.get(k) or x) if self.d else x for k, x in (*game_language.KINDS, *game_language.STATES)]
+        return list(dict.fromkeys(x.casefold() for x in own + [self.modifier(t) for t in modifiers(wanted)] + [shown(x) for x in names + skills] + self.properties + ([] if self.d else affixes)))
+
+
+    @functools.cached_property
+    def properties(self) -> list[str]:
+        """The other lines of an item, between its name and its modifiers."""
+        return [self.d.shown(x) if self.d else x for x in PROPERTIES]
+
+
+# --- Numbers ---------------------------------------------------------------------------------------------
+
+def at_least(n: int, digits: int = 0) -> str:
+    """A regular expression for every whole number from n on, up to `digits` digits: 35 → 3[5-9]|[4-9]\\d."""
+    s = str(max(0, int(n)))
+    digits = max(digits, len(s))
+    span = lambda a: "\\d" if a == 0 else "9" if a == 9 else f"[{a}-9]"  # noqa: E731
+    many = lambda k: "\\d" * k  # noqa: E731
+    out = []
+    if int(s) <= 1:
+        return "\\d"
+    same = s.rstrip("0") or "0"  # 30 → everything that starts with 3 to 9
+    for i in range(len(same) - 1, -1, -1):
+        a = int(same[i]) + (0 if i == len(same) - 1 else 1)
+        if a <= 9:
+            out.append(same[:i] + span(a) + many(len(s) - i - 1))
+    if digits > len(s):
+        out.append("\\d" * (len(s) + 1))
+    return "|".join(out)
+
+
+def _escape(text: str) -> str:
+    return _SPECIAL.sub(".", text).replace("+", "\\+")  # one character for one, the game has very little room
+
+
+def join(options: list[str]) -> str:
+    """a|b|c, with what they have in common in front of the bracket: % to (fire|cold)."""
+    options = list(dict.fromkeys(options))
+    if len(options) < 2:
+        return options[0] if options else ""
+    plain = "|".join(options)
+    start = options[0]
+    while start and not all(o.startswith(start) for o in options):
+        start = start[:-1]
+    while start and not _complete(start):
+        start = start[:-1]
+    rest = [o[len(start):] for o in options]
+    end = rest[0]
+    while end and not (all(o.endswith(end) and len(o) > len(end) for o in rest) and _complete(end)):
+        end = end[1:]
+    short = f"{start}({'|'.join(o[:len(o) - len(end)] for o in rest)}){end}" if start + end and all(rest) else plain
+    return min(plain, short, key=len)
+
+
+def _complete(part: str) -> bool:
+    """Can stand outside of the bracket: nothing in it is cut apart."""
+    if part.count("[") != part.count("]") or re.match(r"[^\[]*\]", part) or part.endswith("\\") or re.match(r"[*+?]", part):
+        return False
+    bare = re.sub(r"\\.|\[[^\]]*\]", "", part)  # what is in [ ] or behind \ has no special meaning
+    return bare.count("(") == bare.count(")") and not re.match(r"[^(]*\)", bare) and "|" not in re.sub(r"\([^()]*\)", "", bare)
+
+
+# --- One line of an item ------------------------------------------------------------------------------------
+
+def _pieces(text: str, shortest: int, values: bool = False):
+    """Every piece of a text, the short ones first, without values unless they are allowed. ^ and $ are the beginning and the end of the line."""
+    for size in range(shortest, len(text) + 1):
+        found = [text[i:i + size] for i in range(len(text) - size + 1)]
+        yield from sorted({p for p in found if (values or "#" not in p) and len(p.strip(" ^$")) > 1}, key=lambda p: (p[0] == " " or p[-1] == " ", p[0] == "^" or p[-1] == "$", text.index(p)))
+
+
+def _regex(piece: str) -> str:
+    head, tail = piece.startswith("^"), piece.endswith("$")
+    return ("^" if head else "") + _escape(piece[head:len(piece) - tail]).replace("#", "\\d") + ("$" if tail else "")
+
+
+def modifier(words: Words, t: str, least: float | None = None, same: frozenset[str] = frozenset(), wanted: tuple[str, ...] = ()) -> str | None:
+    """The shortest expression for a modifier with at least this value. same: lines that may be found as well (the others of the same group).
+    None if every expression would also find another line."""
+    low = words.modifier(t).casefold()
+    line, others = f"^{low}$", [x for x in words.parts(wanted) if x[0] != low and x[0] not in same]
+    places = [m.start() for m in re.finditer("#", line)]
+    if not least or least <= 0 or not places:
+        everywhere = "\n".join(f"^{z}$" for z, *_ in others)
+        if piece := next((p for p in _pieces(line, SHORTEST) if p not in everywhere), None):
+            return _regex(piece)
+        if not places:
+            return None
+        number, whole = "\\d", True  # any value
+    else:
+        info = everything().get(t) or {}
+        whole = info.get("whole", True)
+        number = at_least(int(-(-least // 1)) if whole else int(least), len(str(int(info.get("to") or least))))
+    number = f"({number})" if "|" in number else number
+    at = places[1] if len(places) == 2 and t.startswith("Adds # to #") else places[0]
+    before, after = line[:at], line[at + 1:]
+    # Right behind the value comes its range or the text. Inside of the range a number is followed by - or )
+    stop = "" if not whole else "\\(" if after[0] == "$" else f"[({after[0] if after[0] not in ']-' else ''}]"
+    # With 1.5 the 5 alone is not the value, so what is in front of it counts as well. ^ and + also help if another line ends with the same words
+    signs = [x for x in ("^", "+", "^+") if before.endswith(x)]
+    guards = (["", *signs] if whole else signs[-1:] or [before[-1]])
+    options, behind = [], after[1:] if whole else after
+    for guard in guards:
+        rows = [x for x in others if x[3] and x[3].endswith(guard if guard in signs else "")]
+        front, rx = before[:len(before) - len(guard)], _regex(guard) if guard.startswith("^") else _escape(guard)
+        tails = "\n".join(x[2] for x in rows)
+        if piece := next((p for p in _pieces(behind, ENOUGH) if p not in tails), None):  # a piece behind the value
+            options.append(f"{rx}{number}{stop}.*{_regex(piece)}")
+        if len(front) > 1:  # or in front of it
+            heads = "\n".join(x[1] for x in rows)
+            if "#" not in front and (piece := next((p for p in _pieces(front, ENOUGH) if p not in heads), None)):
+                options.append(f"{_regex(piece)}.*{rx}{number}{stop}")
+            if not options:
+                options += _both(front, behind, rows, lambda a, p: f"{_regex(a)}.*{rx}{number}{stop}.*{_regex(p)}")  # noqa: B023 - used right here
+    if not options:
+        guard = "" if whole else _regex(guards[0]) if guards[0].startswith("^") else _escape(guards[0])
+        return _next_to_it(line, [at], others, f"{guard}{number}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", len(before) - (0 if whole else len(guards[0])))
+    return min(options, key=len)
+
+
+def _both(front: str, behind: str, rows: list, text) -> list[str]:
+    """A piece in front of the value and one behind it, if neither of them is enough."""
+    best = None
+    for p in _pieces(behind, 2):
+        if best and len(p) + 2 >= best[0] or len(p) > 30:
+            break
+        heads = "\n".join(x[1] for x in rows if p in x[2])
+        a = next((a for a in _pieces(front, 2, True) if a not in heads), None)
+        if a and (not best or len(a) + len(p) < best[0]):
+            best = (len(a) + len(p), a, p)
+    return [text(*best[1:])] if best else []
+
+
+def _next_to_it(line: str, places: list[int], others: list, value: str, front: int | None = None) -> str | None:
+    """For “+# a la destreza” next to “+# a la fuerza y a la destreza”: only the text directly behind the value is different."""
+    lines = [f"^{re.sub(chr(92) + 'd+', '#', x[0])}$" for x in others]
+    best = None
+    for at in places:
+        after, before = line[at + 1:], line[:at if front is None else front]
+        for k in range(2, len(after) + 1):
+            piece = after[:k]
+            if "#" in piece or best and k >= len(best):
+                break
+            heads = [z[:z.rindex("#" + piece)] for z in lines if "#" + piece in z]
+            if not heads:
+                text = value + _regex(piece)
+            else:
+                blob = "\n".join(heads)
+                a = next((a for a in _pieces(before, 2, True) if a not in blob), None)
+                text = a and f"{_regex(a)}.*{value}{_regex(piece)}"
+            if text and (not best or len(text) < len(best)):
+                best = text
+    return best
+
+
+def _labelled(words: Words, label: str, chosen: list[str]) -> str:
+    """“Item Class: Rings” and “Item Class: Belts” → s: (ri|be)"""
+    chosen_low = [c.casefold() for c in chosen]
+    others = [z for z in words.lines() if z not in chosen_low]
+    best = None
+    for k in range(2, len(label) + 1):
+        head, parts = label[-k:].casefold(), []
+        for c in chosen_low:
+            rest = c[len(label):]
+            parts.append(next((head + rest[:n] for n in range(1, len(rest) + 1) if not any(head + rest[:n] in z for z in others)), head + rest + "$"))
+        text = join([_regex(p) for p in parts])
+        best = text if best is None or len(text) < len(best) else best
+    return best
+
+
+# --- The whole search ---------------------------------------------------------------------------------------
+
+def build(choice: dict, words: Words) -> dict:
+    """The search string for what has been clicked.
+
+    choice: {"classes": […], "rarities": […], "level": least item level, "rows": [{"mods": [{"text", "min"}], "not": bool}], "rest": [terms to keep]}.
+    Every row has to fit, inside a row one modifier is enough. → {"string", "length", "unknown": modifiers without words in this language,
+    "unclear": modifiers that cannot be told apart from another one}"""
+    terms, unknown, unclear, wanted = [], [], [], tuple(c for c in classes() if c in (choice.get("classes") or []))
+    if chosen := [r for r in RARITIES if r in (choice.get("rarities") or [])]:
+        if len(chosen) < len(RARITIES):
+            terms.append(_labelled(words, words.rarity_label, [words.rarity(r) for r in chosen]))
+    if wanted:
+        terms.append(_labelled(words, words.class_label, [words.item_class(c) for c in wanted]))
+    if level := int(choice.get("level") or 0):
+        label = words.level_label.casefold()
+        others = [z for z in words.lines() if not z.startswith(label)]
+        k = next(k for k in range(2, len(label) + 1) if k == len(label) or not any(label[-k:] + "#" in z for z in others))
+        number = at_least(level, 2)
+        terms.append(_escape(label[-k:]) + (f"({number})" if "|" in number else number))
+    out = [f'"{t}"' for t in terms if t]
+    for row in choice.get("rows") or []:
+        mods = [m for m in row.get("mods") or [] if m.get("text") in everything()]
+        unknown += [m["text"] for m in mods if not words.known(m["text"])]
+        mods = [m for m in mods if words.known(m["text"])]
+        same = frozenset(words.modifier(m["text"]).casefold() for m in mods) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
+        found = [(m["text"], modifier(words, m["text"], m.get("min"), same, wanted)) for m in mods]
+        parts, unclear = [p for _, p in found if p], unclear + [t for t, p in found if not p]
+        if parts:
+            text = join(parts)
+            out.append(f'"{text}"' if not row.get("not") else f'"!({text})"' if not _complete(text) else f'"!{text}"')
+    string = " ".join(out + [str(t) for t in choice.get("rest") or []])
+    return {"string": string, "length": len(string), "limit": LIMIT, "unknown": list(dict.fromkeys(unknown)), "unclear": list(dict.fromkeys(unclear))}
+
+
+# --- Going on with a search that is already there -----------------------------------------------------------
+
+MOST = 12  # a term that finds more modifiers than this says too little to show them one by one
+
+
+def read(string: str, words: Words) -> dict:
+    """The other way round: what does this search find? → choice as for build(). What cannot be shown by clicking stays as it is in “rest”."""
+    choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
+    level = [f"{words.level_label}{n}".casefold() for n in range(1, 100)]
+    for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
+        term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
+        no = term.startswith("!")
+        try:
+            rx = re.compile(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), re.I)
+        except re.error:
+            choice["rest"].append(whole)
+            continue
+        if not rx.pattern:
+            continue
+        other = any(rx.search(x.casefold().replace("#", "50")) for x in words.properties)  # also finds something that is no modifier
+        in_classes = [c for c in classes() if rx.search(words.item_class(c).casefold())]
+        in_rarities = [x for x in RARITIES if rx.search(words.rarity(x).casefold())]
+        levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
+        mods = [m for t in everything() if words.known(t) and (m := _finds(rx, words.modifier(t).casefold(), t))]
+        if in_rarities and not in_classes and not no and not choice["rarities"] and len(in_rarities) < len(RARITIES):
+            choice["rarities"] = in_rarities
+        elif in_classes and not no and not choice["classes"] and len(in_classes) < len(classes()) and len(mods) <= 2 * MOST:
+            choice["classes"] = in_classes
+        elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"]:
+            choice["level"] = levels[0]
+        elif 0 < len(mods) <= MOST and not other:
+            choice["rows"].append({"mods": mods, "not": no})
+        else:
+            choice["rest"].append(whole)
+    if choice["classes"]:  # a modifier that these items cannot have was not meant
+        there = modifiers(choice["classes"])
+        for row in choice["rows"]:
+            row["mods"] = [m for m in row["mods"] if m["text"] in there] or row["mods"]
+    return choice
+
+
+def _finds(rx: re.Pattern, line: str, t: str) -> dict | None:
+    """{"text", "min"} if the expression finds this modifier, min is the least value it accepts."""
+    info = everything()[t]
+    if "#" not in line:
+        return {"text": t, "min": None} if rx.search(line) else None
+    two = t.startswith("Adds # to #") and line.count("#") == 2
+    top = max(1, int(info["to"] or 1))
+    show = lambda v: (line.replace("#", "1", 1) if two else line).replace("#", str(v), 1).replace("#", "1")  # noqa: E731
+    if not rx.search(show(top)):  # perhaps it only finds values with a range
+        show = lambda v: (line.replace("#", "1(1-1)", 1) if two else line).replace("#", f"{v}(0-0)", 1).replace("#", "1")  # noqa: E731
+    if not rx.search(show(top)):
+        return None
+    steps = range(1, top + 1) if top <= 300 else range(1, top + 1, max(1, top // 300))
+    least = next(v for v in (*steps, top) if rx.search(show(v)))
+    return {"text": t, "min": least if least > max(1, int(info["from"] or 1)) or least > 1 and not rx.search(show(1)) else None}
+
+
+# --- Suggestions ----------------------------------------------------------------------------------------------
+
+RESISTANCE = {"fire": "+#% to Fire Resistance", "cold": "+#% to Cold Resistance", "lightning": "+#% to Lightning Resistance"}
+SPELL = ("+# to Level of all Spell Skills", "#% increased Spell Damage", "#% increased Cast Speed")
+ATTACK = ("#% increased Physical Damage", "Adds # to # Physical Damage", "#% increased Attack Speed")
+LEVELS = {"physical": "+# to Level of all Physical Spell Skills", "fire": "+# to Level of all Fire Spell Skills", "cold": "+# to Level of all Cold Spell Skills",
+          "lightning": "+# to Level of all Lightning Spell Skills", "chaos": "+# to Level of all Chaos Spell Skills", "minions": "+# to Level of all Minion Skills"}
+SHIELDS = ("Tower Shields", "Crest Shields", "Targes", "Bucklers")
+BY_SLOT = {"Helmet": ["Helmets"], "Body Armour": ["Body Armours"], "Gloves": ["Gloves"], "Boots": ["Boots"], "Belt": ["Belts"], "Amulet": ["Amulets"], "Ring": ["Rings"],
+           "Life Flask": ["Life Flasks"], "Mana Flask": ["Mana Flasks"], "Charm": ["Charms"]}
+
+
+def template(line: str) -> str | None:
+    """“+21% to Fire Resistance” → the modifier in the game data, None if there is none."""
+    t = _VALUE.sub("#", line.strip())
+    return t if t in everything() else None
+
+
+def suggestions(missing: list[str], weapons: list[str], focus: list[str], speed: int, guide: list[dict]) -> list[dict]:
+    """[{"name", "choice"}] from what the app knows: missing resistances, weapons and focus of the build, movement speed of the boots, gear of the guide."""
+    there, all_classes = everything(), classes()
+    row = lambda texts, least=None: {"mods": [{"text": t, "min": least} for t in texts if t in there], "not": False}  # noqa: E731
+    out: list[dict] = []
+
+    def idea(name: str, kinds: list[str], rows: list[dict], guide: bool = False) -> None:
+        if all(r["mods"] for r in rows):
+            out.append({"name": name, "guide": guide, "choice": {"classes": kinds, "rarities": ["Magic", "Rare"], "rows": rows}})
+
+    if lines := [RESISTANCE[e] for e in missing if e in RESISTANCE]:
+        idea("Resistances you need", ["Rings", "Amulets", "Belts", "Helmets", "Gloves", "Boots", "Body Armours"], [row(lines)])
+    weapons = [w for x in weapons for w in (SHIELDS if x == "Shields" else (x,)) if w in all_classes]
+    weapon_only = [w for w in weapons if w not in SHIELDS and w != "Quivers"]
+    wanted = [LEVELS[f] for f in focus if f in LEVELS] if "spells" in focus or "minions" in focus else []
+    wanted += list(SPELL if "spells" in focus else ATTACK if "attacks" in focus or weapon_only and "minions" not in focus else ())
+    if weapon_only:
+        idea("Weapon for your build", weapon_only, [row(wanted)])
+    if speed < 30:
+        idea("Faster boots", ["Boots"], [row(["#% increased Movement Speed"], speed + 5)])
+    for g in guide:
+        slot, lines = re.sub(r" \d$", "", g["slot"]), list(dict.fromkeys(t for v in g.get("values") or [] if (t := template(v))))
+        kinds = BY_SLOT.get(slot) or [class_of(p) for p, rows in (gamedata.data().get("bases") or {}).items() if any(b[0] == g.get("item") for b in rows)][:1]
+        if kinds and lines and not any(x["choice"]["classes"] == kinds and x["guide"] for x in out):
+            idea(f"Guide: {slot}", kinds, [row(lines)], True)
+    return out

@@ -160,6 +160,9 @@ html[data-theme="modern"] .md h1 { font-size: 18px; } html[data-theme="modern"] 
 html[data-theme="modern"] .build h4, html[data-theme="modern"] .eg-h, html[data-theme="modern"] #camp-now h4 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--m-quiet); }
 html[data-theme="modern"] .act-header, html[data-theme="modern"] .act-done > summary { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--m-quiet); margin-top: 12px; }
 html[data-theme="modern"] .act-header.now { color: var(--a); }
+html[data-theme="modern"] .search-builder { border-color: var(--m-line2); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+html[data-theme="modern"] .pick { border-color: var(--m-line2); } html[data-theme="modern"] .pick:hover { border-color: rgba(var(--a-rgb), .6); }
+html[data-theme="modern"] .pick.on { border-color: var(--a); color: var(--a); background: rgba(var(--a-rgb), .12); }
 html[data-theme="modern"] .quest-kind, html[data-theme="modern"] .quest-option { border-color: var(--m-line2); }
 html[data-theme="modern"] .quest-option:hover { border-color: rgba(var(--a-rgb), .6); }
 html[data-theme="modern"] .quest-option.guide { border-color: var(--a); color: var(--a); background: rgba(var(--a-rgb), .1); }

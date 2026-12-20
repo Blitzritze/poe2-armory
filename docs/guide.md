@@ -236,7 +236,21 @@ The app follows the game log:
 
 The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game.
 
-**Search strings** highlight matching items at vendors and in your stash. Describe what you are looking for, and the AI writes the string. Copy it and paste it into the search field in the game.
+### Search strings
+
+A search string highlights matching items at vendors and in your stash. Copy it here and paste it into the search field in the game.
+
+**Build a search** puts one together by clicking, without an AI:
+
+- **Suggestions** start with what your character needs: missing resistances, a weapon for your build, faster boots, and the gear of your guide.
+- **Items**, **Rarity** and **Item level** limit the search. If you choose nothing, it looks at everything.
+- **Modifiers:** type a word, in the language of your game or in English, and click the modifier. **from** is the least value. Behind it you see what is possible in the game.
+- Every line has to fit. **+ or** adds another modifier to a line, then one of them is enough. Click **with** to change it to **without**.
+- The app always looks for the shortest text that finds only this modifier. The search field takes 250 characters, and the counter shows how many you have used.
+
+**Change** opens a saved search again. You can also paste a search string from somewhere else and go on with it. Parts that cannot be shown as clicks stay as they are.
+
+You can still describe in your own words what you are looking for and let the AI write the string.
 
 ## Endgame
 
@@ -294,7 +308,7 @@ The app loads the texts of your language once, as soon as you change it in the g
 - **A few quest names stay English.** Some guides use their own names that do not exist in the game.
 - **Rare items keep their invented name**, for example "Ungeheuerlicher Stecken", because you look for it under that name.
 - **Unknown lines are marked** with a "?" on the card and are missing from the comparison. Nothing is guessed. Only the description of a skill gem can contain a line in your language without a mark, because nothing is calculated with it.
-- **Search strings** only work in the language they were made for. The AI writes them for your game, and **Adapt with AI** converts older ones.
+- **Search strings** only work in the language they were made for. The app writes them for your game, and **Adapt** converts older ones. If a part cannot be converted, **Adapt with AI** can help.
 - The app follows the language of the game, unless you choose [another one](#design-and-language).
 
 If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) with the copied text of the item.

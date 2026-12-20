@@ -43,6 +43,7 @@ import gamedata
 import game_language
 import item_card
 import next_steps
+import search_builder
 import self_test
 import translation
 import updates
@@ -905,6 +906,54 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
         everything.insert(0, entry)
         write_json(C.searches, {"strings": everything})
     return {"strings": read_searches(), "new": entry, "length": len(s)}
+
+
+_SEARCH_WORDS: dict = {"key": None, "words": None}
+
+
+def search_words(code: str | None = None) -> search_builder.Words:
+    """The words of the game in its language, kept until other texts or other game data are loaded."""
+    code = code or language_of_game()
+    d = None if code == "en" else game_language.stored(code)
+    if code != "en" and not d:
+        raise RuntimeError("The texts of the game in your language are not loaded yet. Please try again in a moment.")
+    key = (code, id(d), len(d.data["mods"]) if d else 0, gamedata.data().get("loaded"))
+    if _SEARCH_WORDS["key"] != key:
+        _SEARCH_WORDS.update(key=key, words=search_builder.Words(d))
+    return _SEARCH_WORDS["words"]
+
+
+def search_options() -> dict:
+    """Everything there is to click: items, rarities, modifiers with their range, suggestions for this character."""
+    if not gamedata.data().get("pages"):
+        raise RuntimeError("The game data are not loaded yet. Please try again in a few minutes.")
+    words, z = search_words(), state()
+    names, relevant = search_builder.classes(), [w for x in z["char"].get("relevant_weapons") or [] for w in (search_builder.SHIELDS if x == "Shields" else (x,))]
+    short = lambda line, label: line[len(label):]  # noqa: E731
+    number = lambda v: f"{v:g}"  # noqa: E731
+    mods = []
+    for t, m in search_builder.everything().items():
+        if words.known(t):
+            shown = words.modifier(t)
+            mods.append({"text": t, "shown": shown, "low": f"{shown} {t}".casefold(), "classes": [names.index(c) for c in m["classes"]],
+                         "range": "" if m["to"] is None else number(m["to"]) if m["from"] == m["to"] else f"{number(m['from'])}–{number(m['to'])}"})
+    b, boots = z["calculated"], z["equip"].get("boots")
+    missing = [e for e in next_steps.ELEMENT if min(b["resi"][e]["value"], b["resi_next"][e]["value"]) < next_steps.RESI_GOAL] if z["equip"] else []
+    guide = (guide_gear_for(b["act"]) or {}).get("slots", [])
+    return {"game": language_of_game(), "limit": search_builder.LIMIT, "names": names, "modifiers": mods,
+            "classes": [{"name": c, "shown": short(words.item_class(c), words.class_label), "first": c in relevant or poeitem.slot_type(c) not in ("weapon", "offhand", "other")} for c in names],
+            "rarities": [{"name": r, "shown": short(words.rarity(r), words.rarity_label)} for r in search_builder.RARITIES],
+            "suggestions": search_builder.suggestions(missing, relevant, focus(), int(poeitem.total({"boots": boots}).get("ms", 0)) if boots else 0, guide)}
+
+
+def search_choice(d) -> dict:
+    """What comes from the page, only with the parts and sizes the builder knows."""
+    d = d if isinstance(d, dict) else {}
+    texts = lambda x, n: [str(y)[:300] for y in x or [] if isinstance(y, (str, int))][:n]  # noqa: E731
+    least = lambda v: float(v) if isinstance(v, (int, float)) and 0 < v < 1e6 else None  # noqa: E731
+    rows = [{"mods": [{"text": str(m.get("text"))[:300], "min": least(m.get("min"))} for m in r.get("mods") or [] if isinstance(m, dict)][:20], "not": bool(r.get("not"))}
+            for r in d.get("rows") or [] if isinstance(r, dict)][:20]
+    return {"classes": texts(d.get("classes"), 60), "rarities": texts(d.get("rarities"), 4), "level": int(least(d.get("level")) or 0), "rows": rows, "rest": texts(d.get("rest"), 20)}
 
 
 # --- Recognising crafts ------------------------------------------------------------------------
@@ -4052,6 +4101,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/quests":
                 return self._json(all_quests())
+            if u.path == "/api/search/options":
+                return self._json(search_options())
             if u.path == "/api/searches":
                 return self._json({"strings": read_searches()})
             if u.path == "/api/version":
@@ -4325,13 +4376,19 @@ class Handler(BaseHTTPRequestHandler):
                     if d.get("action") == "new" and str(d.get("string") or "").strip():
                         everything.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Own search")[:80],
                                               "string": str(d["string"]).strip()[:250], "source": "your own", "explanation": "",
-                                              "created": now(), "game": language_of_game()})
+                                              "created": now(), "game": language_of_game(), **({"choice": search_choice(d["choice"])} if d.get("choice") else {})})
+                    elif d.get("action") == "change" and (old := next((s for s in everything if s["id"] == d.get("id")), None)) and str(d.get("string") or "").strip():
+                        old.update(name=str(d.get("name") or old["name"])[:80], string=str(d["string"]).strip()[:250], game=language_of_game(), choice=search_choice(d.get("choice")))
                     elif d.get("action") == "delete":
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
                         return self._json({"error": "Unknown action."}, 400)
                     write_json(C.searches, {"strings": everything})
                 return self._json({"strings": everything})
+            if u == "/api/search/build":
+                return self._json(search_builder.build(search_choice(d.get("choice")), search_words()))
+            if u == "/api/search/read":
+                return self._json({"choice": search_builder.read(str(d.get("string") or "")[:1000], search_words(d.get("game") if d.get("game") in game_language.LANGUAGES or d.get("game") == "en" else None))})
             if u == "/api/ai/search":
                 return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt")))
             if u == "/api/tree/log":

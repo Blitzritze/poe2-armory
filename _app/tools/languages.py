@@ -18,11 +18,11 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
 INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/dialog.js", "static/build-file.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
-             "static/campaign.js", "static/skills.js", "static/ai.js", "static/updates.js", "static/self-test.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
-PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "item_card.py"]
+             "static/campaign.js", "static/search.js", "static/skills.js", "static/ai.js", "static/updates.js", "static/self-test.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
+PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py"]
 FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "addition", "affixes", "topic"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos"}
-CALLS = {"set_notification", "step", "point", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}
+CALLS = {"set_notification", "step", "point", "idea", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}
 CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2}  # column with the displayed text
 # Built from parts in the code; the language file contains the finished versions
 COMPOSED = {"{0}{1} equipped as {2}{3}{4}", "{0} kept (in the stash){1}", "Passive tree ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
@@ -76,7 +76,7 @@ def server_texts() -> dict[str, str]:
                 target = n.func.value if isinstance(n.func, ast.Attribute) else None
                 if name in CALLS or name == "append" and (isinstance(target, ast.Name) and target.id in LISTS or
                                                          isinstance(target, ast.Subscript) and pattern(target.slice) == "notes"):
-                    for a in n.args[2:] if name == "step" else n.args:  # the first two are its id and its weight
+                    for a in n.args[2:] if name == "step" else n.args[:1] if name == "idea" else n.args:  # id and weight of a step, items of an idea are no texts
                         add(a)
             elif isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name) and n.target.id in LISTS:
                 add(n.value)

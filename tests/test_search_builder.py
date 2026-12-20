@@ -1,0 +1,151 @@
+"""Search strings by clicking, without an AI. The data are a small part of real ones. Run: python -m unittest discover tests"""
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import gamedata  # noqa: E402
+import search_builder as sb  # noqa: E402
+
+FIRE, COLD, LIFE, SPEED = "+#% to Fire Resistance", "+#% to Cold Resistance", "+# to maximum Life", "#% increased Movement Speed"
+REGEN, PHYS, SPELL = "# Life Regeneration per second", "Adds # to # Physical Damage", "#% increased Spell Damage"
+
+
+def mod(*lines: str) -> list:
+    return [["of X", 2, 1, ["X"], z] for z in lines]
+
+
+DATA = {"loaded": "test", "pages": {
+    "Rings": {"normal": mod("+(6-10)% to Fire Resistance", "+(41-45)% to Fire Resistance", "+(6-45)% to Cold Resistance", "+(10-119) to maximum Life", "(1-33.5) Life Regeneration per second",
+                            "+(5-18)% to all Elemental Resistances", "Adds (1-4) to (5-9) Physical Damage to Attacks")},
+    "Boots_int": {"normal": mod("10% increased Movement Speed", "35% increased Movement Speed", "+(6-45)% to Fire Resistance", "+(10-119) to maximum Life")},
+    "Wands": {"normal": mod("(35-119)% increased Spell Damage", "(10-20)% increased Spell Damage while on Full Energy Shield", "+(1-5) to Level of all Spell Skills")},
+    "Bows": {"normal": mod("Adds (1-30) to (5-55) Physical Damage", "Adds (1-30) to (5-55) Fire Damage", "(40-179)% increased Physical Damage", "Projectiles deal 20% increased Damage against Enemies within 2m")},
+    "Ruby": {"normal": mod("Notable Passive Skills in Radius also grant (1-2)% increased Movement Speed", "local jewel effect base radius [1-2]")}},
+    "bases": {"Rings": [["Ruby Ring", 8, [], {}, ["+(20-30)% to Fire Resistance"]], ["Iron Ring", 1, [], {}, []]]}}
+
+
+def finds(string: str, *lines: str) -> bool:
+    """As the game does it: every term has to be found in one of the lines, with ! in none."""
+    for term in re.findall(r'"([^"]*)"', string):
+        if any(re.search(term.lstrip("!"), z, re.I) for z in lines) == term.startswith("!"):
+            return False
+    return True
+
+
+class Builder(unittest.TestCase):
+    def setUp(self):
+        for p in (mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(gamedata, "_read", lambda name, default: {"names": {"a": "Lightning Bolt"}})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.words = sb.Words()
+
+    def build(self, *rows, **choice) -> str:
+        rows = [{"mods": [{"text": t, "min": least} for t, least in r], "not": False} for r in rows]
+        return sb.build({"rows": rows, **choice}, self.words)["string"]
+
+    def test_numbers(self):
+        for n in (2, 5, 9, 10, 11, 25, 30, 99, 100, 101, 125, 199, 250):
+            rx = re.compile(rf"(?:{sb.at_least(n, 3)})%")
+            self.assertEqual([v for v in range(0, 1000) if bool(rx.search(f"{v}%")) != (v >= n)], [], n)
+
+    def test_what_there_is(self):
+        everything = sb.everything()
+        self.assertEqual((everything[FIRE]["from"], everything[FIRE]["to"], everything[FIRE]["classes"]), (6, 45, ["Boots", "Rings"]))
+        self.assertEqual(everything[PHYS]["to"], 55)  # the higher one of the two
+        self.assertFalse(everything[REGEN]["whole"])
+        self.assertFalse([t for t in everything if "[" in t])  # no names of the developers
+        self.assertIn("Projectiles deal #% increased Damage against Enemies within 2m", everything)  # the 2 is always the same
+        self.assertEqual(sb.classes(), ["Rings", "Boots", "Wands", "Bows", "Jewels"])
+
+    def test_items_rarity_and_level(self):
+        s = self.build(classes=["Rings", "Boots"], rarities=["Magic", "Rare"], level=65)
+        ring = ("Item Class: Rings", "Rarity: Rare", "Doom Hold", "Item Level: 70")
+        self.assertTrue(finds(s, *ring))
+        for i, other in ((0, "Item Class: Wands"), (1, "Rarity: Unique"), (3, "Item Level: 64")):
+            self.assertFalse(finds(s, *ring[:i], other, *ring[i + 1:]), other)
+        self.assertEqual(self.build(rarities=list(sb.RARITIES)), "")
+
+    def test_a_least_value(self):
+        for t, least, good, bad in ((FIRE, 25, ("+25% to Fire Resistance", "+41(41-45)% to Fire Resistance", "+25(21-25)% to Fire Resistance"),
+                                     ("+24% to Fire Resistance", "+22(21-25)% to Fire Resistance", "+9(6-10)% to Fire Resistance", "+30% to Cold Resistance", "+30(26-30)% to Cold Resistance")),
+                                    (LIFE, 90, ("+90 to maximum Life", "+119(100-119) to maximum Life"), ("+89 to maximum Life", "+85(85-99) to maximum Life", "+9 to maximum Life")),
+                                    (REGEN, 3, ("3 Life Regeneration per second", "3.2 Life Regeneration per second", "12.1(9.1-13) Life Regeneration per second"),
+                                     ("2.9 Life Regeneration per second", "1.5(1-3.5) Life Regeneration per second")),
+                                    (PHYS, 20, ("Adds 5 to 20 Physical Damage", "Adds 12(10-14) to 31(25-40) Physical Damage"),
+                                     ("Adds 5(3-7) to 12(9-25) Physical Damage", "Adds 5 to 30 Fire Damage"))):
+            s = self.build([(t, least)])
+            for z in good:
+                self.assertTrue(finds(s, z), f"{s} {z}")
+            for z in bad:
+                self.assertFalse(finds(s, z), f"{s} {z}")
+
+    def test_no_other_modifier(self):
+        s = self.build([(SPELL, None)])
+        self.assertTrue(finds(s, "40% increased Spell Damage"))
+        self.assertFalse(finds(s, "15% increased Spell Damage while on Full Energy Shield"))
+        s = self.build([(SPEED, 20)])
+        self.assertTrue(finds(s, "25% increased Movement Speed"))
+        self.assertFalse(finds(s, "Notable Passive Skills in Radius also grant 22% increased Movement Speed"))
+        self.assertLess(len(self.build([(SPEED, 20)], classes=["Boots"])), len(s) + 12)  # with boots only their modifiers matter
+
+    def test_every_modifier_can_be_found(self):
+        for t, info in sb.everything().items():
+            for least in (None, info["to"]):
+                r = sb.build({"rows": [{"mods": [{"text": t, "min": least}]}]}, self.words)
+                for value in ("{}", "{}(1-999)"):  # with and without its range
+                    shown = [value.format(1 if t.startswith("Adds") and i == 0 else f"{least or 1:g}") for i in range(t.count("#"))]
+                    line = re.sub("#", lambda m, left=shown: left.pop(0), t)  # noqa: B023 - used right here
+                    self.assertTrue(r["unclear"] or finds(r["string"], line), (t, least, r["string"], line))
+
+    def test_one_of_several_and_without(self):
+        s = self.build([(FIRE, 30), (COLD, 30)], [(LIFE, None)])
+        self.assertTrue(finds(s, "+31% to Cold Resistance", "+20 to maximum Life"))
+        self.assertFalse(finds(s, "+31% to Cold Resistance"))
+        self.assertFalse(finds(s, "+29% to Cold Resistance", "+20 to maximum Life"))
+        self.assertIn('"!(', sb.build({"rows": [{"mods": [{"text": LIFE, "min": None}, {"text": REGEN, "min": None}], "not": True}]}, self.words)["string"])  # the ! is for all of it
+        s = sb.build({"rows": [{"mods": [{"text": LIFE, "min": None}], "not": True}]}, self.words)["string"]
+        self.assertTrue(finds(s, "+31% to Cold Resistance"))
+        self.assertFalse(finds(s, "+20 to maximum Life"))
+
+    def test_reading_what_was_built(self):
+        choice = {"classes": ["Rings", "Boots"], "rarities": ["Rare"], "level": 60, "rest": ["abc"],
+                  "rows": [{"mods": [{"text": FIRE, "min": 25}, {"text": COLD, "min": 25}], "not": False}, {"mods": [{"text": LIFE, "min": None}], "not": True}]}
+        s = sb.build(choice, self.words)["string"]
+        self.assertEqual(sb.read(s, self.words), choice)
+        self.assertEqual(sb.build(sb.read(s, self.words), self.words)["string"], s)
+
+    def test_reading_a_foreign_string(self):
+        c = sb.read(r'"y: (r|m)" "s: (ri|boo)" "!corrupted" "\d.+i" "fire res|cold res" "(broken"', self.words)
+        self.assertEqual((c["rarities"], c["classes"]), (["Magic", "Rare"], ["Rings", "Boots"]))
+        self.assertEqual([m["text"] for m in c["rows"][0]["mods"]], [FIRE, COLD])
+        self.assertIn('"!corrupted"', c["rest"])
+        self.assertIn('"(broken"', c["rest"])
+
+    def test_another_language(self):
+        class German:
+            words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}
+            local_classes, data = {"Rings": "Ringe"}, {"tags": {"Feuer": "Fire"}}
+            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit"}
+            def local(self, t): return self.known.get(t, t)  # noqa: E704
+            def shown(self, t): return t  # noqa: E704
+        w = sb.Words(German())
+        r = sb.build({"classes": ["Rings"], "rarities": ["Rare"], "rows": [{"mods": [{"text": FIRE, "min": 30}]}, {"mods": [{"text": LIFE, "min": None}]}]}, w)
+        self.assertTrue(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Feuerwiderstand"))
+        self.assertFalse(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Kältewiderstand"))
+        self.assertEqual(r["unknown"], [LIFE])  # never an English word in a German search
+
+    def test_suggestions(self):
+        s = {x["name"]: x["choice"] for x in sb.suggestions(["cold"], ["Wands", "Shields"], ["spells"], 10, [{"slot": "Ring 1", "values": ["+21% to Fire Resistance", "something else"]}])}
+        self.assertEqual(list(s), ["Resistances you need", "Weapon for your build", "Faster boots", "Guide: Ring"])
+        self.assertEqual([m["text"] for m in s["Resistances you need"]["rows"][0]["mods"]], [COLD])
+        self.assertEqual(s["Weapon for your build"]["classes"], ["Wands"])
+        self.assertEqual(s["Faster boots"]["rows"][0]["mods"], [{"text": SPEED, "min": 15}])
+        self.assertEqual(s["Guide: Ring"]["rows"][0]["mods"], [{"text": FIRE, "min": None}])
+        self.assertEqual(sb.suggestions([], [], [], 35, []), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
