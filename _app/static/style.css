@@ -583,6 +583,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .setup-slot.full { border-style: solid; border-color: #5d4a2e; background: rgba(217, 179, 106, .05); }
 .setup-slot.full b { color: var(--white); }
 .setup-slot .button { position: absolute; top: 5px; right: 5px; }
+.setup-slot .button[data-setup="same"] { position: static; align-self: flex-start; margin-top: 3px; white-space: normal; text-align: left; }
 .setup-ok { margin: 8px 0 12px; padding: 8px 12px; border-left: 3px solid var(--good); background: rgba(124, 196, 126, .06); }
 .setup-ok.empty { border-left-color: #3a2f21; background: none; color: var(--quiet); }
 .setup-unsure { margin: 2px 0 0; padding-left: 18px; font-size: 13px; color: var(--quiet); }
@@ -748,6 +749,7 @@ dialog.ask progress { width: 100%; accent-color: var(--gold); }
 .change-important { padding: 8px 12px; border-left: 3px solid var(--warn); background: rgba(217, 164, 65, .1); }
 .dw-update { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .design-panel { max-height: calc(100vh - 84px); overflow-y: auto; }
-.ov-panel { max-height: calc(100vh - 72px); overflow-y: auto; }
+.ov-panel { grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 72px); overflow-y: auto; }
+.ov-panel select { max-width: 100%; }
 html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 55; flex-wrap: nowrap; white-space: nowrap;
   border: 1px solid var(--gold); border-radius: 10px; background: rgba(18, 18, 23, .97); -webkit-app-region: no-drag; }

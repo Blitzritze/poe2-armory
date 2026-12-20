@@ -74,10 +74,12 @@
   };
 
   // Controls by their visible text, tooltip or placeholder, never by id or class
+  // The buttons for the other weapon sets exist since 1.3.0. Without them the same number means the same button in every version
+  const otherSet = el => /^(weapon|offhand)[23]$/.test(el.dataset.slot || '');
   window.__find = (labels, nth = 0, { start = false, inside = null, tags = 'button, summary, a, label, input, textarea, select' } = {}) => {
     const want = labels.map(l => tidy(l).toLowerCase());
     const fits = s => { const t = tidy(s || '').toLowerCase(); return t && want.some(w => (start ? t.startsWith(w) : t === w)); };
-    const all = [...(inside || document).querySelectorAll(tags)].filter(el => el.checkVisibility({ visibilityProperty: true }));
+    const all = [...(inside || document).querySelectorAll(tags)].filter(el => el.checkVisibility({ visibilityProperty: true }) && !otherSet(el));
     return all.filter(el => fits(el.innerText) || fits(el.title) || fits(el.placeholder) || fits(el.getAttribute('aria-label')))[nth] || null;
   };
   const ready = () => !busy && !pending.size && (!intervals || updated > changed) && [...document.images].every(i => { if (!i.checkVisibility()) return true; i.loading = 'eager'; return i.complete; })

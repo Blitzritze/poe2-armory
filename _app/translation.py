@@ -178,6 +178,8 @@ _PROBLEM = re.compile(r"(?i)\berror\b|\bnot (?:loaded|updated|reachable|found|in
 
 def problem(e: Exception, what: str) -> None:
     """An error nobody has expected: what it was and where in the code. Only for the log and the self-test, so it stays in English."""
+    if isinstance(e, ConnectionError):  # the page was closed or loaded again before the answer was there
+        return
     frames = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).parent == Path(__file__).resolve().parent]
     place = f" in {Path(frames[-1].filename).name}:{frames[-1].lineno} ({frames[-1].name})" if frames else ""
     line = f"{datetime.now():%Y-%m-%d %H:%M:%S}  {what}: {type(e).__name__}: {e}{place}"

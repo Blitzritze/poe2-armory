@@ -1,10 +1,13 @@
 """The self-test and its text for bug reports, which must not contain anything private. Run: python -m unittest discover tests"""
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import self_test  # noqa: E402
+import translation  # noqa: E402
 
 FOLDERS = [r"C:\Users\Max Mustermann\Documents\PoE2", r"C:\Users\Max Mustermann"]
 NAMES = ["Briarwen", "Max Mustermann", "MAX-PC"]
@@ -37,6 +40,24 @@ class SelfTest(unittest.TestCase):
     def test_not_a_problem(self):
         for change in ({"last_item": ""}, {"ai": {"chosen": False, "name": "", "missing": None}}, {"tree": 0}, {"data_running": True, "data_checked": ""}):
             self.assertEqual(self.failed(**change), [], change)
+
+
+class Messages(unittest.TestCase):
+    def setUp(self):
+        translation.RECENT.clear()
+        self.addCleanup(translation.RECENT.clear)
+
+    def test_what_is_remembered(self):
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            translation.report("saved: Doom Idol")
+            translation.report("poe2db.tw not reachable: timed out")
+            for e in (ConnectionAbortedError("the page was closed"), KeyError("resi")):
+                try:
+                    raise e
+                except Exception as x:  # noqa: BLE001
+                    translation.problem(x, "/api/state")
+        self.assertEqual([m[21:] for m in translation.RECENT], ["poe2db.tw not reachable: timed out", "/api/state: KeyError: 'resi'"])
+        self.assertIn("KeyError", log.getvalue())
 
 
 class NothingPrivate(unittest.TestCase):
