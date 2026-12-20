@@ -11,6 +11,7 @@ What has changed for players, newest version first. The app shows this text befo
 
 - **Weapon sets:** The app knows your second weapon set, and the third one of the Master-at-Arms. A new weapon is compared with the set it belongs to. Switch between the sets in the inventory
 - **See the result in the game:** After copying an item, a small card shows what gets better, what gets worse, your resistances now and in the next act, and warnings. No AI needed. If you ask the AI about an item and return to the game, its verdict appears there as well. You can switch the card off and choose its place under ⚙ in the overlay
+- **What to do next:** The Campaign tab lists up to five steps for your character, each with its reason: missing resistances, a weapon far behind your level, empty sockets and charm slots, free passive points, open quest rewards and more. It works without an AI, and you can put a step off until later
 
 ### Fixed
 

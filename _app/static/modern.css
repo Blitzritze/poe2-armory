@@ -274,6 +274,7 @@ html[data-theme="modern"] .islot img { filter: drop-shadow(0 4px 10px rgba(0, 0,
 html[data-theme="modern"] .islot:hover { border-color: rgba(var(--a-rgb), .6); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .12); }
 html[data-theme="modern"] .islot.empty { display: flex; background: transparent; border-style: dashed; border-color: var(--m-line2); }
 html[data-theme="modern"] .islot.empty::after { content: attr(data-label); font-size: 11px; color: #5d5d68; text-align: center; padding: 2px; background: none; position: static; }
+html[data-theme="modern"] .steps li::before { color: var(--a); }
 html[data-theme="modern"] .weapon-sets button { border: 1px solid var(--m-line2); border-radius: 8px; background: rgba(255, 255, 255, .04); color: var(--m-quiet); font-weight: 600; }
 html[data-theme="modern"] .weapon-sets button:hover { color: var(--m-white); border-color: rgba(var(--a-rgb), .6); }
 html[data-theme="modern"] .weapon-sets button.active { color: var(--m-white); background: rgba(var(--a-rgb), .22); border-color: rgba(var(--a-rgb), .55); }

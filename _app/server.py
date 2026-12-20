@@ -41,6 +41,7 @@ import quests
 import gamedata
 import game_language
 import item_card
+import next_steps
 import translation
 import updates
 
@@ -333,6 +334,73 @@ def resi_warning() -> str:
         if best:
             parts.append(f"{poeitem.ELEM_NAME[e]}: {best[2]} as {best[1]} (+{best[0]})")
     return " · ".join(parts)
+
+
+# --- What to do next ----------------------------------------------------------------------------------
+
+def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
+    """The kept item that helps this resistance most: (by how much, slot, name)."""
+    best = None
+    for it in filter(None, (poeitem.parse(a["text"]) for a in read_kept())):
+        for va in poeitem.compare(it, z["equip"], z["char"])["variants"]:
+            for r in va["resi"]:
+                if r["act"] == act and r["element"] == element and r["after"] - r["before"] > (best or (0,))[0]:
+                    best = (r["after"] - r["before"], va["slot_label"], it["name"])
+    return best
+
+
+def step_facts() -> dict:
+    z, stash = state(), read_stash()["items"]
+    char, b, equip = z["char"], z["calculated"], z["equip"]
+    level, act = int(char.get("level") or 1), int(b["act"])
+    shown = (lambda t: d.shown(t)) if (d := dictionary()) else (lambda t: t)
+    open_quests = [q for q in char.get("quests", []) if not q.get("done") and q["act"] <= act]
+    now, then = ({e: b[k][e]["value"] for e in next_steps.ELEMENT} for k in ("resi", "resi_next"))
+    gear, help_ = {}, {}
+    for slot, it in equip.items():
+        if it and slot in poeitem.WORN_SLOTS and not slot.startswith("charm"):
+            fits = [r["name"] for r in (gamedata.crafting(it, stash) or {}).get("sockets", [])] if it["sockets"] and not it["runes"] else []
+            low = next((e for e in next_steps.ELEMENT if now[e] < next_steps.RESI_GOAL), None)
+            rune = next((r["name"] for r in (gamedata.crafting(it, stash) or {}).get("sockets", []) if low and f"{next_steps.ELEMENT[low]} Resistance" in r["text"]), None) if fits else None
+            regal = next((n for n in ("Regal Orb", "Greater Regal Orb", "Perfect Regal Orb") if (stash.get(n) or {}).get("amount")), None)
+            gear[slot] = {"level": it["requirements"].get("level"), "sockets": it["sockets"] or 0, "runes": len(it["runes"]), "unique": it["rarity"] == "Unique",
+                          "fits": shown(rune or fits[0]) if fits else "", "craft": shown(regal) if regal and it["rarity"] == "Magic" and slot in next_steps.NEEDED and "Corrupted" not in it["flags"] else ""}
+    for e in next_steps.ELEMENT:
+        if min(now[e], then[e]) >= next_steps.RESI_GOAL:
+            continue
+        if kept := best_kept(z, e, act if now[e] < next_steps.RESI_GOAL else act + 1):
+            help_[e] = f"You have kept “{shown(kept[2])}”: as {kept[1]} it gives {kept[0]}% more.", "loot"
+        elif q := next((q for q in open_quests if (q.get("resi") or {}).get(e)), None):
+            help_[e] = f"The quest {quest_in_game(q)['name']} gives {q['resi'][e]}%.", "campaign"
+    needs = [x for x in b["requirements"] if not x["ok"]] + [x for s in b.get("sets") or [] for x in s["missing"]]
+    charms, free = poeitem.charm_count(equip, char), 0
+    try:
+        status = tree.read(C.tree)
+        if status["current"]["nodes"] and (tree.DIR / "compact.json").exists():
+            free = possible_points(char) - tree_log.spent(status["current"]["nodes"], tree.compact()["nodes"])
+    except (OSError, ValueError, KeyError):
+        pass
+    point = next_point() if 0 < free <= 6 else None  # more only means that the tree is not kept up to date
+    try:
+        groups = skills_answer()
+        missing = (groups.get("guide") or {}).get("missing_skills") or [] if groups.get("groups") else []
+    except Exception:  # noqa: BLE001 - only a hint
+        missing = []
+    quest = lambda q: {"id": q["id"], "act": q["act"], "area": q["area"], "name": q["name"], "reward": " / ".join(q["options"]) if q.get("options") and not q.get("guide") else q["reward"]}  # noqa: E731
+    return {"level": level, "act": act, "resi": now, "resi_next": then, "resi_help": help_, "gear": gear, "label": poeitem.SLOT_LABEL,
+            "requirements": [{**x, "label": shown(x["name"]) if x["slot"] == "gem" else poeitem.SLOT_LABEL[x["slot"]]} for x in needs],
+            "charm_slots": charms["count"], "charms": charms["worn"], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
+            "quests": [quest(quest_in_game(q)) for q in open_quests], "guide_gems": [shown(g) for g in missing]}
+
+
+def steps() -> dict:
+    """{"steps", "later": how many are put off}"""
+    try:
+        facts, later = step_facts(), read_char().get("later_steps")
+        return {"steps": next_steps.find(facts, later), "later": len(next_steps.hidden(facts, later))}
+    except Exception as e:  # noqa: BLE001 - only a hint, the rest of the page works without it
+        translation.report(f"Next steps: {e}")
+        return {"steps": [], "later": 0}
 
 
 def remember_death(stamp: str, area: str | None) -> None:
@@ -3753,7 +3821,7 @@ IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "
 
 
 # Texts of the AI. It only knows the English names, the player sees the ones of the game
-AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist", "notes", "warnings"}
+AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist", "notes", "warnings", "steps"}
 
 
 def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
@@ -3910,7 +3978,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"profiles": characters.profiles(BASE), "active": C.dir.name})
             if u.path == "/api/campaign":
                 deaths = read_json(C.deaths, {"deaths": []})["deaths"] if C.deaths.exists() else []
-                return self._json({"area": STATUS.get("area"), "next_point": next_point(),
+                return self._json({"area": STATUS.get("area"), "next_point": next_point(), **steps(),
                                    "note": STATUS.get("note"), "log": bool(GAME_LOG),
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/quests":
@@ -4201,6 +4269,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif d.get("rebuild"):
                     result = tree_from_log()
                 return self._json({**tree_answer(d.get("target")), **({"import": result} if result else {})})
+            if u == "/api/steps":  # put off until later, or show all of them again
+                with LOCK:
+                    char = read_char()
+                    later = {} if d.get("all") else {**(char.get("later_steps") or {}), str(d.get("later"))[:80]: [int(char.get("level") or 1), int(char.get("act") or 1)]}
+                    write_json(C.character, {**char, "later_steps": later})
+                return self._json(steps())
             if u == "/api/quests/log":
                 if "on" in d:
                     set_follows("log_quests", bool(d["on"]))

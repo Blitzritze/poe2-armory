@@ -1047,7 +1047,7 @@ async function poll(force) {
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     if ($('#tab-campaign').classList.contains('active') && window.loadCampaign) {
-      const kp = `${j.status.area}|${j.status.note?.id || ''}|${j.char.level}`;
+      const kp = `${j.status.area}|${j.status.note?.id || ''}|${j.char.level}|${j.drops_hash}`;  // the next steps depend on gear, stash and kept items
       if (kp !== poll.campaign) { poll.campaign = kp; window.loadCampaign(); }
     }
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;

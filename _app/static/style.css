@@ -154,6 +154,9 @@ main { padding: 26px 22px 50px; }
 .islot:hover { box-shadow: 0 0 0 1px var(--gold), 0 0 14px #d9b36a55, inset 0 3px 12px #000e; }
 .islot.ghost img { opacity: .2; filter: grayscale(1); }
 .islot.locked { opacity: .28; }
+.steps { margin: 4px 0 6px; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.steps li::before { counter-increment: step; content: counter(step); color: var(--gold); font-weight: 700; text-align: center; }
 .weapon-sets { position: absolute; left: 10.2%; top: 58%; width: 11.4%; display: flex; justify-content: center; gap: 5px; }
 .weapon-sets button { min-width: 26px; padding: 3px 6px; border: 1px solid #5b4322; border-radius: 3px; background: #14100b; color: var(--quiet); font: inherit; font-size: 13px; line-height: 1.1; cursor: pointer; }
 .weapon-sets button:hover { color: var(--gold); border-color: var(--gold); }

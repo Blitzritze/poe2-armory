@@ -205,6 +205,17 @@ All tabs are shown, whichever ones you own in the game. Items you do not have ar
 
 ## Campaign
 
+**What to do next** lists up to five steps for your character, the most important first, each with its reason. It works without an AI, with fixed rules:
+
+- an item whose attribute requirements you no longer meet
+- resistances below 75%, now or in the next act. If a kept item or an open quest helps, it is named
+- a weapon or flask that is 9 or 13 levels behind you, armour from 16 levels on
+- empty gear slots, charm slots and sockets, with a rune from your stash if one fits
+- magic gear that a Regal Orb from your stash would make rare
+- passive points you have not set, quest rewards you have left behind, and skills your guide uses in this act
+
+**Later** hides a step until you have gained two levels or reached the next act. The list is only as good as what the app knows: copy new gear with `Ctrl+Alt+C`, and tick off your quests.
+
 The app follows the game log:
 
 - **Level:** the overlay briefly shows the next passive point of your target.

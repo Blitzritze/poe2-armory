@@ -24,6 +24,7 @@ function renderCampaign() {
     L`<div class="camp-area"><div><div class="quiet small">Area</div><div class="camp-large">${esc(G(area || '') || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))}</div></div>` +
     L`<div><div class="quiet small">Act</div><div class="camp-large">${act >= 7 ? L('Endgame') : act}</div></div>` +
     L`<div><div class="quiet small">Level</div><div class="camp-large">${esc(S.char.level)}</div></div></div>` +
+    stepsHtml(CAMPAIGN.steps || [], CAMPAIGN.later || 0) +
     (here.length ? L`<h4>Still to get here</h4>${here.map(questRow).join('')}` : '') +
     L`<h4>${here.length ? L('Also open') : L('Still open')} in Act ${act} (${inAct.length})</h4>` + (inAct.map(questRow).join('') || L('<div class="quiet small">Nothing else.</div>')) +
     L`<h4>Next passive point</h4>` + (p
@@ -36,6 +37,22 @@ function renderCampaign() {
   renderSearches();
 }
 
+// What to do next: found by fixed rules of the app (next_steps.py), no AI
+function stepsHtml(steps, later) {
+  const again = later ? L`<button class="button mini" data-step-all>Show ${later} again</button>` : '';
+  return L`<h4>What to do next</h4>${steps.length ? `<ol class="steps">${steps.map(s => `<li><div><b>${esc(namesOfGame(LS(s.title)))}${s.reward ? ': ' + esc(s.reward.split(' / ').map(rewardText).join(' / ')) : ''}</b><div class="quiet small">${esc(namesOfGame(LS(s.reason)))}</div></div>` +
+    `<span class="button-group">${s.tab && s.tab !== 'campaign' ? `<button class="button mini" data-step-tab="${esc(s.tab)}">${L('Show')}</button>` : ''}` +
+    L`<button class="button mini" data-step-later="${esc(s.id)}" title="Comes back after two level-ups or in the next act">Later</button></span></li>`).join('')}</ol>${again}`
+    : L('<div class="quiet small">Nothing urgent. Your gear fits your level.</div>') + again}`;
+}
+$('#camp-now').addEventListener('click', async e => {
+  const b = e.target.closest('[data-step-tab], [data-step-later], [data-step-all]');
+  if (!b) return;
+  if (b.dataset.stepTab) return showTab(b.dataset.stepTab);
+  b.disabled = true;
+  try { await api('/api/steps', b.dataset.stepLater ? { later: b.dataset.stepLater } : { all: true }); } catch (err) { showMessage(err.message); }
+  loadCampaign();
+});
 $('#camp-now').addEventListener('click', async e => {
   const b = e.target.closest('#camp-point');
   if (!b) return;
