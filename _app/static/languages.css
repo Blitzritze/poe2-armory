@@ -41,6 +41,8 @@ html:not(:lang(en), :lang(de)) .setup-required { font-size: 10px; letter-spacing
 @media (max-width: 1000px) {
   html:not(:lang(en), :lang(de)).overlay[data-theme="classic"] .tabs button { padding: 5px 8px; }
   html:lang(ja).overlay[data-theme="classic"] .tabs button { padding: 5px 6px; }
+  html:lang(ru).overlay[data-theme="classic"] .tabs button { padding: 5px 6px; }
+  html:is(:lang(fr), :lang(pt)).overlay[data-theme="classic"] .tabs button { padding: 5px 4px; }
   html:not(:lang(en), :lang(de)) .setup-required { display: none; } /* the symbol in front of the step says the same */
 }
 @media (max-width: 1780px) { html:lang(ja):not(.overlay)[data-theme="classic"] .mode:not(:hover) .mode-name { display: none; } } /* only the symbols, like below 1500 in the other languages */
