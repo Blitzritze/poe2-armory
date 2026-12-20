@@ -283,7 +283,9 @@ main { padding: 26px 22px 50px; }
 .answer-tools { float: right; display: flex; gap: 2px; margin: -4px -8px 4px 8px; }
 .answer-tools button { width: 26px; height: 24px; border: 0; border-radius: 5px; background: none; color: var(--quiet); font: 15px/1 "Segoe UI", sans-serif; cursor: pointer; }
 .answer-tools button:hover { background: rgba(255, 255, 255, .09); color: var(--white); }
-.ai-entry summary .answer-tools { margin: -3px 0 0 8px; }
+.ai-entry summary { position: relative; padding-right: 36px; }
+.ai-entry summary .answer-tools { position: absolute; right: 4px; top: 50%; margin: 0; transform: translateY(-50%); }
+.ai-entry summary .answer-tools button { height: 18px; }
 .ai-meta { color: var(--quiet); font-size: 12px; margin-top: 6px; }
 .ai-warning { margin: 8px 0; padding: 8px 10px; border: 1px solid #b7791f; border-radius: 6px; background: rgba(183, 121, 31, .14); font: 12px/1.4 system-ui, sans-serif; }
 .ai-warning[hidden] { display: none; }
