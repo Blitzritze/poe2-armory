@@ -916,7 +916,22 @@
     "as in set 1": "comme l’ensemble 1",
     "{0} needs {1} {2}, you would only have {3}": "{0} demande {1} {2}, tu n’aurais que {3}",
     "{0} requires level {1}": "{0} demande le niveau {1}",
-    "⚠ Weapon set {0}: {1}": "⚠ Ensemble d’armes {0} : {1}"
+    "⚠ Weapon set {0}: {1}": "⚠ Ensemble d’armes {0} : {1}",
+    "Act {0}": "Acte {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "Après Ctrl+Alt+C, tu vois tout de suite ce qui s’améliore et ce qui baisse. Les clics traversent la carte et vont au jeu.",
+    "At the top": "En haut",
+    "On the left": "À gauche",
+    "On the right": "À droite",
+    "How long the card stays": "Durée d’affichage de la carte",
+    "No mods recognised that are dangerous for your build.": "Aucun mod reconnu comme dangereux pour ton build.",
+    "Saved in the loot tab.": "Enregistré dans l’onglet Butin.",
+    "Show the comparison in the game after copying": "Afficher la comparaison en jeu après la copie",
+    "Tier {0}": "Palier {0}",
+    "Where the card appears": "Emplacement de la carte",
+    "be careful": "prudence",
+    "dangerous": "dangereux",
+    "ok": "ok",
+    "{0} more in the loot tab": "{0} de plus dans l’onglet Butin"
   },
   "server": {
     "Equip": "Équiper",
@@ -1517,7 +1532,11 @@
     "the game log": "le journal du jeu",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nouveau point de talent : attribue-le en jeu (P), puis ajoute-le à l’arbre des talents.",
     "Weapon (set 3)": "Arme (ensemble 3)",
-    "Offhand (set 3)": "Main secondaire (ensemble 3)"
+    "Offhand (set 3)": "Main secondaire (ensemble 3)",
+    "Card on top of the game: {0}": "Carte par-dessus le jeu : {0}",
+    "You have {0} {1}, that is not enough.": "Tu as {0} {1}, ce n’est pas assez.",
+    "Stash: {0}": "Réserve : {0}",
+    "Market · {0}": "Marché · {0}"
   },
   "_same_as_game": {
     "texts": {

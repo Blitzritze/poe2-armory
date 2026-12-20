@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Item</title>
+<script>
+// Design of the overlay (same origin, so the same localStorage)
+function setDesign() {
+  try { const d = JSON.parse(localStorage.getItem('armory-design') || '{}');
+    document.documentElement.dataset.theme = d.theme === 'classic' ? 'classic' : 'modern'; document.documentElement.dataset.palette = d.palette || 'sapphire'; } catch (e) { /* default */ }
+}
+setDesign();
+</script>
+<style>
+  /* The card on top of the game after copying an item. The window lets every click through and never takes the focus. */
+  :root { --text: #e6dccb; --quiet: #a3967f; --title: #ecd08e; --line: rgba(255, 255, 255, .09); --good: #7dc97d; --bad: #ee8474; --warn: #f0b95a; --a: #d9b36a; --a-rgb: 217, 179, 106; }
+  html[data-theme="modern"] { --text: #d4d4dc; --quiet: #8f8f9c; --title: #f5f5f7; --good: #4ade80; --bad: #f87171; --warn: #fbbf24; --a: #60a5fa; --a-rgb: 96, 165, 250; }
+  html[data-theme="modern"][data-palette="amber"] { --a: #f5b544; --a-rgb: 245, 181, 68; }
+  html[data-theme="modern"][data-palette="emerald"] { --a: #34d399; --a-rgb: 52, 211, 153; }
+  html[data-theme="modern"][data-palette="amethyst"] { --a: #a78bfa; --a-rgb: 167, 139, 250; }
+  html[data-theme="modern"][data-palette="ruby"] { --a: #fb7185; --a-rgb: 251, 113, 133; }
+  html[data-theme="modern"][data-palette="ice"] { --a: #67e8f9; --a-rgb: 103, 232, 249; }
+  html[data-theme="modern"][data-palette="graphite"] { --a: #e4e4e7; --a-rgb: 228, 228, 231; }
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; color: var(--text); font: 13.5px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  .card { margin: 6px; padding: 11px 15px 12px 17px; border-radius: 12px; border: 1px solid rgba(var(--a-rgb), .42); position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(24, 20, 16, .95), rgba(10, 9, 8, .95)); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+  html[data-theme="modern"] .card { border-radius: 14px; border-color: rgba(255, 255, 255, .1);
+    background: radial-gradient(420px 150px at 0 0, rgba(var(--a-rgb), .15), transparent 70%), rgba(14, 14, 18, .95); }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--a); }
+  .head { display: flex; align-items: baseline; gap: 8px; }
+  .name { font-weight: 650; font-size: 15px; color: var(--title); }
+  .name.Rare { color: #f7ec6a; } .name.Magic { color: #9aa6ff; } .name.Unique { color: #e2803f; } .name.Gem { color: #35c5b4; }
+  .base { color: var(--quiet); font-size: 12.5px; }
+  .tag { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--a); }
+  .target { color: var(--text); }
+  .variant { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
+  .instead { display: flex; gap: 8px; font-size: 12.5px; color: var(--quiet); }
+  .instead b { color: var(--text); font-weight: 600; }
+  .sum { margin-left: auto; white-space: nowrap; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .quiet { color: var(--quiet); }
+  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 3px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+  .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .resi { display: grid; grid-template-columns: auto auto 1fr; gap: 0 18px; font-variant-numeric: tabular-nums; }
+  .warning { color: var(--bad); margin-top: 3px; }
+  .note { color: var(--warn); margin-top: 5px; }
+  .e-fire { color: #f0816a; } .e-cold { color: #7fb6f5; } .e-lightning { color: #f0dc6a; } .e-chaos { color: #c78bd8; }
+  .verdict { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: 650; background: rgba(var(--a-rgb), .18); color: var(--a); }
+  .ai { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
+  .wy { color: var(--warn); }
+</style>
+<link rel="stylesheet" href="/static/languages.css">
+</head>
+<body>
+<div class="card" id="card"></div>
+<script>window.LANGUAGE = __LANGUAGE__;</script>
+<script src="/static/language.js"></script>
+<script>
+'use strict';
+const $card = document.getElementById('card'), bridge = window.itemCard || { ready() {}, onShow() {} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const number = new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: 1 }), n = x => number.format(x ?? 0);
+const ELEMENT = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
+let names = {};
+// Names of items in a text of the server, as they are in the game
+const inGame = t => Object.keys(names).sort((a, b) => b.length - a.length).reduce((x, k) => x.replaceAll(k, names[k]), t || '');
+
+const row = r => { const d = (r.after ?? 0) - (r.before ?? 0); return `<div class="row"><span>${esc(LS(r.label))}</span><span class="${r.good ? 'good' : 'bad'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${n(Math.abs(d))}${esc(r.unit || '')}</span></div>`; };
+const step = ([a, b]) => `${a} → <span class="${b > a ? 'good' : b < a ? 'bad' : ''}">${b}%</span>`;
+const resi = (r, act) => `<span class="e-${r.element}">${ELEMENT[r.element]}</span><span>${r.now && r.now[0] !== r.now[1] ? step(r.now) : ''}</span>` +
+  `<span>${r.next && r.next[0] !== r.next[1] ? `<span class="quiet">${act >= 6 ? L('Endgame') : L`Act ${act + 1}`}:</span> ${step(r.next)}` : ''}</span>`;
+
+function variant(v, act) {
+  const sum = v.better || v.worse ? `<span class="sum"><span class="good">▲ ${v.better}</span> <span class="bad">▼ ${v.worse}</span></span>` : '';
+  return L`<div class="variant"><div class="instead"><span>Instead of ${esc(LS(v.slot_label))}${v.old_name ? ` · <b>${esc(v.old_name)}</b>` : L(' (empty)')}</span>${sum}</div>` +
+    v.warnings.map(w => `<div class="warning">⚠ ${esc(inGame(LS(w)))}</div>`).join('') +
+    (v.rows.length + v.resi.length ? `<div class="rows">${v.rows.map(row).join('')}</div><div class="resi">${v.resi.map(r => resi(r, act)).join('')}</div>` : L('<div class="quiet">No change to the tracked stats.</div>')) +
+    (v.more ? L`<div class="quiet">${v.more} more in the loot tab</div>` : '') + v.infos.map(i => `<div class="quiet">${esc(LS(i))}</div>`).join('') + '</div>';
+}
+function waystone(w) {
+  const word = { dangerous: L('<span class="bad">dangerous</span>'), caution: L('<span class="wy">be careful</span>'), ok: L('<span class="good">ok</span>') }[w.verdict];
+  return `<div class="variant"><div class="instead"><span>${w.tier ? L`Tier ${w.tier}` : ''}</span><span class="sum">${word}</span></div>` +
+    w.red.map(t => `<div class="bad">${esc(t)}</div>`).join('') + w.yellow.map(t => `<div class="wy">${esc(t)}</div>`).join('') +
+    (w.red.length + w.yellow.length ? '' : L('<div class="quiet">No mods recognised that are dangerous for your build.</div>')) + '</div>';
+}
+// The reason of the AI in two or three lines
+function reason(t) {
+  const x = inGame(t || '').split('\n').map(s => s.trim()).filter(s => s && !/^#/.test(s) && !/^\*\*[^*]{1,20}\*\*[.:]?$/.test(s)).slice(0, 3).join(' ').replace(/\*\*/g, '').replace(/(^| )- /g, '$1');
+  return x.length > 260 ? x.slice(0, x.lastIndexOf(' ', 250)) + ' …' : x;
+}
+async function load() {
+  const c = await fetch('/api/card', { cache: 'no-store' }).then(r => r.json());
+  if (c.language_key && c.language_key !== window.LANGUAGE.key) { sessionStorage.setItem('show', '1'); location.reload(); return; }
+  if (!c.name) return;
+  setDesign();
+  names = c.names || {};
+  $card.innerHTML = `<div class="head"><span class="name ${esc(c.rarity)}">${esc(c.name)}</span><span class="base">${esc(c.base)}</span>${c.tag ? `<span class="tag">${esc(LS(c.tag))}</span>` : ''}</div>` +
+    (c.target ? `<div class="target">${esc(LS(c.target))}</div>` : '') + (c.waystone ? waystone(c.waystone) : c.variants.map(v => variant(v, c.act)).join('')) +
+    c.notes.map(t => `<div class="note">${esc(inGame(LS(t)))}</div>`).join('') +
+    (c.ai ? `<div class="ai">${c.verdict ? `<span class="verdict">${L('AI')}: ${esc(LS(c.verdict))}</span> ` : ''}${esc(reason(c.ai))}</div>` : '') +
+    (!c.ai && !c.target && !c.waystone && !c.variants.length ? L('<div class="quiet">Saved in the loot tab.</div>') : '');
+  requestAnimationFrame(() => bridge.ready(c.id, Math.ceil($card.getBoundingClientRect().height) + 12));
+}
+bridge.onShow(() => load().catch(() => {}));
+if (sessionStorage.getItem('show') || !window.itemCard) { sessionStorage.removeItem('show'); load().catch(() => {}); }
+</script>
+</body>
+</html>

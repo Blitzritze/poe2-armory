@@ -56,6 +56,7 @@ A new profile takes over only what applies to every character: mechanics, crafti
 
 - `F2` opens and closes it. `Esc` or a click into the game closes it too, unless it is pinned. The game gets the keyboard back immediately.
 - The key is only taken while Path of Exile 2 is in front. Change it under ⚙. `F1`, `F8` and single letters are not accepted, because the game uses them.
+- **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. Under ⚙ you can switch it off and choose where it appears and how long it stays.
 - 📌 pins the overlay. Move it by its header and resize it at the edges. It remembers both.
 - ⚙ also has the opacity, the design, the language and **Reset size and position**.
 - The game must run in a window or in windowed fullscreen.

@@ -6,12 +6,17 @@
   $('#ov-buttons').hidden = false;
   let settings = await ov.settings();
 
+  $('#ov-card-seconds').innerHTML = [4, 6, 8, 12, 20].map(n => `<option value="${n}">${n} s</option>`).join('');
   const show = () => {
     $('#ov-pin').classList.toggle('on', !!settings.pinned);
     $('#ov-pin').title = settings.pinned ? L('Pinned: stays open even when you click into the game') : L('Pin: overlay stays open even when you click into the game');
     $('#ov-hotkey').textContent = settings.hotkey.replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + ');
     $('#ov-opacity').value = settings.opacity;
     $('#ov-tracker').checked = settings.tracker !== false;
+    $('#ov-card').checked = settings.card !== false;
+    $('#ov-card-more').hidden = settings.card === false;
+    $('#ov-card-place').value = settings.card_place || 'top';
+    $('#ov-card-seconds').value = String(settings.card_seconds || 8);
     document.documentElement.style.setProperty('--glass', settings.opacity);
     $('#ov-close').title = L`Close (Esc or ${$('#ov-hotkey').textContent})`;
     $('#ov-status').innerHTML = settings.hotkeyError
@@ -32,6 +37,9 @@
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
   $('#ov-tracker').addEventListener('change', async e => { settings = await ov.tracker(e.target.checked); show(); });
+  for (const id of ['#ov-card', '#ov-card-place', '#ov-card-seconds']) $(id).addEventListener('change', async () => {
+    settings = await ov.card({ on: $('#ov-card').checked, place: $('#ov-card-place').value, seconds: +$('#ov-card-seconds').value }); show();
+  });
   api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
   $('#ov-autostart').addEventListener('change', async e => {
     try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { showMessage(err.message); }

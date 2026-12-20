@@ -60,7 +60,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 
 | Feature | What it does |
 |---|---|
-| **Loot check** | Compares every copied item with each slot it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
+| **Loot check** | Shows the result in the game right after you copy an item. Compares it with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot, your own also from the game log, and suggests the next points. |

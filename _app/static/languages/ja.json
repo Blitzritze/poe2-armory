@@ -915,7 +915,22 @@
     "as in set 1": "セット1と同じ",
     "{0} needs {1} {2}, you would only have {3}": "{0}：{2}が{1}必要ですが、{3}しかありません",
     "{0} requires level {1}": "{0}：レベル{1}が必要",
-    "⚠ Weapon set {0}: {1}": "⚠ 武器セット{0}：{1}"
+    "⚠ Weapon set {0}: {1}": "⚠ 武器セット{0}：{1}",
+    "Act {0}": "アクト{0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "Ctrl+Alt+Cのあと、良くなる点と悪くなる点がすぐに分かります。クリックはカードを通り抜けてゲームに届きます。",
+    "At the top": "上",
+    "On the left": "左",
+    "On the right": "右",
+    "How long the card stays": "カードの表示時間",
+    "No mods recognised that are dangerous for your build.": "ビルドにとって危険なMODは見つかりませんでした。",
+    "Saved in the loot tab.": "戦利品タブに保存しました。",
+    "Show the comparison in the game after copying": "コピー後にゲーム画面で比較を表示",
+    "Tier {0}": "ティア{0}",
+    "Where the card appears": "カードの表示位置",
+    "be careful": "注意",
+    "dangerous": "危険",
+    "ok": "問題なし",
+    "{0} more in the loot tab": "戦利品タブにあと{0}件"
   },
   "server": {
     "Equip": "装備",
@@ -1516,7 +1531,11 @@
     "the game log": "ゲームログ",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "新しいパッシブポイント：ゲーム内で割り当て（P）、その後パッシブツリーに追加してください。",
     "Weapon (set 3)": "武器（セット3）",
-    "Offhand (set 3)": "オフハンド（セット3）"
+    "Offhand (set 3)": "オフハンド（セット3）",
+    "Card on top of the game: {0}": "ゲーム画面のカード：{0}",
+    "You have {0} {1}, that is not enough.": "{1}は{0}個しかなく、足りません。",
+    "Stash: {0}": "スタッシュ：{0}",
+    "Market · {0}": "マーケット・{0}"
   },
   "_same_as_game": {
     "texts": {

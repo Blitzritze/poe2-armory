@@ -916,7 +916,22 @@
     "as in set 1": "как в наборе 1",
     "{0} needs {1} {2}, you would only have {3}": "{0}: нужно {1} {2}, у тебя было бы только {3}",
     "{0} requires level {1}": "{0}: нужен уровень {1}",
-    "⚠ Weapon set {0}: {1}": "⚠ Набор оружия {0}: {1}"
+    "⚠ Weapon set {0}: {1}": "⚠ Набор оружия {0}: {1}",
+    "Act {0}": "Акт {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "После Ctrl+Alt+C сразу видно, что станет лучше и что хуже. Щелчки проходят сквозь карточку в игру.",
+    "At the top": "Сверху",
+    "On the left": "Слева",
+    "On the right": "Справа",
+    "How long the card stays": "Сколько карточка остаётся на экране",
+    "No mods recognised that are dangerous for your build.": "Опасных для твоего билда модов не найдено.",
+    "Saved in the loot tab.": "Сохранено на вкладке «Добыча».",
+    "Show the comparison in the game after copying": "Показывать сравнение в игре после копирования",
+    "Tier {0}": "Ступень {0}",
+    "Where the card appears": "Где появляется карточка",
+    "be careful": "осторожно",
+    "dangerous": "опасно",
+    "ok": "ок",
+    "{0} more in the loot tab": "Ещё {0} на вкладке «Добыча»"
   },
   "server": {
     "Equip": "Надеть",
@@ -1517,7 +1532,11 @@
     "the game log": "лог игры",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "Новое очко пассивных умений: потрать его в игре (P), потом добавь в дерево пассивок.",
     "Weapon (set 3)": "Оружие (набор 3)",
-    "Offhand (set 3)": "Левая рука (набор 3)"
+    "Offhand (set 3)": "Левая рука (набор 3)",
+    "Card on top of the game: {0}": "Карточка поверх игры: {0}",
+    "You have {0} {1}, that is not enough.": "У тебя {0} {1}, этого не хватает.",
+    "Stash: {0}": "Тайник: {0}",
+    "Market · {0}": "Рынок · {0}"
   },
   "_same_as_game": {
     "texts": {

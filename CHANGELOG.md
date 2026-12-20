@@ -10,6 +10,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### New
 
 - **Weapon sets:** The app knows your second weapon set, and the third one of the Master-at-Arms. A new weapon is compared with the set it belongs to. Switch between the sets in the inventory
+- **See the result in the game:** After copying an item, a small card shows what gets better, what gets worse, your resistances now and in the next act, and warnings. No AI needed. If you ask the AI about an item and return to the game, its verdict appears there as well. You can switch the card off and choose its place under ⚙ in the overlay
 
 ### Fixed
 

@@ -916,7 +916,22 @@
     "as in set 1": "wie in Set 1",
     "{0} needs {1} {2}, you would only have {3}": "{0} braucht {1} {2}, du hättest nur {3}",
     "{0} requires level {1}": "{0} braucht Level {1}",
-    "⚠ Weapon set {0}: {1}": "⚠ Waffenset {0}: {1}"
+    "⚠ Weapon set {0}: {1}": "⚠ Waffenset {0}: {1}",
+    "Act {0}": "Akt {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "Nach Strg+Alt+C siehst du sofort, was besser und was schlechter wird. Klicks gehen durch die Karte ins Spiel.",
+    "At the top": "Oben",
+    "On the left": "Links",
+    "On the right": "Rechts",
+    "How long the card stays": "Wie lange die Karte bleibt",
+    "No mods recognised that are dangerous for your build.": "Keine Mods erkannt, die für deinen Build gefährlich sind.",
+    "Saved in the loot tab.": "Im Loot-Tab gespeichert.",
+    "Show the comparison in the game after copying": "Vergleich nach dem Kopieren im Spiel zeigen",
+    "Tier {0}": "Stufe {0}",
+    "Where the card appears": "Wo die Karte erscheint",
+    "be careful": "Vorsicht",
+    "dangerous": "gefährlich",
+    "ok": "ok",
+    "{0} more in the loot tab": "{0} weitere im Loot-Tab"
   },
   "server": {
     "Equip": "Anlegen",
@@ -1517,7 +1532,11 @@
     "the game log": "das Spiel-Log",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "Neuer Passivpunkt: im Spiel verteilen (P), dann im Passivbaum eintragen.",
     "Weapon (set 3)": "Waffe (Set 3)",
-    "Offhand (set 3)": "Offhand (Set 3)"
+    "Offhand (set 3)": "Offhand (Set 3)",
+    "Card on top of the game: {0}": "Karte über dem Spiel: {0}",
+    "You have {0} {1}, that is not enough.": "Du hast {0} {1}, das reicht nicht.",
+    "Stash: {0}": "Lager: {0}",
+    "Market · {0}": "Markt · {0}"
   },
   "_same_as_game": {
     "texts": {

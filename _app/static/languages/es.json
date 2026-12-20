@@ -915,7 +915,22 @@
     "as in set 1": "como en el set 1",
     "{0} needs {1} {2}, you would only have {3}": "{0} necesita {1} {2}, solo tendrías {3}",
     "{0} requires level {1}": "{0} necesita nivel {1}",
-    "⚠ Weapon set {0}: {1}": "⚠ Set de armas {0}: {1}"
+    "⚠ Weapon set {0}: {1}": "⚠ Set de armas {0}: {1}",
+    "Act {0}": "Acto {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "Tras Ctrl+Alt+C ves al momento qué mejora y qué empeora. Los clics atraviesan la tarjeta y llegan al juego.",
+    "At the top": "Arriba",
+    "On the left": "A la izquierda",
+    "On the right": "A la derecha",
+    "How long the card stays": "Cuánto tiempo se queda la tarjeta",
+    "No mods recognised that are dangerous for your build.": "No se ha reconocido ningún mod peligroso para tu build.",
+    "Saved in the loot tab.": "Guardado en la pestaña Botín.",
+    "Show the comparison in the game after copying": "Mostrar la comparación en el juego tras copiar",
+    "Tier {0}": "Nivel {0}",
+    "Where the card appears": "Dónde aparece la tarjeta",
+    "be careful": "cuidado",
+    "dangerous": "peligroso",
+    "ok": "ok",
+    "{0} more in the loot tab": "{0} más en la pestaña Botín"
   },
   "server": {
     "Equip": "Equipar",
@@ -1516,7 +1531,11 @@
     "the game log": "el registro del juego",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nuevo punto de pasiva: asígnalo en el juego (P) y después añádelo al árbol de pasivas.",
     "Weapon (set 3)": "Arma (set 3)",
-    "Offhand (set 3)": "Mano secundaria (set 3)"
+    "Offhand (set 3)": "Mano secundaria (set 3)",
+    "Card on top of the game: {0}": "Tarjeta encima del juego: {0}",
+    "You have {0} {1}, that is not enough.": "Tienes {0} {1}, no es suficiente.",
+    "Stash: {0}": "Alijo: {0}",
+    "Market · {0}": "Mercado · {0}"
   },
   "_same_as_game": {
     "texts": {

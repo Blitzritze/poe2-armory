@@ -71,6 +71,10 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="row"><span>Opacity</span><input type="range" id="ov-opacity" min="0.55" max="1" step="0.01"></div>
     <label class="switch" title="Open quest rewards of your act on top of the game, like the quest log. Drag it by its header, × hides it until the next area with a reward.">
       <input type="checkbox" id="ov-tracker"><span class="track"></span>Quest tracker on top of the game</label>
+    <label class="switch" title="After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.">
+      <input type="checkbox" id="ov-card"><span class="track"></span>Show the comparison in the game after copying</label>
+    <div class="row" id="ov-card-more"><select id="ov-card-place" title="Where the card appears"><option value="top">At the top</option><option value="left">On the left</option><option value="right">On the right</option></select>
+      <select id="ov-card-seconds" title="How long the card stays"></select></div>
     <label class="switch" title="The app starts invisibly when you sign in and waits for the game in the system tray.">
       <input type="checkbox" id="ov-autostart"><span class="track"></span>Start with Windows</label>
     <div id="ov-design"></div>

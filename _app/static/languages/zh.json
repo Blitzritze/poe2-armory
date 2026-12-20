@@ -915,7 +915,22 @@
     "as in set 1": "與第 1 套相同",
     "{0} needs {1} {2}, you would only have {3}": "{0} 需要 {1} {2}，你只會有 {3}",
     "{0} requires level {1}": "{0} 需要等級 {1}",
-    "⚠ Weapon set {0}: {1}": "⚠ 第 {0} 套武器：{1}"
+    "⚠ Weapon set {0}: {1}": "⚠ 第 {0} 套武器：{1}",
+    "Act {0}": "章節 {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "按下 Ctrl+Alt+C 後，馬上看到哪些變好、哪些變差。點擊會穿過卡片，直接傳到遊戲。",
+    "At the top": "上方",
+    "On the left": "左側",
+    "On the right": "右側",
+    "How long the card stays": "卡片顯示多久",
+    "No mods recognised that are dangerous for your build.": "沒有發現對你的流派有危險的詞綴。",
+    "Saved in the loot tab.": "已儲存到戰利品分頁。",
+    "Show the comparison in the game after copying": "複製後在遊戲畫面上顯示比較",
+    "Tier {0}": "階級 {0}",
+    "Where the card appears": "卡片出現的位置",
+    "be careful": "小心",
+    "dangerous": "危險",
+    "ok": "沒問題",
+    "{0} more in the loot tab": "戰利品分頁還有 {0} 項"
   },
   "server": {
     "Equip": "裝備",
@@ -1516,7 +1531,11 @@
     "the game log": "遊戲記錄檔",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "新的天賦點：先在遊戲中配置（P），再加到天賦樹。",
     "Weapon (set 3)": "武器（第 3 套）",
-    "Offhand (set 3)": "副手（第 3 套）"
+    "Offhand (set 3)": "副手（第 3 套）",
+    "Card on top of the game: {0}": "遊戲畫面上的卡片：{0}",
+    "You have {0} {1}, that is not enough.": "你有 {0} {1}，不夠。",
+    "Stash: {0}": "倉庫：{0}",
+    "Market · {0}": "市集 · {0}"
   },
   "_same_as_game": {
     "texts": {

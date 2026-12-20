@@ -915,7 +915,22 @@
     "as in set 1": "세트 1과 같음",
     "{0} needs {1} {2}, you would only have {3}": "{0}: {2} {1} 필요, {3}밖에 되지 않습니다",
     "{0} requires level {1}": "{0}: 레벨 {1} 필요",
-    "⚠ Weapon set {0}: {1}": "⚠ 무기 세트 {0}: {1}"
+    "⚠ Weapon set {0}: {1}": "⚠ 무기 세트 {0}: {1}",
+    "Act {0}": "액트 {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "Ctrl+Alt+C를 누르면 무엇이 좋아지고 나빠지는지 바로 보입니다. 클릭은 카드를 통과해 게임으로 전달됩니다.",
+    "At the top": "위쪽",
+    "On the left": "왼쪽",
+    "On the right": "오른쪽",
+    "How long the card stays": "카드가 표시되는 시간",
+    "No mods recognised that are dangerous for your build.": "빌드에 위험한 속성이 없습니다.",
+    "Saved in the loot tab.": "전리품 탭에 저장했습니다.",
+    "Show the comparison in the game after copying": "복사 후 게임 위에 비교 결과 표시",
+    "Tier {0}": "{0}등급",
+    "Where the card appears": "카드가 나타나는 위치",
+    "be careful": "주의",
+    "dangerous": "위험",
+    "ok": "괜찮음",
+    "{0} more in the loot tab": "전리품 탭에 {0}개 더"
   },
   "server": {
     "Equip": "장착",
@@ -1516,7 +1531,11 @@
     "the game log": "게임 로그",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "새 패시브 포인트: 게임에서 할당한 뒤(P) 패시브 트리에 추가하세요.",
     "Weapon (set 3)": "무기 (세트 3)",
-    "Offhand (set 3)": "보조 장비 (세트 3)"
+    "Offhand (set 3)": "보조 장비 (세트 3)",
+    "Card on top of the game: {0}": "게임 위 카드: {0}",
+    "You have {0} {1}, that is not enough.": "{1} {0}개를 가지고 있어 부족합니다.",
+    "Stash: {0}": "보관함: {0}",
+    "Market · {0}": "거래소 · {0}"
   },
   "_same_as_game": {
     "texts": {

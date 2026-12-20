@@ -14,7 +14,8 @@ const portFrom = argv => Number((argv.find(a => a.startsWith('--port=')) || '').
 let port = portFrom(process.argv) || 8737;
 const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 try { if (!fs.existsSync(SETTINGS_FILE)) fs.renameSync(path.join(__dirname, 'einstellungen.json'), SETTINGS_FILE); } catch { /* it never existed */ }  // name until December 2026
-const DEFAULTS = { hotkey: 'F2', opacity: 0.93, pinned: false, window: null, tracker: true, tracker_pos: null };
+const DEFAULTS = { hotkey: 'F2', opacity: 0.93, pinned: false, window: null, tracker: true, tracker_pos: null,
+  card: true, card_place: 'top', card_seconds: 8 };  // the card after copying an item
 const usedByGame = hotkey => ({ F1: L('performance display'), F8: L('screenshot') })[hotkey];
 let settings = { ...DEFAULTS, ...readSettings() };
 let win = null, tray = null;
@@ -22,6 +23,7 @@ let hotkeyActive = false, hotkeyError = false, gameSeen = false, gameRect = null
 let loaded = false, everConnected = false, lastConnection = Date.now(), instance = null, profile = null;
 let toast = null, toastTimer = null, notificationId = null;
 let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount = 0, trackerHeight = 160;
+let cardWin = null, cardId = null, cardTimer = null, cardReady = false, cardWaiting = false;
 let autostartOn = false, languageSet = null;
 const startTime = Date.now();
 
@@ -50,7 +52,8 @@ function readSettings() {
 }
 function writeSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch { /* does not matter */ } }
 const baseUrl = () => `http://127.0.0.1:${port}`;
-const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
+const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false,
+  card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (e, argv) => {
@@ -146,7 +149,7 @@ async function tick() {
     const r = await fetch(baseUrl() + '/api/window', { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
-    if (f.instance && instance && f.instance !== instance) { loaded = false; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.reload(); } // app restarted
+    if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin]) if (w && !w.isDestroyed()) w.reload(); cardId = null; } // app restarted
     // Another character: a visible page loads itself again, but not while a message is open. A hidden one is made ready here
     else if (f.profile && profile && f.profile !== profile && !win.isVisible()) loaded = false;
     if (f.instance) instance = f.instance;
@@ -163,10 +166,16 @@ async function tick() {
     if (notificationId !== null && f.note.id !== notificationId) {
       const viaTracker = f.note.kind === 'area' && settings.tracker !== false;
       if (viaTracker) trackerClosed = false; // new area with an open reward: show the tracker again
+      else if (f.note.kind === 'waystone' && settings.card !== false) { /* the card shows it with every dangerous mod */ }
       else if (gameInFront && !win.isVisible()) showToast(f.note, f.rect);
     }
     notificationId = f.note.id;
   } else if (f) notificationId = 0;
+  if (f && f.card !== undefined) {
+    if (cardId !== null && f.card !== cardId && settings.card !== false && gameInFront && !win.isVisible()) showCard();
+    cardId = f.card;
+  }
+  if (!gameInFront || win.isVisible()) hideCard();
   if (f && f.rect) gameRect = f.rect;
   if (gameInFront && !gameSeen) { gameSeen = true; trayMenu(); }
   if (gameInFront && !hotkeyActive) {
@@ -253,11 +262,60 @@ function showToast(h, rect) {
   const html = `<!DOCTYPE html><html${letters ? ` lang="${Language.tag(Language.code)}"` : ''}><head><meta charset="utf-8"><style>${style}${own}
     .x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style></head><body><div class="k">
     <div class="t">${escH(LS(h.title))}</div><div class="x">${escH(LS(h.text))}</div></div></body></html>`;
-  toast.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round(b.height * 0.08), width: w, height: height });
+  const under = cardWin && !cardWin.isDestroyed() && cardWin.isVisible() && settings.card_place === 'top' ? cardWin.getBounds() : null;
+  toast.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: under ? under.y + under.height + 4 : b.y + Math.round(b.height * 0.08), width: w, height: height });
   toast.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => toast.showInactive()).catch(() => {});
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { if (toast && !toast.isDestroyed()) toast.hide(); }, 8000);
 }
+
+// Card after copying an item: what gets better and worse. The page lays it out, then the window gets its height. Clicks go through, it never takes the focus.
+const CARD_WIDTH = 470;
+function displayOfGame() {
+  return gameRect
+    ? screen.getDisplayMatching({ x: gameRect[0], y: gameRect[1], width: gameRect[2] - gameRect[0], height: gameRect[3] - gameRect[1] })
+    : screen.getPrimaryDisplay();
+}
+function cardBounds(height) {
+  const b = displayOfGame().workArea, place = settings.card_place, h = Math.min(height, Math.round(b.height * 0.7));
+  const x = place === 'left' ? b.x + 24 : place === 'right' ? b.x + b.width - CARD_WIDTH - 24 : b.x + Math.round((b.width - CARD_WIDTH) / 2);
+  return { x, y: b.y + Math.round(place === 'top' ? b.height * 0.06 : (b.height - h) / 2), width: CARD_WIDTH, height: h };
+}
+function showCard() {
+  if (!cardWin || cardWin.isDestroyed()) {
+    cardReady = false;
+    cardWin = new BrowserWindow({ ...cardBounds(200), show: false, frame: false, transparent: true, resizable: false, focusable: false, skipTaskbar: true,
+      alwaysOnTop: true, hasShadow: false, backgroundColor: '#00000000',
+      webPreferences: { preload: path.join(__dirname, 'card-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    cardWin.setAlwaysOnTop(true, 'screen-saver');
+    cardWin.setIgnoreMouseEvents(true);
+    cardWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    cardWin.webContents.on('will-navigate', e => e.preventDefault());
+    cardWin.webContents.on('did-start-loading', () => { cardReady = false; });
+    cardWin.webContents.on('did-finish-load', () => { cardReady = true; if (cardWaiting) { cardWaiting = false; cardWin.webContents.send('card:show'); } });
+    cardWin.loadURL(baseUrl() + '/static/card.html').catch(() => {});
+  }
+  if (cardReady) cardWin.webContents.send('card:show'); else cardWaiting = true;
+}
+function hideCard() { clearTimeout(cardTimer); cardWaiting = false; if (cardWin && !cardWin.isDestroyed() && cardWin.isVisible()) cardWin.hide(); }
+ipcMain.on('card:ready', (e, id, height) => {
+  if (!cardWin || cardWin.isDestroyed() || !height || (win && win.isVisible()) || !gameWasInFront) return;
+  const b = cardBounds(height);
+  cardWin.setBounds(b);
+  cardWin.setAlwaysOnTop(true, 'screen-saver');
+  cardWin.showInactive();
+  if (toast && !toast.isDestroyed() && toast.isVisible() && settings.card_place === 'top') toast.setPosition(toast.getBounds().x, b.y + b.height + 4);
+  clearTimeout(cardTimer);
+  cardTimer = setTimeout(hideCard, Math.min(30, Math.max(3, settings.card_seconds || 8)) * 1000);
+});
+ipcMain.handle('ov:card', (e, d) => {
+  settings.card = !!d.on;
+  settings.card_place = ['top', 'left', 'right'].includes(d.place) ? d.place : 'top';
+  settings.card_seconds = Math.min(30, Math.max(3, Number(d.seconds) || 8));
+  if (!settings.card) hideCard();
+  writeSettings();
+  return publicSettings();
+});
 
 // Requests to the app with its token (it is in the start page, which can only be reached locally)
 async function appPost(path, data) {

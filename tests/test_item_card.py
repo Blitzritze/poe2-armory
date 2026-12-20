@@ -1,0 +1,80 @@
+"""The card on top of the game after copying an item. Run: python -m unittest discover tests"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import item_card  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+
+CHAR = {"level": 40, "act": 3, "base_attributes": {"str": 50, "dex": 50, "int": 50}, "quests": []}
+
+
+def item(cls: str, *mods: str, name: str = "X", extra: str = "") -> dict:
+    return poeitem.parse(f"Item Class: {cls}\nRarity: Rare\n{name}\nBase\n--------\n{extra}Requires: Level 20\n--------\nItem Level: 30\n--------\n" + "\n".join(mods) + "\n")
+
+
+def card(new: dict, focus=(), **worn) -> dict:
+    return item_card.content(new, poeitem.compare(new, worn, CHAR), 3, focus=focus)
+
+
+class Card(unittest.TestCase):
+    def test_better_and_worse(self):
+        c = card(item("Boots", "+50 to maximum Life", "10% increased Movement Speed"), boots=item("Boots", "25% increased Movement Speed", "+30% to Fire Resistance", name="Old"))
+        v = c["variants"][0]
+        self.assertEqual([(r["label"], r["good"]) for r in v["rows"]], [("Life (incl. 2× Str)", True), ("Movement Speed", False)])
+        self.assertEqual((v["old_name"], v["better"], v["worse"]), ("Old", 1, 2))
+        self.assertEqual(v["resi"], [{"element": "fire", "now": [10, -20], "next": [0, -30]}])
+
+    def test_a_resistance_above_the_limit_changes_nothing(self):
+        worn = {"gloves": item("Gloves", "+75% to Fire Resistance"), "helmet": item("Helmets", "+75% to Fire Resistance"), "boots": item("Boots", "+10% to Fire Resistance")}
+        self.assertEqual(card(item("Boots"), **worn)["variants"][0]["resi"], [])
+
+    def test_spells_only_if_the_build_uses_them(self):
+        new = item("Wands", "40% increased Spell Damage", "10% increased Cast Speed")
+        labels = lambda focus: [r["label"] for r in card(new, focus)["variants"][0]["rows"]]  # noqa: E731
+        self.assertEqual((len(labels(["spells"])), len(labels([])), labels(["attacks"])), (2, 2, []))
+
+    def test_warnings_and_both_rings(self):
+        c = card(item("Rings"), ring1=item("Rings", "+30 to Dexterity"), boots=poeitem.parse(
+            "Item Class: Boots\nRarity: Rare\nB\nBase\n--------\nRequires: Level 20, 70 Dex\n--------\nItem Level: 30\n--------\n+1 to maximum Life\n"))
+        self.assertEqual([v["slot_label"] for v in c["variants"]], ["Ring 1", "Ring 2"])
+        self.assertEqual([len(v["warnings"]) for v in c["variants"]], [1, 0])
+        self.assertEqual(c["warnings"], c["variants"][0]["warnings"])
+
+    def test_waystone(self):
+        w = {"tier": 8, "verdict": "dangerous", "mods": [{"text": "a", "level": "red"}, {"text": "b", "level": None}, {"text": "c", "level": "yellow"}]}
+        self.assertEqual(item_card.content(item("Waystones"), None, 3, waystone=w)["waystone"], {"tier": 8, "verdict": "dangerous", "red": ["a"], "yellow": ["c"]})
+
+
+class Server(unittest.TestCase):
+    def show(self, it: dict, **kw) -> dict:
+        z = {"equip": {}, "char": CHAR, "calculated": {"act": 3}}
+        with mock.patch.multiple(server, state=lambda: z, dictionary=lambda: None, focus=lambda: [], read_stash=lambda: {"items": {"Exalted Orb": {"amount": 2}}}), \
+                mock.patch.dict(server.CARD, {"id": 4, "content": None}):
+            server.show_card(it, **kw)
+            return dict(server.CARD)
+
+    def test_a_new_card(self):
+        c = self.show(item("Boots"), vendor=True)
+        self.assertEqual((c["id"], c["content"]["tag"], len(c["content"]["variants"])), (5, "Vendor item", 1))
+
+    def test_a_market_offer_you_cannot_pay(self):
+        it = item("Boots")
+        it["price"] = {"quantity": 5, "name": "Exalted Orb", "short": "exalted", "kind": "b/o"}
+        c = self.show(it)["content"]
+        self.assertEqual((c["tag"], c["notes"][0]), ("Market · 5 Exalted Orb", "You have 2 Exalted Orb, that is not enough."))
+
+    def test_modes_only_say_where_it_went(self):
+        c = self.show(item("Boots"), target="Gear: Boots", compared=False)["content"]
+        self.assertEqual((c["target"], c["variants"]), ("Gear: Boots", []))
+
+    def test_an_error_never_stops_the_logger(self):
+        with mock.patch.object(server, "state", side_effect=RuntimeError("x")), mock.patch.object(server.translation, "report", lambda *a: None):
+            server.show_card(item("Boots"))
+
+
+if __name__ == "__main__":
+    unittest.main()

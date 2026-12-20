@@ -40,6 +40,7 @@ import poeitem
 import quests
 import gamedata
 import game_language
+import item_card
 import translation
 import updates
 
@@ -1435,6 +1436,32 @@ def foreign_loop() -> None:
             STATUS["translating"] = max(0, STATUS["translating"] - 1)
 
 
+CARD: dict = {"id": 0, "content": None}  # the card on top of the game after copying, see item_card.py
+
+
+def show_card(item: dict, target: str = "", compared: bool = True, vendor: bool = False, answer: str = "") -> None:
+    """Makes the card for the overlay. It never gets in the way of saving an item."""
+    try:
+        d, shown = dictionary(), None
+        market, z = market_info(item), state()
+        waystone = endgame.waystone_check(item, focus()) if compared and endgame.is_waystone(item) else None
+        v = poeitem.compare(item, z["equip"], z["char"], vendor or bool(market)) if compared and not waystone else None
+        tag = f"Market · {market['display']}" if market else "Vendor item" if vendor else ""
+        shown = item_card.content(item, v, z["calculated"]["act"], focus=focus(), tag=tag, target=target, waystone=waystone)
+        if market and market["affordable"] is False:
+            shown["notes"] = [f"You have {market['has']:g} {market['name']}, that is not enough.", *shown["notes"]]
+        if answer:
+            shown.update(ai=answer, verdict=ai_verdict(item["name"]))
+        if d:
+            for x in (shown, *shown["variants"]):
+                x.update({k: d.shown(x[k]) for k in ("name", "base", "class", "old_name") if x.get(k)})
+            for level in ("red", "yellow") if waystone else ():
+                shown["waystone"][level] = [d.local(t) for t in shown["waystone"][level]]
+        CARD.update(id=CARD["id"] + 1, content=shown)
+    except Exception as e:  # noqa: BLE001 - only a display
+        translation.report(f"Card on top of the game: {e}")
+
+
 COPY_AGAIN_S = 1.0
 
 
@@ -1543,6 +1570,7 @@ def take_item(item: dict, text: str) -> None:
             if not target.startswith("not assigned"):
                 take_from_loot(text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+            show_card(item, target, compared=False)
             translation.report(f"Gem: {item['name']} → {target}")
             beep(high=not target.startswith("not assigned"))
         # Gear mode (setup): equipped items go straight to the right slot
@@ -1555,12 +1583,14 @@ def take_item(item: dict, text: str) -> None:
                 add_to_history(f"{item['name']} recorded as {poeitem.SLOT_LABEL.get(slot, slot)} during setup.")
             target = f"Gear: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "already recorded"
             STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+            show_card(item, target, compared=False)
             translation.report(f"Setup: {item['name']} → {target}")
             beep(high=bool(slot))
         # Keep mode: items that are in the stash for later. Stackable things are stock, they do not belong here
         elif STATUS["keep_mode"] and poeitem.stack_amount(item) is None:
             target = keep_copied(item, text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
+            show_card(item, target)
             translation.report(f"Keep: {item['name']} → {target}")
             beep(high=target != "already kept")
         # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
@@ -1568,10 +1598,12 @@ def take_item(item: dict, text: str) -> None:
             set_stash(item["name"], poeitem.stack_amount(item), item["class"])
             take_from_loot(text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": "Stash"}
+            show_card(item, f"Stash: {poeitem.stack_amount(item)}", compared=False)
             translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
             beep(high=True)
         elif (known := loot_again(text)) is not None:
             STATUS["last"] = {"time": now(), "name": item["name"], "target": known}
+            show_card(item, vendor=STATUS["vendor_mode"])
             translation.report(f"Loot: {item['name']} → {known}")
             beep(high=known != "already in the loot")
         else:
@@ -1587,6 +1619,7 @@ def take_item(item: dict, text: str) -> None:
                                  + {"dangerous": "danger!", "caution": "be careful", "ok": "ok"}[w["verdict"]], endgame.waystone_short(w))
             else:
                 map_death_or_item("item", item["name"])
+            show_card(item, vendor=vendor)
             translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
             beep()
     except Exception as e:  # noqa: BLE001 - one item must never stop the logger
@@ -3913,7 +3946,9 @@ class Handler(BaseHTTPRequestHandler):
                 type_ = "image/webp" if name.endswith(".webp") else "application/json; charset=utf-8"
                 return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/window":
-                return self._json({**foreground(), "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note")})
+                return self._json({**foreground(), "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"]})
+            if u.path == "/api/card":
+                return self._json({"id": CARD["id"], "language_key": language_key(), **(CARD["content"] or {})})
             if u.path == "/api/screenshot":  # the latest one, for the preview
                 return self._json({"screenshot": latest_screenshot()})
             if u.path == "/api/screenshot/image":
@@ -4233,7 +4268,10 @@ class Handler(BaseHTTPRequestHandler):
                 set_stash(str(d["name"]), int(d["amount"]))
                 return self._json({"ok": True})
             if u == "/api/ai/check":
-                return self._json(ai_check(d.get("ids") or []))
+                r, ids = ai_check(d.get("ids") or []), d.get("ids") or []
+                if len(ids) == 1 and (e := next((x for x in read_drops() if x["id"] == ids[0]), None)):  # you may be back in the game by now
+                    show_card(poeitem.parse(e["text"]), vendor=e["vendor"], answer=r["answer"])
+                return self._json(r)
             if u == "/api/ai/kept":
                 return self._json(ai_kept())
             if u == "/api/ai/overall":

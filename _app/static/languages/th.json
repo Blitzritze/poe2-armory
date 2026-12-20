@@ -915,7 +915,22 @@
     "as in set 1": "เหมือนชุด 1",
     "{0} needs {1} {2}, you would only have {3}": "{0} ต้องการ {1} {2} แต่จะมีแค่ {3}",
     "{0} requires level {1}": "{0} ต้องเลเวล {1}",
-    "⚠ Weapon set {0}: {1}": "⚠ ชุดอาวุธ {0}: {1}"
+    "⚠ Weapon set {0}: {1}": "⚠ ชุดอาวุธ {0}: {1}",
+    "Act {0}": "บทที่ {0}",
+    "After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.": "หลังกด Ctrl+Alt+C คุณจะเห็นทันทีว่าอะไรดีขึ้นและอะไรแย่ลง การคลิกจะทะลุการ์ดไปที่เกม",
+    "At the top": "ด้านบน",
+    "On the left": "ด้านซ้าย",
+    "On the right": "ด้านขวา",
+    "How long the card stays": "การ์ดแสดงนานเท่าใด",
+    "No mods recognised that are dangerous for your build.": "ไม่พบม็อดที่อันตรายต่อบิลด์ของคุณ",
+    "Saved in the loot tab.": "บันทึกไว้ในแท็บของดรอปแล้ว",
+    "Show the comparison in the game after copying": "แสดงผลเปรียบเทียบบนเกมหลังคัดลอก",
+    "Tier {0}": "ระดับ {0}",
+    "Where the card appears": "ตำแหน่งที่การ์ดแสดง",
+    "be careful": "ระวัง",
+    "dangerous": "อันตราย",
+    "ok": "โอเค",
+    "{0} more in the loot tab": "อีก {0} รายการในแท็บของดรอป"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1516,7 +1531,11 @@
     "the game log": "ล็อกของเกม",
     "New passive point: allocate it in the game (P), then add it to the passive tree.": "ได้แต้มพาสซีฟใหม่: อัพในเกม (P) แล้วเพิ่มลงตารางพาสซีฟ",
     "Weapon (set 3)": "อาวุธ (ชุด 3)",
-    "Offhand (set 3)": "มือรอง (ชุด 3)"
+    "Offhand (set 3)": "มือรอง (ชุด 3)",
+    "Card on top of the game: {0}": "การ์ดบนเกม: {0}",
+    "You have {0} {1}, that is not enough.": "คุณมี {0} {1} ซึ่งไม่พอ",
+    "Stash: {0}": "คลัง: {0}",
+    "Market · {0}": "ตลาด · {0}"
   },
   "_same_as_game": {
     "texts": {
