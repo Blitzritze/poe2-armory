@@ -11,8 +11,6 @@ What has changed for players, newest version first. The app shows this text befo
 
 - **Build search strings by clicking:** For the search field of vendors and your stash, without an AI. Choose items, rarity and modifiers with a least value, and the app writes a short search string in the language of your game. It suggests searches for your character, for example the resistances you need. You can change saved searches later or paste one from somewhere else and go on with it. You find it in the Campaign tab
 
-## 1.3.1 (2026-12-20)
-
 ### Fixed
 
 - Targes and crest shields were not recognised as offhand, so the app did not compare them and you could not equip them. Tower shields and bucklers always worked

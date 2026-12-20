@@ -119,6 +119,10 @@ class Layout(Run):
             self.page.evaluate("document.querySelectorAll('main details:not([open])').forEach(d => { d.open = true; })")
             self.settle_open()
             self.measure(where, tab, widths)
+            if tab == "campaign":
+                self.js("openBuilder({ classes: ['Rings', 'Boots'], rarities: ['Rare'], level: 60, rows: [{ mods: [{ text: '+#% to Fire Resistance', min: 25 }, { text: '+# to maximum Life', min: null }], not: false }], rest: ['\"abc\"'] })")
+                self.measure(where, "search builder", widths, "#search-builder")
+                self.js("closeBuilder()")
             if tab == "stash":
                 self.js("$('#stash-view').click()")
                 self.measure(where, "stash as list", widths)
