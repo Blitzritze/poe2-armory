@@ -105,7 +105,7 @@ Commit and push.
 |---|---|
 | Preparation | done |
 | French | done, not proofread by a person yet |
-| Spanish | open |
+| Spanish | done, not proofread by a person yet |
 | Portuguese (Brazil) | open |
 | Russian | open |
 | Korean | open |
