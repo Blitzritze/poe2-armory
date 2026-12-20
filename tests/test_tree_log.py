@@ -34,7 +34,7 @@ class Clicks(unittest.TestCase):
         return " ".join(sorted(self.current["nodes"]))
 
     def question(self):
-        return (q := tree_log.question(self.current)) and (" ".join(sorted(q["gone"])), " ".join(sorted(q["new"])))
+        return (q := tree_log.Follower(self.current, K, NB, "start").question()) and (" ".join(sorted(q["gone"])), " ".join(sorted(q["new"])))
 
     def test_new_points(self):
         self.assertEqual(self.click("+c +d").new, ["c", "d"])
@@ -47,12 +47,12 @@ class Clicks(unittest.TestCase):
     def test_a_rebuild_is_open_until_you_answer(self):
         self.click("-b +x +y")
         self.assertEqual((self.nodes(), self.question()), ("a b", ("b", "x y")))
-        self.click("").settle(True)
+        self.click("").answer(True)
         self.assertEqual((self.nodes(), self.question()), ("a x y", None))
 
     def test_a_cancelled_rebuild(self):
         self.click("-b +x")
-        self.click("").settle(False)
+        self.click("").answer(False)
         self.assertEqual((self.nodes(), self.question()), ("a b", None))
 
     def test_everything_set_again_is_no_rebuild(self):
@@ -69,29 +69,59 @@ class Clicks(unittest.TestCase):
             with self.subTest(clicks):
                 self.setUp()
                 self.click("-b +x")
-                f = self.click(clicks, "2")
-                self.assertIs(f.settled, True)
-                self.assertNotIn("b" if clicks != "+b" else "-", self.current["nodes"])
+                self.click(clicks, "2")
+                if clicks == "-x":  # taking back a point is the next rebuild
+                    self.assertEqual((self.nodes(), self.question()), ("a x", ("x", "")))
+                else:
+                    self.assertEqual((self.nodes(), self.question()), ({"+y": "a x y", "+b": "a b x"}[clicks], None))
 
     def test_a_later_click_proves_that_a_rebuild_was_cancelled(self):
         for clicks in ("+c", "-b", "+x"):  # only next to b, still there, can be set again
             with self.subTest(clicks):
                 self.setUp()
                 self.click("-b +x")
-                self.assertIs(self.click(clicks, "2").settled, False)
-                self.assertIn("b", self.current["nodes"])
+                self.click(clicks, "2")
+                self.assertEqual((self.nodes(), self.question()), {"+c": ("a b c", None), "-b": ("a b", ("b", "")), "+x": ("a b x", None)}[clicks])
+
+    def test_several_rebuilds_in_a_row(self):
+        self.current["nodes"].update(c="main", d="main")
+        self.click("-d")
+        self.click("-c", "2")  # only possible like this if d is gone, but the app does not check that: both stay open
+        self.assertEqual((self.nodes(), self.question()), ("a b c d", ("d", "")))
+        self.click("").answer(True)
+        self.assertEqual((self.nodes(), self.question()), ("a b c", ("c", "")))
+        self.click("").answer(True)
+        self.assertEqual((self.nodes(), self.question()), ("a b", None))
+
+    def test_the_second_rebuild_shows_that_the_first_was_cancelled(self):
+        self.current["nodes"].update(x="main", y="main")
+        self.click("-y +c")
+        self.assertEqual(self.question(), ("y", "c"))
+        self.click("-x -y +c +d", "2")  # y was still there, c was not
+        self.assertEqual((self.nodes(), self.question()), ("a b x y", ("x y", "c d")))
+        self.click("+x", "3")  # and this shows that the second one was confirmed
+        self.assertEqual((self.nodes(), self.question()), ("a b c d x", None))
+
+    def test_cancelled_after_new_points(self):
+        self.click("+c -b +x -b")  # c was confirmed at some time, the rebuild after it cancelled and started again
+        self.assertEqual((self.nodes(), self.question()), ("a b c", ("b", "")))
+        self.setUp()
+        self.click("+c +x +c")  # cancelled, then only c
+        self.assertEqual((self.nodes(), self.question()), ("a b c", None))
 
     def test_a_point_that_fits_both_is_taken_over_at_once(self):
         self.current["nodes"].update(x="main")
         self.click("-b")
         f = self.click("+y", "2")
         self.assertEqual((f.new, self.nodes(), self.question()), (["y"], "a b x y", ("b", "")))
+        self.click("").answer(True)
+        self.assertEqual((self.nodes(), self.question()), ("a x y", None))
 
     def test_a_point_without_a_connection_is_a_hint_until_the_link_is_there(self):
         self.click("+d")
         self.assertEqual((self.nodes(), self.current["log"]["lost"]), ("a b", ["d"]))
         self.click("+c")
-        self.assertEqual((self.nodes(), self.current["log"]["lost"]), ("a b c d", []))
+        self.assertEqual((self.nodes(), self.current["log"].get("lost")), ("a b c d", None))
 
     def test_an_empty_tree_starts_at_the_class(self):
         self.current["nodes"].clear()
@@ -114,16 +144,14 @@ class Clicks(unittest.TestCase):
 
     def test_changing_the_tree_yourself(self):
         self.click("-b +x")
-        self.current["nodes"]["at"] = "main"
-        tree_log.edited(self.current, {"at"})  # has nothing to do with the question
-        self.assertEqual(self.question(), ("b", "x"))
+        self.click("").edited({**self.current["nodes"], "at": "main"})  # has nothing to do with the question
+        self.assertEqual((self.nodes(), self.question()), ("a at b", ("b", "x")))
         until = self.current["log"]["until"]
-        self.current["nodes"]["x"] = "main"
-        tree_log.edited(self.current, {"x"})
-        self.assertEqual((self.question(), self.current["log"]["until"]), (None, until))
+        self.click("").edited({**self.current["nodes"], "x": "main"})
+        self.assertEqual((self.nodes(), self.question(), self.current["log"]["until"]), ("a at b x", None, until))
         self.click("+d", "2")
-        tree_log.edited(self.current, set(), everything=True)
-        self.assertNotIn("lost", self.current["log"])
+        self.click("").edited({"a": "main"}, everything=True)
+        self.assertEqual((self.nodes(), "lost" in self.current["log"]), ("a", False))
 
     def test_unknown_points_do_no_harm(self):
         self.click("+new -new -d")

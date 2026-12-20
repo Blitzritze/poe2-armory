@@ -656,10 +656,10 @@ def points_from_log(clicks: list, sitting: str) -> None:
         before, old = json.dumps(b), dict(b["nodes"])
         f = follower(status, char)
         f.follow(clicks)
-        open_ = b["log"].get("open")
-        ask = bool(open_ and open_["sitting"] != sitting and not open_.get("asked"))
+        q = f.question()
+        ask = bool(q and b["log"].get("sitting") != sitting and b["log"].get("asked") != q["time"])  # not while you are still clicking
         if ask:
-            open_["asked"] = True
+            b["log"]["asked"] = q["time"]
         if json.dumps(b) == before:
             return
         if b["nodes"] != old:
@@ -679,7 +679,6 @@ def points_from_log(clicks: list, sitting: str) -> None:
             text += f" · next point: {p['shown'][0]}"
         set_notification("points", names, text)
     if ask:
-        q = tree_log.question(b)
         set_notification("points", "Passive tree", f"You took back {len(q['gone'])} points and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
 
 
@@ -711,10 +710,11 @@ def answer_rebuild(confirmed: bool) -> None:
     with LOCK:
         status = tree.read(C.tree)
         b = status["current"]
-        if not (b.get("log") or {}).get("open"):
-            return
         old = dict(b["nodes"])
-        follower(status, read_char()).settle(confirmed)
+        f = follower(status, read_char())
+        if not f.question():
+            return
+        f.answer(confirmed)
         if b["nodes"] != old:
             b["changed"] = b["from_log"] = now()
         write_json(C.tree, status)
@@ -734,7 +734,7 @@ def possible_points(char: dict) -> int:
 def log_answer(status: dict, char: dict) -> dict:
     """What the tree page shows about the game log."""
     b, K = status["current"], tree.compact()["nodes"]
-    return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": tree_log.question(b), "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
+    return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": follower(status, char).question(), "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
             "open_choice": [k for k in b["nodes"] if K[k]["t"] == "attribute" and k not in b["attributes"]] if b.get("from_log") else [],
             "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char)}
 
@@ -3160,9 +3160,9 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         kn, at = tree.check(nodes, attributes)
         if kind == "current" and loaded is not None:
             kn = {**{k: v for k, v in kn.items() if k in old or k not in loaded}, **{k: v for k, v in old.items() if k not in loaded}}
-        b.update({"nodes": kn, "attributes": at, "changed": now()})
         if kind == "current" and kn != old:
-            tree_log.edited(b, set(old) ^ set(kn), everything=bool(source))
+            follower(status, read_char()).edited(kn, everything=bool(source))
+        b.update({"nodes": kn, "attributes": at, "changed": now()})
         if source:  # import from a screenshot: new basis
             b["source"] = source
             for f in ("edited", *tree.GUIDE_FIELDS):
