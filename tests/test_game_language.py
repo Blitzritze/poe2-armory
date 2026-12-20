@@ -331,8 +331,9 @@ class Copying(unittest.TestCase):
 
     def test_language_of_the_app(self):
         """Automatic: as in the game, English if the app does not have that language. A language you choose yourself counts more."""
-        old = server._LANGUAGE
+        old, languages = server._LANGUAGE, server.language_list
         try:
+            server.language_list = lambda: [{"code": "en", "name": "English"}, {"code": "de", "name": "Deutsch"}]  # so that there is always a game in a language the app does not have
             server.settings_file().unlink(missing_ok=True)
             server._LANGUAGE = None
             self.assertEqual((server.language_choice(), server.language()), ("auto", "en"))
@@ -358,7 +359,7 @@ class Copying(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 server.set_language("xx")
         finally:
-            server._LANGUAGE = old
+            server._LANGUAGE, server.language_list = old, languages
             translation.activate(old or "en")
 
     def test_old_german_items_are_readable(self):

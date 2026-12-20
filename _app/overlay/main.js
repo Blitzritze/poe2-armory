@@ -222,6 +222,8 @@ ipcMain.on('tr:close', () => { trackerClosed = true; if (trackerWin && !trackerW
 ipcMain.handle('ov:tracker', (e, on) => { settings.tracker = !!on; trackerClosed = false; writeSettings(); trayMenu(); return publicSettings(); });
 
 // Short notification on top of the game (level-up, area with an open quest reward). Takes no focus, clicks go through.
+// Letters that Segoe UI does not have, as in static/languages.css. The page also has to say which language it is, otherwise Chinese gets Japanese shapes
+const LETTERS = { ko: '"Malgun Gothic"', ja: '"Yu Gothic UI","Meiryo"', zh: '"Microsoft JhengHei UI"', th: '"Leelawadee UI"' };
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function showToast(h, rect) {
   const d = rect
@@ -247,7 +249,8 @@ function showToast(h, rect) {
       .k{margin:6px;padding:10px 16px;border-radius:12px;border:1px solid rgba(217,179,106,.45);
         background:linear-gradient(180deg,rgba(24,20,16,.94),rgba(10,9,8,.94));box-shadow:0 8px 24px rgba(0,0,0,.5)}
       .t{color:#ecd08e;font-weight:650;letter-spacing:.3px;margin-bottom:2px}.t::before{content:"◆ "}`;
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${style}
+  const letters = LETTERS[Language.code], own = letters ? `html,body{font-family:"Segoe UI Variable Text","Segoe UI",${letters},sans-serif}.t{letter-spacing:0}` : '';
+  const html = `<!DOCTYPE html><html${letters ? ` lang="${Language.tag(Language.code)}"` : ''}><head><meta charset="utf-8"><style>${style}${own}
     .x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style></head><body><div class="k">
     <div class="t">${escH(LS(h.title))}</div><div class="x">${escH(LS(h.text))}</div></div></body></html>`;
   toast.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round(b.height * 0.08), width: w, height: height });

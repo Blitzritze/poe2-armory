@@ -252,7 +252,9 @@ If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) wi
 
 The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
 
-The language applies to everything, including the answers of the AI. **Automatic (as in the game)** is the default: if you play in German, the app is in German. If the app is not available in the language of your game yet, it is in English. A language you choose yourself counts more, so you can play in English and use the app in German. Older answers and your own texts stay in the language they were written in. To add one, see [languages.md](languages.md).
+The app speaks English, German, French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. All of them except English and German were translated by an AI and not proofread yet. The panel says so below the languages, and **Report a mistake** opens a new issue on GitHub.
+
+The language applies to everything, including the answers of the AI. **Automatic (as in the game)** is the default: if you play in German, the app is in German. If the app is not available in the language of your game yet, it is in English. A language you choose yourself counts more, so you can play in English and use the app in German. Turkish can only be chosen by hand, because the app cannot read a Turkish game. Older answers and your own texts stay in the language they were written in. To proofread a language or to add one, see [languages.md](languages.md).
 
 ## Updates
 

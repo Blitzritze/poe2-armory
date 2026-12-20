@@ -116,7 +116,8 @@ def check() -> int:
         tags = [k for k, v in texts.items() if v and sorted(re.findall(r"</?\w+>", k)) != sorted(re.findall(r"</?\w+>", v))]
         unused = [k for k in texts if k not in interface] + [k for k in srv if any(w not in source for w in re.findall(r"\w{4,}", re.sub(r"\{\d+\}", " ", k).split("|")[0]))]
         print(f"{p.stem} ({d.get('_name', '?')}): {sum(bool(texts.get(k)) for k in interface)} of {len(interface)} interface texts, {sum(map(bool, srv.values()))} server texts")
-        for title, items in (("missing verdict word", [u for u in VERDICTS if not srv.get(u)]),
+        fields = [f for f, kind in (("_name", str), ("_locale", str), ("_ai_name", str), ("_reviewed", bool)) if not isinstance(d.get(f), kind)]
+        for title, items in (("missing at the top of the file", fields), ("missing verdict word", [u for u in VERDICTS if not srv.get(u)]),
                              ("missing", [f"{k}   [{o}]" for k, o in interface.items() if not texts.get(k)]),
                              ("missing server text", [f"{k}   [{o}]" for k, o in unknown.items()] + [k for k in german["server"] if not srv.get(k) and k not in unknown]),
                              ("placeholder that the source does not have", wrong), ("only under _same_as_game", unknown_words), ("tags differ from the source", tags), ("no longer used", unused)):
@@ -143,7 +144,7 @@ def new(code: str, name: str) -> int:
         for n in re.findall(r"\{(\d+)=\}", translation):  # text by the player
             text = text.replace(f"{{{n}}}", f"{{{n}=}}")
         return text
-    d = {"_name": name, "_locale": code, "_ai_name": name, "texts": {k: k.split("|")[0] for k in node("texts", APP.as_posix(), *INTERFACE)},
+    d = {"_name": name, "_locale": code, "_ai_name": name, "_reviewed": False, "texts": {k: k.split("|")[0] for k in node("texts", APP.as_posix(), *INTERFACE)},
          "server": {k: english(k, v) for k, v in german["server"].items()}}
     target.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Created {target}: {len(d['texts']) + len(d['server'])} texts to translate (the right-hand side of each line).")
