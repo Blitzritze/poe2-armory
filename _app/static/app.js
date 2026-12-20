@@ -849,7 +849,8 @@ function renderQuests() {
   box.innerHTML = h;
 }
 renderQuests.open = new Set();
-renderQuests.all = new Set();
+renderQuests.all = new Set(); // the acts whose whole list is open, also after a restart
+try { renderQuests.all = new Set(JSON.parse(localStorage.getItem('armory-quests-open') || '[]')); } catch { /* closed */ }
 const rewardText = r => LS(G(r || ''));
 let ALL_QUESTS = null; // loaded with the tab
 async function loadAllQuests() {
@@ -861,7 +862,10 @@ $('#quests').addEventListener('toggle', e => {
   const d = e.target.closest('.act-done');
   if (d && e.target === d) d.open ? renderQuests.open.add(+d.dataset.act) : renderQuests.open.delete(+d.dataset.act);
   const all = e.target.closest('.act-all');
-  if (all) all.open ? renderQuests.all.add(+all.dataset.all) : renderQuests.all.delete(+all.dataset.all);
+  if (all && all.open !== renderQuests.all.has(+all.dataset.all)) {
+    all.open ? renderQuests.all.add(+all.dataset.all) : renderQuests.all.delete(+all.dataset.all);
+    try { localStorage.setItem('armory-quests-open', JSON.stringify([...renderQuests.all])); } catch { /* only until the page is closed */ }
+  }
 }, true);
 $('#quests').addEventListener('change', async e => {
   const cb = e.target;
