@@ -104,7 +104,7 @@ Commit and push.
 | Step | State |
 |---|---|
 | Preparation | done |
-| French | open |
+| French | done, not proofread by a person yet |
 | Spanish | open |
 | Portuguese (Brazil) | open |
 | Russian | open |
@@ -122,5 +122,15 @@ Bugs and open points that were found on the way. Nothing of this was changed, ex
 - **Comparison, fixed here:** `tests/compare/boot.py` stopped loading too early. Since the app looks for updates, that loop also sleeps for hours, and the comparison took this as "everything is loaded". Both versions then ran without game data.
 - `knowledge.en.md` and `knowledge.de.md` name the file `patch-stand.md`. The app calls it `patch-status.md`. The new languages have the right name.
 - `knowledge.en.md` and `knowledge.de.md` say "6 charm slots at most". The game text says at most 3, and the app only has Charm 1 to 3. Please check it in the game; the new languages follow the English file.
-- Some words are fixed in the code and stay English in every language, also in German: "Inventory" above the inventory, "Level:" in the skills panel, "Map" in the quest tracker, and the marks `fractured`, `Impl`, `Unique`, `Notable` and `Keystone`.
+- Some words are fixed in the code and stay English in every language, also in German: "Inventory" above the inventory, "Stash" above the stash, "Energy Shield", "Mana" and "Spirit" in the setup, "Level:" in the skills panel, "Map" in the quest tracker, and the marks `fractured`, `Impl`, `Unique`, `Notable` and `Keystone`.
+- **Quest rewards next to a game in the same language:** the name of the trial is replaced before the sentence is translated, so half of it stays English, also in German: "Aufstieg 2: the other trial, e.g. Die Prüfung des Chaos". With an English game the line is right.
+- The character window of the classic design has the words of the game, so in English for an English game. Only "Chaos" goes through the translation (`['chaos', L('Chaos'), …]` in `app.js`). In German that is the same word, in Spanish it reads Fire, Cold, Lightning, Caos.
+- Str, Dex and Int stay English in the warnings about requirements and in the skills panel, because there are no keys for them.
+- **Words of the game without a confirmed source:** "Support Gem Capacity", "Ancient Augments" (only Spanish is confirmed), "Castle materials", "Reforging Bench", "Desecration" as a noun, "Basic attack" and salvaging an item. They are translated by their meaning or stay English. Please compare them with the game.
+- **Turkish:** there is no source at all, so the terms of the game stay English and everything around them is a free translation.
+- **Thai game:** 340 gem names in the dictionary still carry markup of the game, for example `<size:37>{ศรสายฟ้า}` for Lightning Arrow. The app shows it like that on the cards and in the skills tab. `game_language.py` would have to remove it when it reads the names.
+- The button "Tick off everything before Act {0}" says "before Act Endgame" as soon as the character is in the endgame, in every language (`setup.js`).
+- The AI window calls every model "experimental, not tested" as soon as the app is in one of the new languages, because `TESTED_LANGUAGES` in `ai.py` only has English and German. That is true for now, but it will surprise people who use a tested model.
+- `tools/languages.py` lists "Towns and areas" as no longer used. The German file already had this text, so the new languages have it too.
+- `CONTRIBUTING.md` asks for every changed text in every language file. With ten files that is a lot for a small pull request. Maybe allow a missing translation there, the app then shows the English text.
 - The act is put together as "Act " + number. Korean says "3장", with the number first, so the Korean app uses the word "액트 3" that players use.
