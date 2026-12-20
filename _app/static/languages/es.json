@@ -877,7 +877,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>¿Lo confirmaste en el juego?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>¿Qué misión te dio {0} puntos de pasiva?</b>",
     "<b>Which attribute did you choose?</b>": "<b>¿Qué atributo elegiste?</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "Después, los puntos que pongas en el juego aparecen solos, y la app muestra el próximo hacia el objetivo en cada subida de nivel. Una captura no contiene la ascendencia: ponla haciendo clic.",
     "Builds the current tree from all points the log has for this character": "Crea el árbol actual con todos los puntos que el registro tiene de este personaje",
     "From the game": "Desde el juego",
     "No, cancelled": "No, cancelado",
@@ -899,7 +898,13 @@
     "· points from the game until": "· puntos del juego hasta",
     "Last change in the game, {0}": "Último cambio en el juego, {0}",
     "I cancelled that": "Lo cancelé",
-    "The app assumes that you have confirmed it, because the log does not say so.": "La app supone que lo confirmaste. El registro no lo dice."
+    "The app assumes that you have confirmed it, because the log does not say so.": "La app supone que lo confirmaste. El registro no lo dice.",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "Desactivado de serie: el registro del juego no dice si confirmaste un cambio o lo cancelaste.",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "En cada subida de nivel la app muestra el próximo punto hacia el objetivo. Si quieres, activa allí «Tomar los puntos del juego» y los puntos nuevos aparecerán solos. Una captura no contiene la ascendencia: ponla haciendo clic.",
+    "Known limits": "Límites conocidos",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Confirmado o cancelado:</b> el registro tiene cada clic, pero no si guardaste. Los puntos nuevos aparecen al momento y puedes deshacer el último cambio. Si quitas puntos, la app pregunta.",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Puesto y quitado:</b> si haces las dos cosas sin cerrar el árbol, parece un clic equivocado y la app deja fuera el punto.",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Atributo y conjunto de armas:</b> no están en el registro. La app los toma de tu objetivo; si no, pregunta por el atributo."
   },
   "server": {
     "Equip": "Equipar",
@@ -1497,7 +1502,8 @@
     "not in the target of your guide": "no está en el objetivo de tu guía",
     "next point: {0}": "próximo punto: {0}",
     "New passive point: set it in the game (P).": "Nuevo punto de pasiva: ponlo en el juego (P).",
-    "the game log": "el registro del juego"
+    "the game log": "el registro del juego",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nuevo punto de pasiva: asígnalo en el juego (P) y después añádelo al árbol de pasivas."
   },
   "_same_as_game": {
     "texts": {

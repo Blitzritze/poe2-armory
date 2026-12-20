@@ -293,8 +293,8 @@ const SETUP_PAGES = {
       back far enough, take a screenshot of your tree (<kbd>P</kbd>) and click “Screenshot → Current”.</li>
       <li><b>Target tree:</b> read in the build file of your guide, or its tree as a screenshot, per act if you like (Acts 1–6, final tree, your own
       variants).</li></ol>
-      <p class="quiet small">After that, points you set in the game appear by themselves, and the app shows the next one towards the target on
-      every level-up. A screenshot does not contain the ascendancy: set it by clicking.</p>`, 'tree'),
+      <p class="quiet small">On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the
+      game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.</p>`, 'tree'),
   skills: () => setupInfo('skills', L('Skills'), L`<ol class="setup-guide">
       <li>Turn on <b>Gem mode</b> in the Skills tab or at the top right.</li>
       <li>Open the skill panel in the game (<kbd>G</kbd>), copy a skill gem with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>,

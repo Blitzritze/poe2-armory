@@ -878,7 +878,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>Hast du das im Spiel übernommen?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>Von welcher Quest hast du {0} Passivpunkte bekommen?</b>",
     "<b>Which attribute did you choose?</b>": "<b>Welches Attribut hast du gewählt?</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "Danach erscheinen Punkte, die du im Spiel setzt, von selbst, und die App zeigt bei jedem Level-Up den nächsten Richtung Ziel. Ein Screenshot enthält die Aszendenz nicht: setz sie per Klick.",
     "Builds the current tree from all points the log has for this character": "Baut den Ist-Baum aus allen Punkten, die das Log für diesen Charakter kennt",
     "From the game": "Aus dem Spiel",
     "No, cancelled": "Nein, abgebrochen",
@@ -900,7 +899,13 @@
     "· points from the game until": "· Punkte aus dem Spiel bis",
     "Last change in the game, {0}": "Letzte Änderung im Spiel, {0}",
     "I cancelled that": "Das habe ich abgebrochen",
-    "The app assumes that you have confirmed it, because the log does not say so.": "Die App nimmt an, dass du es übernommen hast. Im Log steht es nicht."
+    "The app assumes that you have confirmed it, because the log does not say so.": "Die App nimmt an, dass du es übernommen hast. Im Log steht es nicht.",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "Standardmäßig aus: Im Spiel-Log steht nicht, ob du eine Änderung übernommen oder abgebrochen hast.",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "Bei jedem Level-Up zeigt die App den nächsten Punkt Richtung Ziel. Wenn du magst, schalte dort „Punkte aus dem Spiel übernehmen“ ein, dann erscheinen neue Punkte von selbst. Ein Screenshot enthält die Aszendenz nicht: setz sie per Klick.",
+    "Known limits": "Bekannte Grenzen",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Übernommen oder abgebrochen:</b> Im Log steht jeder Klick, aber nicht, ob du gespeichert hast. Neue Punkte erscheinen sofort, die letzte Änderung kannst du rückgängig machen. Bei zurückgenommenen Punkten fragt die App.",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Gesetzt und zurückgenommen:</b> Machst du beides, ohne den Baum zu schließen, sieht es wie ein Verklicken aus, und die App lässt den Punkt weg.",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut und Waffenset:</b> Sie stehen nicht im Log. Die App nimmt sie aus deinem Ziel, sonst fragt sie nach dem Attribut."
   },
   "server": {
     "Equip": "Anlegen",
@@ -1498,7 +1503,8 @@
     "not in the target of your guide": "nicht im Ziel deines Guides",
     "next point: {0}": "nächster Punkt: {0}",
     "New passive point: set it in the game (P).": "Neuer Passivpunkt: im Spiel setzen (P).",
-    "the game log": "das Spiel-Log"
+    "the game log": "das Spiel-Log",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Neuer Passivpunkt: im Spiel verteilen (P), dann im Passivbaum eintragen."
   },
   "_same_as_game": {
     "texts": {

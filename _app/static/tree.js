@@ -569,12 +569,16 @@ function renderTreeLog(log) {
       : q ? L`<div class="tree-last"><div class="quiet small">Last change in the game, ${date(q.time)}</div>` + list(q.gone, '−', 'minus') + list(q.new, '+', 'plus') +
         L('<button class="button small" data-log="no" title="The app assumes that you have confirmed it, because the log does not say so.">I cancelled that</button></div>') : '') +
     (log.lost.length ? L`<div class="note small">You set points in the game that have no connection to this tree: ${count(log.lost)}. Something is missing here. Read the tree from the game log or from a screenshot.</div>` : '') +
-    (!q?.ask && log.spent > log.possible ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
+    (!q?.ask && log.spent > log.possible && (log.on || treeOf('current').from_log) ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
     (choice.length ? L('<div class="small"><b>Which attribute did you choose?</b></div>') + choice.map(k => `<div class="row small" data-node="${k}"><span>${esc(TREE.K[k].name)}</span><span class="button-group">` +
       ['str', 'dex', 'int'].map(a => `<button class="button mini" data-attribute="${a}" value="${k}">${esc(ATTR_NAME[a])}</button>`).join('') + '</span></div>').join('') +
       (log.open_choice.length > 4 ? L`<div class="quiet small">${log.open_choice.length - 4} more after that.</div>` : '') : '') +
     (empty ? L('<div class="small">The game log may know your whole tree, then you need no screenshot.</div>') : log.spent <= log.possible ? L`<div class="quiet small">${log.spent} of ${log.possible} points set.</div>` : '') +
     L`<label class="small tree-follow" title="Points you set in the game appear here by themselves. The app reads them in the game log."><input type="checkbox" id="tree-follow" ${log.on ? 'checked' : ''}> <span>Take over points from the game</span></label>` +
+    (log.on ? '' : L('<div class="quiet small">Off by default: the game log does not say whether you confirmed a change or cancelled it.</div>')) +
+    L`<details class="small tree-limits"><summary>Known limits</summary><ul><li><b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo
+      the last change. The app asks about points you take back.</li><li><b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.</li>
+      <li><b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.</li></ul></details>` +
     L`<button class="button small${empty ? ' gold' : ''}" data-log="rebuild" title="Builds the current tree from all points the log has for this character">Read from the game log</button>`;
 }
 async function askTreeLog(data) {

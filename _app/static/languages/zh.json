@@ -877,7 +877,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>你在遊戲中確認這項變更了嗎？</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>這 {0} 點天賦點來自哪個任務？</b>",
     "<b>Which attribute did you choose?</b>": "<b>你選了哪個屬性？</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "之後，你在遊戲中配置的天賦點會自動出現，每次升級時 App 會顯示朝目標前進的下一點。截圖不包含昇華：請用點選的方式設定。",
     "Builds the current tree from all points the log has for this character": "用記錄檔中這個角色的所有天賦點建立目前的天賦樹",
     "From the game": "來自遊戲",
     "No, cancelled": "沒有，已取消",
@@ -899,7 +898,13 @@
     "· points from the game until": "· 遊戲中的天賦點截至",
     "Last change in the game, {0}": "遊戲中最後的變更，{0}",
     "I cancelled that": "這個我取消了",
-    "The app assumes that you have confirmed it, because the log does not say so.": "App 會當作你已確認，因為記錄檔沒有寫。"
+    "The app assumes that you have confirmed it, because the log does not say so.": "App 會當作你已確認，因為記錄檔沒有寫。",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "預設為關閉：遊戲記錄檔沒有寫明你是確認還是取消了變更。",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "每次升級時，App 會顯示朝目標前進的下一點。如果你想要，可以在那裡開啟「採用遊戲中的天賦點」，新的天賦點就會自動出現。截圖不包含昇華：請用點選的方式設定。",
+    "Known limits": "已知限制",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>確認或取消：</b> 記錄檔有每次點擊，但看不出你是否儲存。新的天賦點會立刻出現，最後的變更可以復原。取回天賦點時，App 會詢問。",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>配置後又取回：</b> 如果沒有關閉天賦樹就做了這兩件事，看起來就像點錯，App 會略過這一點。",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>屬性和武器組：</b> 記錄檔中沒有。App 會採用你目標中的設定，否則會詢問屬性。"
   },
   "server": {
     "Equip": "裝備",
@@ -1497,7 +1502,8 @@
     "not in the target of your guide": "不在你攻略的目標中",
     "next point: {0}": "下一點：{0}",
     "New passive point: set it in the game (P).": "新的天賦點：在遊戲中配置（P）。",
-    "the game log": "遊戲記錄檔"
+    "the game log": "遊戲記錄檔",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "新的天賦點：先在遊戲中配置（P），再加到天賦樹。"
   },
   "_same_as_game": {
     "texts": {

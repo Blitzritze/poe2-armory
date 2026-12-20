@@ -877,7 +877,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>ゲーム内でこの変更を確定しましたか？</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>パッシブポイント{0}個はどのクエストの報酬ですか？</b>",
     "<b>Which attribute did you choose?</b>": "<b>どの能力値を選びましたか？</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "その後は、ゲーム内で割り当てたポイントが自動で表示され、レベルアップのたびに目標に向けた次のポイントをアプリが示します。スクリーンショットにはアセンダンシーが含まれないため、クリックで設定してください。",
     "Builds the current tree from all points the log has for this character": "ログにあるこのキャラクターの全ポイントから現在のツリーを作ります",
     "From the game": "ゲームから",
     "No, cancelled": "いいえ、取り消した",
@@ -899,7 +898,13 @@
     "· points from the game until": "· ゲームから取り込んだ最終日時：",
     "Last change in the game, {0}": "ゲーム内の最後の変更、{0}",
     "I cancelled that": "これは取り消した",
-    "The app assumes that you have confirmed it, because the log does not say so.": "アプリは確定したものとして扱います。ログには記録されません。"
+    "The app assumes that you have confirmed it, because the log does not say so.": "アプリは確定したものとして扱います。ログには記録されません。",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "初期設定はオフです。変更を確定したか取り消したかは、ゲームログに記録されないためです。",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "レベルアップのたびに、目標に向けた次のポイントをアプリが示します。必要ならそこで「ゲームのポイントを取り込む」をオンにすると、新しいポイントが自動で表示されます。スクリーンショットにはアセンダンシーが含まれないため、クリックで設定してください。",
+    "Known limits": "既知の制限",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>確定か取り消しか：</b> ログにはすべてのクリックが残りますが、保存したかどうかは分かりません。新しいポイントはすぐに表示され、最後の変更は元に戻せます。ポイントを戻したときはアプリが確認します。",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>割り当ててから戻した場合：</b> ツリーを閉じずに両方行うと押し間違いと区別できないため、アプリはそのポイントを外します。",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>能力値と武器セット：</b> ログにありません。アプリは目標から取り、なければ能力値を尋ねます。"
   },
   "server": {
     "Equip": "装備",
@@ -1497,7 +1502,8 @@
     "not in the target of your guide": "ガイドの目標にはありません",
     "next point: {0}": "次のポイント：{0}",
     "New passive point: set it in the game (P).": "新しいパッシブポイント：ゲーム内で割り当ててください（P）。",
-    "the game log": "ゲームログ"
+    "the game log": "ゲームログ",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "新しいパッシブポイント：ゲーム内で割り当て（P）、その後パッシブツリーに追加してください。"
   },
   "_same_as_game": {
     "texts": {

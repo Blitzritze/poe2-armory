@@ -282,7 +282,8 @@ def level_reached(level: int, live: bool) -> None:
     if live:
         p = next_point()
         text = (f"New passive point. Next towards the target: {p['shown'][0]}" + (f" ({p['shown'][1]})" if p["shown"][1] else "")
-                if p else "New passive point: set it in the game (P).")
+                if p else "New passive point: set it in the game (P)." if follows("log_tree")
+                else "New passive point: allocate it in the game (P), then add it to the passive tree.")
         set_notification("level", f"Level {level}", text + " · Vendors have new items (search strings: overlay → Campaign).")
 
 
@@ -591,22 +592,14 @@ def game_log_loop() -> None:
 # --- Passive points and points from quests out of the game log ----------------------------------------
 
 def follows(what: str) -> bool:
-    """Both can be switched off: “log_tree” and “log_quests”."""
-    return ai._read().get(what, True) is not False
+    """“log_tree” and “log_quests”. Off until you switch them on: the log does not say whether you confirmed a change or cancelled it."""
+    return ai._read().get(what) is True
 
 
 def set_follows(what: str, on: bool) -> None:
-    """Switched on again, the app goes on from now and does not catch up on what you did not want."""
+    """Switched on, the app goes on from now, for every character. What was before is entered by hand or with the button."""
     with ai._LOCK:
-        ai._write({**ai._read(), what: on})
-    if on and GAME_LOG:
-        with LOCK:
-            if what == "log_quests":
-                write_json(C.character, {**read_char(), "quest_log": tree_log.last_key(GAME_LOG)})
-            else:
-                status = tree.read(C.tree)
-                status["current"].setdefault("log", {})["until"] = tree_log.last_key(GAME_LOG)
-                write_json(C.tree, status)
+        ai._write({**ai._read(), what: on, f"{what}_since": tree_log.last_key(GAME_LOG) if on and GAME_LOG else ""})
 
 
 def read_game_log(since: str) -> dict:
@@ -617,19 +610,15 @@ def read_game_log(since: str) -> dict:
 def follow_log() -> None:
     """Takes over what is new in the game log, also from the time when the app was not running."""
     char = read_char()
-    if not GAME_LOG or not char.get("name") or not (tree.DIR / "compact.json").exists():
+    if not GAME_LOG or not char.get("name") or not (tree.DIR / "compact.json").exists() or not (follows("log_tree") or follows("log_quests")):
         return
-    current = tree.read(C.tree)["current"]
-    begin = (char.get("setup") or {}).get("start") or now()
-    of_tree = (current.get("log") or {}).get("until") or current.get("changed") or begin
-    of_quests = char.get("quest_log")
-    found = read_game_log(min(of_tree, of_quests or of_tree))
+    current, settings = tree.read(C.tree)["current"], ai._read()
+    of_tree = max((current.get("log") or {}).get("until") or current.get("changed") or "", settings.get("log_tree_since") or "")
+    of_quests = max(char.get("quest_log") or "", settings.get("log_quests_since") or "")
+    found = read_game_log(min([x for x, what in ((of_tree, "log_tree"), (of_quests, "log_quests")) if follows(what)]))
     if follows("log_tree"):
         points_from_log([c for c in found["clicks"] if c[0] > of_tree], found["sitting"])
-    if not of_quests:  # what was before is ticked off by hand
-        with LOCK:
-            write_json(C.character, {**read_char(), "quest_log": found["last"]})
-    elif follows("log_quests"):
+    if follows("log_quests"):
         for p in found["points"]:
             if p[0] > of_quests:
                 quest_from_log(*p)

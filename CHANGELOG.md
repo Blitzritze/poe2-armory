@@ -9,14 +9,15 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### New
 
-- **The passive tree keeps itself up to date:** Set a point in the game and it appears in your current tree. The overlay confirms it and names the next point of your guide. This also works for points you set while the app was closed
-- **Your whole tree from the game log:** One click in the Passive Tree tab builds it from every point you have set with this character. You only need a screenshot if the log does not go back far enough
-- **Quests with passive points are ticked off by themselves**
-- The log does not say whether you confirmed or cancelled a change. The app asks when you take points back, and you can undo the last change with one click. Both features can be switched off
+- **Your passive tree from the game log:** One click in the Passive Tree tab builds it from every point you have set with this character. You only need a screenshot if the log does not go back far enough
+- **The tree can follow you while you play:** Switch on “Take over points from the game” there. A point you set in the game then appears in the app, and the overlay names the next one of your guide. This also works for points you set while the app was closed
+- **Quests with passive points can be ticked off by themselves:** The switch is in the Campaign tab above the quest rewards
 
 ### Known issues
 
-- The log does not contain the attribute you choose and the weapon set. The app takes them from your guide or asks
+- Both switches are off by default, because the game log does not say whether you confirmed a change or cancelled it. The app asks when you take points back, and one click undoes the last change
+- If you set a point, save it and take it back without closing the tree, it looks like a wrong click and the app leaves the point out
+- The attribute you choose and the weapon set are not in the log. The app takes them from your guide or asks for the attribute
 
 ## 1.1.0 (2026-12-20)
 

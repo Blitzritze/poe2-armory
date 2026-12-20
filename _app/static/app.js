@@ -814,7 +814,7 @@ function renderQuestLog() {
   const q = S.char.quest_question, box = $('#quest-log');
   box.innerHTML = (q ? L`<div class="tree-question"><b>From which quest did you get ${q.points} passive points?</b><span class="button-group">${q.ids.map(id => S.char.quests.find(x => x.id === id)).filter(Boolean)
     .map(x => `<button class="button small" data-quest-answer="${esc(x.id)}">${esc(LS(G(x.name.split(' (')[0])))}</button>`).join('')}<button class="button small" data-quest-answer="">None of them</button></span></div>` : '') +
-    (S.game?.log ? L`<label class="tree-follow" title="The game writes into its log when a quest gives you passive points. The other rewards are not in the log."><input type="checkbox" id="quest-follow" ${S.log_quests ? 'checked' : ''}> <span>Tick off quests with passive points by itself</span></label>` : '');
+    (S.game?.log ? L`<label class="tree-follow"><input type="checkbox" id="quest-follow" ${S.log_quests ? 'checked' : ''}> <span>Tick off quests with passive points by itself</span></label><div class="quiet small">The game writes into its log when a quest gives you passive points. The other rewards are not in the log.</div>` : '');
 }
 async function answerQuestLog(data) {
   try { await api('/api/quests/log', data); } catch (e) { showMessage(e.message); }

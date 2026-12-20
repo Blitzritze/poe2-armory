@@ -878,7 +878,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>Изменения в игре подтверждены?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>За какое задание получены очки пассивных умений ({0})?</b>",
     "<b>Which attribute did you choose?</b>": "<b>Какая характеристика выбрана?</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "После этого очки, вложенные в игре, появляются сами, а при каждом новом уровне приложение показывает следующее на пути к цели. Восхождения на скриншоте нет: отметь его щелчками.",
     "Builds the current tree from all points the log has for this character": "Собирает текущее дерево из всех очков, которые есть в логе для этого персонажа",
     "From the game": "Из игры",
     "No, cancelled": "Нет, отменено",
@@ -900,7 +899,13 @@
     "· points from the game until": "· очки из игры до",
     "Last change in the game, {0}": "Последнее изменение в игре, {0}",
     "I cancelled that": "Изменение отменено",
-    "The app assumes that you have confirmed it, because the log does not say so.": "Приложение считает, что изменение подтверждено. В логе этого нет."
+    "The app assumes that you have confirmed it, because the log does not say so.": "Приложение считает, что изменение подтверждено. В логе этого нет.",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "По умолчанию выключено: в логе игры не видно, подтверждено изменение или отменено.",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "При каждом новом уровне приложение показывает следующее очко на пути к цели. Если хочешь, включи там «Брать очки из игры», тогда новые очки будут появляться сами. Восхождения на скриншоте нет: отметь его щелчками.",
+    "Known limits": "Известные ограничения",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Подтверждено или отменено:</b> в логе есть каждый щелчок, но не видно, сохранены ли изменения. Новые очки появляются сразу, последнее изменение можно отменить. Про убранные очки приложение спрашивает.",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Вложено и сразу убрано:</b> если сделать это, не закрывая дерево, это выглядит как случайный щелчок, и приложение не учитывает очко.",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Характеристика и набор оружия:</b> их нет в логе. Приложение берёт их из твоей цели, иначе спрашивает характеристику."
   },
   "server": {
     "Equip": "Надеть",
@@ -1498,7 +1503,8 @@
     "not in the target of your guide": "нет в цели твоего гайда",
     "next point: {0}": "следующее очко: {0}",
     "New passive point: set it in the game (P).": "Новое очко пассивных умений: вложи его в игре (P).",
-    "the game log": "лог игры"
+    "the game log": "лог игры",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Новое очко пассивных умений: потрать его в игре (P), потом добавь в дерево пассивок."
   },
   "_same_as_game": {
     "texts": {

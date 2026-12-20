@@ -877,7 +877,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>คุณยืนยันการเปลี่ยนนี้ในเกมแล้วหรือยัง?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>คุณได้แต้มพาสซีฟ {0} แต้มจากเควสต์ไหน?</b>",
     "<b>Which attribute did you choose?</b>": "<b>คุณเลือกค่าสถานะไหน?</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "หลังจากนั้น แต้มที่คุณอัพในเกมจะปรากฏเอง และทุกครั้งที่เลเวลอัพ แอปจะแสดงแต้มถัดไปสู่เป้าหมาย ภาพหน้าจอไม่มีข้อมูลคลาสจุติ ให้คลิกตั้งเอง",
     "Builds the current tree from all points the log has for this character": "สร้างตารางปัจจุบันจากทุกแต้มของตัวละครนี้ที่มีในล็อก",
     "From the game": "จากเกม",
     "No, cancelled": "ไม่ ยกเลิกแล้ว",
@@ -899,7 +898,13 @@
     "· points from the game until": "· แต้มจากเกมถึง",
     "Last change in the game, {0}": "การเปลี่ยนล่าสุดในเกม {0}",
     "I cancelled that": "ฉันยกเลิกไปแล้ว",
-    "The app assumes that you have confirmed it, because the log does not say so.": "แอปถือว่าคุณยืนยันแล้ว เพราะล็อกไม่ได้บอกไว้"
+    "The app assumes that you have confirmed it, because the log does not say so.": "แอปถือว่าคุณยืนยันแล้ว เพราะล็อกไม่ได้บอกไว้",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "ค่าเริ่มต้นคือปิด เพราะล็อกของเกมไม่ได้บอกว่าคุณยืนยันหรือยกเลิกการเปลี่ยน",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "ทุกครั้งที่เลเวลอัพ แอปจะแสดงแต้มถัดไปสู่เป้าหมาย ถ้าต้องการ ให้เปิด “ใช้แต้มจากเกม” ที่นั่น แล้วแต้มใหม่จะปรากฏเอง ภาพหน้าจอไม่มีข้อมูลคลาสจุติ ให้คลิกตั้งเอง",
+    "Known limits": "ข้อจำกัดที่ทราบ",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>ยืนยันหรือยกเลิก:</b> ล็อกมีทุกคลิก แต่ไม่บอกว่าคุณบันทึกหรือไม่ แต้มใหม่จะปรากฏทันที และย้อนการเปลี่ยนล่าสุดได้ ถ้าคุณเอาแต้มออก แอปจะถาม",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>อัพแล้วเอาออก:</b> ถ้าทำทั้งสองอย่างโดยไม่ปิดตาราง จะดูเหมือนคลิกผิด แอปจึงไม่นับแต้มนั้น",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>ค่าสถานะและชุดอาวุธ:</b> ไม่มีในล็อก แอปจะใช้จากเป้าหมายของคุณ ถ้าไม่มีก็จะถามค่าสถานะ"
   },
   "server": {
     "Equip": "สวมใส่",
@@ -1497,7 +1502,8 @@
     "not in the target of your guide": "ไม่อยู่ในเป้าหมายของไกด์",
     "next point: {0}": "แต้มถัดไป: {0}",
     "New passive point: set it in the game (P).": "ได้แต้มพาสซีฟใหม่: อัพในเกม (P)",
-    "the game log": "ล็อกของเกม"
+    "the game log": "ล็อกของเกม",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "ได้แต้มพาสซีฟใหม่: อัพในเกม (P) แล้วเพิ่มลงตารางพาสซีฟ"
   },
   "_same_as_game": {
     "texts": {

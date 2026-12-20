@@ -878,7 +878,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>As-tu validé cela en jeu ?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>Quelle quête t’a donné {0} points de talent ?</b>",
     "<b>Which attribute did you choose?</b>": "<b>Quel attribut as-tu choisi ?</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "Ensuite, les points placés en jeu apparaissent tout seuls, et l’app montre le prochain vers la cible à chaque niveau. Une capture ne contient pas l’ascendance : place-la en cliquant.",
     "Builds the current tree from all points the log has for this character": "Reconstruit l’arbre actuel à partir de tous les points que le journal connaît pour ce personnage",
     "From the game": "Depuis le jeu",
     "No, cancelled": "Non, annulé",
@@ -900,7 +899,13 @@
     "· points from the game until": "· points du jeu jusqu’au",
     "Last change in the game, {0}": "Dernier changement en jeu, {0}",
     "I cancelled that": "Je l’ai annulé",
-    "The app assumes that you have confirmed it, because the log does not say so.": "L’app suppose que tu l’as validé. Le journal ne le dit pas."
+    "The app assumes that you have confirmed it, because the log does not say so.": "L’app suppose que tu l’as validé. Le journal ne le dit pas.",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "Désactivé par défaut : le journal du jeu ne dit pas si tu as validé ou annulé un changement.",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "À chaque niveau, l’app montre le prochain point vers la cible. Si tu veux, active-y « Reprendre les points du jeu » : les nouveaux points apparaîtront tout seuls. Une capture ne contient pas l’ascendance : place-la en cliquant.",
+    "Known limits": "Limites connues",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Validé ou annulé :</b> le journal contient chaque clic, mais pas si tu as enregistré. Les nouveaux points apparaissent aussitôt et tu peux annuler le dernier changement. Pour les points retirés, l’app demande.",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Placé puis retiré :</b> si tu fais les deux sans fermer l’arbre, cela ressemble à un clic raté et l’app laisse le point de côté.",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut et set d’armes :</b> ils ne sont pas dans le journal. L’app les prend dans ta cible, sinon elle demande l’attribut."
   },
   "server": {
     "Equip": "Équiper",
@@ -1498,7 +1503,8 @@
     "not in the target of your guide": "absent de la cible de ton guide",
     "next point: {0}": "prochain point : {0}",
     "New passive point: set it in the game (P).": "Nouveau point de talent : place-le en jeu (P).",
-    "the game log": "le journal du jeu"
+    "the game log": "le journal du jeu",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Nouveau point de talent : attribue-le en jeu (P), puis ajoute-le à l’arbre des talents."
   },
   "_same_as_game": {
     "texts": {

@@ -63,7 +63,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Loot check** | Compares every copied item with each slot it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
-| **Passive tree** | Your current tree next to the target from your guide. Points you set in the game appear by themselves, and the app suggests the next ones. |
+| **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot, your own also from the game log, and suggests the next points. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. |
@@ -81,6 +81,19 @@ You can check that by hand for every item. This app does it for you, and it keep
     <td><img src="docs/images/campaign.webp" alt="Campaign view with quest rewards"><br><sub><b>Campaign:</b> open rewards and search strings for vendors</sub></td>
   </tr>
 </table>
+
+### Optional: let the app follow your passive tree
+
+The game writes every click on a passive node into its log. Switch on **Take over points from the game** in the Passive Tree tab, and points you set appear in the app by themselves. In the Campaign tab you can also let the app tick off quests that give passive points.
+
+Both are **off by default**, because some things are not in the log and no app can find them out:
+
+- **Confirmed or cancelled:** the log does not say whether you saved a change. New points appear at once, and one click undoes the last change. When you take points back, the app asks.
+- **Set and taken back:** if you set a point, save it and take it back without closing the tree, it looks like a wrong click. The app leaves the point out then.
+- **Attribute and weapon set:** the app takes them from the target of your guide. Without one it asks for the attribute.
+- **Other quest rewards:** only passive points are in the log. Resistances, Spirit and Life are ticked off by hand.
+
+You can do without it and still use **Read from the game log**: one click builds your tree from every point the log has for this character.
 
 ### On top of the game
 

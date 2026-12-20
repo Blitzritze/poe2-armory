@@ -878,7 +878,6 @@
     "<b>Did you confirm this in the game?</b>": "<b>Bunu oyunda onayladın mı?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>{0} pasif puanı hangi görevden aldın?</b>",
     "<b>Which attribute did you choose?</b>": "<b>Hangi niteliği seçtin?</b>",
-    "After that, points you set in the game appear by themselves, and the app shows the next one towards the target on every level-up. A screenshot does not contain the ascendancy: set it by clicking.": "Bundan sonra oyunda koyduğun puanlar kendiliğinden görünür ve uygulama her seviye atladığında hedefe doğru sıradakini gösterir. Ekran görüntüsünde yükseliş sınıfı yoktur: tıklayarak ayarla.",
     "Builds the current tree from all points the log has for this character": "Mevcut ağacı, günlükte bu karaktere ait tüm puanlardan oluşturur",
     "From the game": "Oyundan",
     "No, cancelled": "Hayır, iptal ettim",
@@ -900,7 +899,13 @@
     "· points from the game until": "· oyundan alınan son puanlar:",
     "Last change in the game, {0}": "Oyundaki son değişiklik, {0}",
     "I cancelled that": "Bunu iptal ettim",
-    "The app assumes that you have confirmed it, because the log does not say so.": "Uygulama onayladığını varsayar, çünkü günlükte bu yazmaz."
+    "The app assumes that you have confirmed it, because the log does not say so.": "Uygulama onayladığını varsayar, çünkü günlükte bu yazmaz.",
+    "Off by default: the game log does not say whether you confirmed a change or cancelled it.": "Varsayılan olarak kapalı: oyun günlüğü bir değişikliği onayladığını mı yoksa iptal ettiğini mi yazmaz.",
+    "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "Her seviye atladığında uygulama hedefe doğru sıradaki puanı gösterir. İstersen orada “Puanları oyundan al” seçeneğini aç, yeni puanlar kendiliğinden görünür. Ekran görüntüsünde yükseliş sınıfı yoktur: tıklayarak ayarla.",
+    "Known limits": "Bilinen sınırlar",
+    "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Onaylandı mı, iptal mi:</b> günlükte her tıklama var, ama kaydedip kaydetmediğin yok. Yeni puanlar hemen görünür ve son değişikliği geri alabilirsin. Puan geri aldığında uygulama sorar.",
+    "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Konup geri alınan:</b> ikisini de ağacı kapatmadan yaparsan yanlış tıklama gibi görünür ve uygulama o puanı saymaz.",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Nitelik ve silah seti:</b> günlükte yoktur. Uygulama bunları hedefinden alır, yoksa niteliği sorar."
   },
   "server": {
     "Equip": "Kuşan",
@@ -1498,6 +1503,7 @@
     "not in the target of your guide": "rehberinin hedefinde yok",
     "next point: {0}": "sıradaki puan: {0}",
     "New passive point: set it in the game (P).": "Yeni pasif puan: oyunda koy (P).",
-    "the game log": "oyun günlüğü"
+    "the game log": "oyun günlüğü",
+    "New passive point: allocate it in the game (P), then add it to the passive tree.": "Yeni pasif puan: oyunda harca (P), sonra pasif ağacına ekle."
   }
 }
