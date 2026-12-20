@@ -17,6 +17,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### Changed
 
 - In the modern design, the inventory no longer has a large empty area above the gear
+- Removed a leftover check that used PowerShell in the background once a minute. It looked through the running programs for one small script, which recorded the copied items before the app could do that itself. Both together would have saved every item twice. The check changed nothing and sent nothing, and the script was never part of a release, so nobody needs it any more
 - The readme now answers whether you can get banned, what the app reads and writes, which addresses it contacts, and how to remove it
 
 ### Fixed
@@ -27,7 +28,6 @@ What has changed for players, newest version first. The app shows this text befo
 - Sceptres can be compared and equipped in the offhand
 - Giant's Blood: two-handed axes, maces and swords fit into one hand, and the higher attribute requirements count
 - With `--offline`, missing images and the passive tree were still downloaded when you opened a tab
-- The app no longer starts a hidden PowerShell window every minute. It was left over from an early version
 
 ## 1.2.0 (2026-12-20)
 
