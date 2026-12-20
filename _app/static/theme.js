@@ -35,13 +35,21 @@ function setDesign(part) {
   drawDesignChoice();
 }
 
+// A translation that nobody has proofread says so. Mistakes are reported on GitHub, in the normal browser also from the overlay
+const REPORT_MISTAKE = 'https://github.com/Blitzritze/poe2-armory/issues/new?title=';
+function translationNoteHtml(own) {
+  if (!own || own._reviewed) return '';
+  const url = REPORT_MISTAKE + encodeURIComponent(`Translation into ${own._ai_name || own._name}: `);
+  return L`<div class="quiet small dw-translation"><span>Translated by an AI and not proofread yet.</span> <a href="${esc(url)}" target="_blank" rel="noopener">Report a mistake</a></div>`;
+}
+
 // Language: applies to web page, overlay and quest tracker together, stored by the server
 function languageChoiceHtml() {
   const s = window.LANGUAGE;
   if (!s || s.list.length < 2) return '';
   return L`<div class="dw-title">Language</div><div class="dw-languages">
     <button class="dw-language ${s.choice === 'auto' ? 'active' : ''}" data-language="auto" title="The app uses the language of your game. If it is not available in that language yet, it is in English.">Automatic (as in the game)</button>${s.list.map(x =>
-    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(x.code)}">${esc(x.name)}</button>`).join('')}</div>`;
+    `<button class="dw-language ${x.code === s.choice ? 'active' : ''}" data-language="${esc(x.code)}" lang="${esc(Language.tag(x.code))}">${esc(x.name)}</button>`).join('')}</div>` + translationNoteHtml(s.own);
 }
 
 function designChoiceHtml() {

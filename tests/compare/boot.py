@@ -3,7 +3,7 @@
     python boot.py <server.py> <clock file> <cache folder> <online|offline> [arguments for server.py]
 
 The clock file contains "2026-12-18 12:00:00" and may change while the app runs. Online: a page that is not in the cache is
-downloaded once and kept; when the app goes to sleep for hours, everything is loaded and "<clock file>.done" appears.
+downloaded once and kept; when the loop that loads the game data goes to sleep for hours, everything is there and "<clock file>.done" appears.
 Offline: a page that is not in the cache counts as unreachable. Only the standard library is replaced, nothing of the app.
 """
 import datetime
@@ -41,7 +41,7 @@ class FixedDatetime(real_datetime):
 
 
 def sleep(seconds: float) -> None:
-    if mode == "online" and seconds > 2 * 3600:
+    if mode == "online" and 2 * 3600 < seconds < 24 * 3600:  # the search for updates sleeps a whole day and says nothing about the game data
         clock_file.with_name(clock_file.name + ".done").touch()
     if seconds == 2:  # only the loop that reads the game log waits this long: tell the scenario that it has finished another round
         with open(clock_file.with_name(clock_file.name + ".rounds"), "a") as f:

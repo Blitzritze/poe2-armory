@@ -263,6 +263,7 @@ main { padding: 26px 22px 50px; }
 .dw-languages { display: flex; flex-wrap: wrap; gap: 6px; }
 .dw-language { padding: 5px 12px; border: 1px solid rgba(150, 140, 120, .35); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .dw-language:hover { border-color: var(--gold); } .dw-language.active { border-color: var(--gold); color: var(--gold); }
+.dw-translation { margin-top: 8px; } .dw-translation a { color: var(--gold); white-space: nowrap; }
 .setup-language { margin-bottom: 14px; } .setup-language .dw-title { display: none; }
 .ai-line { text-align: right; }
 .ai-command { overflow-wrap: anywhere; user-select: all; }

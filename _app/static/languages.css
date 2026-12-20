@@ -1,0 +1,26 @@
+/* What single languages need in both designs, in the overlay and in the quest tracker. English and German have no rules here. */
+
+/* “Vendor mode” is two pieces of text. In these languages the word for “mode” comes first: “Mode Marchand” */
+html:is(:lang(fr), :lang(es), :lang(pt), :lang(ru), :lang(th)) .mode-name .ov-long { float: left; margin-right: .3em; }
+
+/* Fonts of Windows for letters that the fonts of the design do not have. They come after those, so names and numbers look as usual */
+html:lang(ko) { --letters: "Malgun Gothic"; }
+html:lang(ja) { --letters: "Yu Gothic UI", "Meiryo"; }
+html:lang(zh) { --letters: "Microsoft JhengHei UI"; }
+html:lang(th) { --letters: "Leelawadee UI"; }
+html:is(:lang(ko), :lang(ja), :lang(zh), :lang(th)) {
+  --classic-font: "Fontin SmallCaps", "Fontin", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, var(--letters), serif;
+  --plain-font: "Segoe UI Variable Text", "Segoe UI", var(--letters), system-ui, sans-serif;
+}
+html:is(:lang(ko), :lang(ja), :lang(zh), :lang(th)):is([data-theme], .overlay, :root) { --font: var(--classic-font); --ov-font: var(--plain-font); --m-font: var(--plain-font); --m-title: var(--plain-font); }
+html:is(:lang(ko), :lang(ja), :lang(zh), :lang(th))[data-theme="modern"]:root { --font: var(--plain-font); }
+html:is(:lang(ko), :lang(ja), :lang(zh), :lang(th)) #frame { font-family: var(--plain-font); } /* quest tracker */
+
+/* Small capitals, capitals and letter spacing are made for Latin and Cyrillic letters. They do nothing useful here and tear Thai apart */
+html:is(:lang(ko), :lang(ja), :lang(zh), :lang(th)) :not(.tt-socket, .rank),
+html:is(:lang(ko), :lang(ja), :lang(zh), :lang(th)) :not(.tt-socket, .rank)::before { font-variant-caps: normal !important; text-transform: none !important; letter-spacing: normal !important; }
+/* In Turkish “Life” in capitals would become “LİFE”: the names of the game stay English there */
+html:lang(tr) *, html:lang(tr) *::before { font-variant-caps: normal !important; text-transform: none !important; }
+
+/* Korean has spaces between its words and breaks there, not inside a word */
+html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }

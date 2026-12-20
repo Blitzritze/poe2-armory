@@ -8,6 +8,7 @@
 - `test_ai_requests.py`: what the app asks the AI is English in every language of the app, and the answers are read correctly. No real AI is called.
 - `test_copying.py`: what happens to copied items in every mode, copying the same item again, keeping what is taken off.
 - `test_profiles.py`: deleting characters and putting them back.
+- `test_languages.py`: the language files, and the note about translations that nobody has proofread. Needs Node.js.
 - `compare`: compares two versions of the app, see below.
 
 # Comparing two versions
@@ -49,3 +50,22 @@ The clock, random numbers and downloads are fixed, so two runs of the same versi
 | `boot.py` | Starts the server with a fixed clock and cached downloads |
 | `fake_ai.py`, `electron.js` | Stand-ins for the AI providers and for Electron |
 | `items.py` | Additional items and old entries |
+
+# Checking the layout of a language
+
+`compare/layout.py` opens every tab, the setup, the design panel, the dialogs and the quest tracker in several widths, in both designs, in the browser and in the overlay. It reports texts that are cut off, lie on top of each other, stick out of their box or need more lines than in German. German is the yardstick: what it reports as well is not new. Use it after translating a language or changing the layout.
+
+```
+venv/bin/python tests/compare/layout.py --lang fr --shots shots
+```
+
+It needs the same packages as the comparison and shares its downloads.
+
+| Option | Meaning |
+|---|---|
+| `--lang fr,es` | Only these languages, default: all |
+| `--game yes`, `no` or `both` | Next to a game in the same language, next to an English one, or both (default) |
+| `--shots <folder>` | Saves a screenshot of every view |
+| `--self-test` | Makes a few German texts too long. The check must report all of them |
+
+`layout.py` opens the views, `fit.js` measures them in the page.

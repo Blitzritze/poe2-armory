@@ -103,7 +103,7 @@ Commit and push.
 
 | Step | State |
 |---|---|
-| Preparation | open |
+| Preparation | done |
 | French | open |
 | Spanish | open |
 | Portuguese (Brazil) | open |
@@ -117,4 +117,10 @@ Commit and push.
 
 ## Findings
 
-Nothing yet.
+Bugs and open points that were found on the way. Nothing of this was changed, except where it says so.
+
+- **Comparison, fixed here:** `tests/compare/boot.py` stopped loading too early. Since the app looks for updates, that loop also sleeps for hours, and the comparison took this as "everything is loaded". Both versions then ran without game data.
+- `knowledge.en.md` and `knowledge.de.md` name the file `patch-stand.md`. The app calls it `patch-status.md`. The new languages have the right name.
+- `knowledge.en.md` and `knowledge.de.md` say "6 charm slots at most". The game text says at most 3, and the app only has Charm 1 to 3. Please check it in the game; the new languages follow the English file.
+- Some words are fixed in the code and stay English in every language, also in German: "Inventory" above the inventory, "Level:" in the skills panel, "Map" in the quest tracker, and the marks `fractured`, `Impl`, `Unique`, `Notable` and `Keystone`.
+- The act is put together as "Act " + number. Korean says "3장", with the number first, so the Korean app uses the word "액트 3" that players use.

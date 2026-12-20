@@ -1,0 +1,104 @@
+"""The language files and how the pages use them. Needs Node.js for the parts of the interface. Run: python -m unittest discover tests"""
+import contextlib
+import io
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.path.insert(0, str(ROOT / "_app" / "tools"))
+sys.dont_write_bytecode = True
+import languages as tool  # noqa: E402
+import translation  # noqa: E402
+
+FILES = sorted((ROOT / "_app/static/languages").glob("*.json"))
+VERDICTS = translation.VERDICTS + translation.VERDICTS_WAYSTONE
+# Runs the scripts of the page without a browser and prints what the design panel shows for a language
+PANEL = r"""
+const fs = require('fs'), vm = require('vm'), [app, code, reviewed] = process.argv.slice(1);
+const read = c => JSON.parse(fs.readFileSync(`${app}/static/languages/${c}.json`, 'utf8')), german = read('de');
+const own = code === 'en' ? null : { ...read(code === 'de' || reviewed === 'file' ? code : 'de'), ...(reviewed === 'file' ? {} : { _reviewed: reviewed === 'true' }) };
+const element = { dataset: {}, textContent: '' }, html = { dataset: {} }, nothing = () => {};
+const window = { LANGUAGE: { code, own, german, choice: code, version: '1.0.0', list: ['en', 'de', 'pt', 'zh'].map(c => ({ code: c, name: c })) }, addEventListener: nothing, dispatchEvent: nothing };
+const page = vm.createContext({ window, document: { documentElement: html, addEventListener: nothing, getElementById: () => null, querySelectorAll: () => [] },
+  localStorage: { getItem: () => null, setItem: nothing }, esc: s => String(s ?? ''), fillUpdateChoice: nothing, Event: class {} });
+for (const f of ['language.js', 'theme.js']) vm.runInContext(fs.readFileSync(`${app}/static/${f}`, 'utf8'), page);
+console.log(JSON.stringify({ lang: html.lang, panel: vm.runInContext('languageChoiceHtml()', page) }));
+"""
+
+
+def panel(code: str, reviewed: str = "file") -> dict:
+    r = subprocess.run(["node", "-e", PANEL, (ROOT / "_app").as_posix(), code, reviewed], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+class Files(unittest.TestCase):
+    def test_fields(self):
+        for p in FILES:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            for field, kind in (("_name", str), ("_locale", str), ("_ai_name", str), ("_reviewed", bool), ("texts", dict), ("server", dict)):
+                self.assertIsInstance(d.get(field), kind, f"{p.name}: {field}")
+        self.assertIs(translation.catalog("de")["_reviewed"], True)
+
+    def test_new_file_is_not_reviewed(self):
+        folder = Path(tempfile.mkdtemp())
+        try:
+            shutil.copy2(ROOT / "_app/static/languages/de.json", folder)
+            with mock.patch.object(tool, "LANGUAGES", folder), mock.patch.object(tool, "node", lambda *a, **k: {"Save": "x"}), contextlib.redirect_stdout(io.StringIO()):
+                tool.new("xx", "Test")
+            d = json.loads((folder / "xx.json").read_text(encoding="utf-8"))
+            self.assertEqual((d["_name"], d["_reviewed"], d["texts"]), ("Test", False, {"Save": "Save"}))
+        finally:
+            shutil.rmtree(folder)
+
+    def test_verdicts(self):
+        """The app reads the verdicts of every language from older answers. One word must not stand for two of them, not even in two languages."""
+        words = {}
+        for p in FILES:
+            own = [translation.catalog(p.stem)["server"][u].lower() for u in VERDICTS]
+            self.assertEqual(len(set(own)), len(VERDICTS), p.name)
+            for u, w in zip(VERDICTS, own):
+                self.assertEqual(words.setdefault(w, u), u, f"“{w}” in {p.name}")
+                self.assertEqual(translation.canonical(w[:1].upper() + w[1:]), u, p.name)
+                self.assertRegex(f"**{w[:1].upper() + w[1:]}:** x", rf"\*\*({translation.verdict_group(True)})[^*\n]*\*\*", p.name)
+
+
+@unittest.skipUnless(shutil.which("node"), "needs Node.js")
+class Panel(unittest.TestCase):
+    """The note in the panel “Design and language”."""
+
+    def test_note_only_without_a_review(self):
+        for code, reviewed, there in (("en", "file", False), ("de", "file", False), ("de", "true", False), ("de", "false", True)):
+            html = panel(code, reviewed)["panel"]
+            self.assertIn('data-language="de"', html)
+            self.assertEqual("dw-translation" in html, there, (code, reviewed))
+
+    def test_every_language(self):
+        for p in FILES:
+            reviewed = json.loads(p.read_text(encoding="utf-8"))["_reviewed"]
+            self.assertEqual("dw-translation" in panel(p.stem)["panel"], not reviewed, p.name)
+
+    def test_link(self):
+        html = panel("de", "false")["panel"]
+        self.assertIn("<span>Von einer KI übersetzt und noch nicht Korrektur gelesen.</span>", html)
+        link = re.search(r'<a href="([^"]+)" target="_blank" rel="noopener">Fehler melden</a>', html)  # _blank: the overlay gives it to the browser
+        self.assertEqual(link[1], "https://github.com/Blitzritze/poe2-armory/issues/new?title=Translation%20into%20German%20(Deutsch)%3A%20")
+
+    def test_language_of_the_page(self):
+        """“zh” alone would show the letters of simplified Chinese."""
+        for code, lang in (("en", "en"), ("de", "de"), ("zh", "zh-Hant"), ("pt", "pt-BR")):
+            r = panel(code, "true")
+            self.assertEqual(r["lang"], lang)
+            self.assertIn(f'data-language="{code}" lang="{lang}"', r["panel"])
+
+
+if __name__ == "__main__":
+    unittest.main()

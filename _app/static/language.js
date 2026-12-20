@@ -99,6 +99,9 @@ const Language = (() => {
     return all(z, w);
   }
 
+  // The code as the browser needs it for lang="…". It decides which shapes of the letters are used: “zh” alone stands for simplified Chinese
+  const tag = code => ({ zh: 'zh-Hant', pt: 'pt-BR' })[code] || code;
+
   // Text from the server → translation, null if it is unknown. translation.py has the same rules for files and the log
   function translate(x) {
     if (!x.trim()) return x;
@@ -178,7 +181,7 @@ const Language = (() => {
     for (const el of document.querySelectorAll(selectors.join(','))) el.innerHTML = L(el.innerHTML);
   }
 
-  const language = { code: 'en', locale: 'en-GB', L, LS, shortTime, activate, page, missing, split };
+  const language = { code: 'en', locale: 'en-GB', L, LS, shortTime, activate, page, missing, split, tag };
   activate('en', null, null);
   return language;
 })();
@@ -190,6 +193,6 @@ else {
   if (window.LANGUAGE) { // inserted by the server when it delivers the page
     const { code, own, german } = window.LANGUAGE;
     Language.activate(code, own, german || own);
-    document.documentElement.lang = code;
+    document.documentElement.lang = Language.tag(code);
   }
 }
