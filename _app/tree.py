@@ -458,7 +458,7 @@ def target_list(status: dict) -> list[dict]:
 
 def read(p: Path) -> dict:
     try:
-        d = json.loads(p.read_text(encoding="utf-8"))
+        d = json.loads(p.read_text(encoding="utf-8", errors="replace"))
     except (FileNotFoundError, json.JSONDecodeError):
         return empty()
     for kind in ("current", "target"):

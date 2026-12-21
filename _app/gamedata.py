@@ -178,7 +178,7 @@ def patch_parts(text: str, version: str) -> list[tuple[int, str]]:
 def _read(name: str, default):
     try:
         return json.loads((DIR / name).read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
+    except (FileNotFoundError, ValueError):  # damaged: load it again
         return default
 
 

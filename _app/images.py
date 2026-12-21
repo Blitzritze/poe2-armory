@@ -52,7 +52,7 @@ def _now() -> str:
 def _read(p: Path, default):
     try:
         return json.loads(p.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
+    except (FileNotFoundError, ValueError):  # damaged: load it again
         return default
 
 
