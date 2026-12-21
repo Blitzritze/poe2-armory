@@ -618,7 +618,8 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .setup-quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 24px; margin: 8px 0 14px; }
 .setup-quest { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
 @media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 196px 1fr; } .setup-required { display: none; } }
-@media (max-height: 700px) { .setup-nav { padding-block: 12px; } .setup-nav-header { padding-bottom: 8px; } .setup-nav-p { padding-block: 4px; } }  /* all steps and the notice below fit into the smallest overlay */
+@media (max-height: 790px) { .setup-nav { padding-block: 12px; } .setup-nav-header { padding-bottom: 8px; } .setup-nav-p { padding-block: 4px; } }  /* all steps and the notice below fit into a small overlay */
+@media (max-height: 670px) { .setup-nav-p { padding-block: 2px; } }
 
 /* Only visible in the modern design (see modern.css) */
 .tabs .ico, .drag-area { display: none; }
