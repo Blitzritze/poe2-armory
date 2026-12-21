@@ -700,10 +700,12 @@ def _fc_compare_mods(new: list[str], old: list[str]) -> list[str]:
     return ([f"New: {z}" for z in new if pattern(z) not in old_m] + [f"Lost: {z}" for z in old if pattern(z) not in new_m])
 
 
-def _fc_level(warn: list, w: dict, char: dict) -> None:
+def _fc_level(warn: list, w: dict, char: dict) -> list[dict]:
     lv = int(char.get("level", 1) or 1)
     if w.get("level") and w["level"] > lv:
         warn.append(f"Requires level {w['level']} (you: {lv}).")
+        return [{"own": True, "attr": "level", "needs": w["level"], "has": lv, "text": warn[-1]}]
+    return []
 
 
 def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
@@ -726,9 +728,9 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
     warn += [f"Drawback: {z}" for z in new["drawbacks"]]
     infos += [f"Drawback no longer applies: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
     infos += _fc_compare_mods(new["mods"], a.get("mods", []))
-    _fc_level(warn, new, char)
+    blocked = _fc_level(warn, new, char)
     return [{"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
-             "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new}]
+             "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new, "blocked": blocked}]
 
 
 charm_passives = lambda: ({}, [])  # noqa: E731 - set by server.py: {notable: charm slots it gives}, [allocated ones]
@@ -786,9 +788,10 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
         if others_same:
             warn.append(f"You already have a {new['type']} ({', '.join(SLOT_LABEL[s] for s in others_same)}): two "
                         "identical charms trigger at the same time.")
-        _fc_level(warn, new, char)
+        blocked = _fc_level(warn, new, char)
         variants.append({"slot": slot, "slot_label": SLOT_LABEL[slot], "old_name": old_item["name"] if old_item else None,
-                         "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new})
+                         "deltas": deltas, "resi": [], "warnings": warn, "infos": infos, "values": new, "blocked": blocked,
+                         **({"effect": "; ".join(new["effect"]), "effect_before": "; ".join(a["effect"])} if old and a["type"] != new["type"] else {})})
     # matching slot first: same type, otherwise an empty slot
     variants.sort(key=lambda v: (0 if v["slot"] in same else 1 if not equipped[v["slot"]] else 2))
     return variants
@@ -861,7 +864,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
             if ua != ub:
                 resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
                              "uncapped_before": ua, "uncapped_after": ub})
-    warn = []
+    warn, blocked = [], []  # blocked: the same as data, for the short answer above the comparison
     old_ok = {(x["slot"], x["attr"]) for x in before["requirements"] if x["ok"]}
     for x in after["requirements"]:
         if x["ok"]:
@@ -874,6 +877,9 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
         elif (x["slot"], x["attr"]) in old_ok:
             warn.append(f"{ATTR_NAME[x['attr']]} trap: {set_label(n, x['slot'])} ({x['name']}) requires "
                         f"{x['needs']}, you would only have {x['has']} left.")
+        else:
+            continue
+        blocked.append({"own": x["slot"] in own, "slot": x["slot"], "name": x["name"], "attr": x["attr"], "needs": x["needs"], "has": level if x["attr"] == "level" else x["has"], "text": warn[-1]})
     c_before, c_after = charm_count(now, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
     slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
     if slots_new < c_before["count"] and c_before["worn"] > slots_new:
@@ -882,7 +888,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
              "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}
             for k in sorted(set(w_before) | set(w_after)) if w_before.get(k) != w_after.get(k)]
-    return {"deltas": deltas, "resi": resi, "warnings": warn, "more": more}
+    return {"deltas": deltas, "resi": resi, "warnings": warn, "more": more, "blocked": sorted(blocked, key=lambda b: not b["own"])}
 
 
 def pairs(item: dict, equip: dict, char: dict, others: list[tuple[dict, str]], most: int = 3) -> list[dict] | None:

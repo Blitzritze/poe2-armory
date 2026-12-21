@@ -258,17 +258,26 @@ main { padding: 26px 22px 50px; }
 .list-row img { width: 24px; height: 24px; object-fit: contain; }
 
 /* Loot */
-.loot-card { display: grid; grid-template-columns: minmax(320px, 470px) 1fr; gap: 24px; margin: 0 auto 26px; max-width: 1500px; align-items: start; }
-.loot-left { display: grid; justify-items: center; gap: 10px; }
-.loot-icon { max-height: 160px; max-width: 130px; object-fit: contain; filter: drop-shadow(0 6px 12px #000); }
+.loot-card { display: grid; grid-template-columns: minmax(420px, 540px) 1fr; gap: 24px; margin: 0 auto 22px; max-width: 1500px; align-items: start; }
+.loot-left { display: grid; grid-template-columns: 120px minmax(0, 1fr); justify-items: center; align-items: start; gap: 12px; } .loot-left > :last-child { justify-self: stretch; max-width: none; }
+.loot-icon { max-height: 160px; max-width: 120px; object-fit: contain; filter: drop-shadow(0 6px 12px #000); }
 .comparison h4 { margin: 0 0 6px; font-variant: small-caps; color: var(--gold); font-weight: 600; }
 .cmp-header { color: var(--quiet); font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cmp-header .button.mini { margin-left: auto; }
 .source-vendor { color: var(--gold); }
 .button.mini { padding: 0 7px; font-size: 11.5px; line-height: 18px; }
-.variant { padding: 8px 0 10px; border-top: 1px solid #2e261b; }
-.variant:first-of-type { border-top: none; }
-.var-title { font-variant: small-caps; color: var(--white); margin-bottom: 4px; }
+.variant { padding: 12px 0; border-top: 1px solid var(--line); }
+.variant:first-child { border-top: none; padding-top: 0; }
+.var-title { color: var(--quiet); font-size: 13px; }
+/* The answer first: one line, below it the most important values */
+.variant-line { display: flex; gap: 14px; align-items: center; justify-content: space-between; } .variant-line > div { min-width: 0; } .variant-line .button { flex: none; }
+.var-say { font-size: 17px; font-weight: 650; line-height: 1.3; }
+.points { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.point { font-size: 13px; padding: 3px 9px; border: 1px solid #ffffff17; border-radius: 7px; background: #ffffff0a; } .point b { font-weight: 650; } .point.up b { color: var(--good); } .point.down b { color: var(--bad); }
+.all-numbers { margin-top: 8px; } .all-numbers > summary { width: fit-content; color: var(--quiet); font-size: 13px; cursor: pointer; } .all-numbers > .deltas { margin-top: 5px; }
+.loot-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); } .loot-foot > :last-child { margin-left: auto; }
+.more-button::after { content: " ▾"; } .more-button[aria-expanded="true"]::after { content: " ▴"; }
+.loot-extra:not([hidden]) { display: grid; gap: 6px; padding-top: 12px; }
 .deltas { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(300px, 31%), 1fr)); gap: 1px 26px; }
 .delta { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
 .delta .vn { color: var(--quiet); font-variant-numeric: tabular-nums; }
@@ -402,17 +411,20 @@ input[type=checkbox] { accent-color: #b8914e; }
 .empty-note.small-empty { padding: 18px 20px; }
 .kept { max-width: 1500px; margin: 10px auto 0; }
 .kept-title { margin: 0; color: var(--gold); font-variant: small-caps; font-weight: 600; font-size: 18px; }
+/* Kept items: one line each */
+.kept-list { border: 1px solid #ffffff17; border-radius: 12px; overflow: clip; background: #ffffff05; }
+.kept-row + .kept-row { border-top: 1px solid #ffffff12; }
+.kept-row > summary { display: grid; grid-template-columns: 36px minmax(150px, 250px) 112px 1fr auto 12px; gap: 14px; align-items: center; padding: 9px 16px; list-style: none; cursor: pointer; }
+.kept-row > summary::-webkit-details-marker { display: none; } .kept-row > summary:hover { background: #ffffff08; }
+.kept-what { display: grid; min-width: 0; } .kept-say { min-width: 0; font-size: 14px; } .kept-say > .quiet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.kept-arrow { color: var(--quiet); font-size: 15px; line-height: 1; } .kept-row[open] .kept-arrow { transform: rotate(90deg); }
+.kept-open { display: grid; gap: 8px; padding: 4px 42px 14px 66px; }
 .kept-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
-.kept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 22px; }
-.kept-card { display: grid; gap: 8px; align-content: start; }
-.kept-header { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; }
-.kept-icon { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 3px 6px #000); }
-.kept-name { font-size: 16px; font-variant: small-caps; cursor: default; }
+.kept-icon { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 3px 6px #000); }
+.kept-name { font-size: 15.5px; line-height: 1.2; font-variant: small-caps; cursor: default; }
 .kept-name.rar-rare { color: var(--rare); } .kept-name.rar-magic { color: var(--magic); } .kept-name.rar-unique { color: var(--unique); }
 .kept-name.rar-normal { color: var(--normal); } .kept-name.rar-currency { color: var(--currency); }
 .kept-reason { color: var(--text); border-left: 2px solid #6b5436; padding-left: 8px; }
-.kept-variant { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: baseline; padding-top: 6px; border-top: 1px solid #2e261b; }
-.kept-variant .warning { grid-column: 2; margin: 0; }
 .question-buttons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 300px; max-width: 100%; }
 #banner a { color: var(--gold); }
 
@@ -839,3 +851,6 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 /* Switched off: one line without a frame, below the windows of the character */
 .pob-window.off, html[data-theme="modern"] .pob-window.off { background: none; border: none; box-shadow: none; padding: 0 4px; } .pob-window.off::before, .pob-window.off::after, .pob-window.off .plate-title { display: none; }
 .pob-window.off #pob-calc .small { max-width: 900px; margin: 6px 0; }
+@media (max-width: 1000px) {
+  .kept-row > summary { grid-template-columns: 36px 1fr auto auto 12px; } .kept-say { grid-column: 2 / -1; grid-row: 2; } .kept-open { padding: 4px 16px 14px; }
+}

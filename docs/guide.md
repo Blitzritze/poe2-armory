@@ -70,9 +70,20 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### The comparison
 
-- Every slot the item fits gets its own comparison. Green is better, red is worse.
+The answer comes first, in one line for every slot the item fits:
+
+- **What it brings and what it costs**, for example “Damage +5%, but Lightning falls to 38% in Act 4”. These are the biggest gain and the biggest loss.
+- **Better**, **Mostly better**, **Mostly worse** or **Worse** if it is clearly one-sided.
+- **You cannot wear it**, or **You could no longer use** another item or gem, because an attribute or your level is not enough.
+
+The most important values are below it, up to four gains and four losses. **All numbers** opens the whole comparison, and **More** the modifier tiers, what your stash has for the item, the wiki and what you need less often.
+
+This answer is only calculated by the app and has a simple rule: damage, Life and resistances count a lot, Mana and attributes little. It does not know your build, so ask the AI if you are not sure.
+
+**All numbers** in detail:
+
+- Green is better, red is worse.
 - Resistances are shown for your current act and with the higher penalty of the next one.
-- **Attribute trap** means that without the old item you no longer meet a requirement of another item or gem.
 - Attack weapons get DPS (total, physical, elemental, chaos), attacks per second and critical hit chance.
 - Any modifier without a fixed value of its own is added up across all your gear and shown as before and after.
 - Flasks are compared by recovery, duration, charges and uses, charms by effect, trigger, duration and charges.
@@ -122,7 +133,7 @@ Damage is calculated as in the skill window of the game: with full Life and Mana
 
 ### Modifier tiers
 
-`T7/10` means tier 7 of 10, with T1 being the best. A green tier is the highest one possible at this item level. The card also shows how far the modifier could go, the item level of the next tier, and how many prefixes and suffixes are open.
+`T7/10` means tier 7 of 10, with T1 being the best. A green tier is the highest one possible at this item level. **Mod tiers** under **More** also shows how far the modifier could go, the item level of the next tier, and how many prefixes and suffixes are open.
 
 **From your stash** lists essences and runes you own with their real values for this item type, and why one does not work. It also lists the bones you can use for desecration.
 
@@ -130,14 +141,14 @@ Damage is calculated as in the skill window of the game: with full Life and Mana
 
 **Ask AI** judges one item, **Check all with AI** judges all of them. The AI gets exactly the numbers you see and does not calculate itself. If you ask again, it knows its earlier verdict and keeps it unless the numbers have changed.
 
-- **Equip**: click **Equip as …**. The old item goes to the archive.
-- **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, with the reason and a comparison with your current gear. **Check kept items** asks the AI only about those.
+- **Equip**: click **Equip** next to the slot. The old item goes to the archive.
+- **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, one line for each item with the short answer compared with your current gear. Click it to see the reason of the AI and all numbers. **Check kept items** asks the AI only about those.
 - **Overwrite gear** (below the inventory in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. Choose there which weapon set your weapons go to; it is the one the inventory shows. If the app has chosen the wrong ring or charm, click the other slot, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
 - **Keep mode** (top right): copied weapons, armour, jewellery and other gear go straight to **Kept**. Use it for what is already in your stash. If you copy a kept item again after crafting on it, its entry is updated.
 - **Keep what you take off:** when you equip an item in the app, you can keep the old one. If the AI wrote that you should, this is already ticked, and its reason goes along.
 - **Copy again:** an item is never in the loot twice. If you switch on a mode and copy the same item again, it moves to the right place.
 - **Craft**: archive the item, craft it and copy it again. The app recognises the result, and the AI tells you whether the craft worked.
-- **Re-check everything** judges your whole character without new loot: kept items, weak spots, tree, currency and next steps.
+- **Re-check everything** (under **More** at the top) judges your whole character without new loot: kept items, weak spots, tree, currency and next steps.
 
 ### Answers of the AI
 
@@ -150,9 +161,9 @@ If you are back in the game when the AI is done, a message appears with the verd
 
 ### Vendors and market
 
-Switch on **Vendor mode** at the top right before you copy items from a vendor, and switch it off afterwards. While it is on, copied items count as vendor items and get **Buy** or **Discard**. You can correct a single item with **Is a drop** or **Is a vendor item**.
+Switch on **Vendor mode** at the top right before you copy items from a vendor, and switch it off afterwards. While it is on, copied items count as vendor items and get **Buy** or **Discard**. You can correct a single item with **Is a drop** or **Is a vendor item** under **More**.
 
-An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip as** and **Bought: keep** subtract the price from your stash.
+An item copied from the market has a price note and becomes a market offer. The card shows the price and whether your stash covers it. The AI weighs the improvement against the price but does not estimate market values. **Bought: equip** and **Bought: keep** subtract the price from your stash.
 
 ## Character
 

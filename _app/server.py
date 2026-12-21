@@ -44,6 +44,7 @@ import quests
 import gamedata
 import game_language
 import item_card
+import item_summary
 import next_steps
 import search_builder
 import self_test
@@ -1172,6 +1173,7 @@ def kept_with_comparison() -> list[dict]:
         item = poeitem.parse(a["text"])
         comparison = with_replaced(poeitem.compare(item, z["equip"], z["char"]), item) if item else None
         pob_for(item, a["text"], comparison, z["equip"], asked)
+        add_summary(comparison, z)
         new = ai_advice(item["name"]) if item else ""
         current = new if new and new[1:17] > a["time"][:16] else ""
         out.append({**a, "item": gamedata.enrich(item), "crafting": gamedata.crafting(item, stash),
@@ -4928,6 +4930,12 @@ def market_text(m: dict) -> str:
     return f"Market offer by another player: price {m['display']} ({'buyout' if m['kind'] == 'b/o' else 'asking price'}). {status}"
 
 
+def add_summary(comparison: dict | None, z: dict) -> None:
+    """The short answer above the comparison, after the numbers of Path of Building 2 are in it."""
+    now_ = z["calculated"]
+    item_summary.add(comparison, now_["act"], (now_.get("life_estimated") or 0) + (now_.get("es_estimated") or 0), focus())
+
+
 def drops_with_comparison() -> list[dict]:
     z, stash = state(), read_stash()["items"]
     archive, asked = archived_drops(), pob_ready()
@@ -4937,6 +4945,7 @@ def drops_with_comparison() -> list[dict]:
         market = market_info(item)
         comparison = with_replaced(poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)), item) if item else None
         pob_for(item, d["text"], comparison, z["equip"], asked)
+        add_summary(comparison, z)
         h = craft_origin(d, z["equip"], archive) if item and not market else None
         out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": gamedata.crafting(item, stash),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),

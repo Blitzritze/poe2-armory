@@ -1,0 +1,115 @@
+"""The short answer above a comparison in the loot. Run: python -m unittest discover tests"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import item_summary  # noqa: E402
+import poeitem  # noqa: E402
+
+CHAR = {"level": 40, "act": 3, "base_attributes": {"str": 50, "dex": 50, "int": 50}, "quests": []}
+POOL = 1000
+
+
+def item(cls: str, *mods: str, name: str = "X", needs: str = "Requires: Level 20") -> dict:
+    return poeitem.parse(f"Item Class: {cls}\nRarity: Rare\n{name}\nBase\n--------\n{needs}\n--------\nItem Level: 30\n--------\n" + "\n".join(mods) + "\n")
+
+
+def compared(new: dict, pob: dict | None = None, focus: list = (), char: dict = CHAR, **worn) -> dict:
+    c = poeitem.compare(new, worn, char)
+    for va in c["variants"]:
+        if pob:
+            va["pob"] = pob
+    item_summary.add(c, 3, POOL, focus)
+    return c
+
+
+def answer(*args, **kw) -> dict:
+    return compared(*args, **kw)["variants"][0]["summary"]
+
+
+def skill(name: str, hit: float = 0, speed: float = 0, minion: bool = False) -> dict:
+    return {"name": name, "hit": hit, "speed": speed, "over_time": None, "minion": minion, "set": 1}
+
+
+class Summary(unittest.TestCase):
+    def test_only_gains_only_losses_and_nothing(self):
+        life = item("Boots", "+50 to maximum Life")
+        self.assertEqual(answer(life)["tone"], "better")
+        self.assertEqual(answer(item("Boots"), boots=life)["tone"], "worse")
+        self.assertEqual((answer(life, boots=life)["tone"], answer(life, boots=life)["gains"]), ("none", []))
+
+    def test_the_heaviest_comes_first(self):
+        s = answer(item("Boots", "+100 to maximum Life", "+5 to Dexterity"), boots=item("Boots", "+20% to Fire Resistance", "+3 to Intelligence"))
+        self.assertEqual((s["tone"], s["gains"][0]["key"], s["losses"][0]["element"], s["losses"][0]["act"]), ("mixed", "life_eq", "fire", 4))
+
+    def test_one_sided(self):
+        old = item("Boots", "+90 to maximum Life", "+30% to Cold Resistance")
+        self.assertEqual(answer(item("Boots", "+10 to Dexterity"), boots=old)["tone"], "mostly_worse")
+        self.assertEqual(answer(old, boots=item("Boots", "+10 to Dexterity"))["tone"], "mostly_better")
+
+    def test_lines_the_app_cannot_weigh_are_no_clear_answer(self):
+        s = answer(item("Boots", "+50 to maximum Life"), boots=item("Boots", "15% increased Rarity of Items found"))
+        self.assertEqual(s["tone"], "mostly_better", "the lost line could be worth something")
+
+    def test_a_tiny_change_is_left_to_the_list_of_all_numbers(self):
+        s = answer(item("Boots", "+100 to maximum Life", "+4 to maximum Energy Shield"))
+        self.assertEqual([p["key"] for p in s["gains"]], ["life_eq"])
+
+    def test_what_cannot_be_worn(self):
+        c = compared(item("Boots", "+90 to maximum Life", needs="Requires: Level 60"))
+        b = c["variants"][0]["summary"]["blocked"]
+        self.assertEqual((c["variants"][0]["summary"]["tone"], b["own"], b["attr"], b["needs"], b["has"]), ("blocked", True, "level", 60, 40))
+        self.assertIn(b["text"], c["variants"][0]["warnings"], "the page does not show it twice")
+
+    def test_what_could_no_longer_be_worn(self):
+        needs = item("Helmets", name="Cap", needs="Requires: Level 20, 60 Int")
+        b = answer(item("Gloves"), helmet=needs, gloves=item("Gloves", "+15 to Intelligence"))["blocked"]
+        self.assertEqual((b["own"], b["name"], b["attr"], b["needs"], b["has"]), (False, "Cap", "int", 60, 50))
+
+    def test_a_resistance_above_the_limit_is_not_mentioned(self):
+        worn = {"gloves": item("Gloves", "+90% to Fire Resistance"), "helmet": item("Helmets", "+90% to Fire Resistance"), "boots": item("Boots", "+10% to Fire Resistance")}
+        self.assertEqual(answer(item("Boots"), **worn)["tone"], "none")
+
+    def test_damage_of_path_of_building(self):
+        new = item("Rings", "10% increased Cast Speed")
+        s = answer(new, {"skills": [skill("A", -1, 6), skill("B", 0, 2), skill("Pets", 50, 0, True)], "defence": []})
+        self.assertEqual([(p["kind"], p.get("low"), p.get("high")) for p in s["gains"]], [("damage", 2, 5)], "with the speed in it, without the minions")
+        s = answer(new, {"skills": [skill("A", 8), skill("B", -5)], "defence": []})
+        self.assertEqual(([(p["name"], p["low"]) for p in s["gains"]], [(p["name"], p["low"]) for p in s["losses"]]), ([("A", 8)], [("B", -5)]), "both are named")
+        self.assertEqual(answer(new, {"skills": [skill("Pets", 50, 0, True)], "defence": []})["gains"][0]["low"], 50, "somebody with minions only")
+        self.assertEqual(answer(new, {"pending": True})["gains"][0]["key"], "cast_speed", "until the numbers are there")
+
+    def test_a_skill_that_needs_another_weapon(self):
+        s = answer(item("Wands", "80% increased Spell Damage"), {"skills": [{"name": "Slam", "works": False, "minion": False, "set": 1}], "defence": []})
+        self.assertEqual((s["losses"][0]["kind"], s["losses"][0]["name"]), ("skill", "Slam"))
+
+    def test_largest_physical_hit(self):
+        s = answer(item("Boots", "+50 to maximum Life"), {"skills": [], "defence": [{"key": "physical", "before": 1000, "after": 1100, "percent": 10.0}]})
+        self.assertIn(("physical", 10), [(p["kind"], p.get("percent")) for p in s["gains"]])
+
+    def test_only_what_the_build_uses(self):
+        tone = lambda new, *focus: answer(new, focus=list(focus))["tone"]  # noqa: E731
+        ring = item("Rings", "20% increased Cast Speed")
+        self.assertEqual((tone(ring, "attacks"), tone(ring, "spells"), tone(ring)), ("none", "better", "better"))
+        staff = poeitem.parse("Item Class: Quarterstaves\nRarity: Rare\nX\nWrapped Quarterstaff\n--------\nPhysical Damage: 10-20\nCritical Hit Chance: 10.00%\nAttacks per Second: 1.40\n--------\nItem Level: 30\n")
+        self.assertEqual((tone(staff, "attacks"), tone(staff, "spells"), tone(staff)), ("better", "none", "better"))
+
+    def test_the_best_ring_and_never_one_that_cannot_be_worn(self):
+        good, bad = item("Rings", "+80 to maximum Life", name="Good"), item("Rings", "+3 to Dexterity", name="Bad")
+        self.assertEqual(compared(item("Rings", "+60 to maximum Life"), ring1=good, ring2=bad)["best"], "ring2")
+        helmet = item("Helmets", needs="Requires: Level 20, 53 Dex")
+        self.assertEqual(compared(item("Rings", "+60 to maximum Life"), ring1=good, ring2=bad, helmet=helmet)["best"], "ring1", "the helmet needs the other one")
+
+    def test_another_kind_of_charm(self):
+        charm = lambda base, effect: poeitem.parse(f"Item Class: Charms\nRarity: Normal\n{base}\n--------\nLasts 3 Seconds\nConsumes 20 of 40 Charges on use\n{effect}\n--------\nRequires: Level 5\n--------\nItem Level: 30\n")  # noqa: E731
+        s = answer(charm("Topaz Charm", "+25% to Lightning Resistance"), charm1=charm("Antidote Charm", "Grants Immunity to Poison"))
+        self.assertEqual((s["tone"], s["effect"], s["effect_before"]), ("effect", "+25% to Lightning Resistance", "Grants Immunity to Poison"))
+
+    def test_nothing_to_compare(self):
+        for c in (None, {"category": "other", "notes": [], "variants": []}):
+            item_summary.add(c, 3, POOL)
+
+
+if __name__ == "__main__":
+    unittest.main()

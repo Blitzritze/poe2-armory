@@ -152,7 +152,7 @@ html[data-theme="modern"] .button:focus-visible, html[data-theme="modern"] .tabs
 
 /* Headings in cards */
 html[data-theme="modern"] .build h4, html[data-theme="modern"] .comparison h4, html[data-theme="modern"] .list h4, html[data-theme="modern"] #camp-now h4,
-html[data-theme="modern"] #tree-diff h4, html[data-theme="modern"] .eg-h, html[data-theme="modern"] .tree-title, html[data-theme="modern"] .var-title,
+html[data-theme="modern"] #tree-diff h4, html[data-theme="modern"] .eg-h, html[data-theme="modern"] .tree-title,
 html[data-theme="modern"] .md h1, html[data-theme="modern"] .md h2, html[data-theme="modern"] .md h3, html[data-theme="modern"] .md h4 {
   font-family: var(--m-font); font-weight: 650; letter-spacing: 0; color: var(--m-white); border-color: var(--m-line);
 }
@@ -175,7 +175,7 @@ html[data-theme="modern"] .ai-entry summary:hover, html[data-theme="modern"] .kn
 html[data-theme="modern"] .ai-entry, html[data-theme="modern"] .variant, html[data-theme="modern"] .camp-area, html[data-theme="modern"] .search-entry,
 html[data-theme="modern"] .sk-entry, html[data-theme="modern"] .eg-check, html[data-theme="modern"] .eg-item, html[data-theme="modern"] .eg-map-active,
 html[data-theme="modern"] .eg-table td, html[data-theme="modern"] .eg-table th, html[data-theme="modern"] .history-row, html[data-theme="modern"] .gear-slot,
-html[data-theme="modern"] .tree-status-block, html[data-theme="modern"] .kept-variant, html[data-theme="modern"] .archive-old, html[data-theme="modern"] .setup-list li,
+html[data-theme="modern"] .tree-status-block, html[data-theme="modern"] .archive-old, html[data-theme="modern"] .setup-list li,
 html[data-theme="modern"] .md th, html[data-theme="modern"] .md td { border-color: var(--m-line); }
 html[data-theme="modern"] .md th, html[data-theme="modern"] .md code { background: var(--m-f3); }
 html[data-theme="modern"] .md code { border-radius: 5px; }

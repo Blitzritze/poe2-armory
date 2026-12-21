@@ -5,6 +5,17 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.9.0 (2026-12-21)
+
+The app has become crowded, so it is being tidied up tab by tab. The loot is first. Nothing has been removed.
+
+### Changed
+
+- **The loot answers first:** every item starts with one line, such as “Damage +5%, but Lightning falls to 38% in Act 4”, “Mostly worse” or “You cannot wear it”. Below it are only the most important values. **All numbers** opens the whole comparison
+- **Kept items are a list** with one line for each item. Click it to see the reason of the AI and the numbers
+- **Fewer buttons:** what you need less often is behind **More**, such as the wiki, the modifier tiers and **Archive all**
+- What you have opened stays open when the list is updated
+
 ## 1.8.1 (2026-12-21)
 
 ### Changed

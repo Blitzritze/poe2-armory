@@ -326,18 +326,21 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="window-bar top">
       <span id="loot-info" class="quiet"></span>
       <span class="button-group">
+        <span id="loot-extra" class="button-group" hidden>
+          <button id="overall-loot" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
+          <button id="all-archive" class="button">Archive all</button>
+        </span>
+        <button class="button more-button" data-more="loot-extra" aria-expanded="false">More</button>
         <button id="all-check" class="button gold">Check all with AI</button>
-        <button id="overall-loot" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
-        <button id="all-archive" class="button">Archive all</button>
       </span>
     </div>
     <div id="ai-all" class="ai-answer md"></div>
     <div id="loot-list"></div>
     <div id="kept" class="kept" hidden>
       <div class="kept-bar"><h3 class="kept-title">Kept <span class="quiet small">· in your stash, the AI knows these items</span></h3>
-        <button id="kept-check" class="button gold small" title="Only the kept items: the AI checks them against your gear and your currency (equip, keep crafting, keep or discard)">Check kept items</button></div>
+        <button id="kept-check" class="button small" title="Only the kept items: the AI checks them against your gear and your currency (equip, keep crafting, keep or discard)">Check kept items</button></div>
       <div id="ai-kept" class="ai-answer md"></div>
-      <div id="kept-list" class="kept-grid"></div>
+      <div id="kept-list" class="kept-list"></div>
     </div>
   </section>
 
@@ -429,6 +432,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <script src="/static/build-file.js"></script>
 <script src="/static/pob-code.js"></script>
 <script src="/static/pob-calc.js"></script>
+<script src="/static/loot.js"></script>
 <script src="/static/tree.js"></script>
 <script src="/static/skills.js"></script>
 <script src="/static/pob-more.js"></script>

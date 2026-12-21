@@ -595,40 +595,30 @@ function lootCard(d) {
   const it = d.item, v = d.comparison;
   if (!it) return `<div class="loot-card"><pre>${esc(d.text)}</pre></div>`;
   if (d.waystone) return waystoneCard(d);
-  const market = d.market, fromVendor = !market && d.vendor, forSale = fromVendor || !!market;
-  let r = `<div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category}` +
-    (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '') +
-    ` · ${wikiLink(wikiName(it))}` +
-    (market ? ` · ${marketChip(market)}` : '') +
-    (fromVendor ? L(' · <span class="source-vendor">Vendor item</span>') : '') +
-    (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>';
+  const market = d.market, fromVendor = !market && d.vendor, forSale = fromVendor || !!market, extra = `extra-${d.id}`;
+  const state = [d.verdict ? L`<span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '',
+    market ? marketChip(market) : '', fromVendor ? L('<span class="source-vendor">Vendor item</span>') : ''].filter(Boolean).join(' · ');
+  let r = state ? `<div class="cmp-header">${state}</div>` : '';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
     ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;
   r += v.notes.map(h => `<div class="note">${esc(namesOfGame(LS(h)))}</div>`).join('');
+  const equip = (slot, cls = 'small', text = '') => `<button class="button ${cls}" data-action="equip" data-id="${d.id}" data-slot="${slot}" title="${esc(`${forSale ? L('Bought: equip as') : L('Equip as')} ${LS(S.slot_label[slot])}`)}">` +
+    `${text || (forSale ? L('Bought: equip') : L('Equip', 'button'))}</button>`;
   for (const va of v.variants) {
-    const now = va.resi.filter(x => x.act === S.calculated.act), next = va.resi.filter(x => x.act === S.calculated.act + 1);
     const title = L`Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}`;
+    const inside = `<div class="variant-line"><div>${va.also ? '' : `<div class="var-title">${title}</div>`}<div class="var-say">${summaryLine(va)}</div></div>${equip(va.slot)}</div>` +
+      otherWarnings(va) + pointChips(va) + allNumbers(va, `${d.id}:${va.slot}`);
     // Another kind of weapon or offhand, or the one of another set: folded up, because it is usually not what you want to replace
-    r += (va.also ? `<details class="variant also"><summary class="var-title">${title}</summary>` : `<div class="variant"><div class="var-title">${title}</div>`) + '<div class="deltas">' +
-      va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
-      now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
-      (next.length ? L`<div class="quiet small">In Act ${S.calculated.act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
-      (va.infos || []).map(i => `<div class="var-info small">${esc(LS(i))}</div>`).join('') +
-      ((va.more || []).length ? L`<details class="more"><summary>More stats (${va.more.length})</summary>` +
-        va.more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
-        L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') +
-      (!va.deltas.length && !va.resi.length && !(va.infos || []).length ? L('<div class="quiet">No change to the tracked stats.</div>') : '') +
-      va.warnings.map(w => `<div class="warning">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') + pobHtml(va.pob) +
-      `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div>${va.also ? '</details>' : '</div>'}`;
+    r += va.also ? `<details class="variant also" ${keptOpen(`${d.id}:${va.slot}:also`)}><summary class="var-title">${title}</summary>${inside}</details>` : `<div class="variant">${inside}</div>`;
   }
-  if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => `<button class="button mini" data-action="equip" data-id="${d.id}" data-slot="${s}">${forSale ? L('Bought: equip as') : L('Equip as')} ` +
-    `${esc(LS(S.slot_label[s]))}</button>`).join('')}</div>`;
-  r += pobSource(v.variants) + baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting);
-  r += L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
+  if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => equip(s, 'mini', `${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(S.slot_label[s]))}`)).join('')}</div>`;
+  r += L`<div class="loot-foot"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
     L`<button class="button small${d.verdict === 'Keep' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="You put it in your stash: it goes on the “Kept” list, and the AI knows with every question that you have it.">${forSale ? L('Bought: keep') : L('Keep')}</button>` +
-    L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button></div><div class="ai-answer md" id="answer-${d.id}"></div>`;
-  return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div>` +
-    L`<div class="window comparison"><h4>Comparison</h4>${r}</div></div>`;
+    L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button>` + moreButton(extra) + '</div>' +
+    `<div class="loot-extra" id="${extra}" ${openParts.has(extra) ? '' : 'hidden'}><div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category} · ${wikiLink(wikiName(it))}` +
+    (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>' +
+    baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
+  return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div><div class="window comparison">${r}</div></div>`;
 }
 // Items from a game in another language need a moment, when their type is copied for the first time
 function lootInfo() {
@@ -648,41 +638,39 @@ function renderLoot() {
   for (const [id, html] of Object.entries(remaining)) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 }
 // Kept: is in the stash, the AI knows these items and its own reason from back then
-function shortReason(g) {
+function shortReason(g, lines = 3, most = 280) {
   const z = String(g || '').split('\n').map(s => s.trim()).filter(s => s && !/^\(\d{4}-/.test(s) && !/^#/.test(s));
-  const s = z.slice(0, 3).join(' ').replace(/\*\*/g, '').replace(/^- /, '').replace(/ - /g, ' · ');
-  return s.length > 280 ? s.slice(0, s.lastIndexOf(' ', 270)) + ' …' : s;
+  const s = z.slice(0, lines).join(' ').replace(/\*\*/g, '').replace(/^- /, '').replace(/ - /g, ' · ');
+  return s.length > most ? s.slice(0, s.lastIndexOf(' ', most - 10)) + ' …' : s;
 }
-function keptCard(a) {
+// One line for each item, a click opens the reason of the AI and the numbers
+function keptRow(a) {
   const it = a.item, v = a.comparison;
   if (!it) return '';
-  const variants = (v?.variants || []).map(va => {
-    const resi = va.resi.filter(x => x.act === S.calculated.act + 1 && x.before !== x.after)
-      .map(x => `<span class="e-${x.element}">${ELEM[x.element]}</span> ${x.before}→${x.after}`);
-    const values = va.deltas.filter(x => x.before !== x.after).slice(0, 4)
-      .map(x => `${esc(LS(x.label))} <span class="${(x.after > x.before) !== !!x.lower_is_better ? 'plus' : 'minus'}">${x.after > x.before ? '+' : ''}${fmt(x.after - x.before)}</span>`);
-    return L`<div class="kept-variant"><button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${va.slot}">Equip as ${esc(LS(va.slot_label))}</button>` +
-      `<span class="small">${[...values, ...resi].join(' · ') || L('<span class="quiet">no change</span>')}` +
-      `${resi.length ? L` <span class="quiet">(Act ${S.calculated.act + 1})</span>` : ''}</span>` + pobShort(va.pob) +
-      va.warnings.map(w => `<div class="warning small">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') + '</div>';
-  }).join('');
-  const others = (v?.other_slots || []).map(s => L`<button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${s}">Equip as ${esc(LS(S.slot_label[s]))}</button>`).join('');
-  return `<div class="kept-card window"><div class="kept-header">${iconImg(it.icon_names, 'kept-icon')}` +
-    `<div><div class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</div>` +
-    L`<div class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) + ' · ' : '')}kept since ${shortTime(a.time)}</div></div>` +
-    L`<span class="button-group">${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></span></div>` +
-    (a.verdict ? L`<div><span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI now: ${esc(LS(a.verdict))}</span></div>` : '') +
-    ((a.reason_now || a.reason) ? L`<div class="kept-reason small">AI: ${esc(shortReason(aiText(a.reason_now || a.reason)))}</div>` : '') + variants + (others ? `<div class="button-group other-slots">${others}</div>` : '') + baseHtml(a.base) + tiersHtml(it) + craftingHtml(a.crafting) + '</div>';
+  const variants = v?.variants || [], best = variants.find(va => va.slot === v.best), reason = aiText(a.reason_now || a.reason || '');
+  const equip = (slot, cls, text) => `<button class="button mini ${cls}" data-kept="equip" data-id="${a.id}" data-slot="${slot}" title="${esc(`${L('Equip as')} ${LS(S.slot_label[slot])}`)}">${text}</button>`;
+  const inside = variants.map(va => `<div class="variant"><div class="variant-line"><div><div class="var-title">${L`Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}`}</div>` +
+    `${variants.length > 1 ? `<div>${summaryLine(va)}</div>` : ''}</div>${variants.length > 1 ? equip(va.slot, '', L('Equip', 'button')) : ''}</div>${otherWarnings(va)}${pointChips(va)}${allNumbers(va, `${a.id}:${va.slot}`)}</div>`).join('');
+  const others = (v?.other_slots || []).map(s => equip(s, '', L`Equip as ${esc(LS(S.slot_label[s]))}`)).join('');
+  return `<details class="kept-row" ${keptOpen(a.id)}><summary>${iconImg(it.icon_names, 'kept-icon')}` +
+    `<span class="kept-what"><span class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</span><span class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) : '')}</span></span>` +
+    `<span class="kept-verdict">${a.verdict ? L`<span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI: ${esc(LS(a.verdict))}</span>` : ''}</span>` +
+    `<span class="kept-say">${best ? summaryLine(best) : reason ? `<span class="quiet">${L('AI')}: ${esc(shortReason(reason))}</span>` : ''}</span>` +
+    `${best ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="kept-arrow" aria-hidden="true">▸</span></summary>` +
+    `<div class="kept-open">${reason ? L`<div class="kept-reason small">AI: ${esc(shortReason(reason, 99, 1200))}</div>` : ''}${inside}${others ? `<div class="button-group other-slots">${others}</div>` : ''}` +
+    `${baseHtml(a.base)}${tiersHtml(it)}${craftingHtml(a.crafting)}` +
+    L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;
 }
 function renderKept() {
   $('#kept').hidden = !kept.length;
-  $('#kept-list').innerHTML = kept.slice().reverse().map(keptCard).join('');
+  $('#kept-list').innerHTML = kept.slice().reverse().map(keptRow).join('');
 }
 $('#kept-check').addEventListener('click', e => askAi($('#ai-kept'), '/api/ai/kept', {}, e.target, L('Kept items')));
 $('#kept').addEventListener('click', async e => {
   const k = e.target.closest('[data-kept]');
   const a = k && kept.find(x => x.id === k.dataset.id);
   if (!a) return;
+  e.preventDefault();  // the button is inside of the line that opens the item
   if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
   const choice = k.dataset.kept === 'equip' ? await askEquip(a, k.dataset.slot) : {};
   if (!choice) return;
