@@ -1728,9 +1728,10 @@ def logger_loop():
             translation.report(f"ERROR while saving: {e}")
 
 
-def gear_mode(on: bool, setup: bool = False) -> None:
-    """Copied items go straight to the gear, in the setup and with the button in the Character tab."""
+def gear_mode(on: bool, setup: bool = False, weapon_set: int = 1) -> None:
+    """Copied items go straight to the gear, in the setup and with the button in the Character tab. There you choose the weapon set, the setup fills one after the other."""
     STATUS["gear_mode"], STATUS["_gear_done"], STATUS["_gear_setup"] = on, [], setup
+    STATUS["gear_set"] = weapon_set if weapon_set in poeitem.WEAPON_SETS else 1
     if on:
         STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = STATUS["vendor_mode"] = False
     else:
@@ -1746,6 +1747,11 @@ def wear_copied(item: dict, text: str, slot: str | None = None) -> str:
             return "already recorded"
         equip, raw = read_gear()
         there, text = equip.get(slot), text.replace("\r\n", "\n")
+        copied = text
+        if slot in poeitem.SET_SLOTS and same_text(raw.get(slot[:-1]) or "") == same_text(text):  # one weapon in both sets
+            if raw.get(slot) == poeitem.SAME:
+                return "already recorded"
+            text = poeitem.SAME
         better = pob_code.alike(item, there)  # the same item, only its text says more
         before = {s: raw.get(s) or "" for s in poeitem.WORN_SLOTS}
         for other in poeitem.SET_SLOTS:  # “the same as in set 1” means the old weapon
@@ -1759,14 +1765,14 @@ def wear_copied(item: dict, text: str, slot: str | None = None) -> str:
         headers = [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in off]
         put_in_archive(headers)
         STATUS.setdefault("_gear_done", []).append(slot)
-        take_from_loot(text)
+        take_from_loot(copied)
         label, old = poeitem.SLOT_LABEL.get(slot, slot), there["name"] if off and there else None
         add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
         # With two rings or several charms the app cannot know which one is gone. So it says what it has done, and it can be the other one
         similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
         STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
         STATUS["_gear_before"] = {"before": {s: t for s, t in before.items() if (after.get(s) or "") != t}, "after": {s: after.get(s) or "" for s, t in before.items() if (after.get(s) or "") != t},
-                                  "archive": [archive_file().name, headers], "text": text}
+                                  "archive": [archive_file().name, headers], "text": copied}
         return f"Gear: {label} (instead of {old})" if old else f"Gear: {label}"
 
 
@@ -4967,8 +4973,11 @@ class Handler(BaseHTTPRequestHandler):
                 STATUS["vendor_mode"] = STATUS["vendor_mode"] and not STATUS["keep_mode"]
                 return self._json({"ok": True, "keep_mode": STATUS["keep_mode"]})
             if u == "/api/gear/mode":
-                gear_mode(bool(d.get("on")))
-                return self._json({"ok": True, "gear_mode": STATUS["gear_mode"]})
+                if d.get("on") and STATUS.get("gear_mode") and d.get("set") in poeitem.WEAPON_SETS:  # only the other weapon set
+                    STATUS["gear_set"] = d["set"]
+                else:
+                    gear_mode(bool(d.get("on")), weapon_set=d.get("set") or 1)
+                return self._json({"ok": True, "gear_mode": STATUS["gear_mode"], "gear_set": STATUS["gear_set"]})
             if u == "/api/gear/undo":
                 undo_gear(d.get("slot"))
                 return self._json({"ok": True})
@@ -5214,8 +5223,9 @@ def setup_short() -> dict:
 
 
 def weapon_slots(item: dict, equip: dict) -> list[str]:
-    """Where this weapon, shield or quiver can go, in all weapon sets."""
-    return [poeitem.WEAPON_SETS[n][h == "offhand"] for n in range(1, poeitem.sets_possible(equip) + 1) for h in poeitem.hands(item, poeitem.in_set(equip, n))]
+    """Where this weapon, shield or quiver can go: in the chosen weapon set, in the setup in all of them."""
+    sets = range(1, poeitem.sets_possible(equip) + 1) if STATUS.get("_gear_setup") else [STATUS.get("gear_set") or 1]
+    return [poeitem.WEAPON_SETS[n][h == "offhand"] for n in sets for h in poeitem.hands(item, poeitem.in_set(equip, n))]
 
 
 def setup_slot(item: dict) -> str | None:
@@ -5225,11 +5235,12 @@ def setup_slot(item: dict) -> str | None:
     equip, raw = read_gear()
     done = STATUS.setdefault("_gear_done", [])
     norm = lambda t: (t or "").replace("\r\n", "\n").strip()  # noqa: E731
-    if there := next((s for s, t in raw.items() if norm(t) == norm(item.get("text"))), None):
+    other_set = [] if STATUS.get("_gear_setup") else [s for n, both in poeitem.WEAPON_SETS.items() if n != (STATUS.get("gear_set") or 1) for s in both]
+    if there := next((s for s, t in raw.items() if s not in other_set and norm(t) == norm(item.get("text"))), None):
         done.append(there)
         return None
     type_, cl = poeitem.slot_type(item["class"]), item["class"]
-    if same := next((s for s in poeitem.WORN_SLOTS if equip.get(s) and s not in done and pob_code.alike(item, equip[s])), None):
+    if same := next((s for s in poeitem.WORN_SLOTS if equip.get(s) and s not in done and s not in other_set and pob_code.alike(item, equip[s])), None):
         return same  # the same item from an export code, the text of the game says more
 
     def free(*slots):

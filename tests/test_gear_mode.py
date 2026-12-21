@@ -95,12 +95,26 @@ class GearMode(unittest.TestCase):
         self.assertEqual({k: v for k, v in self.worn().items() if "ring" not in k}, {"weapon": "Old Wand", "offhand": "Old Focus"})
 
     def test_weapons(self):
-        """A weapon of another kind replaces the one you wear, it does not go to an empty second set. That one can be chosen afterwards."""
+        """Weapons go to the chosen set and nowhere else, also if they are of another kind or the other set is empty."""
         server.set_slot("weapon", item("Old Wand", "Wands", "Withered Wand"))
-        self.assertEqual(self.copy(item("New Mace", "One Hand Maces", "Slim Mace")), "Gear: Weapon (instead of Old Wand)")
-        self.assertIn("weapon2", [x["slot"] for x in server.STATUS["gear_last"]["others"]])
-        server.undo_gear("weapon2")
-        self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("Old Wand", "New Mace"))
+        mace = lambda name: item(name, "One Hand Maces", "Slim Mace")  # noqa: E731
+        self.assertEqual(self.copy(mace("New Mace")), "Gear: Weapon (instead of Old Wand)")
+        self.assertNotIn("weapon2", [x["slot"] for x in server.STATUS["gear_last"]["others"]])
+        server.gear_mode(True, weapon_set=2)
+        self.assertEqual(self.copy(mace("Second")), "Gear: Weapon (set 2)")
+        self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("New Mace", "Second"))
+        self.assertEqual(self.copy(item("Grip", "Gloves", "Mitts")), "Gear: Gloves", "everything else is worn in both sets")
+
+    def test_one_weapon_in_both_sets(self):
+        staff = item("Staff", "Staves", "Ashen Staff")
+        self.copy(staff)
+        server.gear_mode(True, weapon_set=2)
+        self.assertEqual(self.copy(staff), "Gear: Weapon (set 2)")
+        self.assertEqual(server.read_gear()[1]["weapon2"], poeitem.SAME)
+        self.assertEqual((self.copy(staff), self.archive()), ("already recorded", ""))
+        server.gear_mode(True)
+        self.copy(item("Better Staff", "Staves", "Ashen Staff"))
+        self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("Better Staff", "Staff"), "set 2 keeps the old one")
 
     def test_two_weapons_of_the_same_kind(self):
         server.set_slots({"weapon": item("Old Left", "One Hand Maces", "Slim Mace"), "offhand": item("Old Right", "One Hand Maces", "Slim Mace")})

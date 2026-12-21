@@ -266,11 +266,18 @@ $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
 $('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });
 $('#keep-mode').addEventListener('change', async e => { await api('/api/keep/mode', { on: e.target.checked }); poll(true); });
 $('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
-async function gearMode(on) { try { await api('/api/gear/mode', { on }); } catch (e) { showMessage(e.message); } poll(true); }
+async function gearMode(on) { try { await api('/api/gear/mode', { on, set: weaponSet }); } catch (e) { showMessage(e.message); } poll(true); }
+// The set the inventory shows is the one that is overwritten, so there is only one switch
+async function chooseWeaponSet(n) {
+  try { if (S.status.gear_mode) S.status.gear_set = (await api('/api/gear/mode', { on: true, set: n })).gear_set; } catch (e) { showMessage(e.message); }
+  weaponSet = n;
+  renderGearMode(S.status); renderInventory();
+}
 $('#gear-mode').addEventListener('change', e => gearMode(e.target.checked));
 $('#gear-button').addEventListener('click', () => gearMode(!S.status.gear_mode));
 $('#gear-note').addEventListener('click', async e => {
-  const b = e.target.closest('[data-gear]');
+  const b = e.target.closest('[data-gear]'), set = e.target.closest('[data-gear-set]');
+  if (set) return chooseWeaponSet(+set.dataset.gearSet);
   if (!b) return;
   try { await api('/api/gear/undo', { slot: b.dataset.gear || null }); } catch (err) { showMessage(err.message); }
   poll(true);
@@ -278,10 +285,13 @@ $('#gear-note').addEventListener('click', async e => {
 let gearNote = '';
 function renderGearMode(st) {
   const button = $('#gear-button'), last = st.gear_mode && st.gear_last;
+  if (st.gear_mode && st.gear_set) weaponSet = st.gear_set;
   button.classList.toggle('gold', !!st.gear_mode);
   button.setAttribute('aria-pressed', !!st.gear_mode);
   button.textContent = st.gear_mode ? L('Stop overwriting') : L('Overwrite gear');
-  const html = !st.gear_mode ? '' : infoBox([L`<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.`,
+  const html = !st.gear_mode ? '' : infoBox([L`<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.` +
+    `<div class="gear-sets">${L('Weapons go to:')} ${Array.from({ length: S.weapon_sets.possible }, (_, i) => i + 1).map(n =>
+      `<button class="button mini${n === weaponSet ? ' gold' : ''}" data-gear-set="${n}" aria-pressed="${n === weaponSet}">${L`Weapon set ${n}`}</button>`).join(' ')}</div>`,
     ...(last ? [`<b>${esc(LS(last.label))}</b>: ${last.old ? `${esc(G(last.old))} → ` : ''}${esc(G(last.name))} <span class="gear-undo"><button class="button mini" data-gear="">${L('Undo')}</button>` +
       `${last.others.map(o => ` <button class="button mini" data-gear="${o.slot}" title="${esc(L`Replaces ${G(o.name)}`)}">${esc(L`${LS(o.label)} instead`)}</button>`).join('')}</span>`] : [])]);
   if (html !== gearNote) $('#gear-note').innerHTML = gearNote = html;  // not at every update, a click could get lost
@@ -480,7 +490,7 @@ $('#charm-slots').addEventListener('change', async e => {
   try { await api('/api/character', { charm_slots: +e.target.value || null }); await poll(true); } catch (err) { showMessage(err.message); }
 });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
-$('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { weaponSet = +b.dataset.set; renderInventory(); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
+$('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
 // ---------- Character: build overview (only what the panel does not show) ----------
 function resiClass(v) { return v >= 75 ? 'cap' : v >= 40 ? 'good' : v >= 30 ? 'ok' : 'bad'; }

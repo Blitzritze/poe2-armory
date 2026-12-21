@@ -706,7 +706,7 @@ html[data-theme="modern"] .info-box { --info: var(--a); }
 .info-i { display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--info); color: #101014; font: italic 700 12px/1 Georgia, serif; }
 .info-box b { color: var(--info); } .pob-content > .info-box { margin: 0 0 4px; }
 .ask-pob:has(.pob-hints > .info-box) .pob-content { max-height: min(60vh - 90px, 600px); }  /* the hints and the buttons stay in view */
-.gear-undo { white-space: nowrap; margin-left: 6px; }
+.gear-undo { white-space: nowrap; margin-left: 6px; } .gear-sets { margin-top: 7px; }
 .pob-note { margin: 0 0 4px; } .pob-values { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; color: var(--quiet); } .pob-value { white-space: nowrap; } .pob-value b { color: var(--text); font-weight: 600; } .pob-value b.warning { color: var(--bad); }
 .setup-build-file { justify-content: space-between; gap: 16px; margin-bottom: 14px; } .setup-build-file .button { flex: none; }
 .design-panel { position: fixed; top: 72px; right: 18px; z-index: 70; width: 360px; padding: 16px;

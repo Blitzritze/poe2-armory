@@ -993,6 +993,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "裝備模式：每件複製的物品都會取代你在該欄位穿戴的物品。點擊即可關閉",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "你在遊戲中複製的每件物品（Ctrl+Alt+C）都會取代該欄位穿戴的物品，不必再到戰利品分頁點擊",
     "Overwrite gear": "覆寫裝備",
+    "Weapons go to:": "武器放到：",
     "Stop overwriting": "停止覆寫",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>正在覆寫你的裝備。</b>你在遊戲中複製的每件物品（Ctrl+Alt+C）都會取代該欄位的物品。舊的會移到封存。",
     "Replaces {0}": "取代 {0}",

@@ -994,6 +994,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "Ekipman modu: kopyaladığın her eşya, yerinde giydiğinin yerine geçer. Kapatmak için tıkla",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "Oyunda kopyaladığın her eşya (Ctrl+Alt+C), ganimet sekmesinde tıklamadan yerinde giydiğinin yerine geçer",
     "Overwrite gear": "Ekipmanın üzerine yaz",
+    "Weapons go to:": "Silahların gideceği yer:",
     "Stop overwriting": "Üzerine yazmayı bitir",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>Ekipmanının üzerine yazılıyor.</b> Oyunda kopyaladığın her eşya (Ctrl+Alt+C) yerindekinin yerine geçer. Eskisi arşive gider.",
     "Replaces {0}": "{0} yerine geçer",

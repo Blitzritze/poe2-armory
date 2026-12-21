@@ -993,6 +993,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "装備モード: コピーしたアイテムが、その枠の装備を置き換えます。クリックでオフにします",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "ゲーム内でコピーしたアイテム（Ctrl+Alt+C）が、戦利品タブでクリックしなくても、その枠の装備を置き換えます",
     "Overwrite gear": "装備を上書き",
+    "Weapons go to:": "武器の入れ先：",
     "Stop overwriting": "上書きを終了",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>装備を上書き中です。</b>ゲーム内でコピーしたアイテム（Ctrl+Alt+C）が、その枠のアイテムを置き換えます。古いものはアーカイブに入ります。",
     "Replaces {0}": "{0}を置き換えます",

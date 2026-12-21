@@ -993,6 +993,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "장비 모드: 복사한 아이템이 해당 칸의 착용 아이템을 대체합니다. 클릭하면 꺼집니다",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "게임에서 복사한 아이템(Ctrl+Alt+C)이 전리품 탭에서 클릭할 필요 없이 해당 칸의 착용 아이템을 대체합니다",
     "Overwrite gear": "장비 덮어쓰기",
+    "Weapons go to:": "무기가 들어갈 곳:",
     "Stop overwriting": "덮어쓰기 중지",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>장비를 덮어쓰는 중입니다.</b> 게임에서 복사한 아이템(Ctrl+Alt+C)이 해당 칸의 아이템을 대체합니다. 이전 아이템은 기록 보관함으로 이동합니다.",
     "Replaces {0}": "{0} 대체",

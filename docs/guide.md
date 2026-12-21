@@ -89,7 +89,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 - **Equip**: click **Equip as …**. The old item goes to the archive.
 - **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, with the reason and a comparison with your current gear. **Check kept items** asks the AI only about those.
-- **Overwrite gear** (below the inventory in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. If the app has chosen the wrong ring, charm or weapon, click the other slot below the inventory, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
+- **Overwrite gear** (below the inventory in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. Choose there which weapon set your weapons go to; it is the one the inventory shows. If the app has chosen the wrong ring or charm, click the other slot, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
 - **Keep mode** (top right): copied weapons, armour, jewellery and other gear go straight to **Kept**. Use it for what is already in your stash. If you copy a kept item again after crafting on it, its entry is updated.
 - **Keep what you take off:** when you equip an item in the app, you can keep the old one. If the AI wrote that you should, this is already ticked, and its reason goes along.
 - **Copy again:** an item is never in the loot twice. If you switch on a mode and copy the same item again, it moves to the right place.

@@ -994,6 +994,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "Режим экипировки: каждый скопированный предмет заменяет надетый в его слоте. Нажми, чтобы выключить",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "Каждый предмет, скопированный в игре (Ctrl+Alt+C), заменяет надетый в его слоте, без нажатия на вкладке добычи",
     "Overwrite gear": "Перезаписывать экипировку",
+    "Weapons go to:": "Оружие идёт в:",
     "Stop overwriting": "Остановить перезапись",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>Твоя экипировка перезаписывается.</b> Каждый предмет, скопированный в игре (Ctrl+Alt+C), заменяет предмет в его слоте. Старый отправляется в архив.",
     "Replaces {0}": "Заменяет: {0}",

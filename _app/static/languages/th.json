@@ -993,6 +993,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "โหมดอุปกรณ์: ไอเทมทุกชิ้นที่คัดลอกจะแทนที่ชิ้นที่สวมอยู่ในช่องนั้น คลิกเพื่อปิด",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "ไอเทมทุกชิ้นที่คัดลอกในเกม (Ctrl+Alt+C) จะแทนที่ชิ้นที่สวมอยู่ในช่องนั้น โดยไม่ต้องคลิกในแท็บของดรอป",
     "Overwrite gear": "เขียนทับอุปกรณ์",
+    "Weapons go to:": "อาวุธจะไปอยู่ที่:",
     "Stop overwriting": "หยุดเขียนทับ",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>กำลังเขียนทับอุปกรณ์ของคุณ</b> ไอเทมทุกชิ้นที่คัดลอกในเกม (Ctrl+Alt+C) จะแทนที่ชิ้นในช่องนั้น ชิ้นเดิมจะไปอยู่ในคลังเก่า",
     "Replaces {0}": "แทนที่ {0}",

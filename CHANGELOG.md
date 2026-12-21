@@ -12,7 +12,7 @@ What has changed for players, newest version first. The app shows this text befo
 - **Your whole character from one code:** If you use Path of Building 2, one export code replaces copying and typing. It fills in your gear with all weapon sets, flasks and charms, the character panel, the quest rewards, the skills and the passive tree. No AI is needed. The setup has its own step for it right after the overview, and in the Character tab you update your character in the same way. A link of pobb.in or pastebin.com works too, and so does the file of a build
 - You see first what was recognised and what it replaces, choose what you want, and can undo it later. Weapons whose base has elemental damage of its own have to be copied in the game, because the code does not say how much
 
-- **Overwrite your gear with a copy:** Click **Overwrite gear** below your inventory. While it is on, every item you copy in the game with `Ctrl+Alt+C` replaces the one in its slot, without a click in the loot tab. The old one goes to the archive. With two rings, charms or weapons you can choose the other slot afterwards, and you can undo it
+- **Overwrite your gear with a copy:** Click **Overwrite gear** below your inventory. While it is on, every item you copy in the game with `Ctrl+Alt+C` replaces the one in its slot, without a click in the loot tab. The old one goes to the archive. You choose the weapon set it is for. With two rings or several charms you can pick the other slot afterwards, and you can undo it
 - The character panel shows armour and evasion in per cent after reading a code. They follow your gear and your level
 
 ### Changed

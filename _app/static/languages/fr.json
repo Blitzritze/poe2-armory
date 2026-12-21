@@ -994,6 +994,7 @@
     "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "Mode équipement : chaque objet copié remplace celui que tu portes à son emplacement. Clique pour le désactiver",
     "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "Chaque objet copié dans le jeu (Ctrl+Alt+C) remplace celui que tu portes à son emplacement, sans clic dans l’onglet Butin",
     "Overwrite gear": "Remplacer l’équipement",
+    "Weapons go to:": "Les armes vont dans :",
     "Stop overwriting": "Arrêter de remplacer",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>Ton équipement est en train d’être remplacé.</b> Chaque objet copié dans le jeu (Ctrl+Alt+C) remplace celui de son emplacement. L’ancien va dans les archives.",
     "Replaces {0}": "Remplace {0}",
