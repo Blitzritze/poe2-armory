@@ -571,7 +571,7 @@ class BaseValues(unittest.TestCase):
 
 class TakingOver(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp()) / "Briarwen"
+        self.dir = Path(tempfile.mkdtemp()).resolve() / "Briarwen"  # GitHub has the short name of the folder, RUNNER~1
         shutil.copytree(ROOT / "tests/demo/Briarwen", self.dir)
         self.addCleanup(shutil.rmtree, self.dir.parent, True)
         old = (tree._COMPACT, tree._GRAPH, server.C)
