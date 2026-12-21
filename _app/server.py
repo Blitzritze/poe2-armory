@@ -2067,12 +2067,12 @@ def own_skills() -> list[str]:
     return [s["name"] for s in read_skills()["skills"]] if C.skills.exists() else []
 
 
-def load_missing_supports() -> None:
-    """Newly recorded skills: download the recommended supports in the background (at most one attempt per hour and skill)."""
+def load_missing_supports(names: list[str] | None = None) -> threading.Thread | None:
+    """Newly recorded skills, or these: download the recommended supports and the weapon in the background (at most one attempt per hour and skill)."""
     tried = STATUS.setdefault("_supports_tried", {})
-    missing = [n for n in gamedata.supports_missing(own_skills()) if time.time() - tried.get(n, 0) > 3600]
+    missing = [n for n in gamedata.supports_missing(own_skills() if names is None else names) if time.time() - tried.get(n, 0) > 3600]
     if OFFLINE or not missing:
-        return
+        return None
     tried.update(dict.fromkeys(missing, time.time()))
 
     def run() -> None:
@@ -2080,7 +2080,9 @@ def load_missing_supports() -> None:
             gamedata.load_supports(missing)
         except Exception as e:  # noqa: BLE001 - it also works without recommendations
             translation.report(f"Recommended supports not loaded: {e}")
-    threading.Thread(target=run, daemon=True).start()
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
 
 
 def complete_gear() -> None:
@@ -2291,6 +2293,8 @@ def check_loop() -> None:
             translation.report(f"ERROR while saving: {e}")
         renew_tree()
         load_images()
+        if C is not None:
+            load_missing_supports()
         check_patch()
         reason = gamedata.is_due(patch_key())
         if reason:
@@ -2765,9 +2769,24 @@ def ai_overall() -> dict:
     return r
 
 
+QUESTION_WAIT_S = 8
+
+
+def skills_in_question(question: str, z: dict) -> str:
+    """Which weapon the skills need that the player asks about, also if they are not recorded."""
+    d = dictionary() or game_language.stored(language())  # the game can be English and the player still ask in the language of the app
+    names = [n for n in gamedata.skills_named(question, lambda n: (d and d.local_name(n, ("GEM",))) or n) if n not in own_skills()][:8]
+    if not names:
+        return ""
+    if loading := load_missing_supports(names):
+        loading.join(QUESTION_WAIT_S)  # what is there by then is used, the question does not wait for a slow page
+    lines = [f"- {n}: {w}" for n in names if (w := weapon_needed(n, z["equip"]))]
+    return "\n\n# Skills in the question that the player has not recorded (from the game data)\n" + "\n".join(lines) if lines else ""
+
+
 def ai_question(question: str) -> dict:
     z = state()
-    r = ask_ai(context(z) + "\n\n# Question of the player\n" + question.strip())
+    r = ask_ai(context(z) + skills_in_question(question, z) + "\n\n# Question of the player\n" + question.strip())
     ai_history("Question: " + question.strip()[:80], r["answer"])
     return r
 
@@ -3543,6 +3562,8 @@ def import_pob_code(d: dict) -> dict:
     r = read_pob_code(d)  # may load the names of the gems and the passive tree
     with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, archive_file()):
         done = _import_pob_code(r, d.get("parts") or {})
+    if "skills" in done:
+        load_missing_supports()
     for kind, n in done.items():
         if kind == "gear":
             add_to_history(f"Items read from Path of Building 2: {n}")
@@ -3780,6 +3801,20 @@ def ai_skills() -> dict:
     return r
 
 
+def weapon_needed(skill: str, equip: dict) -> str:
+    """“needs a weapon: Bows (worn in weapon set 2)”. Empty if the game data do not say it."""
+    weapon = (gamedata.supports().get(skill) or {}).get("weapon")
+    if weapon is None:
+        return ""
+    if not weapon:
+        return "needs no particular weapon"
+    kinds = [x.strip() for x in weapon.split(",")]
+    if not set(kinds) <= {*WEAPON_CLASSES, "Traps"}:  # “Any Melee Martial Weapon”, “Armoured Shield”: the AI has to see for itself
+        return f"needs a weapon: {weapon}"
+    sets = [n for n, both in poeitem.WEAPON_SETS.items() if any((equip.get(s) or {}).get("class") in kinds for s in both)]
+    return f"needs a weapon: {weapon} ({'worn in weapon set ' + ' and '.join(map(str, sets)) if sets else 'NOT worn'})"
+
+
 def skills_text(z: dict) -> str:
     if C is None or not C.skills.exists():
         return "Not recorded yet."
@@ -3797,6 +3832,8 @@ def skills_text(z: dict) -> str:
             tier = f"Level {i['level']} (gem {i['gem_level']} + {i['bonus']} from gear)" if i["bonus"] else f"Level {i['level'] or '?'}"
             lines.append(f"## {g['name']} ({tier}, quality {i['quality'] or 0}%, "
                          f"{i['sockets']} support sockets, needs {reqs or 'nothing'}; {i['tags']})")
+            if weapon := weapon_needed(g["name"], z["equip"]):
+                lines.append(weapon[0].upper() + weapon[1:])
             if i["effect"]:
                 lines.append("Values: " + "; ".join(i["effect"][:5]))
         if g["supports"]:

@@ -7,6 +7,10 @@ What has changed for players, newest version first. The app shows this text befo
 
 ## 1.7.0 (2026-12-21)
 
+### New
+
+- **The AI knows which weapon a skill needs:** It is told for each of your skills whether it works with the weapons you wear, and also for skills you only name in a question. This helps smaller models most, which often do not know it
+
 ### Changed
 
 - **A build is no longer required:** Only your character is. If you want the app as a quest helper, enter the name and the class, and you are done. Quests, passive tree, maps and search strings work without anything else. The comparison of items needs your gear and your character panel, but no build

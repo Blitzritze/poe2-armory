@@ -211,6 +211,8 @@ Copy a skill again to update it. The skill that comes from your weapon is added 
 
 Levels are shown as in the game, including the bonuses from your gear. The requirements of your gems count when the app looks for attribute traps.
 
+The AI knows which weapon each recorded skill needs and whether you wear it. It also gets this for skills you only name in a question, for example “Is Lightning Arrow any good for me?”. The app reads it from poe2db.tw.
+
 **Read build file** or **Read guide screenshot** stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
 
 ## Passive tree

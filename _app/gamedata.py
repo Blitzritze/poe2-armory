@@ -119,6 +119,16 @@ def read_supports(text: str) -> list:
             for a, b in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", text[i:text.find("</table>", i)], re.S)]
 
 
+def read_weapon(text: str) -> str | None:
+    """Which weapon the skill of this page needs: “Bows”, “One Hand Maces, Two Hand Maces”, “Any Melee Martial Weapon”. Empty if it needs none, None if the page
+    does not say. The gem comes first on its page and has up to two lines “Requires:”, one with the level and the attributes, one with the weapon."""
+    i = text.find("GemPopup")
+    needs = [plain(x).removeprefix("Requires:").strip() for x in re.findall(r'<div class="requirements">(.*?)</div>', text[i:text.find("secDescrText", i)], re.S)] if i >= 0 else []
+    if not any(x.startswith("Level") for x in needs):
+        return None
+    return re.sub(r"\s+,", ",", next((x for x in needs if not x.startswith("Level")), ""))[:120]
+
+
 # --- Patch notes ---------------------------------------------------------------------------------
 
 def parse_patch(name: str | None) -> tuple[str, int] | None:
@@ -547,22 +557,40 @@ def supports() -> dict:
 
 def supports_missing(names: list[str]) -> list[str]:
     s, now = supports(), datetime.now()
-    return [n for n in names if n not in s or (now - datetime.strptime(s[n]["time"], TIME_FORMAT)).days >= SUPPORTS_DAYS]
+    return [n for n in names if n not in s or "weapon" not in s[n] or (now - datetime.strptime(s[n]["time"], TIME_FORMAT)).days >= SUPPORTS_DAYS]
+
+
+_SUPPORTS_LOCK = threading.Lock()  # recorded skills and those of a question can be loaded at the same time
 
 
 def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None:
-    """Loads the supports the game recommends for your own skills. Pages that do not exist are remembered as empty."""
+    """Loads the supports the game recommends for these skills, and the weapon they need. Pages that do not exist are remembered as empty."""
     for n in supports_missing(names)[:15]:
         time.sleep(pause)
         page = urllib.parse.quote(n.replace("'", "").replace(" ", "_"), safe="_")
         try:
-            tiers = read_supports((source or fetch)(page))
+            text = (source or fetch)(page)
+            tiers, weapon = read_supports(text), read_weapon(text)
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 raise
-            tiers = []
-        tiers = tiers or (supports().get(n) or {}).get("tiers") or []  # a page that says nothing any more does not delete what is known
-        _write("supports.json", {**supports(), n: {"time": datetime.now().strftime(TIME_FORMAT), "tiers": tiers}})
+            tiers, weapon = [], None
+        with _SUPPORTS_LOCK:
+            known = supports().get(n) or {}  # a page that says nothing any more does not delete what is known
+            _write("supports.json", {**supports(), n: {"time": datetime.now().strftime(TIME_FORMAT), "tiers": tiers or known.get("tiers") or [],
+                                                       "weapon": known.get("weapon") if weapon is None else weapon}})
+
+
+def skills_named(text: str, shown=lambda n: n) -> list[str]:
+    """Skill gems whose name is in this text. shown: the name in the language of the game."""
+    low, found = f" {text.lower()} ", []
+    for n in sorted({n for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")}, key=len, reverse=True):
+        for x in {n, shown(n)}:
+            if m := re.search(rf"(?<!\w){re.escape(x.lower())}(?!\w)", low):
+                found.append((m.start(), n))
+                low = low[:m.start()] + "\0" * len(x) + low[m.end():]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
+                break
+    return [n for _, n in sorted(found)]
 
 
 # --- Names for build files ------------------------------------------------------------------------
