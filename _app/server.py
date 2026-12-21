@@ -2797,7 +2797,7 @@ def skills_in_question(question: str, z: dict) -> str:
 
 def ai_question(question: str) -> dict:
     z = state()
-    r = ask_ai(context(z) + skills_in_question(question, z) + "\n\n# Question of the player\n" + question.strip())
+    r = ask_ai(context(z) + skills_in_question(question, z) + pob_more_text() + "\n\n# Question of the player\n" + question.strip())
     ai_history("Question: " + question.strip()[:80], r["answer"])
     return r
 
@@ -3886,6 +3886,102 @@ def pob_text(comparison: dict) -> str:
             f"character are the ones of the game, so rely on them instead of estimating damage. Requirements are not part of it:\n" + "\n".join(lines)) if lines else ""
 
 
+POB_REACH = 5  # points
+_FULL = re.compile(r"\b(?:when|while|if)\b.*\b(?:Full|High) (?:Life|Mana)", re.I)
+
+
+def pob_more() -> tuple[pob_calc.Asked | None, dict | None, dict]:
+    """(what to ask for, the checked character, the answer so far) for the tree and the skills tab. Without a character the answer says why there are no numbers."""
+    note = pob_note()
+    asked = pob_ready() if note and not note["problems"] else None
+    known = CALCULATOR.character(asked) if asked else None
+    return asked, known, {"pob": note, "pending": int(bool(asked and not known))}
+
+
+def pob_tree(target_key: str | None = None) -> dict:
+    """What the next points of the target and the notables nearby would change. Every notable with the whole way to it, some only work together."""
+    asked, known, out = pob_more()
+    if not known or known["problems"] or not (tree.DIR / "compact.json").exists():
+        return out
+    char, status = read_char(), tree.read(C.tree)
+    key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
+    info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.compact()["nodes"]
+    target = set(tree.get_target(status, key)["nodes"])
+    now = {"stats": known["stats"], "sets": known["sets"]}
+
+    def effect(before: dict | None, after: dict | None) -> dict | None:
+        if not before or not after or "sets" not in before or "sets" not in after:
+            return None
+        return {"skills": pob_calc.skill_changes(before["sets"], after["sets"]), "defence": pob_calc.defence_changes(before["stats"], after["stats"])}
+    full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
+    steps, before = {}, now
+    for i, k in enumerate(info["next"]):
+        after = CALCULATOR.more(asked, "nodes", tuple(info["next"][:i + 1]))
+        out["pending"] += after is None
+        steps[k], before = {"effect": effect(before, after), "full": full([k])}, after
+    near = []
+    for k, way in tree.nearby(set(status["current"]["nodes"]), info["start"], POB_REACH).items():
+        after = CALCULATOR.more(asked, "nodes", tuple(way))
+        out["pending"] += after is None
+        if what := effect(now, after):
+            near.append({"id": k, "way": way, "target": k in target, "full": full(way), "effect": what})
+    return {**out, "next": steps, "near": near, "reach": POB_REACH,
+            "skills": [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if any(d["name"] == s["name"] and not d["minion"] for d in pob_calc.own_skills(known["sets"], known["parts"]))]}
+
+
+def pob_supports() -> dict:
+    """What every support does for its skill, and what others would do: the ones the game recommends and the ones of the guide."""
+    asked, known, out = pob_more()
+    if not known or known["problems"]:
+        return out
+    answer, out["skills"] = skills_answer(), {}
+    guide = {s["skill"]: s["missing"] for s in (answer.get("guide") or {}).get("skills", [])}
+    for place, g in enumerate((g for g in answer["groups"] if not g["weapon"]), 1):
+        own = [s["name"] for s in g["supports"]]
+        others = [n for n in dict.fromkeys([*guide.get(g["name"], []), *(s["name"] for t in g["recommended"] for s in t["supports"])]) if n not in own]
+        replaces = {n: next((k for k, x in enumerate(own, 1) if gem_norm(x) == gem_norm(n)), None) for n in others}  # only one of each kind fits into a skill
+        r = CALCULATOR.more(asked, "supports", (place, tuple(f"{replaces[n]}:{n}" if replaces[n] else n for n in others)))
+        out["pending"] += r is None
+        if r and "base" in r:
+            out["skills"][g["id"]] = {
+                "own": {n: pob_calc.skill_change(x, r["base"]) for n, x in zip(own, r["without"])},
+                "others": [{"name": n, "replaces": own[replaces[n] - 1] if replaces[n] else None, "guide": n in guide.get(g["name"], []), "effect": pob_calc.skill_change(r["base"], x)}
+                           for n, x in zip(others, r["with"]) if x["known"]]}
+    return out
+
+
+def pob_more_text(tree_too: bool = True) -> str:
+    """What supports and nearby notables would change, for questions to the AI. Waits a moment for the numbers. Empty if there are none."""
+    if ai.limit_chars() or not pob_ready():
+        return ""  # small models have no room for it
+    until = time.monotonic() + POB_WAIT_S
+    while (s := pob_supports()).get("pending") and time.monotonic() < until:
+        CALCULATOR.wait(.3)
+    while tree_too and (t := pob_tree()).get("pending") and time.monotonic() < until:
+        CALCULATOR.wait(.3)
+    names, lines, percent = {g["id"]: g["name"] for g in skills_answer()["groups"]}, [], lambda x: f"{x:+.1f}%"  # noqa: E731
+    for id_, x in (s.get("skills") or {}).items():
+        if not any(x["own"].values()) and not any(o["effect"] for o in x["others"]):
+            continue  # a skill without damage
+        own = ", ".join(f"{n} {percent(pob_calc.total(e)) if pob_calc.total(e) else 'no damage'}" for n, e in x["own"].items())
+        others = sorted((o for o in x["others"] if pob_calc.total(o["effect"]) >= 1), key=lambda o: -pob_calc.total(o["effect"]))[:4]
+        lines.append(f"- {names[id_]}: {own or 'no supports'}" + ("; not used, would add " + ", ".join(
+            f"{o['name']} {percent(pob_calc.total(o['effect']))}" + (f" instead of {o['replaces']}" if o["replaces"] else "") for o in others) if others else ""))
+    near, K = (t.get("near") or []) if tree_too else [], tree.compact()["nodes"] if tree_too else {}
+    if near:
+        main = max(t["skills"], key=lambda k: k["supports"], default=None)
+        ranks = [(f"damage of {main['name']}", lambda x: pob_calc.total(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)))] if main else []
+        ranks.append(("the largest hits you survive, average of all kinds", lambda x: round(sum(d["percent"] or 0 for d in x["effect"]["defence"]) / 5, 1)))
+        for label, value in ranks:
+            best = sorted((x for x in near if value(x) >= .5), key=lambda x: -value(x) / len(x["way"]))[:5]
+            if best:
+                lines.append(f"- Notables within {POB_REACH} points for {label}, best per point first: " + "; ".join(
+                    f"{K[x['id']]['n']} {percent(value(x))} for {len(x['way'])} point{'s' if len(x['way']) > 1 else ''}" + (" (in the target tree)" if x["target"] else "")
+                    + (" (only with full Life or Mana)" if x["full"] else "") + f" [{' / '.join(K[x['id']]['s'])}]" for x in best))
+    return ("\n\n# Supports and passives, calculated by Path of Building 2\nDamage per hit and hits per second together, with full Life and Mana. “no damage” only means that the support "
+            "does something else, for example duration or area. The guide knows what comes later, so weigh both.\n" + "\n".join(lines)) if lines else ""
+
+
 def pob_ready() -> pob_calc.Asked | None:
     """The same as pob_asked(), but whatever is missing is no reason to stop: the comparison also works without it."""
     try:
@@ -3995,7 +4091,7 @@ def ai_skills() -> dict:
         "(name uncut gems in the stash). After that missing skills, support gem capacity and Spirit. "
         "At the end **Next steps:** with 1–3 steps. Be brief."
     )
-    r = ask_ai(context(z, ("knowledge", "character", "gear", "skills", "stash", "patch")) + "\n\n" + instruction)
+    r = ask_ai(context(z, ("knowledge", "character", "gear", "skills", "stash", "patch")) + pob_more_text(tree_too=False) + "\n\n" + instruction)
     ai_history("Skills compared with the guide", r["answer"])
     return r
 
@@ -4910,6 +5006,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(tree_answer(q.get("target", [None])[0]))
             if u.path == "/api/tree/texts":
                 return self._json(tree_texts(load=True))
+            if u.path == "/api/pob-calc/tree":
+                return self._json(pob_tree(q.get("target", [None])[0]))
+            if u.path == "/api/pob-calc/skills":
+                return self._json(pob_supports())
             if u.path == "/api/pob-calc":
                 return self._json(pob_status())
             if u.path == "/api/tree/data":

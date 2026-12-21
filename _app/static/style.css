@@ -821,3 +821,9 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .pob-hint { margin-top: 6px; }
 .pob-short { grid-column: 2; }
 .pob-problems { margin: 4px 0; padding-left: 18px; }
+.near-choice { margin-bottom: 6px; } .near-choice select { max-width: 100%; }
+.near-value { display: grid; justify-items: end; line-height: 1.25; white-space: nowrap; }
+.near-row.chosen { background: #c08cff22; } .near-target { color: var(--gold); }
+.near-hint { margin-top: 8px; }
+.nowrap { white-space: nowrap; }
+.sk-better:empty { display: none; }

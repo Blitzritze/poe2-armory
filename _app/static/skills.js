@@ -73,21 +73,22 @@ function renderSkills() {
   const deviations = name => {
     const v = (gv.skills || []).find(s => s.skill === name);
     if (!v) return '';
-    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv)}) this support belongs here">+ ${esc(G(n))}</span>`).join('') +
+    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv)}) this support belongs here">+ ${esc(G(n))}<span data-support="${esc(n)}"></span></span>`).join('') +
       v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (${guideAct(gv)})">${esc(G(n))} not in the guide</span>`).join('');
   };
   renderGuide();
-  $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(LS(G(x.name)))}</b>` +
+  $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry" data-skill="${x.id}"><div class="sk-entry-header"><b>${esc(LS(G(x.name)))}</b>` +
     `<span class="quiet small">${x.weapon ? L('Weapon') : x.info.sockets ? L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} supports` : L`Level ${x.info.level || '?'}`}</span></div>` +
-    `<div class="sk-supports">${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
+    `<div class="sk-supports">${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}<span class="small" data-support="${esc(s.name)}"></span>` +
       L`<button title="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
       L('<span class="quiet small">no supports recorded</span>')}</div>` +
-    (deviations(x.name) ? `<div class="sk-supports">${deviations(x.name)}</div>` : '') +
+    '<div class="small sk-better"></div>' + (deviations(x.name) ? `<div class="sk-supports">${deviations(x.name)}</div>` : '') +
     ((x.recommended || []).length ? L`<details class="more sk-recommended"><summary>Supports recommended by the game</summary>` +
-      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}</span>`).join(' ')}</div>`).join('') +
+      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
       L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></details>') : '') +
     L`<div class="button-group"><button class="button mini" data-sk="target" data-id="${x.id}" title="Gem mode on: the next supports you copy replace those of ${esc(LS(G(x.name)))}">Record supports</button>` +
     (x.weapon ? '' : L`<button class="button mini" data-sk="delete" data-id="${x.id}">Remove</button>`) + '</div></div>').join('');
+  if (window.pobSkills) window.pobSkills();
 }
 
 function renderGuide() {

@@ -30,7 +30,8 @@ COPIES = Path(__file__).resolve().parent / "path-of-building"  # copies of two l
 NEEDED = ("Launch.lua", "manifest.xml", "lua51.dll", "lua-utf8.dll")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 START_S, ANSWER_S, IDLE_S = 60, 10, 600
-KNOWN_RESULTS = 400
+KNOWN_RESULTS = 2000
+MORE = ("nodes", "supports")  # questions of the tree and the skills tab, items come first
 ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
 SLOTS = {ours: theirs for theirs, ours in pob_code.SLOTS.items()}
@@ -305,22 +306,30 @@ def change(before, after) -> float | None:
     return round((after / before - 1) * 100, 1) if ok else None
 
 
+def skill_change(a: dict, b: dict) -> dict | None:
+    """What is different for one skill: {"hit", "speed", "over_time", "enemy"} in percent, the last one only if it differs from the hit. None if it does no damage."""
+    hit, speed, over_time, enemy = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot", "EnemyDamage"))
+    if hit is None and over_time is None:
+        return None
+    out = {"hit": hit, "speed": speed, "over_time": over_time if hit is None else None}
+    if hit is not None and enemy is not None and abs(enemy - hit) >= ENEMY_MATTERS:  # Armour, resistances, penetration
+        out["enemy"] = enemy
+    return out
+
+
 def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], only: int | None = None) -> list[dict]:
     """What every skill does with the new item. {weapon set: skills}. A skill belongs to the first set whose weapon it works with. only: the set that has got a new weapon."""
     out = []
     for i, first in enumerate(next(iter(before.values()), [])):
         n = only or next((k for k in before if not before[k][i]["off"]), next(iter(before)))
         a, b = before[n][i], after[n][i]
-        hit, speed, over_time, enemy = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot", "EnemyDamage"))
         d = {"name": first["name"], "minion": bool(a["minion"] or b["minion"]), "set": n}
         if a["off"] and b["off"]:
             continue
         if a["off"] or b["off"]:
             out.append({**d, "works": not b["off"]})
-        elif hit is not None or over_time is not None:
-            out.append({**d, "hit": hit, "speed": speed, "over_time": over_time if hit is None else None})
-            if hit is not None and enemy is not None and abs(enemy - hit) >= ENEMY_MATTERS:  # Armour, resistances, penetration
-                out[-1]["enemy"] = enemy
+        elif what := skill_change(a, b):
+            out.append({**d, **what})
     return out
 
 
@@ -340,6 +349,13 @@ def own_skills(sets: dict[int, list[dict]], parts: dict[int, list[dict]]) -> lis
                 out.append({"name": d["name"], "part": d["part"], "minion": d["minion"], "set": n, "hit": round(hit, 2), "over_time": 0 if hit else round(over_time, 2),
                             "enemy": round(d["EnemyDamage"], 2) if hit and d.get("EnemyDamage") else None})
     return out
+
+
+def total(e: dict | None) -> float:
+    """Damage per hit and hits per second together, in percent."""
+    if not e:
+        return 0.0
+    return e["over_time"] if e.get("over_time") is not None else round(((1 + (e.get("hit") or 0) / 100) * (1 + (e.get("speed") or 0) / 100) - 1) * 100, 1)
 
 
 def defence_changes(before: dict, after: dict) -> list[dict]:
@@ -389,6 +405,19 @@ class Calculator:
                 self._want((a.key, slot, text), (a, (slot, text), new_gear))
         return known
 
+    def more(self, a: Asked, kind: str, what: tuple) -> dict | None:
+        """nodes: passives that are allocated together, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua."""
+        k = (a.key, kind, what)
+        with self.lock:
+            if (self.characters.get(a.key) or {}).get("problems"):
+                return {"refused": True}
+            known = self.results.get(k)
+            if not known:
+                for old in [x for x in self.jobs if x[1] in MORE and x[0] != a.key]:  # for a character that has changed in the meantime
+                    del self.jobs[old]
+                self._want(k, (a, (kind, what), None))
+        return known
+
     def wait(self, seconds: float) -> None:
         """Until there is a new result, for whoever cannot come back later."""
         with self.lock:
@@ -422,7 +451,7 @@ class Calculator:
                     return
                 if not self.jobs:
                     continue
-                k = next(iter(self.jobs))
+                k = next((x for x in self.jobs if x[1] not in MORE), None) or next(iter(self.jobs))
                 job, again, self.start_again = self.jobs[k], self.start_again, False
             if again and self.process:
                 self.process.stop()
@@ -443,7 +472,8 @@ class Calculator:
                         while len(d) > KNOWN_RESULTS:
                             d.pop(next(iter(d)))
                 self.lock.notify_all()
-            self.on_change()
+            if k[1] not in MORE:
+                self.on_change()
 
     def _load(self, folder: Path, xml: str) -> dict:
         """Loads a character unless it is there already. Its answer, with the skills in every weapon set, is kept."""
@@ -467,6 +497,9 @@ class Calculator:
                 self.characters[asked.key] = known
         if what is None or known["problems"]:
             return known if what is None else {"refused": True}
+        if what[0] in MORE:
+            self._load(folder, build(c, gear, enemy))
+            return self._nodes(known, what[1]) if what[0] == "nodes" else self._supports(known, *what[1])
         slot, text = what
         sets, number = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
         if number:  # another weapon can also change the offhand and the set, so it is loaded like a character of its own
@@ -485,6 +518,14 @@ class Calculator:
         if bad := item_problems(text, item):
             return {"unknown": bad}
         return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
+
+    def _nodes(self, known: dict, ids: tuple[str, ...]) -> dict:
+        answers = {n: self.process.ask("nodes", n, ",".join(ids)) for n in known["sets"]}
+        return {"stats": next(iter(answers.values()))["stats"], "sets": {n: a["skills"] for n, a in answers.items()}}
+
+    def _supports(self, known: dict, place: int, names: tuple[str, ...]) -> dict:
+        n = next((k for k, skills in known["sets"].items() if place <= len(skills) and not skills[place - 1]["off"]), next(iter(known["sets"])))
+        return self.process.ask("supports", n, place, *names)
 
     def _check(self, folder: Path, c: dict, gear: dict, enemy: str) -> dict:
         """Whether its numbers can be believed for this character. {"problems", "version", "notes", "stats", "sets": {weapon set: skills}}"""

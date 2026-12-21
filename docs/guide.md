@@ -88,11 +88,15 @@ The window then shows how large a single hit of each kind can be that you surviv
 
 Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included.
 
+**Passive tree:** every point under **Next points** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. The attributes on the way are not. Click one to see the way in the tree. ★ is in your target tree.
+
+**Skills:** every support shows how much damage it adds, damage per hit and speed together. **Would add damage** names the best ones of those the game recommends and of your guide. If all sockets are taken, compare them with your weakest support. “No damage” does not mean useless: duration, area and ailments are not part of it.
+
 **Before there are any numbers, the app checks them.** Life, Mana, Energy Shield, Spirit, attributes and resistances have to be the same as in your character panel, and every item and passive has to arrive. If something does not match, the app shows what it is instead of a number. The usual reasons are an old character panel or an attribute that is missing in the passive tree.
 
 - **What it needs:** your gear, your character panel, your passive tree and your skills. An [export code](#path-of-building-2) fills in all of them.
 - **What it does with Path of Building 2:** it reads the program files and calculates in the background, without a window. It never sees your builds and changes nothing. You can keep using and updating the program. It ends by itself after ten minutes without a new item.
-- **The AI gets the same numbers** when it judges an item.
+- **The AI gets the same numbers** when it judges an item, compares your skills with the guide, or answers a question in the Advisor.
 - **Not found?** With the version without an installer, enter its folder.
 - **Your skills need more Spirit than you have:** you have recorded more persistent skills than you can switch on. All of them count, so remove the ones you do not use in the Skills tab.
 

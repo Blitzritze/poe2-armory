@@ -29,18 +29,19 @@ const pobSource = variants => pobInfo?.ok && variants.some(v => v.pob?.skills)
   ? L`<div class="quiet small pob-source" title="Without charges and without ailments such as Ignite">Calculated by Path of Building 2 ${esc(pobInfo.version)}: damage as in the skill window of the game, largest hits against ${POB_ENEMY()[pobInfo.enemy]}.</div>` : '';
 
 // One line for a kept item. Skills with the same change stand together
-function pobShort(p) {
+function pobShort(p, digits = 0) {
+  const round = x => Math.round(x * 10 ** digits) / 10 ** digits;
   if (!p || p.refused || !pobInfo) return '';
   if (p.pending) return L('<span class="quiet small thinking">Path of Building 2 is calculating …</span>');
   if (!p.skills) return '';
   const groups = {};
   for (const s of p.skills) {
     const what = 'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))
-      : [[s.hit, x => L`Hit ${x}`], [s.over_time, x => L`Damage over time ${x}`], [s.speed, x => L`Speed ${x}`]].filter(([x]) => Math.round(x || 0)).map(([x, f]) => f(percentSpan(Math.round(x)))).join(', ');
+      : [[s.hit, x => L`Hit ${x}`], [s.over_time, x => L`Damage over time ${x}`], [s.speed, x => L`Speed ${x}`]].filter(([x]) => round(x || 0)).map(([x, f]) => f(percentSpan(round(x)))).join(', ');
     if (what) (groups[what] ||= []).push(esc(gameWord(s.name)));
   }
   const parts = Object.entries(groups).map(([what, names]) => `${names.join(', ')}: ${what}`);
-  const hits = p.defence.filter(d => Math.round(d.percent ?? 100)).map(d => `<span class="e-${d.key}">${d.key === 'physical' ? L('Physical') : ELEM[d.key]}</span> ${d.percent == null ? `${d.before ?? '∞'} → ${d.after ?? '∞'}` : percentSpan(Math.round(d.percent))}`);
+  const hits = p.defence.filter(d => round(d.percent ?? 100)).map(d => `<span class="e-${d.key}">${d.key === 'physical' ? L('Physical') : ELEM[d.key]}</span> ${d.percent == null ? `${d.before ?? '∞'} → ${d.after ?? '∞'}` : percentSpan(round(d.percent))}`);
   if (hits.length) parts.push(L`Largest hits: ${hits.join(', ')}`);
   return `<span class="small pob-short">${parts.join(' · ') || L('No change to damage and largest hits')}</span>`;
 }
@@ -74,7 +75,7 @@ function renderPobCalc(p) {
     r = p.ok || p.checking ? L`<div class="build-grid">
       <div><h4>Largest hit you survive</h4>${p.checking ? waiting : hits}<div class="quiet small pob-hint">${p.checking ? '' : L('A single hit up to this size leaves you alive if your Life is full. Higher is better, your weakest is red.') +
         (p.next_hits ? L` In brackets: ${p.next_act > 6 ? L('in the endgame') : L`in Act ${p.next_act}`}, with its higher resistance penalty.` : '')}</div></div>
-      <div><h4>Average damage per hit</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L`As in the skill window of the game, with full Life and Mana. In brackets: against ${enemy[p.enemy]}, with its armour and resistances. Do not compare skills with each other: some hit several times per use.`}</div></div>
+      <div><h4>Average damage per hit</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L`As in the skill window of the game, with full Life and Mana. In brackets: against ${enemy[p.enemy]}, after armour and resistances. Do not compare skills with each other: some hit several times per use.`}</div></div>
       <div><h4>Settings</h4>${toggle}
         <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits and the damage in brackets depend on it">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
         ${p.ok ? L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>` : ''}</div></div>` +

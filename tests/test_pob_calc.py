@@ -69,6 +69,12 @@ class Pretended:
         skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "EnemyDamage": 80, "Speed": 1.5, "TotalDot": 0}
         if command == "parts":
             return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
+        if command == "nodes":  # every passive brings the same
+            n = len(arguments[1].split(","))
+            return {"stats": {**self.stats, "PhysicalMaximumHitTaken": 1000 + 10 * n}, "skills": [{**skill, "AverageDamage": 100 + 5 * n, "EnemyDamage": 80 + 4 * n}]}
+        if command == "supports":
+            with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x} for i, x in enumerate(arguments[2:], 1)]
+            return {"base": skill, "without": [{**skill, "AverageDamage": 80, "EnemyDamage": 64}] * 2, "with": with_}
         if command == "skills":
             return {"skills": [{**skill, **({"AverageDamage": 50, "EnemyDamage": 24} if "Wand" in self.weapon else {})}]}
         return {"stats": self.item_stats, "skills": [{**skill, "Speed": 1.8}], "item": there(arguments[2])}
@@ -242,6 +248,41 @@ class Calculating(unittest.TestCase):
             known = self.until(lambda: self.c.character(self.asked(then=then)))
         self.assertEqual((known["problems"], known["same_since"], levels), ([], "2026-12-20 10:00:00", [40, 39]))
 
+    def test_items_come_before_passives(self):
+        a, order = self.asked(), []
+        self.until(lambda: self.c.character(a))
+        real = self.process.ask
+        with mock.patch.object(self.process, "ask", lambda p, c, *x: order.append(c) or time.sleep(.02) or real(p, c, *x)):
+            for k in range(5):
+                self.c.more(a, "nodes", (str(k),))
+            self.c.item(a, "ring2", RING)
+            self.until(lambda: self.c.item(a, "ring2", RING))
+            self.assertLessEqual(order.index("item"), 2, "not after all the passives")
+            r = [self.until(lambda k=k: self.c.more(a, "nodes", (str(k),))) for k in range(5)]
+        self.assertEqual({x["stats"]["PhysicalMaximumHitTaken"] for x in r}, {1010})
+
+    def test_a_changed_character_does_not_wait_for_the_old_one(self):
+        a, b = self.asked(), self.asked(level=41)
+        self.c.more(a, "nodes", ("1",)), self.c.more(a, "nodes", ("2",))
+        self.c.more(b, "nodes", ("1",))
+        with self.c.lock:
+            self.assertLessEqual(sum(k[0] == a.key for k in self.c.jobs), 1, "only what is being calculated right now")
+        self.assertEqual(self.until(lambda: self.c.more(b, "nodes", ("1",)))["sets"][1][0]["AverageDamage"], 105)
+
+    def test_passives_and_supports_do_not_reload_the_loot(self):
+        a, calls = self.asked(), []
+        self.until(lambda: self.c.character(a))
+        end = time.monotonic() + 3
+        while self.c.jobs and time.monotonic() < end:
+            time.sleep(.005)
+        time.sleep(.05)
+        self.c.on_change = lambda: calls.append(1)
+        self.until(lambda: self.c.more(a, "nodes", ("1",))), self.until(lambda: self.c.more(a, "supports", (1, ("X",))))
+        self.assertEqual(calls, [])
+        self.until(lambda: self.c.item(a, "ring2", RING))
+        time.sleep(.05)
+        self.assertEqual(calls, [1])
+
     def test_errors(self):
         a = self.asked()
         with mock.patch.object(self.process, "problem", {"item": pob_calc.Gone("no answer within 10 seconds")}):
@@ -358,6 +399,50 @@ class App(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "not in this folder"):
             server.pob_action({"action": "folder", "folder": r"C:\nowhere"})
         self.assertEqual(server.pob_settings()["folder"], "")
+
+    def all(self, question):
+        end = time.monotonic() + 10
+        while (r := question())["pending"] and time.monotonic() < end:
+            time.sleep(.005)
+        return r
+
+    def test_tree(self):
+        """Current tree: the start and one passive. a and b lead to the notable N, the ascendancy A is not suggested."""
+        nodes = {k: {"n": k, "t": t, "s": s, "x": 0, "y": 0, **({"a": "Druid1"} if k == "A" else {})} for k, t, s in
+                 (("start", "start", []), ("1", "normal", []), ("a", "normal", []), ("b", "attribute", []), ("N", "notable", ["10% increased Cast Speed when on Full Life"]), ("M", "notable", ["Life"]),
+                  ("A", "notable", []), *((f"f{i}", "normal", []) for i in range(6)), ("F", "notable", []))}
+        edges = [["start", "1"], ["1", "a"], ["a", "b"], ["b", "N"], ["1", "M"], ["1", "A"], ["1", "f0"], *([f"f{i}", f"f{i + 1}"] for i in range(5)), ["f5", "F"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": {"1": "main"}, "attributes": {}}, "target": {"nodes": {"1": "main", "a": "main", "b": "main"}, "attributes": {}}, "targets": {}})
+            self.assertEqual(server.pob_tree(), {"pob": None, "pending": 0})
+            server.pob_action({"action": "on", "on": True})
+            r = self.all(server.pob_tree)
+            text = server.pob_more_text()
+        near = {x["id"]: (x["way"], x["target"], x["full"], x["effect"]["skills"][0]["hit"], x["effect"]["defence"]) for x in r["near"]}
+        self.assertEqual(set(near), {"N", "M"}, "F is too far away")
+        self.assertEqual(near["N"], (["a", "b", "N"], False, True, 15.0, [{"key": "physical", "before": 1000, "after": 1030, "percent": 3.0}]))
+        self.assertEqual(near["M"][0], ["M"])
+        self.assertEqual([(k, x["effect"]["skills"][0]["hit"]) for k, x in r["next"].items()], [("a", 5.0), ("b", 4.8)], "the second one on top of the first")
+        self.assertIn("- Notables within 5 points for damage of Entangle, best per point first: M +5.0% for 1 point [Life]; N +15.0% for 3 points (only with full Life or Mana) [10% increased Cast Speed when on Full Life]", text)
+
+    def test_supports(self):
+        server.pob_action({"action": "on", "on": True})
+        skills = server.read_skills()["skills"]
+        own = [x["name"] for x in skills[0]["supports"]]
+        self.assertGreater(len(own), 1)
+        better = server.gem_norm(own[1]).title() + " V"
+        with mock.patch.object(server.gamedata, "supports", lambda: {skills[0]["name"]: {"tiers": [[1, [own[0], better]], [2, ["Nothing", "Other"]]]}}):
+            r = self.all(server.pob_supports)
+            text = server.pob_more_text(tree_too=False)
+        x = r["skills"][skills[0]["id"]]
+        self.assertEqual({n: e["hit"] for n, e in x["own"].items()}, dict.fromkeys(own[:2], 25.0))
+        found = {o["name"]: (o["replaces"], o["effect"]["hit"]) for o in x["others"]}
+        self.assertEqual(found[better][0], own[1], "only one of each kind")
+        self.assertIsNone(found["Other"][0])
+        self.assertNotIn("Nothing", found, "Path of Building 2 does not know it")
+        self.assertIn(f"- {skills[0]['name']}: {own[0]} +25.0%, {own[1]} +25.0%; not used, would add ", text)
+        self.assertIn(f"instead of {own[1]}", text)
 
     def test_what_the_ai_gets(self):
         item = poeitem.parse(RING)

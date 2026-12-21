@@ -140,21 +140,26 @@ local function calculate(set, what, gem, part, shown)
 	return env
 end
 
--- The damage of every skill the app has handed over, with this weapon set: as in the skill window of the game, and against the enemy.
-local function skills(set, slot, item)
+-- The damage of a skill: as in the skill window of the game, and against the enemy. what: the change to calculate with
+local function damage(set, i, group, what)
+	local gem, with = group.gemList[1], { mainSocketGroup = i }
+	for k, v in pairs(what or {}) do with[k] = v end
+	local env = calculate(set, with)
+	local skill = env.player.mainSkill
+	local flags = skill and skill.activeEffect and skill.activeEffect.statSet and skill.activeEffect.statSet.skillFlags or {}
+	local shown = calculate(set, with, gem, 1, true).player.output
+	local d = numbers(shown.Minion or shown, DAMAGE)
+	d.EnemyDamage = numbers(env.player.output.Minion or env.player.output, DAMAGE).AverageDamage
+	d.name, d.minion, d.off = gem.nameSpec or "", shown.Minion ~= nil, flags.disable and true or false
+	return d
+end
+
+-- The damage of every skill the app has handed over, with this weapon set.
+local function skills(set, what)
 	local out = {}
 	for i, group in ipairs(build.skillsTab.socketGroupList) do
-		local gem = group.gemList[1]
-		if not group.source and gem then
-			local what = { mainSocketGroup = i, repSlotName = slot, repItem = item }
-			local env = calculate(set, what)
-			local skill = env.player.mainSkill
-			local flags = skill and skill.activeEffect and skill.activeEffect.statSet and skill.activeEffect.statSet.skillFlags or {}
-			local shown = calculate(set, what, gem, 1, true).player.output
-			local d = numbers(shown.Minion or shown, DAMAGE)
-			d.EnemyDamage = numbers(env.player.output.Minion or env.player.output, DAMAGE).AverageDamage
-			d.name, d.minion, d.off = gem.nameSpec or "", shown.Minion ~= nil, flags.disable and true or false
-			out[#out + 1] = d
+		if not group.source and group.gemList[1] then
+			out[#out + 1] = damage(set, i, group, what)
 		end
 	end
 	return out
@@ -262,7 +267,64 @@ function commands.item(set, slot, text)
 		error("this item is not known to Path of Building 2", 0)
 	end
 	return { stats = numbers(calculate(tonumber(set), { repSlotName = slot, repItem = item }).player.output, STATS),
-		skills = skills(tonumber(set), slot, item), item = describe(item) }
+		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }), item = describe(item) }
+end
+
+-- What more passives change. ids: “1,2,3”, all of them together
+function commands.nodes(set, ids)
+	local add = {}
+	for id in ids:gmatch("%d+") do
+		local node = build.spec.nodes[tonumber(id)]
+		if not node then
+			error("unknown passive " .. id, 0)
+		end
+		add[node] = true
+	end
+	return { stats = numbers(calculate(tonumber(set), { addNodes = add }).player.output, STATS), skills = skills(tonumber(set), { addNodes = add }) }
+end
+
+-- What supports do for a skill: index: its place in the order of the app. Answers {base, without = {one for every own support}, with = {one for every
+-- candidate}}. A candidate is “name” for one more, or “2:name” to put it in the place of the second own support. The group is the same afterwards
+function commands.supports(set, index, ...)
+	local i, tab = tonumber(index), build.skillsTab
+	local group = tab.socketGroupList[i]
+	if not group or group.source then
+		error("unknown skill", 0)
+	end
+	local own, out = group.gemList, { without = {}, with = {} }
+	local function try(list)
+		group.gemList = list
+		tab:ProcessSocketGroup(group)
+		return damage(tonumber(set), i, group)
+	end
+	local function support(name)
+		return { nameSpec = name, level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true, count = 1, corruptLevel = 0, corrupted = false,
+			statSet = {}, statSetCalcs = {}, skillMinionSkillStatSetIndexLookup = {}, skillMinionSkillStatSetIndexLookupCalcs = {} }
+	end
+	local names = { ... }
+	local ok, problem = pcall(function()
+		out.base = try(own)
+		for k = 2, #own do
+			local list = {}
+			for n, gem in ipairs(own) do if n ~= k then list[#list + 1] = gem end end
+			out.without[k - 1] = try(list)
+		end
+		for n, text in ipairs(names) do
+			local place, name = text:match("^(%d+):(.*)$")
+			local list, gem = {}, support(name or text)
+			for k, x in ipairs(own) do list[k] = k == (tonumber(place) or -1) + 1 and gem or x end
+			if not place then list[#list + 1] = gem end
+			local d = try(list)
+			d.known = gem.gemData ~= nil
+			out.with[n] = d
+		end
+	end)
+	group.gemList = own
+	tab:ProcessSocketGroup(group)
+	if not ok then
+		error(plain(problem), 0)
+	end
+	return out
 end
 
 function commands.safety() return { refused = HOST.refused, missing = HOST.missing } end

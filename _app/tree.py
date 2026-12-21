@@ -314,6 +314,29 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
     return order
 
 
+def nearby(current: set, start: str | None, reach: int) -> dict[str, list[str]]:
+    """Notables that are not allocated and at most `reach` points away: {notable: every passive on the shortest way, itself last}."""
+    nb, K = graph(), compact()["nodes"]
+    came: dict[str, str | None] = dict.fromkeys(set(current) | ({start} if start else set()))
+    q, out = deque((k, 0) for k in came), {}
+    while q:
+        k, d = q.popleft()
+        if d >= reach:
+            continue
+        for y in sorted(nb.get(k, ())):
+            if y in came or K[y].get("a") or K[y]["t"] in ("start", "asc-start"):
+                continue
+            came[y] = k
+            q.append((y, d + 1))
+            if K[y]["t"] == "notable":
+                way, x = [], y
+                while x is not None and x not in current and x != start:
+                    way.append(x)
+                    x = came[x]
+                out[y] = way[::-1]
+    return out
+
+
 # --- Status of the character --------------------------------------------------------------------
 
 def empty() -> dict:

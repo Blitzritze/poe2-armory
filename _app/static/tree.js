@@ -356,6 +356,7 @@ function drawNow() {
     if (comparison && !targetEmpty && currentNodes[k] && (!targetNodes[k] || over.has(k))) ring(COLOUR.extra);
     if (active && mainNodes[k] && mainNodes[k] !== 'main' && !detail) ring(COLOUR[mainNodes[k]], 1.1, 1.5);
     if (TREE.hits.has(k)) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 12; ring('#ffe066', 1.35, 3); ctx.shadowBlur = 0; }
+    if (TREE.way?.has(k)) ring('#c08cff', 1.35, 3);  // the way to a notable of pob-more.js
     if (k === TREE.marked) ring('#7ff7ff', 1.45, 3);
     if (k === TREE.hover) ring('rgba(255,255,255,0.9)', 1.25, 2);
   }
@@ -516,7 +517,7 @@ const treeNote = k => { const t = treeOf('target').notes?.[k]; return t ? `<span
 function nodeRow(k, withButton) {
   const n = TREE.K[k], s = n.values[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
-    `<span class="tree-name"><b>${esc(n.name)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}</span>` +
+    `<span class="tree-name"><b>${esc(n.name)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}${withButton ? `<span class="pob-node" data-pob-node="${k}"></span>` : ''}</span>` +
     (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {
@@ -554,6 +555,7 @@ function renderTreePage() {
   $('#tree-diff').innerHTML = targetEmpty ? L('<div class="quiet small">There is no comparison without a target tree.</div>') :
     L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
+  if (window.pobTree) window.pobTree();
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
 }
 // What the app knows from the game log: an open question, what is missing, and the switch for it
