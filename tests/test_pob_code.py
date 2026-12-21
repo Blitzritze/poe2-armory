@@ -581,7 +581,8 @@ class TakingOver(unittest.TestCase):
         server.write_json(server.C.tree, {"version": own["version"], "current": {"nodes": {"2": "main"}, "attributes": {}, "source": "Test"}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
         (self.dir.parent / "tree").mkdir()
         (self.dir.parent / "tree/compact.json").write_text(json.dumps(TREE), encoding="utf-8")
-        for p in (mock.patch.object(gamedata, "names", lambda wanted, source=None: (GEMS, set(BASES))), mock.patch.object(gamedata, "base_values", lambda wanted, source=None: BASES),
+        for p in (mock.patch.object(server, "OFFLINE", True),  # otherwise the pages of the new skills would be loaded in the background
+                  mock.patch.object(gamedata, "names", lambda wanted, source=None: (GEMS, set(BASES))), mock.patch.object(gamedata, "base_values", lambda wanted, source=None: BASES),
                   mock.patch.object(gamedata, "charm_effects", lambda: {"Stone Charm": ["Cannot be Stunned"]}),
                   mock.patch.object(gamedata, "with_tiers", lambda text: text),  # the modifier data are not there everywhere, see test_gear_mode.py
                   mock.patch.object(gamedata, "monsters", lambda load=False, source=None: MONSTERS), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):

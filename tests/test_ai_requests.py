@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -31,6 +32,9 @@ class Requests(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
         server.BASE, server.C, server.OFFLINE, server.PATCH_DIR = self.dir, server.Paths(self.dir / "Briarwen"), True, self.dir / "patchnotes"
+        offline = mock.patch.object(server.tree, "OFFLINE", True)
+        offline.start()
+        self.addCleanup(offline.stop)
         self.requests = []
 
         def claude(prompt, system, image, timeout, folder, json_answer):

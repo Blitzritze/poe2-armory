@@ -54,6 +54,9 @@ class Setup(unittest.TestCase):
     def test_only_the_character_is_required(self):
         """Quests, tree and maps work without gear, and the comparison works without a build."""
         self.without_build()
+        known = mock.patch.object(server, "class_parts", lambda char: ("Druid", "Oracle"))  # the classes are in the passive tree, which is not there everywhere
+        known.start()
+        self.addCleanup(known.stop)
         self.assertEqual([s["id"] for s in server.setup_status()["steps"] if s["required"]], ["character"])
         self.assertFalse(server.setup_status()["open"])
         self.assertFalse(self.step("build")["done"])
