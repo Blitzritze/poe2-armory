@@ -28,7 +28,7 @@ class Demo(unittest.TestCase):
         self.base = Path(d.name)
         shutil.copytree(ROOT / "tests" / "demo", self.base, dirs_exist_ok=True)
         for p in (mock.patch.multiple(server, BASE=self.base, C=server.Paths(self.base / "Briarwen"), OFFLINE=True), mock.patch.dict(server.STATUS),
-                  mock.patch.object(server.translation, "report", mock.Mock())):
+                  mock.patch.multiple(server.translation, report=mock.Mock(), problem=mock.Mock())):
             p.start()
             self.addCleanup(p.stop)
 
@@ -93,6 +93,26 @@ class Equip(Demo):
                 for p, content in old.items():
                     p.write_bytes(content)
                 server.archive_file().unlink(missing_ok=True)
+
+
+class Backup(Demo):
+    def test_an_interrupted_backup_is_made_again(self):
+        """It is made once a day, so half of one must not count as the backup of the day."""
+        files = {p.name: p.read_bytes() for p in server.C.dir.iterdir() if p.is_file()}
+        copy, copied = shutil.copy2, []
+
+        def copy_some(a, b):
+            copied.append(a)
+            if len(copied) == 6:
+                raise FULL
+            return copy(a, b)
+        with mock.patch.object(shutil, "copy2", copy_some), self.assertRaises(OSError):
+            server.make_backup()
+        day = server.make_backup()
+        self.assertIsNotNone(day)
+        self.assertEqual({p.name: p.read_bytes() for p in day.iterdir()}, files)
+        self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
+        self.assertIsNone(server.make_backup(), "one is enough")
 
 
 if __name__ == "__main__":
