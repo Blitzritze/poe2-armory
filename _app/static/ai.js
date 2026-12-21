@@ -104,7 +104,10 @@ function renderAi() {
   let h = a.note ? `<div class="quiet small">${esc(LS(a.note))}</div>` : '';
   if (a.local_note && !active) h += `<div class="ai-warning" role="note">${aiLocalText(a.local_note)}</div>`; // if active, it is already shown at the top
   if (a.id === 'claude' && !a.subscription.missing) {
-    h += L`<label class="ai-field">Model<select id="ai-model">${(AI.models.claude || []).map(m => `<option value="${m.id}" ${m.id === a.model ? 'selected' : ''}>${esc(LS(m.name))}</option>`).join('')}</select></label>`;
+    const l = AI.models.claude || [], option = m => `<option value="${esc(m.id)}" ${m.id === a.model ? 'selected' : ''}>${esc(LS(m.name))}${m.tested ? L(' · tested') : ''}</option>`;
+    if (!l.some(m => m.id === a.model)) l.unshift({ id: a.model, name: active ? d.name : a.model });
+    const older = l.filter(m => m.older);
+    h += L`<label class="ai-field">Model<select id="ai-model">${l.filter(m => !m.older).map(option).join('')}${older.length ? `<optgroup label="${L('Older models')}">${older.map(option).join('')}</optgroup>` : ''}</select></label>`;
   } else if (a.kind === 'subscription' || a.id === 'claude') {
     h += aiSubscription(a);
   } else if (a.kind === 'ollama') {

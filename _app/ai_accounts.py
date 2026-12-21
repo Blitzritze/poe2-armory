@@ -42,7 +42,8 @@ PROGRAMS = {
         "plan": "Limited for free, more with Pro. Keep pay-as-you-go off in your Mistral account, otherwise it costs money after the limit."},
 }
 # In case the program does not list its models: the ones from the provider's manual (as of December 2026)
-MODELS = {"openai": ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6-luna"], "gemini": ["gemini-4-neon-xhigh", "gemini-4-hydrogen-medium"],
+MODELS = {"claude": ["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-5"],
+          "openai": ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6-luna"], "gemini": ["gemini-4-neon-xhigh", "gemini-4-hydrogen-medium"],
           "mistral": ["mistral-large-4-0"]}
 KEY_VARIABLES = {"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "GEMINI_API_KEY", "GOOGLE_API_KEY",
                  "GOOGLE_GENAI_USE_VERTEXAI", "MISTRAL_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"}
@@ -153,25 +154,64 @@ def overview(a: str) -> dict:
             "status_unknown": a == "mistral"}
 
 
+def claude_name(m: str) -> str:
+    """“claude-opus-5-6” → “Opus 5.6”"""
+    x = re.search(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)", m)
+    return f"{x[1].capitalize()} {x[2]}{'.' + x[3] if x[3] else ''}" if x else m
+
+
+def _listed(cmd: list[str], question: str | None = None, **more: str) -> str:
+    asked = {"input": question} if question else {"stdin": subprocess.DEVNULL}
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45, cwd=str(Path.home()),
+                          env={**environment(), **more}, creationflags=NO_WINDOW, **asked).stdout
+
+
+def _claude_models() -> list[dict]:
+    """Claude Code has no command for this. It lists its models when a program connects to it, as the Agent SDK does: no request to the AI, no
+    costs. The answer also contains the account of the player. Nothing of it is kept."""
+    out: dict[str, dict] = {}
+    question = json.dumps({"type": "control_request", "request_id": "models", "request": {"subtype": "initialize"}}) + "\n"
+    for line in _json_lines(_listed([*_start("claude"), "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+                                     "--no-session-persistence", "--tools", ""], question, CLAUDE_CODE_SAFE_MODE="1")):  # without the player's hooks and plugins
+        if line.get("type") == "control_response":
+            for m in line["response"]["response"]["models"]:
+                i = re.sub(r"\[\w+\]$", "", m.get("resolvedModel") or m.get("value") or "")  # full names, because “opus” moves on to new versions
+                if "claude-" in i:
+                    out.setdefault(i, {"id": i, "name": claude_name(i), "image": True, "info": "", "older": bool(m.get("overflow"))})
+    return list(out.values())
+
+
+def _codex_models() -> list[dict]:
+    out = []
+    for m in sorted(json.loads(_listed([*_start("openai"), "debug", "models"]))["models"], key=lambda m: m.get("priority") or 0):
+        if m.get("visibility") == "list":
+            kinds = m.get("input_modalities")
+            out.append({"id": m["slug"], "name": m.get("display_name") or m["slug"], "image": "image" in kinds if kinds else None, "info": ""})
+    return out
+
+
+def _agy_models() -> list[dict]:
+    """Depending on the account there are models of other companies as well. “Orchestrator” starts further agents, nobody needs that here."""
+    found = dict.fromkeys(re.findall(r"\b(?:gemini|claude|gpt)-[\w.\-]*\w", _listed([*_start("gemini"), "models"])))
+    return [{"id": i, "name": i, "image": None, "info": ""} for i in found if "orchestrator" not in i]
+
+
+def _vibe_models() -> list[dict]:
+    """Vibe has no command for this either, but keeps the list for the account in a file. It is there after the first start."""
+    home = Path(os.environ.get("VIBE_HOME") or Path.home() / ".vibe").expanduser()
+    accounts = json.loads((home / "model_catalog_cache.json").read_text(encoding="utf-8")).values()
+    newest = max(accounts, key=lambda x: x["stored_at_timestamp"])["payload"]["models"]
+    return [{"id": m["id"], "name": m.get("label") or m["id"], "image": bool(m["capabilities"].get("vision")), "info": ""} for m in newest
+            if m["capabilities"].get("function_calling") and not m.get("requires") and m.get("provider") in (None, "mistral")]  # the others Vibe does not run
+
+
 def models(a: str) -> list[dict]:
-    """Models according to the program, otherwise those from the manual: [{"id", "name", "bild", "info"}]."""
-    out: list[dict] = []
-    if a in ("openai", "gemini"):
-        try:
-            r = subprocess.run([*_start(a), *(["debug", "models"] if a == "openai" else ["models"])], capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=45, stdin=subprocess.DEVNULL, env=environment(), creationflags=NO_WINDOW)
-            if a == "openai":
-                for m in sorted(json.loads(r.stdout)["models"], key=lambda m: m.get("priority") or 0):
-                    if m.get("visibility") == "list":
-                        kinds = m.get("input_modalities")
-                        out.append({"id": m["slug"], "name": m.get("display_name") or m["slug"], "image": "image" in kinds if kinds else None, "info": ""})
-            else:  # “Orchestrator” starts further agents, nobody needs that here
-                for i in dict.fromkeys(re.findall(r"\bgemini-[\w.\-]*\w", r.stdout)):
-                    if "orchestrator" not in i:
-                        out.append({"id": i, "name": i, "image": None, "info": ""})
-        except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError):
-            out = []
-    return out or [{"id": i, "name": i, "image": True if a == "mistral" else None, "info": ""} for i in MODELS[a]]
+    """Models according to the program, otherwise those from the manual: [{"id", "name", "image", "info"}], with Claude also "older"."""
+    try:
+        out = {"claude": _claude_models, "openai": _codex_models, "gemini": _agy_models, "mistral": _vibe_models}[a]()
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError, AiError):
+        out = []
+    return out or [{"id": i, "name": claude_name(i), "image": True if a in ("claude", "mistral") else None, "info": ""} for i in MODELS[a]]
 
 
 # --- Asking ----------------------------------------------------------------------------------------------------

@@ -406,6 +406,8 @@ Choose one in the setup or in the Settings tab under **AI**. It applies to all f
 - **OpenRouter** needs your own API key and costs what the provider charges.
 - **Ollama** or your **own server** (for example LM Studio) runs locally. The app can download Ollama models for you. Local models get each item separately, and if something does not fit into the context, the answer says what was left out.
 
+**Which models you can choose** is up to the program of the provider: the app asks it for the models of your account, so new ones appear by themselves. That is no request to the AI and costs nothing. If one is missing, update the program, for example Claude Code. Vibe has to be started once before it knows the list. If a program does not answer, the app offers the models it knows from the manual. **tested** marks the ones this app was tested with. The app never changes your model by itself.
+
 **Language:** the questions to the AI are always English, so it judges by the same rules for everybody. It answers in the language of the app. Names of items, modifiers and skills are the ones of your game. If a model writes your language badly, tick **The AI answers in English**.
 
 The **suitability test** checks with six fixed tasks whether a model uses the given numbers, follows the rules, repeats its verdicts and reads images. Passing does not mean that its reasons are always right.

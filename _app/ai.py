@@ -43,8 +43,7 @@ except OSError:
 
 # The app decides on model and thoroughness, not the setting of Claude Code: otherwise it would suddenly check
 # differently after a change of the model there. Full model names, because short names (“opus”) move on to new versions.
-CLAUDE_MODELS = {"claude-opus-5-5": "Opus 5.5 (thorough)", "claude-sonnet-5-5": "Sonnet 5.5 (faster)",
-                 "claude-haiku-5-5": "Haiku 5.5 (fastest)"}
+MODEL_KINDS = {"Fable": "{0} (most capable)", "Opus": "{0} (thorough)", "Sonnet": "{0} (faster)", "Haiku": "{0} (fastest)"}
 CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-5", "xhigh"
 TESTED_LANGUAGES = {"de", "en"}  # for the answers. The questions are English in every language
 TEST_VERSION = "2"  # raise this when the tasks of the suitability test change: old results do not count any more
@@ -134,14 +133,14 @@ def model(a: str | None = None) -> str:
     a = a or provider()
     m = (_ai_settings().get("models") or {}).get(a) or (_read().get("model") if a == "claude" else "") or ""
     if a == "claude":
-        return m if m in CLAUDE_MODELS else CLAUDE_DEFAULT
-    return m or (ai_accounts.MODELS[a][0] if a == "mistral" else "")  # Vibe only has one fixed model
+        return m if "claude-" in m else CLAUDE_DEFAULT  # short names are from before December 2026
+    return m or (ai_accounts.MODELS[a][0] if a == "mistral" else "")  # the one that is built into Vibe
 
 
 def set_model(a: str, m: str) -> None:
     if a not in PROVIDERS:
         raise AiError("Unknown provider.")
-    if a == "claude" and m not in CLAUDE_MODELS:
+    if a == "claude" and "claude-" not in (m or ""):
         raise AiError("Unknown model.")
     if not re.fullmatch(r"[\w./:@\-+~ ]{1,160}", m or ""):
         raise AiError("The model name contains invalid characters.")
@@ -378,7 +377,10 @@ def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: 
     except json.JSONDecodeError:
         raise AiError((r.stderr or r.stdout or "no output").strip()[:600])
     if j.get("is_error"):
-        raise AiError(str(j.get("result") or j.get("subtype") or "Error"))
+        text = str(j.get("result") or j.get("subtype") or "Error")
+        if "issue with the selected model" in text:
+            raise AiError(f"Claude does not know this model or your subscription does not include it. ({m})")
+        raise AiError(text)
     return {"answer": j.get("result", ""), "costs": j.get("total_cost_usd"), "duration_ms": j.get("duration_ms")}
 
 
@@ -499,7 +501,7 @@ def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_ans
 def display_name(a: str | None = None) -> str:
     a = a or provider()
     m = model(a)
-    return CLAUDE_MODELS[m].split(" (")[0] if a == "claude" else m or PROVIDERS[a]["name"]
+    return ai_accounts.claude_name(m) if a == "claude" else m or PROVIDERS[a]["name"]
 
 
 def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
@@ -525,7 +527,8 @@ def models(a: str) -> list[dict]:
     if not on:
         raise AiError("Unknown provider.")
     if a == "claude":
-        return [{"id": k, "name": v, "image": True, "info": ""} for k, v in CLAUDE_MODELS.items()]
+        return [{**m, "name": m["name"] if m.get("older") else MODEL_KINDS.get(m["name"].split()[0], "{0}").format(m["name"]),
+                 "tested": (a, m["id"]) in TESTED} for m in ai_accounts.models(a)]
     if on["kind"] == "subscription":
         return ai_accounts.models(a)
     key = api_key(a) if on["kind"] == "openai" else ""
