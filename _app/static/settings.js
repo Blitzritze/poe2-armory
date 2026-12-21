@@ -47,3 +47,4 @@ function drawSettings() {
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) showTab(b.dataset.go); });
 $('#design-button').addEventListener('click', () => showTab('settings'));
 drawSettings();
+if ($('#tab-settings').classList.contains('active')) loadSettings();  // the page was opened or loaded again right here, for example after another language was chosen

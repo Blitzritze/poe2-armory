@@ -101,7 +101,7 @@ function showTab(t) {
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
   tip.style.display = 'none';
   if (t === 'advisor') loadAdvisor();
-  if (t === 'settings') loadSettings();
+  if (t === 'settings' && window.loadSettings) window.loadSettings();
   if (t === 'archive') loadArchive();
   if (t === 'tree' && window.showTree) window.showTree();
   if (t === 'skills' && window.loadSkills) window.loadSkills();
@@ -816,9 +816,9 @@ async function poll(force) {
     $('#banner').textContent = L('No connection to the app. Is “PoE 2 Armory” still running?');
   }
 }
-Promise.all([loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json')])
-  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; poll(true).then(() => renderCharacter(true)); });
-setInterval(poll, 2000);
+const allScripts = new Promise(done => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done(); });  // the other files draw most of the tabs
+Promise.all([loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json'), allScripts])
+  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; setInterval(poll, 2000); poll(true).then(() => renderCharacter(true)); });
 {
   const [first, sub] = location.hash.slice(1).split('/'), tab = OLD_TABS[first] || first;
   if (tab === 'setup') window.SETUP_START = +sub || 0;  // #setup/3 opens the setup at step 3
