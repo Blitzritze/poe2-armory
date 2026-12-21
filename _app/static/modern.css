@@ -82,7 +82,7 @@ html[data-theme="modern"]:not(.overlay) .tabs button { width: 64px; font-size: 1
 html[data-theme="modern"] .tabs button:hover { color: var(--m-white); background: rgba(255, 255, 255, .05); }
 html[data-theme="modern"] .tabs button.active { color: var(--m-white); background: rgba(var(--a-rgb), .14); }
 html[data-theme="modern"] .tabs button.active::before { content: ""; position: absolute; left: -6px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--a); box-shadow: 0 0 10px rgba(var(--a-rgb), .8); }
-html[data-theme="modern"] .tabs .lbl { max-width: 100%; text-align: center; line-height: 1.15; }
+html[data-theme="modern"] .tabs .lbl { max-width: 100%; text-align: center; line-height: 1.15; white-space: normal; }
 html[data-theme="modern"] .tabs .counter:not(:empty) { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; }
 html[data-theme="modern"] .tabs .ico {
   display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;

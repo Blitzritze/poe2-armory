@@ -319,16 +319,14 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div id="answer-new" class="ai-answer md"></div>
         <div id="ai-history" class="md"></div>
       </div>
-      <aside class="char-column">
-        <div class="window">
+      <div class="window">
           <div class="char-h-line"><h4 class="char-h">Goals</h4><button class="help-button" data-more="goal-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button></div>
           <div id="goal-help" class="quiet small" hidden>The AI gets your open goals with every question. Completed ones go to the history.</div>
           <div id="goals" class="goals"></div>
           <div class="goal-new"><input id="goal-text" type="text" placeholder="New goal, e.g. “get a Topaz Charm”">
             <button class="button small" id="goal-add">Add</button></div>
-        </div>
-        <details class="window char-fold"><summary>What the AI knows about you</summary><div id="knowledge" class="md"></div></details>
-      </aside>
+      </div>
+      <details class="window char-fold"><summary>What the AI knows about you</summary><div id="knowledge" class="md"></div></details>
     </div>
   </section>
 
