@@ -533,6 +533,16 @@ class App(unittest.TestCase):
             time.sleep(.01)
         self.assertEqual({"skills" in v["pob"] for v in k[0]["comparison"]["variants"]}, {True})
 
+    def test_what_the_ai_gets_about_kept_items(self):
+        server.write_kept([{"id": "1", "time": "2026-12-20 10:00:00", "text": RING}, {"id": "2", "time": "2026-12-20 10:00:00", "text": "not an item"}])
+        self.assertNotIn("Path of Building 2", server.kept_text())
+        server.pob_action({"action": "on", "on": True})
+        text = server.kept_text()
+        self.assertIn("- as Ring 2: Entangle: speed +20%", text)
+        self.assertLess(text.index("Comparison by the app"), text.index("Calculated by Path of Building 2"))
+        with mock.patch.object(server.ai, "limit_chars", lambda: 20000):
+            self.assertNotIn("Path of Building 2", server.kept_text())
+
     def test_settings(self):
         self.assertEqual(server.pob_action({"action": "enemy", "enemy": "Boss"})["enemy"], "Boss")
         with self.assertRaises(RuntimeError):

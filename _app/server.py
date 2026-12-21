@@ -1154,16 +1154,19 @@ def kept_text(z: dict | None = None) -> str:
         return "none"
     z = z or state()
     stash = read_stash()["items"]
-    blocks, offhands = [], [(x, "also kept") for x in (poeitem.parse(a["text"]) for a in items) if x and poeitem.slot_type(x["class"]) == "offhand"]
-    for a in items:
-        it = poeitem.parse(a["text"]) or {}
+    parsed = [poeitem.parse(a["text"]) or {} for a in items]
+    blocks, offhands = [], [(x, "also kept") for x in parsed if x and poeitem.slot_type(x["class"]) == "offhand"]
+    compared = [poeitem.compare(it, z["equip"], z["char"]) if it else {"category": "?", "notes": [], "variants": []} for it in parsed]
+    if not ai.limit_chars():  # there is no room for these numbers in a small context
+        pob_wait([(it, a["text"], v) for a, it, v in zip(items, parsed, compared)], z["equip"])
+    for a, it, v in zip(items, parsed, compared):
         new = ai_advice(it.get("name", "")) if it else ""
         reason = new if new and new[1:17] > a["time"][:16] else (a.get("reason") or "")
         reason = re.sub(r"\s+", " ", reason).strip()[:700]
         together = poeitem.pairs(it, z["equip"], z["char"], offhands) if it and poeitem.slot_type(it["class"]) == "weapon" else None  # the pair is listed once, with the weapon
-        comparison = poeitem.comparison_text(it, poeitem.compare(it, z["equip"], z["char"]), together or None) if it else ""
+        comparison = poeitem.comparison_text(it, v, together or None) if it else ""
         blocks.append(f"## {it.get('name', '?')} (kept since {a['time'][:16]})\n```\n{a['text']}\n```" +
-                      (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
+                      (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + pob_text(v) + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
                       (f"\nYour last assessment: {reason}" if reason else ""))
     return "\n\n".join(blocks)
 
