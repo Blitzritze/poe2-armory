@@ -10,6 +10,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### Fixed
 
 - **Kept items with the damage numbers for the AI:** when you let the AI check your kept items, it now also gets what Path of Building 2 calculates for them. Until now it only got these numbers for new loot, although the app showed them for both
+- If the AI sorts the items to discard by their kind, for example all gloves in one line, the app now recognises the verdict for each of them
 
 ## 1.12.0 (2026-12-21)
 

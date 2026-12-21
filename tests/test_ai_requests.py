@@ -122,7 +122,11 @@ class Verdicts(unittest.TestCase):
                                ("Storm Crown: keep in mind that it needs Dex\n- Discard nothing", (None, None, None)),
                                ("### Storm Crown\n**Equip** (instead of Murky Loop)", ("Equip", None, None)),
                                ("### Item 1: Storm Crown (Helmet)\n**Equip**, but only together with Murky Loop\n- better", ("Equip", None, None)),
-                               ("### Storm Crown\n**Discard:** Murky Loop, Pallid Robe", (None, "Discard", "Discard"))):
+                               ("### Storm Crown\n**Discard:** Murky Loop, Pallid Robe", (None, "Discard", "Discard")),
+                               ("### Storm Crown\n**Keep**\n- good\n\n**Discard:**\n- **Rings:** Murky Loop (weak, unlike Storm Crown)\n- **Body armour:** Old Rag (white), Pallid Robe (costs Life)", ("Keep", "Discard", "Discard")),
+                               ("**Discard:**\n- **Rings:** worse than Murky Loop", (None, None, None)),
+                               ("**Discard:** nothing\n- **Rings:** Murky Loop", (None, None, None)),
+                               ("### Storm Crown\n**Keep:**\n- **Alternatives:** Murky Loop, Pallid Robe", ("Keep", None, None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
     def test_possible_verdicts(self):

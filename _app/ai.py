@@ -812,6 +812,23 @@ def _shared_bullet(line: str, rx: str, others: list[str]) -> bool:
     return not re.sub(r"[\s*,&/+]|\b(?:and|und|as well as|sowie)\b", "", rest)
 
 
+def _grouped_bullet(lines: list[str], n: int, rx: str) -> str | None:
+    """“**Discard:**” followed by “- **Gloves:** Storm Cuffs (weak), Dusk Grip (…)”: names sorted by the kind of item.
+
+    Only below a line that says nothing but the verdict and does not belong to the heading of an item: there a bullet like
+    “- **Alternatives:** Storm Cuffs” is part of the reasons."""
+    label = re.match(r"\s*[-*•]\s+\*\*([^*:\n]{1,40})(?::\*\*|\*\*:)", lines[n])
+    if not label or re.fullmatch(translation.verdict_group(), label[1].strip(), re.I):
+        return None
+    if not re.search(rf"(?:^|[,;]|\b(?:and|und|sowie)\b)\s*(?:\*\*)?{rx}(?:\*\*)?\s*(?=[,;.]|$|(?:and|und|sowie)\b)", without_brackets(lines[n][label.end():]).strip()):
+        return None
+    top = next((i for i in range(n - 1, -1, -1) if lines[i].strip() and not re.match(r"\s*[-*•]\s", lines[i]) and not lines[i].startswith("  ")), None)
+    if top is None or not (t := re.fullmatch(rf"\*\*\s*({translation.verdict_group()})\s*(?::\s*\*\*|\*\*\s*:)", lines[top].strip(), re.I)):
+        return None
+    before = next((z for z in reversed(lines[:top]) if z.strip()), "")
+    return None if before.lstrip().startswith("#") else _verdict(t.group(1))
+
+
 def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = ()) -> str | None:
     """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
@@ -826,6 +843,8 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
                 if t:
                     return _verdict(t.group(1))
                 break
+        elif t := _grouped_bullet(lines, n, rx or name_rx(name)):
+            return t
     return None
 
 
