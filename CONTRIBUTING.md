@@ -22,6 +22,8 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\gamedata.py`, `images.py` | Game data and images |
 | `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
 | `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
+| `_app\pob_calc.py` | Damage numbers, calculated by the installed copy of Path of Building 2 |
+| `_app\item_summary.py`, `next_steps.py` | The short answer for an item, what to do next and what stands out |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
 | `_app\translation.py` | Languages on the server |
@@ -55,7 +57,7 @@ Items, modifiers, gems, areas and the list of all quests are loaded by each inst
 | **Towns** | `TOWN_ACT` in `_app\campaign.py` |
 | **Crafting rules and mechanics** for the AI | `_app\templates\knowledge.*.md` |
 
-The app compares these with the sources and says in the **Advisor** under **Game data** when something no longer matches.
+The app compares these with the sources and says in the **Settings** tab under **Version and data** when something no longer matches.
 
 ## Before a pull request
 

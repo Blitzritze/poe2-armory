@@ -23,7 +23,7 @@ body:
     id: test
     attributes:
       label: Self-test
-      description: In the app, click the palette icon at the top right, then “Self-test” and “Copy for a bug report”. The app has taken out names, folders and keys, but please read the text before you send it. If the app does not start, write that here.
+      description: In the app, open the Settings tab and click “Self-test”, then “Copy for a bug report”. The app has taken out names, folders and keys, but please read the text before you send it. If the app does not start, write that here.
       render: text
     validations:
       required: true
