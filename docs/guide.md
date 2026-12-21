@@ -81,12 +81,12 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 If you have [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on this PC, the app can let it calculate. Switch it on in the Character tab under **Damage and the largest hits you survive**. It is off at first.
 
-The window then shows how large a single hit of each kind can be that you survive now and in the next act, and the average hit of your skills. Every comparison of a new or a kept item shows what would change:
+The window then shows how large a single hit of each kind can be that you survive now and in the next act, and the average damage per hit of your skills. These are the same numbers as in the skill window of the game. Every comparison of a new or a kept item shows what would change:
 
-- **Hit** and **Speed** for each of your recorded skills, as a change in percent. Damage over time if a skill does not hit
+- **Hit** and **Speed** for each of your recorded skills, as a change in percent. Damage over time if a skill does not hit. If an enemy makes a clear difference, for example because of its armour, the change against it is next to it
 - **Largest hit** for each kind of damage: how large a single hit can be that you survive with full Life
 
-The numbers are for the enemy you choose there: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included. There is no damage per second as a number, because it depends mostly on such settings and the game has nothing to compare it with.
+Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included.
 
 **Before there are any numbers, the app checks them.** Life, Mana, Energy Shield, Spirit, attributes and resistances have to be the same as in your character panel, and every item and passive has to arrive. If something does not match, the app shows what it is instead of a number. The usual reasons are an old character panel or an attribute that is missing in the passive tree.
 

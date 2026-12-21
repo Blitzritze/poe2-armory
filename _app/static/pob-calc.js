@@ -15,10 +15,10 @@ function pobHtml(p) {
   if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>')}</div>`;
   if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).join('; '))}`}</div></div>`;
   if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(LS(p.problems[0]))}</div></div>`;
-  const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time].some(x => x));
+  const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy].some(x => x));
   const rows = changed.map(s => pobRow(esc(gameWord(s.name)) + (s.minion ? L(' <span class="quiet small">(minions)</span>') : '') + (s.set > 1 ? L` <span class="quiet small">(set ${s.set})</span>` : ''),
     'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))
-      : [s.hit ? L`Hit ${percentSpan(s.hit)}` : '', s.over_time ? L`Damage over time ${percentSpan(s.over_time)}` : '', s.speed ? L`Speed ${percentSpan(s.speed)}` : ''].filter(Boolean).join(' · ')));
+      : [s.hit || s.enemy ? L`Hit ${percentSpan(s.hit)}` + (s.enemy == null ? '' : L` <span class="quiet small">(against ${POB_ENEMY()[pobInfo.enemy]} ${percentSpan(s.enemy)})</span>`) : '', s.over_time ? L`Damage over time ${percentSpan(s.over_time)}` : '', s.speed ? L`Speed ${percentSpan(s.speed)}` : ''].filter(Boolean).join(' · ')));
   const hits = p.defence.map(d => pobRow(d.key === 'physical' ? L('Largest physical hit') : L`Largest hit: <span class="e-${d.key}">${ELEM[d.key]}</span>`,
     `<span class="vn">${d.before ?? '∞'} → ${d.after ?? '∞'}</span>${d.percent == null ? '' : ' ' + percentSpan(d.percent)}`));
   return `<div class="pob">${head}<div class="deltas">${rows.join('')}${hits.join('')}</div>` +
@@ -26,7 +26,7 @@ function pobHtml(p) {
     (p.not_counted.length ? `<div class="quiet small">${L`Not counted: ${esc(p.not_counted.map(G).join('; '))}`}</div>` : '') + '</div>';
 }
 const pobSource = variants => pobInfo?.ok && variants.some(v => v.pob?.skills)
-  ? L`<div class="quiet small pob-source" title="The largest hit you survive with full Life. Damage is only shown as a change, because the game has no number it could be checked against.">Calculated by Path of Building 2 ${esc(pobInfo.version)} against ${POB_ENEMY()[pobInfo.enemy]}, without charges and without ailments such as Ignite.</div>` : '';
+  ? L`<div class="quiet small pob-source" title="Without charges and without ailments such as Ignite">Calculated by Path of Building 2 ${esc(pobInfo.version)}: damage as in the skill window of the game, largest hits against ${POB_ENEMY()[pobInfo.enemy]}.</div>` : '';
 
 // One line for a kept item. Skills with the same change stand together
 function pobShort(p) {
@@ -68,15 +68,15 @@ function renderPobCalc(p) {
     const known = Object.values(p.hits || {}).filter(x => x != null), least = known.length ? Math.min(...known) : null;
     const hits = p.ok ? Object.entries(p.hits).map(([k, v]) => row(k === 'physical' ? L('Physical') : `<span class="e-${k}">${ELEM[k]}</span>`,
       `<span class="${v === least ? 'pob-least' : ''}">${v == null ? L('immune') : fmt(v)}</span>` + (p.next_hits && p.next_hits[k] !== v ? ` <span class="quiet">(${p.next_hits[k] == null ? L('immune') : fmt(p.next_hits[k])})</span>` : ''))).join('') : '';
-    const skills = p.ok ? p.skills.map(s => row(esc(gameWord(s.name)) + (s.minion ? L(' <span class="quiet small">(minions)</span>') : ''),
-      s.over_time ? L`${fmt(Math.round(s.over_time))} per second` : fmt(Math.round(s.hit)))).join('') : '';
+    const skills = p.ok ? p.skills.map(s => row(esc(gameWord(s.name)) + (s.part ? ` <span class="quiet small">${esc(gameWord(s.part))}</span>` : '') + (s.minion ? L(' <span class="quiet small">(minions)</span>') : ''),
+      s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)))).join('') : '';
     const waiting = L`<div class="thinking small">Path of Building 2 ${esc(p.version)} is starting and calculates your character …</div>`;
     r = p.ok || p.checking ? L`<div class="build-grid">
       <div><h4>Largest hit you survive</h4>${p.checking ? waiting : hits}<div class="quiet small pob-hint">${p.checking ? '' : L('A single hit up to this size leaves you alive if your Life is full. Higher is better, your weakest is red.') +
         (p.next_hits ? L` In brackets: ${p.next_act > 6 ? L('in the endgame') : L`in Act ${p.next_act}`}, with its higher resistance penalty.` : '')}</div></div>
-      <div><h4>${L`Average hit against ${enemy[p.enemy]}`}</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L('Good for before and after, not for comparing skills with each other: some hit several times per use.')}</div></div>
+      <div><h4>Average damage per hit</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L('The same numbers as in the skill window of the game, with full Life and Mana. Do not compare skills with each other: some hit several times per use.')}</div></div>
       <div><h4>Settings</h4>${toggle}
-        <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="Damage and the largest hits depend on it">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
+        <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits depend on it. For damage it is named if it makes a difference">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
         ${p.ok ? L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>` : ''}</div></div>` +
       (p.ok ? infoBox([L('<b>What it is for:</b> copy an item in the game. The loot tab then shows how much it changes these numbers, before you equip it. Your kept items show it too, and the AI gets the numbers for its verdict.')]) : '')
       : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +

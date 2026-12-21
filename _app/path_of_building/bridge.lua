@@ -96,43 +96,83 @@ local function popup()
 end
 
 local ready -- set by commands.load
+-- The skill window of the game leaves out damage of a random element, the sources count a third of it for each one
+local function withoutRandomElement(env)
+	local skill = env.player.mainSkill
+	for _, name in ipairs({ "DamageGainAsRandom", "PhysicalDamageGainAsRandom" }) do
+		local sum = skill and skill.skillModList:Sum("BASE", skill.skillCfg, name) or 0
+		if sum > 0 then
+			env.player.modDB:NewMod(name, "BASE", -sum, "Armory")
+		end
+	end
+end
+
 -- Calculates with something else than what the build has, for example another item. set: the weapon set that is active meanwhile, every skill
--- belongs to it. Nothing of the build stays changed
-local function calculate(set, what)
+-- belongs to it. gem, part: the numbers of the skill window of the game instead, without an enemy, for this part of the skill (“Fissures” or “Vines”).
+-- Nothing of the build stays changed
+local function calculate(set, what, gem, part)
 	if not ready then
 		error("no character is loaded", 0)
 	end
-	local calcs, active = build.calcsTab.calcs, build.itemsTab.activeItemSet
-	local before = active.weaponSet
+	local calcs, active, input = build.calcsTab.calcs, build.itemsTab.activeItemSet, build.calcsTab.input
+	local setBefore, modeBefore, partBefore = active.weaponSet, input.misc_buffMode, gem and gem.statSetCalcs
 	active.weaponSet = set
+	if gem then
+		input.misc_buffMode = "BUFFED"
+		gem.statSetCalcs = gem.gemData and gem.gemData.grantedEffect and { [gem.gemData.grantedEffect.id] = part } or nil
+	end
 	local ok, env = pcall(function()
-		local env = calcs.initEnv(build, "CALCULATOR", what)
+		local env = calcs.initEnv(build, gem and "CALCS" or "CALCULATOR", what)
 		env.triggerSourceCache = {}
+		if gem then
+			withoutRandomElement(env)
+		end
 		calcs.perform(env)
 		return env
 	end)
-	active.weaponSet = before
+	active.weaponSet, input.misc_buffMode = setBefore, modeBefore
+	if gem then
+		gem.statSetCalcs = partBefore
+	end
 	if not ok then
 		error(plain(env), 0)
 	end
 	return env
 end
 
--- The damage of every skill the app has handed over, with this weapon set.
+-- The damage of every skill the app has handed over, with this weapon set: as in the skill window of the game, and against the enemy.
 local function skills(set, slot, item)
 	local out = {}
 	for i, group in ipairs(build.skillsTab.socketGroupList) do
-		if not group.source then
-			local env = calculate(set, { mainSocketGroup = i, repSlotName = slot, repItem = item })
+		local gem = group.gemList[1]
+		if not group.source and gem then
+			local what = { mainSocketGroup = i, repSlotName = slot, repItem = item }
+			local env = calculate(set, what)
 			local skill = env.player.mainSkill
 			local flags = skill and skill.activeEffect and skill.activeEffect.statSet and skill.activeEffect.statSet.skillFlags or {}
-			local minion = env.player.output.Minion
-			local d = numbers(minion or env.player.output, DAMAGE)
-			d.name, d.minion, d.off = group.gemList[1] and group.gemList[1].nameSpec or "", minion ~= nil, flags.disable and true or false
-			d.flags = {}
-			for name, on in pairs(flags) do if on == true then d.flags[#d.flags + 1] = name end end
-			table.sort(d.flags)
+			local shown = calculate(set, what, gem, 1).player.output
+			local d = numbers(shown.Minion or shown, DAMAGE)
+			d.EnemyDamage = numbers(env.player.output.Minion or env.player.output, DAMAGE).AverageDamage
+			d.name, d.minion, d.off = gem.nameSpec or "", shown.Minion ~= nil, flags.disable and true or false
 			out[#out + 1] = d
+		end
+	end
+	return out
+end
+
+-- Every part of every skill, as the tabs in the skill window of the game
+local function parts(set)
+	local out = {}
+	for i, group in ipairs(build.skillsTab.socketGroupList) do
+		local gem = group.gemList[1]
+		local effect = gem and gem.gemData and gem.gemData.grantedEffect
+		if not group.source and effect then
+			for n, part in ipairs(effect.statSets or {}) do
+				local output = calculate(set, { mainSocketGroup = i }, gem, n).player.output
+				local d = numbers(output.Minion or output, DAMAGE)
+				d.name, d.part, d.minion = gem.nameSpec or "", #effect.statSets > 1 and tostring(part.label or n) or "", output.Minion ~= nil
+				out[#out + 1] = d
+			end
 		end
 	end
 	return out
@@ -209,6 +249,7 @@ function commands.load(xml)
 end
 
 function commands.skills(set) return { skills = skills(tonumber(set)) } end
+function commands.parts(set) return { parts = parts(tonumber(set)) } end
 
 -- What the numbers are with another item. slot: as in the sources, for example “Ring 1”
 function commands.item(set, slot, text)

@@ -5,7 +5,7 @@ and without the right to write anything. It gets the character the app knows, ne
 
 Its numbers are only shown after checks: from one version to the next the same character has been calculated differently without any message. Everything
 the game shows itself has to be the same, every item, gem and passive has to arrive. If something is wrong there is a reason instead of a number.
-Damage is only shown as a change, for a named skill and a named enemy: the game has no number it could be compared with.
+The damage is the one of the skill window of the game: a hit with full Life and Mana, without an enemy. What an enemy changes is only named if it matters.
 """
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ NEEDED = ("Launch.lua", "manifest.xml", "lua51.dll", "lua-utf8.dll")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 START_S, ANSWER_S, IDLE_S = 60, 10, 600
 KNOWN_RESULTS = 400
+ENEMY_MATTERS = 5  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
 SLOTS = {ours: theirs for theirs, ours in pob_code.SLOTS.items()}
 QUESTS = {ours: node for node, ours in pob_code.QUESTS.items()}
@@ -221,6 +222,7 @@ def build(c: dict, gear: dict[str, str], enemy: str) -> str:
         f'<Gem nameSpec="{_text(n)}" level="{int(lv)}" quality="{int(q)}" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"/>'
         for n, lv, q in [(s["name"], s.get("level") or 1, s.get("quality") or 0), *((x, 1, 0) for x in s["supports"])]) + "</Skill>" for s in c["skills"])
     settings = f'<Input name="resistancePenalty" number="{int(c["penalty"])}"/><Input name="enemyIsBoss" string="{enemy if enemy in ENEMIES else "None"}"/>'
+    settings += "".join(f'<Input name="condition{x}" boolean="true"/>' for x in ("FullLife", "FullMana", "HighMana"))  # as when you look at the skill window of the game
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2>\n<Build targetVersion="0_1" viewMode="ITEMS" level="{int(c["level"])}" className="{_text(c["class"]["name"])}" '
             f'ascendClassName="{_text((c["ascendancy"] or {}).get("name", "None"))}" mainSocketGroup="1" characterLevelAutoMode="false"/>\n'
             f'<Tree activeSpec="1"><Spec title="Armory" treeVersion="{_text(c["tree"]["version"])}" classInternalId="{int(c["class"]["number"])}" '
@@ -309,7 +311,7 @@ def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], o
     for i, first in enumerate(next(iter(before.values()), [])):
         n = only or next((k for k in before if not before[k][i]["off"]), next(iter(before)))
         a, b = before[n][i], after[n][i]
-        hit, speed, over_time = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot"))
+        hit, speed, over_time, enemy = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot", "EnemyDamage"))
         d = {"name": first["name"], "minion": bool(a["minion"] or b["minion"]), "set": n}
         if a["off"] and b["off"]:
             continue
@@ -317,6 +319,8 @@ def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], o
             out.append({**d, "works": not b["off"]})
         elif hit is not None or over_time is not None:
             out.append({**d, "hit": hit, "speed": speed, "over_time": over_time if hit is None else None})
+            if hit is not None and enemy is not None and abs(enemy - hit) >= ENEMY_MATTERS:  # Armour, resistances, penetration
+                out[-1]["enemy"] = enemy
     return out
 
 
@@ -325,15 +329,15 @@ def largest_hits(stats: dict) -> dict[str, int | None]:
     return {k: round(stats[v]) if isinstance(stats.get(v), (int, float)) else None for k, v in HITS.items()}
 
 
-def own_skills(sets: dict[int, list[dict]]) -> list[dict]:
-    """What the skills do now, each with the first weapon set it works with. Skills without damage are left out."""
+def own_skills(sets: dict[int, list[dict]], parts: dict[int, list[dict]]) -> list[dict]:
+    """What the skills do now, every part of them as in the skill window of the game, each with the first weapon set it works with. Parts without damage are left out."""
     out = []
     for i, first in enumerate(next(iter(sets.values()), [])):
         n = next((k for k in sets if not sets[k][i]["off"]), None)
-        d = sets[n][i] if n else first
-        hit, over_time = d.get("AverageDamage") or 0, d.get("TotalDot") or 0
-        if n and (hit or over_time):
-            out.append({"name": d["name"], "minion": d["minion"], "set": n, "hit": round(hit, 1), "over_time": 0 if hit else round(over_time, 1), "speed": round(d.get("Speed") or 0, 2)})
+        for d in [x for x in parts.get(n, []) if x["name"] == first["name"]] if n else []:
+            hit, over_time = d.get("AverageDamage") or 0, d.get("TotalDot") or 0
+            if (hit or over_time) and not any(x["name"] == d["name"] and x["part"] == d["part"] for x in out):
+                out.append({"name": d["name"], "part": d["part"], "minion": d["minion"], "set": n, "hit": round(hit, 2), "over_time": 0 if hit else round(over_time, 2)})
     return out
 
 
@@ -502,6 +506,7 @@ class Calculator:
             notes.append(f"Lines of your gear that Path of Building 2 does not count: {'; '.join(lines[:6])}")
         worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]
         out["sets"] = {n: self.process.ask("skills", n)["skills"] for n in worn_sets}
+        out["parts"] = {n: self.process.ask("parts", n)["parts"] for n in worn_sets}
         out["empty"] = [{**x, "off": True} for x in next(iter(out["sets"].values()))]
         # The panel can be older than the gear. Then the character as it was at that time is compared, see server.py
         if c["sync"]["penalty"] != c["penalty"]:

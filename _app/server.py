@@ -3796,7 +3796,7 @@ def pob_status() -> dict:
         remember_sync()  # everything is the same as in the panel, so this is the character the panel belongs to
     out |= {**{k: known.get(k) for k in ("version", "problems", "notes", "same_since", "detail")}, "ok": not known["problems"]}
     if out["ok"]:
-        out |= {"hits": pob_calc.largest_hits(known["stats"]), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"]),
+        out |= {"hits": pob_calc.largest_hits(known["stats"]), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"], known["parts"]),
                 "next_act": int(asked.character.get("act") or 0) + 1}
     return out
 
@@ -3875,15 +3875,15 @@ def pob_text(comparison: dict) -> str:
             if "works" in s:
                 parts.append(f"{name}: {'works' if s['works'] else 'does NOT work'} with this weapon")
             elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed")) if s.get(k)]:
-                parts.append(f"{name}: {', '.join(what)}")
+                parts.append(f"{name}: {', '.join(what)}" + (f" (against the enemy {percent(s['enemy'])} per hit)" if s.get("enemy") is not None else ""))
         if p["skills"] and not parts:
             parts.append("damage of the skills unchanged")
         parts += [f"largest {d['key']} hit survived {d['before'] or 'immune'} → {d['after'] or 'immune'}" for d in p["defence"]]
         parts += [f"not counted: {'; '.join(p['not_counted'])}"] if p["not_counted"] else []
         lines.append(f"- as {va['slot_label']}: {'; '.join(parts) or 'no change'}")
     enemy = {"None": "normal monsters of the player’s level", "Boss": "a boss", "Pinnacle": "a pinnacle boss"}[pob_settings()["enemy"]]
-    return (f"\nCalculated by Path of Building 2 against {enemy}, without charges and ailments. Its values for this character are the ones of the game, so rely on them "
-            f"instead of estimating damage. Requirements are not part of it:\n" + "\n".join(lines)) if lines else ""
+    return (f"\nCalculated by Path of Building 2, without charges and ailments. Damage as in the skill window of the game, largest hits against {enemy}. Its values for this "
+            f"character are the ones of the game, so rely on them instead of estimating damage. Requirements are not part of it:\n" + "\n".join(lines)) if lines else ""
 
 
 def pob_ready() -> pob_calc.Asked | None:

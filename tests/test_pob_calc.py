@@ -66,9 +66,11 @@ class Pretended:
                 items.pop("Ring 1", None)
             groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
             return {"stats": self.stats, "items": items, "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
-        skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "Speed": 1.5, "TotalDot": 0}
+        skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "EnemyDamage": 80, "Speed": 1.5, "TotalDot": 0}
+        if command == "parts":
+            return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
         if command == "skills":
-            return {"skills": [{**skill, "AverageDamage": 50 if "Wand" in self.weapon else 100}]}
+            return {"skills": [{**skill, **({"AverageDamage": 50, "EnemyDamage": 24} if "Wand" in self.weapon else {})}]}
         return {"stats": self.item_stats, "skills": [{**skill, "Speed": 1.8}], "item": there(arguments[2])}
 
     def stop(self):
@@ -155,6 +157,9 @@ class Checks(unittest.TestCase):
         self.assertEqual(change({1: s(0)}, {1: s(0)}), [], "a skill without damage")
         self.assertEqual(change({1: s(100)}, {1: s(0, off=True)}), [{"set": 1, "works": False}])
         self.assertEqual(change({1: s(100, off=True), 2: s(100)}, {1: s(100, off=True), 2: s(150)}), [{"set": 2, "hit": 50.0, "speed": 0.0, "over_time": None}])
+        against = lambda hit, enemy: [{**s(hit)[0], "EnemyDamage": enemy}]  # noqa: E731
+        self.assertEqual(change({1: against(100, 80)}, {1: against(70, 58)}), [{"set": 1, "hit": -30.0, "speed": 0.0, "over_time": None}], "the enemy makes no difference worth telling")
+        self.assertEqual(change({1: against(100, 80)}, {1: against(100, 92)}), [{"set": 1, "hit": 0.0, "speed": 0.0, "over_time": None, "enemy": 15.0}], "penetration for example")
         self.assertEqual(pob_calc.defence_changes(STATS, {**STATS, "FireMaximumHitTaken": 1000, "ChaosMaximumHitTaken": 800}),
                          [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}, {"key": "chaos", "before": None, "after": 800, "percent": None}])
 
@@ -168,8 +173,9 @@ class Now(unittest.TestCase):
     def test_skills(self):
         s = lambda name, hit, off=False, dot=0: {"name": name, "minion": False, "off": off, "AverageDamage": hit, "Speed": 1.234, "TotalDot": dot}  # noqa: E731
         sets = {1: [s("A", 50.04), s("B", 0, off=True), s("Curse", 0), s("Poison", 0, dot=12.3), s("Never", 5, off=True)], 2: [s("A", 70), s("B", 9), s("Curse", 0), s("Poison", 0, dot=20), s("Never", 5, off=True)]}
-        self.assertEqual([(d["name"], d["set"], d["hit"], d["over_time"], d["speed"]) for d in pob_calc.own_skills(sets)],
-                         [("A", 1, 50.0, 0, 1.23), ("B", 2, 9, 0, 1.23), ("Poison", 1, 0, 12.3, 1.23)])
+        parts = {n: [{**x, "part": p, "AverageDamage": x["AverageDamage"] * k} for x in v for p, k in ((("Fissures", 1), ("Vines", .5)) if x["name"] == "A" else (("", 1),))] for n, v in sets.items()}
+        self.assertEqual([(d["name"], d["part"], d["set"], d["hit"], d["over_time"]) for d in pob_calc.own_skills(sets, parts)],
+                         [("A", "Fissures", 1, 50.04, 0), ("A", "Vines", 1, 25.02, 0), ("B", "", 2, 9, 0), ("Poison", "", 1, 0, 12.3)])
 
 
 class Calculating(unittest.TestCase):
@@ -207,10 +213,10 @@ class Calculating(unittest.TestCase):
     def test_a_weapon_is_loaded_as_a_new_character(self):
         a = self.asked()
         r = self.until(lambda: self.c.item(a, "weapon", WAND, {"ring1": RING, "weapon": WAND}))
-        self.assertEqual(r["skills"][0]["hit"], -50.0)
-        self.assertEqual([x[0] for x in self.process.asked], ["load", "skills", "load", "skills"])
+        self.assertEqual((r["skills"][0]["hit"], r["skills"][0]["enemy"]), (-50.0, -70.0))
+        self.assertEqual([x[0] for x in self.process.asked], ["load", "skills", "parts", "load", "skills"])
         self.until(lambda: self.c.item(a, "ring2", RING))
-        self.assertEqual([x[0] for x in self.process.asked][4:], ["load", "item"], "the old weapon is back before the next item")
+        self.assertEqual([x[0] for x in self.process.asked][5:], ["load", "item"], "the old weapon is back before the next item")
 
     def test_refused(self):
         for name, change, reason in (("values", {"stats": {**STATS, "Life": 945}}, "Life: 900 in the game, 945 in Path of Building 2"),
@@ -298,7 +304,7 @@ class App(unittest.TestCase):
         s = self.finished()
         self.assertEqual((s["ok"], s["problems"]), (True, []))
         self.assertEqual((s["hits"]["physical"], s["next_hits"]["physical"], s["next_act"]), (1000, 1000, server.read_char()["act"] + 1))
-        self.assertEqual([(d["name"], d["hit"]) for d in s["skills"]], [("Entangle", 100)])
+        self.assertEqual([(d["name"], d["part"], d["hit"]) for d in s["skills"]], [("Entangle", "Fissures", 100), ("Entangle", "Vines", 25)])
         self.assertEqual(server.read_json(server.C.at_sync, {})["time"], server.read_char()["sync"]["time"], "it keeps the character the panel belongs to")
         n = self.process.asked.count(("load",))
         self.assertTrue(self.finished()["ok"])
@@ -360,7 +366,7 @@ class App(unittest.TestCase):
         server.pob_action({"action": "on", "on": True})
         server.pob_wait([(item, RING, v)], server.state()["equip"])
         self.assertIn("- as Ring 2: Entangle: speed +20%; largest fire hit survived 1111 → 1000", server.pob_text(v))
-        self.assertIn("against normal monsters of the player’s level", server.pob_text(v))
+        self.assertIn("Damage as in the skill window of the game, largest hits against normal monsters of the player’s level", server.pob_text(v))
 
 
 @unittest.skipUnless(os.environ.get("ARMORY_POB") and pob_calc.find(), "needs Path of Building 2 and ARMORY_POB=1")
@@ -375,6 +381,10 @@ class Real(unittest.TestCase):
                 before, after = p.ask("skills", 1)["skills"], p.ask("item", 1, "Ring 2", RING)
                 self.assertEqual(before[0]["name"], "Entangle")
                 self.assertGreater(before[0]["AverageDamage"], 0)
+                parts = p.ask("parts", 1)["parts"]
+                self.assertEqual([x["part"] for x in parts], ["Fissures", "Vines"])
+                self.assertEqual(parts[0]["AverageDamage"], before[0]["AverageDamage"])
+                self.assertEqual(p.ask("skills", 1)["skills"], before, "looking at the parts changes nothing")
                 self.assertEqual(after["stats"]["ColdResistTotal"] - r["stats"]["ColdResistTotal"], 21)
                 self.assertFalse([x for x in p.ask("safety")["refused"] if x.startswith(("write", "read", "popen"))])
             finally:
