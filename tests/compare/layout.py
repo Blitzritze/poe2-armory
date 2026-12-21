@@ -44,7 +44,7 @@ ANSWERS = {
         "sets": {k: [{"id": "1", "title": "Maps", "active": True}, {"id": "2", "title": "", "active": False}] for k in ("item_set", "skill_set", "tree")}, "chosen": {"item_set": "1", "skill_set": "1", "tree": "1"},
         "items": [{"slot": "weapon2", "label": "Weapon (set 2)", "title": "Doom Hold", "item": RING, "unread": [], "problem": None, "now": "Behemoth Post", "same": False},
                   {"slot": "flask1", "label": "Life Flask", "title": "Dizzying Colossal Life Flask of the Verdant", "item": RING, "unread": [], "problem": None, "now": "Compact Colossal Mana Flask of the Plentiful", "same": False},
-                  {"slot": "ring1", "label": "Ring 1", "title": "Maelström Nail", "item": RING, "unread": ["+(10-20) to maximum Life"], "problem": None, "now": None, "same": False},
+                  {"slot": "ring1", "label": "Ring 1", "title": "Maelström Nail", "no_tier": True, "item": RING, "unread": ["+(10-20) to maximum Life"], "problem": None, "now": None, "same": False},
                   {"slot": "body", "label": "Body Armour", "title": "Grim Shroud", "item": RING, "unread": [], "problem": None, "now": "Grim Shroud", "same": True},
                   {"slot": "weapon", "label": "Weapon", "title": "Thunder Pole", "item": None, "unread": [], "now": "Behemoth Post", "same": False,
                    "problem": "This kind of weapon has elemental damage of its own, and the code does not say how much. Copy this item in the game."}],

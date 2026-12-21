@@ -315,20 +315,23 @@ def _in_range(part: str, line: str) -> bool:
     return len(values) == len(spans) and all(low - .005 <= v <= high + .005 for v, (low, high) in zip(values, spans))
 
 
-def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int) -> dict[int, tuple]:
+def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int, fractured: set[int] = frozenset()) -> dict[int, tuple]:
     """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
 
     lines: [("prefix" or "suffix", text without ranges)]. A modifier can have two lines, and two modifiers can have the same line. So all ways to explain
-    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 736 and gave no answer for 8."""
+    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 737 and gave no answer for 7.
+
+    fractured: lines that can be better than the item level allows."""
     ways: list[list] = [[] for _ in lines]
     for e in data()["pages"][page]["normal"]:
-        if ilvl and e[2] > ilvl:
+        too_high = ilvl and e[2] > ilvl
+        if too_high and not fractured:
             continue
         kind = {1: "prefix", 2: "suffix"}.get(e[1])
         places = [[i for i, (k, t) in enumerate(lines) if k == kind and _in_range(part, t)] for part in e[4].split(" / ")]
         if all(places):
             for chosen in itertools.product(*places):
-                if len(set(chosen)) == len(chosen):
+                if len(set(chosen)) == len(chosen) and (not too_high or fractured.issuperset(chosen)):
                     for i in chosen:
                         ways[i].append((chosen, e))
     found: list[dict] = []
@@ -373,7 +376,7 @@ def with_tiers(text: str) -> str:
         elif head and row.strip():
             lines.append((head[0], poeitem.clean(row)))
             at.append((n, head[1]))
-    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3)
+    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags})
     out, gone = {}, set()
     for i, (chosen, e) in known.items():
         if i != min(chosen) or len({at[c][1] for c in chosen}) > 1:  # “Fractured” belongs to the whole modifier

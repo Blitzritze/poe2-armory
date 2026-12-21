@@ -2083,6 +2083,21 @@ def load_missing_supports() -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+def complete_gear() -> None:
+    """Items from an export code get the names and tiers of their modifiers, also if the game data were not there yet when they were read."""
+    with LOCK:
+        raw = read_gear()[1]
+        new = {s: n for s in poeitem.WORN_SLOTS if (t := raw.get(s)) and t != poeitem.SAME and (n := gamedata.with_tiers(t)) != t}
+        if not new:
+            return
+        set_slots(new)
+        last = read_json(C.before_code, {})  # still the items of the last import for “Undo”
+        gear = (last.get("after") or {}).get("gear") or {}
+        if changed := {s: n.strip() for s, n in new.items() if gear.get(s) == raw[s].strip()}:
+            gear.update(changed)
+            write_json(C.before_code, last)
+
+
 def load_game_data(reason: str) -> None:
     """Loads and checks the data. Changes to your own items also show up in the overlay."""
     def progress(i: int, n: int) -> None:
@@ -2100,6 +2115,7 @@ def load_game_data(reason: str) -> None:
 
         b = gamedata.update(patch_key(), sample, progress, source)
         images.add_to_catalog(found)
+        complete_gear()
         if not b["first_time"]:
             images.load_catalog()
         own = gamedata.affected(b["changes"], own_items())
@@ -2269,6 +2285,10 @@ def check_loop() -> None:
     """Every 6 hours: missing images, new patch notes, then the game data if needed."""
     while True:
         gamedata.monsters(load=True)  # one small file a week, for armour and evasion in per cent
+        try:
+            complete_gear()
+        except OSError as e:  # another program has the file open: next time
+            translation.report(f"ERROR while saving: {e}")
         renew_tree()
         load_images()
         check_patch()
@@ -3393,6 +3413,8 @@ def read_pob_code(d: dict) -> dict:
         infos.append(f"The app has no place for: {', '.join(left)}")
     if n := pob_code.jewels(code, tree_):
         infos.append(f"The app does not record jewels. Left out: {n}")
+    if gear and not gamedata.data().get("pages"):
+        infos.append("The tiers of the modifiers are added by themselves as soon as the game data are loaded.")
     if skills["unknown"]:
         infos.append(f"Unknown gems, skipped: {', '.join(skills['unknown'][:8])}")
     if skills["off"]:
@@ -3408,6 +3430,11 @@ def read_pob_code(d: dict) -> dict:
         values = None  # calculated with the rules of an older version of the game
     return {"code": code, "gear": gear, "skills": skills, "passives": passives, "infos": infos, "quests": quests, "values": values, "values_problem": pob_values_problem(code, item_set, skill_set, tree_).get("problem"),
             "chosen": {"item_set": (item_set or {}).get("id"), "skill_set": (skill_set or {}).get("id"), "tree": (tree_ or {}).get("id")}}
+
+
+def no_tier(item: dict | None) -> bool:
+    """Whether the tier of a modifier is missing on this rare item, and will not come by itself."""
+    return bool(item and gamedata.data().get("pages")) and item["rarity"] == "Rare" and any(m["kind"] in ("prefix", "suffix") and not m["tier"] for m in item["mods"])
 
 
 def pob_values_problem(code: dict, *sets) -> dict:
@@ -3442,7 +3469,8 @@ def check_pob_code(d: dict) -> dict:
     for slot, x in r["gear"].items():
         item, worn = poeitem.parse(x["text"]) if x["text"] else None, equip.get(slot)
         items.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "title": x["name"], "item": gamedata.enrich(item), "unread": x["unread"], "problem": x["problem"],
-                      "now": worn["name"] if worn else None, "same": pob_code.alike(item, worn)})
+                      "now": worn["name"] if worn else None, "same": (same := pob_code.alike(item, worn)),
+                      "no_tier": no_tier(worn if same else item)})
     gems = []
     for s in r["skills"]["skills"]:
         old = skills.get(s["name"])

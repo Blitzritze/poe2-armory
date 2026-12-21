@@ -164,6 +164,11 @@ class Tiers(unittest.TestCase):
         r = self.rows("{ Prefix Modifier }", "+20 to Accuracy Rating", "{ Prefix Modifier }", "20% increased Physical Damage", "{ Prefix Modifier }", "+30 to Accuracy Rating")
         self.assertNotIn("Tier", "\n".join(r))
 
+    def test_fractured_modifiers_can_be_better(self):
+        """A real ring with item level 20 has a fractured modifier that needs level 24."""
+        self.assertEqual(self.rows("{ Fractured Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }')
+        self.assertNotIn("Tier", "\n".join(self.rows("{ Suffix Modifier }", "+12% to Fire Resistance", level=5)))
+
     def test_not_certain(self):
         life = ("{ Prefix Modifier }", "+22 to maximum Life")
         self.assertNotIn("Tier", "\n".join(self.rows(*life, level=90)), "two modifiers have this value")

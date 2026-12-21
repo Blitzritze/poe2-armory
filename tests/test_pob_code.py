@@ -582,7 +582,9 @@ class TakingOver(unittest.TestCase):
         (self.dir.parent / "tree").mkdir()
         (self.dir.parent / "tree/compact.json").write_text(json.dumps(TREE), encoding="utf-8")
         for p in (mock.patch.object(gamedata, "names", lambda wanted, source=None: (GEMS, set(BASES))), mock.patch.object(gamedata, "base_values", lambda wanted, source=None: BASES),
-                  mock.patch.object(gamedata, "charm_effects", lambda: {"Stone Charm": ["Cannot be Stunned"]}), mock.patch.object(gamedata, "monsters", lambda load=False, source=None: MONSTERS), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
+                  mock.patch.object(gamedata, "charm_effects", lambda: {"Stone Charm": ["Cannot be Stunned"]}),
+                  mock.patch.object(gamedata, "with_tiers", lambda text: text),  # the modifier data are not there everywhere, see test_gear_mode.py
+                  mock.patch.object(gamedata, "monsters", lambda load=False, source=None: MONSTERS), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -941,6 +943,34 @@ class TakingOver(unittest.TestCase):
             server.import_pob_code({"code": code, "parts": {"quests": True}})
         server.undo_pob_code()
         self.assertEqual(self.files()["character.json"], before["character.json"])
+
+    def test_tiers_that_come_later(self):
+        """At the very first start the game data are still being loaded. The items get their tiers afterwards, and “Undo” still works."""
+        before = self.files()
+        with mock.patch.object(gamedata, "data", lambda: {}):
+            r = server.check_pob_code({"code": self.panel()})
+            self.assertTrue(any("added by themselves" in x for x in r["infos"]))
+            self.assertEqual([x["no_tier"] for x in r["items"]], [False])
+            server.import_pob_code({"code": self.panel(), "parts": {"slots": ["ring1"]}})
+        with mock.patch.object(gamedata, "with_tiers", lambda text: text.replace("{ Prefix Modifier }", '{ Prefix Modifier "Hale" (Tier: 9) }')):
+            server.complete_gear()
+            self.assertEqual([m["tier"] for m in server.read_gear()[0]["ring1"]["mods"] if m["kind"] == "prefix"], [9])
+            server.complete_gear()
+        self.assertEqual(server.undo_pob_code()["kept"], [])
+        self.assertEqual(self.files()["gear.txt"], before["gear.txt"])
+
+    def test_a_missing_tier_is_reported_every_time(self):
+        """Also when nothing else is new, but not for an item that was copied in the game."""
+        p = mock.patch.object(gamedata, "data", lambda: {"pages": {"Rings": {"normal": []}}})
+        p.start()
+        self.addCleanup(p.stop)
+        code = self.panel()
+        self.assertEqual([x["no_tier"] for x in server.check_pob_code({"code": code})["items"]], [True])
+        server.import_pob_code({"code": code, "parts": {"slots": ["ring1"]}})
+        self.assertEqual([(x["same"], x["no_tier"]) for x in server.check_pob_code({"code": code})["items"]], [(True, True)])
+        text = server.read_gear()[1]["ring1"].replace("{ Prefix Modifier }", '{ Prefix Modifier "A" (Tier: 5) }').replace("{ Suffix Modifier }", '{ Suffix Modifier "of B" (Tier: 5) }')
+        server.set_slot("ring1", text)
+        self.assertEqual([(x["same"], x["no_tier"]) for x in server.check_pob_code({"code": code})["items"]], [(True, False)])
 
     def test_a_reward_the_guide_has_settled(self):
         """Ticked off without a choice of your own, the app shows the reward of the guide. If the code says the same, nothing is new."""

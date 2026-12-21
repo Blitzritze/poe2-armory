@@ -50,7 +50,7 @@ const pobState = (same, now) => same ? L('<span class="quiet">same as now</span>
 const pobGem = s => `${esc(G(s.name))} <span class="quiet">${L`Level ${s.level}`}${s.supports.length ? `: ${s.supports.map(n => esc(G(n))).join(', ')}` : ''}</span>`;
 function pobItem(x, chosen) {
   const box = `<input type="checkbox" data-slot="${x.slot}" ${chosen ? 'checked' : ''} ${x.problem || x.same ? 'disabled' : ''}>`;
-  return `<div class="pob-row${x.problem || x.same ? ' off' : ''}"><label>${box} <span class="quiet small">${esc(LS(x.label))}</span> <b class="${rarityClass(x.item)}">${esc(G(x.title))}</b></label>
+  return `<div class="pob-row${x.problem || x.same ? ' off' : ''}"><label>${box} <span class="quiet small">${esc(LS(x.label))}</span> <b class="${rarityClass(x.item)}">${esc(G(x.title))}</b>${x.no_tier ? ` <span class="info-i" title="${L('A tier is missing')}" aria-label="${L('A tier is missing')}">i</span>` : ''}</label>
     <span class="small">${x.problem ? '' : pobState(x.same, x.now && G(x.now))}</span>
     ${x.item ? `<button class="button mini" type="button" data-show title="${L('Show content')}" aria-label="${L('Show content')}" aria-expanded="false">▾</button>` : ''}
     ${x.problem ? `<div class="error small">${esc(LS(x.problem))}</div>` : ''}
@@ -61,8 +61,7 @@ function pobPart(part, chosen, title, content, more = '') {
   return `<div class="pob-row"><label><input type="checkbox" data-part="${part}" ${chosen ? 'checked' : ''} ${chosen === null ? 'disabled' : ''}> <b>${title}</b></label> <span class="small">${content}</span>${more}</div>`;
 }
 const pobQuestHint = r => (r.open_quests.length ? [L`<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: ${r.open_quests.map(n => esc(LS(G(n)))).join(' · ')}`] : []);
-const noTier = x => !x.same && x.item?.rarity === 'Rare' && x.item.mods.some(m => ['prefix', 'suffix'].includes(m.kind) && !m.tier);
-const pobTierHint = r => (r.items.some(noTier) ? [L`<b>The tier of some modifiers is not certain.</b> It is missing on these items. Copy them in the game (Ctrl+Alt+C) if you need it: ${r.items.filter(noTier).map(x => esc(G(x.title))).join(' · ')}`] : []);
+const pobTierHint = r => (r.items.some(x => x.no_tier) ? [L`<b>The tier of some modifiers is not certain.</b> It is missing on these items. Copy them in the game (Ctrl+Alt+C) if you need it: ${r.items.filter(x => x.no_tier).map(x => esc(G(x.title))).join(' · ')}`] : []);
 
 // The character panel only fits together with the gear it was calculated for
 function pobValues(v, other) {
@@ -105,7 +104,7 @@ async function previewPobCode(code, r) {
       const named = x => [x.class, x.ascendancy].filter(Boolean).map(n => esc(G(n))).join(' / ') + (x.level ? ` · ${L`Level ${x.level}`}` : '');
       const other = w && w.now.class && w.class && w.class !== w.now.class, newer = w && !other && (w.level > w.now.level || w.ascendancy && w.ascendancy !== w.now.ascendancy);
       wanted = null;
-      d.querySelector('.pob-hints').innerHTML = infoBox([...pobQuestHint(r), ...pobTierHint(r)]);
+      d.querySelector('.pob-hints').innerHTML = infoBox([...pobTierHint(r), ...pobQuestHint(r)]);
       content.innerHTML = infoBox(r.infos.map(x => esc(LS(x)))) + (r.items.length ? `<div class="pob-row"><label><input type="checkbox" data-all> <b>${L('Gear')}</b></label></div>
           <div class="pob-items">${r.items.map(x => pobItem(x, !x.problem && !x.same && !x.unread.length)).join('')}</div>` : '') +
         (r.items.length && r.missing.length ? L`<div class="quiet small pob-note">Not in the code, stays as it is: ${r.missing.map(x => `${esc(LS(x.label))} (${esc(G(x.now))})`).join(', ')}</div>` : '') +
