@@ -61,10 +61,11 @@ You can check that by hand for every item. This app does it for you, and it keep
 
 | Feature | What it does |
 |---|---|
-| **Loot check** | Shows the result in the game right after you copy an item. Compares it with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
+| **Loot check** | Shows the result in the game right after you copy an item. Starts with one line, such as “Damage +5%, but Lightning falls to 38% in Act 4”, and all numbers are one click away. Compares the item with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
+| **Character** | Your gear and your values on one page. **What stands out** at the top names low resistances, what falls in the next act and attributes that are only just enough. |
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
-| **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot, your own also from the game log, and suggests the next points. |
+| **Passive tree** | Your current tree next to the target from your guide, with the points you have used, what to take next and where the two differ. Reads both from a screenshot, your own also from the game log. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
 | **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. **If it is installed,** the app also shows how items, passives and supports change your damage, see [below](#optional-damage-numbers-with-path-of-building-2). |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
@@ -200,7 +201,7 @@ The setup opens by itself. Only your character is required. To compare items, th
 | `Ctrl+Alt+C` | Copies the item under your cursor. It appears in **Loot**, already compared. |
 | `F2` | Opens and closes the overlay. You can change the key in the overlay under **Settings**. |
 | `Esc` | Closes the overlay. |
-| `Win+Shift+S` | Takes a screenshot of your character panel, a passive tree or a guide. Click the screenshot button in the matching tab to read it, or paste it there with `Ctrl+V`. |
+| `Win+Shift+S` | Takes a screenshot of your character panel, a passive tree or a guide. Then click the screenshot button in the matching tab, usually under **More** or **Update tree**. It shows the latest one and asks before reading it. |
 
 The AI always answers with one of these verdicts:
 
@@ -211,7 +212,7 @@ The AI always answers with one of these verdicts:
 
 If you follow a **Keep**, click the button of the same name. The app remembers the item and tells you when it becomes useful or outdated.
 
-Four switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Keep mode** for gear in your stash that you want to keep, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md). To replace the gear you wear with every copy, click **Overwrite gear** in the Character tab.
+Four switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Keep mode** for gear in your stash that you want to keep, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md). To replace the gear you wear with every copy, click **More** and then **Overwrite gear** in the Character tab.
 
 ## Updates
 
@@ -331,7 +332,7 @@ python server.py --game-log "D:\Games\Path of Exile 2\logs\Client.txt"
 <details>
 <summary><b>Something else is wrong, or you want to report a bug</b></summary>
 
-Click **Self-test** under **Settings**. It checks the game log, copying items, the overlay, the game data, the folder and the AI, and tells you what to do.
+Click **Self-test** in the **Settings** tab. It checks the game log, copying items, the overlay, the game data, the folder and the AI, and tells you what to do.
 
 If that does not help, click **Copy for a bug report** there and [report the bug](https://github.com/Blitzritze/poe2-armory/issues/new?template=bug.yml). The app takes out names, folders, addresses and keys. You see the text before you copy it.
 
