@@ -104,8 +104,8 @@ Keep this table up to date and push it, a new session has to be able to continue
 
 | Part | State | Commits | Notes |
 |---|---|---|---|
-| 1. Baseline | open | | |
-| 2. Code | open | | |
+| 1. Baseline | done | | 467 tests pass, 0 warnings, the only skipped one passes with the real Path of Building 2. Also without a network and each of the 29 files alone. Languages: complete, 3 entries per file are not used any more. `numbers.py`: 10292 values, 0 different. Python 3.14 is only checked by reading the code: nothing that was removed is used |
+| 2. Code | in progress | | |
 | 3. Path of Building 2 | open | | |
 | 4. Own calculations | open | | |
 | 5. Interface | open | | |
