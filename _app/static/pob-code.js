@@ -60,10 +60,9 @@ function pobItem(x, chosen) {
 function pobPart(part, chosen, title, content, more = '') {
   return `<div class="pob-row"><label><input type="checkbox" data-part="${part}" ${chosen ? 'checked' : ''} ${chosen === null ? 'disabled' : ''}> <b>${title}</b></label> <span class="small">${content}</span>${more}</div>`;
 }
-// What the player has to know or do. It must not get lost between the rest, so it has a symbol and the accent colour
-const infoBox = list => (list.length ? `<div class="info-box">${list.map(x => `<span class="info-i" aria-hidden="true">i</span><div>${x}</div>`).join('')}</div>` : '');
 const pobQuestHint = r => (r.open_quests.length ? [L`<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: ${r.open_quests.map(n => esc(LS(G(n)))).join(' · ')}`] : []);
-const pobTierHint = r => (r.items.some(x => !x.same && x.item?.rarity === 'Rare') ? [L('<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.')] : []);
+const noTier = x => !x.same && x.item?.rarity === 'Rare' && x.item.mods.some(m => ['prefix', 'suffix'].includes(m.kind) && !m.tier);
+const pobTierHint = r => (r.items.some(noTier) ? [L`<b>The tier of some modifiers is not certain.</b> It is missing on these items. Copy them in the game (Ctrl+Alt+C) if you need it: ${r.items.filter(noTier).map(x => esc(G(x.title))).join(' · ')}`] : []);
 
 // The character panel only fits together with the gear it was calculated for
 function pobValues(v, other) {

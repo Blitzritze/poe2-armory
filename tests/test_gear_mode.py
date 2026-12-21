@@ -1,0 +1,162 @@
+"""Gear mode: copied items replace the ones that are worn. And the tiers of an item that only has values. Items and tables are made up."""
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import gamedata  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+
+
+def item(name: str, class_: str = "Rings", base: str = "Topaz Ring", more: str = "") -> str:
+    return f'Item Class: {class_}\r\nRarity: Rare\r\n{name}\r\n{base}\r\n--------\r\nItem Level: 40\r\n--------\r\n{{ Prefix Modifier "Hale" (Tier: 9) — Life }}\r\n+20(15-24) to maximum Life{more}'
+
+
+class GearMode(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "A")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.addCleanup(setattr, server, "C", server.C)
+        server.C = server.Paths(self.dir / "A")
+        for name in ("beep", "show_card"):
+            p = mock.patch.object(server, name, lambda *a, **k: None)
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(server.gear_mode, False)
+        for slot in poeitem.WORN_SLOTS:
+            server.set_slot(slot, "")
+        server.set_slot("ring1", item("Old One"))
+        server.set_slot("ring2", item("Old Two"))
+        server.gear_mode(True)
+
+    def copy(self, text: str) -> str:
+        server.take_item(poeitem.parse(text), text)
+        return server.STATUS["last"]["target"]
+
+    def worn(self) -> dict:
+        return {s: i["name"] for s, i in server.read_gear()[0].items() if i}
+
+    def archive(self) -> str:
+        f = server.archive_file()
+        return f.read_text(encoding="utf-8") if f.exists() else ""
+
+    def test_replaces_and_keeps_the_old_one(self):
+        server.set_slot("gloves", item("Old Grip", "Gloves", "Mitts"))
+        self.assertEqual(self.copy(item("New Grip", "Gloves", "Mitts")), "Gear: Gloves (instead of Old Grip)")
+        self.assertEqual(self.worn()["gloves"], "New Grip")
+        self.assertIn("Old Grip", self.archive())
+        self.assertEqual(server.read_drops(), [], "not in the loot as well")
+        self.assertEqual(self.copy(item("New Grip", "Gloves", "Mitts")), "already recorded")
+        server.undo_gear()
+        self.assertEqual((self.worn()["gloves"], self.archive()), ("Old Grip", ""))
+        with self.assertRaisesRegex(RuntimeError, "nothing to undo"):
+            server.undo_gear()
+
+    def test_both_rings_in_any_order(self):
+        """You wear Old Two and a new ring. Whichever you copy first, these two are worn at the end."""
+        for first, second in (("Old Two", "New"), ("New", "Old Two"), ("New", "Newer")):
+            with self.subTest(first=first):
+                server.set_slots({"ring1": item("Old One"), "ring2": item("Old Two")})
+                server.gear_mode(True)
+                self.copy(item(first))
+                self.copy(item(second))
+                self.assertEqual({self.worn()["ring1"], self.worn()["ring2"]}, {first, second})
+
+    def test_the_other_ring(self):
+        self.copy(item("New"))
+        self.assertEqual((self.worn()["ring1"], [x["slot"] for x in server.STATUS["gear_last"]["others"]]), ("New", ["ring2"]))
+        with self.assertRaisesRegex(RuntimeError, "Unknown slot"):
+            server.undo_gear("helmet")
+        server.undo_gear("ring2")
+        self.assertEqual((self.worn()["ring1"], self.worn()["ring2"]), ("Old One", "New"))
+        self.assertIn("Old Two", self.archive())
+        self.assertNotIn("Old One", self.archive())
+
+    def test_a_better_text_of_the_same_item(self):
+        """An item from an export code has no tiers. The copy from the game replaces it without a trace in the archive."""
+        server.set_slot("ring2", "Item Class: Rings\nRarity: Rare\nMaelstrom Nail\nTopaz Ring\n--------\nItem Level: 40\n--------\n{ Prefix Modifier }\n+20 to maximum Life")
+        self.assertEqual(self.copy(item("Maelström Nail")), "Gear: Ring 2")
+        self.assertEqual((self.worn()["ring1"], self.worn()["ring2"], self.archive()), ("Old One", "Maelström Nail", ""))
+        self.assertIsNone(server.STATUS["gear_last"]["old"])
+
+    def test_two_handed(self):
+        server.set_slots({"weapon": item("Old Wand", "Wands", "Withered Wand"), "offhand": item("Old Focus", "Foci", "Twig Focus")})
+        self.copy(item("New Staff", "Staves", "Ashen Staff"))
+        self.assertEqual({k: v for k, v in self.worn().items() if "ring" not in k}, {"weapon": "New Staff"})
+        self.assertTrue("Old Wand" in self.archive() and "Old Focus" in self.archive())
+        server.undo_gear()
+        self.assertEqual({k: v for k, v in self.worn().items() if "ring" not in k}, {"weapon": "Old Wand", "offhand": "Old Focus"})
+
+    def test_weapons(self):
+        """A weapon of another kind replaces the one you wear, it does not go to an empty second set. That one can be chosen afterwards."""
+        server.set_slot("weapon", item("Old Wand", "Wands", "Withered Wand"))
+        self.assertEqual(self.copy(item("New Mace", "One Hand Maces", "Slim Mace")), "Gear: Weapon (instead of Old Wand)")
+        self.assertIn("weapon2", [x["slot"] for x in server.STATUS["gear_last"]["others"]])
+        server.undo_gear("weapon2")
+        self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("Old Wand", "New Mace"))
+
+    def test_two_weapons_of_the_same_kind(self):
+        server.set_slots({"weapon": item("Old Left", "One Hand Maces", "Slim Mace"), "offhand": item("Old Right", "One Hand Maces", "Slim Mace")})
+        for name in ("New Left", "New Right"):
+            self.copy(item(name, "One Hand Maces", "Slim Mace"))
+        self.assertEqual((self.worn()["weapon"], self.worn()["offhand"]), ("New Left", "New Right"))
+
+    def test_what_nobody_wears(self):
+        self.copy(item("For Sale", more="\r\n--------\r\nNote: ~b/o 1 exalted"))
+        self.copy("Item Class: Stackable Currency\r\nRarity: Currency\r\nExalted Orb\r\n--------\r\nStack Size: 7/20")
+        self.assertEqual((self.worn(), len(server.read_drops())), ({"ring1": "Old One", "ring2": "Old Two"}, 2))
+
+    def test_off(self):
+        server.gear_mode(False)
+        self.copy(item("Loot"))
+        self.assertEqual((self.worn()["ring1"], len(server.read_drops()), server.STATUS.get("gear_last")), ("Old One", 1, None))
+
+
+PAGE = {"Rings": {"normal": [["Hale", 1, 1, ["Life"], "+(10-19) to maximum Life"], ["Healthy", 1, 6, ["Life"], "+(20-29) to maximum Life"], ["Stout", 1, 90, ["Life"], "+(20-60) to maximum Life"],
+                             ["Heavy", 1, 1, ["Phys"], "(40-49)% increased Physical Damage"], ["Mixed", 1, 1, ["PhysAcc"], "(20-24)% increased Physical Damage / +(11-46) to Accuracy Rating"],
+                             ["Exact", 1, 1, ["Acc"], "+(11-32) to Accuracy Rating"], ["of Heat", 2, 1, ["Fire"], "+(6-10)% to Fire Resistance"], ["of Coal", 2, 12, ["Fire"], "+(11-15)% to Fire Resistance"]]}}
+
+
+class Tiers(unittest.TestCase):
+    def setUp(self):
+        gamedata._CACHE["index"].clear()
+        for p in (mock.patch.object(gamedata, "data", lambda: {"pages": PAGE}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": PAGE}}), mock.patch.object(gamedata, "page_for", lambda i: "Rings")):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(gamedata._CACHE["index"].clear)
+
+    def rows(self, *lines: str, more: str = "", level: int = 40) -> list[str]:
+        text = f"Item Class: Rings\nRarity: Rare\nLoop\nTopaz Ring\n--------\n{more}Item Level: {level}\n--------\n" + "\n".join(lines)
+        out = gamedata.with_tiers(text)
+        self.assertEqual(sorted(poeitem.clean(z) for z in out.split("\n") if not z.startswith("{")), sorted(poeitem.clean(z) for z in text.split("\n") if not z.startswith("{")), "no line is lost")
+        return out.split("--------\n")[-1].split("\n")
+
+    def test_like_a_copy_from_the_game(self):
+        self.assertEqual(self.rows("{ Prefix Modifier }", "+22 to maximum Life", "{ Fractured Suffix Modifier }", "+12% to Fire Resistance"),
+                         ['{ Prefix Modifier "Healthy" (Tier: 2) }', "+22(20-29) to maximum Life", '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }', "+12(11-15)% to Fire Resistance"])
+
+    def test_two_lines_of_one_modifier(self):
+        """20 % is only possible with the mixed one, so one of the two lines with Accuracy belongs to it. If both could, nothing is said about them."""
+        r = self.rows("{ Prefix Modifier }", "+20 to Accuracy Rating", "{ Prefix Modifier }", "20% increased Physical Damage", "{ Prefix Modifier }", "+40 to Accuracy Rating")
+        self.assertIn('{ Prefix Modifier "Mixed" (Tier: 1) }\n20(20-24)% increased Physical Damage\n+40(11-46) to Accuracy Rating', "\n".join(r))
+        self.assertIn('{ Prefix Modifier "Exact" (Tier: 1) }\n+20(11-32) to Accuracy Rating', "\n".join(r))
+        r = self.rows("{ Prefix Modifier }", "+20 to Accuracy Rating", "{ Prefix Modifier }", "20% increased Physical Damage", "{ Prefix Modifier }", "+30 to Accuracy Rating")
+        self.assertNotIn("Tier", "\n".join(r))
+
+    def test_not_certain(self):
+        life = ("{ Prefix Modifier }", "+22 to maximum Life")
+        self.assertNotIn("Tier", "\n".join(self.rows(*life, level=90)), "two modifiers have this value")
+        self.assertNotIn("Tier", "\n".join(self.rows("{ Prefix Modifier }", "+500 to maximum Life", "{ Suffix Modifier }", "Something new")))
+        for more in ("Corrupted\n--------\n", "Quality (Life Modifiers): +20%\n--------\n"):
+            self.assertNotIn("Tier", "\n".join(self.rows(*life, more=more)), "these values can be changed")
+
+
+if __name__ == "__main__":
+    unittest.main()

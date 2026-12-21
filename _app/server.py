@@ -146,6 +146,19 @@ def put_in_archive(entries: list[tuple[str, str]]) -> None:
             f.write(f"===== {header} =====\r\n{text.strip()}\r\n\r\n")
 
 
+def remove_from_archive(file: Path, entries: list[tuple[str, str]]) -> None:
+    """Items that are worn again are not in the archive any more."""
+    if not entries or not file.is_file():
+        return
+    content = file.read_bytes().decode("utf-8", "replace")
+    for header, text in entries:
+        content = content.replace(f"===== {header} =====\r\n{text.strip()}\r\n\r\n", "", 1)
+    if content.strip():
+        file.write_bytes(content.encode("utf-8"))
+    else:
+        file.unlink()
+
+
 # --- drops.txt -------------------------------------------------------------------------------
 
 _DROP_HDR = re.compile(r"^===== (.+?) =====[ \t]*\r?$", re.M)
@@ -1715,6 +1728,68 @@ def logger_loop():
             translation.report(f"ERROR while saving: {e}")
 
 
+def gear_mode(on: bool, setup: bool = False) -> None:
+    """Copied items go straight to the gear, in the setup and with the button in the Character tab."""
+    STATUS["gear_mode"], STATUS["_gear_done"], STATUS["_gear_setup"] = on, [], setup
+    if on:
+        STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = STATUS["vendor_mode"] = False
+    else:
+        STATUS.pop("gear_last", None)
+        STATUS.pop("_gear_before", None)
+
+
+def wear_copied(item: dict, text: str, slot: str | None = None) -> str:
+    """Puts a copied item into its slot, or into the one you have chosen. What was there goes to the archive. Returns what is shown for it."""
+    with LOCK:
+        slot = slot or setup_slot(item)
+        if not slot:
+            return "already recorded"
+        equip, raw = read_gear()
+        there, text = equip.get(slot), text.replace("\r\n", "\n")
+        better = pob_code.alike(item, there)  # the same item, only its text says more
+        before = {s: raw.get(s) or "" for s in poeitem.WORN_SLOTS}
+        for other in poeitem.SET_SLOTS:  # “the same as in set 1” means the old weapon
+            if raw.get(other) == poeitem.SAME and slot == other[:-1] and not better:
+                set_slot(other, raw.get(slot) or "")
+        set_slot(slot, text)
+        off = [] if better or not there else [(slot, there["text"])]
+        off += empty_other_hand(slot)
+        after = read_gear()[1]
+        off = [(s, t) for s, t in off if t not in after.values()]
+        headers = [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in off]
+        put_in_archive(headers)
+        STATUS.setdefault("_gear_done", []).append(slot)
+        take_from_loot(text)
+        label, old = poeitem.SLOT_LABEL.get(slot, slot), there["name"] if off and there else None
+        add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
+        # With two rings or several charms the app cannot know which one is gone. So it says what it has done, and it can be the other one
+        similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
+        STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
+        STATUS["_gear_before"] = {"before": {s: t for s, t in before.items() if (after.get(s) or "") != t}, "after": {s: after.get(s) or "" for s, t in before.items() if (after.get(s) or "") != t},
+                                  "archive": [archive_file().name, headers], "text": text}
+        return f"Gear: {label} (instead of {old})" if old else f"Gear: {label}"
+
+
+def undo_gear(other: str | None = None) -> None:
+    """Puts back what the last copied item has replaced. other: the slot it belongs to instead."""
+    with LOCK:
+        b, last = STATUS.get("_gear_before"), STATUS.get("gear_last")
+        raw = read_gear()[1]
+        if not b or any((raw.get(s) or "").strip() != t.strip() for s, t in b["after"].items()):
+            raise RuntimeError("There is nothing to undo.")
+        if other and other not in [x["slot"] for x in last["others"]]:
+            raise RuntimeError("Unknown slot.\x04setup")
+        set_slots(b["before"])
+        remove_from_archive(C.archive / Path(b["archive"][0]).name, b["archive"][1])
+        STATUS["_gear_done"] = [s for s in STATUS.get("_gear_done", []) if s != last["slot"]]
+        STATUS.pop("gear_last", None)
+        STATUS.pop("_gear_before", None)
+        if other:
+            wear_copied(poeitem.parse(b["text"]), b["text"], other)
+        else:
+            add_to_history(f"{last['name']} is not worn after all.")
+
+
 def take_item(item: dict, text: str) -> None:
     """Saves a copied item. Where it belongs depends on the mode that is switched on."""
     try:
@@ -1727,19 +1802,13 @@ def take_item(item: dict, text: str) -> None:
             show_card(item, target, compared=False)
             translation.report(f"Gem: {item['name']} → {target}")
             beep(high=not target.startswith("not assigned"))
-        # Gear mode (setup): equipped items go straight to the right slot
-        elif STATUS.get("gear_mode") and poeitem.slot_type(item["class"]) != "other":
-            slot = setup_slot(item)
-            if slot:
-                with LOCK:
-                    set_slot(slot, text.replace("\r\n", "\n"))
-                take_from_loot(text)
-                add_to_history(f"{item['name']} recorded as {poeitem.SLOT_LABEL.get(slot, slot)} during setup.")
-            target = f"Gear: {poeitem.SLOT_LABEL.get(slot, slot)}" if slot else "already recorded"
+        # Gear mode: equipped items go straight to the right slot. An item with a price is an offer, nobody wears it
+        elif STATUS.get("gear_mode") and poeitem.slot_type(item["class"]) != "other" and not item.get("price"):
+            target = wear_copied(item, text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
             show_card(item, target, compared=False)
-            translation.report(f"Setup: {item['name']} → {target}")
-            beep(high=bool(slot))
+            translation.report(f"Gear: {item['name']} → {target}")
+            beep(high=target != "already recorded")
         # Keep mode: items that are in the stash for later. Stackable things are stock, they do not belong here
         elif STATUS["keep_mode"] and poeitem.stack_amount(item) is None:
             target = keep_copied(item, text)
@@ -3294,6 +3363,8 @@ def read_pob_code(d: dict) -> dict:
         if any(b["class"] == "UtilityFlask" for x in code["items"].values() for b in pob_code.find_bases(pob_code.title_of(x), "Magic", bases, None)):
             bases = {**bases, **{n: [{**b, "effect": e} for b in bases[n]] for n, e in gamedata.charm_effects().items() if n in bases}}
         gear, left = pob_code.gear(code, item_set, bases)
+        for x in gear.values():
+            x["text"] = x["text"] and gamedata.with_tiers(x["text"])
     names, _ = gamedata.names(pob_code.gem_ids(skill_set)) if skill_set and skill_set["groups"] else ({}, None)
     skills = pob_code.skills(code, skill_set, names, item_set["slots"].get("Weapon 1") if item_set else None)
     own_class, own_asc = class_parts(read_char())
@@ -3584,15 +3655,7 @@ def _undo_pob_code(before: dict, after: dict, archive: Path) -> list[str]:
             kept.append(poeitem.SLOT_LABEL[slot])
     if back:
         set_slots(back)
-        if archive.is_file():  # they are worn again, so they are not in the archive any more
-            content = archive.read_bytes().decode("utf-8", "replace")
-            for slot, header, text in before["archive"][1]:
-                if slot in back:
-                    content = content.replace(f"===== {header} =====\r\n{text.strip()}\r\n\r\n", "", 1)
-            if content.strip():
-                archive.write_bytes(content.encode("utf-8"))
-            else:
-                archive.unlink()
+        remove_from_archive(archive, [(header, text) for slot, header, text in before["archive"][1] if slot in back] if archive.is_file() else [])
     if after["skills"] or "weapon" in after or "needs" in after:
         g = read_skills()
         if "needs" in after and g.get("needs") == after["needs"]:
@@ -4858,6 +4921,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({**result, "next_point": next_point()})
             if u == "/api/skills/mode":
                 STATUS["gem_mode"] = bool(d.get("on"))
+                if d.get("on"):
+                    gear_mode(False)
                 STATUS["gem_target"] = None
                 if STATUS["gem_mode"]:
                     STATUS["gem_session"] = []
@@ -4891,12 +4956,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(skills_answer())
             if u == "/api/vendor/mode":
                 STATUS["vendor_mode"] = bool(d.get("on"))
+                if d.get("on"):
+                    gear_mode(False)
                 STATUS["keep_mode"] = STATUS["keep_mode"] and not STATUS["vendor_mode"]  # what a vendor sells is not in your stash
                 return self._json({"ok": True, "vendor_mode": STATUS["vendor_mode"]})
             if u == "/api/keep/mode":
                 STATUS["keep_mode"] = bool(d.get("on"))
+                if d.get("on"):
+                    gear_mode(False)
                 STATUS["vendor_mode"] = STATUS["vendor_mode"] and not STATUS["keep_mode"]
                 return self._json({"ok": True, "keep_mode": STATUS["keep_mode"]})
+            if u == "/api/gear/mode":
+                gear_mode(bool(d.get("on")))
+                return self._json({"ok": True, "gear_mode": STATUS["gear_mode"]})
+            if u == "/api/gear/undo":
+                undo_gear(d.get("slot"))
+                return self._json({"ok": True})
             if u == "/api/stash/mode":
                 STATUS["stash_mode"] = bool(d.get("on"))
                 return self._json({"ok": True, "stash_mode": STATUS["stash_mode"]})
@@ -5016,8 +5091,9 @@ def switch_profile(folder: str, reason: str = "") -> None:
         d = characters.index(BASE)
         d["active"] = folder
         characters.write_index(BASE, d)
-        for k in ("stash_mode", "vendor_mode", "keep_mode", "gem_mode", "gear_mode"):
+        for k in ("stash_mode", "vendor_mode", "keep_mode", "gem_mode"):
             STATUS[k] = False
+        gear_mode(False)
         STATUS["gem_target"] = None
     try:
         add_quests_from_guide()
@@ -5137,16 +5213,27 @@ def setup_short() -> dict:
             "total": len(st["steps"])}
 
 
+def weapon_slots(item: dict, equip: dict) -> list[str]:
+    """Where this weapon, shield or quiver can go, in all weapon sets."""
+    return [poeitem.WEAPON_SETS[n][h == "offhand"] for n in range(1, poeitem.sets_possible(equip) + 1) for h in poeitem.hands(item, poeitem.in_set(equip, n))]
+
+
 def setup_slot(item: dict) -> str | None:
-    """Slot for an item copied in gear mode; None if exactly this item is already recorded."""
+    """Slot for an item copied in gear mode; None if exactly this item is already recorded.
+
+    “_gear_done”: slots whose item was copied since the mode is on. With two rings the second one therefore goes to the other slot, whatever comes first."""
     equip, raw = read_gear()
+    done = STATUS.setdefault("_gear_done", [])
     norm = lambda t: (t or "").replace("\r\n", "\n").strip()  # noqa: E731
-    if any(norm(t) == norm(item.get("text")) for t in raw.values()):
+    if there := next((s for s, t in raw.items() if norm(t) == norm(item.get("text"))), None):
+        done.append(there)
         return None
     type_, cl = poeitem.slot_type(item["class"]), item["class"]
+    if same := next((s for s in poeitem.WORN_SLOTS if equip.get(s) and s not in done and pob_code.alike(item, equip[s])), None):
+        return same  # the same item from an export code, the text of the game says more
 
     def free(*slots):
-        return next((x for x in slots if not equip.get(x)), slots[0])
+        return next((x for x in slots if not equip.get(x)), None) or next((x for x in slots if x not in done), slots[0])
     if type_ == "ring":
         return free("ring1", "ring2")
     if type_ == "charm":
@@ -5154,9 +5241,11 @@ def setup_slot(item: dict) -> str | None:
     if type_ == "flask":
         return "flask2" if "Mana" in cl else "flask1"
     if type_ in ("weapon", "offhand"):
-        every = [poeitem.WEAPON_SETS[n][h == "offhand"] for n in range(1, poeitem.sets_possible(equip) + 1) for h in poeitem.hands(item, poeitem.in_set(equip, n))]
+        every = weapon_slots(item, equip)
         empty = next((s for s in every if not equip.get(s)), None)
-        alike = next((s for s in every if equip.get(s) and equip[s]["class"] == cl), None)
+        alike = next((s for s in every if equip.get(s) and equip[s]["class"] == cl and s not in done), None)
+        if not STATUS.get("_gear_setup"):  # the button in the Character tab: a new weapon is worn instead of the old one, also if it is of another kind
+            return alike or next((s for s in every if equip.get(s) and s not in done), None) or empty or (every or [type_])[0]
         recorded = ((read_char().get("setup") or {}).get("confirmed") or {}).get("gear")  # afterwards a copied weapon is a better one, not one for the next set
         return (alike or empty if recorded else empty or alike) or (every or [type_])[0]
     return type_
@@ -5298,9 +5387,7 @@ def setup_action(d: dict) -> dict:
     elif a == "build_by_hand":
         setup_build_by_hand(d)
     elif a == "mode":
-        STATUS["gear_mode"] = bool(d.get("on"))
-        if STATUS["gear_mode"]:
-            STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = False
+        gear_mode(bool(d.get("on")), setup=True)
     elif a in ("confirm", "later", "clear_slot", "same_slot", "quests_until"):
         with LOCK:
             char = read_char()

@@ -989,6 +989,14 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Path of Building 2の書き出しコードから装備をまとめて読み込みます",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Path of Building 2からキャラクターを読み込む",
+    "<b>The tier of some modifiers is not certain.</b> It is missing on these items. Copy them in the game (Ctrl+Alt+C) if you need it: {0}": "<b>一部のMODのティアは確定できません。</b>次のアイテムにはティアがありません。必要ならゲーム内でコピーしてください（Ctrl+Alt+C）: {0}",
+    "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "装備モード: コピーしたアイテムが、その枠の装備を置き換えます。クリックでオフにします",
+    "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "ゲーム内でコピーしたアイテム（Ctrl+Alt+C）が、戦利品タブでクリックしなくても、その枠の装備を置き換えます",
+    "Overwrite gear": "装備を上書き",
+    "Stop overwriting": "上書きを終了",
+    "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>装備を上書き中です。</b>ゲーム内でコピーしたアイテム（Ctrl+Alt+C）が、その枠のアイテムを置き換えます。古いものはアーカイブに入ります。",
+    "Replaces {0}": "{0}を置き換えます",
+    "{0} instead": "代わりに{0}",
     "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>これらのクエストはコードに入っていません。</b>完了している場合は、キャンペーンタブでチェックを入れてください: {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Path of Building 2のエクスポートコードから、能力値、装備、スキル、パッシブツリーをAIなしで読み込みます",
@@ -1020,7 +1028,6 @@
     "changed": "変更",
     "Level and class": "レベルとクラス",
     "now {0}": "現在 {0}",
-    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>レアアイテムのMODのティアはコードに入っていません。</b>必要ならゲーム内でアイテムをコピーしてください（Ctrl+Alt+C）。",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Path of Building 2から取り込みました。置き換えたアイテムはアーカイブにあります。",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Path of Building 2を使っていますか？</b> 書き出しコード1つに、すべての装備、ジェム、パッシブツリーが入っています。",
     "Read export code": "書き出しコードを読み込む"
@@ -1153,6 +1160,10 @@
     "{0}, then edited in the app": "{0}、その後アプリで編集",
     "Gear: {0}": "装備：{0}",
     "already recorded": "記録済み",
+    "{0} recorded as {1}.": "{0}を{1}として記録しました。",
+    "{0} recorded as {1}, {2} taken off.": "{0}を{1}として記録し、{2}を外しました。",
+    "{0} is not worn after all.": "{0}はやはり装備していません。",
+    "Gear: {0} (instead of {1})": "装備: {0}（{1}の代わり）",
     "Market": "マーケット",
     "Vendor": "商人",
     "Vendor {0}": "商人 {0}",
@@ -1796,8 +1807,7 @@
       "Notables": "ノータブル",
       "According to the guide ({0}) this support belongs here": "ガイド（{0}）では、このサポートジェムがここに入ります",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "ジェムモード：スキル画面でスキルジェムをCtrl+Alt+Cでコピーし、続けてインベントリにあるそのサポートジェムをコピーします。次のスキルジェムから新しいグループになります。",
-      "Charm slots": "チャームスロット",
-      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>レアアイテムのMODのティアはコードに入っていません。</b>必要ならゲーム内でアイテムをコピーしてください（Ctrl+Alt+C）。"
+      "Charm slots": "チャームスロット"
     },
     "server": {
       "Life Flask": "ライフフラスコ",

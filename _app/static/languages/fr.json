@@ -990,6 +990,14 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Importe tout ton équipement d’un coup depuis un code d’export de Path of Building 2",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Importer ton personnage depuis Path of Building 2",
+    "<b>The tier of some modifiers is not certain.</b> It is missing on these items. Copy them in the game (Ctrl+Alt+C) if you need it: {0}": "<b>Le palier de certains mods n’est pas certain.</b> Il manque sur ces objets. Copie-les dans le jeu (Ctrl+Alt+C) si tu en as besoin : {0}",
+    "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "Mode équipement : chaque objet copié remplace celui que tu portes à son emplacement. Clique pour le désactiver",
+    "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "Chaque objet copié dans le jeu (Ctrl+Alt+C) remplace celui que tu portes à son emplacement, sans clic dans l’onglet Butin",
+    "Overwrite gear": "Remplacer l’équipement",
+    "Stop overwriting": "Arrêter de remplacer",
+    "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>Ton équipement est en train d’être remplacé.</b> Chaque objet copié dans le jeu (Ctrl+Alt+C) remplace celui de son emplacement. L’ancien va dans les archives.",
+    "Replaces {0}": "Remplace {0}",
+    "{0} instead": "Plutôt {0}",
     "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>Ces quêtes ne sont pas dans le code.</b> Coche-les dans l’onglet Campagne si tu les as terminées : {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Lit tes valeurs, ton équipement, les skills et l’arbre des talents depuis un code d’export de Path of Building 2, sans IA",
@@ -1021,7 +1029,6 @@
     "changed": "modifié",
     "Level and class": "Niveau et classe",
     "now {0}": "actuellement {0}",
-    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Les paliers des mods des objets rares ne sont pas dans le code.</b> Copie l’objet dans le jeu (Ctrl+Alt+C) si tu en as besoin.",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Repris de Path of Building 2. Les objets remplacés sont dans les archives.",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Tu utilises Path of Building 2 ?</b> Un seul code d’export contient tout ton équipement, les gemmes et l’arbre des talents.",
     "Read export code": "Importer un code d’export"
@@ -1154,6 +1161,10 @@
     "{0}, then edited in the app": "{0}, puis modifié dans l’app",
     "Gear: {0}": "Équipement : {0}",
     "already recorded": "déjà enregistré",
+    "{0} recorded as {1}.": "{0} enregistré comme {1}.",
+    "{0} recorded as {1}, {2} taken off.": "{0} enregistré comme {1}, {2} retiré.",
+    "{0} is not worn after all.": "{0} n’est finalement pas porté.",
+    "Gear: {0} (instead of {1})": "Équipement : {0} (à la place de {1})",
     "Market": "Marché",
     "Vendor": "Marchand",
     "Vendor {0}": "Marchand {0}",
@@ -1818,8 +1829,7 @@
       "According to the guide ({0}) this support belongs here": "D’après le guide ({0}), cette gemme de soutien va ici",
       "Not listed for this skill in the guide ({0})": "Absent du guide ({0}) pour cette aptitude",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Mode Gemmes : copie une gemme d’aptitude dans le panneau des aptitudes avec Ctrl+Alt+C, puis ses gemmes de soutien depuis ton inventaire. La gemme d’aptitude suivante commence un nouveau groupe.",
-      "Charm slots": "Emplacements de Charme",
-      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Les paliers des mods des objets rares ne sont pas dans le code.</b> Copie l’objet dans le jeu (Ctrl+Alt+C) si tu en as besoin."
+      "Charm slots": "Emplacements de Charme"
     },
     "server": {
       "Body Armour": "Armure de torse",

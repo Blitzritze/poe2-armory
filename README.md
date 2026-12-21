@@ -194,7 +194,7 @@ The AI always answers with one of these verdicts:
 
 If you follow a **Keep**, click the button of the same name. The app remembers the item and tells you when it becomes useful or outdated.
 
-Four switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Keep mode** for gear in your stash that you want to keep, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md).
+Four switches at the top right decide what happens to the items you copy: **Vendor mode** for items at a vendor, **Keep mode** for gear in your stash that you want to keep, **Stash mode** to record your currency and **Gem mode** to record your skills. Switch them off again when you are done. Everything else is in the [guide](docs/guide.md). To replace the gear you wear with every copy, click **Overwrite gear** in the Character tab.
 
 ## Updates
 

@@ -166,6 +166,8 @@ class Sets(unittest.TestCase):
 class Setup(unittest.TestCase):
     def record(self, *items: dict, confirmed: bool = False) -> dict:
         equip: dict = {}
+        self.addCleanup(server.gear_mode, False)
+        server.gear_mode(True, setup=True)
         with mock.patch.object(server, "read_gear", lambda: (equip, {})), mock.patch.object(server, "read_char", lambda: {"setup": {"confirmed": {"gear": confirmed}}}):
             for it in items:
                 equip[server.setup_slot(it)] = it

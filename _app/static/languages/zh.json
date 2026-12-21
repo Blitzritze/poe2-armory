@@ -989,6 +989,14 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "從 Path of Building 2 的匯出代碼一次讀取全部裝備",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "從 Path of Building 2 匯入角色",
+    "<b>The tier of some modifiers is not certain.</b> It is missing on these items. Copy them in the game (Ctrl+Alt+C) if you need it: {0}": "<b>部分詞綴的階級無法確定。</b>以下物品缺少階級。需要的話，請在遊戲中複製它們（Ctrl+Alt+C）：{0}",
+    "Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off": "裝備模式：每件複製的物品都會取代你在該欄位穿戴的物品。點擊即可關閉",
+    "Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab": "你在遊戲中複製的每件物品（Ctrl+Alt+C）都會取代該欄位穿戴的物品，不必再到戰利品分頁點擊",
+    "Overwrite gear": "覆寫裝備",
+    "Stop overwriting": "停止覆寫",
+    "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>正在覆寫你的裝備。</b>你在遊戲中複製的每件物品（Ctrl+Alt+C）都會取代該欄位的物品。舊的會移到封存。",
+    "Replaces {0}": "取代 {0}",
+    "{0} instead": "改為 {0}",
     "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>這些任務不在代碼中。</b>如果已經完成，請在劇情分頁中勾選：{0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "從 Path of Building 2 的匯出代碼讀取你的數值、裝備、技能和天賦樹，不需要 AI",
@@ -1020,7 +1028,6 @@
     "changed": "已變更",
     "Level and class": "等級和職業",
     "now {0}": "目前 {0}",
-    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>稀有物品詞綴的階級不在代碼中。</b>需要的話，請在遊戲中複製物品（Ctrl+Alt+C）。",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "已從 Path of Building 2 套用。被取代的物品在封存裡。",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>你有使用 Path of Building 2 嗎？</b>一個匯出代碼就包含全部裝備、寶石和天賦樹。",
     "Read export code": "匯入代碼"
@@ -1153,6 +1160,10 @@
     "{0}, then edited in the app": "{0}，之後在程式中編輯",
     "Gear: {0}": "裝備：{0}",
     "already recorded": "已經記錄過",
+    "{0} recorded as {1}.": "{0} 已記錄為{1}。",
+    "{0} recorded as {1}, {2} taken off.": "{0} 已記錄為{1}，並卸下 {2}。",
+    "{0} is not worn after all.": "{0} 其實沒有穿戴。",
+    "Gear: {0} (instead of {1})": "裝備：{0}（取代 {1}）",
     "Market": "市集",
     "Vendor": "商人",
     "Vendor {0}": "商人 {0}",
@@ -1788,8 +1799,7 @@
       "desecrated": "已褻瀆",
       "Notables": "核心天賦",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "寶石模式：在技能視窗用 Ctrl+Alt+C 複製一顆技能寶石，再從背包複製它的輔助寶石。下一顆技能寶石會開始新的一組。",
-      "Charm slots": "護符欄位",
-      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>稀有物品詞綴的階級不在代碼中。</b>需要的話，請在遊戲中複製物品（Ctrl+Alt+C）。"
+      "Charm slots": "護符欄位"
     },
     "server": {
       "Life Flask": "生命藥劑",

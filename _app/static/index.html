@@ -39,6 +39,9 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   </nav>
   <div class="status">
     <span id="logger" class="lamp"></span>
+    <label class="switch mode" id="gear-switch" title="Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off" hidden>
+      <input type="checkbox" id="gear-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 3.6L4 6.2l1.4 4.6 2.2-.6v10.2h8.8V10.2l2.2.6L20 6.2l-4.6-2.6a3.6 3.6 0 01-6.8 0z"/><path d="M12 11v9.4"/></svg><span class="mode-name">Gear<span class="ov-long"> mode</span></span>
+    </label>
     <label class="switch mode" title="Vendor mode: copied items count as vendor items: the AI says whether to buy them">
       <input type="checkbox" id="vendor-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6L5.6 4h12.8L20 9.6"/><path d="M4 9.6a2.66 2.66 0 005.33 0 2.66 2.66 0 005.34 0 2.66 2.66 0 005.33 0"/><path d="M5.6 12.4V20h12.8v-7.6M10 20v-4.6h4V20"/></svg><span class="mode-name">Vendor<span class="ov-long"> mode</span></span>
     </label>
@@ -117,7 +120,9 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div id="weapon-set"></div>
         <div id="charm-slots" class="charm-slots"></div>
         <div class="window-bar"><span class="quiet">Hover over an item for details. Swap items via the loot tab.</span>
-          <span class="button-group"><button class="button small" data-pob-code title="Reads your whole gear at once from an export code of Path of Building 2">Path of Building 2</button></span></div>
+          <span class="button-group"><button class="button small" id="gear-button" aria-pressed="false" title="Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab">Overwrite gear</button>
+            <button class="button small" data-pob-code title="Reads your whole gear at once from an export code of Path of Building 2">Path of Building 2</button></span></div>
+        <div id="gear-note"></div>
       </div>
     </div>
     <div class="window build">

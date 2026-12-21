@@ -89,6 +89,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 - **Equip**: click **Equip as …**. The old item goes to the archive.
 - **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, with the reason and a comparison with your current gear. **Check kept items** asks the AI only about those.
+- **Overwrite gear** (below the inventory in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. If the app has chosen the wrong ring, charm or weapon, click the other slot below the inventory, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
 - **Keep mode** (top right): copied weapons, armour, jewellery and other gear go straight to **Kept**. Use it for what is already in your stash. If you copy a kept item again after crafting on it, its entry is updated.
 - **Keep what you take off:** when you equip an item in the app, you can keep the old one. If the AI wrote that you should, this is already ticked, and its reason goes along.
 - **Copy again:** an item is never in the loot twice. If you switch on a mode and copy the same item again, it moves to the right place.
@@ -189,7 +190,8 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 
 - **Lines the app cannot read** are shown in red, and the item is not ticked then. It never guesses a value.
 - **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
-- **What the code does not contain:** the tiers of the modifiers on rare items, tags of gems, and which gem has which requirement. The app knows the highest one and shows it as **Skill gems**. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
+- **Tiers:** the code only has the values of the modifiers on rare items. The app finds name and tier in the modifier data, but only if the values leave no other possibility. The preview names the items where one is missing.
+- **What the code does not contain:** tags of gems, and which gem has which requirement. The app knows the highest one and shows it as **Skill gems**. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
 - **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and quests that give passive points. Tick those off in the Campaign tab.
 - **The character panel needs the gear of the code**, because the app takes the gear off its values. If you leave out an item, it cannot be ticked. Path of Building 2 calculates the percentages of armour and evasion for enemies of level 82. The app takes the ratings and calculates them for monsters of your level, as the game does.
 - **When something has changed in the game,** import your character in Path of Building 2 again and paste the new code. The preview shows what is different.

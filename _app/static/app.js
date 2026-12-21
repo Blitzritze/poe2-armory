@@ -249,6 +249,9 @@ function renderHeader() {
   $('#keep-mode').checked = !!st.keep_mode;
   $('#stash-mode').checked = !!st.stash_mode;
   $('#gem-mode').checked = !!st.gem_mode;
+  $('#gear-mode').checked = !!st.gear_mode;
+  $('#gear-switch').hidden = !st.gear_mode;  // only there while it is on: a forgotten one would overwrite your gear with loot
+  renderGearMode(st);
   const bl = S.images || {}, progress = $('#images-progress');
   progress.hidden = !bl.running || !bl.total;
   if (!progress.hidden) progress.innerHTML = L`<span>${esc(LS(bl.text))}: ${bl.finished} of ${bl.total}</span><i style="width:${Math.round(100 * bl.finished / bl.total)}%"></i>`;
@@ -263,6 +266,26 @@ $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
 $('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });
 $('#keep-mode').addEventListener('change', async e => { await api('/api/keep/mode', { on: e.target.checked }); poll(true); });
 $('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
+async function gearMode(on) { try { await api('/api/gear/mode', { on }); } catch (e) { showMessage(e.message); } poll(true); }
+$('#gear-mode').addEventListener('change', e => gearMode(e.target.checked));
+$('#gear-button').addEventListener('click', () => gearMode(!S.status.gear_mode));
+$('#gear-note').addEventListener('click', async e => {
+  const b = e.target.closest('[data-gear]');
+  if (!b) return;
+  try { await api('/api/gear/undo', { slot: b.dataset.gear || null }); } catch (err) { showMessage(err.message); }
+  poll(true);
+});
+let gearNote = '';
+function renderGearMode(st) {
+  const button = $('#gear-button'), last = st.gear_mode && st.gear_last;
+  button.classList.toggle('gold', !!st.gear_mode);
+  button.setAttribute('aria-pressed', !!st.gear_mode);
+  button.textContent = st.gear_mode ? L('Stop overwriting') : L('Overwrite gear');
+  const html = !st.gear_mode ? '' : infoBox([L`<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.`,
+    ...(last ? [`<b>${esc(LS(last.label))}</b>: ${last.old ? `${esc(G(last.old))} → ` : ''}${esc(G(last.name))} <span class="gear-undo"><button class="button mini" data-gear="">${L('Undo')}</button>` +
+      `${last.others.map(o => ` <button class="button mini" data-gear="${o.slot}" title="${esc(L`Replaces ${G(o.name)}`)}">${esc(L`${LS(o.label)} instead`)}</button>`).join('')}</span>`] : [])]);
+  if (html !== gearNote) $('#gear-note').innerHTML = gearNote = html;  // not at every update, a click could get lost
+}
 $('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
 async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }
 

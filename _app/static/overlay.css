@@ -69,6 +69,7 @@ html.overlay .button {
 }
 html.overlay .button:hover:not(:disabled) { background: rgba(255, 255, 255, .11); border-color: rgba(217, 179, 106, .5); }
 html.overlay .button.gold { background: linear-gradient(#f1da9f, #c99f57); color: #241808; border-color: transparent; text-shadow: none; }
+html.overlay .button.gold:hover:not(:disabled) { background: linear-gradient(#f7e3ae, #d2a95f); border-color: transparent; }
 html.overlay .button.small { padding: 3px 10px; font-size: 12.5px; }
 html.overlay .button.mini { padding: 0 8px; font-size: 11.5px; line-height: 20px; }
 html.overlay input, html.overlay select, html.overlay textarea {

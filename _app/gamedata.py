@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import html
+import itertools
 import json
 import re
 import threading
@@ -18,6 +19,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import poeitem
 import translation
 
 DIR = Path(__file__).resolve().parent / "game-data"
@@ -295,6 +297,112 @@ def mod_info(item: dict, mod: dict, page: str) -> dict | None:
             if b > 1:
                 info["next_from"] = tiers[b - 2]  # the tier above would need this item level
     return info
+
+
+# --- Tiers of an item that only has values -----------------------------------------------------------
+
+_SPAN = re.compile(r"\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)")
+_HEADER = re.compile(r"^\{ ((?:\w+ )*)(Prefix|Suffix) Modifier(?: \"[^\"]*\")? \}$")
+MAX_WAYS = 4000
+
+
+def _in_range(part: str, line: str) -> bool:
+    """“20% increased Physical Damage” is within “(20-24)% increased Physical Damage”."""
+    if re.sub(r"\s+", " ", _SPAN.sub("#", part)).strip().lower() != re.sub(r"\s+", " ", _SPAN.sub("#", line)).strip().lower():
+        return False
+    spans = [sorted((abs(float(a or c)), abs(float(b or c)))) for a, b, c in _SPAN.findall(part)]
+    values = [float(x) for x in _NUMBER.findall(line)]
+    return len(values) == len(spans) and all(low - .005 <= v <= high + .005 for v, (low, high) in zip(values, spans))
+
+
+def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int) -> dict[int, tuple]:
+    """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
+
+    lines: [("prefix" or "suffix", text without ranges)]. A modifier can have two lines, and two modifiers can have the same line. So all ways to explain
+    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 736 and gave no answer for 8."""
+    ways: list[list] = [[] for _ in lines]
+    for e in data()["pages"][page]["normal"]:
+        if ilvl and e[2] > ilvl:
+            continue
+        kind = {1: "prefix", 2: "suffix"}.get(e[1])
+        places = [[i for i, (k, t) in enumerate(lines) if k == kind and _in_range(part, t)] for part in e[4].split(" / ")]
+        if all(places):
+            for chosen in itertools.product(*places):
+                if len(set(chosen)) == len(chosen):
+                    for i in chosen:
+                        ways[i].append((chosen, e))
+    found: list[dict] = []
+
+    def explain(i: int, used: frozenset, groups: frozenset, count: dict, so_far: dict) -> None:
+        while i < len(lines) and i in used:
+            i += 1
+        if len(found) >= MAX_WAYS:
+            return
+        if i == len(lines):
+            found.append(so_far)
+            return
+        k = lines[i][0]
+        for chosen, e in ways[i]:
+            if not used & set(chosen) and not groups & set(e[3]) and count[k] < limit:
+                explain(i + 1, used | set(chosen), groups | set(e[3]), {**count, k: count[k] + 1}, {**so_far, **dict.fromkeys(chosen, (chosen, e))})
+        if not ways[i]:  # not in the list, for example from an essence or a desecration
+            explain(i + 1, used | {i}, groups, {**count, k: min(limit, count[k] + 1)}, so_far)
+    explain(0, frozenset(), frozenset(), {"prefix": 0, "suffix": 0}, {})
+    if len(found) >= MAX_WAYS:
+        return {}
+    key = lambda x: x and (x[0], x[1][0], x[1][2], tuple(x[1][3]))  # noqa: E731
+    return {i: found[0][i] for i in range(len(lines)) if found and found[0].get(i) and len({key(f.get(i)) for f in found}) == 1}
+
+
+def with_tiers(text: str) -> str:
+    """The text of an item with names, tiers and ranges of the modifiers, as the game writes them. Nothing is changed where they are not certain."""
+    item = poeitem.parse(text)
+    if not item or item["rarity"] not in ("Magic", "Rare") or {"Corrupted", "Twice Corrupted", "Mirrored"} & set(item["flags"]) or re.search(r"(?m)^Quality \(", text):
+        return text  # a corruption or the quality of jewellery changes values, so they could be in the range of another tier
+    page = page_for(item)
+    if not page:
+        return text
+    rows, heads, lines, at = text.split("\n"), [], [], []
+    head = None
+    for n, row in enumerate(rows):
+        if m := _HEADER.match(row):
+            head = (m[2].lower(), m[1])
+            heads.append(n)
+        elif row.startswith(("{", "---")):
+            head = None
+        elif head and row.strip():
+            lines.append((head[0], poeitem.clean(row)))
+            at.append((n, head[1]))
+    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3)
+    out, gone = {}, set()
+    for i, (chosen, e) in known.items():
+        if i != min(chosen) or len({at[c][1] for c in chosen}) > 1:  # “Fractured” belongs to the whole modifier
+            continue
+        tiers = sorted({x[2] for x in _index(page)["order"][(e[1], tuple(e[3]), _template(e[4]))]}, reverse=True)
+        block = [f'{{ {at[i][1]}{lines[i][0].title()} Modifier "{e[0]}" (Tier: {tiers.index(e[2]) + 1}) }}']
+        for part, c in zip(e[4].split(" / "), chosen):
+            spans = iter(_SPAN.findall(part))
+
+            def shown(m, spans=spans) -> str:
+                a, b, _ = next(spans)
+                return f"{m[0]}({a}-{b})" if a else m[0]
+            block.append(_NUMBER.sub(shown, rows[at[c][0]]))
+            gone.add(at[c][0])
+        out[at[i][0]] = block
+    result, pending = [], None
+    for n, row in enumerate(rows):
+        if n in heads or row.startswith("---"):
+            pending = row if n in heads else None  # a header is only written if a line of its own is left
+            if n not in heads:
+                result.append(row)
+        elif n in out:
+            result += out[n]
+        elif n not in gone:
+            if pending and row.strip():
+                result.append(pending)
+                pending = None
+            result.append(row)
+    return "\n".join(result)
 
 
 def open_affixes(item: dict) -> dict | None:

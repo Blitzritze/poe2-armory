@@ -14,6 +14,9 @@ const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 300)); if (PAGE
 window.addEventListener('error', e => { if (e.message) rememberError(`${e.message} in ${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
 window.addEventListener('unhandledrejection', e => rememberError(e.reason?.stack?.split('\n').slice(0, 2).join(' ') || e.reason));
 
+// What the player has to know or do. It must not get lost between the rest, so it has a symbol and the accent colour. list: HTML
+const infoBox = list => (list.length ? `<div class="info-box">${list.map(x => `<span class="info-i" aria-hidden="true">i</span><div>${x}</div>`).join('')}</div>` : '');
+
 // Shows a <dialog> and waits until it is closed. Returns the value of the button, '' for Esc or a click next to it
 const runDialog = (html, prepare) => new Promise(done => {
   const d = document.createElement('dialog');
