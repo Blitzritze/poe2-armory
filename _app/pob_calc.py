@@ -405,8 +405,9 @@ class Calculator:
                 self._want((a.key, slot, text), (a, (slot, text), new_gear))
         return known
 
-    def more(self, a: Asked, kind: str, what: tuple) -> dict | None:
-        """nodes: passives that are allocated together, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua."""
+    def more(self, a: Asked, kind: str, what: tuple, urgent: bool = False) -> dict | None:
+        """nodes: passives that are allocated together, or “-1” for one that is taken away, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua.
+        urgent: the player is looking at it right now."""
         k = (a.key, kind, what)
         with self.lock:
             if (self.characters.get(a.key) or {}).get("problems"):
@@ -416,6 +417,8 @@ class Calculator:
                 for old in [x for x in self.jobs if x[1] in MORE and x[0] != a.key]:  # for a character that has changed in the meantime
                     del self.jobs[old]
                 self._want(k, (a, (kind, what), None))
+                if urgent:
+                    self.jobs = {k: self.jobs.pop(k), **self.jobs}
         return known
 
     def wait(self, seconds: float) -> None:

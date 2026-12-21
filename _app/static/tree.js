@@ -389,7 +389,7 @@ function nodeTip(k) {
   else st.push(L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
-    `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
+    (window.pobTree ? pobNodeTip(k) : '') + `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
 }
 
 let drag = null;
@@ -417,6 +417,7 @@ cv.addEventListener('mousemove', e => {
     TREE.preview = TREE.edit && k && !treeOf(TREE.edit).nodes[k] ? pathTo(TREE.edit, k) : [];
     draw();
   }
+  TREE.mouse = e;
   if (k) showTip(e, nodeTip(k)); else tip.style.display = 'none';
 });
 cv.addEventListener('mouseleave', () => { TREE.hover = null; TREE.preview = []; tip.style.display = 'none'; draw(); });

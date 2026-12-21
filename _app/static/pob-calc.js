@@ -29,7 +29,7 @@ const pobSource = variants => pobInfo?.ok && variants.some(v => v.pob?.skills)
   ? L`<div class="quiet small pob-source" title="Without charges and without ailments such as Ignite">Calculated by Path of Building 2 ${esc(pobInfo.version)}: damage as in the skill window of the game, largest hits against ${POB_ENEMY()[pobInfo.enemy]}.</div>` : '';
 
 // One line for a kept item. Skills with the same change stand together
-function pobShort(p, digits = 0) {
+function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of one line
   const round = x => Math.round(x * 10 ** digits) / 10 ** digits;
   if (!p || p.refused || !pobInfo) return '';
   if (p.pending) return L('<span class="quiet small thinking">Path of Building 2 is calculating …</span>');
@@ -43,6 +43,7 @@ function pobShort(p, digits = 0) {
   const parts = Object.entries(groups).map(([what, names]) => `${names.join(', ')}: ${what}`);
   const hits = p.defence.filter(d => round(d.percent ?? 100)).map(d => `<span class="e-${d.key}">${d.key === 'physical' ? L('Physical') : ELEM[d.key]}</span> ${d.percent == null ? `${d.before ?? '∞'} → ${d.after ?? '∞'}` : percentSpan(round(d.percent))}`);
   if (hits.length) parts.push(L`Largest hits: ${hits.join(', ')}`);
+  if (lines) return parts;
   return `<span class="small pob-short">${parts.join(' · ') || L('No change to damage and largest hits')}</span>`;
 }
 

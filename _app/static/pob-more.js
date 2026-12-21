@@ -27,6 +27,7 @@ function pobPoll(name, path, tab, show) {
 // ---------- Passive tree ----------
 let pobNear = null;
 window.pobTree = () => {
+  pobNodes.clear();
   const target = TREE.targetChoice;
   pobPoll('tree', () => '/api/pob-calc/tree' + (target ? '?target=' + encodeURIComponent(target) : ''), 'tab-tree', d => {
     for (const [k, x] of Object.entries(d.next || {})) {
@@ -37,6 +38,7 @@ window.pobTree = () => {
     renderPobNear();
   });
 };
+const pobNearValue = e => (pobNearValue.chosen || 'survive') === 'survive' ? pobSurvive(e) : pobTotal(e.skills.find(s => s.name === pobNearValue.chosen));
 const pobFull = () => L(' <span class="quiet small" title="The app calculates with full Life and Mana. Without them this passive does less">only with full Life or Mana</span>');
 function renderPobNear() {
   const box = $('#tree-near'), d = pobNear;
@@ -48,8 +50,10 @@ function renderPobNear() {
   let wish = null;
   try { wish = localStorage.getItem('armory-near'); } catch { /* private window */ }
   const chosen = wish === 'survive' || skills.some(s => s.name === wish) ? wish : skills[0]?.name || 'survive';
-  const value = x => chosen === 'survive' ? pobSurvive(x.effect) : pobTotal(x.effect.skills.find(s => s.name === chosen));
-  const best = d.near.map(x => ({ ...x, value: value(x) })).filter(x => x.value >= .5).sort((a, b) => b.value / b.way.length - a.value / a.way.length).slice(0, 8);
+  pobNearValue.chosen = chosen;
+  const value = x => pobNearValue(x.effect);
+  // The way that brings the most for every point, it does not have to be the shortest
+  const best = d.near.map(x => ({ ...x, ...x.ways.map(w => ({ ...w, value: value(w) })).reduce((a, b) => b.value / b.way.length > a.value / a.way.length + 1e-9 ? b : a) })).filter(x => x.value >= .5).sort((a, b) => b.value / b.way.length - a.value / a.way.length).slice(0, 8);
   box.innerHTML = L`<div class="near-choice"><label class="act-choice">Best for <select id="near-choice">${skills.map(s => `<option value="${esc(s.name)}" ${s.name === chosen ? 'selected' : ''}>${L`Damage: ${esc(gameWord(s.name))}`}</option>`).join('')}
       <option value="survive" ${chosen === 'survive' ? 'selected' : ''}>Largest hits you survive</option></select></label></div>` +
     best.map(x => {
@@ -59,7 +63,7 @@ function renderPobNear() {
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
     (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating … ${d.pending} left</div>` : '') +
-    L('<div class="quiet small near-hint">Sorted by what every point brings, with everything on the way. The attributes on the way are not included. Click one to see the way. Your guide comes first: it also knows what you need later.</div>');
+    L('<div class="quiet small near-hint">Sorted by what every point brings, with everything on the way. If there are several ways, this is the best one. The attributes on the way are not included. Click one to see the way. Your guide comes first: it also knows what you need later.</div>');
 }
 $('#tree-near').addEventListener('change', e => {
   if (e.target.id !== 'near-choice') return;
@@ -72,6 +76,39 @@ $('#tree-near').addEventListener('click', e => {
   TREE.way = TREE.way?.has(row.dataset.node) ? null : new Set(row.dataset.way.split(','));
   renderPobNear(); draw();
 });
+
+// The tooltip of a passive. The numbers are asked for when the mouse rests on it for a moment
+const pobNodes = new Map();
+let pobNodeTimer = 0;
+function pobNodeTip(k) {
+  if (!pobInfo?.ok || /start/.test(TREE.K[k].t)) return '';
+  if (!pobNodes.has(k)) {
+    clearTimeout(pobNodeTimer);
+    pobNodeTimer = setTimeout(() => pobAskNode(k), 90);
+  }
+  return `<div class="tt-divider"></div><div class="tt-pob small">${pobNodeText(k)}</div>`;
+}
+async function pobAskNode(k) {
+  if (TREE.hover !== k) return;
+  let d;
+  try { d = await loadJson('/api/pob-calc/node?id=' + k); } catch { return; }
+  if (d.pending) { if (TREE.hover === k) setTimeout(() => pobAskNode(k), 150); return; }
+  pobNodes.set(k, d);
+  const el = $('.tt-pob', tip);
+  if (TREE.hover === k && el) { el.innerHTML = pobNodeText(k); if (TREE.mouse) tipPos(TREE.mouse); }
+}
+function pobNodeText(k) {
+  const d = pobNodes.get(k);
+  if (!d) return L('<span class="tt-grey thinking">Path of Building 2 is calculating …</span>');
+  if (!d.alone) return L('<span class="tt-grey">No numbers for this passive</span>');
+  const block = (title, e) => `<div class="tt-grey">${title}</div>` + (pobShort(e, 1, true).map(z => `<div>${z}</div>`).join('') || L('<div>No change to damage and largest hits</div>'));
+  const attribute = TREE.K[k].t === 'attribute' && !treeOf('current').attributes[k] ? L('<div class="tt-grey">The attribute you choose is not included.</div>') : '';
+  if (d.taken) return block(L('This point gives you'), d.alone) + attribute;
+  // Several ways: the one that brings the most for every point to the skill or the hits chosen under “Strong notables nearby”, otherwise to anything else
+  const all = e => pobSurvive(e) + Math.max(0, ...e.skills.map(pobTotal)), each = (w, f) => Math.round(f(w.effect) / w.way.length * 10);
+  const way = d.ways.filter(w => w.effect).sort((a, b) => each(b, pobNearValue) - each(a, pobNearValue) || each(b, all) - each(a, all) || a.way.length - b.way.length)[0];
+  return block(way ? L('This point alone') : L('This point would change'), d.alone) + attribute + (way ? block(L`With the way there, ${way.way.length} points`, way.effect) : '');
+}
 
 // ---------- Skills ----------
 window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-skills', d => {

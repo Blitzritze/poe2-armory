@@ -3907,12 +3907,7 @@ def pob_tree(target_key: str | None = None) -> dict:
     key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
     info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.compact()["nodes"]
     target = set(tree.get_target(status, key)["nodes"])
-    now = {"stats": known["stats"], "sets": known["sets"]}
-
-    def effect(before: dict | None, after: dict | None) -> dict | None:
-        if not before or not after or "sets" not in before or "sets" not in after:
-            return None
-        return {"skills": pob_calc.skill_changes(before["sets"], after["sets"]), "defence": pob_calc.defence_changes(before["stats"], after["stats"])}
+    now, effect = {"stats": known["stats"], "sets": known["sets"]}, pob_effect
     full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
     steps, before = {}, now
     for i, k in enumerate(info["next"]):
@@ -3920,13 +3915,42 @@ def pob_tree(target_key: str | None = None) -> dict:
         out["pending"] += after is None
         steps[k], before = {"effect": effect(before, after), "full": full([k])}, after
     near = []
-    for k, way in tree.nearby(set(status["current"]["nodes"]), info["start"], POB_REACH).items():
-        after = CALCULATOR.more(asked, "nodes", tuple(way))
-        out["pending"] += after is None
-        if what := effect(now, after):
-            near.append({"id": k, "way": way, "target": k in target, "full": full(way), "effect": what})
+    for k, ways in tree.ways(set(status["current"]["nodes"]), info["start"], POB_REACH).items():
+        answers = [(way, CALCULATOR.more(asked, "nodes", tuple(way))) for way in ways]
+        out["pending"] += sum(after is None for _, after in answers)
+        if found := [{"way": way, "full": full(way), "effect": what} for way, after in answers if (what := effect(now, after))]:
+            near.append({"id": k, "target": k in target, "ways": found})
     return {**out, "next": steps, "near": near, "reach": POB_REACH,
             "skills": [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if any(d["name"] == s["name"] and not d["minion"] for d in pob_calc.own_skills(known["sets"], known["parts"]))]}
+
+
+def pob_effect(before: dict | None, after: dict | None) -> dict | None:
+    if not before or not after or "sets" not in before or "sets" not in after:
+        return None
+    return {"skills": pob_calc.skill_changes(before["sets"], after["sets"]), "defence": pob_calc.defence_changes(before["stats"], after["stats"])}
+
+
+def pob_node(k: str) -> dict:
+    """For the tooltip of a passive: what it gives if it is allocated, otherwise what it would change alone and with every way to it."""
+    asked, known, out = pob_more()
+    if not known or known["problems"] or not (tree.DIR / "compact.json").exists() or k not in (K := tree.compact()["nodes"]):
+        return out
+    nodes, (cl, asc) = set(tree.read(C.tree)["current"]["nodes"]), tree.find_class(read_char().get("class", ""))
+    if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and K[k]["a"] != (asc or {}).get("id"):
+        return out
+    now = {"stats": known["stats"], "sets": known["sets"]}
+
+    def ask(*ids: str) -> dict | None:
+        after = CALCULATOR.more(asked, "nodes", ids, urgent=True)
+        out["pending"] += after is None
+        return after
+    if k in nodes:
+        alone = pob_effect(ask(f"-{k}"), now)
+        return {**out, "taken": True, "alone": alone}  # out last: it counts what is still missing
+    ways = [] if K[k].get("a") else tree.ways(nodes, (cl or {}).get("start"), POB_REACH).get(k, [])
+    ways = ways or [w for w in [tree.shortest(nodes, {x["start"] for x in (cl, asc) if x}, k)] if w]
+    alone, found = pob_effect(now, ask(k)), [{"way": w, "effect": pob_effect(now, ask(*w))} for w in ways if len(w) > 1]
+    return {**out, "taken": False, "ways": found, "alone": alone}
 
 
 def pob_supports() -> dict:
@@ -3973,7 +3997,8 @@ def pob_more_text(tree_too: bool = True) -> str:
         ranks = [(f"damage of {main['name']}", lambda x: pob_calc.total(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)))] if main else []
         ranks.append(("the largest hits you survive, average of all kinds", lambda x: round(sum(d["percent"] or 0 for d in x["effect"]["defence"]) / 5, 1)))
         for label, value in ranks:
-            best = sorted((x for x in near if value(x) >= .5), key=lambda x: -value(x) / len(x["way"]))[:5]
+            best = [{**x, **max(x["ways"], key=lambda w: value(w) / len(w["way"]))} for x in near]
+            best = sorted((x for x in best if value(x) >= .5), key=lambda x: -value(x) / len(x["way"]))[:5]
             if best:
                 lines.append(f"- Notables within {POB_REACH} points for {label}, best per point first: " + "; ".join(
                     f"{K[x['id']]['n']} {percent(value(x))} for {len(x['way'])} point{'s' if len(x['way']) > 1 else ''}" + (" (in the target tree)" if x["target"] else "")
@@ -5008,6 +5033,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(tree_texts(load=True))
             if u.path == "/api/pob-calc/tree":
                 return self._json(pob_tree(q.get("target", [None])[0]))
+            if u.path == "/api/pob-calc/node":
+                return self._json(pob_node(q.get("id", [""])[0]))
             if u.path == "/api/pob-calc/skills":
                 return self._json(pob_supports())
             if u.path == "/api/pob-calc":

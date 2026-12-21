@@ -270,17 +270,18 @@ function commands.item(set, slot, text)
 		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }), item = describe(item) }
 end
 
--- What more passives change. ids: “1,2,3”, all of them together
+-- What other passives change. ids: “1,2,3” for more, “-1” for one that is taken away, all of them together
 function commands.nodes(set, ids)
-	local add = {}
-	for id in ids:gmatch("%d+") do
+	local add, remove = {}, {}
+	for sign, id in ids:gmatch("(%-?)(%d+)") do
 		local node = build.spec.nodes[tonumber(id)]
 		if not node then
 			error("unknown passive " .. id, 0)
 		end
-		add[node] = true
+		(sign == "-" and remove or add)[node] = true
 	end
-	return { stats = numbers(calculate(tonumber(set), { addNodes = add }).player.output, STATS), skills = skills(tonumber(set), { addNodes = add }) }
+	local what = { addNodes = add, removeNodes = remove }
+	return { stats = numbers(calculate(tonumber(set), what).player.output, STATS), skills = skills(tonumber(set), what) }
 end
 
 -- What supports do for a skill: index: its place in the order of the app. Answers {base, without = {one for every own support}, with = {one for every

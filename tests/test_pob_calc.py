@@ -184,6 +184,33 @@ class Now(unittest.TestCase):
                          [("A", "Fissures", 1, 50.04, 0), ("A", "Vines", 1, 25.02, 0), ("B", "", 2, 9, 0), ("Poison", "", 1, 0, 12.3)])
 
 
+class Ways(unittest.TestCase):
+    """start - 1 is allocated. N is reached over a or b (both two points), over c and d (three), and over e, which lies next to 1 as well."""
+
+    def setUp(self):
+        kinds = {"start": "start", "N": "notable", "X": "notable", "Z": "asc-start", "Y": "notable"}
+        nodes = {k: {"n": k, "t": kinds.get(k, "normal"), "s": [], **({"a": "Druid1"} if k in "ZY" else {})} for k in ("start", "1", "a", "b", "c", "d", "e", "N", "X", "Z", "Y")}
+        edges = [["start", "1"], ["1", "a"], ["1", "b"], ["a", "N"], ["b", "N"], ["1", "c"], ["c", "d"], ["d", "N"], ["a", "e"], ["1", "e"], ["e", "N"], ["N", "X"], ["Z", "Y"], ["1", "Y"]]
+        for p in (mock.patch.object(server.tree, "compact", lambda: {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_every_way(self):
+        w = server.tree.ways({"1"}, "start", 3)
+        self.assertEqual(w["N"], [["a", "N"], ["b", "N"], ["e", "N"], ["c", "d", "N"]], "the shortest first, not a, e, N: whoever wants e begins there")
+        self.assertEqual(w["X"], [["a", "N", "X"], ["b", "N", "X"], ["e", "N", "X"]])
+        self.assertEqual(set(w), {"N", "X"}, "nothing of an ascendancy")
+        self.assertEqual(server.tree.ways({"1"}, "start", 1), {})
+        self.assertEqual(server.tree.ways({"1", "a", "N"}, "start", 3), {"X": [["X"]]})
+        self.assertEqual(server.tree.ways(set(), "start", 3)["N"][0], ["1", "a", "N"], "a new character")
+
+    def test_shortest_way(self):
+        go = server.tree.shortest
+        self.assertEqual(go({"1"}, {"start", "Z"}, "X"), ["a", "N", "X"])
+        self.assertEqual(go({"1"}, {"start", "Z"}, "Y"), ["Y"], "from the start of the ascendancy, not over the tree")
+        self.assertIsNone(go({"1"}, {"start", "Z"}, "X", 2))
+
+
 class Calculating(unittest.TestCase):
     def setUp(self):
         self.process = type("P", (Pretended,), {"asked": [], "started": 0})
@@ -419,7 +446,14 @@ class App(unittest.TestCase):
             server.pob_action({"action": "on", "on": True})
             r = self.all(server.pob_tree)
             text = server.pob_more_text()
-        near = {x["id"]: (x["way"], x["target"], x["full"], x["effect"]["skills"][0]["hit"], x["effect"]["defence"]) for x in r["near"]}
+            self.assertGreater(server.pob_node("N")["pending"], 0, "the page has to know that it is not finished")
+            tips = {k: self.all(lambda k=k: server.pob_node(k)) for k in ("1", "a", "N", "A", "start", "unknown")}
+        self.assertEqual((tips["1"]["taken"], tips["a"]["taken"], tips["a"]["ways"]), (True, False, []))
+        self.assertEqual(tips["a"]["alone"]["skills"][0]["hit"], 5.0)
+        self.assertEqual([(w["way"], w["effect"]["skills"][0]["hit"]) for w in tips["N"]["ways"]], [(["a", "b", "N"], 15.0)])
+        self.assertIn("alone", tips["A"], "a passive of the own ascendancy")
+        self.assertNotIn("alone", tips["start"] | tips["unknown"])
+        near = {x["id"]: (x["ways"][0]["way"], x["target"], x["ways"][0]["full"], x["ways"][0]["effect"]["skills"][0]["hit"], x["ways"][0]["effect"]["defence"]) for x in r["near"]}
         self.assertEqual(set(near), {"N", "M"}, "F is too far away")
         self.assertEqual(near["N"], (["a", "b", "N"], False, True, 15.0, [{"key": "physical", "before": 1000, "after": 1030, "percent": 3.0}]))
         self.assertEqual(near["M"][0], ["M"])

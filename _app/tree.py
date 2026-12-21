@@ -314,27 +314,48 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
     return order
 
 
-def nearby(current: set, start: str | None, reach: int) -> dict[str, list[str]]:
-    """Notables that are not allocated and at most `reach` points away: {notable: every passive on the shortest way, itself last}."""
+MAX_WAYS = 12  # for one notable. Usually there are one to three
+
+
+def ways(current: set, start: str | None, reach: int) -> dict[str, list[list[str]]]:
+    """Notables that are not allocated and at most `reach` points away: {notable: [every way to it, the shortest first]}. A way is all its passives, the notable last.
+    Ways that pass next to the allocated tree again are left out: whoever goes there would begin there."""
     nb, K = graph(), compact()["nodes"]
-    came: dict[str, str | None] = dict.fromkeys(set(current) | ({start} if start else set()))
-    q, out = deque((k, 0) for k in came), {}
+    owned = set(current) | ({start} if start else set())
+    free = lambda k: k not in owned and not K[k].get("a") and K[k]["t"] not in ("start", "asc-start")  # noqa: E731
+    found: dict[str, dict[frozenset, list[str]]] = {}
+
+    def go(way: list[str]) -> None:
+        k = way[-1]
+        if K[k]["t"] == "notable":
+            found.setdefault(k, {}).setdefault(frozenset(way), way)
+        if len(way) < reach:
+            for y in sorted(nb.get(k, ())):
+                if free(y) and y not in way and not any(z in owned for z in nb.get(y, ())):
+                    go([*way, y])
+    for k in sorted({y for x in owned for y in nb.get(x, ()) if free(y)}):
+        go([k])
+    return {k: sorted(v.values(), key=len)[:MAX_WAYS] for k, v in found.items()}
+
+
+def shortest(current: set, begin: set, goal: str, reach: int = 25) -> list[str] | None:
+    """The shortest way to a passive, itself last. begin: where the tree starts. An ascendancy is only reached inside of it. None if it is too far away."""
+    nb, K = graph(), compact()["nodes"]
+    came: dict[str, str | None] = dict.fromkeys(k for k in current | begin if K.get(k, {}).get("a") == K[goal].get("a"))
+    q = deque((k, 0) for k in came)
     while q:
         k, d = q.popleft()
-        if d >= reach:
-            continue
-        for y in sorted(nb.get(k, ())):
-            if y in came or K[y].get("a") or K[y]["t"] in ("start", "asc-start"):
-                continue
-            came[y] = k
-            q.append((y, d + 1))
-            if K[y]["t"] == "notable":
-                way, x = [], y
-                while x is not None and x not in current and x != start:
-                    way.append(x)
-                    x = came[x]
-                out[y] = way[::-1]
-    return out
+        if k == goal:
+            way: list[str] = []
+            while k is not None and k not in current and k not in begin:
+                way.append(k)
+                k = came[k]
+            return way[::-1]
+        for y in sorted(nb.get(k, ())) if d < reach else ():
+            if y not in came and K[y].get("a") == K[goal].get("a") and (y == goal or K[y]["t"] not in ("start", "asc-start")):
+                came[y] = k
+                q.append((y, d + 1))
+    return None
 
 
 # --- Status of the character --------------------------------------------------------------------

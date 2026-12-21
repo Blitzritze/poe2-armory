@@ -10,7 +10,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### New
 
 - **Damage and the largest hits you survive:** If you have Path of Building 2 on your PC, the app can let it calculate what an item changes. Every comparison then shows the change of each of your skills in percent and the largest hit of each kind that you survive, against normal monsters, a boss or a pinnacle boss. Your kept items show it too, and the AI gets the same numbers. Switch it on in the Character tab. There you also see your damage per hit, as in the skill window of the game, and what you survive now and in the next act
-- **Passives and supports with numbers:** The passive tree shows what your next points change and which notables nearby bring the most for every point. The Skills tab shows how much damage each support adds and which ones would add more
+- **Passives and supports with numbers:** The passive tree shows what your next points change and which notables nearby bring the most for every point, on the best way there. The tooltip of every passive shows what gets better and worse. The Skills tab shows how much damage each support adds and which ones would add more
 - The numbers are checked first: Life, attributes, resistances and more have to be the same as in your character panel. If something does not match, the app tells you what it is and shows no numbers
 - The app only reads the program files of Path of Building 2. Your builds in it are not touched
 
