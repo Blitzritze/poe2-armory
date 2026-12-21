@@ -989,7 +989,7 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Path of Building 2 내보내기 코드에서 모든 장비를 한 번에 읽어 옵니다",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Path of Building 2에서 캐릭터 불러오기",
-    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "패시브 포인트를 주는 퀘스트는 코드에 없습니다. 캠페인 탭에서 체크하세요.",
+    "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>이 퀘스트들은 코드에 없습니다.</b> 완료했다면 캠페인 탭에서 체크하세요: {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Path of Building 2의 내보내기 코드에서 수치, 장비, 스킬, 패시브 트리를 AI 없이 읽어 옵니다",
     "{0} new": "새 항목 {0}개",
@@ -1020,7 +1020,7 @@
     "changed": "변경됨",
     "Level and class": "레벨과 클래스",
     "now {0}": "현재 {0}",
-    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "희귀 아이템의 속성 등급은 코드에 없습니다. 필요하면 게임에서 아이템을 복사하세요(Ctrl+Alt+C).",
+    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>희귀 아이템의 속성 등급은 코드에 없습니다.</b> 필요하면 게임에서 아이템을 복사하세요(Ctrl+Alt+C).",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Path of Building 2에서 가져왔습니다. 교체된 아이템은 아카이브에 있습니다.",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Path of Building 2를 쓰나요?</b> 내보내기 코드 하나에 모든 장비, 젬, 패시브 트리가 들어 있습니다.",
     "Read export code": "내보내기 코드 불러오기"
@@ -1803,7 +1803,7 @@
       "According to the guide ({0}) this support belongs here": "가이드({0})에 따르면 이 보조 젬이 여기에 들어갑니다",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "젬 모드: 스킬 창에서 스킬 젬을 Ctrl+Alt+C로 복사한 다음 소지품에 있는 보조 젬을 복사하세요. 다음 스킬 젬부터 새 그룹이 시작됩니다.",
       "Charm slots": "호신부 슬롯",
-      "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "희귀 아이템의 속성 등급은 코드에 없습니다. 필요하면 게임에서 아이템을 복사하세요(Ctrl+Alt+C)."
+      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>희귀 아이템의 속성 등급은 코드에 없습니다.</b> 필요하면 게임에서 아이템을 복사하세요(Ctrl+Alt+C)."
     },
     "server": {
       "Life Flask": "생명력 플라스크",

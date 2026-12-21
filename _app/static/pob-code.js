@@ -60,6 +60,11 @@ function pobItem(x, chosen) {
 function pobPart(part, chosen, title, content, more = '') {
   return `<div class="pob-row"><label><input type="checkbox" data-part="${part}" ${chosen ? 'checked' : ''} ${chosen === null ? 'disabled' : ''}> <b>${title}</b></label> <span class="small">${content}</span>${more}</div>`;
 }
+// What the player has to know or do. It must not get lost between the rest, so it has a symbol and the accent colour
+const infoBox = list => (list.length ? `<div class="info-box">${list.map(x => `<span class="info-i" aria-hidden="true">i</span><div>${x}</div>`).join('')}</div>` : '');
+const pobQuestHint = r => (r.open_quests.length ? [L`<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: ${r.open_quests.map(n => esc(LS(G(n)))).join(' · ')}`] : []);
+const pobTierHint = r => (r.items.some(x => !x.same && x.item?.rarity === 'Rare') ? [L('<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.')] : []);
+
 // The character panel only fits together with the gear it was calculated for
 function pobValues(v, other) {
   const label = Object.fromEntries(SETUP_FIELDS), shown = x => (x == null || x === '' ? '–' : x) + '', pct = k => (k in ELEM ? '%' : '');
@@ -72,11 +77,11 @@ function pobValues(v, other) {
 function pobQuests(list, other) {
   const fresh = list.filter(q => !q.same);
   return pobPart('quests', fresh.length > 0 && !other, L('Quest rewards'), fresh.length ? L`<span class="good">${fresh.length} new</span>` : L('<span class="quiet">same as now</span>'),
-    fresh.length ? `<div class="small pob-gems">${fresh.map(q => `<div>${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(rewardText(q.reward))}</span></div>`).join('')}<div class="quiet">${L('Quests that give passive points are not in the code. Tick them off in the Campaign tab.')}</div></div>` : '');
+    fresh.length ? `<div class="small pob-gems">${fresh.map(q => `<div>${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(rewardText(q.reward))}</span></div>`).join('')}</div>` : '');
 }
 async function previewPobCode(code, r) {
   let parts = {}, wanted = null;  // wanted: whether the player wants the character panel, also while it is not possible
-  const answer = await runDialog(L`<p>What do you want to take over?</p><div class="pob-sets small"></div><div class="pob-content"></div><div class="small ask-name"></div>
+  const answer = await runDialog(L`<p>What do you want to take over?</p><div class="pob-sets small"></div><div class="pob-content"></div><div class="pob-hints"></div><div class="small ask-name"></div>
     <div class="button-group"><button class="button gold" data-first value="import">Take over</button><button class="button" value="">Cancel</button></div>`, d => {
     d.classList.add('ask-build', 'ask-pob');
     const content = d.querySelector('.pob-content'), sets = d.querySelector('.pob-sets'), go = d.querySelector('[value="import"]'), message = d.querySelector('.ask-name');
@@ -101,7 +106,8 @@ async function previewPobCode(code, r) {
       const named = x => [x.class, x.ascendancy].filter(Boolean).map(n => esc(G(n))).join(' / ') + (x.level ? ` · ${L`Level ${x.level}`}` : '');
       const other = w && w.now.class && w.class && w.class !== w.now.class, newer = w && !other && (w.level > w.now.level || w.ascendancy && w.ascendancy !== w.now.ascendancy);
       wanted = null;
-      content.innerHTML = (r.items.length ? `<div class="pob-row"><label><input type="checkbox" data-all> <b>${L('Gear')}</b></label></div>
+      d.querySelector('.pob-hints').innerHTML = infoBox([...pobQuestHint(r), ...pobTierHint(r)]);
+      content.innerHTML = infoBox(r.infos.map(x => esc(LS(x)))) + (r.items.length ? `<div class="pob-row"><label><input type="checkbox" data-all> <b>${L('Gear')}</b></label></div>
           <div class="pob-items">${r.items.map(x => pobItem(x, !x.problem && !x.same && !x.unread.length)).join('')}</div>` : '') +
         (r.items.length && r.missing.length ? L`<div class="quiet small pob-note">Not in the code, stays as it is: ${r.missing.map(x => `${esc(LS(x.label))} (${esc(G(x.now))})`).join(', ')}</div>` : '') +
         (r.values ? pobValues(r.values, other) : '') + (r.quests.length ? pobQuests(r.quests, other) : '') +
@@ -110,9 +116,7 @@ async function previewPobCode(code, r) {
           (r.weapon_supports.length ? `<div>${esc(LS('Weapon'))}<span class="quiet">: ${r.weapon_supports.map(n => esc(G(n))).join(', ')}</span></div>` : '') + '</div>' +
           (r.missing_skills.length ? L`<div class="quiet small pob-note">Not in the code, stays as it is: ${r.missing_skills.map(n => esc(G(n))).join(', ')}</div>` : '')) : '') +
         (p ? pobPart('passives', !p.same && !other, L('Passive Tree'), `${L`${p.amount} points`} · ${pobState(p.same, p.now ? L`${p.now} points` : '')}`) : '') +
-        (w ? pobPart('who', newer, L('Level and class'), `${named(w)} · ${named(w) === named(w.now) ? L('<span class="quiet">same as now</span>') : L`now ${named(w.now)}`}`) : '') +
-        (r.infos.length ? `<ul class="build-infos small">${r.infos.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` : '') +
-        (r.items.length ? L('<div class="quiet small pob-note">The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.</div>') : '');
+        (w ? pobPart('who', newer, L('Level and class'), `${named(w)} · ${named(w) === named(w.now) ? L('<span class="quiet">same as now</span>') : L`now ${named(w.now)}`}`) : '');
       update();
     };
     draw();
@@ -133,7 +137,7 @@ async function previewPobCode(code, r) {
       draw();  // after an error the set from before is shown and chosen again
     });
   });
-  return answer === 'import' ? { ...r.chosen, parts } : null;  // exactly what was shown
+  return answer === 'import' ? { ...r.chosen, parts, hints: pobQuestHint(r) } : null;  // exactly what was shown
 }
 
 async function undoPobCode() {
@@ -149,11 +153,13 @@ async function importPobCode() {
   } catch (e) { showMessage(e.message); return false; }
 }
 async function takePobCode(code, r) {
-  const chosen = await previewPobCode(code, r);
-  if (!chosen) return false;
+  const { hints, ...chosen } = await previewPobCode(code, r) || {};
+  if (!chosen.parts) return false;
   await api('/api/pob-code', { action: 'import', code, ...chosen });
   refreshGuide();
-  if (await askYesNo(L('Taken over from Path of Building 2. The replaced items are in the archive.'), L('OK'), L('Undo')) === false) await undoPobCode();
+  const answer = await runDialog(L`<p>Taken over from Path of Building 2. The replaced items are in the archive.</p>${infoBox(hints)}
+    <div class="button-group"><button class="button gold" data-first value="ok">OK</button><button class="button" value="undo">Undo</button></div>`);
+  if (answer === 'undo') await undoPobCode();
   return true;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-pob-code]')) importPobCode(); });

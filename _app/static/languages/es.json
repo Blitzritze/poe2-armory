@@ -989,7 +989,7 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Carga todo tu equipo de una vez desde un código de exportación de Path of Building 2",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Cargar tu personaje desde Path of Building 2",
-    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "Las misiones que dan puntos de pasivas no están en el código. Márcalas en la pestaña Campaña.",
+    "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>Estas misiones no están en el código.</b> Márcalas en la pestaña Campaña si las has completado: {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Lee tus valores, tu equipo, las skills y el árbol de pasivas de un código de exportación de Path of Building 2, sin IA",
     "{0} new": "{0} nuevas",
@@ -1020,7 +1020,7 @@
     "changed": "cambiado",
     "Level and class": "Nivel y clase",
     "now {0}": "ahora {0}",
-    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "El código no contiene los grados de los mods de los objetos raros. Copia el objeto en el juego (Ctrl+Alt+C) si los necesitas.",
+    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Los grados de los mods de los objetos raros no están en el código.</b> Copia el objeto en el juego (Ctrl+Alt+C) si los necesitas.",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Cargado desde Path of Building 2. Los objetos sustituidos están en el archivo.",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>¿Usas Path of Building 2?</b> Un solo código de exportación contiene todo tu equipo, las gemas y el árbol de pasivas.",
     "Read export code": "Cargar código de exportación"
@@ -1826,7 +1826,7 @@
       "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Modo Alijo: los objetos monetarios, runas y esencias copiados van al alijo con su cantidad, no al botín",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copia una gema de habilidad en el panel de habilidades con Ctrl+Alt+C y después sus gemas de asistencia desde tu inventario. La siguiente gema de habilidad empieza un grupo nuevo.",
       "Charm slots": "Espacios para vial",
-      "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "El código no contiene los grados de los mods de los objetos raros. Copia el objeto en el juego (Ctrl+Alt+C) si los necesitas."
+      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Los grados de los mods de los objetos raros no están en el código.</b> Copia el objeto en el juego (Ctrl+Alt+C) si los necesitas."
     },
     "server": {
       "Life Flask": "Frasco de vida",

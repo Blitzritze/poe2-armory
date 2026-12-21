@@ -990,7 +990,7 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Загружает всю экипировку сразу из кода экспорта Path of Building 2",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Загрузить персонажа из Path of Building 2",
-    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "Заданий, которые дают очки пассивок, в коде нет. Отметь их на вкладке «Кампания».",
+    "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>Этих заданий нет в коде.</b> Отметь их на вкладке «Кампания», если они выполнены: {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Считывает твои показатели, экипировку, скиллы и дерево пассивок из кода экспорта Path of Building 2, без ИИ",
     "{0} new": "новых: {0}",
@@ -1021,7 +1021,7 @@
     "changed": "изменено",
     "Level and class": "Уровень и класс",
     "now {0}": "сейчас {0}",
-    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "В коде нет тиров модов на редких предметах. Если они нужны, скопируй предмет в игре (Ctrl+Alt+C).",
+    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Тиров модов на редких предметах нет в коде.</b> Если они нужны, скопируй предмет в игре (Ctrl+Alt+C).",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Перенесено из Path of Building 2. Заменённые предметы лежат в архиве.",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Пользуешься Path of Building 2?</b> В одном коде экспорта есть вся экипировка, камни и дерево пассивок.",
     "Read export code": "Загрузить код экспорта"
@@ -1815,7 +1815,7 @@
       "Not listed for this skill in the guide ({0})": "В гайде ({0}) его нет у этого умения",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Режим «Камни»: скопируй камень умения в окне умений через Ctrl+Alt+C, затем его камни поддержки из инвентаря. Следующий камень умения начинает новую группу.",
       "Charm slots": "Ячейки для оберегов",
-      "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "В коде нет тиров модов на редких предметах. Если они нужны, скопируй предмет в игре (Ctrl+Alt+C)."
+      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Тиров модов на редких предметах нет в коде.</b> Если они нужны, скопируй предмет в игре (Ctrl+Alt+C)."
     },
     "server": {
       "Life Flask": "Флакон жизни",

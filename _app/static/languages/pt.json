@@ -990,7 +990,7 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Importa todo o seu equipamento de uma vez a partir de um código de exportação do Path of Building 2",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Importar seu personagem do Path of Building 2",
-    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "Missões que dão pontos de passiva não estão no código. Marque-as na aba Campanha.",
+    "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>Estas missões não estão no código.</b> Marque-as na aba Campanha se você já as concluiu: {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Lê seus valores, seu equipamento, as skills e a árvore de passivas de um código de exportação do Path of Building 2, sem IA",
     "{0} new": "{0} novas",
@@ -1021,7 +1021,7 @@
     "changed": "alterado",
     "Level and class": "Nível e classe",
     "now {0}": "agora {0}",
-    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "O código não contém os tiers dos mods de itens raros. Copie o item no jogo (Ctrl+Alt+C) se precisar deles.",
+    "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Os tiers dos mods de itens raros não estão no código.</b> Copie o item no jogo (Ctrl+Alt+C) se precisar deles.",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Importado do Path of Building 2. Os itens substituídos estão no arquivo.",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Você usa o Path of Building 2?</b> Um único código de exportação contém todo o seu equipamento, as gemas e a árvore de passivas.",
     "Read export code": "Importar código"
@@ -1820,7 +1820,7 @@
       "Not listed for this skill in the guide ({0})": "Não aparece no guia ({0}) para esta habilidade",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copie uma gema de habilidade no painel de habilidades com Ctrl+Alt+C e depois as gemas de reforço dela do seu inventário. A próxima gema de habilidade começa um novo grupo.",
       "Charm slots": "Espaços de patuá",
-      "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "O código não contém os tiers dos mods de itens raros. Copie o item no jogo (Ctrl+Alt+C) se precisar deles."
+      "<b>The tiers of the modifiers on rare items are not in the code.</b> Copy an item in the game (Ctrl+Alt+C) if you need them.": "<b>Os tiers dos mods de itens raros não estão no código.</b> Copie o item no jogo (Ctrl+Alt+C) se precisar deles."
     },
     "server": {
       "Life Flask": "Frasco de Vida",

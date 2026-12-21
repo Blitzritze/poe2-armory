@@ -906,8 +906,12 @@ class TakingOver(unittest.TestCase):
         code = self.panel(quests=",34570,30762,52660,12345", overrides='<VariantOverride nodeId="30762" effectId="27836"/><VariantOverride nodeId="52660" effectId="1"/>')
         found = {q["name"].split(" (")[0]: (q["reward"], q["same"]) for q in server.check_pob_code({"code": code})["quests"]}
         self.assertEqual((len(found), found["Tawhoa's Test"]), (3, ("+5 Dexterity", False)))
+        open_ = server.check_pob_code({"code": code})["open_quests"]
+        self.assertIn("The Crowbell", open_)  # passive points are not in the code
+        self.assertFalse({"Beira of the Rotten Pack", "Candlemass, the Living Rite"} & set(open_), "these would be in the code")
         before = self.files()
         self.assertEqual(server.import_pob_code({"code": code, "parts": {"quests": True}})["done"], ["quests"])
+        self.assertEqual(server.check_pob_code({"code": code})["open_quests"], [], "only when quests are read for the first time")
         done = {q["id"]: q for q in server.read_char()["quests"] if q.get("done")}
         self.assertEqual(set(done), {"king", "beira", "tawhoa", "venom-draught"})
         self.assertEqual((done["tawhoa"]["pick"], done["tawhoa"]["reward"], done["venom-draught"].get("pick")), ("dex", "+5 Dexterity", None))

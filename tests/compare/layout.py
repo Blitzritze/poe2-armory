@@ -55,6 +55,7 @@ ANSWERS = {
                                                                              ("fire", 76, 64), ("cold", 75, 75), ("lightning", 75, 83), ("chaos", 7, 7))], "same": False, "armour": 208, "evasion": 255,
                    "problem": "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again."},
         "quests": [{"name": "Beira of the Rotten Pack (Clearfell)", "reward": "+10% Cold", "same": False}, {"name": "Medallion (Valley of the Titans)", "reward": "+1 charm slot, 30% increased Charm Effect Duration", "same": False}],
+        "open_quests": ["The Crowbell", "Una's Hut", "Kabala, Constrictor Queen", "The Molten Vault"],
         "who": {"level": 44, "class": "Druid", "ascendancy": "Oracle", "act": 3, "now": {"level": 40, "class": "Druid", "ascendancy": "Oracle"}},
         "infos": ["The app does not record jewels. Left out: 2", "The code does not say which attribute the attribute nodes give (4 in this tree)."]},
     "/api/update": {"available": "9.9.9", "version": "1.0.1", "kind": "source", "size": 9e7, "at_start": True, "changes": [{"version": "9.9.9", "date": "2026-12-18", "text": "A text.", "sections": [

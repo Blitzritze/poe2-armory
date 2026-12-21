@@ -3379,6 +3379,9 @@ def check_pob_code(d: dict) -> dict:
     known_quests = {q["id"]: q for q in campaign.apply_choices(char.get("quests") or [], read(C.guide), translation.english)[0]}  # with the guide, as everywhere else: it settles the rewards you have not chosen yourself
     quests = [{"name": q["name"], "reward": next((o["reward"] for o in campaign.CHOICES.get(i) or [] if o["key"] == pick), q["reward"]), "same": has_reward(q, pick)}
               for i, pick in r["quests"].items() if (q := known_quests.get(i))]
+    # Passive points and unlocked crafting are not in the code. Only worth a hint for a character whose quests are read for the first time
+    open_quests = [q["name"].split(" (")[0] for i, q in known_quests.items() if not q.get("done") and i not in pob_code.QUESTS.values() and not i.startswith("trial")
+                   and q.get("act", 99) <= int(char.get("act") or 1)] if any(not q["same"] for q in quests) else []
     known = {k["name"]: k["ascendancies"] for k in class_list()} if c["class"] else {}
     who = {"level": c["level"], "class": c["class"] if c["class"] in known else "", "ascendancy": c["ascendancy"] if c["ascendancy"] in known.get(c["class"], []) else "", "act": pob_code.act_of(c),
            "now": {"level": int(char.get("level") or 1), "class": own_class, "ascendancy": own_asc}}
@@ -3386,7 +3389,7 @@ def check_pob_code(d: dict) -> dict:
             "chosen": r["chosen"], "items": items, "missing": [{"label": poeitem.SLOT_LABEL[s], "now": equip[s]["name"]} for s in poeitem.WORN_SLOTS if equip.get(s) and s not in r["gear"]],
             "skills": gems, "weapon_supports": r["skills"]["weapon"], "missing_skills": [n for n in skills if n not in {s["name"] for s in gems}] if gems else [],
             "passives": p and {"amount": len(p["nodes"]), "now": len(current["nodes"]), "same": p["nodes"] == current["nodes"]}, "who": who if c["level"] or who["class"] else None,
-            "values": values, "quests": quests, "infos": r["infos"]}
+            "values": values, "quests": quests, "open_quests": open_quests, "infos": r["infos"]}
 
 
 class all_or_nothing:

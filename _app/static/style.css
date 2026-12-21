@@ -700,6 +700,12 @@ html.overlay #design-button { display: none; }
 .pob-item > .tt { margin: 6px 0; max-width: 460px; }
 .pob-items { display: grid; gap: 5px; padding: 8px 12px; border: 1px solid #ffffff1c; border-radius: 6px; background: #0000002e; }
 .pob-gems { display: grid; gap: 2px; margin-top: 2px; }
+.info-box { --info: var(--gold); display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: start; margin: 10px 0 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--info) 45%, transparent);
+  border-left: 3px solid var(--info); border-radius: 6px; background: color-mix(in srgb, var(--info) 12%, transparent); color: var(--text); font-size: 13.5px; line-height: 1.45; }
+html[data-theme="modern"] .info-box { --info: var(--a); }
+.info-i { display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--info); color: #101014; font: italic 700 12px/1 Georgia, serif; }
+.info-box b { color: var(--info); } .info-box + .button-group { margin-top: 14px; } .pob-content > .info-box { margin: 0 0 4px; }
+.ask-pob:has(.pob-hints > .info-box) .pob-content { max-height: min(60vh - 90px, 600px); }  /* the hints and the buttons stay in view */
 .pob-note { margin: 0 0 4px; } .pob-values { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; color: var(--quiet); } .pob-value { white-space: nowrap; } .pob-value b { color: var(--text); font-weight: 600; } .pob-value b.warning { color: var(--bad); }
 .setup-build-file { justify-content: space-between; gap: 16px; margin-bottom: 14px; } .setup-build-file .button { flex: none; }
 .design-panel { position: fixed; top: 72px; right: 18px; z-index: 70; width: 360px; padding: 16px;
