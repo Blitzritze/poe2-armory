@@ -685,6 +685,21 @@ html.overlay #design-button { display: none; }
 .build-infos { margin: 8px 0 0; padding-left: 18px; color: var(--quiet); }
 .build-content { display: grid; gap: 3px; margin-top: 6px; }
 .build-parts { display: flex; gap: 18px; margin: 12px 0 4px; }
+/* Export codes of Path of Building 2 (pob-code.js) */
+.ask-pob { max-width: none; } .ask-pob .window { width: min(720px, 90vw); } .ask-pob .ask-hint { max-width: none; }
+.pob-text { width: 100%; resize: vertical; min-height: 92px; font: 12.5px/1.45 Consolas, monospace; word-break: break-all; }
+.pob-sets { display: flex; flex-wrap: wrap; gap: 8px 18px; } .pob-sets:not(:empty) { margin-bottom: 10px; } .pob-sets select { max-width: 240px; }
+.pob-content { display: grid; gap: 6px; max-height: min(60vh, 660px); overflow-y: auto; padding-right: 6px; }
+.pob-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0 10px; align-items: baseline; }
+.pob-row > label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; overflow-wrap: anywhere; }
+.pob-items .pob-row > label .quiet { flex: none; width: 118px; }
+.pob-row > span { text-align: right; } .pob-row > div { grid-column: 1 / -1; padding-left: 24px; }
+.pob-row.off > label { opacity: .6; }
+.pob-row b.rar-rare { color: var(--rare); } .pob-row b.rar-magic { color: var(--magic); } .pob-row b.rar-unique { color: var(--unique); }
+.pob-item > .tt { margin: 6px 0; max-width: 460px; }
+.pob-items { display: grid; gap: 5px; padding: 8px 12px; border: 1px solid #ffffff1c; border-radius: 6px; background: #0000002e; }
+.pob-gems { display: grid; gap: 2px; margin-top: 2px; }
+.pob-note { margin: 0 0 4px; }
 .setup-build-file { justify-content: space-between; gap: 16px; margin-bottom: 14px; } .setup-build-file .button { flex: none; }
 .design-panel { position: fixed; top: 72px; right: 18px; z-index: 70; width: 360px; padding: 16px;
   background: #15110c; border: 1px solid var(--bronze); border-radius: 6px; box-shadow: 0 18px 50px #000c; }

@@ -34,6 +34,7 @@ import tree_log
 import build_file
 import images
 import characters
+import pob_code
 import endgame
 import campaign
 import ai
@@ -96,6 +97,7 @@ class Paths:
         self.endgame = self.dir / "endgame.json"
         self.guide_gear = self.dir / "guide-gear.json"
         self.before_build = self.dir / "before-build-file.json"
+        self.before_code = self.dir / "before-pob-code.json"
         self.ai = self.dir / "ai-history.md"
         self.archive = self.dir / "archive"
         self.images = self.dir / "images"
@@ -1188,6 +1190,11 @@ def read_gear() -> tuple[dict, dict]:
 
 def set_slot(slot: str, text: str) -> str | None:
     """Replaces a slot in gear.txt, returns the old item text."""
+    return set_slots({slot: text})[slot]
+
+
+def set_slots(texts: dict[str, str]) -> dict[str, str | None]:
+    """Replaces slots in gear.txt, returns the old item texts."""
     blocks, nl = read_gear_blocks()
     backup = C.archive / "backups"
     backup.mkdir(parents=True, exist_ok=True)
@@ -1195,22 +1202,24 @@ def set_slot(slot: str, text: str) -> str | None:
         shutil.copy2(C.gear, backup / f"gear_{datetime.now():%Y%m%d_%H%M%S}.txt")
         for old in sorted(backup.glob("gear_*.txt"))[:-30]:
             old.unlink()
-    old_text = None
-    for b in blocks:
-        if b[1] == slot:
-            old_text = "\n".join(b[2]).strip() or None
-            b[2] = text.strip().split("\n") + [""]
-            break
-    else:
-        new = [HEADER_FOR_SLOT.get(slot, slot + ":"), slot, text.strip().split("\n") + [""]]
-        idx = next((i for i, b in enumerate(blocks) if b[1] == "flask1"), len(blocks))
-        blocks.insert(idx, new)
+    replaced = {}
+    for slot, text in texts.items():
+        replaced[slot] = None
+        for b in blocks:
+            if b[1] == slot:
+                replaced[slot] = "\n".join(b[2]).strip() or None
+                b[2] = text.strip().split("\n") + [""]
+                break
+        else:
+            new = [HEADER_FOR_SLOT.get(slot, slot + ":"), slot, text.strip().split("\n") + [""]]
+            idx = next((i for i, b in enumerate(blocks) if b[1] == "flask1"), len(blocks))
+            blocks.insert(idx, new)
     lines = []
     for header, _, content in blocks:
         lines.append(header)
         lines.extend(content)
     write(C.gear, nl.join(lines).rstrip() + nl)
-    return old_text if game_language.code_of(old_text) else None
+    return {slot: old if game_language.code_of(old) else None for slot, old in replaced.items()}
 
 
 def empty_other_hand(slot: str) -> list[tuple[str, str]]:
@@ -3255,6 +3264,290 @@ def undo_build_files() -> dict:
     return {**build_files(), "kept": list(dict.fromkeys(kept))}
 
 
+# --- Export codes of Path of Building 2 -----------------------------------------------------------
+
+def pob_last() -> dict:
+    """The last import for “Undo”, and the sites whose links can be opened."""
+    last = read_json(C.before_code, {})
+    return {"last": {"time": last["time"], "title": last["title"]} if last else None, "sites": list(pob_code.SITES)}
+
+
+def read_pob_code(d: dict) -> dict:
+    """The parts of a code that are chosen, in the words of the app. d: {"code", "item_set", "skill_set", "tree"}, without a choice it is the active one."""
+    code = pob_code.read(str(d.get("code") or ""))
+
+    def chosen(key: str, found: str) -> dict | None:
+        return next((x for x in code[found] if x["id"] == str(d.get(key))), code[found][0] if code[found] else None)
+    item_set, skill_set, tree_ = chosen("item_set", "item_sets"), chosen("skill_set", "skill_sets"), chosen("tree", "trees")
+    infos, gear, left, passives = [], {}, [], None
+    if item_set and item_set["slots"]:
+        gear, left = pob_code.gear(code, item_set, gamedata.base_values(pob_code.base_names(code)))
+    names, _ = gamedata.names(pob_code.gem_ids(skill_set)) if skill_set and skill_set["groups"] else ({}, None)
+    skills = pob_code.skills(code, skill_set, names, item_set["slots"].get("Weapon 1") if item_set else None)
+    own_class, own_asc = class_parts(read_char())
+    if code["class"] and own_class and code["class"] != own_class:
+        infos.append(f"This build is for the class {code['class']}, your character is a {own_class}.")
+    if tree_ and (t := pob_code.passives(tree_))["nodes"]:
+        if not tree.VERSION.startswith(t["version"] + "."):
+            infos.append(f"The passive tree in the code is from version {t['version']} of the game, the app uses {tree.VERSION}. It is left out.")
+        else:
+            try:
+                nodes, attributes = tree.check(t["nodes"], t["attributes"])
+                K = tree.compact()["nodes"]
+                if t["third"]:
+                    infos.append(f"The app does not know passive points of a third weapon set. Left out: {len(t['third'])}")
+                passives = nodes and {"nodes": nodes, "attributes": attributes, "open": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
+            except (OSError, ValueError, KeyError) as e:
+                infos.append(f"The data of the passive tree could not be loaded: {e}")
+    if left:
+        infos.append(f"The app has no place for: {', '.join(left)}")
+    if n := pob_code.jewels(code, tree_):
+        infos.append(f"The app does not record jewels. Left out: {n}")
+    if skills["unknown"]:
+        infos.append(f"Unknown gems, skipped: {', '.join(skills['unknown'][:8])}")
+    if skills["off"]:
+        infos.append(f"Switched off in Path of Building 2 and left out: {', '.join(skills['off'][:12])}")
+    if not gear and not skills["skills"] and not passives:
+        raise RuntimeError("There is nothing in this build that the app can read.")
+    if passives and passives["open"]:
+        infos.append(f"The code does not say which attribute the attribute nodes give ({passives['open']} in this tree).")
+    return {"code": code, "gear": gear, "skills": skills, "passives": passives, "infos": infos,
+            "chosen": {"item_set": (item_set or {}).get("id"), "skill_set": (skill_set or {}).get("id"), "tree": (tree_ or {}).get("id")}}
+
+
+def own_gems() -> tuple[dict, dict]:
+    """The recorded skills and all recorded supports by their name."""
+    d = read_skills()
+    return {s["name"]: s for s in d["skills"]}, {x["name"]: x for g in (*d["skills"], d["weapon"]) for x in g["supports"]}
+
+
+def check_pob_code(d: dict) -> dict:
+    """What is in the code and what it would replace. Changes nothing. Instead of the code it can be a link, then the answer contains the code."""
+    link = str(d.get("code") or "")
+    if pob_code.is_link(link):
+        d = {**d, "code": pob_code.fetch(link)}
+    r, (equip, _), (skills, _), char = read_pob_code(d), read_gear(), own_gems(), read_char()
+    items = []
+    for slot, x in r["gear"].items():
+        item, worn = poeitem.parse(x["text"]) if x["text"] else None, equip.get(slot)
+        items.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "title": x["name"], "item": gamedata.enrich(item), "unread": x["unread"], "problem": x["problem"],
+                      "now": worn["name"] if worn else None, "same": pob_code.alike(item, worn)})
+    gems = []
+    for s in r["skills"]["skills"]:
+        old = skills.get(s["name"])
+        info = gem_data(old["text"]) if old and old.get("text") else {}
+        gems.append({**s, "now": bool(old), "same": bool(old) and [x["name"] for x in old["supports"]] == s["supports"] and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])})
+    p, current = r["passives"], tree.read(C.tree)["current"] if r["passives"] else {}
+    own_class, own_asc = class_parts(char)
+    c = r["code"]
+    known = {k["name"]: k["ascendancies"] for k in class_list()} if c["class"] else {}
+    who = {"level": c["level"], "class": c["class"] if c["class"] in known else "", "ascendancy": c["ascendancy"] if c["ascendancy"] in known.get(c["class"], []) else "",
+           "now": {"level": int(char.get("level") or 1), "class": own_class, "ascendancy": own_asc}}
+    return {**({"code": d["code"]} if pob_code.is_link(link) else {}), "sets": {k: [{"id": x["id"], "title": x["title"], "active": x["active"]} for x in c[f]] for k, f in (("item_set", "item_sets"), ("skill_set", "skill_sets"), ("tree", "trees"))},
+            "chosen": r["chosen"], "items": items, "missing": [{"label": poeitem.SLOT_LABEL[s], "now": equip[s]["name"]} for s in poeitem.WORN_SLOTS if equip.get(s) and s not in r["gear"]],
+            "skills": gems, "weapon_supports": r["skills"]["weapon"], "missing_skills": [n for n in skills if n not in {s["name"] for s in gems}] if gems else [],
+            "passives": p and {"amount": len(p["nodes"]), "now": len(current["nodes"]), "same": p["nodes"] == current["nodes"]}, "who": who if c["level"] or who["class"] else None, "infos": r["infos"]}
+
+
+class all_or_nothing:
+    """If something goes wrong in between, for example because another program has a file open, these files get their old content back."""
+
+    def __init__(self, *files: Path):
+        self.files = files
+
+    def __enter__(self):
+        self.old = {p: p.read_bytes() if p.exists() else None for p in self.files}
+
+    def __exit__(self, kind, *_):
+        if kind:
+            for p, content in self.old.items():
+                try:
+                    if content is None:
+                        p.unlink(missing_ok=True)
+                    elif not p.exists() or p.read_bytes() != content:
+                        p.write_bytes(content)
+                except OSError as e:
+                    translation.report(f"{p.name} could not be restored: {e}")
+        return False
+
+
+def worn_text(raw: dict, slot: str) -> str:
+    """The text of a slot, also if it is the weapon of the first set."""
+    return raw.get(slot.rstrip("23") if raw.get(slot) == poeitem.SAME else slot) or ""
+
+
+def import_pob_code(d: dict) -> dict:
+    """Takes over the chosen parts: {"slots": [slots], "skills", "passives", "who": yes or no}. The previous state is kept for “Undo”."""
+    r = read_pob_code(d)  # may load the names of the gems and the passive tree
+    with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, archive_file()):
+        done = _import_pob_code(r, d.get("parts") or {})
+    for kind, n in done.items():
+        if kind == "gear":
+            add_to_history(f"Items read from Path of Building 2: {n}")
+        elif kind == "skills":
+            add_to_history(f"Skills read from Path of Building 2: {n}")
+        elif kind == "who":
+            add_to_history("Level and class read from Path of Building 2.")
+    return {**pob_last(), "done": list(done)}
+
+
+def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
+    before: dict = {"gear": {}, "skills": {}, "who": {}}
+    after: dict = {"gear": {}, "skills": {}, "who": {}}
+    done = {}
+    wanted = [s for s in parts.get("slots") or [] if (r["gear"].get(s) or {}).get("text")]
+    equip, raw = read_gear()
+    new = {}
+    for slot in wanted:
+        x, item = r["gear"][slot], poeitem.parse(r["gear"][slot]["text"])
+        if pob_code.alike(item, equip.get(slot)):
+            continue  # the text of the game says more than the code
+        # The same item can be in another slot now, for example the other ring. Its text says more as well
+        new[slot] = next((worn_text(raw, s) for s, it in equip.items() if pob_code.alike(item, it)), x["text"])
+        if x.get("same") and slot[:-1] in wanted:
+            new[slot] = poeitem.SAME
+    taken = len(new)
+    for slot in poeitem.SET_SLOTS:  # “the same as in set 1” means the old weapon here
+        if raw.get(slot) == poeitem.SAME and slot[:-1] in new and slot not in new:
+            new[slot] = raw.get(slot[:-1]) or ""
+    if new:
+        old = set_slots(new)
+        for hand, other in poeitem.WEAPON_SETS.values():  # the code has a two-handed weapon, and here is still a shield
+            if hand in new and other not in wanted:
+                for slot, text in empty_other_hand(hand):
+                    old[slot], new[slot] = text, ""
+        before["gear"], after["gear"] = {s: raw.get(s) or "" for s in new}, {s: t.strip() for s, t in new.items()}
+        now_worn = read_gear()[1]
+        still = {worn_text(now_worn, s) for s in now_worn}
+        entries = [(s, f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in old.items() if t and t not in still]
+        put_in_archive([e[1:] for e in entries])
+        before["archive"] = [archive_file().name, entries]
+        done["gear"] = taken
+    if parts.get("skills") and (r["skills"]["skills"] or r["skills"]["weapon"]):
+        g, (known, supports) = read_skills(), own_gems()
+        of = lambda name: supports.get(name) or {"name": name, "text": pob_code.gem_text({"name": name}), "recorded": now()}  # noqa: E731
+        for s in r["skills"]["skills"]:
+            there = known.get(s["name"])
+            info = gem_data(there["text"]) if there and there.get("text") else {}
+            same = there and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])
+            entry = {"id": there["id"] if there else secrets.token_hex(4), "name": s["name"], "text": there["text"] if same else pob_code.gem_text(s, info.get("tags", "")),
+                     "recorded": there["recorded"] if same else now(), "supports": [of(n) for n in s["supports"]]}
+            if there == entry:
+                continue
+            before["skills"][s["name"]], after["skills"][s["name"]] = there, entry
+            g["skills"] = [entry if x["name"] == s["name"] else x for x in g["skills"]] + ([] if there else [entry])
+        if r["skills"]["weapon"] and [x["name"] for x in g["weapon"]["supports"]] != r["skills"]["weapon"]:
+            before["weapon"] = g["weapon"]["supports"]
+            after["weapon"] = g["weapon"]["supports"] = [of(n) for n in r["skills"]["weapon"]]
+        if after["skills"] or "weapon" in after:
+            before["changed"], g["changed"] = g.get("changed"), now()
+            after["changed"] = g["changed"]
+            write_json(C.skills, g)
+            done["skills"] = len(after["skills"])
+    if parts.get("who"):
+        char, c = read_char(), r["code"]
+        change = {"level": c["level"]} if c["level"] else {}
+        classes = {k["name"]: k["ascendancies"] for k in class_list()}
+        if c["class"] in classes:
+            change["class"] = class_text(c["class"], c["ascendancy"] if c["ascendancy"] in classes[c["class"]] else "", (char.get("build") or {}).get("name") or "")
+        change = {k: v for k, v in change.items() if char.get(k) != v}
+        before["who"], after["who"] = {k: char[k] for k in change if k in char}, change
+        if change:
+            write_json(C.character, {**char, **change})
+            done["who"] = len(change)
+    if parts.get("passives") and r["passives"]:
+        current, p = tree.read(C.tree)["current"], r["passives"]
+        attributes = {**current.get("attributes", {}), **p["attributes"]}  # attributes you have chosen stay where the code says nothing
+        if current["nodes"] != p["nodes"] or attributes != current.get("attributes", {}):
+            before["quests"] = read_char().get("quests")
+            save_tree("current", p["nodes"], attributes, source="Path of Building 2")  # also ticks the trials off whose points are set
+            before["tree"], after["tree"], after["quests"] = current, tree.read(C.tree)["current"], read_char().get("quests")
+            done["passives"] = len(p["nodes"])
+    if not done:
+        raise RuntimeError("Nothing has changed: everything you have chosen is the same already.")
+    title = next((s["title"] for s in r["code"]["item_sets"] if s["id"] == r["chosen"]["item_set"]), "")
+    write_json(C.before_code, {"time": now(), "title": title, "before": before, "after": after})
+    return done
+
+
+def undo_pob_code() -> dict:
+    """Puts back what the last import replaced. Whatever you have changed since then stays."""
+    with LOCK:
+        last = read_json(C.before_code, {})
+        if not last:
+            raise RuntimeError("There is nothing to undo.")
+        file = C.archive / Path((last["before"].get("archive") or ["-"])[0]).name
+        with all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, file):
+            kept = _undo_pob_code(last["before"], last["after"], file)
+            C.before_code.unlink(missing_ok=True)
+    add_to_history("Path of Building 2: the last import is undone.")
+    return {**pob_last(), "kept": list(dict.fromkeys(kept))}
+
+
+def _undo_pob_code(before: dict, after: dict, archive: Path) -> list[str]:
+    kept, back = [], {}
+    _, raw = read_gear()
+    for slot, text in before["gear"].items():
+        if (raw.get(slot) or "") == after["gear"][slot]:
+            back[slot] = text
+        else:
+            kept.append(poeitem.SLOT_LABEL[slot])
+    if back:
+        set_slots(back)
+        if archive.is_file():  # they are worn again, so they are not in the archive any more
+            content = archive.read_bytes().decode("utf-8", "replace")
+            for slot, header, text in before["archive"][1]:
+                if slot in back:
+                    content = content.replace(f"===== {header} =====\r\n{text.strip()}\r\n\r\n", "", 1)
+            archive.write_bytes(content.encode("utf-8"))
+    if after["skills"] or "weapon" in after:
+        g = read_skills()
+        for name, entry in after["skills"].items():
+            there = next((s for s in g["skills"] if s["name"] == name), None)
+            if there != entry:
+                kept.append(name)
+            elif before["skills"][name]:
+                g["skills"] = [before["skills"][name] if s is there else s for s in g["skills"]]
+            else:
+                g["skills"].remove(there)
+        if "weapon" in after:
+            if g["weapon"]["supports"] == after["weapon"]:
+                g["weapon"]["supports"] = before["weapon"]
+            else:
+                kept.append("Weapon")
+        g["changed"] = before["changed"] if g.get("changed") == after["changed"] else now()
+        write_json(C.skills, g)
+    char = read_char()
+    for k, v in after["who"].items():
+        if char.get(k) != v:
+            kept.append("Level" if k == "level" else "Class")
+        elif k in before["who"]:
+            char[k] = before["who"][k]
+        else:
+            del char[k]  # a new character did not have it yet
+    if "tree" in after:
+        status = tree.read(C.tree)
+        current = status["current"]
+        if any(current.get(k) != after["tree"].get(k) for k in ("nodes", "attributes")):
+            kept.append("Passive Tree")
+        else:
+            if current.get("log") != after["tree"].get("log"):  # the game log has been read since then, that stays
+                follower(status, read_char()).edited(before["tree"]["nodes"], everything=True)
+                before["tree"]["log"] = current.get("log")
+            status["current"] = before["tree"]
+            write_json(C.tree, status)
+            if after["quests"] != before["quests"]:  # the trials that were ticked off with the points
+                if char.get("quests") != after["quests"]:
+                    kept.append("Quest rewards")
+                elif before["quests"] is None:
+                    del char["quests"]
+                else:
+                    char["quests"] = before["quests"]
+    if after["who"] or "tree" in after:
+        write_json(C.character, char)
+    return kept
+
+
 def guide_skill_text(g: dict, level: int) -> str:
     """Guide gems for the AI: only what applies at this level."""
     rows = []
@@ -4097,6 +4390,8 @@ class Handler(BaseHTTPRequestHandler):
                 return None
             if u.path == "/api/build-files":
                 return self._json(build_files())
+            if u.path == "/api/pob-code":
+                return self._json(pob_last())
             if u.path == "/api/skills":
                 load_missing_supports()
                 return self._json(skills_answer())
@@ -4390,6 +4685,9 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("action") == "undo":
                     return self._json(undo_build_files())
                 return self._json({"error": "Unknown action."}, 400)
+            if u == "/api/pob-code":
+                actions = {"check": lambda: check_pob_code(d), "import": lambda: import_pob_code(d), "undo": undo_pob_code}
+                return self._json(actions[d["action"]]()) if d.get("action") in actions else self._json({"error": "Unknown action."}, 400)
             if u == "/api/skills/guide":
                 return self._json(read_guide_gems(d.get("act"), d))
             if u == "/api/ai/skills":

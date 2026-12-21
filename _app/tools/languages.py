@@ -17,10 +17,10 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
-INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/answer.html", "static/dialog.js", "static/build-file.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
+INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/answer.html", "static/dialog.js", "static/build-file.js", "static/pob-code.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
              "static/campaign.js", "static/search.js", "static/skills.js", "static/ai.js", "static/updates.js", "static/self-test.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
-PYTHON = ["server.py", "poeitem.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py"]
-FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "addition", "affixes", "topic"}  # dict keys whose values are displayed
+PYTHON = ["server.py", "poeitem.py", "pob_code.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py"]
+FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "problem", "addition", "affixes", "topic"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos"}
 CALLS = {"set_notification", "step", "point", "idea", "_fc_delta", "add_to_history", "ai_history", "word", "ls", "report"}
 CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2}  # column with the displayed text

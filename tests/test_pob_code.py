@@ -1,0 +1,775 @@
+"""Export codes of Path of Building 2: reading, preview, taking over, undo, and what must not get in. No downloads needed.
+
+pob-codes.json has codes of characters that do not exist. Path of Building 2 itself made them, “expected” is what it calculates for each item."""
+import base64
+import json
+import re
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+import zlib
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import gamedata  # noqa: E402
+import pob_code  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+import tree  # noqa: E402
+
+DATA = json.loads((ROOT / "tests/pob-codes.json").read_text(encoding="utf-8"))
+BASES, GEMS, CODES = DATA["bases"], DATA["gems"], {k: v["code"] for k, v in DATA["characters"].items()}
+TREE = {"format": tree.FORMAT, "version": tree.VERSION, "classes": [{"name": "Druid", "start": "1", "ascendancies": [{"id": "Druid1", "name": "Oracle", "start": "8"}]},
+                                                                    {"name": "Witch", "start": "7", "ascendancies": [{"id": "Witch1", "name": "Infernalist", "start": "7"}]}],
+        "nodes": {k: {"x": 0, "y": 0, "n": f"Node {k}", "t": t, "s": [], **({"a": "Druid1"} if k == "8" else {})}
+                  for k, t in {"1": "start", "2": "normal", "3": "attribute", "4": "notable", "5": "attribute", "6": "normal", "7": "start", "8": "asc-start"}.items()},
+        "edges": [["1", "2"], ["2", "3"], ["3", "4"], ["4", "5"], ["5", "6"]]}
+
+
+def pack(xml: str) -> str:
+    return base64.urlsafe_b64encode(zlib.compress(xml.encode("utf-8"), 9)).decode()
+
+
+def build(items: str = "", sets: str = "", skills: str = "", spec: str = "", active: str = "1", head: str = 'level="44" className="Druid" ascendClassName="Oracle"') -> str:
+    return (f'<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding2><Build {head}/><Tree activeSpec="1">{spec}</Tree><Skills activeSkillSet="{active}">{skills}</Skills>'
+            f'<Items activeItemSet="{active}">{items}{sets}</Items></PathOfBuilding2>')
+
+
+def ring(id_: int, *mods: str, name: str = "Loop of Tests", base: str = "Topaz Ring", more: str = "") -> str:
+    return f'<Item id="{id_}">Rarity: RARE\n{name}\n{base}\n{more}Item Level: 40\nLevelReq: 20\nImplicits: 0\n' + "\n".join(mods) + "\n<ModRange id=\"1\" range=\"0.5\"/></Item>"
+
+
+def worn(**slots) -> str:
+    return '<ItemSet id="1" title="One">' + "".join(f'<Slot name="{k.replace("_", " ")}" itemId="{v}"/>' for k, v in slots.items()) + "</ItemSet>"
+
+
+def first(*mods: str, **kw) -> dict:
+    """A ring with these lines, as the app reads it."""
+    code = pob_code.read(pack(build(ring(1, *mods, **kw), worn(Ring_1=1))))
+    return pob_code.gear(code, code["item_sets"][0], BASES)[0]["ring1"]
+
+
+def lines(item: dict) -> list[str]:
+    return sorted(re.sub(r"\s+", " ", poeitem.clean(z)) for m in item["mods"] for z in m["lines"]) + sorted(item["runes"])
+
+
+def numbers(text: str) -> list[float]:
+    return [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text.replace("-", " "))]
+
+
+class Reading(unittest.TestCase):
+    """Every item of every character against what Path of Building 2 calculates."""
+
+    def gear(self, name: str) -> dict[str, dict]:
+        code = pob_code.read(CODES[name])
+        gear, left = pob_code.gear(code, code["item_sets"][0], BASES)
+        self.assertEqual(left, [])
+        return gear
+
+    def test_all_characters(self):
+        kinds = set()
+        for name, c in DATA["characters"].items():
+            gear = self.gear(name)
+            self.assertEqual(set(gear), {pob_code.SLOTS[s] for s in c["expected"]}, name)
+            for place, e in c["expected"].items():
+                slot = pob_code.SLOTS[place]
+                with self.subTest(character=name, slot=slot):
+                    x = gear[slot]
+                    self.assertEqual((x["unread"], x["problem"]), ([], None))
+                    it = poeitem.parse(x["text"])
+                    kinds.add(it["class"])
+                    self.check_item(it, e)
+        self.assertLessEqual({"Bows", "Quivers", "One Hand Maces", "Tower Shields", "Staves", "Sceptres", "Foci", "Spears", "Helmets", "Body Armours", "Gloves", "Boots", "Belts", "Amulets",
+                              "Rings", "Life Flasks", "Mana Flasks", "Charms"}, kinds)
+
+    def check_item(self, it: dict, e: dict) -> None:
+        own = {k: v for k, v in it["properties"]}
+        wanted = [z for line in e["lines"] for z in line.split("\n") if not pob_code._STATE.match(z)]
+        got = [z for m in it["mods"] for z in m["lines"]] + it["runes"] + [f"Grants Skill: {s}" for s in it["skills"]]
+        for a, b in zip(sorted(poeitem.clean(z) for z in got), sorted(z.strip() for z in wanted), strict=True):
+            self.assertEqual(re.sub(r"\d+(?:\.\d+)?", "#", a), re.sub(r"\d+(?:\.\d+)?", "#", b))
+            for x, y in zip(numbers(a), numbers(b), strict=True):  # Path of Building shows regeneration with one decimal, the share in the code gives two
+                self.assertAlmostEqual(x, y, delta=.05 if "per second" in a else 0)
+        for label, key in (("Armour", "armour"), ("Evasion Rating", "evasion"), ("Energy Shield", "es"), ("Spirit", "spirit")):
+            self.assertEqual(numbers(own.get(label, "0"))[0], e.get(key) or 0, label)
+        for a in ("str", "dex", "int"):
+            self.assertEqual(it["requirements"].get(a, 0), e.get(a) or 0, a)
+        self.assertEqual(it["requirements"].get("level", 0), e["level"])
+        if "damage" in e:
+            for kind in ("Physical", "Fire", "Cold", "Lightning", "Chaos"):
+                self.assertEqual(numbers(own.get(f"{kind} Damage", "")), e["damage"].get(kind, []), kind)
+            self.assertEqual((numbers(own["Attacks per Second"])[0], numbers(own["Critical Hit Chance"])[0]), (e["aps"], e["crit"]))
+        if "duration" in e:
+            v = poeitem.flask_values(it) if "amount" in e else poeitem.charm_values(it)
+            self.assertEqual((v["duration"], v["max"], v["cost"]), (e["duration"], int(e["charges"]), e["use"]))
+            if "amount" in e:
+                self.assertAlmostEqual(v["quantity"], e["amount"], delta=.5)
+
+    def test_our_gear_and_back(self):
+        """gear.txt → Path of Building 2 → code → the same items as copied in the game."""
+        before = server.C
+        server.C = server.Paths(ROOT / "tests/demo/Briarwen")
+        self.addCleanup(setattr, server, "C", before)
+        own, gear = server.read_gear()[0], self.gear("Briarwen")
+        self.assertEqual({s for s, it in own.items() if it}, set(gear))
+        for slot, x in gear.items():
+            with self.subTest(slot=slot):
+                a, b = own[slot], poeitem.parse(x["text"])
+                self.assertTrue(pob_code.alike(a, b))
+                self.assertEqual(lines(a), lines(b))
+                self.assertEqual(a["name"].replace("ö", "o"), b["name"], "Path of Building writes names without accents")
+                for f in ("class", "rarity", "base", "ilvl", "quality", "requirements", "sockets", "skills", "flags"):
+                    self.assertEqual(a[f], b[f], f)
+                self.assertEqual(sorted((m["kind"], tuple(m["flags"]), poeitem.clean(z)) for m in a["mods"] for z in m["lines"]),
+                                 sorted((m["kind"], tuple(m["flags"]), poeitem.clean(z)) for m in b["mods"] for z in m["lines"]))
+                self.assertEqual((poeitem.values(a), poeitem.more_stats(a)), (poeitem.values(b), poeitem.more_stats(b)))
+                if "Flasks" in a["class"]:
+                    self.assertEqual(poeitem.flask_values(a), poeitem.flask_values(b))
+                if a["class"] == "Charms":  # what a charm does is not in the code
+                    self.assertEqual({**poeitem.charm_values(a), "effect": []}, poeitem.charm_values(b))
+
+    def test_two_sets(self):
+        gear = self.gear("two weapons")
+        self.assertTrue(gear["weapon2"]["same"])
+        self.assertNotIn("same", gear["offhand2"])
+        self.assertEqual([poeitem.parse(gear[s]["text"])["class"] for s in ("weapon", "offhand", "weapon2", "offhand2")], ["One Hand Maces"] * 3 + ["Tower Shields"])
+        self.assertIn("Corrupted", poeitem.parse(gear["offhand"]["text"])["flags"])
+
+    def test_third_set(self):
+        items = "".join(ring(n, "+1 to Strength", name=f"Club {n}", base="Slim Mace") for n in (1, 2, 3))
+        slots = '<ItemSet id="1"><Slot name="Weapon 1" itemId="1"/><Slot name="Weapon 1 Set 3" itemId="2"/><Slot name="Weapon 2 Set 3" itemId="3"/><Slot name="Weapon 1 Swap" itemId="1"/></ItemSet>'
+        code = pob_code.read(pack(build(items, slots)))
+        gear, left = pob_code.gear(code, code["item_sets"][0], BASES)
+        self.assertEqual(({s: x["name"] for s, x in gear.items()}, left), ({"weapon": "Club 1", "weapon2": "Club 1", "weapon3": "Club 2", "offhand3": "Club 3"}, []))
+        self.assertEqual([s for s, x in gear.items() if x.get("same")], ["weapon2"])
+
+    def test_six_charms(self):
+        gear = self.gear("six charms")
+        self.assertEqual([s for s in gear if s.startswith("charm")], poeitem.CHARM_SLOTS)
+
+    def test_flags(self):
+        gear = self.gear("bow")
+        self.assertIn("Fractured Item", poeitem.parse(gear["weapon"]["text"])["flags"])
+        self.assertIn("Quality (Life Modifiers): +20%", gear["ring1"]["text"])
+        staff = poeitem.parse(self.gear("staff")["amulet"]["text"])
+        self.assertIn("Mirrored", staff["flags"])
+        mace = poeitem.parse(self.gear("two weapons")["weapon"]["text"])
+        self.assertTrue(any("desecrated" in m["flags"] for m in mace["mods"]))
+
+    def test_skills(self):
+        code = pob_code.read(CODES["Briarwen"])
+        s = pob_code.skills(code, code["skill_sets"][0], GEMS, "1")
+        self.assertEqual([(x["name"], x["level"], x["quality"], len(x["supports"])) for x in s["skills"]],
+                         [("Entangle", 10, 10, 3), ("Thrashing Vines", 10, 0, 3), ("Thunderstorm", 9, 0, 2), ("Ravenous Swarm", 6, 0, 2), ("Attrition", 6, 0, 0)])
+        self.assertEqual((code["level"], code["class"], code["ascendancy"]), (40, "Druid", "Oracle"))
+
+    def test_passives(self):
+        code = pob_code.read(CODES["Briarwen"])
+        t, own = pob_code.passives(code["trees"][0]), json.loads((ROOT / "tests/demo/Briarwen/passive-tree.json").read_text(encoding="utf-8"))["current"]
+        self.assertLessEqual(set(own["nodes"]), set(t["nodes"]))
+        self.assertEqual((t["version"], t["attributes"]), ("1.0", own["attributes"]))
+        s = pob_code.read(pack(build(spec='<Spec treeVersion="1_0" nodes="2,3,4"><WeaponSet1 nodes="3"/><WeaponSet2 nodes="4,99"/></Spec>')))
+        self.assertEqual(pob_code.passives(s["trees"][0])["nodes"], {"2": "main", "3": "set1", "4": "set2"})
+        s = pob_code.read(pack(build(spec='<Spec treeVersion="1_0" nodes="2,3,4"><WeaponSet3 nodes="4"/></Spec>')))
+        t = pob_code.passives(s["trees"][0])
+        self.assertEqual((t["nodes"], t["third"]), ({"2": "main", "3": "main"}, ["4"]), "points of the third set are not points that always count")
+
+
+class Lines(unittest.TestCase):
+    """Values with ranges, and the lines the app cannot use: shown, not guessed."""
+
+    def one(self, *mods: str, **kw) -> list[str]:
+        x = first(*mods, **kw)
+        self.assertEqual(x["unread"], [])
+        return [z for m in poeitem.parse(x["text"])["mods"] for z in m["lines"]]
+
+    def test_ranges(self):
+        for text, value in (("{range:0.5}+(10-20) to maximum Life", "+15 to maximum Life"), ("{range:0.894737}+(40-59) to maximum Life", "+57 to maximum Life"),
+                            ("{range:1}+(10-20)% to Fire Resistance", "+20% to Fire Resistance"), ("{range:0.5}(10-15)% increased Cast Speed", "13% increased Cast Speed"),
+                            ("{range:0.5}(-20--10)% increased Cast Speed", "15% reduced Cast Speed"), ("{range:0.5}Adds (1-3) to (10-20) Fire Damage to Attacks", "Adds 2 to 15 Fire Damage to Attacks"),
+                            ("{range:0.496}+(5-10)% to Critical Hit Chance", "+7.48% to Critical Hit Chance"), ("{range:0.8}Leech (7-7.9)% of Physical Attack Damage as Life", "Leech 7.72% of Physical Attack Damage as Life"),
+                            ("{range:0.888889}(3.1-4) Life Regeneration per second", "3.9 Life Regeneration per second"), ("{range:0}+(0-30) to maximum Mana", "+0 to maximum Mana")):
+            self.assertEqual(self.one(text), [value], text)
+
+    def test_tags(self):
+        x = poeitem.parse(first("{enchant}{rune}+10% to Fire Resistance", "{tags:life}{prefix}{fractured}+20 to maximum Life", "{suffix}{crafted}+5 to Strength", "{enchant}Allocates Catalysis")["text"])
+        self.assertEqual(x["runes"], ["+10% to Fire Resistance"])
+        self.assertEqual([(m["kind"], m["flags"], m["lines"]) for m in x["mods"]],
+                         [("mod", [], ["Allocates Catalysis (enchant)"]), ("prefix", ["fractured"], ["+20 to maximum Life"]), ("suffix", ["crafted"], ["+5 to Strength"])])
+        self.assertEqual(x["flags"], ["Fractured Item"])
+
+    def test_second_line_stays_with_the_first(self):
+        x = poeitem.parse(first("{prefix}Skills have a chance", "to do something", "{suffix}+5 to Strength")["text"])
+        self.assertEqual([m["lines"] for m in x["mods"]], [["Skills have a chance", "to do something"], ["+5 to Strength"]])
+
+    def test_unread_lines(self):
+        for text in ("+(10-20) to maximum Life", "{range:nan}+(10-20) to maximum Life", "{shiny}+5 to Strength", "{disabled}+5 to Strength", "{range:0.5}{corruptedRange:1.1}+(10-20) to Strength",
+                     "{variant:1}+5 to Strength", "+12345678901 to Strength"):
+            x = first(text, "+7 to Dexterity")
+            self.assertEqual(len(x["unread"]), 1, text)
+            self.assertEqual([m["lines"] for m in poeitem.parse(x["text"])["mods"]], [["+7 to Dexterity"]], text)
+
+    def test_variants(self):
+        more = "Variant: Old\nVariant: New\nSelected Variant: 2\n"
+        self.assertEqual(self.one("{variant:1}+5 to Strength", "{variant:2}+9 to Strength", "{variant:1,2}+1 to Dexterity", more=more), ["+9 to Strength", "+1 to Dexterity"])
+        both = more + "Has Alt Variant: true\nSelected Alt Variant: 1\n"
+        self.assertEqual(self.one("{variant:1}+5 to Strength", "{variant:2}+9 to Strength", more=both), ["+5 to Strength", "+9 to Strength"])
+        groups = "Version: A\nVersion: B\nSelected Version: 1\nVariant: X\nVariant: Y\nSelected Variant Group: 1=2\n"
+        self.assertEqual(self.one("{version:1}+1 to Strength", "{version:2}+2 to Strength", "{group:1}{variant:1}+3 to Strength", "{group:1}{variant:2}+4 to Strength", more=groups), ["+1 to Strength", "+4 to Strength"])
+
+    def test_the_same_variant_twice(self):
+        more = "Variant: A\nVariant: B\nSelected Variant: 1\nHas Alt Variant: true\nSelected Alt Variant: 1\nHas Alt Variant Two: true\nSelected Alt Variant Two: 2\n"
+        self.assertEqual(self.one("{variant:1}Legacy of A", "{variant:2}Legacy of B", more=more + "Allow Duplicate Variants: true\n"), ["Legacy of A", "Legacy of A", "Legacy of B"])
+        self.assertEqual(self.one("{variant:1}Legacy of A", "{variant:2}Legacy of B", more=more), ["Legacy of A", "Legacy of B"])
+
+    def weapon(self, *mods: str, base: str = "Slim Mace", more: str = "") -> dict:
+        code = pob_code.read(pack(build(ring(1, *mods, base=base, more=more), worn(Weapon_1=1))))
+        return pob_code.gear(code, code["item_sets"][0], BASES)[0]["weapon"]
+
+    def test_attacks_per_second(self):
+        """Values of two real items: the game cuts the time of an attack to whole milliseconds. Path of Building shows 1.44 and 1.53 for them."""
+        for ms, faster, shown in ((741, 7, "1.45"), (769, 18, "1.54"), (741, 0, "1.35"), (769, 0, "1.30")):
+            self.assertIn(f"Attacks per Second: {shown}", pob_code.weapon_lines({"time": ms}, [f"{faster}% increased Attack Speed"] if faster else [], 0))
+
+    def test_items_pasted_as_text(self):
+        """Path of Building keeps what it does not know of a text from the game: explanations, the price, what a charm does."""
+        text = ("Rarity: MAGIC\nLong Slate Charm of Tests\nCrafted: true\nItem Level: 38\nLevelReq: 25\nImplicits: 1\nUsed when you become Poisoned\n{prefix}18% increased Duration\n"
+                "Lasts 3,50 Seconds\nConsumes 20 of 40 Charges on use\nCurrently has 0 Charges\n+25% to Fire Resistance\nNote: ~b/o 1 transmute\n"
+                "Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.\n{suffix}+5% to Cold Resistance")
+        bases = {"Slate Charm": [{"id": "x", "class": "UtilityFlask", "level": 25, "duration": 3, "charges": 40, "use": 20}]}
+        code = pob_code.read(pack(build(f'<Item id="1">{text}</Item>', worn(Charm_1=1))))
+        x = pob_code.gear(code, code["item_sets"][0], bases)[0]["charm1"]
+        it = poeitem.parse(x["text"])
+        self.assertEqual((x["problem"], x["unread"]), (None, []))
+        self.assertEqual([z for m in it["mods"] for z in m["lines"]], ["Used when you become Poisoned", "18% increased Duration", "+5% to Cold Resistance"])
+        self.assertIn("+25% to Fire Resistance", it["other"])  # not a modifier
+        self.assertNotIn("Note", x["text"])
+
+    def test_what_belongs_to_the_weapon(self):
+        """“increased Fire Damage” is a bonus of the character, “increased Physical Damage” one of the weapon."""
+        b = BASES["Slim Mace"][0]
+        own = lambda *mods, **kw: dict(poeitem.parse(self.weapon(*mods, **kw)["text"])["properties"])  # noqa: E731
+        p = own("Adds 10 to 20 Fire Damage", "50% increased Fire Damage", "90% increased Elemental Damage", "20% increased Attack Speed", "50% increased Critical Hit Chance", "+1% to Critical Hit Chance")
+        self.assertEqual((numbers(p["Physical Damage"]), numbers(p["Fire Damage"])), ([b["low"], b["high"]], [10, 20]))
+        self.assertEqual((numbers(p["Attacks per Second"]), numbers(p["Critical Hit Chance"])), ([round(round(1000 / b["time"], 2) * 1.2, 2)], [(b["crit"] + 1) * 1.5]))
+        p = own("Adds 10 to 20 Physical Damage", "100% increased Physical Damage", more="Quality: 20\n")
+        self.assertEqual(numbers(p["Physical Damage"]), [pob_code.rounded((b["low"] + 10) * 2 * 1.2), pob_code.rounded((b["high"] + 20) * 2 * 1.2)])
+        self.assertEqual(numbers(own("Adds 10 to 20 Cold Damage", "Has 50% increased Elemental Damage")["Cold Damage"]), [15, 30])
+        self.assertNotIn("Physical Damage", own("No Physical Damage"))
+
+    def test_modifiers_that_change_others(self):
+        x = self.weapon("20% increased Physical Damage", "14% increased Explicit Physical Modifier magnitudes")
+        self.assertEqual((x["text"], "makes others stronger" in x["problem"]), (None, True))
+
+    def test_second_line_with_a_range(self):
+        self.assertEqual(self.one("{range:0.5}Gain (10-20) of something", "and (30-40) of something else"), ["Gain 15 of something", "and 35 of something else"])
+
+    def test_flasks(self):
+        def flask(*mods):
+            code = pob_code.read(pack(build('<Item id="1">Rarity: MAGIC\nColossal Life Flask\nImplicits: 0\n' + "\n".join(mods) + "</Item>", worn(Flask_2=1))))
+            return pob_code.gear(code, code["item_sets"][0], BASES)[0]["flask1"]
+        v = poeitem.flask_values(poeitem.parse(flask("47% less Duration", "20% reduced Charges per use", "+15 to maximum Charges")["text"]))
+        self.assertEqual((v["quantity"], v["duration"], v["cost"], v["max"]), (450, 2.1, 8, 90))
+        self.assertTrue(flask("100% reduced Recovery rate")["text"], "no division by zero")
+        self.assertEqual(flask("90% less Life Recovered")["unread"], ["90% less Life Recovered"])
+
+    def test_the_same_item(self):
+        game = lambda *rows: poeitem.parse("Item Class: Rings\nRarity: Rare\nMaelström Nail\nTopaz Ring\n--------\nItem Level: 40\n--------\n" + "\n".join(rows))  # noqa: E731
+        mods = ('{ Prefix Modifier "Hale" (Tier: 9) — Life }', "+20(15-24) to maximum Life")
+        own = poeitem.parse(first("{prefix}+20 to maximum Life", name="Maelstrom Nail")["text"])
+        self.assertTrue(pob_code.alike(game(*mods), own))
+        for other in (game(*mods, "--------", "Corrupted"), game(mods[0], "+21(15-24) to maximum Life"), game(*mods, "--------", "Quality (Life Modifiers): +20%")):
+            self.assertFalse(pob_code.alike(other, own))
+        corrupted = poeitem.parse(first("{prefix}+20 to maximum Life", "Twice Corrupted", name="Maelstrom Nail")["text"])
+        self.assertTrue(pob_code.alike(game(*mods, "--------", "Twice Corrupted"), corrupted))
+
+    def test_gems(self):
+        groups = ('<Skill enabled="true"><Gem gemId="x/SkillGemEntangle" level="10" corruptLevel="1"/></Skill><Skill enabled="true" removed="true" source="Item:1:Pole"><Gem gemId="x/SupportGemArcaneTempo"/></Skill>'
+                  '<Skill enabled="true" removed="true"><Gem gemId="x/SkillGemThunderstorm" level="3"/></Skill>')
+        code = pob_code.read(pack(build(skills=f'<SkillSet id="1">{groups}</SkillSet>')))
+        s = pob_code.skills(code, code["skill_sets"][0], GEMS, "1")
+        self.assertEqual(([(x["name"], x["level"]) for x in s["skills"]], s["weapon"]), ([("Entangle", 11)], []))
+
+    def test_bases(self):
+        self.assertIn("is not in the data of the app", first("+5 to Strength", base="Ring of Nowhere")["problem"])
+        twice = {"Topaz Ring": [{"id": "a", "class": "Ring"}, {"id": "b", "class": "Ring", "str": 20}]}
+        code = pob_code.read(pack(build(ring(1, "+1 to Strength"), worn(Ring_1=1))))
+        self.assertIn("Several bases", pob_code.gear(code, code["item_sets"][0], twice)[0]["ring1"]["problem"])
+        code = pob_code.read(pack(build(ring(1, "+1 to Strength", more="Base Type Id: b\n"), worn(Ring_1=1))))
+        self.assertIn("20 Str", pob_code.gear(code, code["item_sets"][0], twice)[0]["ring1"]["text"])
+        fire = {"Topaz Ring": [{"id": "a", "class": "Bow", "low": 1, "high": 2, "time": 800, "more": True}]}
+        self.assertIn("elemental damage of its own", pob_code.gear(code, code["item_sets"][0], fire)[0]["ring1"]["problem"])
+
+    def test_places(self):
+        items = "".join(ring(n, "+1 to Strength", name=f"Ring {n}") for n in (1, 2, 3))
+        code = pob_code.read(pack(build(items, worn(Ring_1=1, Ring_3=2, Helmet=3, Ring_2=77))))
+        gear, left = pob_code.gear(code, code["item_sets"][0], BASES)
+        self.assertEqual((list(gear), left), (["ring1"], ["Ring 2 (Ring 3)", "Ring 3 (Helmet)"]))
+
+
+class Hostile(unittest.TestCase):
+    """A code comes from somewhere else. Whatever is in it: one sentence, quickly, and nothing else."""
+
+    def refused(self, text: str) -> str:
+        began = time.monotonic()
+        with self.assertRaises(RuntimeError) as e:
+            pob_code.read(text)
+        self.assertLess(time.monotonic() - began, 5)
+        self.assertRegex(str(e.exception), r"^[^\n]{10,120}$")
+        return str(e.exception)
+
+    def test_no_code(self):
+        self.assertIn("no code", self.refused("  \n "))
+        for text in ("hello", "https://example.com/x", "{}", "a" * 50, "é" * 60, base64.b64encode(b"just a text, nothing packed").decode(), "\x00\x01" * 30):
+            self.assertIn("not an export code", self.refused(text))
+
+    def test_damaged(self):
+        for n in (40, 1001, 1002, 1003, 3000):
+            self.assertIn("damaged", self.refused(CODES["bow"][:n]))
+        self.assertIn("damaged", self.refused(CODES["bow"][:500] + "AAAA" + CODES["bow"][504:]))
+
+    def test_written_differently(self):
+        want = pob_code.read(CODES["bow"])["level"]
+        code = CODES["bow"]
+        for text in (f"\ufeff  {code}\n", "\r\n".join(code[i:i + 76] for i in range(0, len(code), 76)), code.rstrip("="), code.replace("-", "+").replace("_", "/"), pob_code.unpack(code)):
+            self.assertEqual(pob_code.read(text)["level"], want)
+
+    def test_too_large(self):
+        bomb = base64.urlsafe_b64encode(zlib.compress(b"<PathOfBuilding2>" + b" " * 200_000_000, 9)).decode()
+        self.assertLess(len(bomb), 400_000)
+        self.assertIn("too large", self.refused(bomb))
+        self.assertIn("too large", self.refused("A" * (pob_code.MAX_CODE + 1)))
+        self.assertIn("too large", self.refused("<" + "A" * (pob_code.MAX_XML + 1)))
+        self.assertIn("too large", self.refused(pack("<PathOfBuilding2>" + "<a>" * 5000)))
+        self.assertIn("too large", self.refused(pack("<PathOfBuilding2>" + "<a/>" * (pob_code.MAX_NODES + 1) + "</PathOfBuilding2>")))
+
+    def test_entities(self):
+        laughs = '<!DOCTYPE x [<!ENTITY a "ha"><!ENTITY b "&a;&a;&a;&a;">]><PathOfBuilding2>&b;</PathOfBuilding2>'
+        for xml in (laughs, '<!DOCTYPE x SYSTEM "file:///etc/passwd"><PathOfBuilding2/>', '<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]><PathOfBuilding2>&a;</PathOfBuilding2>'):
+            self.assertIn("not a build", self.refused(pack(xml)))
+
+    def test_other_content(self):
+        self.assertIn("first Path of Exile", self.refused(pack("<PathOfBuilding><Build/></PathOfBuilding>")))
+        self.assertIn("not a build", self.refused(pack("<html><body/></html>")))
+        for xml in ("<PathOfBuilding2><Build", "<PathOfBuilding2>&nbsp;</PathOfBuilding2>", "<PathOfBuilding2></Build></PathOfBuilding2>", "<a/><b/>", "<PathOfBuilding2>&#0;</PathOfBuilding2>"):
+            self.assertIn("damaged", self.refused(pack(xml)))
+
+    def test_odd_content(self):
+        """Nothing of this is an error of the app."""
+        for xml in (build(head=""), build(head='level="99999999999999999999" className=""'), build(head='level="-5"'), build(items="<Item/><Item id='1'/><Item id='x'>\n\n</Item>", sets=worn(Ring_1=1, Ring_2="x")),
+                    build(items='<Item id="1">Rarity: RARE</Item><Item id="2">Rarity: NONSENSE\na\nb\nImplicits: 0</Item><Item id="3">Rarity: RARE\nx\nTopaz Ring\nImplicits: 99999999999</Item>',
+                          sets=worn(Ring_1=1, Ring_2=2, Belt=3)),
+                    build(items=f'<Item id="1">{"a" * 100_000}</Item><Item id="2">Rarity: RARE\nx\nTopaz Ring\nImplicits: 0\n{"+1 to Strength" + chr(10) * 1 * 1}{"x: " * 60_000}</Item>', sets=worn(Ring_1=1, Ring_2=2)),
+                    build(items=ring(1, *["+1 to Strength"] * 50_000), sets=worn(Ring_1=1)), build(items=ring(1, "{" * 10_000, "{a:" * 10_000, "(" * 10_000, "+(1-" * 10_000), sets=worn(Ring_1=1)),
+                    build(sets='<ItemSet id="1">' + "".join(f'<Slot name="S{i}" itemId="1"/>' for i in range(20_000)) + "</ItemSet>", items=ring(1, "+1 to Strength")),
+                    build(skills='<SkillSet id="1">' + '<Skill><Gem nameSpec="x" level="abc"/><Gem/></Skill>' * 5000 + "</SkillSet>"), build(spec='<Spec nodes=""/><Spec/><Spec nodes="a,b,,1"/>')):
+            began = time.monotonic()
+            code = pob_code.read(pack(xml))
+            for s in code["item_sets"]:
+                pob_code.gear(code, s, BASES)
+            for s in code["skill_sets"]:
+                pob_code.skills(code, s, GEMS, "1")
+            for t in code["trees"]:
+                pob_code.passives(t)
+                pob_code.jewels(code, t)
+            self.assertLess(time.monotonic() - began, 5)
+            self.assertLessEqual(code["level"], 100)
+
+    def test_slow_texts(self):
+        """Short codes that would keep the app busy for minutes."""
+        game = "Item Class: Rings\nRarity: Rare\nLoop\nTopaz Ring\n--------\nItem Level: 5\n--------\n"
+        for text in ("{a}" * 400_000, "{tags:" + "a," * 400_000 + "}x", " " * 900_000 + "x"):
+            for raw in (f"Rarity: RARE\nLoop\nTopaz Ring\nImplicits: 0\n{text}", f"{game}{text}", f"{game}{{ Modifier{' ' * 900}x", f"Rarity: RARE\n{text}\nTopaz Ring\nImplicits: 0"):
+                began = time.monotonic()
+                code = pob_code.read(pack(build(f'<Item id="1">{raw}</Item>', worn(**{s.replace(" ", "_"): 1 for s in pob_code.SLOTS}))))
+                pob_code.gear(code, code["item_sets"][0], BASES)
+                pob_code.base_names(code)
+                self.assertLess(time.monotonic() - began, 3, raw[:80])
+        x = poeitem.parse(first("+1 to Strength", more=f"Sockets: {'S ' * 700}\n")["text"])
+        self.assertEqual(x["sockets"], pob_code.MAX_SOCKETS)
+
+    def test_characters_that_end_a_line(self):
+        """Some characters are a new line for the reader of gear.txt, but not for the game."""
+        game = "Item Class: Rings\nRarity: Rare\nLoop\nTopaz Ring\n--------\nItem Level: 5\n--------\n"
+        for c in "\u2028\u2029\x85\x0b\x0c\x1c\x1d\x1e":
+            evil = f"+5 to Strength{c}helmet:{c}(gone)"
+            for raw in (f"{game}{evil}", f"Rarity: RARE\nLoop{c}helmet:{c}x\nTopaz Ring\nImplicits: 0\n{evil}"):
+                code = pob_code.read(pack(build(f'<Item id="1">{raw}</Item>', worn(Ring_1=1))))
+                x = pob_code.gear(code, code["item_sets"][0], BASES)[0]["ring1"]
+                self.assertEqual((x["text"] or "").splitlines(), (x["text"] or "").split("\n"))
+                self.assertFalse([z for z in (x["text"] or "").splitlines() if z.startswith("helmet:")])
+
+    def test_lines_with_a_meaning(self):
+        """A modifier called “helmet:” would begin a new slot in gear.txt."""
+        for text in ("helmet:", "Life Flask:", "gold: 5", "===== 2026-12-01 =====", "--------", "{ Prefix Modifier }", "Item Class: Rings", "weapon2:"):
+            x = first(text, "+7 to Dexterity")
+            self.assertEqual([z for m in poeitem.parse(x["text"])["mods"] for z in m["lines"]], ["+7 to Dexterity"], text)
+            self.assertIsNone(first("+7 to Dexterity", name=text)["text"], text)
+        for header in (*server.SLOT_HEADERS, *server.OLD_SLOT_HEADERS):
+            self.assertFalse(pob_code.harmless(f"{header}:"))
+            self.assertFalse(pob_code.harmless(f"{header.title()}:"))
+        game = 'Item Class: Rings\nRarity: Rare\nLoop\nTopaz Ring\n--------\nItem Level: 5\n--------\nboots:\nnothing'
+        code = pob_code.read(pack(build(f'<Item id="1">{game}</Item><Item id="2">{game.replace("boots:", "+1 to Strength")}</Item>', worn(Ring_1=1, Ring_2=2))))
+        gear, _ = pob_code.gear(code, code["item_sets"][0], BASES)
+        self.assertEqual((gear["ring1"]["text"], bool(gear["ring2"]["text"])), (None, True))
+
+
+class Links(unittest.TestCase):
+    def test_only_the_list(self):
+        for link in ("https://example.com/abc", "https://pastebin.com.evil.example/abcdefgh", "https://evil.example/pastebin.com/abcdefgh", "file:///etc/passwd", "https://pastebin.com/../x", "http://127.0.0.1/abcdefgh"):
+            self.assertTrue(pob_code.is_link(link) or link.startswith("file"))
+            with mock.patch("urllib.request.build_opener", side_effect=AssertionError("no request")), self.assertRaisesRegex(RuntimeError, "can only open links"):
+                pob_code.fetch(link)
+        self.assertFalse(pob_code.is_link(CODES["bow"]))
+
+    def opened(self, content: bytes):
+        asked = []
+
+        class Opener:
+            def open(self, request, timeout):
+                asked.append((request.full_url, request.get_header("User-agent")))
+                return mock.MagicMock(__enter__=lambda s: mock.Mock(read=lambda n: content[:n]))
+        return asked, mock.patch("urllib.request.build_opener", return_value=Opener())
+
+    def test_address(self):
+        for link in ("https://pastebin.com/AbCd1234", "pastebin.com/AbCd1234", " https://www.pastebin.com/raw/AbCd1234/ "):
+            asked, p = self.opened(CODES["bow"].encode() + b"\r\n")
+            with p:
+                self.assertEqual(pob_code.fetch(link), CODES["bow"])
+            self.assertEqual(asked, [("https://pastebin.com/raw/AbCd1234", "PoE2-Armory-local/1.0 (private tool)")])
+
+    def test_connection(self):
+        import http.client
+        import urllib.error
+        for e, message in ((http.client.IncompleteRead(b""), "could not be opened"), (OSError("no route"), "could not be opened"), (urllib.error.HTTPError("x", 404, "Not Found", {}, None), "nothing at this link"),
+                           (urllib.error.HTTPError("x", 500, "Oops", {}, None), "could not be opened")):
+            with mock.patch("urllib.request.build_opener", return_value=mock.Mock(open=mock.Mock(side_effect=e))), self.assertRaisesRegex(RuntimeError, message):
+                pob_code.fetch("https://pastebin.com/AbCd1234")
+
+    def test_something_else(self):
+        for content, message in ((b"a shopping list", "not an export code"), (b"A" * (pob_code.MAX_CODE + 5), "too large")):
+            _, p = self.opened(content)
+            with p, self.assertRaisesRegex(RuntimeError, message):
+                pob_code.fetch("https://pastebin.com/AbCd1234")
+
+    def test_no_other_site_after_a_redirect(self):
+        h = pob_code._SameSite()
+        r = mock.Mock(host="pastebin.com", full_url="https://pastebin.com/raw/x", headers={}, get_method=lambda: "GET", origin_req_host="pastebin.com")
+        self.assertIsNone(h.redirect_request(r, None, 302, "", {}, "http://127.0.0.1/secret"))
+        self.assertIsNotNone(h.redirect_request(r, None, 302, "", {}, "https://pastebin.com/raw/y"))
+
+
+class BaseValues(unittest.TestCase):
+    """The values of the bases come from the same file as the names of the gems."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        p = mock.patch.object(gamedata, "DIR", self.dir)
+        p.start()
+        self.addCleanup(p.stop)
+        self.asked = 0
+        self.source = {"Metadata/Items/Gems/SkillGemEntangle": {"name": "Entangle"},
+                       "Metadata/Items/Weapons/Bows/FourBow1": {"name": "Short Bow", "item_class": "Bow", "requirements": {"level": 5, "strength": 0, "dexterity": 11, "intelligence": 0}, "implicits": [],
+                                                                "properties": {"attack_time": 800, "critical_strike_chance": 500, "physical_damage_min": 6, "physical_damage_max": 9}},
+                       "Metadata/Items/Weapons/Bows/FourBow2": {"name": "Fire Bow", "item_class": "Bow", "implicits": ["BowImplicitFireDamage1"], "properties": {"attack_time": 800}},
+                       "Metadata/Items/Flasks/FourCharm8": {"name": "Ruby Charm", "item_class": "UtilityFlask", "properties": {"duration": 40, "charges_max": 40, "charges_per_use": 20}}}
+
+    def load(self, *_):
+        self.asked += 1
+        return json.dumps(self.source).encode()
+
+    def offline(self, *_):
+        raise OSError("offline")
+
+    def test_content(self):
+        b = gamedata.base_values([], self.load)
+        self.assertEqual(b["Short Bow"], [{"id": "Metadata/Items/Weapons/Bows/FourBow1", "class": "Bow", "level": 5, "dex": 11, "low": 6, "high": 9, "crit": 5.0, "time": 800}])
+        self.assertTrue(b["Fire Bow"][0]["more"])
+        self.assertEqual(b["Ruby Charm"][0], {"id": "Metadata/Items/Flasks/FourCharm8", "class": "UtilityFlask", "duration": 4.0, "charges": 40, "use": 20})
+        self.assertEqual(gamedata.names(["SkillGemEntangle"], self.offline), ({"SkillGemEntangle": "Entangle"}, {"Short Bow", "Fire Bow", "Ruby Charm"}))
+        gamedata.base_values(["Something New"], self.load)
+        self.assertEqual(self.asked, 1, "just loaded: not again for every unknown base")
+
+    def test_file_from_before(self):
+        """The list of an older version of the app has no values. Without a connection its names are still good."""
+        gamedata._write("names.json", {"format": 1, "time": gamedata.datetime.now().strftime(gamedata.TIME_FORMAT), "gems": {"SkillGemEntangle": "Entangle"}, "bases": ["Short Bow"]})
+        self.assertEqual(gamedata.names(["SkillGemEntangle"], self.offline), ({"SkillGemEntangle": "Entangle"}, {"Short Bow"}))
+        with self.assertRaisesRegex(RuntimeError, "item bases could not be loaded"):
+            gamedata.base_values([], self.offline)
+        self.assertIn("Short Bow", gamedata.base_values([], self.load))
+
+
+class TakingOver(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp()) / "Briarwen"
+        shutil.copytree(ROOT / "tests/demo/Briarwen", self.dir)
+        self.addCleanup(shutil.rmtree, self.dir.parent, True)
+        old = (tree._COMPACT, tree._GRAPH, server.C)
+        self.addCleanup(lambda: (setattr(tree, "_COMPACT", old[0]), setattr(tree, "_GRAPH", old[1]), setattr(server, "C", old[2])))
+        tree._COMPACT, tree._GRAPH, server.C = TREE, None, server.Paths(self.dir)
+        own = json.loads((self.dir / "passive-tree.json").read_text(encoding="utf-8"))  # its passives are not in the small tree of this test
+        server.write_json(server.C.tree, {"version": own["version"], "current": {"nodes": {"2": "main"}, "attributes": {}, "source": "Test"}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+        (self.dir.parent / "tree").mkdir()
+        (self.dir.parent / "tree/compact.json").write_text(json.dumps(TREE), encoding="utf-8")
+        for p in (mock.patch.object(gamedata, "names", lambda wanted, source=None: (GEMS, set(BASES))), mock.patch.object(gamedata, "base_values", lambda wanted, source=None: BASES),
+                  mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def files(self) -> dict:
+        """Everything the app stores about the character, without its history and backups."""
+        return {str(p.relative_to(self.dir)): json.loads(p.read_bytes()) if p.suffix == ".json" else {s: t for s, t in server.read_gear()[1].items() if t} if p.name == "gear.txt" else p.read_bytes()
+                for p in sorted(self.dir.rglob("*")) if p.is_file() and p.name != "history.md" and "backups" not in p.parts}
+
+    def check(self, name: str, **kw) -> dict:
+        return server.check_pob_code({"code": CODES[name], **kw})
+
+    def take(self, name: str, slots="all", **parts) -> dict:
+        slots = [x["slot"] for x in self.check(name)["items"]] if slots == "all" else slots
+        return server.import_pob_code({"code": CODES[name], "parts": {"slots": slots, **parts}})
+
+    def test_preview_changes_nothing(self):
+        before = self.files()
+        for name in CODES:
+            r = self.check(name)
+            json.dumps(r)
+            self.assertFalse({"names", "in_game", "game_language"} & set(r), "the page takes these as the words of the game")
+        self.assertEqual(self.files(), before)
+
+    def test_preview(self):
+        r = self.check("two weapons")
+        items = {x["slot"]: x for x in r["items"]}
+        self.assertEqual((items["weapon"]["now"], items["weapon"]["same"], items["offhand"]["now"], items["weapon"]["item"]["name"]), ("Behemoth Post", False, None, "Grudge Bell"))
+        self.assertIn({"label": "Helmet", "now": "Entropy Corona"}, r["missing"])
+        self.assertIn("This build is for the class Warrior, your character is a Druid.", r["infos"])
+        self.assertIn("Entangle", r["missing_skills"])
+        self.assertTrue(all(x["same"] for x in self.check("Briarwen")["items"]))
+
+    def test_nothing_to_do(self):
+        before = self.files()
+        with self.assertRaisesRegex(RuntimeError, "Nothing has changed"):
+            self.take("Briarwen")
+        self.assertEqual(self.files(), before, "the texts copied in the game say more than the code, they stay")
+
+    def test_gear(self):
+        self.take("two weapons")
+        equip, raw = server.read_gear()
+        self.assertEqual([equip[s]["name"] for s in ("weapon", "offhand", "weapon2", "offhand2", "body", "belt")], ["Grudge Bell", "Tin Verdict", "Grudge Bell", "Last Door", "Barrow Coat", "Knotted Debt"])
+        self.assertEqual((raw["weapon2"], equip["helmet"]["name"]), (poeitem.SAME, "Entropy Corona"))
+        archive = server.archive_file().read_text(encoding="utf-8")
+        for name in ("Behemoth Post", "Grim Shroud", "Doom Bind"):
+            self.assertEqual(archive.count(name), 1)
+
+    def test_only_what_is_chosen(self):
+        before = self.files()
+        self.take("two weapons", ["belt"])
+        after = self.files()
+        self.assertEqual(server.read_gear()[0]["belt"]["name"], "Knotted Debt")
+        self.assertEqual({k for k in after if after[k] != before.get(k)}, {"gear.txt", "before-pob-code.json", str(server.archive_file().relative_to(self.dir))})
+        self.assertEqual(server.read_gear()[0]["weapon"]["name"], "Behemoth Post")
+
+    def test_second_set_without_the_first(self):
+        self.take("two weapons", ["weapon2"])
+        equip, raw = server.read_gear()
+        self.assertEqual((equip["weapon"]["name"], equip["weapon2"]["name"]), ("Behemoth Post", "Grudge Bell"))
+        self.assertNotEqual(raw["weapon2"], poeitem.SAME)
+
+    def test_the_same_weapon_in_both_sets(self):
+        """“As in set 1” means the old weapon. It must not become the new one when only the first set changes."""
+        server.set_slot("weapon2", poeitem.SAME)
+        before = self.files()
+        for slots in (["weapon"], ["weapon", "offhand"]):
+            self.take("two weapons", slots)
+            equip, raw = server.read_gear()
+            self.assertEqual((equip["weapon"]["name"], equip["weapon2"]["name"], raw["weapon2"] == poeitem.SAME), ("Grudge Bell", "Behemoth Post", False))
+            self.assertNotIn("Behemoth Post", server.archive_file().read_text(encoding="utf-8") if server.archive_file().exists() else "", "it is still worn")
+            server.undo_pob_code()
+            self.assertEqual(self.files()["gear.txt"], before["gear.txt"])
+
+    def test_rings_the_other_way_round(self):
+        """The same two rings in the other order: the texts of the game stay, and nothing has been taken off."""
+        code = pob_code.unpack(CODES["Briarwen"])
+        a, b = (re.search(rf'<Slot [^>]*itemId="(\d+)"[^>]*name="Ring {n}"', code)[1] for n in (1, 2))
+        for x, y, n in ((a, b, 1), (b, a, 2)):
+            code = re.sub(rf'(<Slot [^>]*itemId=")\d+("[^>]*name="Ring {n}")', rf"\g<1>{y}\2", code)
+        own = server.read_gear()[1]
+        server.import_pob_code({"code": pack(code), "parts": {"slots": ["ring1", "ring2"]}})
+        raw = server.read_gear()[1]
+        self.assertEqual((raw["ring1"], raw["ring2"]), (own["ring2"], own["ring1"]))
+        self.assertFalse(server.archive_file().exists())
+
+    def test_failure_in_between(self):
+        """Another program has character.json open: nothing is changed, not half of it."""
+        before = self.files()
+        write = server.write_json
+
+        def locked(p, data):
+            if p.name in ("character.json", "before-pob-code.json"):
+                raise PermissionError("locked")
+            write(p, data)
+        with mock.patch.object(server, "write_json", locked):
+            for parts in ({"skills": True, "who": True}, {"skills": True}):
+                with self.assertRaises(PermissionError):
+                    self.take("two weapons", "all", **parts)
+                self.assertEqual({k: v for k, v in self.files().items() if k != "archive"}, before)
+        self.take("two weapons", "all", skills=True, who=True)
+        now = self.files()
+        with mock.patch.object(server, "write_json", locked), self.assertRaises(PermissionError):
+            server.undo_pob_code()
+        self.assertEqual(self.files(), now)
+
+    def test_new_character(self):
+        for p in (server.C.gear, server.C.skills, server.C.character):
+            p.unlink()
+        server.write_json(server.C.character, {"name": "New", "level": 1, "act": 1})
+        self.take("bow", "all", skills=True, who=True)
+        self.assertEqual((server.read_gear()[0]["weapon"]["name"], len(server.read_skills()["skills"])), ("Thornwhistle", 1))
+        server.undo_pob_code()
+        self.assertEqual(server.read_char(), {"name": "New", "level": 1, "act": 1})
+        self.assertEqual((any(server.read_gear()[0].values()), server.read_skills()["skills"]), (False, []))
+
+    def test_trials_after_the_tree(self):
+        """New ascendancy points tick the trials off. Undo takes that back as well."""
+        def trials():
+            char = server.read_char()
+            server.write_json(server.C.character, {**char, "quests": [{**q, "done": True} for q in char["quests"]]})
+        before = self.files()
+        code = pack(build(spec='<Spec treeVersion="1_0" nodes="2,3"/>'))
+        with mock.patch.object(server, "add_quests_from_guide", trials):
+            server.import_pob_code({"code": code, "parts": {"passives": True}})
+        self.assertTrue(all(q["done"] for q in server.read_char()["quests"]))
+        self.assertEqual(server.undo_pob_code()["kept"], [])
+        self.assertEqual(self.files(), before)
+
+    def test_link(self):
+        with mock.patch.object(pob_code, "fetch", lambda link: CODES["bow"]):
+            r = server.check_pob_code({"code": "https://pastebin.com/AbCd1234"})
+        self.assertEqual((r["code"], r["items"][0]["title"]), (CODES["bow"], "Thornwhistle"))
+        self.assertNotIn("code", self.check("bow"))
+
+    def test_two_handed(self):
+        """The code has a staff, and here is still a focus: the game would take it off as well."""
+        self.take("six charms", ["weapon", "offhand"])
+        self.assertEqual(server.read_gear()[0]["offhand"]["name"], "Pale Lantern")
+        before = self.files()
+        self.take("staff", ["weapon"])
+        self.assertIsNone(server.read_gear()[0]["offhand"])
+        self.assertIn("Pale Lantern", server.archive_file().read_text(encoding="utf-8"))
+        server.undo_pob_code()
+        self.assertEqual(server.read_gear()[0]["offhand"]["name"], "Pale Lantern")
+        self.assertEqual(self.files()["gear.txt"], before["gear.txt"])
+
+    def test_skills(self):
+        self.take("staff", [], skills=True)
+        d = {s["name"]: s for s in server.read_skills()["skills"]}
+        self.assertLessEqual({"Fireball", "Cast on Critical", "Entangle"}, set(d))
+        info = server.gem_data(d["Fireball"]["text"])
+        self.assertEqual((info["level"], info["quality"], info["tags"], [x["name"] for x in d["Fireball"]["supports"]]), (12, None, "", ["Rapid Casting I", "Magnified Area I"]))
+        self.assertIn("Supported Skills have 15% increased Cast Speed", d["Fireball"]["supports"][0]["text"], "a support that was copied in the game keeps its text")
+        self.assertTrue(server.skills_answer()["groups"])
+
+    def test_known_skill(self):
+        """A skill with the same level keeps the text of the game, with another level it keeps its tags."""
+        old = {s["name"]: s for s in server.read_skills()["skills"]}
+        gem = lambda level: f'<Skill enabled="true"><Gem nameSpec="Entangle" gemId="x/SkillGemEntangle" level="{level}" quality="10"/></Skill>'  # noqa: E731
+        code = lambda level: pack(build(skills=f'<SkillSet id="1">{gem(level)}</SkillSet>'))  # noqa: E731
+        server.import_pob_code({"code": code(10), "parts": {"skills": True}})
+        now = {s["name"]: s for s in server.read_skills()["skills"]}
+        self.assertEqual((now["Entangle"]["text"], now["Entangle"]["supports"], now["Entangle"]["id"]), (old["Entangle"]["text"], [], old["Entangle"]["id"]))
+        server.import_pob_code({"code": code(11), "parts": {"skills": True}})
+        info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
+        self.assertEqual((info["level"], info["quality"], info["tags"]), (11, 10, "Spell, AoE, Sustained, Physical, Duration, Repeatable, Plant"))
+
+    def test_weapon_skill_and_what_is_off(self):
+        groups = ('<Skill enabled="true" source="Item:1:Murmuring Branch"><Gem nameSpec="Firebolt" skillId="x"/><Gem nameSpec="Rapid Casting I" gemId="x/SupportGemArcaneTempo"/></Skill>'
+                  '<Skill enabled="false"><Gem nameSpec="Entangle" gemId="x/SkillGemEntangle" level="3"/></Skill><Skill enabled="true"><Gem nameSpec="Moonbeam" gemId="x/SkillGemMoonbeam"/></Skill>')
+        code = pack(build(ring(1, "+1 to Strength"), worn(Weapon_1=1), f'<SkillSet id="1">{groups}</SkillSet>', '<Spec treeVersion="1_0" nodes="2"/>'))
+        r = server.check_pob_code({"code": code})
+        self.assertEqual((r["skills"], r["weapon_supports"]), ([], ["Rapid Casting I"]))
+        self.assertIn("Unknown gems, skipped: Moonbeam", r["infos"])
+        self.assertIn("Switched off in Path of Building 2 and left out: Entangle", r["infos"])
+        server.import_pob_code({"code": code, "parts": {"skills": True}})
+        self.assertEqual([x["name"] for x in server.read_skills()["weapon"]["supports"]], ["Rapid Casting I"])
+        server.undo_pob_code()
+        self.assertEqual(server.read_skills()["weapon"]["supports"], [])
+
+    def test_level_and_class(self):
+        self.take("six charms", ["charm1"])
+        self.assertEqual(server.read_char()["level"], 40, "only if the player wants it")
+        self.take("six charms", [], who=True)
+        char = server.read_char()
+        self.assertEqual((char["level"], char["class"]), (70, "Witch / Infernalist (Plant Oracle Druid)"))
+        server.undo_pob_code()
+        char = server.read_char()
+        self.assertEqual((char["level"], char["class"]), (40, "Druid / Oracle (Plant Oracle)"))
+
+    def test_tree(self):
+        spec = '<Spec treeVersion="1_0" nodes="1,2,3,4,5,999"><WeaponSet1 nodes="4"/><Overrides><AttributeOverride strNodes="3" dexNodes="" intNodes=""/></Overrides></Spec>'
+        code = pack(build(spec=spec))
+        before = self.files()
+        r = server.check_pob_code({"code": code})
+        self.assertEqual((r["passives"]["amount"], r["passives"]["same"]), (4, False))
+        self.assertIn("The code does not say which attribute the attribute nodes give (1 in this tree).", r["infos"])
+        server.import_pob_code({"code": code, "parts": {"passives": True}})
+        current = tree.read(server.C.tree)["current"]
+        self.assertEqual((current["nodes"], current["attributes"]), ({"2": "main", "3": "main", "4": "set1", "5": "main"}, {"3": "str"}))
+        server.undo_pob_code()
+        self.assertEqual(self.files()["passive-tree.json"], before["passive-tree.json"])
+        r = server.check_pob_code({"code": pack(build(ring(1, "+1 to Strength"), worn(Ring_1=1), spec=spec.replace("1_0", "0_5")))})
+        self.assertIsNone(r["passives"])
+        self.assertTrue(any("from version 0.5" in x for x in r["infos"]))
+
+    def test_sets(self):
+        items = ring(1, "+1 to Strength", name="First") + ring(2, "+2 to Strength", name="Second")
+        sets = '<ItemSet id="1" title="Maps"><Slot name="Ring 1" itemId="1"/></ItemSet><ItemSet id="7" title="^1Boss  fights"><Slot name="Ring 1" itemId="2"/></ItemSet>'
+        skills = '<SkillSet id="1"><Skill><Gem gemId="x/SkillGemEntangle" level="1"/></Skill></SkillSet><SkillSet id="7" title="Two"><Skill><Gem gemId="x/SkillGemThunderstorm" level="2"/></Skill></SkillSet>'
+        code = pack(build(items, sets, skills, active="7"))
+        r = server.check_pob_code({"code": code})
+        self.assertEqual(r["sets"]["item_set"], [{"id": "7", "title": "Boss fights", "active": True}, {"id": "1", "title": "Maps", "active": False}])
+        self.assertEqual((r["items"][0]["title"], r["skills"][0]["name"], r["chosen"]), ("Second", "Thunderstorm", {"item_set": "7", "skill_set": "7", "tree": None}))
+        r = server.check_pob_code({"code": code, "item_set": "1", "skill_set": "1"})
+        self.assertEqual((r["items"][0]["title"], r["skills"][0]["name"]), ("First", "Entangle"))
+        server.import_pob_code({"code": code, "item_set": "1", "parts": {"slots": ["ring1"]}})
+        self.assertEqual(server.read_gear()[0]["ring1"]["name"], "First")
+
+    def test_undo(self):
+        for name in ("two weapons", "bow", "uniques", "six charms"):
+            before = self.files()
+            self.take(name, "all", skills=True, who=True)
+            self.assertNotEqual(self.files()["gear.txt"], before["gear.txt"])
+            self.assertEqual(server.undo_pob_code(), {"last": None, "sites": ["pastebin.com"], "kept": []})
+            after = self.files()
+            self.assertEqual({k: v for k, v in after.items() if not k.startswith("archive")}, {k: v for k, v in before.items() if not k.startswith("archive")}, name)
+            self.assertFalse(b"".join(v for k, v in after.items() if k.startswith("archive")).strip(), "what is worn again is not in the archive")
+        with self.assertRaisesRegex(RuntimeError, "nothing to undo"):
+            server.undo_pob_code()
+
+    def test_undo_keeps_later_changes(self):
+        self.take("two weapons", "all", skills=True)
+        new = json.loads((ROOT / "tests/items.json").read_text(encoding="utf-8"))[1].replace("\r\n", "\n")
+        server.set_slot("body", new)
+        r = server.undo_pob_code()
+        equip, _ = server.read_gear()
+        self.assertEqual((r["kept"], equip["body"]["name"], equip["weapon"]["name"], equip["belt"]["name"]), (["Body Armour"], "Spiny Votive Raiment of the Storm", "Behemoth Post", "Doom Bind"))
+        self.assertIn("Grim Shroud", server.archive_file().read_text(encoding="utf-8"))
+
+    def test_items_with_a_problem_stay_out(self):
+        items = ring(1, "+1 to Strength", name="Good") + ring(2, "+2 to Strength", name="Bad", base="Ring of Nowhere")
+        code = pack(build(items, worn(Ring_1=2, Ring_2=1)))
+        server.import_pob_code({"code": code, "parts": {"slots": ["ring1", "ring2", "nonsense"]}})
+        equip, _ = server.read_gear()
+        self.assertEqual((equip["ring1"]["name"], equip["ring2"]["name"]), ("Maelström Nail", "Good"))
+
+    def test_nothing_readable(self):
+        with self.assertRaisesRegex(RuntimeError, "nothing in this build"):
+            server.check_pob_code({"code": pack(build())})
+
+
+if __name__ == "__main__":
+    unittest.main()

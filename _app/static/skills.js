@@ -29,7 +29,7 @@ function gemTip(info, name, kind) {
       (info.bonus ? L` <span class="tt-grey">(${info.gem_level} from the gem, +${info.bonus} gear)</span>` : '') + '</div>' : '',
     info.quality ? `<div><span class="tt-grey">${G('Quality')}: </span><span class="tt-aug">+${info.quality}%</span></div>` : '',
     reqs.length ? `<div class="tt-grey">${G('Requires')}: ${reqs.join(', ')}</div>` : '',
-    kind === 'skill' ? L`<div class="tt-grey">Support sockets: <span class="tt-white">${info.sockets}</span></div>` : '',
+    kind === 'skill' && info.sockets ? L`<div class="tt-grey">Support sockets: <span class="tt-white">${info.sockets}</span></div>` : '',
   ].join('');
   const effect = (info.effect || []).map(z => `<div class="tt-mod">${unknownLine(G(z))}</div>`).join('');
   return `<div class="tt rar-gem"><div class="tt-header"><div class="tt-name">${esc(G(name))}</div></div><div class="tt-body">${rows}` +
@@ -78,7 +78,7 @@ function renderSkills() {
   };
   renderGuide();
   $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry"><div class="sk-entry-header"><b>${esc(LS(G(x.name)))}</b>` +
-    `<span class="quiet small">${x.weapon ? L('Weapon') : L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} supports`}</span></div>` +
+    `<span class="quiet small">${x.weapon ? L('Weapon') : x.info.sockets ? L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} supports` : L`Level ${x.info.level || '?'}`}</span></div>` +
     `<div class="sk-supports">${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
       L`<button title="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
       L('<span class="quiet small">no supports recorded</span>')}</div>` +

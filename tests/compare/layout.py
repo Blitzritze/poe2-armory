@@ -29,6 +29,7 @@ from scenario import HERE, TABS, Overlay, Run, sync_playwright
 
 sys.path.insert(0, str(HERE.parent.parent / "_app"))
 import game_language  # noqa: E402
+import poeitem  # noqa: E402
 
 BROWSER, OVERLAY, TRACKER = (1120, 1366, 1700, 2560), (900, 1180, 1700), (340,)
 MODEL = "de"
@@ -36,8 +37,22 @@ WORSE = 12  # pixels more than in German: then it is reported although German ha
 # Texts of the self-test that cannot be broken into lines: a tab, a label of the character panel, a button in a dialog
 TOO_LONG = {"Loot": "Beutestückeübersicht mit allem", "Life": "Lebensenergievorratsanzeige", "Cancel": "Vorgangsofortabbrechenundallesunverändertlassenwieesvorherwarundbleibt"}
 
+RING = poeitem.parse("Item Class: Rings\nRarity: Rare\nDoom Hold\nSapphire Ring\n--------\nRequires: Level 12\n--------\nItem Level: 20\n--------\n{ Prefix Modifier }\n+24 to maximum Life")
 # Answers of the server that need downloads or a newer version of the app
 ANSWERS = {
+    "/api/pob-code": {
+        "sets": {k: [{"id": "1", "title": "Maps", "active": True}, {"id": "2", "title": "", "active": False}] for k in ("item_set", "skill_set", "tree")}, "chosen": {"item_set": "1", "skill_set": "1", "tree": "1"},
+        "items": [{"slot": "weapon2", "label": "Weapon (set 2)", "title": "Doom Hold", "item": RING, "unread": [], "problem": None, "now": "Behemoth Post", "same": False},
+                  {"slot": "flask1", "label": "Life Flask", "title": "Dizzying Colossal Life Flask of the Verdant", "item": RING, "unread": [], "problem": None, "now": "Compact Colossal Mana Flask of the Plentiful", "same": False},
+                  {"slot": "ring1", "label": "Ring 1", "title": "Maelström Nail", "item": RING, "unread": ["+(10-20) to maximum Life"], "problem": None, "now": None, "same": False},
+                  {"slot": "body", "label": "Body Armour", "title": "Grim Shroud", "item": RING, "unread": [], "problem": None, "now": "Grim Shroud", "same": True},
+                  {"slot": "weapon", "label": "Weapon", "title": "Thunder Pole", "item": None, "unread": [], "now": "Behemoth Post", "same": False,
+                   "problem": "This kind of weapon has elemental damage of its own, and the code does not say how much. Copy this item in the game."}],
+        "missing": [{"label": "Offhand (set 2)", "now": "Pale Lantern"}], "skills": [{"name": "Entangle", "level": 10, "quality": 0, "supports": ["Rapid Casting I", "Magnified Area I"], "now": True, "same": False},
+                                                                                   {"name": "Thunderstorm", "level": 9, "quality": 0, "supports": [], "now": False, "same": False}],
+        "weapon_supports": ["Zenith II"], "missing_skills": ["Attrition"], "passives": {"amount": 49, "now": 53, "same": False},
+        "who": {"level": 44, "class": "Druid", "ascendancy": "Oracle", "now": {"level": 40, "class": "Druid", "ascendancy": "Oracle"}},
+        "infos": ["The app does not record jewels. Left out: 2", "The code does not say which attribute the attribute nodes give (4 in this tree)."]},
     "/api/update": {"available": "9.9.9", "version": "1.0.1", "kind": "source", "size": 9e7, "at_start": True, "changes": [{"version": "9.9.9", "date": "2026-12-18", "text": "A text.", "sections": [
         [name, ["One"]] for name in ("Important", "New", "Changed", "Fixed", "Known issues")]}]},
     "/api/build-file": {"give_way": True, "builds": [{
@@ -55,6 +70,8 @@ DIALOGS = {
     "screenshot": "chooseScreenshot(L('It should show the whole character panel of the game.'))",
     "build files": "chooseBuildFiles()",
     "build file": "previewBuildFiles([{ name: 'a.build' }, { name: 'b.build' }])",
+    "export code": "choosePobCode()",
+    "export code, preview": "api('/api/pob-code', { action: 'check' }).then(r => previewPobCode('x', r))",
     "equip": "(d => askEquip(d, d.comparison.variants[0].slot))(drops.find(d => d.comparison?.variants?.length))",
     "update": "showUpdate()",
     "what is new": "showChangelog()",

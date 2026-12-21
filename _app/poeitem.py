@@ -17,7 +17,7 @@ _MOD_HDR = re.compile(
     r'^\{\s*(?P<kind>[A-Za-z ]*?Modifier)\s*(?:"(?P<name>[^"]*)")?\s*'
     r"(?:\(Tier:\s*(?P<tier>\d+)\))?\s*(?:\u2014\s*(?P<tags>[^}]*?))?\s*\}$"
 )
-_FLAG_LINES = {"Fractured Item", "Corrupted", "Mirrored", "Unidentified", "Sanctified"}
+_FLAG_LINES = {"Fractured Item", "Corrupted", "Twice Corrupted", "Mirrored", "Unidentified", "Sanctified"}
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
 CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most players have fewer: charm_count()

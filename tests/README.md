@@ -5,6 +5,7 @@
 - `client.txt`: a game log with one area, for `--game-log`.
 - `test_rules.py`: checks the rules of Grinding Gear Games, for example that the clipboard is only read while the game is in front. Run `python -m unittest discover tests` in the main folder.
 - `test_build_file.py`: reads made-up build files (`*.build`): odd formats, level ranges, import and undo.
+- `test_pob_code.py`: export codes of Path of Building 2: every kind of item, broken and hostile codes, preview, import and undo. `pob-codes.json` has characters that do not exist, exported by Path of Building 2 itself, with the values it calculates for each item.
 - `test_ai_requests.py`: what the app asks the AI is English in every language of the app, and the answers are read correctly. No real AI is called.
 - `test_copying.py`: what happens to copied items in every mode, copying the same item again, keeping what is taken off.
 - `test_profiles.py`: deleting characters and putting them back.

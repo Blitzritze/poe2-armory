@@ -458,7 +458,7 @@
     "Open the inventory in the game (<kbd>I</kbd>).": "Ouvre l’inventaire en jeu (<kbd>I</kbd>).",
     "Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and charms.": "Survole chaque objet équipé et appuie sur <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, flasks et charms compris.",
     "Every item goes to the right slot automatically, a high beep confirms it.": "Chaque objet va tout seul au bon emplacement, un bip aigu le confirme.",
-    "Turn {0} gear mode": "Mode équipement {0}",
+    "Gear mode {0}": "Mode équipement {0}",
     "New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1 first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.": "Au début, un nouveau personnage n’a que son arme de départ : des emplacements vides, c’est normal. Les bagues vont d’abord dans Bague 1, puis dans Bague 2 ; une deuxième arme à une main va en main secondaire. Plus tard, tu équiperas tes drops depuis l’onglet Butin.",
     "Everything recorded": "Tout est enregistré",
     "on: copied items go straight to your gear": "activé : les objets copiés vont droit dans ton équipement",
@@ -986,7 +986,29 @@
     "Kept items": "Objets gardés",
     "Larger text": "Texte plus grand",
     "Smaller text": "Texte plus petit",
-    "Tell me when the AI has answered": "Me prévenir quand l’IA a répondu"
+    "Tell me when the AI has answered": "Me prévenir quand l’IA a répondu",
+    "Reads your whole gear at once from an export code of Path of Building 2": "Importe tout ton équipement d’un coup depuis un code d’export de Path of Building 2",
+    "Path of Building 2": "Path of Building 2",
+    "Read your character from Path of Building 2": "Importer ton personnage depuis Path of Building 2",
+    "Open your character there, click “Import/Export Build”, then “Generate” and “Copy”. The code contains your gear, your gems and your passive tree. No AI is needed.": "Ouvre ton personnage là-bas, clique sur « Import/Export Build », puis sur « Generate » et « Copy ». Le code contient ton équipement, tes gemmes et ton arbre des talents. Aucune IA n’est nécessaire.",
+    "Paste the export code here, or a link of {0}": "Colle ici le code d’export ou un lien de {0}",
+    "Export code": "Code d’export",
+    "The file of a build: Documents\\Path of Building (PoE2)\\Builds": "Le fichier d’un build : Documents\\Path of Building (PoE2)\\Builds",
+    "Last import: {0}": "Dernier import : {0}",
+    "Reading …": "Lecture…",
+    "This build is too large.": "Ce build est trop volumineux.",
+    "The app cannot read these lines, the item would be without them:": "L’app ne sait pas lire ces lignes, l’objet ne les aurait pas :",
+    "What do you want to take over?": "Que veux-tu reprendre ?",
+    "Take over": "Reprendre",
+    "active": "actif",
+    "Not in the code, stays as it is: {0}": "Absent du code, reste tel quel : {0}",
+    "changed": "modifié",
+    "Level and class": "Niveau et classe",
+    "now {0}": "actuellement {0}",
+    "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "Le code ne contient ni les paliers des mods ni l’effet des charms. Copie l’objet dans le jeu (Ctrl+Alt+C) si tu en as besoin.",
+    "Taken over from Path of Building 2. The replaced items are in the archive.": "Repris de Path of Building 2. Les objets remplacés sont dans les archives.",
+    "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Tu utilises Path of Building 2 ?</b> Un seul code d’export contient tout ton équipement, les gemmes et l’arbre des talents.",
+    "Read export code": "Importer un code d’export"
   },
   "server": {
     "Equip": "Équiper",
@@ -1671,7 +1693,37 @@
     "Craft: {0}": "Crafter : {0}",
     "Keep: {0}": "Garder : {0}",
     "Run: {0}": "Lancer : {0}",
-    "Reroll: {0}": "Reroller : {0}"
+    "Reroll: {0}": "Reroller : {0}",
+    "The passive tree in the code is from version {0} of the game, the app uses {1}. It is left out.": "L’arbre des talents du code vient de la version {0} du jeu, l’app utilise la {1}. Il est ignoré.",
+    "The data of the passive tree could not be loaded: {0}": "Impossible de charger les données de l’arbre des talents : {0}",
+    "The app has no place for: {0}": "L’app n’a pas d’emplacement pour : {0=}",
+    "The app does not record jewels. Left out: {0}": "L’app ne gère pas les joyaux. Ignorés : {0}",
+    "Switched off in Path of Building 2 and left out: {0}": "Désactivé dans Path of Building 2, donc ignoré : {0=}",
+    "There is nothing in this build that the app can read.": "Ce build ne contient rien que l’app puisse lire.",
+    "The code does not say which attribute the attribute nodes give ({0} in this tree).": "Le code ne dit pas quel attribut donnent les nœuds d’attribut ({0} dans cet arbre).",
+    "Nothing has changed: everything you have chosen is the same already.": "Rien n’a changé : tout ce que tu as choisi est déjà identique.",
+    "Items read from Path of Building 2: {0}": "Objets importés depuis Path of Building 2 : {0}",
+    "Skills read from Path of Building 2: {0}": "Skills importés depuis Path of Building 2 : {0}",
+    "Level and class read from Path of Building 2.": "Niveau et classe importés depuis Path of Building 2.",
+    "Path of Building 2: the last import is undone.": "Path of Building 2 : le dernier import a été annulé.",
+    "The app can only open links of {0}. Copy the code there and paste it here.": "L’app ne peut ouvrir que les liens de {0=}. Copie le code là-bas et colle-le ici.",
+    "There is nothing at this link any more.": "Il n’y a plus rien à cette adresse.",
+    "The link could not be opened: {0}": "Impossible d’ouvrir le lien : {0}",
+    "This build is too large.": "Ce build est trop volumineux.",
+    "There is no code.": "Il n’y a pas de code.",
+    "This is not an export code of Path of Building 2.": "Ce n’est pas un code d’export de Path of Building 2.",
+    "The code is damaged or not complete. Please copy it again.": "Le code est endommagé ou incomplet. Copie-le à nouveau.",
+    "This is not a build of Path of Building 2.": "Ce n’est pas un build de Path of Building 2.",
+    "The content of the code is damaged, it cannot be read.": "Le contenu du code est endommagé, impossible de le lire.",
+    "This build is for the first Path of Exile.": "Ce build est pour le premier Path of Exile.",
+    "The text of this item cannot be read.": "Impossible de lire le texte de cet objet.",
+    "Several bases are called “{0}”, and the code does not say which one this is. Copy this item in the game.": "Plusieurs bases s’appellent « {0=} », et le code ne dit pas laquelle c’est. Copie cet objet dans le jeu.",
+    "“{0}” is not in the data of the app. Copy this item in the game.": "« {0=} » n’est pas dans les données de l’app. Copie cet objet dans le jeu.",
+    "This kind of weapon has elemental damage of its own, and the code does not say how much. Copy this item in the game.": "Ce type d’arme a ses propres dégâts élémentaires, et le code ne dit pas combien. Copie cet objet dans le jeu.",
+    "The item bases could not be loaded. Is there a connection to the internet?": "Impossible de charger les bases des objets. Y a-t-il une connexion à Internet ?",
+    "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Un mod de cette arme en renforce d’autres, et le code ne dit pas ce que le jeu affiche alors. Copie cet objet dans le jeu.",
+    "The app does not know passive points of a third weapon set. Left out: {0}": "L’app ne gère pas les points de passif d’un troisième ensemble d’armes. Ignorés : {0}",
+    "{0} could not be restored: {1}": "Impossible de restaurer {0=} : {1}"
   },
   "_same_as_game": {
     "texts": {
@@ -1743,7 +1795,8 @@
       "According to the guide ({0}) this support belongs here": "D’après le guide ({0}), cette gemme de soutien va ici",
       "Not listed for this skill in the guide ({0})": "Absent du guide ({0}) pour cette aptitude",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Mode Gemmes : copie une gemme d’aptitude dans le panneau des aptitudes avec Ctrl+Alt+C, puis ses gemmes de soutien depuis ton inventaire. La gemme d’aptitude suivante commence un nouveau groupe.",
-      "Charm slots": "Emplacements de Charme"
+      "Charm slots": "Emplacements de Charme",
+      "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "Le code ne contient ni les paliers des mods ni l’effet des Charmes. Copie l’objet dans le jeu (Ctrl+Alt+C) si tu en as besoin."
     },
     "server": {
       "Body Armour": "Armure de torse",
@@ -1825,7 +1878,8 @@
       "Notable": "Éminent",
       "Keystone": "Charnière",
       "fractured": "fissuré",
-      "Reforging Bench": "Établi de reforgeage"
+      "Reforging Bench": "Établi de reforgeage",
+      "Skills read from Path of Building 2: {0}": "Aptitudes importées depuis Path of Building 2 : {0}"
     }
   }
 }

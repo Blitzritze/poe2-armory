@@ -43,7 +43,7 @@ Each character has its own folder next to `_app`. You switch characters at the t
 | Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
 | AI | no | Choose a [provider](#ai-providers), install its program and sign in. Or continue without an AI. |
 | Build | yes | Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. Without an AI, choose your weapons and what your damage is based on. |
-| Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
+| Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. If you use Path of Building 2, its [export code](#path-of-building-2) contains everything at once. |
 | Character panel | yes | Enter your values or have the AI read a screenshot |
 | Quests, passive tree, skills, stash | no | Makes the answers better |
 
@@ -164,6 +164,28 @@ Every site fills the files in its own way. These have been checked with real fil
 - **Older versions of the game:** Grinding Gear Games has changed the tree. The preview tells you when parts of a tree are not connected.
 
 If a guide has no build file, use screenshots.
+
+### Path of Building 2
+
+If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), you do not have to copy every item: one export code contains your whole gear. No AI is needed.
+
+1. Open your character in Path of Building 2, click **Import/Export Build**, then **Generate** and **Copy**.
+2. In the app, click **Read export code** in the setup step **Gear**, or **Path of Building 2** below the inventory in the Character tab.
+3. Paste the code. You can also paste a link of pastebin.com, or choose the file of the build (`Documents\Path of Building (PoE2)\Builds`). Codes from other sites: copy the code there and paste it here.
+4. Check the preview. It shows for each slot what was recognised and what it replaces, and nothing has changed yet. Untick what you do not want. If the code contains several sets of gear or skills, choose one, the active one comes first.
+5. Click **Take over**. The replaced items go to the archive. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
+
+| Part | What the app takes over |
+|---|---|
+| Gear | All slots, the weapons of every set, flasks and charms. What the code does not contain stays as it is |
+| Skills | Skill gems with level, quality and supports |
+| Passive tree | Your current tree with its attributes. Not the target, that comes from a [build file](#build-files) |
+| Level and class | Only if you tick it |
+
+- **Lines the app cannot read** are shown in red, and the item is not ticked then. It never guesses a value.
+- **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
+- **What the code does not contain:** the tiers of the modifiers, what a charm does, and tags and requirements of gems. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
+- **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and rewards of quests.
 
 ### Reading screenshots
 
@@ -369,6 +391,7 @@ All files are plain text and stay in the folder of your character. Once a day th
 | `knowledge.md` | Build rules and game knowledge the AI gets with every question. You can edit it. |
 | `guide.txt` | The text of your guide |
 | `guide-gear.json`, `guide-gems.json` | What the guide recommends for each act |
+| `before-build-file.json`, `before-pob-code.json` | What the last import has replaced, for **Undo** |
 | `search-strings.json` | Saved search strings |
 | `deaths.json`, `maps.json`, `endgame.json` | Deaths, map runs, endgame checklist |
 | `patch-status.md`, `patch-status.json` | Summary of the patches and what has been evaluated |

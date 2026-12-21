@@ -21,6 +21,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\game_language.py` | Items from a game that is not in English |
 | `_app\gamedata.py`, `images.py` | Game data and images |
 | `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
+| `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
 | `_app\translation.py` | Languages on the server |

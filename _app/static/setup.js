@@ -244,12 +244,14 @@ const SETUP_PAGES = {
     const charms = Array.from({ length: Math.max(c?.count || 0, c?.worn || 0, 1) }, (_, i) => `charm${i + 1}`);
     const sets = SET_SLOTS.filter(s => +s.slice(-1) <= (S?.weapon_sets?.possible || 2));
     return L`<h2>Gear</h2>
+      <div class="setup-mode setup-build-file"><span><b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.</span>
+        <button class="button gold" data-setup="pob-code">Read export code</button></div>
       <ol class="setup-guide"><li>Open the inventory in the game (<kbd>I</kbd>).</li>
         <li>Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and
       charms.</li>
         <li>Every item goes to the right slot automatically, a high beep confirms it.</li>
         <li>You use a second weapon set? Change to it in the game (<kbd>X</kbd>) and copy its weapon too.</li></ol>
-      <div class="setup-mode ${SETUP.st.mode ? 'on' : ''}"><span class="setup-dot"></span>Turn ${SETUP.st.mode ? L('on: copied items go straight to your gear') : L('off')} gear mode
+      <div class="setup-mode ${SETUP.st.mode ? 'on' : ''}"><span class="setup-dot"></span>Gear mode ${SETUP.st.mode ? L('on: copied items go straight to your gear') : L('off')}
         <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('off', 'button') : L('on')}</button></div>
       ${logger === false ? L('<div class="warning small">The item logger is not running, Ctrl+Alt+C is not being picked up right now.</div>') : ''}
       <div class="setup-slots">${[...SETUP_SLOTS, ...charms, ...sets].map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
@@ -403,6 +405,7 @@ $('#setup').addEventListener('click', async e => {
       if (r.link) $('#setup-link').value = r.link;
       return setupMessage(L('The content of the build file is in the text field. Paste the text of the guide instead if you have it, it says more.'), 'good');
     }
+    if (a === 'pob-code') { if (await importPobCode()) { await loadSetup(); renderSetup(); } return; }
     if (a === 'build') {
       const d = { action: 'build', guide: $('#setup-guide-text').value, description: $('#setup-description').value, link: $('#setup-link').value,
         from_file: $('#setup-guide-text').value === SETUP.buildFile };

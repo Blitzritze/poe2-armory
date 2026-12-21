@@ -458,7 +458,7 @@
     "Open the inventory in the game (<kbd>I</kbd>).": "Открой в игре инвентарь (<kbd>I</kbd>).",
     "Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and charms.": "Наводи курсор на каждый надетый предмет и нажимай <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, фласки и чармы тоже.",
     "Every item goes to the right slot automatically, a high beep confirms it.": "Каждый предмет сам попадает в нужный слот, это подтверждает короткий высокий звук.",
-    "Turn {0} gear mode": "Режим «Экипировка» {0}",
+    "Gear mode {0}": "Режим «Экипировка» {0}",
     "New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1 first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.": "У нового персонажа сначала есть только стартовое оружие, пустые слоты — это нормально. Кольца попадают сперва в «Кольцо 1», потом в «Кольцо 2», второе одноручное оружие — в левую руку. Позже дропы надеваются через вкладку «Добыча».",
     "Everything recorded": "Всё записано",
     "on: copied items go straight to your gear": "включён: скопированные предметы сразу попадают в экипировку",
@@ -986,7 +986,29 @@
     "Kept items": "Отложенные предметы",
     "Larger text": "Крупнее",
     "Smaller text": "Мельче",
-    "Tell me when the AI has answered": "Сообщать, когда ИИ ответил"
+    "Tell me when the AI has answered": "Сообщать, когда ИИ ответил",
+    "Reads your whole gear at once from an export code of Path of Building 2": "Загружает всю экипировку сразу из кода экспорта Path of Building 2",
+    "Path of Building 2": "Path of Building 2",
+    "Read your character from Path of Building 2": "Загрузить персонажа из Path of Building 2",
+    "Open your character there, click “Import/Export Build”, then “Generate” and “Copy”. The code contains your gear, your gems and your passive tree. No AI is needed.": "Открой там своего персонажа, нажми «Import/Export Build», затем «Generate» и «Copy». В коде есть экипировка, камни и дерево пассивок. ИИ не нужен.",
+    "Paste the export code here, or a link of {0}": "Вставь сюда код экспорта или ссылку {0}",
+    "Export code": "Код экспорта",
+    "The file of a build: Documents\\Path of Building (PoE2)\\Builds": "Файл билда: Документы\\Path of Building (PoE2)\\Builds",
+    "Last import: {0}": "Последний импорт: {0}",
+    "Reading …": "Чтение…",
+    "This build is too large.": "Этот билд слишком большой.",
+    "The app cannot read these lines, the item would be without them:": "Эти строки приложение не может прочитать, предмет будет без них:",
+    "What do you want to take over?": "Что перенести?",
+    "Take over": "Перенести",
+    "active": "активно",
+    "Not in the code, stays as it is: {0}": "Нет в коде, останется как есть: {0}",
+    "changed": "изменено",
+    "Level and class": "Уровень и класс",
+    "now {0}": "сейчас {0}",
+    "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "В коде нет тиров модов и действия чармов. Если они нужны, скопируй предмет в игре (Ctrl+Alt+C).",
+    "Taken over from Path of Building 2. The replaced items are in the archive.": "Перенесено из Path of Building 2. Заменённые предметы лежат в архиве.",
+    "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Пользуешься Path of Building 2?</b> В одном коде экспорта есть вся экипировка, камни и дерево пассивок.",
+    "Read export code": "Загрузить код экспорта"
   },
   "server": {
     "Equip": "Надеть",
@@ -1671,7 +1693,37 @@
     "Craft: {0}": "Крафтить: {0}",
     "Keep: {0}": "Отложить: {0}",
     "Run: {0}": "Запустить: {0}",
-    "Reroll: {0}": "Рероллить: {0}"
+    "Reroll: {0}": "Рероллить: {0}",
+    "The passive tree in the code is from version {0} of the game, the app uses {1}. It is left out.": "Дерево пассивок в коде от версии игры {0}, а приложение использует {1}. Оно пропущено.",
+    "The data of the passive tree could not be loaded: {0}": "Не удалось загрузить данные дерева пассивок: {0}",
+    "The app has no place for: {0}": "В приложении нет места для: {0=}",
+    "The app does not record jewels. Left out: {0}": "Самоцветы приложение не учитывает. Пропущено: {0}",
+    "Switched off in Path of Building 2 and left out: {0}": "Выключено в Path of Building 2, поэтому пропущено: {0=}",
+    "There is nothing in this build that the app can read.": "В этом билде нет ничего, что приложение может прочитать.",
+    "The code does not say which attribute the attribute nodes give ({0} in this tree).": "В коде не сказано, какую характеристику дают узлы характеристик (в этом дереве: {0}).",
+    "Nothing has changed: everything you have chosen is the same already.": "Ничего не изменилось: всё выбранное уже такое же.",
+    "Items read from Path of Building 2: {0}": "Предметов загружено из Path of Building 2: {0}",
+    "Skills read from Path of Building 2: {0}": "Скиллов загружено из Path of Building 2: {0}",
+    "Level and class read from Path of Building 2.": "Уровень и класс загружены из Path of Building 2.",
+    "Path of Building 2: the last import is undone.": "Path of Building 2: последний импорт отменён.",
+    "The app can only open links of {0}. Copy the code there and paste it here.": "Приложение открывает только ссылки {0=}. Скопируй код там и вставь его сюда.",
+    "There is nothing at this link any more.": "По этой ссылке больше ничего нет.",
+    "The link could not be opened: {0}": "Не удалось открыть ссылку: {0}",
+    "This build is too large.": "Этот билд слишком большой.",
+    "There is no code.": "Кода нет.",
+    "This is not an export code of Path of Building 2.": "Это не код экспорта Path of Building 2.",
+    "The code is damaged or not complete. Please copy it again.": "Код повреждён или неполный. Скопируй его ещё раз.",
+    "This is not a build of Path of Building 2.": "Это не билд Path of Building 2.",
+    "The content of the code is damaged, it cannot be read.": "Содержимое кода повреждено, его нельзя прочитать.",
+    "This build is for the first Path of Exile.": "Этот билд для первой Path of Exile.",
+    "The text of this item cannot be read.": "Текст этого предмета нельзя прочитать.",
+    "Several bases are called “{0}”, and the code does not say which one this is. Copy this item in the game.": "Несколько баз называются «{0=}», и в коде не сказано, какая это. Скопируй этот предмет в игре.",
+    "“{0}” is not in the data of the app. Copy this item in the game.": "«{0=}» нет в данных приложения. Скопируй этот предмет в игре.",
+    "This kind of weapon has elemental damage of its own, and the code does not say how much. Copy this item in the game.": "У такого оружия есть свой урон от стихий, и в коде не сказано, сколько. Скопируй этот предмет в игре.",
+    "The item bases could not be loaded. Is there a connection to the internet?": "Не удалось загрузить базы предметов. Есть ли подключение к интернету?",
+    "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Один из модов этого оружия усиливает другие, и в коде не сказано, что тогда показывает игра. Скопируй этот предмет в игре.",
+    "The app does not know passive points of a third weapon set. Left out: {0}": "Очки пассивок третьего набора оружия приложение не знает. Пропущено: {0}",
+    "{0} could not be restored: {1}": "Не удалось восстановить {0=}: {1}"
   },
   "_same_as_game": {
     "texts": {
@@ -1739,7 +1791,8 @@
       "According to the guide ({0}) this support belongs here": "По гайду ({0}) этот камень поддержки должен быть здесь",
       "Not listed for this skill in the guide ({0})": "В гайде ({0}) его нет у этого умения",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Режим «Камни»: скопируй камень умения в окне умений через Ctrl+Alt+C, затем его камни поддержки из инвентаря. Следующий камень умения начинает новую группу.",
-      "Charm slots": "Ячейки для оберегов"
+      "Charm slots": "Ячейки для оберегов",
+      "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "В коде нет тиров модов и действия оберегов. Если они нужны, скопируй предмет в игре (Ctrl+Alt+C)."
     },
     "server": {
       "Life Flask": "Флакон жизни",
@@ -1814,7 +1867,8 @@
       "Keystone": "Ключевое умение",
       "fractured": "расколотое",
       "Unique": "Уникальный",
-      "Reforging Bench": "Верстак для перековки"
+      "Reforging Bench": "Верстак для перековки",
+      "Skills read from Path of Building 2: {0}": "Умений загружено из Path of Building 2: {0}"
     }
   }
 }

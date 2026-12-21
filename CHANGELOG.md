@@ -5,6 +5,21 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.6.0 (2026-12-21)
+
+### New
+
+- **Your whole gear at once:** If you use Path of Building 2, one export code replaces copying every item. Paste it in the setup step **Gear** or below the inventory in the Character tab, or choose the file of your build. The code contains your gear with all weapon sets, flasks and charms, your gems and your passive tree. You see first what was recognised and what it replaces, choose what you want, and can undo it later. Weapons whose base has elemental damage of its own have to be copied in the game, because the code does not say how much
+
+### Changed
+
+- Skills without a known number of sockets no longer show “0 sockets”
+
+### Fixed
+
+- Items that are “Twice Corrupted” got suggestions for crafting, although nothing can be changed on them any more
+- The English sentence about the gear mode in the setup was garbled
+
 ## 1.5.0 (2026-12-20)
 
 ### New

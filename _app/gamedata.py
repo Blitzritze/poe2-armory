@@ -31,7 +31,7 @@ BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other typ
 BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
 SUPPORTS_DAYS = 7
 GEM_NAMES_DAYS = 7
-NAMES_FORMAT = 1  # raise this when the structure of names.json changes
+NAMES_FORMAT = 2  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
@@ -454,24 +454,54 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
 
     They come from the data of the game that RePoE exports after every patch (the wiki was behind for 21 gems). It is loaded when a gem
     is unknown or after a week, because patches rename gems. Without a connection the stored names stay in use."""
+    d = _names(lambda d: {i.rsplit("/", 1)[-1] for i in wanted} - set(d.get("gems") or {}), source)
+    return d["gems"], set(d["bases"])
+
+
+def base_values(wanted: list[str], source=None) -> dict[str, list[dict]]:
+    """{name of a base: [{"id", "class", "level", "str", "dex", "int", …}]}, for export codes of Path of Building. Some names belong to several bases.
+    Weapons also have “low”, “high” (damage), “crit” (%) and “time” (ms per attack), flasks and charms “life”, “mana”, “duration” (s), “charges” and “use”.
+    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much."""
+    d = _names(lambda d: "values" not in d or {n for n in wanted if n not in d["values"]}, source)
+    if "values" not in d:
+        raise RuntimeError("The item bases could not be loaded. Is there a connection to the internet?")
+    return d["values"]
+
+
+def _names(missing, source=None) -> dict:
+    """The content of names.json. missing(content): whether something is not in there that should be."""
     d, now = _read("names.json", {}), datetime.now()
-    d = d if d.get("format") == NAMES_FORMAT else {}
-    gems, bases = d.get("gems") or {}, d.get("bases") or []
+    d = d if d.get("format") in (1, NAMES_FORMAT) else {}  # the first format has no values of the bases, everything else is the same
+    gems = d.get("gems") or {}
     age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
-    missing = {i.rsplit("/", 1)[-1] for i in wanted} - set(gems)
-    if (age is None or age.days >= GEM_NAMES_DAYS or missing and age.total_seconds() > 3600):
+    if age is None or age.days >= GEM_NAMES_DAYS or (d["format"] != NAMES_FORMAT or age.total_seconds() > 3600) and missing(d):
         try:
             everything = json.loads((source or _base_items)())
             _enough({i for i, x in everything.items() if x.get("name") and re.search(r"/S(?:kill|upport)Gem\w+$", i)}, gems)
         except UNREADABLE as e:
             if not gems:
                 raise RuntimeError(f"The names of the gems could not be loaded: {e}")
-            return gems, set(bases)
-        everything = {i: {"name": x["name"].removesuffix(": {0}")} for i, x in everything.items() if x.get("name") and not x["name"].startswith("[DNT")}  # “Spectre: {0}”
-        gems = {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if re.search(r"/S(?:kill|upport)Gem\w+$", i)}
-        bases = sorted({x["name"] for i, x in everything.items() if re.match(r"Metadata/Items/(?:Armours|Weapons|Wands|Staves|Amulets?|Rings?|Belts?|Flasks|Charms|Quivers|Jewels)\b", i)})
-        _write("names.json", {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": gems, "bases": bases})
-    return gems, set(bases)
+            return d
+        everything = {i: {**x, "name": x["name"].removesuffix(": {0}")} for i, x in everything.items() if x.get("name") and not x["name"].startswith("[DNT")}  # “Spectre: {0}”
+        items = {i: x for i, x in everything.items() if re.match(r"Metadata/Items/(?:Armours|Weapons|Wands|Staves|Amulets?|Rings?|Belts?|Flasks|Charms|Quivers|Jewels)\b", i)}
+        values: dict[str, list[dict]] = {}
+        for i, x in items.items():
+            values.setdefault(x["name"], []).append(_base_value(i, x))
+        for name, found in values.items():  # a few names are also the ones of old items from the first game. The new ones start with “Four”
+            values[name] = [b for b in found if b["id"].rsplit("/", 1)[-1].startswith("Four")] or found
+        d = {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if re.search(r"/S(?:kill|upport)Gem\w+$", i)},
+             "bases": sorted({x["name"] for x in items.values()}), "values": values}
+        _write("names.json", d)
+    return d
+
+
+def _base_value(id_: str, x: dict) -> dict:
+    r, p = x.get("requirements") or {}, x.get("properties") or {}
+    out = {"level": r.get("level"), "str": r.get("strength"), "dex": r.get("dexterity"), "int": r.get("intelligence"), "low": p.get("physical_damage_min"), "high": p.get("physical_damage_max"),
+           "crit": (p.get("critical_strike_chance") or 0) / 100, "time": p.get("attack_time"), "life": p.get("life_per_use"), "mana": p.get("mana_per_use"),
+           "duration": (p.get("duration") or 0) / 10, "charges": p.get("charges_max"), "use": p.get("charges_per_use"),
+           "more": bool(p.get("attack_time")) and any(re.search(r"(?:Fire|Cold|Lightning|Chaos)(?:Damage(?!Per)|Convert|To[A-Z])|DamageIs", m) for m in x.get("implicits") or [])}
+    return {"id": id_, "class": x.get("item_class") or "", **{k: v for k, v in out.items() if v}}
 
 
 def areas(load: bool = False, source=None) -> dict[str, str]:
@@ -530,7 +560,7 @@ def crafting(item: dict | None, stash: dict) -> dict | None:
     """What your essences and runes from the stash do on exactly this item: {"essences": […], "sockets": […]}."""
     page = page_for(item) if item else None
     if not page or item.get("rarity") not in ("Normal", "Magic", "Rare") or \
-            {"Corrupted", "Mirrored", "Unidentified"} & set(item.get("flags", [])):
+            {"Corrupted", "Twice Corrupted", "Mirrored", "Unidentified"} & set(item.get("flags", [])):
         return None
     enrich(item)
     d, has = data()["pages"][page], {n: v.get("amount") or 0 for n, v in stash.items() if (v.get("amount") or 0) > 0}
