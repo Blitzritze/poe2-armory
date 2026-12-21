@@ -374,8 +374,8 @@ function waystoneCard(d) {
     `<span class="verdict ${verdict[1]}">${verdict[0]}</span>` +
     (d.verdict ? L` · <span class="verdict u-${d.verdict.toLowerCase()}">AI: ${esc(LS(d.verdict))}</span>` : '') + `</div>` +
     (bonuses ? `<div class="ws-bonuses">${bonuses}</div>` : '') + (mods || L('<div class="quiet">No mods recognised.</div>')) +
-    L`<div class="quiet small" style="margin-top:6px">Rating by the app: red = dangerous for your build, yellow = be careful. The AI rates it in more detail.</div>` +
-    L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
+    L`<div class="quiet small" style="margin-top:6px">Rating by the app: red = dangerous for your build, yellow = be careful.<span data-ai> The AI rates it in more detail.</span></div>` +
+    L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-ai data-action="ai" data-id="${d.id}">Ask AI</button>` +
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button></div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div>` +
     L`<div class="window comparison"><h4>Waystone check</h4>${r}</div></div>`;
@@ -395,7 +395,7 @@ function lootCard(d) {
     market ? marketChip(market) : '', fromVendor ? L('<span class="source-vendor">Vendor item</span>') : ''].filter(Boolean).join(' · ');
   let r = state ? `<div class="cmp-header">${state}</div>` : '';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
-    ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}. The AI also gets the item before the craft and its own recommendation.</div>`;
+    ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}.<span data-ai> The AI also gets the item before the craft and its own recommendation.</span></div>`;
   r += v.notes.map(h => `<div class="note">${esc(namesOfGame(LS(h)))}</div>`).join('');
   const equip = (slot, cls = 'small', text = '') => `<button class="button ${cls}" data-action="equip" data-id="${d.id}" data-slot="${slot}" title="${esc(`${forSale ? L('Bought: equip as') : L('Equip as')} ${LS(S.slot_label[slot])}`)}">` +
     `${text || (forSale ? L('Bought: equip') : L('Equip', 'button'))}</button>`;
@@ -407,8 +407,8 @@ function lootCard(d) {
     r += va.also ? `<details class="variant also" ${stayOpen(`${d.id}:${va.slot}:also`)}><summary class="var-title">${title}</summary>${inside}</details>` : `<div class="variant">${inside}</div>`;
   }
   if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => equip(s, 'mini', `${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(S.slot_label[s]))}`)).join('')}</div>`;
-  r += L`<div class="loot-foot"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
-    L`<button class="button small${d.verdict === 'Keep' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="You put it in your stash: it goes on the “Kept” list, and the AI knows with every question that you have it.">${forSale ? L('Bought: keep') : L('Keep')}</button>` +
+  r += L`<div class="loot-foot"><button class="button gold small" data-ai data-action="ai" data-id="${d.id}">Ask AI</button>` +
+    L`<button class="button small${d.verdict === 'Keep' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="You put it in your stash: it goes on the “Kept” list.">${forSale ? L('Bought: keep') : L('Keep')}</button>` +
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button>` + moreButton(extra) + '</div>' +
     `<div class="loot-extra" id="${extra}" ${openParts.has(extra) ? '' : 'hidden'}><div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category} · ${wikiLink(wikiName(it))}` +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>' +
@@ -426,6 +426,7 @@ function renderLoot() {
   $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
   lootInfo();
   $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
+  $('[data-more="loot-extra"]').toggleAttribute('data-ai', !drops.length);  // without loot only the AI has something to do there
   list.innerHTML = drops.length ? pobProblem() + drops.slice().reverse().map(lootCard).join('')
     : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
   // None of the items it is about is left: kept, equipped or archived
@@ -485,7 +486,8 @@ async function askEquip(d, slot) {
   return answer === 'yes' ? { keep_old: !!box?.checked } : null;
 }
 
-// Without an AI, every button that needs one explains what is missing and leads to the choice (setup.js)
+// Without an AI, nothing that needs one is on the page (data-ai, data-no-ai). If one is set up and not ready at the moment, every button explains
+// what is missing and leads to the choice (setup.js)
 async function aiReady() {
   if (!S?.ai?.missing) return true;
   if (await askYesNo(L`This needs an AI, and none is ready yet. ${LS(S.ai.missing)}`, L('Set up an AI'))) showAiStep();
@@ -666,6 +668,7 @@ async function loadAdvisor() {
   const VISIBLE = 10, older = entries.slice(VISIBLE);
   $('#ai-history').innerHTML = entries.length ? L('<h3>Earlier answers</h3>') + entries.slice(0, VISIBLE).map(entry).join('') +
     (older.length ? L`<details class="older"><summary>Show older answers (${older.length})</summary>${older.map(entry).join('')}</details>` : '') : '';
+  $('#conversation').toggleAttribute('data-ai', !entries.length);  // earlier answers stay
 }
 $('#question-send').addEventListener('click', async e => {
   const question = $('#question').value.trim();

@@ -2571,11 +2571,13 @@ def ai_action(d: dict) -> dict:
             raise RuntimeError(f"Not ready yet: {ai.not_ready(a)}")
         ai.save_settings(provider=a, declined=False)
     elif act == "decline":
-        ai.save_settings(declined=bool(d.get("on", True)))
+        ai.save_settings(declined=bool(d.get("on", True)), set_up=False)
     elif act == "model":
         ai.set_model(a, str(d.get("model") or ""))
     elif act == "key":
         ai.set_api_key(a, str(d.get("key") or ""))
+        if not d.get("key") and a == ai.provider():
+            ai.save_settings(set_up=False)  # deleted on purpose
     elif act == "url":
         ai.set_address(str(d.get("url") or ""))
     elif act == "context":
@@ -4628,7 +4630,7 @@ def self_test_facts() -> dict:
         nodes = 0
     code = language_of_game()
     overlay_runs = OVERLAY["at"] is not None and time.monotonic() - OVERLAY["at"] < 6
-    chosen = not ai.declined()
+    chosen = not ai.off()
     return {"version": updates.VERSION, "kind": updates.kind(BASE), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
             "language": language(), "game_language": "English" if code == "en" else game_language.LANGUAGES[code]["name"], "window": game_window(), "offline": OFFLINE,
             "admin": os.name == "nt" and bool(ctypes.windll.shell32.IsUserAnAdmin()), "log": log, "logger": STATUS["logger"], "last_item": last.get("time") or "",
@@ -5111,7 +5113,7 @@ class Handler(BaseHTTPRequestHandler):
                     "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False},
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
-                           "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined()},
+                           "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off()},
                     "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
@@ -5760,6 +5762,7 @@ def setup_status() -> dict:
     quests_n = sum(1 for q in char.get("quests", []) if q.get("done"))
     lv = int(char.get("level") or 1)
     modes = char.get("mode") or {}
+    no_ai = ai.off()
     s = [
         {"id": "character", "title": "Character", "required": True, "done": bool(char.get("name") and cl),
          "info": f"{char.get('name')} · {class_text(cl, asc, '')} · Level {lv}" if char.get("name") else "",
@@ -5768,7 +5771,8 @@ def setup_status() -> dict:
          "info": "" if ai.not_ready() else f"{ai.PROVIDERS[ai.provider()]['name']} · {ai.display_name()}",
          "why": "It explains what an item means for your build, reads guides and screenshots, and answers questions."},
         {"id": "build", "title": "Build", "required": False, "done": known or bool(ok.get("build")), "info": build_title or build_name() if known else "",
-         "why": "With it the AI knows exactly which mods matter to you. Without one it goes by your skills, your weapon and your passive tree."},
+         "why": "With it the app points out weapons that do not fit and rates waystones for your build." if no_ai else
+                "With it the AI knows exactly which mods matter to you. Without one it goes by your skills, your weapon and your passive tree."},
         {"id": "gear", "title": "Gear", "required": False,
          "done": bool(gear) and bool(ok.get("gear") or len(gear) >= 8), "info": f"{len(gear)} of 10 slots",
          "why": "Every drop is compared with what you are wearing: resistances, life, attribute requirements."},
@@ -5778,11 +5782,12 @@ def setup_status() -> dict:
          "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
-         "info": f"Current {current_n} points, target {target_n}", "why": "The AI sees what you have allocated and what is missing according to the guide."},
+         "info": f"Current {current_n} points, target {target_n}", "why": "The app shows what is missing according to your guide and which point comes next." if no_ai else
+                "The AI sees what you have allocated and what is missing according to the guide."},
         {"id": "skills", "title": "Skills", "required": False, "done": bool(skills_n or ok.get("skills")),
          "info": f"{skills_n} skills", "why": "Gem requirements count towards your attributes, +level mods are rated per skill."},
         {"id": "stash", "title": "Stash", "required": False, "done": bool(stash_n or ok.get("stash")),
-         "info": f"{stash_n} kinds", "why": "The AI only suggests crafts with currency you actually have."},
+         "info": f"{stash_n} kinds", "why": "The app shows for every item which essences, runes and bones from your stash fit." if no_ai else "The AI only suggests crafts with currency you actually have."},
     ]
     remaining = [x for x in s if x["required"] and not x["done"]]
     return {"steps": s, "open": bool(remaining), "later": bool(e.get("later")), "new": not char.get("name"), "pob": C.before_code.exists(),

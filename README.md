@@ -74,7 +74,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Campaign** | Tells you what to do next and why, without an AI. Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. Builds search strings for vendors and your stash by clicking. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
 | **Your game's language** | Play in English, German or one of [eight other languages](docs/guide.md#language-of-the-game). The app recognises it and shows items as they are in your game. The app itself speaks all of them, and Turkish. |
-| **Advisor** | Answers questions about your character and knows your gear, tree, goals and the latest patch notes. |
+| **Advisor** | Answers questions about your character and knows your gear, tree, goals and the latest patch notes. Needs an AI. Without one you find your goals there. |
 
 <table>
   <tr>
@@ -164,7 +164,10 @@ Switch under **Settings**. The browser and the overlay each remember their own t
 
 ## Quick start
 
-You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is in the package. An AI is optional, see [Choosing an AI](#choosing-an-ai). So is Path of Building 2, which you only need for the [damage numbers](#optional-damage-numbers-with-path-of-building-2).
+You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is in the package. Two more things are optional, but make the app a lot better:
+
+- **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), strongly recommended:** one export code fills in almost your whole character, and the [damage numbers](#optional-damage-numbers-with-path-of-building-2) need it. It is free.
+- **An AI, recommended:** it gives verdicts with reasons and answers questions, see [Choosing an AI](#choosing-an-ai).
 
 1. Open the [latest release](https://github.com/Blitzritze/poe2-armory/releases/latest) and download **`PoE2-Armory-….zip`** (about 180 MB, not the one with `-app`).
 2. Right-click the file, choose **Properties**, tick **Unblock** and click **OK**. Then unpack it into a folder of its own, for example in Documents.
@@ -200,7 +203,7 @@ For this you need [Python](https://www.python.org/downloads/) 3.12 or newer (tic
 The setup opens by itself. Only your character is required. To compare items, the app also needs your gear and your character panel. On the first start it downloads item images and game data in the background.
 
 > [!NOTE]
-> The build step needs an AI, because it turns your guide or a short description into rules for your build. Without one, choose **Continue later**. The item comparison works anyway.
+> In the build step an AI turns your guide or a short description into rules for your build. Without one, read in the build file of your guide, or choose your weapons and what your damage is based on. You can also skip the step, the item comparison works anyway.
 
 ## Using it in the game
 
@@ -230,7 +233,7 @@ Your characters and settings are backed up first and stay as they are. If the ne
 
 ## Choosing an AI
 
-The setup asks you once. Later you find the choice under **Settings**. It applies to everything in the app. You can also use the app without an AI.
+The setup asks you once. Later you find the choice under **Settings**. It applies to everything in the app. You can also use the app without an AI: then it leaves out the buttons and texts that need one.
 
 | Provider | How you pay | Status |
 |---|---|---|

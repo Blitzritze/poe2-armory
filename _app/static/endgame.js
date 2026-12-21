@@ -19,11 +19,12 @@ function renderEndgame() {
     ENDGAME.checks.filter(p => p.ok !== true).map(row).join('') + (fine.length ? `<details class="more" ${stayOpen('eg-fine')}><summary>${L`Already fine (${fine.length})`}</summary>${fine.map(row).join('')}</details>` : '');
 
   $('#eg-list-status').textContent = ENDGAME.checklist_status ? L`As of ${shortTime(ENDGAME.checklist_status)}` : '';
+  $('#eg-list-window').toggleAttribute('data-ai', !ENDGAME.checklist.length);
   $('#eg-list').innerHTML = ENDGAME.checklist.length ? ENDGAME.checklist.map(x =>
     `<div class="eg-item"><label><input type="checkbox" data-eg="tick" data-id="${x.id}" ${x.done ? 'checked' : ''}>` +
     `<span class="${x.done ? 'done' : ''}"><b class="${x.important ? 'eg-important' : ''}">${inline(esc(aiText(x.text)))}</b>` +
     `${x.why ? `<span class="quiet small eg-why">${inline(esc(aiText(x.why)))}</span>` : ''}</span></label>` +
-    `<span class="button-group">${x.as_goal ? L('<span class="quiet small">Goal ✓</span>') : L`<button class="button mini" data-eg="goal" data-id="${x.id}" title="Add to your goals (Advisor, sent to the AI)">→ Goal</button>`}` +
+    `<span class="button-group">${x.as_goal ? L('<span class="quiet small">Goal ✓</span>') : L`<button class="button mini" data-eg="goal" data-id="${x.id}" title="Add to your goals">→ Goal</button>`}` +
     L`<button class="button mini" data-eg="delete" data-id="${x.id}" title="Remove entry">×</button></span></div>`).join('')
     : L('<div class="quiet small">No checklist yet. The AI creates it from everything the app knows (gear, tree, gems, guide).</div>');
 

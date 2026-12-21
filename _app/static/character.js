@@ -196,7 +196,7 @@ $('#gear-shot').addEventListener('click', async e => {
   if (picture) readGear(picture, e.target);
 });
 addEventListener('paste', e => {
-  if (!$('#tab-character').classList.contains('active')) return;
+  if (!$('#tab-character').classList.contains('active') || S?.ai?.off) return;
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();

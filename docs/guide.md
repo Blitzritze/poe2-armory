@@ -41,13 +41,13 @@ Each character has its own folder next to `_app`. You switch characters at the t
 
 | Step | Required | What to do |
 |---|---|---|
-| Path of Building 2 | no, but recommended | One [export code](#path-of-building-2) fills in everything below except the build and the stash. Only the name has to be typed |
+| Path of Building 2 | no, but strongly recommended | One [export code](#path-of-building-2) fills in everything below except the build and the stash. Only the name has to be typed |
 | Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
-| AI | no | Choose a [provider](#ai-providers), install its program and sign in. Or continue without an AI. |
+| AI | no, but recommended | Choose a [provider](#ai-providers), install its program and sign in. Or continue [without an AI](#without-an-ai). |
 | Build | no | Without one the AI goes by your skills, your weapon and your passive tree, and says what it assumes. With one it knows exactly what matters to you. Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. Without an AI, choose your weapons and what your damage is based on. |
 | Gear | for the comparison | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
 | Quest rewards | no | Tick off what you have. Do this before the character panel, otherwise the rewards count twice |
-| Character panel | for the comparison | Enter your values or have the AI read a screenshot |
+| Character panel | for the comparison | Enter your values, or let an AI read a screenshot |
 | Passive tree, skills, stash | no | Makes the answers better |
 
 **Only the character is required.** Quests, passive tree, maps and search strings work with nothing else. You can stop at any time with **Continue later**, and add the rest whenever you want. The header shows how many steps are done.
@@ -384,6 +384,8 @@ Under **More** you can describe in your own words what you are looking for and l
 
 ## Advisor
 
+Without an AI this tab is called **Goals**. It then has your goals and, if there are any, your earlier answers.
+
 - **Ask** anything about your character. The AI knows your gear, skills, tree, stash, goals and the patch status.
 - **Goals** are sent with every question. Completed ones move to the history.
 - **Earlier answers** keeps every answer, also those about items. Click one to open it.
@@ -395,8 +397,7 @@ Under **More** you can describe in your own words what you are looking for and l
 
 ## AI providers
 
-Choose one in the setup or in the Settings tab under **AI**. It applies to all features and characters. Without an AI, the comparison, the crafting help, the passive tree and the campaign work as usual. Buttons that need one tell you so.
-
+Choose one in the setup or in the Settings tab under **AI**. It applies to all features and characters. 
 - **Claude** runs through Claude Code. You can install it and sign in there. It needs Claude Pro or higher.
 - **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in there as well. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
   - ChatGPT pauses, unless you have bought credits.
@@ -408,6 +409,12 @@ Choose one in the setup or in the Settings tab under **AI**. It applies to all f
 **Language:** the questions to the AI are always English, so it judges by the same rules for everybody. It answers in the language of the app. Names of items, modifiers and skills are the ones of your game. If a model writes your language badly, tick **The AI answers in English**.
 
 The **suitability test** checks with six fixed tasks whether a model uses the given numbers, follows the rules, repeats its verdicts and reads images. Passing does not mean that its reasons are always right.
+
+### Without an AI
+
+The comparison, the crafting help, the passive tree, the campaign and the search strings work without one. As long as none is set up, the app leaves out everything that needs one, also in the setup, and the **Advisor** tab is called **Goals**. You find the AI under **Settings** whenever you want to set one up, and then everything appears at once.
+
+If an AI is set up but not ready, for example because you are signed out, its buttons stay and tell you what is missing.
 
 ## Game data and images
 

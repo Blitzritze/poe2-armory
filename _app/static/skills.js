@@ -77,7 +77,7 @@ function renderGuide() {
   const capacity = L`Support Gem Capacity: ${['str', 'dex', 'int'].map(a => `${G(ATTR_SHORT[a])} ${k[a]}/${m[a]}`).join(', ')}`;
   const mode = SKILLS.gem_mode ? `<div class="skills-now">${L('<b class="good">Gem mode on.</b>')} ${z ? L`Copied supports go to <b>${esc(LS(G(z.name)))}</b>${z.new ? L(' (replacing its current ones)') : ''}.` : L('Now copy a skill gem.')}</div>` : '';
   if (!gv.act) {
-    $('#skills-guide').innerHTML = mode + L('<div class="skills-answer">No guide gems yet</div>') + `<div class="quiet small">${L('Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.')}</div><div class="quiet small">${capacity}</div>`;
+    $('#skills-guide').innerHTML = mode + L('<div class="skills-answer">No guide gems yet</div>') + `<div class="quiet small">${L('<span data-ai>Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</span><span data-no-ai>Read in the build file of your guide.</span>')}</div><div class="quiet small">${capacity}</div>`;
     return;
   }
   const n = gv.missing_skills.length + gv.skills.reduce((sum, s) => sum + s.missing.length + s.extra.length, 0);
@@ -105,7 +105,7 @@ $('#guide-shot').addEventListener('click', async e => {
 });
 $('#guide-ai').addEventListener('click', e => askAi($('#ai-skills'), '/api/ai/skills', {}, e.target, L('Skills')));
 addEventListener('paste', e => {
-  if (!$('#tab-skills').classList.contains('active')) return;
+  if (!$('#tab-skills').classList.contains('active') || S?.ai?.off) return;
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();

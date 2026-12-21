@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-ai">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <button data-tab="tree" aria-label="Passive Tree"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passive Tree</span></button>
     <button data-tab="stash" aria-label="Stash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Stash</span></button>
     <button data-tab="loot" aria-label="Loot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Loot</span> <span class="counter" id="loot-count"></span></button>
-    <button data-tab="advisor" aria-label="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Advisor</span></button>
+    <button data-tab="advisor" aria-label="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl" data-ai>Advisor</span><span class="lbl" data-no-ai>Goals</span></button>
     <button data-tab="archive" aria-label="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
     <button data-tab="settings" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/></svg><span class="lbl">Settings</span> <span class="counter" id="settings-new"></span></button>
   </nav>
@@ -43,10 +43,10 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <label class="switch mode" id="gear-switch" title="Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off" hidden>
       <input type="checkbox" id="gear-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 3.6L4 6.2l1.4 4.6 2.2-.6v10.2h8.8V10.2l2.2.6L20 6.2l-4.6-2.6a3.6 3.6 0 01-6.8 0z"/><path d="M12 11v9.4"/></svg><span class="mode-name">Gear<span class="ov-long"> mode</span></span>
     </label>
-    <label class="switch mode" title="Vendor mode: copied items count as vendor items: the AI says whether to buy them">
+    <label class="switch mode" title="Vendor mode: copied items count as vendor items that you could buy">
       <input type="checkbox" id="vendor-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6L5.6 4h12.8L20 9.6"/><path d="M4 9.6a2.66 2.66 0 005.33 0 2.66 2.66 0 005.34 0 2.66 2.66 0 005.33 0"/><path d="M5.6 12.4V20h12.8v-7.6M10 20v-4.6h4V20"/></svg><span class="mode-name">Vendor<span class="ov-long"> mode</span></span>
     </label>
-    <label class="switch mode" title="Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later, and the AI knows them">
+    <label class="switch mode" title="Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later">
       <input type="checkbox" id="keep-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11V9.4A4.4 4.4 0 017.9 5h8.2a4.4 4.4 0 014.4 4.4V11"/><path d="M3.5 11h17v8.4h-17z"/><path d="M10 11v3.2h4V11"/></svg><span class="mode-name">Keep<span class="ov-long"> mode</span></span>
     </label>
     <label class="switch mode" title="Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot">
@@ -88,7 +88,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         </label>
         <div class="button-group">
           <span id="char-extra" class="button-group" hidden>
-            <button class="button" id="char-screenshot" title="Reads your values from a screenshot of the character panel (Win+Shift+S)">Read screenshot</button>
+            <button class="button" id="char-screenshot" data-ai title="Reads your values from a screenshot of the character panel (Win+Shift+S)">Read screenshot</button>
             <button class="button" data-pob-code title="Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI">Path of Building 2</button>
             <button class="button" id="gear-button" aria-pressed="false" title="Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab">Overwrite gear</button>
           </span>
@@ -104,9 +104,9 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <div id="charm-slots" class="charm-slots"></div>
           <details class="window char-fold" data-open="guide-gear" id="guide-gear-part"><summary>Gear according to the guide <span id="guide-gear-act" class="quiet small"></span></summary>
             <div id="guide-gear"></div>
-            <div class="window-bar"><span class="quiet small">From the build file of your guide. If it has none: open the “Equipment” section for your act, take a screenshot (Win+Shift+S), then read it in or paste it here with Ctrl+V.</span>
+            <div class="window-bar"><span class="quiet small" data-ai>From the build file of your guide. If it has none: open the “Equipment” section for your act, take a screenshot (Win+Shift+S), then read it in or paste it here with Ctrl+V.</span><span class="quiet small" data-no-ai>From the build file of your guide.</span>
               <span class="button-group"><button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
-              <button class="button small" id="gear-shot">Read guide screenshot</button></span></div>
+              <button class="button small" id="gear-shot" data-ai>Read guide screenshot</button></span></div>
             <div id="gear-message" class="small"></div>
           </details>
           <details class="window char-fold" data-open="build"><summary>What your gear gives, and the tightest requirements</summary><div id="build"></div></details>
@@ -137,7 +137,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             <div id="search-help" class="quiet small" hidden>Copy, then paste into the search field of a vendor window or your stash in the game (Ctrl+V). Matching items light up.</div>
             <div id="search-builder" class="search-builder" hidden></div>
             <div id="search-extra" hidden>
-              <div class="search-new"><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
+              <div class="search-new" data-ai><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
                 <button id="search-ai" class="button small">Create with AI</button></div>
               <div class="search-new search-own"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
                 <button id="search-add" class="button small" title="Save your own search string">Save</button></div>
@@ -161,8 +161,8 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <div class="char-stage"><div class="char-columns">
       <div class="char-column">
         <div class="window"><h4 class="char-h">Ready for maps?</h4><div id="eg-checks"></div></div>
-        <div class="window">
-          <div class="char-h-line"><h4 class="char-h">Checklist</h4><span id="eg-list-status" class="quiet small"></span><span class="button-group"><button class="button gold small" id="eg-ai" title="The AI uses everything the app knows about you to list what you should do before maps">Create checklist with AI</button></span></div>
+        <div class="window" id="eg-list-window" data-ai>
+          <div class="char-h-line"><h4 class="char-h">Checklist</h4><span id="eg-list-status" class="quiet small"></span><span class="button-group"><button class="button gold small" id="eg-ai" data-ai title="The AI uses everything the app knows about you to list what you should do before maps">Create checklist with AI</button></span></div>
           <div id="eg-message" class="small"></div>
           <div id="eg-list"></div>
         </div>
@@ -176,10 +176,10 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <div id="eg-map-list"></div>
         </div>
         <div class="window"><h4 class="char-h">Waystones</h4>
-          <div class="small">Copy a waystone in the game with <b>Ctrl+Alt+C</b>: the rating appears on top of the game right away, the card with all mods in the loot tab. “Ask AI” answers <b>Run</b>, <b>Reroll</b> or <b>Discard</b>.</div>
+          <div class="small">Copy a waystone in the game with <b>Ctrl+Alt+C</b>: the rating appears on top of the game right away, the card with all mods in the loot tab.<span data-ai> “Ask AI” answers <b>Run</b>, <b>Reroll</b> or <b>Discard</b>.</span></div>
           <details class="more" data-open="eg-rules"><summary>Which mods are dangerous for your build</summary>
             <div class="quiet small">Red is dangerous, yellow means be careful.</div><div id="eg-rules" class="eg-rules"></div></details>
-          <div class="button-group" style="margin-top:10px"><button class="button small" id="eg-search" title="The AI builds a search string that hides waystones with dangerous mods (ends up in Campaign → Search strings)">Search string: waystones without dangerous mods</button></div>
+          <div class="button-group" style="margin-top:10px" data-ai><button class="button small" id="eg-search" title="The AI builds a search string that hides waystones with dangerous mods (ends up in Campaign → Search strings)">Search string: waystones without dangerous mods</button></div>
           <div id="eg-search-message" class="small"></div>
         </div>
       </div>
@@ -194,11 +194,11 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div class="button-group">
           <span id="skills-extra" class="button-group" hidden>
             <button class="button" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
-            <button class="button" id="guide-shot" title="A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
+            <button class="button" id="guide-shot" data-ai title="A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
           </span>
           <button class="button more-button" data-more="skills-extra" aria-expanded="false">More</button>
           <span id="skills-mode"></span><button class="help-button" data-more="skills-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button>
-          <button class="button gold" id="guide-ai" title="The AI compares your skills and supports with the guide for your act">Compare with guide</button>
+          <button class="button gold" id="guide-ai" data-ai title="The AI compares your skills and supports with the guide for your act">Compare with guide</button>
         </div>
         <div id="skills-help" class="small" hidden>
           <ol class="skills-guide">
@@ -291,18 +291,18 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       <span id="loot-info" class="quiet"></span>
       <span class="button-group">
         <span id="loot-extra" class="button-group" hidden>
-          <button id="overall-loot" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
+          <button id="overall-loot" class="button" data-ai title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
           <button id="all-archive" class="button">Archive all</button>
         </span>
         <button class="button more-button" data-more="loot-extra" aria-expanded="false">More</button>
-        <button id="all-check" class="button gold">Check all with AI</button>
+        <button id="all-check" class="button gold" data-ai>Check all with AI</button>
       </span>
     </div>
     <div id="ai-all" class="ai-answer md"></div>
     <div id="loot-list"></div>
     <div id="kept" class="kept" hidden>
-      <div class="kept-bar"><h3 class="kept-title">Kept <span class="quiet small">· in your stash, the AI knows these items</span></h3>
-        <button id="kept-check" class="button small" title="Only the kept items: the AI checks them against your gear and your currency (equip, keep crafting, keep or discard)">Check kept items</button></div>
+      <div class="kept-bar"><h3 class="kept-title">Kept <span class="quiet small" data-ai>· in your stash, the AI knows these items</span><span class="quiet small" data-no-ai>· in your stash</span></h3>
+        <button id="kept-check" class="button small" data-ai title="Only the kept items: the AI checks them against your gear and your currency (equip, keep crafting, keep or discard)">Check kept items</button></div>
       <div id="ai-kept" class="ai-answer md"></div>
       <div id="kept-list" class="kept-list"></div>
     </div>
@@ -311,8 +311,8 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <!-- Advisor: AI, goals, quests -->
   <section id="tab-advisor" class="tab">
     <div class="advisor">
-      <div class="window conversation">
-        <div class="question-box">
+      <div class="window conversation" id="conversation" data-ai>
+        <div class="question-box" data-ai>
           <textarea id="question" rows="3" placeholder="Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)"></textarea>
           <div class="question-buttons"><button id="question-send" class="button gold">Ask</button>
             <button id="overall-advisor" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
@@ -323,12 +323,12 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       </div>
       <div class="window">
           <div class="char-h-line"><h4 class="char-h">Goals</h4><button class="help-button" data-more="goal-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button></div>
-          <div id="goal-help" class="quiet small" hidden>The AI gets your open goals with every question. Completed ones go to the history.</div>
+          <div id="goal-help" class="quiet small" hidden><span data-ai>The AI gets your open goals with every question. Completed ones go to the history.</span><span data-no-ai>What you still want to do. Completed goals go to the history.</span></div>
           <div id="goals" class="goals"></div>
           <div class="goal-new"><input id="goal-text" type="text" placeholder="New goal, e.g. “get a Topaz Charm”">
             <button class="button small" id="goal-add">Add</button></div>
       </div>
-      <details class="window char-fold"><summary>What the AI knows about you</summary><div id="knowledge" class="md"></div></details>
+      <details class="window char-fold" data-ai><summary>What the AI knows about you</summary><div id="knowledge" class="md"></div></details>
     </div>
   </section>
 
@@ -356,7 +356,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <details class="knowledge" id="ai-settings"><summary>Provider and model</summary>
             <label class="ai-field">Provider<select id="ai-provider"></select></label>
             <div id="ai-fields"></div><div id="ai-message" class="small"></div></details></div>
-          <details class="knowledge" id="ai-test"><summary>Suitability test</summary><div id="ai-test-content" class="small"></div></details>
+          <details class="knowledge" id="ai-test" data-ai><summary>Suitability test</summary><div id="ai-test-content" class="small"></div></details>
           </div>
         </div>
         <div class="char-column">
@@ -371,7 +371,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             <label class="set-row" title="Open quest rewards of your act on top of the game, like the quest log. Drag it by its header, × hides it until the next area with a reward."><span>Quest tracker on top of the game</span><span class="switch"><input type="checkbox" id="ov-tracker"><span class="track"></span></span></label>
             <label class="set-row" title="The quest tracker, the card and a pinned overlay disappear and come back when you close the window. For this the app only looks at a few keys, only while the game is in front, and stores nothing."><span>Make room when you open a window in the game</span><span class="switch"><input type="checkbox" id="ov-room"><span class="track"></span></span></label>
             <div class="ov-room-more" id="ov-room-more"></div>
-            <label class="set-row" title="A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item."><span>Tell me when the AI has answered</span><span class="switch"><input type="checkbox" id="ov-answers"><span class="track"></span></span></label>
+            <label class="set-row" data-ai title="A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item."><span>Tell me when the AI has answered</span><span class="switch"><input type="checkbox" id="ov-answers"><span class="track"></span></span></label>
             <label class="set-row" title="The app starts invisibly when you sign in and waits for the game in the system tray."><span>Start with Windows</span><span class="switch"><input type="checkbox" id="ov-autostart"><span class="track"></span></span></label>
             <div class="button-group"><button class="button small" id="ov-reset">Reset size and position</button><button class="button small" id="ov-browser">Open in browser</button></div>
           </div>
@@ -380,7 +380,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <div class="window"><h4 class="char-h">Version and data</h4>
             <div id="version-choice"></div>
             <div class="set-row"><span><span><span>Newest patch</span> <b id="patch-latest"></b></span><span class="quiet small">Evaluated up to <span id="patch-status"></span></span><span id="patch-new" class="small"></span></span>
-              <span class="set-control"><button class="button small" id="patch-check">Check now</button><button class="button gold small" id="patch-evaluate" hidden>Evaluate with AI</button></span></div>
+              <span class="set-control"><button class="button small" id="patch-check">Check now</button><button class="button gold small" id="patch-evaluate" data-ai hidden>Evaluate with AI</button></span></div>
             <div id="patch-message" class="small"></div>
             <div class="set-row"><span><span><span>Game data</span> <b id="sd-status"></b></span><span id="sd-info" class="small"></span></span>
               <span class="set-control"><button class="button small" id="sd-check" title="Reloads the mod data and checks the app’s fixed lists. Takes about a minute.">Check game data</button></span></div>

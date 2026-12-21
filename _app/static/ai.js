@@ -2,7 +2,7 @@
 // AI in the settings: provider, key, model, local AI (Ollama) and suitability test.
 // Keys are only sent to the server. It merely reports whether one is stored.
 
-const AI = { d: null, shown: '', models: {}, wasRunning: false };
+const AI = { d: null, shown: '', models: {}, wasRunning: false, off: null };
 const aiProvider = id => AI.d.list.find(x => x.id === id);
 
 // Local AI: a general note and, if known, why it will be especially tight on this PC
@@ -12,8 +12,12 @@ const aiLocalText = h => h ? L`<b>Local AI: do not expect good results</b><span>
 // With every update of the app: active AI, warning and running download or test
 function aiState(k) {
   if (!k) return;
-  $('#ai-active').textContent = k.name;
-  $('#ai-active').title = LS(k.provider);
+  if (document.documentElement.classList.toggle('no-ai', !!k.off) !== AI.off) {
+    AI.off = !!k.off;
+    $('#tabs [data-tab="advisor"]').setAttribute('aria-label', k.off ? L('Goals') : L('Advisor'));
+  }
+  $('#ai-active').textContent = k.off ? L('None yet') : k.name;
+  $('#ai-active').title = k.off ? '' : LS(k.provider);
   $('#ai-line').textContent = k.missing ? L`AI: ${LS(k.missing)}` : L`AI: ${k.name}${k.local ? L(' (local)') : ''}`;
   $('#ai-warning').hidden = !!k.tested;
   $('#ai-language-note').hidden = !k.tested || !!k.language_tested || !!k.missing;

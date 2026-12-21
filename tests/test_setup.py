@@ -84,6 +84,29 @@ class Setup(unittest.TestCase):
             server.ai_action({"action": "use", "provider": "claude"})
         self.assertFalse(ai.declined())
 
+    def test_without_an_ai_the_page_does_not_show_what_needs_one(self):
+        ready, missing = (lambda a, fresh=False: None), (lambda a, fresh=False: "Not signed in to Claude.")
+        why = lambda: " ".join(s["why"] for s in server.setup_status()["steps"] if s["id"] != "ai")  # noqa: E731
+        with mock.patch.object(ai_accounts, "missing", missing):
+            self.assertTrue(ai.off())
+            self.assertNotRegex(why(), r"\bAI\b")
+        with mock.patch.object(ai_accounts, "missing", ready):
+            self.assertFalse(ai.off())
+            self.assertIn("The AI only suggests crafts", why())
+        with mock.patch.object(ai_accounts, "missing", missing):  # signed out: the buttons stay and say so
+            self.assertFalse(ai.off())
+            server.ai_action({"action": "decline"})
+            self.assertTrue(ai.off())
+        with mock.patch.object(ai_accounts, "missing", ready):
+            self.assertFalse(ai.off())
+        with mock.patch.object(ai_accounts, "missing", missing):
+            self.assertFalse(ai.off())
+        with mock.patch.object(ai, "KEY_FILE", server.C.dir / "keys.json"):  # never the real ones
+            ai.save_settings(provider="openrouter", set_up=True)
+            self.assertFalse(ai.off())
+            server.ai_action({"action": "key", "provider": "openrouter", "key": ""})  # deleted on purpose
+            self.assertTrue(ai.off())
+
     def test_build_by_hand(self):
         self.without_build()
         self.assertFalse(self.step("build")["done"])

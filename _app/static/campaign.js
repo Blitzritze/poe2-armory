@@ -83,7 +83,7 @@ function renderQuests() {
       `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · ${open ? L('choose one:') : `<b>${esc(rewardText(q.reward))}</b>`}</span></label>` +
       (open ? `<div class="quest-options">${open.map(o => `<button type="button" class="quest-option${o.key === q.guide ? ' guide' : ''}" data-pick="${esc(q.id)}" value="${esc(o.key)}" ` +
         `title="${o.key === q.guide ? L('Your guide takes this. Click it when you have taken it.') : L('Click it when you have taken it.')}">${o.key === q.guide ? '★ ' : ''}${esc(rewardText(o.reward))}</button>`).join('')}` +
-        (q.guide ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
+        (q.guide ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ai data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
   };
   // Every quest of the act, also those without a permanent reward. Those that are listed above share their tick
   const everything = act => {
@@ -158,7 +158,7 @@ function renderSearches() {
     L`<div class="button-group"><button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
     L`<span class="quiet small">${s.string.length} characters</span> <span class="search-source">${esc(LS(s.source))}</span></div></details>` +
-    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>');
+    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-ai data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>');
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fallback below */ }

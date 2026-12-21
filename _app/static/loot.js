@@ -60,5 +60,5 @@ function allNumbers(va, key) {
     infos.map(i => `<div class="var-info small">${esc(LS(i))}</div>`).join('') + pob +
     (more.length ? L`<details class="more" ${stayOpen(key + ':more')}><summary>More stats (${more.length})</summary>` +
       more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
-      L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') + '</details>';
+      L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build.</div></details>') : '') + '</details>';
 }

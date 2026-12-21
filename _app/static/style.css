@@ -556,6 +556,9 @@ input[type=checkbox] { accent-color: #b8914e; }
 .setup-nav-p.active { background: rgba(217, 179, 106, .14); border-color: rgba(217, 179, 106, .35); color: var(--white); }
 .setup-nav-p:disabled { opacity: .4; cursor: default; }
 .setup-required { font-size: 10.5px; color: var(--quiet); text-transform: uppercase; letter-spacing: .6px; }
+.setup-advice { display: inline-block; padding: 1px 8px; border: 1px solid #ffffff26; border-radius: 99px; color: var(--quiet); font: 600 11.5px/1.5 system-ui, sans-serif; font-variant: normal; letter-spacing: 0; vertical-align: 2px; white-space: nowrap; }
+.setup-advice.strong { border-color: currentColor; color: var(--gold); }
+.setup-nav-p .setup-advice { display: block; padding: 0; border: none; font-size: 11px; line-height: 1.25; } /* below the name of the step */
 .setup-nav-legend { margin-top: auto; padding: 10px; }
 .setup-m { text-align: center; color: var(--quiet); }
 .setup-m.ok { color: var(--good); } .setup-m.required { color: var(--warn); }
@@ -619,6 +622,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .setup-quest { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
 @media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 196px 1fr; } .setup-required { display: none; } }
 @media (max-height: 790px) { .setup-nav { padding-block: 12px; } .setup-nav-header { padding-bottom: 8px; } .setup-nav-p { padding-block: 4px; } }  /* all steps and the notice below fit into a small overlay */
+@media (max-height: 700px) { .setup-nav-p .setup-advice { display: none; } }  /* it is in the overview and in the step as well */
 @media (max-height: 670px) { .setup-nav-p { padding-block: 2px; } }
 
 /* Only visible in the modern design (see modern.css) */
@@ -829,3 +833,6 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 /* Classic header: what does not fit goes into a second line, in every language */
 html[data-theme="classic"]:not(.overlay) .topbar { display: flex; flex-wrap: wrap; row-gap: 4px; } html[data-theme="classic"]:not(.overlay) .tabs { flex: 1 1 auto; } html[data-theme="classic"] .tabs { flex-wrap: wrap; } html[data-theme="classic"]:not(.overlay) .status { margin-left: auto; }
 @media (max-width: 860px) { .loot-card { grid-template-columns: minmax(0, 1fr); } }
+/* Without an AI the page does not show what needs one, see aiState() in ai.js. Until the first answer of the app it counts as none */
+html.no-ai .advisor:has(> .conversation[data-ai]) { grid-template-columns: minmax(0, 760px); justify-content: center; }
+html.no-ai [data-ai], html:not(.no-ai) [data-no-ai] { display: none !important; }

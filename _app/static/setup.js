@@ -1,13 +1,15 @@
 'use strict';
 // Setup (first start or new character) and choice of the character in the header.
 // Only the character is required. Everything else makes the comparison and the answers of the AI better: quests, tree, maps and search strings work without it.
-// An export code of Path of Building 2 fills in most of them. Quests come before the character panel: the app takes their rewards off its values.
+// Without an AI, the other steps do not mention what needs one (noAi). An export code of Path of Building 2 fills in most of them. Quests come before the character panel: the app takes their rewards off its values.
 
 const SETUP = { st: null, classes: [], step: 0, new: false, pob: null, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false, ai: '' };
 const SETUP_STEPS = ['welcome', 'pob', 'character', 'ai', 'build', 'gear', 'quests', 'character_panel', 'tree', 'skills', 'stash', 'finished'];
 const SETUP_TITLES = { welcome: L('Overview'), pob: 'Path of Building 2', character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
 const SETUP_DURATION = { character: L('1 minute'), ai: L('2 minutes'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
+const SETUP_ADVICE = { pob: L('Strongly recommended'), ai: L('Recommended') }; // the rest is optional
+const noAi = () => !!S?.ai?.off;
 const SET_SLOTS = ['weapon2', 'offhand2', 'weapon3', 'offhand3']; // the other weapon sets
 const SETUP_SLOTS = ['weapon', 'offhand', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'flask1', 'flask2'];
 const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('Dexterity')], ['int', L('Intelligence')], ['life', L('Life')], ['es', panelWord('Energy Shield')],
@@ -15,6 +17,7 @@ const SETUP_FIELDS = [['level', L('Level')], ['str', L('Strength')], ['dex', L('
 
 const SETUP_FOCUS = { spells: L('Spells'), attacks: L('Attacks'), minions: L('Minions'), totems: L('Totems'), crit: L('Crits'), physical: L('Physical'), fire: L('Fire'),
   cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos'), ailments: L('Ailments'), dot: L('Damage over time'), curses: L('Curses') };
+const setupAdvice = id => SETUP_ADVICE[id] ? ` <span class="setup-advice${id === 'pob' ? ' strong' : ''}">${SETUP_ADVICE[id]}</span>` : '';
 const setupStep = id => SETUP.st?.steps.find(s => s.id === id);
 const setupDone = id => !SETUP.new && !!setupStep(id)?.done;
 const setupMark = id => {
@@ -141,9 +144,9 @@ function renderSetup() {
       const locked = SETUP.new && i > SETUP_STEPS.indexOf('character');
       const pf = setupStep(s)?.required;
       return `<button class="setup-nav-p ${i === SETUP.step ? 'active' : ''}" data-setup="go" data-i="${i}" ${locked ? 'disabled' : ''}>` +
-        `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span>${SETUP_TITLES[s]}</span>` +
+        `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span>${SETUP_TITLES[s]}${setupAdvice(s)}</span>` +
         `${pf ? L('<span class="setup-required">Required</span>') : ''}</button>`;
-    }).join('') + L`<div class="setup-nav-legend quiet small">● required, open · ✓ done · ○ recommended</div>` + `<div class="legal" translate="no">${esc($('#legal').textContent)}</div>`;
+    }).join('') + L`<div class="setup-nav-legend quiet small">● required · ✓ done · ○ optional</div>` + `<div class="legal" translate="no">${esc($('#legal').textContent)}</div>`;
   $('#setup-content').innerHTML = SETUP_PAGES[id]();
   const last = SETUP.step === SETUP_STEPS.length - 1;
   $('#setup-footer').innerHTML = `<button class="button small" data-setup="later">${SETUP.new ? L('Cancel') : L('Continue later')}</button><span class="setup-gap"></span>` +
@@ -160,18 +163,18 @@ const setupCard = (title, text) => `<div class="setup-card"><b>${title}</b><span
 const SETUP_PAGES = {
   welcome() {
     const s = SETUP.st.steps;
-    const required = s.filter(x => x.required), recommended = s.filter(x => !x.required);
-    const row = x => `<li>${setupMark(x.id)}<div><b>${esc(LS(x.title))}</b>${SETUP_DURATION[x.id] ? ` <span class="quiet small">· ${SETUP_DURATION[x.id]}</span>` : ''}` +
+    const required = s.filter(x => x.required), later = s.filter(x => !x.required), duration = id => id === 'build' && noAi() ? L('2 minutes') : SETUP_DURATION[id];
+    const row = x => `<li>${setupMark(x.id)}<div><b>${esc(LS(x.title))}</b>${duration(x.id) ? ` <span class="quiet small">· ${duration(x.id)}</span>` : ''}${setupAdvice(x.id)}` +
       `<div class="quiet small">${esc(LS(x.why))}</div></div></li>`;
     return L`${SETUP.new ? '' : `<div class="setup-language">${languageChoiceHtml()}</div>`}<div class="setup-hero"><h1>${SETUP.new ? L('Set up a new character') : L('Welcome to PoE 2 Armory')}</h1>
-      <p>Your companion for Path of Exile 2: the app rates every drop for your build, calculates resistances and requirements
-      and advises you with an AI. Only your character is required, that takes a minute. The more the app knows, the better it gets,
+      <p>Your companion for Path of Exile 2: the app compares every drop with your gear, calculates resistances and requirements
+      and shows you what to do next. Only your character is required, that takes a minute. The more the app knows, the better it gets,
       and you can add everything else at any time.</p></div>
-      <div class="setup-mode setup-build-file"><span><b>Do you use Path of Building 2?</b> Then one export code fills in most of it, without typing anything by hand.</span>
+      <div class="setup-mode setup-build-file"><div><b>${SETUP_TITLES.pob}</b>${setupAdvice('pob')}<div>One export code fills in most of it, without typing anything by hand.</div><div>With the free program the app can also calculate what an item does to your damage.</div></div>
         <button class="button gold" data-setup="go" data-i="${SETUP_STEPS.indexOf('pob')}">Show me</button></div>
       <div class="setup-two">
         <div><h3>What the app does</h3><div class="setup-cards">
-          ${setupCard(L('Rate loot'), L('Copy an item in the game with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>: instant comparison with your gear, the AI says equip, craft, keep or discard.'))}
+          ${setupCard(L('Rate loot'), L('Copy an item in the game with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>: you see right away what gets better and what gets worse.'))}
           ${setupCard(L('Overlay on top of the game'), L('<kbd>F2</kbd> opens everything right in the game. Notifications for level-ups, new acts, deaths and waystones.'))}
           ${setupCard(L('Campaign'), L('Quest rewards per act, quest tracker on top of the game, search strings for vendors, goals.'))}
           ${setupCard(L('Passive Tree'), L('Current and target tree via screenshot, next point according to the guide, targets per act.'))}
@@ -179,18 +182,19 @@ const SETUP_PAGES = {
           ${setupCard(L('Endgame'), L('Checklist before maps, map tracker from the game log, waystone check for your build.'))}
         </div></div>
         <div><h3>What I need from you</h3><ul class="setup-list">${required.map(row).join('')}</ul>
-          <h3>Recommended, can also be done later</h3><ul class="setup-list">${recommended.map(row).join('')}</ul></div>
+          <h3>Can also be done later</h3><ul class="setup-list">${later.map(row).join('')}</ul></div>
       </div>
       <h3>What the app looks at</h3><ul class="setup-list setup-list-tight setup-reads">
         <li><b>Clipboard</b><span>Only while the game is in front, right after you copy something there. Anything that is not an item is dropped.</span></li>
         <li><b>Game log</b><span>Area, level, deaths and maps. The chat is never stored or sent.</span></li>
         <li><b>Screenshots</b><span>Only the ones you choose.</span></li>
-      </ul><p class="quiet small">Everything stays on your PC. Only the AI you choose gets item texts and your character data, and only when you ask it.</p>`;
+      </ul><p class="quiet small">${noAi() ? L('Everything stays on your PC.') : L('Everything stays on your PC. Only the AI you choose gets item texts and your character data, and only when you ask it.')}</p>`;
   },
 
   pob() {
-    return L`<h2>Path of Building 2</h2><p class="setup-text">The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all
+    return L`<h2>${SETUP_TITLES.pob}${setupAdvice('pob')}</h2><p class="setup-text">The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all
       weapon sets, the character panel, the quest rewards, the skills and the passive tree. No AI is needed, and you see everything before it is taken over.</p>
+      <p class="setup-text">With the free program the app can also calculate what an item does to your damage.</p>
       <ol class="setup-guide"><li>Create a build in <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases" target="_blank" rel="noopener">Path of Building 2</a>
         and open “Import/Export Build”.</li>
         <li>Click “Authorize with Path of Exile”, sign in in your browser and choose your character.</li>
@@ -220,15 +224,16 @@ const SETUP_PAGES = {
           <label><input type="radio" name="setup-trade" value="0" ${c.trade ? '' : 'checked'}> SSF</label>
           <label><input type="checkbox" id="setup-hc" ${c.hardcore ? 'checked' : ''}> Hardcore</label></div>
       </div>
-      <p class="quiet small">Game mode: with SSF the AI does not suggest trading, with Hardcore defence comes first. ${SETUP.new ? L('The new profile takes over general knowledge (crafting rules, mechanics, patch status) from the current one.') : ''}</p>
+      <p class="quiet small">${noAi() ? '' : L('Game mode: with SSF the AI does not suggest trading, with Hardcore defence comes first.')} ${SETUP.new ? L('The new profile takes over general knowledge (crafting rules, mechanics, patch status) from the current one.') : ''}</p>
       <button class="button gold" data-setup="character">${SETUP.new ? L('Create character') : L('Save')}</button> <span id="setup-message" class="small"></span>`;
   },
 
   ai() {
     const k = S?.ai || {};
-    return L`<h2>AI</h2><p class="setup-text">The AI explains what an item means for your build, reads guides and screenshots, and answers questions. You use an
+    return L`<h2>${SETUP_TITLES.ai}${setupAdvice('ai')}</h2><p class="setup-text">The AI explains what an item means for your build, reads guides and screenshots, and answers questions. You use an
       account you may already have, for example Claude, or a free model on your own PC. The comparison with your gear, the crafting help, the passive tree
       and the campaign work without it.</p>
+      <p class="setup-text">As long as none is set up, the app does not show what needs one. The AI only gets item texts and your character data, and only when you ask it.</p>
       ${k.missing ? k.declined ? L('<div class="setup-ok empty">You are using the app without an AI. You can change that here at any time.</div>') : ''
         : `<div class="setup-ok">✓ <b>${esc(k.name)}</b> <span class="quiet small">${esc(LS(k.provider))}</span></div>`}
       <div id="setup-ai" class="setup-ai"></div>
@@ -256,8 +261,8 @@ const SETUP_PAGES = {
       <details class="setup-details"><summary>Enter it yourself instead</summary>${setupBuildForm(b)}</details>
       <p class="quiet small">Without a build file, the gear, the gems and the tree of the guide can be read in later from screenshots in the
       Character, Skills and Passive Tree tabs.</p>${b ? '' : setupNoBuild()}` : L`
-      <p class="setup-text">You can skip this step: the comparison with your gear works without a build. With one the app also points out weapons that do not fit. Without an AI, enter the most important things yourself. With one, it
-      reads them from your guide. <button class="button mini" data-setup="to-ai">Set up an AI</button></p>${finished}
+      <p class="setup-text">You can skip this step: the comparison with your gear works without a build. With one the app also points out weapons that do not fit. Enter the most important things yourself.</p>
+      ${noAi() ? '' : L('<p class="setup-text">With an AI, the app reads them from your guide. <button class="button mini" data-setup="to-ai">Set up an AI</button></p>')}${finished}
       ${setupBuildForm(b)} <span id="setup-message" class="small"></span>${b ? '' : setupNoBuild()}`);
   },
 
@@ -328,14 +333,12 @@ const SETUP_PAGES = {
       <li>Turn on <b>Gem mode</b> in the Skills tab or at the top right.</li>
       <li>Open the skill panel in the game (<kbd>G</kbd>), copy a skill gem with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>,
       then its supports (put them in your inventory for this). The next skill gem starts a new group.</li></ol>
-      <p class="quiet small">This way gem requirements count towards your attributes, and the AI rates +level mods for your
-      actual skills.</p>`, 'skills'),
+      <p class="quiet small">${noAi() ? L('This way gem requirements count towards your attributes.') : L('This way gem requirements count towards your attributes, and the AI rates +level mods for your actual skills.')}</p>`, 'skills'),
   stash: () => setupInfo('stash', L('Stash'), L`<ol class="setup-guide">
       <li>Turn on <b>Stash mode</b> at the top right.</li>
       <li>In your stash, copy every stack of currency, runes, essences etc. with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>:
       the amount goes to the Stash tab.</li></ol>
-      <p class="quiet small">The AI then only suggests crafts with currency you actually have. You can also change amounts
-      there by clicking.</p>`, 'stash'),
+      <p class="quiet small">${noAi() ? '' : L('The AI then only suggests crafts with currency you actually have.')} ${L('You can also change amounts there by clicking.')}</p>`, 'stash'),
 
   finished() {
     const s = SETUP.st.steps, missing = s.filter(x => x.required && !x.done), compare = s.filter(x => ['gear', 'character_panel'].includes(x.id) && !x.done);

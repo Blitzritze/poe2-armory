@@ -115,6 +115,16 @@ def declined() -> bool:
     return bool(_ai_settings().get("declined")) and not_ready() is not None
 
 
+def off() -> bool:
+    """No AI is set up, so the interface does not show what needs one. An AI that was ready before and is not at the moment (signed out, for
+    example) does not count: its buttons stay and say what is missing."""
+    if not_ready() is None:
+        if not _ai_settings().get("set_up"):
+            save_settings(set_up=True)
+        return False
+    return not _ai_settings().get("set_up")
+
+
 def provider() -> str:
     a = _ai_settings().get("provider")
     return a if a in PROVIDERS else "claude"
