@@ -3368,7 +3368,7 @@ def check_pob_code(d: dict) -> dict:
         now_ = {**own["attributes"], **{k: own[f"{k}_estimated"] for k in ("life", "es", "mana", "spirit")}, **{e: x["uncapped"] for e, x in own["resi"].items()}} if own else {}
         rows = [{"key": k, "value": x, "now": now_.get(k)} for k, x in {**{k: v[k] for k in pob_code.PANEL}, **v["resi_uncapped"]}.items()]
         values = {"rows": rows, "same": bool(own) and all(x["value"] == x["now"] for x in rows), "problem": r["values_problem"], "armour": v.get("armour"), "evasion": v.get("evasion")}
-    known_quests = {q["id"]: q for q in campaign.apply_choices(char.get("quests") or [], "", translation.english)[0]}
+    known_quests = {q["id"]: q for q in campaign.apply_choices(char.get("quests") or [], read(C.guide), translation.english)[0]}  # with the guide, as everywhere else: it settles the rewards you have not chosen yourself
     quests = [{"name": q["name"], "reward": next((o["reward"] for o in campaign.CHOICES.get(i) or [] if o["key"] == pick), q["reward"]), "same": has_reward(q, pick)}
               for i, pick in r["quests"].items() if (q := known_quests.get(i))]
     known = {k["name"]: k["ascendancies"] for k in class_list()} if c["class"] else {}
