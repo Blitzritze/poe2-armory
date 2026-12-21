@@ -269,7 +269,7 @@ def stash(tab: dict) -> None:
     f.save(f"stash-{tab['id']}", f.light(1.0) * border_vignette(f)[..., None] * .86)
 
 
-# --- Game windows: character, inventory ---------------------------------------------------------
+# --- Game window: inventory ---------------------------------------------------------
 
 STONE = (66, 62, 56)
 
@@ -356,57 +356,9 @@ def slab(f: Surface, x0, y0, x1, y1, pointed=0, low=5.5) -> None:
     f.ledge(d, 1.7, 2.8, BRONZE, .4)
 
 
-def arch_field(f: Surface, x0, y0, x1, y1, value_y) -> None:
-    d = f.gothic_arch(x0 + 8, y0 + 6, x1 - 8, y1 - 4)
-    f.deepen(d, 5, 1.6)
-    f.colour *= (1 - .46 / (1 + np.exp(np.clip(d, -30, 30))))[..., None]
-    f.ledge(d, 2.2, 3.4, (104, 88, 62), .3)
-    f.ledge(d + 8, 1.2, 1.6)
-    for s in (0, 1):  # spandrel with a small circle
-        k = f.circle((x0 + 20) if not s else (x1 - 20), y0 + 20, 8)
-        f.ledge(k, 1.5, 2); f.ledge(k + 4.5, 1.2, 1.4)
-    f.ledge(f.rectangle(x0 + 1, y0, x1 - 1, y1, 2), 1.8, 2.6)
-    slab(f, x0 + 20, value_y - 17, x1 - 20, value_y + 17, 0, 4)
-
-
 def outer_frame(f: Surface) -> None:
     for a, high, colour in ((2, 5, (84, 70, 48)), (8, 2.2, None)):
         f.ledge(f.rectangle(a, a, f.b - a, f.h - a, 4), 2.6 if colour else 1.3, high, colour)
-
-
-def draw_character() -> None:
-    f = reason(879, 786, 11)
-    banner(f, 118)
-    f.ledge(f.rectangle(12, 126, 867, 280, 3), 2.2, 3.2, BRONZE, .35)
-    for x in (44, 835):
-        pillar(f, x, 138, 270, 15)
-    slab(f, 330, 134, 549, 163, 2, 5)
-    for y in (186, 218, 250):
-        slab(f, 84, y - 14, 344, y + 14, 1)
-        slab(f, 536, y - 14, 796, y + 14, -1)
-    d = f.rectangle(378, 168, 509, 277, 3)
-    f.deepen(d, -3, 1.5); f.ledge(d, 2.4, 3.4, BRONZE, .45)
-    d = f.rectangle(388, 179, 500, 266, 2)
-    f.deepen(d, 9, 1.6); f.ledge(d - 2, 2.4, 3.6, GOLD, .7); f.colourise(np.clip(-d, 0, 1), (12, 11, 10), 0)
-    for i in range(4):
-        arch_field(f, 48 + i * 197, 290, 242 + i * 197, 432, 401)
-    for i in range(3):
-        arch_field(f, 139 + i * 207, 440, 333 + i * 207, 566, 542)
-    for x in (92, 787):
-        f.ledge(f.circle(x, 503, 30), 2.2, 2.8); f.ledge(f.circle(x, 503, 21), 1.4, 1.8)
-        for k in range(4):
-            a = k * np.pi / 2 + np.pi / 4
-            f.ledge(f.circle(x + 12 * np.cos(a), 503 + 12 * np.sin(a), 9), 1.2, 1.6)
-    f.ledge(f.rectangle(40, 574, 839, 776, 3), 2.2, 3, BRONZE, .3)
-    slab(f, 330, 579, 549, 604, 2, 4)
-    for x in (112, 490):
-        for y in (651, 728):
-            slab(f, x + 31, y - 22, x + 316, y + 22, 1, 5)
-            k = f.circle(x, y, 28)
-            f.deepen(k, 4, 1.6); f.colourise(np.clip(-k / 2, 0, 1) * .8, (26, 24, 22), .1)
-            f.ledge(k, 2.8, 4.4, (134, 110, 72), .5); f.ledge(k + 5, 1.2, 1.8)
-    outer_frame(f)
-    f.save("character", f.light(.95) * border_vignette(f, .4)[..., None] * .80, quality=88)
 
 
 def draw_inventory() -> None:
@@ -450,19 +402,6 @@ def svg(name: str, content: str, colours=("#e9dcc0", "#8f7a56"), field=48) -> No
 
 
 L = 'fill="none" stroke="url(#v)" stroke-width='
-VALUES = {
-    "life": ('<path d="M24 42C10 31 5 24 5 16.500 5 10 10 6 15.500 6c3.700 0 6.700 2 8.500 5 1.800-3 4.800-5 8.500-5C38 6 43 10 43 16.500 43 24 38 31 24 42z"/><path d="M13 14c1-2 2.500-3 4.500-3" fill="none" stroke="#fff6" stroke-width="2.500"/>', ("#f08a7c", "#8e2a24")),
-    "es": ('<path d="M24 4l17 6v13c0 10-7 17-17 21C14 40 7 33 7 23V10z"/><path d="M24 10l11 4v9c0 7-4.500 11.500-11 14.500z" fill="#0005"/>', ("#a6ece8", "#2f7f86")),
-    "mana": ('<path d="M24 4c7 10 12 17 12 24a12 12 0 01-24 0c0-7 5-14 12-24z"/><path d="M18 28a6 6 0 006 6" fill="none" stroke="#fff8" stroke-width="2.500"/>', ("#9cb4ff", "#2c3f9c")),
-    "spirit": (f'<circle cx="24" cy="24" r="8"/><ellipse cx="24" cy="24" rx="20" ry="7.500" transform="rotate(-32 24 24)" {L}"2.500"/><ellipse cx="24" cy="24" rx="20" ry="7.500" transform="rotate(32 24 24)" {L}"2.500"/>', ("#ffd9a0", "#b4703c")),
-    "armour": ('<path d="M14 7l5 4h10l5-4 8 5-4 10-3-1v20c-7 3-15 3-22 0V21l-3 1-4-10z"/><path d="M24 12v28M15 25h18M16 33h16" fill="none" stroke="#0006" stroke-width="2"/>', None),
-    "evasion": (f'<path d="M43 8C27 8 14 15 10 30l-5 11 7-6c14 2 23-3 27-11l-9 1 11-6 2-4-9 0 9-4z"/><path d="M12 33C18 23 25 18 34 14" fill="none" stroke="#0006" stroke-width="2"/>', None),
-    "block": ('<path d="M24 4l17 6v13c0 10-7 17-17 21C14 40 7 33 7 23V10z"/><path d="M24 9v29M11 20h26" fill="none" stroke="#0007" stroke-width="3"/>', None),
-    "fire": ('<path d="M25 3c2 9 12 13 12 25 0 9-6 16-13 16S11 37 11 29c0-6 3-9 5-13 1 4 2 6 5 7-1-8 0-14 4-20z"/><path d="M24 41c-4 0-6-3-6-6 0-4 4-6 5-10 4 3 7 6 7 10s-2 6-6 6z" fill="#0006"/>', ("#ffc08a", "#b2431f")),
-    "cold": (f'<g {L}"3"><path d="M24 4v40M6.700 14l34.600 20M6.700 34l34.600-20"/><path d="M18 8l6 5 6-5M18 40l6-5 6 5M8 21l7-3-1-7M40 27l-7 3 1 7M8 27l7 3-1 7M40 21l-7-3 1-7" stroke-width="2.200"/></g>', ("#cfe8ff", "#4a86b8")),
-    "lightning": ('<path d="M29 3L10 27h11l-4 18 21-26H26z"/>', ("#fff0a0", "#b99524")),
-    "chaos": (f'<path d="M24 24c0-3 4-4 6-1 3 5-2 10-7 10-7 0-11-7-9-13 3-8 12-11 19-7 9 5 10 17 4 24" {L}"4"/><path d="M24 24c0 3-4 4-6 1" {L}"4"/>', ("#e6b0f0", "#7d3a92")),
-}
 OUTLINES = {
     "weapon": '<path d="M40 5l3 3-20 22-6 2-1-1 2-6z"/><path d="M12 29l7 7-3 2-3-3-6 8-3-3 8-6-3-3z"/>',
     "offhand": '<path d="M24 5l16 5v13c0 10-7 16-16 20-9-4-16-10-16-20V10z"/>',
@@ -482,15 +421,13 @@ CROSSED = ('<circle cx="24" cy="24" r="22" fill="#2b241b"/><circle cx="24" cy="2
 
 
 def symbols() -> None:
-    for n, (content, colours) in VALUES.items():
-        svg("stat-" + n, content, colours or ("#e9dcc0", "#8f7a56"))
     for n, content in OUTLINES.items():
         svg("slot-" + n, content, ("#3a352d", "#221f1a"))
     svg("weapon", CROSSED)
-    print("Symbols:", len(VALUES) + len(OUTLINES) + 1)
+    print("Symbols:", len(OUTLINES) + 1)
 
 
-PARTS = {"character": draw_character, "inventory": draw_inventory, "symbols": symbols}
+PARTS = {"inventory": draw_inventory, "symbols": symbols}
 
 
 def main() -> None:

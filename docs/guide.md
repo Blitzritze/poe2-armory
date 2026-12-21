@@ -143,7 +143,7 @@ Damage is calculated as in the skill window of the game: with full Life and Mana
 
 - **Equip**: click **Equip** next to the slot. The old item goes to the archive.
 - **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, one line for each item with the short answer compared with your current gear. Click it to see the reason of the AI and all numbers. **Check kept items** asks the AI only about those.
-- **Overwrite gear** (below the inventory in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. Choose there which weapon set your weapons go to; it is the one the inventory shows. If the app has chosen the wrong ring or charm, click the other slot, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
+- **Overwrite gear** (under **More** in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. Choose there which weapon set your weapons go to; it is the one the inventory shows. If the app has chosen the wrong ring or charm, click the other slot, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
 - **Keep mode** (top right): copied weapons, armour, jewellery and other gear go straight to **Kept**. Use it for what is already in your stash. If you copy a kept item again after crafting on it, its entry is updated.
 - **Keep what you take off:** when you equip an item in the app, you can keep the old one. If the AI wrote that you should, this is already ticked, and its reason goes along.
 - **Copy again:** an item is never in the loot twice. If you switch on a mode and copy the same item again, it moves to the right place.
@@ -167,9 +167,9 @@ An item copied from the market has a price note and becomes a market offer. The 
 
 ## Character
 
-The character panel and inventory, followed by the build overview: resistances in the next act, the requirements with the smallest margin, and totals from your gear.
+On the left is what you wear, on the right are your values. **What stands out** comes first: low resistances, what falls below 75% in the next act, requirements you do not meet or only just meet, and slots without an item. Each resistance also shows its value in the next act. Totals from your gear and the gear of your guide are folded up below the inventory.
 
-The app keeps the values up to date when you level, finish quests or swap items. If something differs from the game, click the value, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **Read screenshot** and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
+The app keeps the values up to date when you level, finish quests or swap items. A value that has changed since you last entered it is blue. If something differs from the game, click **Update values**, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **More** and **Read screenshot**, and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
 
 **Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
 
@@ -228,7 +228,7 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 
 1. Open a build in Path of Building 2 and click **Import/Export Build**. If your character is not in it yet, click **Authorize with Path of Exile**, choose your character, then click **Passive Tree and Jewels** and **Items and Skills**.
 2. Click **Generate** and **Copy**.
-3. In the app, click **Read export code** in the setup, or **Path of Building 2** in the Character tab.
+3. In the app, click **Read export code** in the setup, or **Path of Building 2** under **More** in the Character tab.
 4. Paste the code. You can also paste a link of pobb.in or pastebin.com, or choose the file of the build (`Documents\Path of Building (PoE2)\Builds`). Codes from other sites: copy the code there and paste it here.
 5. Check the preview. It shows for each slot what was recognised and what it replaces, and nothing has changed yet. Untick what you do not want. If the code contains several sets of gear or skills, choose one, the active one comes first.
 6. Click **Take over**. The replaced items go to the archive. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.

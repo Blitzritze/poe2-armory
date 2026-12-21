@@ -100,28 +100,27 @@ function renderPobCalc(p) {
     r = intro + toggle + infoBox([L('<b>Path of Building 2 was not found.</b> If you use the version without an installer, enter its folder.')]) +
       L`<div class="search-new"><input id="pob-folder" type="text" spellcheck="false" value="${esc(p.folder)}" placeholder="Folder with “Path of Building-PoE2.exe”"><button class="button small" data-pob="folder">Save</button></div>`;
   } else {
-    const row = (l, v) => `<div class="row"><span>${l}</span><span class="value">${v}</span></div>`;
-    const known = Object.values(p.hits || {}).filter(x => x != null), least = known.length ? Math.min(...known) : null;
-    const hits = p.ok ? Object.entries(p.hits).map(([k, v]) => row(k === 'physical' ? L('Physical') : `<span class="e-${k}">${ELEM[k]}</span>`,
-      `<span class="${v === least ? 'pob-least' : ''}">${v == null ? L('immune') : fmt(v)}</span>` + (p.next_hits && p.next_hits[k] !== v ? ` <span class="quiet">(${p.next_hits[k] == null ? L('immune') : fmt(p.next_hits[k])})</span>` : ''))).join('') : '';
-    const skills = p.ok ? p.skills.map(s => row(esc(gameWord(s.name)) + (s.part ? ` <span class="quiet small">${esc(gameWord(s.part))}</span>` : '') + (s.minion ? L(' <span class="quiet small">(minions)</span>') : ''),
-      s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)) + (s.enemy == null ? '' : ` <span class="quiet">(${fmt(Math.floor(s.enemy))})</span>`))).join('') : '';
+    const known = Object.values(p.hits || {}).filter(x => x != null), least = known.length ? Math.min(...known) : null, limit = v => (v == null ? L('immune') : fmt(v));
+    const hits = p.ok ? Object.entries(p.hits).map(([k, v]) => `<div class="value-tile"><span class="value-label${k === 'physical' ? '' : ` e-${k}`}">${k === 'physical' ? L('Physical') : ELEM[k]}</span><b class="${v === least ? 'pob-least' : ''}">${limit(v)}</b>` +
+      (p.next_hits && p.next_hits[k] !== v ? `<span class="small quiet">${actName(p.next_act)}: ${limit(p.next_hits[k])}</span>` : '') + '</div>').join('') : '';
+    const skills = p.ok ? p.skills.map(s => `<div class="row"><span>${esc(gameWord(s.name))}${s.part ? ` <span class="quiet small">${esc(gameWord(s.part))}</span>` : ''}${s.minion ? L(' <span class="quiet small">(minions)</span>') : ''}</span><span class="value">` +
+      (s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)) + (s.enemy == null ? '' : ` <span class="quiet">(${fmt(Math.floor(s.enemy))})</span>`)) + '</span></div>').join('') : '';
     const waiting = L`<div class="thinking small">Path of Building 2 ${esc(p.version)} is starting and calculates your character …</div>`;
-    r = p.ok || p.checking ? L`<div class="build-grid">
-      <div><h4>Largest hit you survive</h4>${p.checking ? waiting : hits}<div class="quiet small pob-hint">${p.checking ? '' : L('A single hit up to this size leaves you alive if your Life is full. Higher is better, your weakest is red.') +
-        (p.next_hits ? L` In brackets: ${p.next_act > 6 ? L('in the endgame') : L`in Act ${p.next_act}`}, with its higher resistance penalty.` : '')}</div></div>
-      <div><h4>Average damage per hit</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L`As in the skill window of the game, with full Life and Mana. In brackets: against ${enemy[p.enemy]}, after armour and resistances. Do not compare skills with each other: some hit several times per use.`}</div></div>
-      <div><h4>Settings</h4>${toggle}
-        <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits and the damage in brackets depend on it">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
-        ${p.ok ? L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>` : ''}</div></div>` +
-      (p.ok ? infoBox([L('<b>What it is for:</b> copy an item in the game. The loot tab then shows how much it changes these numbers, before you equip it. Your kept items show it too, and the AI gets the numbers for its verdict.')]) + pobNote() : '')
+    const choice = `<select id="pob-enemy" title="${esc(L('The largest hits and the damage in brackets depend on it'))}">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select>`;
+    r = p.ok || p.checking ? `<div class="char-h-line"><h4 class="char-h">${L('Average damage per hit')}</h4>${helpButton('pob-help')}<label class="small quiet">${L`In brackets: against ${choice}`}</label></div>` +
+      `<div id="pob-help" class="quiet small" ${openParts.has('pob-help') ? '' : 'hidden'}>${L('As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.')} ` +
+      L('A single hit up to the size below leaves you alive if your Life is full. Higher is better, your weakest is red. ') + L('Copy an item in the game: the loot tab then shows how much it changes these numbers, before you equip it.') + '</div>' +
+      (p.checking ? waiting : `<div class="pob-rows">${skills}</div><h4 class="char-h">${L('Largest hit you survive')}</h4><div class="value-tiles small-tiles five">${hits}</div>${pobNote()}`)
       : p.unfinished || p.retry ? toggle + infoBox([esc(LS(p.problems[0]))])
       : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
           L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) +
         L('<div class="button-group"><button class="button small" data-pob="again">Check again</button></div>');
     const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(LS)].filter(Boolean);
-    if (notes.length) r += L`<details class="more"><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
+    if (p.ok) r += `<details class="more" ${stayOpen('pob-settings')}><summary>${L('Settings and checks')}</summary>${toggle}` +
+      L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
+    else if (notes.length) r += L`<details class="more"><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
   }
+  if (p.on && !p.ok && !p.checking) r = `<h4 class="char-h">${L('Damage and the largest hits you survive')}</h4>` + r;
   box.innerHTML = r + '<div id="pob-message" class="small"></div>';
   clearTimeout(renderPobCalc.timer);
   if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);

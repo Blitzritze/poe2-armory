@@ -5063,7 +5063,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/state":
                 z = state()
                 return self._json({
-                    "char": z["char"], "calculated": z["calculated"],
+                    "char": z["char"], "calculated": z["calculated"], "stands_out": next_steps.stands_out(z["equip"], z["char"], z["calculated"]),
                     "equip": {s: gamedata.enrich(it) for s, it in z["equip"].items() if it},
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "weapon_sets": {"possible": poeitem.sets_possible(z["equip"]), "used": poeitem.sets_in_use(z["equip"]),

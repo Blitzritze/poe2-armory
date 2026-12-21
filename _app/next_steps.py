@@ -106,3 +106,29 @@ def find(facts: dict, later: dict | None = None) -> list[dict]:
                 continue
         out.append({k: s[k] for k in ("id", "title", "reason", "tab", "reward") if k in s})
     return out[:MOST]
+
+
+CHAOS_LOW = 20    # Chaos Resistance is low for a long time, only worth a word below this
+LITTLE = 4        # attributes to spare
+LAST_ACT = 7      # endgame
+
+
+def stands_out(equip: dict, char: dict, b: dict) -> list[dict]:
+    """For the character tab: what is weak right now or soon, as data. An empty list means that nothing stands out."""
+    out: list[dict] = []
+    if not (char.get("sync") or {}).get("time"):
+        out.append({"kind": "no_values"})
+    if empty := [s for s in NEEDED if not equip.get(s)]:
+        out.append({"kind": "empty", "slots": empty})
+    out += [{"kind": "needs", **{k: x[k] for k in ("slot", "name", "attr", "needs", "has")}} for x in b["requirements"] if not x["ok"]][:3]
+    if equip:  # without gear the 0% would be wrong
+        now, then = ({e: b[k][e]["value"] for e in (*ELEMENT, "chaos")} for k in ("resi", "resi_next"))
+        listed = lambda values, wanted: [{"element": e, "value": values[e]} for e in sorted(values, key=values.get) if wanted(e)]  # noqa: E731
+        if low := listed(now, lambda e: now[e] < (CHAOS_LOW if e == "chaos" else RESI_GOAL)):
+            out.append({"kind": "low", "resi": low})
+        if b["act"] < LAST_ACT and (falls := listed(then, lambda e: then[e] < now[e] and e != "chaos")):
+            out.append({"kind": "next", "act": b["act"] + 1, "resi": falls})
+    tight = [min((x for x in b["requirements"] if x["attr"] == a and x["ok"]), key=lambda x: x["margin"], default=None) for a in ATTRIBUTE]
+    if tight := [{k: x[k] for k in ("slot", "name", "attr", "margin")} for x in tight if x and x["margin"] <= LITTLE]:
+        out.append({"kind": "tight", "items": tight})
+    return out

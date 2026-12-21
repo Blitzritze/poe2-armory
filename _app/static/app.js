@@ -14,7 +14,7 @@ const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura 
 const TWO_HANDED = ['Staves', 'Quarterstaves', 'Bows', 'Crossbows', 'Talismans', 'Two Hand Maces', 'Two Hand Swords', 'Two Hand Axes'];
 
 let S = null, stateText = '', dropsHash = null, drops = [], kept = [], instanceStart = null;
-let FIELDS = null, INVENTORY = null, LAYOUT = null;
+let INVENTORY = null, LAYOUT = null;
 
 async function api(path, data, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
@@ -277,6 +277,7 @@ async function chooseWeaponSet(n) {
 $('#gear-mode').addEventListener('change', e => gearMode(e.target.checked));
 $('#gear-button').addEventListener('click', () => gearMode(!S.status.gear_mode));
 $('#gear-note').addEventListener('click', async e => {
+  if (e.target.closest('[data-gear-stop]')) return gearMode(false);
   const b = e.target.closest('[data-gear]'), set = e.target.closest('[data-gear-set]');
   if (set) return chooseWeaponSet(+set.dataset.gearSet);
   if (!b) return;
@@ -290,7 +291,7 @@ function renderGearMode(st) {
   button.classList.toggle('gold', !!st.gear_mode);
   button.setAttribute('aria-pressed', !!st.gear_mode);
   button.textContent = st.gear_mode ? L('Stop overwriting') : L('Overwrite gear');
-  const html = !st.gear_mode ? '' : infoBox([L`<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.` +
+  const html = !st.gear_mode ? '' : infoBox([L`<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.` + ` <button class="button mini" data-gear-stop>${L('Stop overwriting')}</button>` +
     `<div class="gear-sets">${L('Weapons go to:')} ${Array.from({ length: S.weapon_sets.possible }, (_, i) => i + 1).map(n =>
       `<button class="button mini${n === weaponSet ? ' gold' : ''}" data-gear-set="${n}" aria-pressed="${n === weaponSet}">${L`Weapon set ${n}`}</button>`).join(' ')}</div>`,
     ...(last ? [`<b>${esc(LS(last.label))}</b>: ${last.old ? `${esc(G(last.old))} → ` : ''}${esc(G(last.name))} <span class="gear-undo"><button class="button mini" data-gear="">${L('Undo')}</button>` +
@@ -299,145 +300,6 @@ function renderGearMode(st) {
 }
 $('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
 async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }
-
-// ---------- Character: character panel ----------
-// Background: the panel of the game without numbers. Live values: attributes/resistances from the gear,
-// Life/ES/Mana/Spirit carried on from the last sync. Differences from the sync are shown in blue like
-// “augmented” values in the game (with an explanation in the tooltip).
-let charDirty = false, charSource = null, charPlaceAct = null;
-function charValues() {
-  const c = S.char, b = S.calculated, sy = c.sync || {};
-  const r = e => b.resi[e].uncapped;
-  return {
-    level: c.level, place: sy.place || '', str: b.attributes.str, dex: b.attributes.dex, int: b.attributes.int,
-    life: b.life_estimated ?? sy.life ?? '', es: b.es_estimated ?? b.total.es ?? '',
-    mana: b.mana_estimated ?? sy.mana ?? '', spirit: b.spirit_estimated ?? sy.spirit ?? '',
-    armour: b.armour_pct ?? sy.armour_pct ?? '', evasion: b.evasion_pct ?? sy.evasion_pct ?? '', block: sy.block_pct ?? '',
-    fire: r('fire'), cold: r('cold'), lightning: r('lightning'), chaos: r('chaos'),
-  };
-}
-function syncValue(k) {
-  const sy = S.char.sync || {};
-  if (k in ELEM) return sy.place_act === S.char.act ? sy.resi_uncapped?.[k] : undefined;
-  return { level: sy.level, life: sy.life, es: sy.es, mana: sy.mana, spirit: sy.spirit, str: sy.str, dex: sy.dex, int: sy.int }[k];
-}
-const width = v => `width:${Math.max(1, String(v ?? '').length) + 0.1}ch`;
-function renderCharacter(force) {
-  if (!S) return;
-  const c = S.char, sy = c.sync || {};
-  $('#char-status').textContent = sy.time ? L`Synced on ${shortTime(sy.time)}` + (sy.source ? ` · ${sy.source}` : '') : L('Not synced yet');
-  if (!FIELDS || (!force && (charDirty || $('#char-panel').contains(document.activeElement)))) return;
-  const w = charValues();
-  const pos = k => { const [x, y, bw, bh] = FIELDS[k]; return `left:${x}%;top:${y}%;height:${bh}%;min-width:${bw}%`; };
-  // An export code only has the ratings. Without the values of the monsters the percentages cannot be calculated from them
-  const percent = k => (sy[k] != null && w[k] === '' ? `<span title="${esc(L('Rating, from Path of Building 2. The game shows a percentage for your level.'))}">${esc(sy[k])}</span>` : `${field(k)}%`);
-  const field = (k, type = 'number') => `<input data-field="${k}" type="${type}" value="${esc(w[k])}" style="${width(w[k])}">`;
-  const carriedOn = k => {
-    const ref = syncValue(k);
-    return ref != null && w[k] !== '' && +ref !== +w[k] ? { cls: 'carried-on', title: L`Changed since the sync: ${ref} → ${w[k]} (gear, level or quests)` } : { cls: '', title: '' };
-  };
-  const box = (k, cls, content) => { const f = carriedOn(k); return `<div class="cf ${cls} ${f.cls}" style="${pos(k)}" title="${esc(f.title)}">${content}</div>`; };
-  const ascendancy = (c.class || '').match(/\/\s*([A-Za-zÄÖÜäöü]+)/)?.[1] || '';
-  if (document.documentElement.dataset.theme === 'modern') {  // modern design: values as cards instead of the image of the game, the same fields
-    const card = (k, title, content, cls = '') => { const f = carriedOn(k); return `<div class="cf mc-field ${cls} ${f.cls}" title="${esc(f.title)}"><span class="mc-label">${title}</span><span class="mc-value">${content}</span></div>`; };
-    const className = (c.class || '').replace(/\s*\(.*\)\s*$/, '');
-    let m = `<div class="mc-header"><div class="mc-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div><div>` +
-      L`<div class="mc-name">${esc(c.name || L('Character'))}</div><div class="mc-sub"><span class="cf ${carriedOn('level').cls}" title="${esc(carriedOn('level').title)}">Level ${field('level')}</span>` +
-      L`<span>· ${esc(className.split(' / ').map(G).join(' / '))}</span><span class="cf cf-area">· <input data-field="place" type="text" value="${esc(G(w.place))}" data-english="${esc(w.place)}" placeholder="Location"></span></div></div></div>`;
-    const ATTR_LABEL = { str: L('Strength'), dex: L('Dexterity'), int: L('Intelligence') };
-    m += L`<div class="mc-group"><h5>Attributes</h5><div class="mc-grid" style="--n:3">${['str', 'dex', 'int'].map(k => card(k, `<i></i>${ATTR_LABEL[k]}`, field(k), 'mc-attr-' + k)).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Life and resources</h5><div class="mc-grid">${[['life', L('Life')], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t]) => card(k, panelWord(t), field(k))).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Defences</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, panelWord(t), percent(k), 'mc-pct')).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Resistances</h5><div class="mc-grid">${Object.keys(ELEM).map(e => {
-      const f = carriedOn(e);
-      return `<div class="cf mc-field mc-resi e-${e} ${f.cls}" title="${esc(f.title)}"><span class="mc-label">${ELEM[e]}</span>` +
-        L`<span class="mc-value"><span data-cap="${e}">${Math.min(75, w[e])}%</span></span><span class="mc-unc">uncapped ${field(e)}%</span></div>`;
-    }).join('')}</div></div>`;
-    $('#char-panel').innerHTML = m;
-    $('#char-apply').disabled = true;
-    charDirty = false;
-    return;
-  }
-  // The background image only contains empty fields: name, portrait, labels and symbols come from here
-  const txt = (t, x, y, cls = '') => `<div class="cf-txt ${cls}" style="left:${x}%;top:${y}%">${t}</div>`;
-  const sym = (n, x, y, b = 5.4) => `<img class="cf-sym" src="/static/frames/stat-${n === 'life' ? 'life' : n}.svg" alt="" style="left:${x}%;top:${y}%;width:${b}%">`;
-  const mode = c.mode || {};
-  let h = txt(panelWord('Character'), 50, 11.75, 'title') + txt(esc(c.name || ''), 50, 18.9, 'name') +
-    `<div class="cf-portrait">${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div>` +
-    txt(`${mode.trade === false ? 'SSF' : L('Trade')} · ${mode.hardcore ? 'Hardcore' : 'Softcore'}`, 11.4, 31.8, 'left quiet') +
-    ['Strength', 'Dexterity', 'Intelligence'].map((t, n) => txt(panelWord(t), 62.8, 23.7 + n * 4.07, 'left attr')).join('') +
-    [['life', 'Life'], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t], n) => sym(k, 16.5 + n * 22.4, 41.9) + txt(panelWord(t), 16.5 + n * 22.4, 46.9)).join('') +
-    [['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t], n) => sym(k, 26.85 + n * 23.55, 60.6, 5) + txt(panelWord(t), 26.85 + n * 23.55, 65)).join('') +
-    txt(panelWord('Resistances'), 50, 75.25, 'quiet') +
-    [['fire', 'Fire', 0, 0], ['cold', 'Cold', 1, 0], ['lightning', 'Lightning', 0, 1], ['chaos', 'Chaos', 1, 1]].map(([k, t, x, y]) =>
-      sym(k, 12.74 + x * 43, 82.8 + y * 9.8, 3.9) + txt(panelWord(t), 17.6 + x * 43, 82.8 + y * 9.8, 'left')).join('');
-  h += box('level', 'cf-level', L`Level ${field('level')} ${esc(G(ascendancy))}`);
-  h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(G(w.place))}" data-english="${esc(w.place)}" placeholder="Location"></div>`;
-  for (const k of ['str', 'dex', 'int', 'life', 'es', 'mana', 'spirit']) h += box(k, '', field(k));
-  for (const k of ['armour', 'evasion', 'block']) h += box(k, '', percent(k));
-  for (const e of Object.keys(ELEM)) h += box(e, 'cf-resi', `<span data-cap="${e}">${Math.min(75, w[e])}%</span><span class="cf-unc">(${field(e)}%)</span>`);
-  $('#char-panel').innerHTML = h;
-  $('#char-apply').disabled = true;
-  charDirty = false;
-}
-$('#char-panel').addEventListener('input', e => {
-  const inp = e.target.closest('input[data-field]');
-  if (!inp) return;
-  charDirty = true;
-  $('#char-apply').disabled = false;
-  const box = inp.closest('.cf'); box.classList.add('changed'); box.classList.remove('carried-on');
-  if (inp.type === 'number') inp.style.width = `${Math.max(1, inp.value.length) + 0.1}ch`;
-  const cap = $(`[data-cap="${inp.dataset.field}"]`);
-  if (cap && inp.value !== '') cap.textContent = `${Math.min(75, +inp.value)}%`;
-});
-function charField(k) {
-  const el = $(`#char-panel input[data-field="${k}"]`), x = el?.dataset.english && el.value === G(el.dataset.english) ? el.dataset.english : el?.value;  // the place is stored in English
-  return x === '' || x == null ? null : (k === 'place' ? x : +x);
-}
-$('#char-apply').addEventListener('click', async () => {
-  const place = charField('place') || '';
-  const d = {
-    level: charField('level'), place: place, place_act: charPlaceAct || PLACE_ACT[place.trim().toLowerCase()] || S.char.act,
-    life: charField('life'), es: charField('es'), mana: charField('mana'), spirit: charField('spirit'),
-    str: charField('str'), dex: charField('dex'), int: charField('int'),
-    armour_pct: charField('armour'), evasion_pct: charField('evasion'), block_pct: charField('block'),
-    resi_uncapped: Object.fromEntries(Object.keys(ELEM).map(e => [e, charField(e)])),
-    use_image: !!charSource,
-  };
-  if ([d.str, d.dex, d.int].some(x => x == null)) return showMessage(L('Str, Dex and Int are required.'));
-  try {
-    const r = await api('/api/sync', d);
-    charDirty = false; charSource = null; charPlaceAct = null;
-    const others = Object.entries(r.char.other_resi || {}).filter(([, v]) => v);
-    $('#char-note').innerHTML = others.length
-      ? L`<span class="note">Applied. The app found resistances that come neither from gear nor from quests: ${others.map(([e, v]) => `${ELEM[e]} ${v > 0 ? '+' : ''}${v} %`).join(', ')}. If they
-      come from the passive tree, all is well; otherwise you probably swapped an item that is not recorded in the app yet.</span>` : '';
-    await poll(true);
-    renderCharacter(true);
-  } catch (e) { showMessage(e.message); }
-});
-$('#char-reset').addEventListener('click', () => { charSource = null; charPlaceAct = null; $('#char-note').innerHTML = ''; renderCharacter(true); });
-$('#char-screenshot').addEventListener('click', async e => {
-  if (!await aiReady()) return;
-  const k = e.target, picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
-  if (!picture) return;
-  k.disabled = true; k.textContent = L('AI is reading …');
-  try {
-    const r = await api('/api/ai/screenshot', picture);
-    const w = r.values, ru = w.resi_uncapped || w.resi || {};
-    const setField = (f, v) => { const inp = $(`#char-panel input[data-field="${f}"]`); if (inp && v != null) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } };
-    if (w.is_character_panel !== false) {
-      for (const [f, v] of Object.entries({ level: w.level, place: w.place, str: w.str, dex: w.dex, int: w.int, life: w.life,
-        es: w.es, mana: w.mana, spirit: w.spirit, armour: w.armour_pct, evasion: w.evasion_pct, block: w.block_pct, ...ru })) setField(f, v);
-      charSource = r.source; charPlaceAct = w.act || null;
-    }
-    $('#char-note').innerHTML = (w.is_character_panel === false
-      ? L('<span class="warning">According to the AI, this picture does not show the character panel.</span>')
-      : L('<span class="note">Read in. Changed values glow gold. Please check them and click “Apply”.</span>')) +
-      `<div class="quiet small">${esc(LS(r.source))}</div><img src="/api/image?name=${encodeURIComponent(r.image)}&t=${Date.now()}" alt="">`;
-  } catch (err) { showMessage(L('Reading failed: ') + err.message); }
-  k.disabled = false; k.textContent = L('Read screenshot');
-});
 
 // ---------- Character: inventory (gear) ----------
 let weaponSet = 1; // which weapon set the inventory shows
@@ -492,74 +354,6 @@ $('#charm-slots').addEventListener('change', async e => {
 });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
-
-// ---------- Character: build overview (only what the panel does not show) ----------
-function resiClass(v) { return v >= 75 ? 'cap' : v >= 40 ? 'good' : v >= 30 ? 'ok' : 'bad'; }
-function renderBuild() {
-  const c = S.char, b = S.calculated, s = b.total;
-  const n = b.act + 1, penalty = c.resi_penalty?.[String(n)] ?? -10 * (n - 1);
-  const confirmed = (c.resi_penalty_confirmed || []).includes(n);
-  const row = (l, v, cls = '') => `<div class="row"><span>${l}</span><span class="value ${cls}">${v}</span></div>`;
-  const resi = Object.keys(ELEM).map(e => {
-    const r = b.resi_next[e];
-    return row(`<span class="e-${e}">${ELEM[e]}</span>`, `${r.value}%` + (r.uncapped > r.value ? ` <span class="quiet">(${r.uncapped}%)</span>` : ''), resiClass(r.value));
-  }).join('');
-  const reqs = ['str', 'dex', 'int'].map(a => {
-    const x = b.requirements.filter(q => q.attr === a).sort((p, q) => p.margin - q.margin)[0];
-    if (!x) return row(G(ATTR[a]), L('no requirement'), '');
-    const cls = x.margin < 0 ? 'very-tight' : x.margin <= 3 ? 'tight' : '';
-    return row(L`${G(ATTR[a])} · ${esc(x.slot === 'gem' ? needName(x.name) : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, cls);
-  }).join('');
-  const out = [
-    row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} from Str)</span>`),
-    row(LS('Energy Shield'), s.es || 0), row(L('Movement Speed'), `${s.ms || 0}%`),
-  ].concat(castsSpells() ? [
-    row(L('+Level Physical / all Spells'), `+${s.lvl_phys || 0} / +${s.lvl_all || 0}`),
-    row(L('Spell Damage (increased / more)'), `${s.spell_inc || 0}% / ${s.spell_more || 0}%`),
-    row(L('Extra Lightning / Cold'), `${s.extra_lightning || 0}% / ${s.extra_cold || 0}%`),
-    row(L('Cast Speed'), `${s.cast_speed || 0}%`),
-  ] : []).join('');
-  $('#build').innerHTML = L`<div class="build-grid">
-    <div><h4>Resistances in ${n >= 7 ? L('Endgame') : L('Act ') + n} <span class="quiet small">(penalty ${penalty}%${confirmed ? '' : L(', assumed')})</span></h4>${resi}</div>
-    <div><h4>Tightest requirements</h4>${reqs}</div>
-    <div><h4>From gear</h4>${out}</div></div>`;
-}
-
-// Only show spell stats if the build casts spells (or has no focus from the setup yet)
-function castsSpells() { const sp = S?.char?.build?.focus || []; return !sp.length || sp.includes('spells'); }
-
-// ---------- Character: gear according to the guide (per act, via screenshot) ----------
-const guideAct = g => g.name ? esc(g.name) : g.act === 'final' ? L('Endgame') : L('Act ') + esc(g.act);
-function renderGuideGear() {
-  const g = S.guide_gear;
-  $('#guide-gear').innerHTML = g
-    ? L`<div class="quiet small">Guide: ${guideAct(g)} · ${esc(LS(g.source || ''))}</div>` +
-      `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(G(s.item || ''))}</span>${levelNote(s.levels)}` +
-        (s.values.length ? `<div class="small">${s.values.map(z => esc(G(z))).join(' · ')}</div>` : '') + buildOptional(s.optional) + buildNote(s.note) + '</div>').join('')}</div>` +
-      (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
-    : L('<div class="quiet small">Not read in yet.</div>');
-}
-async function readGear(picture, button) {
-  $('#gear-message').innerHTML = L('<span class="thinking">The AI is reading the gear from the image</span>');
-  if (button) button.disabled = true;
-  try {
-    const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture });
-    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${esc(LS(r.read_in.act))} read in.</span>`;
-    poll(true);
-  } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
-  if (button) button.disabled = false;
-}
-$('#gear-shot').addEventListener('click', async e => {
-  const picture = await chooseScreenshot(L('It should show the section “Equipment” of your guide.'));
-  if (picture) readGear(picture, e.target);
-});
-addEventListener('paste', e => {
-  if (!$('#tab-character').classList.contains('active')) return;
-  const file = pastedPicture(e);
-  if (!file) return;
-  e.preventDefault();
-  pictureData(file).then(image => readGear({ image }, $('#gear-shot')));
-});
 
 // ---------- Loot ----------
 async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept(); }
@@ -1115,8 +909,8 @@ async function poll(force) {
     $('#banner').textContent = L('No connection to the app. Is “PoE 2 Armory” still running?');
   }
 }
-Promise.all([loadJson('/static/layout/character.json'), loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json')])
-  .then(([f, i, l]) => { FIELDS = f.fields; INVENTORY = i; LAYOUT = l; poll(true).then(() => renderCharacter(true)); });
+Promise.all([loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json')])
+  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; poll(true).then(() => renderCharacter(true)); });
 setInterval(poll, 2000);
 {
   const [first, sub] = location.hash.slice(1).split('/'), tab = OLD_TABS[first] || first;

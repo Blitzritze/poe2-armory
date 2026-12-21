@@ -89,7 +89,6 @@ html.overlay .segment button.active { background: rgba(217, 179, 106, .22); colo
 html.overlay .tree-area { height: calc(100vh - 128px); padding: 0; }
 html.overlay .tree-title { font-variant: normal; font-weight: 650; font-size: 14px; }
 html.overlay .stab { font-variant: normal; font-family: var(--ov-font); }
-html.overlay .stage { grid-template-columns: repeat(auto-fit, minmax(520px, 820px)); }
 
 /* Window buttons and settings */
 .ov-buttons { display: flex; gap: 4px; -webkit-app-region: no-drag; }

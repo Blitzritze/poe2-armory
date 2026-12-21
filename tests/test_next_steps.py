@@ -75,5 +75,37 @@ class Steps(unittest.TestCase):
         self.assertEqual(next_steps.hidden(facts(**kw), {"points": [40, 3], "charm": [40, 3]}), {"points"})  # the second one would not be shown anyway
 
 
+class StandsOut(unittest.TestCase):
+    """The character tab: what is weak right now or soon."""
+    WORN = {s: {"name": s} for s in next_steps.NEEDED}
+    READ = {"sync": {"time": "2026-12-20 10:00:00"}}
+
+    def found(self, now=None, then=None, act=3, needs=(), equip=None, char=None) -> dict:
+        full = {"fire": 75, "cold": 75, "lightning": 75, "chaos": 30}
+        values = lambda d: {e: {"value": v} for e, v in {**full, **(d or {})}.items()}  # noqa: E731
+        b = {"act": act, "resi": values(now), "resi_next": values(then if then is not None else now), "requirements": [{"name": "X", "slot": "boots", "has": n + m, "needs": n, "margin": m, "ok": m >= 0, "attr": a} for a, n, m in needs]}
+        return {x["kind"]: x for x in next_steps.stands_out(self.WORN if equip is None else equip, self.READ if char is None else char, b)}
+
+    def test_nothing(self):
+        self.assertEqual(self.found(needs=[("str", 40, 5)]), {})
+
+    def test_low_now_and_soon(self):
+        x = self.found({"cold": 40, "chaos": 7}, {"fire": 66, "cold": 30, "chaos": 7})
+        self.assertEqual([(r["element"], r["value"]) for r in x["low"]["resi"]], [("chaos", 7), ("cold", 40)], "the weakest first")
+        self.assertEqual((x["next"]["act"], [(r["element"], r["value"]) for r in x["next"]["resi"]]), (4, [("cold", 30), ("fire", 66)]))
+
+    def test_no_next_act_in_the_endgame(self):
+        self.assertNotIn("next", self.found({}, {"fire": 60}, act=7))
+
+    def test_requirements(self):
+        x = self.found(needs=[("str", 45, -2), ("dex", 37, 3), ("dex", 20, 20), ("int", 57, 9)])
+        self.assertEqual((x["needs"]["attr"], x["needs"]["needs"], x["needs"]["has"]), ("str", 45, 43))
+        self.assertEqual([(t["attr"], t["margin"]) for t in x["tight"]["items"]], [("dex", 3)])
+
+    def test_a_new_character(self):
+        x = self.found({"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, equip={}, char={})
+        self.assertEqual((set(x), len(x["empty"]["slots"])), ({"no_values", "empty"}, len(next_steps.NEEDED)), "0% resistance without gear is not a weakness")
+
+
 if __name__ == "__main__":
     unittest.main()

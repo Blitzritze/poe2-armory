@@ -94,52 +94,52 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <main>
   <!-- Character: character panel on the left, inventory on the right, build overview below -->
   <section id="tab-character" class="tab">
-    <div class="stage">
-      <div class="window-column">
-        <div id="char-panel" class="char-panel"></div>
-        <div class="window-bar">
-          <span id="char-status" class="quiet"></span>
-          <label class="act-choice" title="Determines the resistance penalty (Act 2: −10%, Act 3: −20% …). The app sets it by itself as soon as you enter the town of a new act.">Act
-            <select id="act">
-              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-              <option value="7">Endgame</option>
-            </select>
-          </label>
-          <span class="button-group">
+    <div class="char-stage">
+      <div class="window char-head">
+        <div id="char-head"></div>
+        <span id="char-status" class="quiet small"></span>
+        <label class="act-choice" title="Determines the resistance penalty (Act 2: −10%, Act 3: −20% …). The app sets it by itself as soon as you enter the town of a new act.">Act
+          <select id="act">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            <option value="7">Endgame</option>
+          </select>
+        </label>
+        <div class="button-group">
+          <span id="char-extra" class="button-group" hidden>
             <button class="button" id="char-screenshot" title="Reads your values from a screenshot of the character panel (Win+Shift+S)">Read screenshot</button>
             <button class="button" data-pob-code title="Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI">Path of Building 2</button>
-            <button class="button" id="char-reset">Reset</button>
-            <button class="button gold" id="char-apply" disabled>Apply</button>
+            <button class="button" id="gear-button" aria-pressed="false" title="Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab">Overwrite gear</button>
           </span>
+          <button class="button more-button" data-more="char-extra" aria-expanded="false">More</button>
+          <button class="button gold" id="char-edit" aria-expanded="false" title="Enter the values of your character panel by hand">Update values</button>
         </div>
-        <div id="char-note" class="note-field"></div>
       </div>
-      <div class="window-column">
-        <div id="inventory" class="inventory"></div>
-        <div id="weapon-set"></div>
-        <div id="charm-slots" class="charm-slots"></div>
-        <div class="window-bar"><span class="quiet">Hover over an item for details. Swap items via the loot tab.</span>
-          <span class="button-group"><button class="button small" id="gear-button" aria-pressed="false" title="Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab">Overwrite gear</button>
-            <button class="button small" data-pob-code title="Reads your whole gear at once from an export code of Path of Building 2">Path of Building 2</button></span></div>
-        <div id="gear-note"></div>
+      <div class="char-columns">
+        <div class="char-column">
+          <div id="gear-note"></div>
+          <div id="inventory" class="inventory"></div>
+          <div id="weapon-set"></div>
+          <div id="charm-slots" class="charm-slots"></div>
+          <details class="window char-fold" data-open="guide-gear" id="guide-gear-part"><summary>Gear according to the guide <span id="guide-gear-act" class="quiet small"></span></summary>
+            <div id="guide-gear"></div>
+            <div class="window-bar"><span class="quiet small">From the build file of your guide. If it has none: open the “Equipment” section for your act, take a screenshot (Win+Shift+S), then read it in or paste it here with Ctrl+V.</span>
+              <span class="button-group"><button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
+              <button class="button small" id="gear-shot">Read guide screenshot</button></span></div>
+            <div id="gear-message" class="small"></div>
+          </details>
+          <details class="window char-fold" data-open="build"><summary>What your gear gives, and the tightest requirements</summary><div id="build"></div></details>
+        </div>
+        <div class="char-column">
+          <div class="window"><h4 class="char-h">What stands out</h4><div id="stands-out"></div></div>
+          <div class="window">
+            <div id="char-panel"></div>
+            <div id="char-edit-bar" class="button-group" hidden><button class="button gold" id="char-apply" disabled>Apply</button><button class="button" id="char-reset">Cancel</button></div>
+            <div id="char-note" class="note-field"></div>
+          </div>
+          <div class="window build pob-window off"><div id="pob-calc"></div></div>
+        </div>
       </div>
-    </div>
-    <div class="window build">
-      <div class="plate-title"><span class="plate">Build overview</span></div>
-      <div id="build"></div>
-    </div>
-    <div class="window build pob-window off">
-      <div class="plate-title"><span class="plate">Damage and the largest hits you survive</span></div>
-      <div id="pob-calc"></div>
-    </div>
-    <div class="window guide-gear">
-      <div class="plate-title"><span class="plate">Gear according to the guide</span></div>
-      <div id="guide-gear"></div>
-      <div class="window-bar"><span class="quiet small">From the build file of your guide. If it has none: open the “Equipment” section for your act, take a screenshot (Win+Shift+S), then read it in or paste it here with Ctrl+V.</span>
-        <span class="button-group"><button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
-        <button class="button small" id="gear-shot">Read guide screenshot</button></span></div>
-      <div id="gear-message" class="small"></div>
     </div>
   </section>
 
@@ -419,6 +419,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <script src="/static/build-file.js"></script>
 <script src="/static/pob-code.js"></script>
 <script src="/static/pob-calc.js"></script>
+<script src="/static/character.js"></script>
 <script src="/static/loot.js"></script>
 <script src="/static/tree.js"></script>
 <script src="/static/skills.js"></script>

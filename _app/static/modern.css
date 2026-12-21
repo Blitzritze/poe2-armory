@@ -219,53 +219,8 @@ html[data-theme="modern"] .tree-tt .tt-header { color: var(--m-white); }
 html[data-theme="modern"] .tree-tt.notable .tt-header { color: var(--a); }
 
 /* ---------- Character: values as cards (instead of the image of the game) ---------- */
-html[data-theme="modern"] .char-panel {
-  aspect-ratio: auto; container-type: normal; background: var(--m-f1); border: 1px solid var(--m-line); border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 32px rgba(0, 0, 0, .26); padding: 20px; display: grid; gap: 18px;
-}
-html[data-theme="modern"] .char-panel .cf { position: static; font-size: inherit; color: inherit; white-space: normal; line-height: 1.3; text-shadow: none; }
-html[data-theme="modern"] .mc-header { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: center; }
-html[data-theme="modern"] .mc-avatar {
-  width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #101014; font: 750 24px var(--m-title);
-  background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 8px 24px rgba(var(--a-rgb), .3), inset 0 1px 0 rgba(255, 255, 255, .35);
-}
-html[data-theme="modern"] .mc-name { font: 700 21px var(--m-title); color: var(--m-white); letter-spacing: -.01em; }
-html[data-theme="modern"] .mc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--m-quiet); }
-html[data-theme="modern"] .mc-sub .cf { display: inline-flex; align-items: center; gap: 6px; }
-html[data-theme="modern"] .mc-sub input { width: 54px !important; padding: 2px 6px; text-align: center; border-radius: 8px; font-size: 13.5px; }
-html[data-theme="modern"] .mc-sub .cf-area input { width: 220px !important; text-align: left; }
-html[data-theme="modern"] .mc-group h5 { margin: 0 0 8px; font: 650 11px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
-html[data-theme="modern"] .mc-grid { display: grid; gap: 8px; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
-html[data-theme="modern"] .mc-field {
-  display: grid; gap: 1px; padding: 10px 12px; border-radius: 12px; background: var(--m-f2); border: 1px solid var(--m-line);
-  transition: border-color .15s, box-shadow .15s;
-}
-html[data-theme="modern"] .mc-field:hover { border-color: var(--m-line3); }
-html[data-theme="modern"] .mc-label { font-size: 12px; color: var(--m-quiet); display: flex; align-items: center; gap: 6px; }
-html[data-theme="modern"] .mc-label i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-html[data-theme="modern"] .mc-value { display: flex; align-items: baseline; gap: 3px; font: 650 21px/1.25 var(--m-title); color: var(--m-white); font-variant-numeric: tabular-nums; }
-html[data-theme="modern"] .mc-value input, html[data-theme="modern"] .mc-unc input { min-width: 0; padding: 0 4px; margin-left: -5px; border: 1px solid transparent; border-radius: 6px;
-  background: transparent; color: inherit; font: inherit; box-shadow: none;
-}
-html[data-theme="modern"] .mc-value input:hover, html[data-theme="modern"] .mc-unc input:hover { border-color: var(--m-line2); }
-html[data-theme="modern"] .mc-value input:focus, html[data-theme="modern"] .mc-unc input:focus { border-color: rgba(var(--a-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .16); }
-html[data-theme="modern"] .mc-field:not(.mc-pct) .mc-value input { width: 100% !important; }
-/* Percent fields: the app sets a width that fits the number (style attribute), just do not override it here */
-html[data-theme="modern"] .mc-pct .mc-value input, html[data-theme="modern"] .mc-unc input { flex: none; margin: 0; padding: 0 1px; box-sizing: content-box; }
-html[data-theme="modern"] .mc-unc { display: flex; align-items: center; gap: 2px; font-size: 12.5px; color: var(--m-quiet); }
-
-html[data-theme="modern"] .mc-field.carried-on { border-color: rgba(136, 136, 255, .4); }
-html[data-theme="modern"] .mc-field.carried-on .mc-value, html[data-theme="modern"] .mc-field.carried-on .mc-unc { color: #a5a5ff; }
-html[data-theme="modern"] .mc-field.changed { border-color: rgba(var(--a-rgb), .65); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .14); }
-html[data-theme="modern"] .mc-field.changed .mc-value { color: var(--a); text-shadow: none; }
-html[data-theme="modern"] .char-panel .mc-resi.e-fire { color: var(--fire); } html[data-theme="modern"] .char-panel .mc-resi.e-cold { color: var(--cold); }
-html[data-theme="modern"] .char-panel .mc-resi.e-lightning { color: var(--lightning); } html[data-theme="modern"] .char-panel .mc-resi.e-chaos { color: var(--chaos); }
-html[data-theme="modern"] .char-panel .mc-resi { box-shadow: inset 0 2px 0 currentColor; }
-html[data-theme="modern"] .mc-resi .mc-label { color: inherit; font-weight: 600; }
-html[data-theme="modern"] .mc-resi .mc-value { color: var(--m-white); }
-html[data-theme="modern"] .mc-attr-str .mc-label i { background: #f87171; } html[data-theme="modern"] .mc-attr-dex .mc-label i { background: #4ade80; }
-html[data-theme="modern"] .mc-attr-int .mc-label i { background: #60a5fa; }
-@media (max-width: 700px) { html[data-theme="modern"] .mc-grid { --n: 2 !important; } }
+html[data-theme="modern"] .char-stage .char-h { font: 650 11px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
+html[data-theme="modern"] .value-tile { border-radius: 10px; } html[data-theme="modern"] .value-tile b, html[data-theme="modern"] .char-name { font-family: var(--m-title); color: var(--m-white); } html[data-theme="modern"] .value-tile.carried-on b { color: #a5a5ff; } html[data-theme="modern"] .value-tile b.pob-least { color: var(--bad); }
 
 /* Inventory: slots as tiles, empty slots dashed. The classic frame has its title above the slots, without it the box is shorter by that much */
 html[data-theme="modern"] .inv-area { inset: auto 0 0; aspect-ratio: 875 / 786; pointer-events: none; }  /* it is higher than its box and must not cover the buttons above */
@@ -448,7 +403,6 @@ html[data-theme="modern"].overlay .setup { border-radius: 16px; }
 html[data-theme="modern"].overlay .setup-window { font-family: var(--m-font); }
 html[data-theme="modern"].overlay .setup-content h2, html[data-theme="modern"].overlay .setup-nav-header { color: var(--m-white); }
 html[data-theme="modern"].overlay .md h1, html[data-theme="modern"].overlay .md h2, html[data-theme="modern"].overlay .md h3, html[data-theme="modern"].overlay .md h4 { color: var(--m-white); }
-html[data-theme="modern"].overlay .stage { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
 html[data-theme="modern"].overlay .tt { font-family: var(--m-font); }
 html[data-theme="modern"] .source-market { color: #7dd3fc; border-color: rgba(125, 211, 252, .4); background: rgba(125, 211, 252, .08); border-radius: 999px; font-weight: 600; }
 html[data-theme="modern"] .source-market.too-dear { color: #f87171; border-color: rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .08); }
