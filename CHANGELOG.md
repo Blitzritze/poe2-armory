@@ -11,6 +11,10 @@ What has changed for players, newest version first. The app shows this text befo
 
 - If you do not use Path of Building 2, you see nothing of it in the passive tree and in the Skills tab any more. In the Character tab only one closed line is left, where you can switch it on
 
+### Fixed
+
+- If Path of Building 2 was installed but never started, the app stayed at “is starting” forever. Now it tells you to start it once, and goes on by itself afterwards
+
 ## 1.8.0 (2026-12-21)
 
 The new numbers need Path of Building 2, a free program of the community, on the same PC. Without it the app works as before.

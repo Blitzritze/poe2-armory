@@ -132,6 +132,18 @@ class Installation(unittest.TestCase):
             self.assertIsNone(pob_calc.find())
         self.assertEqual(pob_calc.version(self.folder), "0.27.0")
 
+    def test_not_started_yet(self):
+        """The installer leaves “first.run”. The program loads the rest of its files when it is started for the first time."""
+        long_ago = time.time() - 100
+        os.utime(self.folder / "manifest.xml", (long_ago, long_ago))
+        self.assertFalse(pob_calc.unfinished(self.folder))
+        (self.folder / "first.run").touch()
+        self.assertTrue(pob_calc.unfinished(self.folder))
+        (self.folder / "first.run").unlink()
+        os.utime(self.folder / "manifest.xml")
+        self.assertTrue(pob_calc.unfinished(self.folder), "it is being updated right now")
+        self.assertTrue(pob_calc.unfinished(self.dir / "nowhere"))
+
     def test_copies_of_the_libraries(self):
         with mock.patch.object(pob_calc, "COPIES", self.dir / "copies"):
             first = pob_calc.libraries(self.folder)
@@ -397,9 +409,15 @@ class Calculating(unittest.TestCase):
         self.assertEqual(len(self.reports), 1)
         self.assertIn("skills", self.until(lambda: self.c.item(a, "ring1", RING)), "the next question works")
         self.c.stop()
-        with mock.patch.object(self.process, "problem", {"load": pob_calc.Refused("the build was not accepted")}):
-            self.assertEqual(self.until(lambda: self.c.character(a))["problems"], ["Path of Building 2 could not calculate this."])
+        self.reports.clear()
+        with mock.patch.object(self.process, "problem", {"load": pob_calc.Refused("module 'lzip' not found")}), mock.patch.object(pob_calc, "TRY_AGAIN_S", .3):
+            self.c.item(a, "ring2", RING), self.c.item(a, "ring1", RING), self.c.more(a, "nodes", ("1",))
+            self.assertIn("Open it once", self.until(lambda: self.c.character(a))["problems"][0])
             self.assertEqual(self.c.item(a, "ring2", RING), {"refused": True})
+            time.sleep(.05)
+            self.assertEqual((len(self.reports), self.c.jobs), (1, {}), "one attempt, not one for each item")
+        time.sleep(.3)
+        self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [], "it tries again by itself")
 
     def test_it_ends_when_nobody_asks(self):
         self.until(lambda: self.c.character(self.asked()))
@@ -417,13 +435,13 @@ class App(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir, True)
         shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "A")
         self.process = type("P", (Pretended,), {"asked": [], "started": 0})
-        self.found = self.dir
+        self.found, self.new = self.dir, False
         tree = {"classes": [{"name": n} for n in ("Marauder", "Witch", "Ranger", "Duelist", "Shadow", "Templar", "Warrior", "Sorceress", "Huntress", "Mercenary", "Monk", "Druid")],
                 "nodes": {k: {"n": "", "s": [], "x": 0, "y": 0} for k in json.loads((self.dir / "A/passive-tree.json").read_text(encoding="utf-8"))["current"]["nodes"]}, "edges": []}
         (self.dir / "tree").mkdir()
         (self.dir / "tree/compact.json").write_text("{}", encoding="utf-8")
         for p in (mock.patch.object(server, "C", server.Paths(self.dir / "A")), mock.patch.object(server.ai, "settings_file", lambda: self.dir / "settings.json"), mock.patch.object(pob_calc, "Process", self.process),
-                  mock.patch.object(pob_calc, "find", lambda chosen="": self.found), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2),
+                  mock.patch.object(pob_calc, "find", lambda chosen="": self.found), mock.patch.object(pob_calc, "unfinished", lambda folder: self.new), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2),
                   mock.patch.object(server.tree, "DIR", self.dir / "tree"), mock.patch.object(server.tree, "compact", lambda: tree), mock.patch.dict(server.STATUS),
                   mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid"}, {"id": "Druid1", "name": "Oracle"})), mock.patch.object(pob_calc, "missing_parts", lambda c, a: []),
                   mock.patch.object(pob_calc, "item_problems", lambda text, there: [])):
@@ -459,6 +477,23 @@ class App(unittest.TestCase):
         self.assertEqual(self.process.asked.count(("load",)), n, "and does not calculate again because of that")
         self.found = None
         self.assertEqual((server.pob_status()["found"], server.pob_note()), ("", None))
+
+    def test_an_installation_that_was_never_started(self):
+        self.new = True
+        s = server.pob_action({"action": "on", "on": True})
+        self.assertEqual((s["unfinished"], s["ok"], s["checking"]), (True, False, False))
+        self.assertIn("Start it once", s["problems"][0])
+        self.assertIsNone(server.pob_ready())
+        self.assertEqual(self.process.started, 0, "it is not even tried")
+        self.new = False
+        self.assertTrue(self.finished()["ok"], "and goes on without another click")
+
+    def test_a_program_that_does_not_start(self):
+        with mock.patch.object(self.process, "problem", {"load": pob_calc.Refused("module 'lzip' not found")}):
+            server.pob_action({"action": "on", "on": True})
+            s = self.finished()
+        self.assertEqual((s["ok"], s["retry"], s["unfinished"]), (False, True, False), "the page asks again")
+        self.assertEqual((s["notes"], s["version"]), ([], "0.27.0"), "the page needs both, otherwise it stays at “is starting”")
 
     def test_loot(self):
         server.pob_action({"action": "on", "on": True})

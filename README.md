@@ -110,7 +110,7 @@ You can do without it and still use **Read from the game log**: one click builds
 | **Skills** | How much damage every support adds, and which ones would add more |
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
 
-Install it, then open **Optional: damage numbers with Path of Building 2** in the Character tab and switch it on. It does not have to be running, and your builds in it are not touched. Everything else in the app works without it, and as long as it is off, you see nothing of it in the other tabs.
+Install it and **start it once**, because it loads the rest of its files then. After that open **Optional: damage numbers with Path of Building 2** in the Character tab and switch it on. Path of Building 2 does not have to be running, and your builds in it are not touched. Everything else in the app works without it, and as long as it is off, you see nothing of it in the other tabs.
 
 The numbers are calculations, not facts. The app checks them against your character panel and tells you what is not included. [More in the guide](docs/guide.md#damage-and-the-largest-hits-you-survive).
 

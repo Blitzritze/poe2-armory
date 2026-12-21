@@ -115,6 +115,7 @@ function renderPobCalc(p) {
         <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits and the damage in brackets depend on it">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
         ${p.ok ? L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>` : ''}</div></div>` +
       (p.ok ? infoBox([L('<b>What it is for:</b> copy an item in the game. The loot tab then shows how much it changes these numbers, before you equip it. Your kept items show it too, and the AI gets the numbers for its verdict.')]) + pobNote() : '')
+      : p.unfinished || p.retry ? toggle + infoBox([esc(LS(p.problems[0]))])
       : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
           L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) +
         L('<div class="button-group"><button class="button small" data-pob="again">Check again</button></div>');
@@ -123,7 +124,7 @@ function renderPobCalc(p) {
   }
   box.innerHTML = r + '<div id="pob-message" class="small"></div>';
   clearTimeout(renderPobCalc.timer);
-  if (p.checking) renderPobCalc.timer = setTimeout(() => loadPobCalc().catch(() => {}), 700);
+  if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
 }
 async function pobAction(d) {
   try { renderPobCalc(await api('/api/pob-calc', d)); }

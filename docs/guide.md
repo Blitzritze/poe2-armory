@@ -90,7 +90,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 | **Skills** | How much damage every support adds, and which ones would add more |
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
 
-1. Install Path of Building 2. It does not have to be running.
+1. Install Path of Building 2 and **start it once**. It loads the rest of its files then, and without them there are no numbers. After that it does not have to be running.
 2. In the Character tab, open the line **Optional: damage numbers with Path of Building 2** and switch on **Calculate with Path of Building 2**. It is off at first, and as long as it is, this line is all you see of it.
 
 Reading a character from an [export code](#path-of-building-2) is something else: for that you only need the code.

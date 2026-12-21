@@ -3759,7 +3759,7 @@ def pob_asked() -> pob_calc.Asked | None:
     """What the numbers are calculated for. None if the player has not switched it on, or Path of Building 2 is not there."""
     s = pob_settings()
     folder = pob_calc.find(s["folder"]) if s["on"] else None
-    if not folder:
+    if not folder or pob_calc.unfinished(folder):
         return None
     c, gear = pob_character(), pob_gear()
     then = read_json(C.at_sync, {})
@@ -3791,10 +3791,12 @@ def pob_status() -> dict:
     """For the page: is it there, is it on, can its numbers be believed for this character?"""
     s = pob_settings()
     folder = pob_calc.find(s["folder"])
-    out = {**s, "found": str(folder) if folder else "", "version": pob_calc.version(folder) if folder else "", "problems": [], "notes": [], "checking": False, "same_since": None,
+    out = {**s, "found": str(folder) if folder else "", "version": pob_calc.version(folder) if folder else "", "problems": [], "notes": [], "checking": False, "same_since": None, "unfinished": False, "retry": False,
            "enemies": list(pob_calc.ENEMIES), "ok": False}
     if not s["on"] or not folder:
         return out
+    if pob_calc.unfinished(folder):
+        return {**out, "unfinished": True, "problems": ["Path of Building 2 is not completely installed yet. Start it once and wait until it is finished. The app goes on by itself."]}
     try:
         asked = pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError) as e:
@@ -3804,7 +3806,7 @@ def pob_status() -> dict:
         return {**out, "checking": True}
     if not known["problems"] and not known["same_since"] and read_json(C.at_sync, {}).get("time") != asked.character["sync"]["time"]:
         remember_sync()  # everything is the same as in the panel, so this is the character the panel belongs to
-    out |= {**{k: known.get(k) for k in ("version", "problems", "notes", "same_since", "detail")}, "ok": not known["problems"]}
+    out |= {**{k: known[k] for k in ("version", "problems", "notes", "same_since", "detail") if k in known}, "ok": not known["problems"], "retry": "again" in known}
     if out["ok"]:
         out |= {"hits": pob_calc.largest_hits(known["stats"]), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"], known["parts"]),
                 "next_act": int(asked.character.get("act") or 0) + 1}

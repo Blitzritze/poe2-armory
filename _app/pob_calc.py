@@ -30,6 +30,8 @@ COPIES = Path(__file__).resolve().parent / "path-of-building"  # copies of two l
 NEEDED = ("Launch.lua", "manifest.xml", "lua51.dll", "lua-utf8.dll")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 START_S, ANSWER_S, IDLE_S = 60, 10, 600
+SETTLED_S = 8  # after an update has written its last file
+TRY_AGAIN_S = 30  # after it could not be started
 KNOWN_RESULTS = 2000
 MORE = ("nodes", "supports")  # questions of the tree and the skills tab, items come first
 ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
@@ -86,6 +88,14 @@ def find(chosen: str = "") -> Path | None:
         folder = folder.parent if folder.suffix.lower() == ".exe" else folder
         return folder.resolve() if folder.is_absolute() and is_installation(folder) else None
     return next((p.resolve() for p in _installed() if is_installation(p)), None)
+
+
+def unfinished(folder: Path) -> bool:
+    """A fresh installation only has a part of the files and “first.run”. It loads the rest when it is started for the first time. The manifest changes with every update."""
+    try:
+        return (folder / "first.run").exists() or time.time() - (folder / "manifest.xml").stat().st_mtime < SETTLED_S
+    except OSError:
+        return True
 
 
 def version(folder: Path) -> str:
@@ -418,6 +428,8 @@ class Calculator:
         """{"problems": [...], "version", …} or None while it is still being checked."""
         with self.lock:
             known = self.characters.get(a.key)
+            if known and time.monotonic() > known.get("again", float("inf")):
+                known = self.characters.pop(a.key) and None
             if not known:
                 self._want((a.key, None), (a, None, None))
         return known
@@ -492,9 +504,15 @@ class Calculator:
                 self.report(f"Path of Building 2: {type(e).__name__}: {e}")
                 self.loaded = None
                 result = {"problems": ["Path of Building 2 could not calculate this."], "detail": str(e)[:200]}
+                if k[0] not in self.characters:  # not even the character: it could not be started
+                    result = {"problems": ["Path of Building 2 does not start here. Open it once and check whether it works. The app tries again by itself."], "detail": str(e)[:200],
+                              "again": time.monotonic() + TRY_AGAIN_S}
             with self.lock:
                 if self.jobs.pop(k, None) is not None:  # otherwise it was switched off in the meantime
-                    if k[1] is None:
+                    if result and "again" in result:  # everything else for this character would fail as well
+                        self.jobs = {x: other for x, other in self.jobs.items() if x[0] != k[0]}
+                        self.characters[k[0]] = result
+                    elif k[1] is None:
                         self.characters[k[0]] = result
                     elif result is not None:
                         self.results[k] = result
