@@ -7,7 +7,7 @@ What has changed for players, newest version first. The app shows this text befo
 
 ## 1.9.0 (2026-12-21)
 
-The app has become crowded, so it is being tidied up tab by tab. Nothing has been removed.
+The app had become crowded, so the whole interface has been tidied up. Nothing has been removed.
 
 ### Changed
 

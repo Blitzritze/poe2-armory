@@ -86,7 +86,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 
 ### Optional: let the app follow your passive tree
 
-The game writes every click on a passive node into its log. Switch on **Take over points from the game** in the Passive Tree tab, and points you set appear in the app by themselves. In the Campaign tab you can also let the app tick off quests that give passive points.
+The game writes every click on a passive node into its log. Switch on **Take over points from the game** in the Settings tab, and points you set appear in the app by themselves. There you can also let the app tick off quests that give passive points.
 
 Both are **off by default**, because some things are not in the log and no app can find them out:
 
