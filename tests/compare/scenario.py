@@ -565,9 +565,9 @@ class Run:
         self.step("loot: check all", self.click("Check all with AI"))
         self.step("loot: check everything again", self.click("Re-check everything"))
         self.step("loot: check the kept items", self.click("Check kept items"))
-        self.step("loot: it is a drop", self.click("Is a drop"))
-        self.step("loot: it is a vendor item", self.click("Is a vendor item"))
-        self.step("loot: keep", self.click("Keep", tags="button", nth=2))
+        self.step("loot: it is a drop", self.at('[data-action="source"][data-vendor=""]'))
+        self.step("loot: it is a vendor item", self.at('[data-action="source"][data-vendor="1"]'))
+        self.step("loot: keep", self.at('[data-action="keep"]', 2))
         self.step("loot: buy and keep", self.click("Bought: keep"))
         self.step("loot: equip, but cancel", self.say(False), self.equip(0))
         self.step("loot: equip", self.equip(1))
@@ -639,10 +639,20 @@ class Run:
         self.step("tree: search off", self.fill("Search nodes …", ""))
         self.step("tree: edit", self.click("Edit current"), self.click("Weapon set 1", tags="main button"), looks=True)
         tips_of("tree: tooltips while editing")
-        spots = [tuple(map(int, t.split()[0].split(","))) for t in tips]
-        for n, (x, y) in enumerate(spots[::max(1, len(spots) // 4)][:4]):
-            self.step(f"tree: click on node {n + 1}", lambda x=x, y=y: (self.page.mouse.click(box["x"] + box["width"] * x / 20, box["y"] + box["height"] * y / 12)))
-        self.step("tree: choose an attribute", lambda: [self.page.mouse.click(box["x"] + box["width"] * x / 20, box["y"] + box["height"] * y / 12, button="right") for x, y in spots])
+        # The same nodes in both versions, wherever they are on the screen
+        nodes = self.page.evaluate("""() => { const has = treeOf('current').nodes, ids = Object.keys(TREE.K).filter(k => TREE.pos.get(k)).sort();
+          return { new: ids.filter(k => !has[k] && !TREE.K[k].a && ['normal', 'notable'].includes(TREE.K[k].t) && pathTo('current', k).length === 2).slice(0, 4), attributes: ids.filter(k => has[k] && TREE.K[k].t === 'attribute').slice(0, 3) }; }""")
+
+        def node(k: str, button: str = "left"):
+            def do():
+                x, y = self.page.evaluate("k => { centreOn(k); return toView(...TREE.pos.get(k), size()); }", k)
+                self.settle()
+                self.page.mouse.click(box["x"] + x, box["y"] + y, button=button)
+                self.settle()
+            return do
+        for n, k in enumerate(nodes["new"]):
+            self.step(f"tree: click on node {n + 1}", node(k))
+        self.step("tree: choose an attribute", *(node(k, "right") for k in nodes["attributes"]))
         self.step("tree: undo", self.click("↶ Undo"))
         self.step("tree: edit off", self.at("#tree-edit-open" if self.has_settings() else '[data-edit="current"]'), self.click("Fit"))
         self.step("tree: take the next point", lambda: self.page.locator("main aside button", has_text="✓").first.click())
@@ -701,7 +711,7 @@ class Run:
         self.step("advisor: check everything", self.click("Re-check everything"))
         self.step("advisor: new goal", self.fill("New goal, e.g. “get a Topaz Charm”", "Get <b>boots</b>, Weg oder Stiefel", "Enter"))
         self.step("advisor: goal done", self.tick(0))
-        self.step("advisor: delete a goal", lambda: self.page.locator("main button", has_text="×").locator("visible=true").first.click())
+        self.step("advisor: delete a goal", self.at("[data-goal-delete]"))
         self.step("advisor: patch notes, check", self.settings("Advisor"), self.click("Check now"))
         self.step("advisor: patch notes, evaluate", self.click("Evaluate with AI"))
         self.step("advisor: check the game data", self.click("Check game data"), self.wait_enabled("Check game data"))
