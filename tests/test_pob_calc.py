@@ -572,6 +572,15 @@ class App(unittest.TestCase):
                 server.pob_swap(["a", "nonsense"])
             self.assertIn("123 passive points in total", server.tree.summary(server.tree.read(server.C.tree), "Druid"))
 
+    def test_words_of_the_game(self):
+        """The page gets the names as the game writes them, wherever they are in an answer."""
+        answer = {"skills": {"1": {"own": {"Zenith II": {"hit": 1}}, "others": [{"name": "Brutality I", "replaces": "Zenith I"}]}}, "near": [{"ways": [{"ignored": ["A line"], "effect": {"skills": [{"name": "Entangle"}]}}]}]}
+        self.assertEqual(sorted(server.pob_words(answer)), ["A line", "Brutality I", "Entangle", "Zenith I", "Zenith II"])
+        with mock.patch.object(server, "dictionary", lambda: mock.Mock(shown=lambda x: {"Entangle": "Umschlingung"}.get(x, x))):
+            self.assertEqual(server.with_words({"a": 1}, *server.pob_words(answer), None, "")["in_game"], {"Entangle": "Umschlingung"})
+        with mock.patch.object(server, "dictionary", lambda: None):
+            self.assertEqual(server.with_words({"a": 1}, "Entangle"), {"a": 1})
+
     def test_the_list_of_what_is_not_included(self):
         with mock.patch.dict(server.tree.compact(), {"nodes": {"b": {"n": "Bee", "t": "normal", "s": ["x", "Plants are nice"]}, "11": {"n": "Eleven", "t": "normal", "s": ["Something of an allocated passive"]}}, "edges": []}):
             self.assertNotIn("passives", server.pob_ignored())

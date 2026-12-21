@@ -3935,6 +3935,23 @@ def pob_tree(target_key: str | None = None) -> dict:
             "skills": [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if any(d["name"] == s["name"] and not d["minion"] for d in pob_calc.own_skills(known["sets"], known["parts"]))]}
 
 
+def pob_words(x) -> list[str]:
+    """Names of skills and supports and the lines of passives in an answer about Path of Building 2, wherever they are."""
+    if isinstance(x, list):
+        return [w for y in x for w in pob_words(y)]
+    if not isinstance(x, dict):
+        return []
+    return [w for k, y in x.items() for w in ([y] if k in ("name", "replaces") else y if k in ("ignored", "hidden") and isinstance(y, list) else
+                                              [*y, *pob_words(list(y.values()))] if k == "own" else pob_words(y))]
+
+
+def with_words(answer: dict, *texts) -> dict:
+    """Adds how the game writes these names and lines, if it does not run in English: "in_game", see G() of the page."""
+    d = dictionary()
+    words = {t: d.shown(t) for t in dict.fromkeys(x for x in texts if isinstance(x, str) and x)} if d else {}
+    return {**answer, "in_game": {k: v for k, v in words.items() if v != k}} if d else answer
+
+
 def pob_effect(before: dict | None, after: dict | None) -> dict | None:
     if not before or not after or "sets" not in before or "sets" not in after:
         return None
@@ -5136,17 +5153,17 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/tree/texts":
                 return self._json(tree_texts(load=True))
             if u.path == "/api/pob-calc/tree":
-                return self._json(pob_tree(q.get("target", [None])[0]))
+                return self._json(with_words(r := pob_tree(q.get("target", [None])[0]), *pob_words(r)))
             if u.path == "/api/pob-calc/swap":
-                return self._json(pob_swap(q.get("way", [""])[0].split(",")[:60], q.get("skill", [""])[0]))
+                return self._json(with_words(r := pob_swap(q.get("way", [""])[0].split(",")[:60], q.get("skill", [""])[0]), *pob_words(r)))
             if u.path == "/api/pob-calc/ignored":
-                return self._json(pob_ignored())
+                return self._json(with_words(r := pob_ignored(), *r.get("gear", []), *r.get("gems", [])))
             if u.path == "/api/pob-calc/node":
-                return self._json(pob_node(q.get("id", [""])[0]))
+                return self._json(with_words(r := pob_node(q.get("id", [""])[0]), *pob_words(r)))
             if u.path == "/api/pob-calc/skills":
-                return self._json(pob_supports())
+                return self._json(with_words(r := pob_supports(), *pob_words(r)))
             if u.path == "/api/pob-calc":
-                return self._json(pob_status())
+                return self._json(with_words(r := pob_status(), *(s[k] for s in r.get("skills", []) for k in ("name", "part"))))
             if u.path == "/api/tree/data":
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid") \
                     if (tree.DIR / "compact.json").exists() else "Druid"

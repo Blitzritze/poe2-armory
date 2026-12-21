@@ -50,7 +50,7 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
   const other = { life: L('Life'), es: LS('Energy Shield'), mana: L('Mana'), spirit: L('Spirit'), life_regen: L('Life regeneration'), mana_regen: L('Mana regeneration'), stun: L('Stun Threshold'), move: L('Movement Speed'),
     evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block') };
   const also = (p.other || []).filter(o => round(o.percent ?? o.points)).map(o => `${other[o.key]} ${o.points == null ? percentSpan(round(o.percent)) : signSpan(round(o.points), false, '%')}`);
-  if (also.length) parts.push(L`Also: ${also.join(', ')}`);
+  if (also.length) parts.push(L`Your character: ${also.join(', ')}`);
   if (lines) return parts;
   return `<span class="small pob-short">${parts.join(' · ') || L('No change to damage and largest hits')}</span>`;
 }
@@ -58,7 +58,7 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
 // These numbers are calculations. Under every list, with everything that is left out
 const pobNote = () => L('<div class="quiet small pob-note">Calculated by Path of Building 2: a good estimate, not a fact. <button class="button mini" data-pob-about>What is not included?</button></div>');
 async function pobAbout() {
-  const d = await loadJson('/api/pob-calc/ignored'), list = rows => rows.map(r => `<div class="about-row"><b>${esc(r.name)}</b> <span>${r.lines.map(esc).join('<br>')}</span></div>`).join('');
+  const d = await api('/api/pob-calc/ignored'), list = rows => rows.map(r => `<div class="about-row"><b>${esc(r.name)}</b> <span>${r.lines.map(esc).join('<br>')}</span></div>`).join('');
   const all = d.passives || [], mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
   const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] }))];
   await runDialog(L`<p>These numbers are calculations, not facts</p>
@@ -86,7 +86,7 @@ function pobProblem() {
   return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(LS(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
 }
 
-async function loadPobCalc() { renderPobCalc(await loadJson('/api/pob-calc')); }
+async function loadPobCalc() { renderPobCalc(await api('/api/pob-calc')); }
 function renderPobCalc(p) {
   const box = $('#pob-calc'), enemy = POB_ENEMY();
   if (document.activeElement?.id === 'pob-folder' && p.on && !p.found) return;  // somebody is typing

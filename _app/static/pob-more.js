@@ -16,7 +16,7 @@ function pobPoll(name, path, tab, show) {
   const ask = async () => {
     if (pobPoll[name] !== mine || !$('#' + tab).classList.contains('active')) return;
     let d;
-    try { d = await loadJson(path()); } catch { return; }
+    try { d = await api(path()); } catch (e) { if (name === 'swap') show({ error: e.message }); return; }
     if (pobPoll[name] !== mine) return;
     show(d);
     if (d.pending) setTimeout(ask, 900);
@@ -109,7 +109,7 @@ function renderWay() {
   if (!way) return;
   const goal = TREE.K[way.at(-1)], count = {};
   let r = L`<div class="way-title"><b>${esc(goal.name)}</b><button class="button mini" data-way-close title="Close">×</button></div>`;
-  if (!d || d.error) { box.innerHTML = r + (d ? `<div class="error small">${esc(d.error)}</div>` : ''); return; }
+  if (!d || d.error) { box.innerHTML = r + (d ? `<div class="error small">${esc(LS(d.error))}</div>` : ''); return; }
   r += L`<div class="small">Costs <b>${pointsText(d.need, d.kind)}</b>. You have <b>${d.free}</b> free now and can still get ${Math.max(0, d.left - d.free)} more (at most ${d.most}).</div>`;
   if (d.over) r += L`<div class="warning small">⚠ That is ${d.over} more than possible, even at level 100. Something has to go.</div>`;
   else if (d.missing && d.level) r += L`<div class="small">Without taking anything back you have enough from level <b>${d.level}</b> on, or earlier with points from quests.</div>`;
@@ -147,7 +147,7 @@ function pobNodeTip(k) {
 async function pobAskNode(k) {
   if (TREE.hover !== k) return;
   let d;
-  try { d = await loadJson('/api/pob-calc/node?id=' + k); } catch { return; }
+  try { d = await api('/api/pob-calc/node?id=' + k); } catch { return; }
   if (d.pending) { if (TREE.hover === k) setTimeout(() => pobAskNode(k), 150); return; }
   pobNodes.set(k, d);
   const el = $('.tt-pob', tip);
