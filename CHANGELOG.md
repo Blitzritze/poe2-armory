@@ -5,6 +5,19 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.11.0 (2026-12-21)
+
+### Changed
+
+- **Nothing about an AI if you do not use one:** as long as none is set up, the app leaves out the buttons and texts that need one, also in the setup. The **Advisor** tab is called **Goals** then. As soon as you set up an AI under **Settings** or in the setup, everything appears. If you are only signed out, the buttons stay and tell you what is missing
+- **The setup says what is worth it:** Path of Building 2 is strongly recommended, because one export code fills in almost everything and the damage numbers need it. An AI is recommended. Only your character is required, as before
+
+### Fixed
+
+- **A pinned overlay no longer covers other programs:** if you change to your browser or another program, it disappears, and it comes back with the game
+- Some messages sent you to the Advisor to choose an AI, although it is in the **Settings** tab since 1.9.0
+- In a small overlay, all steps of the setup fit into the list on the left without scrolling
+
 ## 1.10.0 (2026-12-21)
 
 ### New
