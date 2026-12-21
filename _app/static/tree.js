@@ -504,7 +504,8 @@ $('#tree-search').addEventListener('input', e => {
     const n = TREE.K[k];
     if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search))) TREE.hits.add(k);
   }
-  $('#tree-hits').textContent = TREE.search.length >= 2 ? L`${TREE.hits.size} hits` : '';
+  $('#tree-hits').textContent = TREE.search.length >= 2 ? TREE.hits.size : '';
+  $('#tree-hits').title = L`${TREE.hits.size} hits`;
   draw();
 });
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });

@@ -119,6 +119,11 @@ html.overlay .ov-buttons { position: absolute; top: 8px; right: 12px; }
 html.overlay .topbar { column-gap: 12px; padding-right: 112px; }
 html.overlay .tabs button { padding: 5px 11px; }
 html.overlay .status { gap: 10px; }
+@media (max-width: 1560px) {  /* the classic design has its tabs in the header: character and modes first, all tabs in one line below */
+  html[data-theme="classic"].overlay .status { order: 1; } html[data-theme="classic"].overlay .tabs { order: 2; flex: 1 0 100%; margin-right: -100px; }
+}
+@media (max-width: 860px) { html[data-theme="classic"].overlay .tabs button { padding: 5px 7px; font-size: 13px; } }
+html[data-theme="classic"].overlay .tree-bar .button { background: #17140ff0; } html[data-theme="classic"].overlay .tree-bar .button:hover:not(:disabled) { background: #2a241bf0; }
 html.overlay .profile-row select { max-width: 180px; }
 html.overlay .ov-long { display: none; }  /* “Stash mode” → “Stash”, so that the bar stays on one line */
 html.overlay .brand .plate.large, html.overlay .status .lamp, html.overlay .status .switch, html.overlay .act-choice { white-space: nowrap; }

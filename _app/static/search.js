@@ -8,6 +8,7 @@ const modText = t => { const m = BUILDER.options.byText[t]; return (m ? m.shown 
 
 async function openBuilder(choice = null, id = '') {
   const box = $('#search-builder');
+  $('#search-build').textContent = L('Close');
   if (!BUILDER?.options || BUILDER.options.game !== gameLanguage) {
     box.innerHTML = L('<span class="thinking">Loading the modifiers</span>');
     box.hidden = false;
@@ -19,7 +20,6 @@ async function openBuilder(choice = null, id = '') {
   }
   Object.assign(BUILDER, { choice: { ...emptyChoice(), ...structuredClone(choice || {}) }, id, more: false, or: null, find: '' });
   box.hidden = false;
-  $('#search-build').hidden = true;
   drawBuilder();
   await buildString();
   box.scrollIntoView({ block: 'nearest' });
@@ -67,8 +67,7 @@ function drawResult() {
     L`<div class="small ${r.length > r.limit ? 'error' : 'quiet'}">${r.length} of ${r.limit} characters${r.length > r.limit ? L('. That is too long for the search field. Leave something out or split it into two searches.') : ''}</div>` +
     (r.unknown.length ? L`<div class="note small">Not known in the language of your game, so left out: ${r.unknown.map(t => esc(modText(t))).join(', ')}</div>` : '') +
     (r.unclear.length ? L`<div class="note small">Cannot be told apart from another modifier, so left out: ${r.unclear.map(t => esc(modText(t))).join(', ')}</div>` : '') +
-    L`<div class="button-group"><button type="button" class="button gold small" data-build="copy">Copy</button><input type="text" id="sb-name" maxlength="80" placeholder="Name" value="${esc(BUILDER.name || '')}"><button type="button" class="button small" data-build="save">${BUILDER.id ? L('Save changes') : L('Save')}</button>` +
-    L`<button type="button" class="button small" data-build="close">Close</button></div>`;
+    L`<div class="button-group"><button type="button" class="button gold small" data-build="copy">Copy</button><input type="text" id="sb-name" maxlength="80" placeholder="Name" value="${esc(BUILDER.name || '')}"><button type="button" class="button small" data-build="save">${BUILDER.id ? L('Save changes') : L('Save')}</button></div>`;
 }
 let building = 0;
 async function buildString() {
@@ -83,7 +82,7 @@ async function buildString() {
   } catch (e) { if ($('#sb-result')) $('#sb-result').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 
-$('#search-build').addEventListener('click', () => { if (BUILDER) BUILDER.name = ''; openBuilder(); });
+$('#search-build').addEventListener('click', () => { if (!$('#search-builder').hidden) return closeBuilder(); if (BUILDER) BUILDER.name = ''; openBuilder(); });
 $('#search-builder').addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b || !BUILDER) return;
@@ -112,7 +111,6 @@ $('#search-builder').addEventListener('click', async e => {
     } catch (err) { showMessage(err.message); }
     return;
   }
-  else if (d.build === 'close') return closeBuilder();
   else return;
   drawBuilder();
   if (d.add) $('#sb-find').focus();
@@ -133,7 +131,7 @@ $('#search-builder').addEventListener('keydown', e => {
   if (e.target.id === 'sb-paste') readSearch(e.target.value.trim());
   if (e.target.id === 'sb-name') $('#sb-result [data-build="save"]').click();
 });
-function closeBuilder() { $('#search-builder').hidden = true; $('#search-build').hidden = false; }
+function closeBuilder() { $('#search-builder').hidden = true; $('#search-build').textContent = L('Build a search'); }
 // A name if none is typed: the items and the first modifier
 const ownName = c => [c.classes.slice(0, 2).map(x => BUILDER.options.classes.find(y => y.name === x)?.shown || x).join(', '), c.rows[0] ? modText(c.rows[0].mods[0].text).replace(/[+…%]/g, '').trim() : ''].filter(Boolean).join(': ') || L('Own search');
 

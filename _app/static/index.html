@@ -223,16 +223,18 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       <div class="tree-area window">
         <canvas id="tree-canvas"></canvas>
         <div class="tree-bar">
-          <div class="segment" id="tree-view" title="What the tree shows">
-            <button data-view="comparison" class="active">Comparison</button><button data-view="current">Current</button><button data-view="target">Target</button>
+          <div class="tree-left">
+            <div class="segment" id="tree-view" title="What the tree shows">
+              <button data-view="comparison" class="active">Comparison</button><button data-view="current">Current</button><button data-view="target">Target</button>
+            </div>
+            <select id="tree-target" class="tree-target-choice" title="Which target tree: the guide has one per act. Automatic = target of your current act, otherwise the final tree."></select>
           </div>
-          <select id="tree-target" class="tree-target-choice" title="Which target tree: the guide has one per act. Automatic = target of your current act, otherwise the final tree."></select>
-          <button class="button small" id="tree-undo" hidden title="Undo">↶ Undo</button>
-          <span class="tree-right">
+          <div class="tree-right">
+            <button class="button small" id="tree-undo" hidden title="Undo">↶ Undo</button>
             <button class="button small more-button" id="tree-edit-open" aria-expanded="false" title="Change the tree by hand">Edit</button>
-            <input id="tree-search" type="search" placeholder="Search nodes …"><span id="tree-hits" class="quiet small"></span>
+            <span class="tree-find"><input id="tree-search" type="search" placeholder="Search nodes …"><span id="tree-hits" class="quiet small"></span></span>
             <button class="button small" id="tree-fit" title="Fit the view to your tree">Fit</button>
-          </span>
+          </div>
           <div class="tree-edit-bar" id="tree-edit-bar" hidden>
             <div class="segment" id="tree-edit" title="Edit: a click allocates the path to the node, a click on an allocated node removes it">
               <button data-edit="current">Edit current</button><button data-edit="target">Edit target</button>
