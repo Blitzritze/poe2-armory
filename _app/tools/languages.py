@@ -86,7 +86,7 @@ def server_texts() -> dict[str, str]:
                     add(x)
             elif isinstance(n, ast.Dict):
                 for k, v in zip(n.keys, n.values):
-                    if isinstance(k, ast.Constant) and k.value in FIELDS:
+                    if isinstance(k, ast.Constant) and k.value in FIELDS | LISTS:
                         add(v)
             for c in ast.iter_child_nodes(n):
                 walk(c, fn)
