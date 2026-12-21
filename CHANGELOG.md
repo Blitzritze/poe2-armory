@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.12.1 (2026-12-21)
+
+### Fixed
+
+- **Kept items with the damage numbers for the AI:** when you let the AI check your kept items, it now also gets what Path of Building 2 calculates for them. Until now it only got these numbers for new loot, although the app showed them for both
+
 ## 1.12.0 (2026-12-21)
 
 ### New
