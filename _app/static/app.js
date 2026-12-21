@@ -105,6 +105,7 @@ function showTab(t) {
   if (t === 'tree' && window.showTree) window.showTree();
   if (t === 'skills' && window.loadSkills) window.loadSkills();
   if (t === 'campaign' && window.loadCampaign) window.loadCampaign();
+  if (t === 'character' && window.loadPobCalc) window.loadPobCalc().catch(() => {});
   if (t === 'endgame' && window.loadEndgame) window.loadEndgame();
   history.replaceState(null, '', '#' + t + (t === 'stash' ? '/' + stashTab : ''));
 }
@@ -561,7 +562,7 @@ addEventListener('paste', e => {
 });
 
 // ---------- Loot ----------
-async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; renderLoot(); renderKept(); }
+async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept(); }
 const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
   const d = Math.round((after - before) * 10) / 10, better = lowerIsBetter ? d < 0 : d > 0;
@@ -617,12 +618,12 @@ function lootCard(d) {
         va.more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
         L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') +
       (!va.deltas.length && !va.resi.length && !(va.infos || []).length ? L('<div class="quiet">No change to the tracked stats.</div>') : '') +
-      va.warnings.map(w => `<div class="warning">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') +
+      va.warnings.map(w => `<div class="warning">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') + pobHtml(va.pob) +
       `<div class="button-group" style="margin-top:6px"><button class="button small" data-action="equip" data-id="${d.id}" data-slot="${va.slot}">${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(va.slot_label))}</button></div>${va.also ? '</details>' : '</div>'}`;
   }
   if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => `<button class="button mini" data-action="equip" data-id="${d.id}" data-slot="${s}">${forSale ? L('Bought: equip as') : L('Equip as')} ` +
     `${esc(LS(S.slot_label[s]))}</button>`).join('')}</div>`;
-  r += baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting);
+  r += pobSource(v.variants) + baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting);
   r += L`<div class="button-group" style="margin-top:10px"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
     L`<button class="button small${d.verdict === 'Keep' ? ' gold' : ''}" data-action="keep" data-id="${d.id}" title="You put it in your stash: it goes on the “Kept” list, and the AI knows with every question that you have it.">${forSale ? L('Bought: keep') : L('Keep')}</button>` +
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button></div><div class="ai-answer md" id="answer-${d.id}"></div>`;
@@ -640,7 +641,7 @@ function renderLoot() {
   $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
   lootInfo();
   $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
-  list.innerHTML = drops.length ? drops.slice().reverse().map(lootCard).join('')
+  list.innerHTML = drops.length ? pobProblem() + drops.slice().reverse().map(lootCard).join('')
     : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
   // None of the items it is about is left: kept, equipped or archived
   if (checked.length && !$('#ai-all .thinking') && !drops.some(d => checked.includes(d.id))) { checked = []; $('#ai-all').innerHTML = ''; }

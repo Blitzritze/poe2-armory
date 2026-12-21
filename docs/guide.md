@@ -77,6 +77,23 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 - Any modifier without a fixed value of its own is added up across all your gear and shown as before and after.
 - Flasks are compared by recovery, duration, charges and uses, charms by effect, trigger, duration and charges.
 
+### Damage and the largest hits you survive
+
+If you have [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on this PC, the app can let it calculate. Switch it on in the Character tab under **Damage and the largest hits you survive**. It is off at first. Every comparison then also shows:
+
+- **Hit** and **Speed** for each of your recorded skills, as a change in percent. Damage over time if a skill does not hit
+- **Largest hit** for each kind of damage: how large a single hit can be that you survive with full Life
+
+The numbers are for the enemy you choose there: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included. There is no damage per second as a number, because it depends mostly on such settings and the game has nothing to compare it with.
+
+**Before there are any numbers, the app checks them.** Life, Mana, Energy Shield, Spirit, attributes and resistances have to be the same as in your character panel, and every item and passive has to arrive. If something does not match, the app shows what it is instead of a number. The usual reasons are an old character panel or an attribute that is missing in the passive tree.
+
+- **What it needs:** your gear, your character panel, your passive tree and your skills. An [export code](#path-of-building-2) fills in all of them.
+- **What it does with Path of Building 2:** it reads the program files and calculates in the background, without a window. It never sees your builds and changes nothing. You can keep using and updating the program. It ends by itself after ten minutes without a new item.
+- **The AI gets the same numbers** when it judges an item.
+- **Not found?** With the version without an installer, enter its folder.
+- **Your skills need more Spirit than you have:** you have recorded more persistent skills than you can switch on. All of them count, so remove the ones you do not use in the Skills tab.
+
 ### Modifier tiers
 
 `T7/10` means tier 7 of 10, with T1 being the best. A green tier is the highest one possible at this item level. The card also shows how far the modifier could go, the item level of the next tier, and how many prefixes and suffixes are open.
@@ -398,6 +415,7 @@ All files are plain text and stay in the folder of your character. Once a day th
 | `stash.json` | Currency, runes, essences |
 | `skills.json` | Skill gems and their supports |
 | `passive-tree.json` | Current tree and targets |
+| `at-last-sync.json` | Your character when you last read the character panel, to check the numbers of Path of Building 2. Only if they are switched on |
 | `goals.json` | Your goals |
 | `knowledge.md` | Build rules and game knowledge the AI gets with every question. You can edit it. The app shows the rules that came with it in its own language and sends them to the AI in English. Your own lines stay as you wrote them. |
 | `guide.txt` | The text of your guide |

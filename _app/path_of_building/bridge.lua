@@ -1,0 +1,234 @@
+-- The questions the Armory asks Path of Building 2. Every function gets texts and returns a table, CALL() turns it into JSON.
+-- Everything that is used of the sources is in this file, so after an update there is one place to look.
+
+local HOST = HOST
+local commands, build, main = {}, nil, nil
+
+-- JSON. Numbers without a value (a division by zero, “cannot die”) become texts, JSON has no word for them
+local escapes = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
+local function json(v)
+	if type(v) == "number" then
+		return v ~= v and '"nan"' or v == math.huge and '"inf"' or v == -math.huge and '"-inf"' or string.format("%.14g", v)
+	elseif type(v) == "string" then
+		return '"' .. v:gsub('[%c"\\]', function(c) return escapes[c] or string.format("\\u%04x", c:byte()) end) .. '"'
+	elseif type(v) == "table" then
+		local out = {}
+		if v[1] ~= nil or next(v) == nil then
+			for i, x in ipairs(v) do out[i] = json(x) end
+			return "[" .. table.concat(out, ",") .. "]"
+		end
+		for k, x in pairs(v) do out[#out + 1] = json(tostring(k)) .. ":" .. json(x) end
+		table.sort(out)
+		return "{" .. table.concat(out, ",") .. "}"
+	end
+	return v == nil and "null" or tostring(v)
+end
+
+local function plain(text) return (tostring(text):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
+
+-- An error inside of the sources does not come up as an error: they show it in their window. This asks for it.
+local function frame()
+	local problem = PCall(HOST.main.OnFrame, HOST.main)
+	problem = problem or HOST.main.promptMsg
+	HOST.main.promptMsg = nil
+	if problem then
+		error(plain(problem), 0)
+	end
+end
+
+function commands.start()
+	dofile("Launch.lua")
+	if not HOST.main then
+		error("Launch.lua does not register the program any more", 0)
+	end
+	HOST.main:OnInit()
+	frame()
+	main = HOST.main.main
+	-- The lists of all uniques and rares are read a bit in every frame. The requirements of uniques come from there.
+	-- Only this step is called: a whole frame would also draw the passive tree, which costs a second in total
+	local steps = 0
+	while main.onFrameFuncs and main.onFrameFuncs["LoadItems"] and steps < 5000 do
+		local problem = PCall(main.onFrameFuncs["LoadItems"])
+		if problem then
+			error(plain(problem), 0)
+		end
+		steps = steps + 1
+	end
+	build = main.modes["BUILD"]
+	local parts = { -- what this file uses: if one of them is gone, the app has to say that this version is too new for it
+		["build.Init"] = build and build.Init, ["main.SetMode"] = main.SetMode, ["new"] = new, ["data.itemBases"] = data and data.itemBases,
+	}
+	local gone = {}
+	for _, name in ipairs({ "build.Init", "main.SetMode", "new", "data.itemBases" }) do
+		if not parts[name] then gone[#gone + 1] = name end
+	end
+	return { version = HOST.main.versionNumber, tree = latestTreeVersion, gone = gone }
+end
+
+-- Results ------------------------------------------------------------------------------------------------------------------
+-- Names as in the output of the sources
+local STATS = { "Life", "Mana", "EnergyShield", "Spirit", "SpiritUnreserved", "Str", "Dex", "Int", "FireResistTotal", "ColdResistTotal", "LightningResistTotal",
+	"ChaosResistTotal", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken" }
+local DAMAGE = { "AverageDamage", "Speed", "TotalDot" }
+local function numbers(output, names)
+	local out = {}
+	for _, name in ipairs(names) do
+		if type(output[name]) == "number" then
+			out[name] = output[name]
+		end
+	end
+	return out
+end
+
+-- A build that is not accepted ends in a small window with a message. Its text is the reason.
+local function popup()
+	local out = {}
+	for _, window in ipairs(main.popups or {}) do
+		for _, control in pairs(window.controls or {}) do
+			local label = control.label
+			if type(label) == "function" then label = label() end
+			if type(label) == "string" and #label > 8 then out[#out + 1] = plain(label) end
+		end
+	end
+	main.popups = {}
+	table.sort(out)
+	return out[1] and table.concat(out, " ")
+end
+
+local ready -- set by commands.load
+-- Calculates with something else than what the build has, for example another item. set: the weapon set that is active meanwhile, every skill
+-- belongs to it. Nothing of the build stays changed
+local function calculate(set, what)
+	if not ready then
+		error("no character is loaded", 0)
+	end
+	local calcs, active = build.calcsTab.calcs, build.itemsTab.activeItemSet
+	local before = active.weaponSet
+	active.weaponSet = set
+	local ok, env = pcall(function()
+		local env = calcs.initEnv(build, "CALCULATOR", what)
+		env.triggerSourceCache = {}
+		calcs.perform(env)
+		return env
+	end)
+	active.weaponSet = before
+	if not ok then
+		error(plain(env), 0)
+	end
+	return env
+end
+
+-- The damage of every skill the app has handed over, with this weapon set.
+local function skills(set, slot, item)
+	local out = {}
+	for i, group in ipairs(build.skillsTab.socketGroupList) do
+		if not group.source then
+			local env = calculate(set, { mainSocketGroup = i, repSlotName = slot, repItem = item })
+			local skill = env.player.mainSkill
+			local flags = skill and skill.activeEffect and skill.activeEffect.statSet and skill.activeEffect.statSet.skillFlags or {}
+			local minion = env.player.output.Minion
+			local d = numbers(minion or env.player.output, DAMAGE)
+			d.name, d.minion, d.off = group.gemList[1] and group.gemList[1].nameSpec or "", minion ~= nil, flags.disable and true or false
+			d.flags = {}
+			for name, on in pairs(flags) do if on == true then d.flags[#d.flags + 1] = name end end
+			table.sort(d.flags)
+			out[#out + 1] = d
+		end
+	end
+	return out
+end
+
+-- Lines of an item that are not calculated: {line, what is not understood}
+local function unread(item)
+	local out = {}
+	for _, list in ipairs({ "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" }) do
+		for _, line in ipairs(item[list] or {}) do
+			if line.extra and not line.bonded then
+				out[#out + 1] = { line.line, tostring(line.extra) }
+			end
+		end
+	end
+	return out
+end
+
+local function describe(item)
+	local lines = {}
+	for _, list in ipairs({ "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" }) do
+		lines[list] = {}
+		for i, line in ipairs(item[list] or {}) do
+			lines[list][i] = itemLib.applyRange(line.line, line.range or 1, line.valueScalar) -- the line with the value that is calculated
+		end
+	end
+	local armour = item.armourData or {}
+	local weapon = item.weaponData and item.weaponData[1] or {}
+	return { name = item.name, base = item.baseName or "", rarity = item.rarity, quality = item.quality, level = item.requirements and item.requirements.level,
+		runes = item.runes, lines = lines, unread = unread(item), armour = armour.Armour, evasion = armour.Evasion, energy_shield = armour.EnergyShield,
+		physical_min = weapon.PhysicalMin, physical_max = weapon.PhysicalMax, attacks = weapon.AttackRate, crit = weapon.CritChance }
+end
+
+local function slots()
+	local out = {}
+	for name, slot in pairs(build.itemsTab.slots) do
+		local item = build.itemsTab.items[slot.selItemId]
+		if item then out[name] = describe(item) end
+	end
+	return out
+end
+
+local function groups()
+	local out = {}
+	for i, group in ipairs(build.skillsTab.socketGroupList) do
+		local gems = {}
+		for k, gem in ipairs(group.gemList) do
+			gems[k] = { name = gem.nameSpec, known = gem.gemData ~= nil or gem.grantedEffect ~= nil, level = gem.level, problem = gem.errMsg and plain(gem.errMsg) }
+		end
+		out[i] = { gems = gems, source = group.source, label = group.displayLabel and plain(group.displayLabel), main = i == build.mainSocketGroup }
+	end
+	return out
+end
+
+-- Questions ----------------------------------------------------------------------------------------------------------------
+ready = false -- a refused build leaves the sources in a state in which they give wrong numbers without a message
+
+function commands.load(xml)
+	ready = false
+	if GlobalCache and GlobalCache.cachedData and wipeGlobalCache then
+		wipeGlobalCache()
+	end
+	main:SetMode("BUILD", false, "Armory", xml)
+	frame()
+	local problem = popup()
+	if problem or not build.calcsTab or not build.calcsTab.mainOutput then
+		error("the build was not accepted: " .. (problem or "no reason given"), 0)
+	end
+	ready = true
+	local passives = {}
+	for id in pairs(build.spec.allocNodes) do passives[#passives + 1] = tostring(id) end
+	return { stats = numbers(calculate(1, {}).player.output, STATS), items = slots(), groups = groups(), class = build.spec.curClassName,
+		ascendancy = build.spec.curAscendClassName, level = build.characterLevel, passives = passives }
+end
+
+function commands.skills(set) return { skills = skills(tonumber(set)) } end
+
+-- What the numbers are with another item. slot: as in the sources, for example “Ring 1”
+function commands.item(set, slot, text)
+	if not build.itemsTab.slots[slot] then
+		error("unknown slot " .. tostring(slot), 0)
+	end
+	local item = new("Item"):Item(text)
+	if not item.base then
+		error("this item is not known to Path of Building 2", 0)
+	end
+	return { stats = numbers(calculate(tonumber(set), { repSlotName = slot, repItem = item }).player.output, STATS),
+		skills = skills(tonumber(set), slot, item), item = describe(item) }
+end
+
+function commands.safety() return { refused = HOST.refused, missing = HOST.missing } end
+function commands.hang() while true do end end -- for the test of the time limit
+
+function CALL(name, ...)
+	if not commands[name] then
+		error("unknown command " .. tostring(name), 0)
+	end
+	return json(commands[name](...))
+end

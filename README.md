@@ -66,7 +66,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot, your own also from the game log, and suggests the next points. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
-| **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. |
+| **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. If it is installed, the app also lets it calculate how an item changes your damage and the largest hits you survive. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Tells you what to do next and why, without an AI. Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. Builds search strings for vendors and your stash by clicking. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
@@ -247,6 +247,7 @@ It reads:
 - **The game's log** (`Client.txt`): the area you enter, your level, your deaths, and the passive points you set. Passive points are only used if you click **Read from the game log** or switch one of the two options on. The log also contains the chat. The app skips those lines, and the log itself is never sent anywhere.
 - **The language** in the game's settings file
 - **Screenshots**, when you click the button for it, and **build files** or export codes of Path of Building 2 that you choose
+- **The program files of Path of Building 2**, only if you switch on its damage numbers. They run in a process of their own that cannot write files or open a connection. Your builds are not read
 - **Which window is in front**, to know whether you are in the game
 
 It writes only into its own folder, with two exceptions: the window data of the overlay (`%APPDATA%\poe2-armory-overlay`) and, if you enter one, your API key (`%LOCALAPPDATA%\PoE2-Armory`, encrypted for your Windows account). If you let it start with Windows, it also adds a shortcut to your startup folder. There are no accounts, no statistics and no telemetry.
@@ -346,7 +347,7 @@ The app itself speaks English, German, French, Spanish, Portuguese (Brazil), Rus
 - Gems, portraits and quests: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
 - Names of the gems in build files and of the areas, values of the item bases and of monsters: [RePoE](https://repoe-fork.github.io/poe2/)
 - Item texts in the other languages of the game: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT)
-- Export codes: [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT). The app reads its format with its own code and contains nothing of it
+- Export codes: [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT). The app reads its format with its own code and contains nothing of it. The damage numbers are calculated by the copy you have installed
 - Passive tree: [official export](https://github.com/grindinggear/poe2-skilltree-export) by Grinding Gear Games
 
 Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.

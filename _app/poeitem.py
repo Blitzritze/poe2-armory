@@ -434,6 +434,15 @@ def in_set(equip: dict, n: int) -> dict:
     return equip if n == 1 else {**equip, "weapon": equip.get(WEAPON_SETS[n][0]), "offhand": equip.get(WEAPON_SETS[n][1])}
 
 
+def with_item(now: dict, slot: str, item: dict) -> dict:
+    """The gear with this item. The offhand is taken off if there is no place for it next to the new weapon."""
+    new = {**now, slot: item}
+    off = new.get("offhand")
+    if slot == "weapon" and off and (item["class"] != "Bows" if off["class"] == "Quivers" else two_handed(item, new)):
+        new["offhand"] = None
+    return new
+
+
 def two_handed(item: dict | None, equip: dict) -> bool:
     if not item or item["class"] not in TWO_HANDED:
         return False
@@ -824,10 +833,7 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
 
     for n, slot in where + also:
         now = in_set(equip, n)
-        new = {**now, slot: item}
-        off = new.get("offhand")
-        if slot == "weapon" and off and (cl != "Bows" if off["class"] == "Quivers" else two_handed(item, new)):
-            new["offhand"] = None
+        new = with_item(now, slot, item)
         old = now.get(slot)
         res["variants"].append({"slot": WEAPON_SETS[n][slot == "offhand"] if slot in ("weapon", "offhand") else slot, "slot_label": set_label(n, slot),
                                 "old_name": old["name"] if old else None, **({"also": True} if (n, slot) in also else {}), **change(now, new, char, n, {slot})})

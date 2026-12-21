@@ -34,6 +34,7 @@ import tree_log
 import build_file
 import images
 import characters
+import pob_calc
 import pob_code
 import endgame
 import campaign
@@ -98,6 +99,7 @@ class Paths:
         self.guide_gear = self.dir / "guide-gear.json"
         self.before_build = self.dir / "before-build-file.json"
         self.before_code = self.dir / "before-pob-code.json"
+        self.at_sync = self.dir / "at-last-sync.json"
         self.ai = self.dir / "ai-history.md"
         self.archive = self.dir / "archive"
         self.images = self.dir / "images"
@@ -2668,14 +2670,16 @@ def ai_check(ids: list[str]) -> dict:
     archive = archived_drops()
     hand = lambda texts, place: [(x, place) for x in map(poeitem.parse, texts) if x and poeitem.slot_type(x["class"]) in ("weapon", "offhand")]  # noqa: E731
     partners = hand([a["text"] for a in read_kept()], "kept item") + hand([d["text"] for d in drops if not d["vendor"] and not market_info(poeitem.parse(d["text"]))], "among these items")
-    for i, d in enumerate(drops, 1):
-        item = poeitem.parse(d["text"])
+    items = [poeitem.parse(d["text"]) for d in drops]
+    compared = [poeitem.compare(it, z["equip"], z["char"], d["vendor"] or bool(market_info(it))) if it else {"category": "?", "notes": [], "variants": []} for d, it in zip(drops, items)]
+    pob_wait([(it, d["text"], v) for d, it, v in zip(drops, items, compared)], z["equip"])
+    for i, (d, item, v) in enumerate(zip(drops, items, compared), 1):
         market = market_info(item)
-        v = poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)) if item else {"category": "?", "notes": [], "variants": []}
         where = (f" (market, price {market['display']})" if market else
                  " (vendor item)" if d["vendor"] else "")
         block = (f"## Item {i}: {item['name'] if item else '?'}{where}\n```\n{d['text']}\n```\n"
                  f"Comparison by the app:\n{poeitem.comparison_text(item, v, poeitem.pairs(item, z['equip'], z['char'], [x for x in partners if x[0]['name'] != item['name']])) if item else ''}")
+        block += pob_text(v)
         if market:
             block += "\n" + market_text(market)
             markets.append(item["name"])
@@ -3569,6 +3573,8 @@ def import_pob_code(d: dict) -> dict:
         done = _import_pob_code(r, d.get("parts") or {})
     if "skills" in done:
         load_missing_supports()
+    if "values" in done:
+        remember_sync()
     for kind, n in done.items():
         if kind == "gear":
             add_to_history(f"Items read from Path of Building 2: {n}")
@@ -3698,6 +3704,187 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
     title = next((s["title"] for s in r["code"]["item_sets"] if s["id"] == r["chosen"]["item_set"]), "")
     write_json(C.before_code, {"time": now(), "title": title, "before": before, "after": after})
     return done
+
+
+# --- Calculating with Path of Building 2 -----------------------------------------------------------
+
+def _pob_changed() -> None:
+    STATUS["pob_results"] = STATUS.get("pob_results", 0) + 1  # the page fetches the loot again
+
+
+CALCULATOR = pob_calc.Calculator(_pob_changed, lambda text: translation.report(text))
+
+
+def pob_settings() -> dict:
+    s = ai._read().get("path_of_building")
+    return {"on": False, "folder": "", "enemy": pob_calc.ENEMIES[0], **(s if isinstance(s, dict) else {})}
+
+
+def pob_character(char: dict | None = None) -> dict:
+    """The character as pob_calc needs it. Raises RuntimeError with what is still missing."""
+    char = char or read_char()
+    if not (char.get("sync") or {}).get("life"):
+        raise RuntimeError("Read your character panel first. The app compares its values with the ones of Path of Building 2.")
+    cl, asc = tree.find_class(char.get("class", "")) if (tree.DIR / "compact.json").exists() else (None, None)
+    if not cl:
+        raise RuntimeError("The class of your character is not known yet.")
+    status = tree.read(C.tree)
+    current = {"nodes": status["current"]["nodes"], "attributes": status["current"]["attributes"]}
+    k = tree.compact()
+    act = lambda n: poeitem.penalty(char, min(int(n), 7))  # noqa: E731
+    skills = []
+    for s in read_skills()["skills"]:
+        d = gem_data(s["text"])
+        skills.append({"name": s["name"], "level": d["level"], "quality": d["quality"], "supports": [x["name"] for x in s["supports"]]})
+    return {"level": int(char.get("level") or 1), "penalty": act(char.get("act") or 1), "class": {"number": [c["name"] for c in k["classes"]].index(cl["name"]), "name": cl["name"]},
+            "ascendancy": {"id": asc["id"], "name": asc["name"]} if asc else None, "tree": {"version": "_".join(tree.VERSION.split(".")[:2]), **current},
+            "quests": [{k: q.get(k) for k in ("id", "pick", "done")} for q in char.get("quests", []) if q.get("done")], "skills": skills,
+            "sync": {**{k: char["sync"].get(k) for k in ("time", "resi_uncapped", *pob_calc.IN_GAME)}, "penalty": act(char["sync"].get("place_act") or char.get("act") or 1)}}
+
+
+def pob_asked() -> pob_calc.Asked | None:
+    """What the numbers are calculated for. None if the player has not switched it on, or Path of Building 2 is not there."""
+    s = pob_settings()
+    folder = pob_calc.find(s["folder"]) if s["on"] else None
+    if not folder:
+        return None
+    c, gear = pob_character(), pob_gear()
+    then = read_json(C.at_sync, {})
+    if then.get("time") == c["sync"]["time"] and then != at_sync(c, gear):  # something has changed since the panel was read
+        c["then"] = {"character": then["character"], "gear": then["gear"]}
+    return pob_calc.Asked(folder, c, gear, s["enemy"])
+
+
+def pob_gear() -> dict[str, str]:
+    return {k: v for k, v in read_gear()[1].items() if v and k != "gold"}
+
+
+def at_sync(c: dict, gear: dict) -> dict:
+    return {"time": c["sync"]["time"], "character": {k: v for k, v in c.items() if k != "sync"} | {"penalty": c["sync"]["penalty"]}, "gear": gear}
+
+
+def remember_sync() -> None:
+    """Keeps the character as it is right now, because its values are the ones of the character panel. Gear and level change later, the values of the panel do not."""
+    if not pob_settings()["on"]:
+        return
+    try:
+        c = pob_character()
+    except (RuntimeError, OSError, ValueError, KeyError):
+        return  # without a class or a tree there is nothing to calculate either
+    write_json(C.at_sync, at_sync(c, pob_gear()))
+
+
+def pob_status() -> dict:
+    """For the page: is it there, is it on, can its numbers be believed for this character?"""
+    s = pob_settings()
+    folder = pob_calc.find(s["folder"])
+    out = {**s, "found": str(folder) if folder else "", "version": pob_calc.version(folder) if folder else "", "problems": [], "notes": [], "checking": False, "same_since": None,
+           "enemies": list(pob_calc.ENEMIES), "ok": False}
+    if not s["on"] or not folder:
+        return out
+    try:
+        asked = pob_asked()
+    except (RuntimeError, OSError, ValueError, KeyError) as e:
+        return {**out, "problems": [str(e)]}
+    known = CALCULATOR.character(asked)
+    if not known:
+        return {**out, "checking": True}
+    if not known["problems"] and not known["same_since"] and read_json(C.at_sync, {}).get("time") != asked.character["sync"]["time"]:
+        remember_sync()  # everything is the same as in the panel, so this is the character the panel belongs to
+    return {**out, **{k: known.get(k) for k in ("version", "problems", "notes", "same_since", "detail")}, "ok": not known["problems"]}
+
+
+def pob_note() -> dict | None:
+    """For the loot. None if it is switched off or Path of Building 2 is not there."""
+    s = pob_status()
+    return {k: s[k] for k in ("ok", "checking", "version", "enemy", "problems")} if s["on"] and s["found"] else None
+
+
+def pob_action(d: dict) -> dict:
+    s, a = pob_settings(), d.get("action")
+    if a == "on":
+        s["on"] = bool(d.get("on"))
+    elif a == "enemy" and d.get("enemy") in pob_calc.ENEMIES:
+        s["enemy"] = d["enemy"]
+    elif a == "folder":
+        folder = str(d.get("folder") or "").strip()[:400]
+        if folder and not pob_calc.find(folder):
+            raise RuntimeError("Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.")
+        s["folder"] = folder
+    elif a != "again":
+        raise RuntimeError("Unknown action.")
+    with ai._LOCK:
+        ai._write({**ai._read(), "path_of_building": {k: s[k] for k in ("on", "folder", "enemy")}})
+    if a != "enemy":
+        CALCULATOR.stop()
+    _pob_changed()
+    return pob_status()
+
+
+def pob_for(item: dict | None, text: str, comparison: dict | None, equip: dict, asked: pob_calc.Asked | None) -> None:
+    """Adds to every slot of a comparison what Path of Building 2 calculates for it: "pob" with the changes, or {"pending": True}."""
+    if not asked or not item or (comparison or {}).get("category") != "gear" or re.search(r"^Unidentified$", text, re.M):
+        return
+    for va in comparison["variants"]:
+        slot = va["slot"]
+        n = next((k for k, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        gear = None
+        if n:  # a new weapon can take away the offhand
+            hand = ("weapon", "offhand")[slot in poeitem.WEAPON_SETS[n][1:]]
+            if hand == "offhand" and hand not in poeitem.hands(item, poeitem.in_set(equip, n), True):
+                continue
+            gear = {**asked.gear, slot: text}
+            if not poeitem.with_item(poeitem.in_set(equip, n), hand, item).get("offhand"):
+                gear.pop(poeitem.WEAPON_SETS[n][1], None)
+        va["pob"] = CALCULATOR.item(asked, slot, text, gear) or {"pending": True}
+
+
+POB_WAIT_S = 12
+
+
+def pob_wait(items: list[tuple[dict | None, str, dict]], equip: dict) -> None:
+    """The same for the AI, which cannot be told later: waits a moment for the numbers. [(item, its text, comparison)]"""
+    if not (asked := pob_ready()):
+        return
+    until = time.monotonic() + POB_WAIT_S
+    while True:
+        for item, text, comparison in items:
+            pob_for(item, text, comparison, equip, asked)
+        if not any((va.get("pob") or {}).get("pending") for *_, c in items for va in c["variants"]) or time.monotonic() > until:
+            return
+        CALCULATOR.wait(.3)
+
+
+def pob_text(comparison: dict) -> str:
+    """What Path of Building 2 has calculated, for the AI. Empty if there is nothing."""
+    lines, percent = [], lambda x: f"{x:+g}%"  # noqa: E731
+    for va in comparison["variants"]:
+        p = va.get("pob") or {}
+        if "skills" not in p:
+            continue
+        parts = []
+        for s in p["skills"]:
+            name = s["name"] + (" (minions)" if s["minion"] else "")
+            if "works" in s:
+                parts.append(f"{name}: {'works' if s['works'] else 'does NOT work'} with this weapon")
+            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed")) if s.get(k)]:
+                parts.append(f"{name}: {', '.join(what)}")
+        if p["skills"] and not parts:
+            parts.append("damage of the skills unchanged")
+        parts += [f"largest {d['key']} hit survived {d['before'] or 'immune'} → {d['after'] or 'immune'}" for d in p["defence"]]
+        parts += [f"not counted: {'; '.join(p['not_counted'])}"] if p["not_counted"] else []
+        lines.append(f"- as {va['slot_label']}: {'; '.join(parts) or 'no change'}")
+    enemy = {"None": "normal monsters of the player’s level", "Boss": "a boss", "Pinnacle": "a pinnacle boss"}[pob_settings()["enemy"]]
+    return (f"\nCalculated by Path of Building 2 against {enemy}, without charges and ailments. Its values for this character are the ones of the game, so rely on them "
+            f"instead of estimating damage. Requirements are not part of it:\n" + "\n".join(lines)) if lines else ""
+
+
+def pob_ready() -> pob_calc.Asked | None:
+    """The same as pob_asked(), but whatever is missing is no reason to stop: the comparison also works without it."""
+    try:
+        return pob_asked()
+    except (RuntimeError, OSError, ValueError, KeyError):
+        return None
 
 
 def undo_pob_code() -> dict:
@@ -4440,6 +4627,7 @@ def sync_character(d: dict) -> dict:
                 file_stamp = datetime.fromtimestamp(current.stat().st_mtime).strftime("%Y-%m-%d_%H%M")
                 os.replace(current, C.archive / f"character-panel_{file_stamp}.png")
             os.replace(image, current)
+        remember_sync()
         return char
 
 
@@ -4491,15 +4679,17 @@ def market_text(m: dict) -> str:
 
 def drops_with_comparison() -> list[dict]:
     z, stash = state(), read_stash()["items"]
-    archive = archived_drops()
+    archive, asked = archived_drops(), pob_ready()
     out = []
     for d in read_drops():
         item = poeitem.parse(d["text"])
         market = market_info(item)
+        comparison = with_replaced(poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)), item) if item else None
+        pob_for(item, d["text"], comparison, z["equip"], asked)
         h = craft_origin(d, z["equip"], archive) if item and not market else None
         out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": gamedata.crafting(item, stash),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
-                    "comparison": with_replaced(poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)), item) if item else None,
+                    "comparison": comparison,
                     "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,
                     "verdict": ai_verdict(item["name"], d["time"]) if item else None,
                     "waystone": endgame.waystone_check(item, focus()) if endgame.is_waystone(item) else None})
@@ -4513,7 +4703,7 @@ def stash_names() -> list[str]:
 
 
 def drops_hash() -> str:
-    parts = [texts_ready()]
+    parts = [texts_ready(), str(STATUS.get("pob_results", 0))]
     for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, gamedata.DIR / "mods.json"):
         try:
             st = p.stat()
@@ -4631,7 +4821,7 @@ class Handler(BaseHTTPRequestHandler):
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/drops":
-                return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(),
+                return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(),
                                    "drops_hash": drops_hash()})
             if u.path == "/api/notes":
                 return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": characters.knowledge_shown(read(C.knowledge)),
@@ -4713,6 +4903,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(tree_answer(q.get("target", [None])[0]))
             if u.path == "/api/tree/texts":
                 return self._json(tree_texts(load=True))
+            if u.path == "/api/pob-calc":
+                return self._json(pob_status())
             if u.path == "/api/tree/data":
                 class_ = (tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid") \
                     if (tree.DIR / "compact.json").exists() else "Druid"
@@ -4940,6 +5132,8 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("action") == "undo":
                     return self._json(undo_build_files())
                 return self._json({"error": "Unknown action."}, 400)
+            if u == "/api/pob-calc":
+                return self._json(pob_action(d))
             if u == "/api/pob-code":
                 actions = {"check": lambda: check_pob_code(d), "import": lambda: import_pob_code(d), "undo": undo_pob_code}
                 return self._json(actions[d["action"]]()) if d.get("action") in actions else self._json({"error": "Unknown action."}, 400)

@@ -1,0 +1,355 @@
+"""Calculating with Path of Building 2: what it gets, the checks before a number is shown, and what happens when it is missing, wrong or hangs.
+
+Path of Building 2 itself is not there, a stand-in answers. With an installation on this PC: set ARMORY_POB=1 for the test with the real one."""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_app"))
+sys.dont_write_bytecode = True
+import pob_calc  # noqa: E402
+import pob_code  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+
+RING = "Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\nItem Level: 40\n--------\n{ Prefix Modifier \"Hale\" (Tier: 9) — Life }\n+12(10-19) to maximum Life\n{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+21(21-25)% to Cold Resistance"
+STAFF = "Item Class: Staves\nRarity: Magic\nTroubadour's Ashen Staff\n--------\nItem Level: 20\n--------\n{ Prefix Modifier \"Test\" (Tier: 1) — Damage }\n30(26-34)% increased Spell Damage"
+FOCUS = "Item Class: Foci\nRarity: Normal\nTwig Focus\n--------\nEnergy Shield: 12\n--------\nItem Level: 5"
+WAND = "Item Class: Wands\nRarity: Normal\nBone Wand\n--------\nItem Level: 5"
+CHARACTER = {"level": 40, "penalty": -20, "class": {"number": 11, "name": "Druid"}, "ascendancy": {"id": "Druid1", "name": "Oracle"},
+             "tree": {"version": "1_0", "nodes": {"11": "main", "12": "set1", "13": "set2", "14": "main"}, "attributes": {"14": "int", "99": "str"}},
+             "quests": [{"id": "beira", "done": True}, {"id": "venom-draught", "done": True, "pick": "stone"}, {"id": "king", "done": False}, {"id": "the-crowbell", "done": True}],
+             "skills": [{"name": "Entangle", "level": 10, "quality": 5, "supports": ["Rapid Casting I"]}, {"name": "Ice <Shot>", "level": None, "quality": None, "supports": []}],
+             "sync": {"time": "2026-12-20 10:00:00", "life": 900, "mana": 300, "es": 0, "spirit": 30, "str": 10, "dex": 20, "int": 30, "resi_uncapped": {"fire": 10, "cold": 21}, "penalty": -20}}
+STATS = {"Life": 900, "Mana": 300.4, "EnergyShield": 0, "Spirit": 30, "Str": 10, "Dex": 20, "Int": 30, "FireResistTotal": 10, "ColdResistTotal": 21, "SpiritUnreserved": 0,
+         "PhysicalMaximumHitTaken": 1000, "FireMaximumHitTaken": 1111, "ChaosMaximumHitTaken": "inf"}
+
+
+def there(text: str) -> dict:
+    """How Path of Building 2 describes an item that has arrived completely."""
+    i = poeitem.parse(text)
+    v = {k: poeitem._num(x) for k, x in i["properties"] if k == "Energy Shield"}
+    return {"base": "x", "lines": {"explicitModLines": [poeitem.clean(x) for m in i["mods"] for x in m["lines"]], "runeModLines": i["runes"]}, "unread": [], "energy_shield": v.get("Energy Shield")}
+
+
+def text_of(node) -> str:
+    return "".join(t for _, parts in node.texts for t in parts)
+
+
+class Pretended:
+    """Answers like the process. The class attributes are what a test wants it to say."""
+    stats, item_stats, problem, asked, started = STATS, {**STATS, "FireMaximumHitTaken": 1000}, None, [], 0
+    lost = False
+
+    def __init__(self, folder):
+        self.folder, self.process, self.info = folder, None, {}
+
+    def ask(self, command, *arguments):
+        if not self.process:
+            type(self).started += 1
+            self.process, self.info = mock.Mock(), {"version": "0.27.0", "gone": []}
+        self.asked.append((command, *(arguments[:2] if command == "item" else ())))
+        if self.problem and command in self.problem:
+            raise self.problem[command]
+        if command == "load":
+            code = pob_code.read(arguments[0])
+            self.weapon = next((text_of(code["items"][i]) for s, i in code["item_sets"][0]["slots"].items() if s == "Weapon 1"), "")
+            items = {s: there(text_of(code["items"][i]).strip()) for s, i in code["item_sets"][0]["slots"].items()}
+            if self.lost:
+                items.pop("Ring 1", None)
+            groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
+            return {"stats": self.stats, "items": items, "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
+        skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "Speed": 1.5, "TotalDot": 0}
+        if command == "skills":
+            return {"skills": [{**skill, "AverageDamage": 50 if "Wand" in self.weapon else 100}]}
+        return {"stats": self.item_stats, "skills": [{**skill, "Speed": 1.8}], "item": there(arguments[2])}
+
+    def stop(self):
+        self.process = None
+
+
+class Building(unittest.TestCase):
+    def test_what_it_gets(self):
+        gear = {"ring1": RING, "weapon": STAFF, "weapon2": poeitem.SAME, "gold": "123", "offhand": ""}
+        code = pob_code.read(pob_calc.build(CHARACTER, gear, "Boss"))
+        self.assertEqual((code["level"], code["class"], code["ascendancy"], code["penalty"]), (40, "Druid", "Oracle", -20))
+        slots = code["item_sets"][0]["slots"]
+        self.assertEqual({s: text_of(code["items"][i]).strip() for s, i in slots.items()}, {"Ring 1": RING, "Weapon 1": STAFF, "Weapon 1 Swap": STAFF})
+        self.assertEqual(slots["Weapon 1"], slots["Weapon 1 Swap"], "one item in two sets")
+        self.assertEqual(pob_code.passives(code["trees"][0]) | {"third": []}, {"version": "1.0", "nodes": {"11": "main", "12": "set1", "13": "set2", "14": "main", "34570": "main", "52660": "main"}, "attributes": {"14": "int"}, "third": []})
+        self.assertEqual(pob_code.quests(code["trees"][0]), {"beira": None, "venom-draught": "stone"})
+        gems = [[(g.at["nameSpec"], g.at["level"], g.at["quality"]) for g in x.all("Gem")] for x in code["skill_sets"][0]["groups"]]
+        self.assertEqual(gems, [[("Entangle", "10", "5"), ("Rapid Casting I", "1", "0")], [("Ice <Shot>", "1", "0")]])
+
+    def test_only_known_enemies(self):
+        self.assertIn('string="Pinnacle"', pob_calc.build(CHARACTER, {}, "Pinnacle"))
+        self.assertIn('string="None"', pob_calc.build(CHARACTER, {}, '"/><x'))
+
+    def test_only_entities_it_can_read(self):
+        self.assertIn("Troubadour&apos;s", pob_calc.build(CHARACTER, {"weapon": STAFF}, "None"))
+        self.assertNotIn("&#", pob_calc.build(CHARACTER, {"weapon": STAFF + "\x00\x1b"}, "None"))
+
+    def test_every_quest_choice_is_known(self):
+        choices = {q: {c["key"] for c in cs} for q, cs in server.campaign.CHOICES.items() if q in pob_calc.QUESTS}
+        self.assertEqual({k for c in choices.values() for k in c} - set(pob_calc.CHOSEN), set())
+
+
+class Installation(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.folder = self.dir / "Path of Building"
+        self.folder.mkdir()
+        for n in pob_calc.NEEDED:
+            (self.folder / n).write_bytes(n.encode())
+        (self.folder / "manifest.xml").write_text('<PoBVersion>\n<Version branch="master" number="0.27.0" platform="win32"/>', encoding="utf-8")
+
+    def test_finding(self):
+        with mock.patch.object(pob_calc, "_installed", lambda: [self.dir / "nowhere", self.folder]):
+            self.assertEqual(pob_calc.find(), self.folder)
+            self.assertEqual(pob_calc.find(f'"{self.folder}"'), self.folder)
+            self.assertEqual(pob_calc.find(str(self.folder / "Path of Building-PoE2.exe")), self.folder)
+            self.assertIsNone(pob_calc.find(str(self.dir)), "a chosen folder without it is not replaced by another one")
+            self.assertIsNone(pob_calc.find("Path of Building"))
+            (self.folder / "lua51.dll").unlink()
+            self.assertIsNone(pob_calc.find())
+        self.assertEqual(pob_calc.version(self.folder), "0.27.0")
+
+    def test_copies_of_the_libraries(self):
+        with mock.patch.object(pob_calc, "COPIES", self.dir / "copies"):
+            first = pob_calc.libraries(self.folder)
+            self.assertEqual((Path(first[0]).read_bytes(), Path(first[1]).name), (b"lua51.dll", "?.dll"))
+            self.assertEqual(pob_calc.libraries(self.folder), first)
+            (self.folder / "lua51.dll").write_bytes(b"newer")
+            self.assertEqual(Path(pob_calc.libraries(self.folder)[0]).read_bytes(), b"newer")
+            self.assertEqual(len(list((self.dir / "copies").iterdir())), 1, "the old copy is gone")
+
+
+class Checks(unittest.TestCase):
+    def test_items(self):
+        self.assertEqual(pob_calc.item_problems(RING, there(RING)), [])
+        self.assertEqual(pob_calc.item_problems(RING, None), ["the whole item"])
+        d = there(RING)
+        d["lines"]["explicitModLines"][0] = "+15 to maximum Life"
+        self.assertEqual(pob_calc.item_problems(RING, d), ["+12 to maximum Life"])
+        self.assertEqual(pob_calc.item_problems(FOCUS, {**there(FOCUS), "energy_shield": 11}), ["Energy Shield: 12"])
+
+    def test_values_of_the_game(self):
+        self.assertEqual(pob_calc.different(CHARACTER["sync"], STATS), [])
+        self.assertEqual(pob_calc.different(CHARACTER["sync"], {**STATS, "Life": 945, "ColdResistTotal": 24}),
+                         ["Life: 900 in the game, 945 in Path of Building 2", "Cold Resistance: 21 in the game, 24 in Path of Building 2"])
+        self.assertEqual(pob_calc.different(CHARACTER["sync"], {k: v for k, v in STATS.items() if k != "Mana"}), ["Mana: 300 in the game, ? in Path of Building 2"])
+
+    def test_changes(self):
+        s = lambda hit, speed=1.0, off=False, dot=0: [{"name": "A", "minion": False, "off": off, "AverageDamage": hit, "Speed": speed, "TotalDot": dot}]  # noqa: E731
+        change = lambda *a, **k: [{x: v for x, v in d.items() if x not in ("name", "minion")} for d in pob_calc.skill_changes(*a, **k)]  # noqa: E731
+        self.assertEqual(change({1: s(100)}, {1: s(70, 1.1)}), [{"set": 1, "hit": -30.0, "speed": 10.0, "over_time": None}])
+        self.assertEqual(change({1: s(0, dot=50)}, {1: s(0, dot=60)}), [{"set": 1, "hit": None, "speed": 0.0, "over_time": 20.0}])
+        self.assertEqual(change({1: s(0)}, {1: s(0)}), [], "a skill without damage")
+        self.assertEqual(change({1: s(100)}, {1: s(0, off=True)}), [{"set": 1, "works": False}])
+        self.assertEqual(change({1: s(100, off=True), 2: s(100)}, {1: s(100, off=True), 2: s(150)}), [{"set": 2, "hit": 50.0, "speed": 0.0, "over_time": None}])
+        self.assertEqual(pob_calc.defence_changes(STATS, {**STATS, "FireMaximumHitTaken": 1000, "ChaosMaximumHitTaken": 800}),
+                         [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}, {"key": "chaos", "before": None, "after": 800, "percent": None}])
+
+
+class Calculating(unittest.TestCase):
+    def setUp(self):
+        self.process = type("P", (Pretended,), {"asked": [], "started": 0})
+        for p in (mock.patch.object(pob_calc, "Process", self.process), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.reports = []
+        self.c = pob_calc.Calculator(lambda: None, self.reports.append)
+        self.addCleanup(self.c.stop)
+
+    def asked(self, gear=None, **change):
+        return pob_calc.Asked(Path("x"), {**CHARACTER, **change}, {"ring1": RING, "weapon": STAFF} if gear is None else gear, "None")
+
+    def until(self, question):
+        end = time.monotonic() + 3
+        while (r := question()) is None and time.monotonic() < end:
+            time.sleep(.005)
+        return r
+
+    def test_an_item(self):
+        a = self.asked()
+        self.assertIsNone(self.c.item(a, "ring2", RING), "it never waits")
+        r = self.until(lambda: self.c.item(a, "ring2", RING))
+        self.assertEqual(r["skills"], [{"name": "Entangle", "minion": False, "set": 1, "hit": 0.0, "speed": 20.0, "over_time": None}])
+        self.assertEqual(r["defence"], [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}])
+        known = self.c.character(a)
+        self.assertEqual((known["problems"], known["version"]), ([], "0.27.0"))
+        self.assertEqual(known["notes"], ["Path of Building 2 does not know these gems, they are not counted: Ice <Shot>."])
+        n = len(self.process.asked)
+        self.c.item(a, "ring2", RING), self.c.character(a)
+        self.assertEqual((len(self.process.asked), [x[0] for x in self.process.asked].count("load")), (n, 1), "the same question is not calculated again")
+
+    def test_a_weapon_is_loaded_as_a_new_character(self):
+        a = self.asked()
+        r = self.until(lambda: self.c.item(a, "weapon", WAND, {"ring1": RING, "weapon": WAND}))
+        self.assertEqual(r["skills"][0]["hit"], -50.0)
+        self.assertEqual([x[0] for x in self.process.asked], ["load", "skills", "load", "skills"])
+        self.until(lambda: self.c.item(a, "ring2", RING))
+        self.assertEqual([x[0] for x in self.process.asked][4:], ["load", "item"], "the old weapon is back before the next item")
+
+    def test_refused(self):
+        for name, change, reason in (("values", {"stats": {**STATS, "Life": 945}}, "Life: 900 in the game, 945 in Path of Building 2"),
+                                     ("item", {"lost": True}, "Ring 1: Path of Building 2 does not have “the whole item”.")):
+            with self.subTest(name), mock.patch.multiple(self.process, **change):
+                a = self.asked()
+                self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [reason])
+                self.assertEqual(self.c.item(a, "ring2", RING), {"refused": True})
+                self.c.stop()
+
+    def test_the_panel_is_older_than_the_gear(self):
+        """With other gear the values are different. Then the character of that time decides whether the numbers can be believed."""
+        then = {"character": {k: v for k, v in CHARACTER.items() if k != "sync"} | {"level": 39}, "gear": {"ring1": RING}}
+        real, levels = self.process.ask, []
+
+        def ask(p, command, *arguments):
+            if command == "load":
+                levels.append(pob_code.read(arguments[0])["level"])
+                return real(p, command, *arguments) | ({"stats": {**STATS, "Life": 930}} if levels[-1] == 40 else {})
+            return real(p, command, *arguments)
+        with mock.patch.object(self.process, "ask", ask):
+            self.assertEqual(self.until(lambda: self.c.character(self.asked()))["problems"], ["Life: 900 in the game, 930 in Path of Building 2"])
+            known = self.until(lambda: self.c.character(self.asked(then=then)))
+        self.assertEqual((known["problems"], known["same_since"], levels), ([], "2026-12-20 10:00:00", [40, 39]))
+
+    def test_errors(self):
+        a = self.asked()
+        with mock.patch.object(self.process, "problem", {"item": pob_calc.Gone("no answer within 10 seconds")}):
+            self.assertEqual(self.until(lambda: self.c.item(a, "ring2", RING))["problems"], ["Path of Building 2 could not calculate this."])
+        self.assertEqual(len(self.reports), 1)
+        self.assertIn("skills", self.until(lambda: self.c.item(a, "ring1", RING)), "the next question works")
+        self.c.stop()
+        with mock.patch.object(self.process, "problem", {"load": pob_calc.Refused("the build was not accepted")}):
+            self.assertEqual(self.until(lambda: self.c.character(a))["problems"], ["Path of Building 2 could not calculate this."])
+            self.assertEqual(self.c.item(a, "ring2", RING), {"refused": True})
+
+    def test_it_ends_when_nobody_asks(self):
+        self.until(lambda: self.c.character(self.asked()))
+        end = time.monotonic() + 5
+        while self.c.thread and time.monotonic() < end:
+            time.sleep(.02)
+        self.assertEqual((self.c.thread, self.c.process), (None, None))
+        self.assertTrue(self.until(lambda: self.c.item(self.asked(), "ring2", RING)), "and starts again")
+        self.assertEqual(self.process.started, 2)
+
+
+class App(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "A")
+        self.process = type("P", (Pretended,), {"asked": [], "started": 0})
+        self.found = self.dir
+        tree = {"classes": [{"name": n} for n in ("Marauder", "Witch", "Ranger", "Duelist", "Shadow", "Templar", "Warrior", "Sorceress", "Huntress", "Mercenary", "Monk", "Druid")],
+                "nodes": {k: {"n": "", "s": [], "x": 0, "y": 0} for k in json.loads((self.dir / "A/passive-tree.json").read_text(encoding="utf-8"))["current"]["nodes"]}, "edges": []}
+        (self.dir / "tree").mkdir()
+        (self.dir / "tree/compact.json").write_text("{}", encoding="utf-8")
+        for p in (mock.patch.object(server, "C", server.Paths(self.dir / "A")), mock.patch.object(server.ai, "settings_file", lambda: self.dir / "settings.json"), mock.patch.object(pob_calc, "Process", self.process),
+                  mock.patch.object(pob_calc, "find", lambda chosen="": self.found), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2),
+                  mock.patch.object(server.tree, "DIR", self.dir / "tree"), mock.patch.object(server.tree, "compact", lambda: tree), mock.patch.dict(server.STATUS),
+                  mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid"}, {"id": "Druid1", "name": "Oracle"})), mock.patch.object(pob_calc, "missing_parts", lambda c, a: []),
+                  mock.patch.object(pob_calc, "item_problems", lambda text, there: [])):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(server.CALCULATOR.stop)
+        s = server.read_char()["sync"]
+        self.process.stats = {**STATS, **{v: s.get(k) for k, (_, v) in pob_calc.IN_GAME.items()}, **{f"{e.title()}ResistTotal": v for e, v in s["resi_uncapped"].items()}}
+
+    def finished(self):
+        end = time.monotonic() + 10
+        while (s := server.pob_status())["checking"] and time.monotonic() < end:
+            time.sleep(.005)
+        return s
+
+    def test_off_by_default(self):
+        s = server.pob_status()
+        self.assertEqual((s["on"], s["ok"], s["checking"], s["problems"]), (False, False, False, []))
+        self.assertIsNone(server.pob_note())
+        self.assertIsNone(server.pob_ready())
+        self.assertNotIn("pob", json.dumps(server.drops_with_comparison()))
+        self.assertEqual(self.process.started, 0)
+
+    def test_switching_on(self):
+        server.pob_action({"action": "on", "on": True})
+        s = self.finished()
+        self.assertEqual((s["ok"], s["problems"]), (True, []))
+        self.assertEqual(server.read_json(server.C.at_sync, {})["time"], server.read_char()["sync"]["time"], "it keeps the character the panel belongs to")
+        n = self.process.asked.count(("load",))
+        self.assertTrue(self.finished()["ok"])
+        self.assertEqual(self.process.asked.count(("load",)), n, "and does not calculate again because of that")
+        self.found = None
+        self.assertEqual((server.pob_status()["found"], server.pob_note()), ("", None))
+
+    def test_loot(self):
+        server.pob_action({"action": "on", "on": True})
+        for text in json.loads((ROOT / "tests/items.json").read_text(encoding="utf-8")):
+            server.new_drop(text)
+        server.new_drop(RING + "\n--------\nUnidentified")
+        before = server.drops_hash()
+        end = time.monotonic() + 10
+        while "pending" in json.dumps(d := server.drops_with_comparison()) and time.monotonic() < end:
+            time.sleep(.01)
+        results = {x["item"]["name"]: [("skills" in v["pob"]) if "pob" in v else None for v in x["comparison"]["variants"]] for x in d if x["comparison"]["variants"]}
+        self.assertEqual({k for k, v in results.items() if None in v}, {"Test Loop"}, "only what is not identified has none")
+        self.assertNotEqual(server.drops_hash(), before, "the page notices that there are numbers")
+        self.assertEqual(server.pob_note()["ok"], True)
+
+    def test_something_is_missing(self):
+        char = server.read_char()
+        char.pop("sync")
+        server.write_json(server.C.character, char)
+        server.pob_action({"action": "on", "on": True})
+        self.assertEqual(server.pob_status()["problems"], ["Read your character panel first. The app compares its values with the ones of Path of Building 2."])
+        self.assertIsNone(server.pob_ready())
+        server.drops_with_comparison()  # the comparison of the app goes on
+
+    def test_settings(self):
+        self.assertEqual(server.pob_action({"action": "enemy", "enemy": "Boss"})["enemy"], "Boss")
+        with self.assertRaises(RuntimeError):
+            server.pob_action({"action": "enemy", "enemy": "Nobody"})
+        self.found = None
+        with self.assertRaisesRegex(RuntimeError, "not in this folder"):
+            server.pob_action({"action": "folder", "folder": r"C:\nowhere"})
+        self.assertEqual(server.pob_settings()["folder"], "")
+
+    def test_what_the_ai_gets(self):
+        item = poeitem.parse(RING)
+        v = {"category": "gear", "notes": [], "variants": [{"slot": "ring2", "slot_label": "Ring 2"}]}
+        self.assertEqual(server.pob_text(v), "")
+        server.pob_action({"action": "on", "on": True})
+        server.pob_wait([(item, RING, v)], server.state()["equip"])
+        self.assertIn("- as Ring 2: Entangle: speed +20%; largest fire hit survived 1111 → 1000", server.pob_text(v))
+        self.assertIn("against normal monsters of the player’s level", server.pob_text(v))
+
+
+@unittest.skipUnless(os.environ.get("ARMORY_POB") and pob_calc.find(), "needs Path of Building 2 and ARMORY_POB=1")
+class Real(unittest.TestCase):
+    def test_the_real_one(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                r = p.ask("load", pob_calc.build({**CHARACTER, "skills": CHARACTER["skills"][:1], "tree": {"version": "1_0", "nodes": {}, "attributes": {}}}, {"ring1": RING, "weapon": STAFF}, "None"))
+                self.assertEqual({s: pob_calc.item_problems({"Ring 1": RING, "Weapon 1": STAFF}[s], i) for s, i in r["items"].items()}, {"Ring 1": [], "Weapon 1": []})
+                self.assertEqual((r["class"], r["ascendancy"], r["level"]), ("Druid", "Oracle", 40))
+                before, after = p.ask("skills", 1)["skills"], p.ask("item", 1, "Ring 2", RING)
+                self.assertEqual(before[0]["name"], "Entangle")
+                self.assertGreater(before[0]["AverageDamage"], 0)
+                self.assertEqual(after["stats"]["ColdResistTotal"] - r["stats"]["ColdResistTotal"], 21)
+                self.assertFalse([x for x in p.ask("safety")["refused"] if x.startswith(("write", "read", "popen"))])
+            finally:
+                p.stop()
+
+
+if __name__ == "__main__":
+    unittest.main()

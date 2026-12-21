@@ -1,0 +1,497 @@
+"""What an item changes, calculated by the Path of Building 2 the player has installed (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT).
+
+Nothing of it belongs to the app, and nothing of it is changed: a process of its own (path_of_building/worker.py) reads its program files, without a window
+and without the right to write anything. It gets the character the app knows, never the builds of the player. Without it the app works as before.
+
+Its numbers are only shown after checks: from one version to the next the same character has been calculated differently without any message. Everything
+the game shows itself has to be the same, every item, gem and passive has to arrive. If something is wrong there is a reason instead of a number.
+Damage is only shown as a change, for a named skill and a named enemy: the game has no number it could be compared with.
+"""
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pob_code
+import poeitem
+
+WORKER = Path(__file__).resolve().parent / "path_of_building" / "worker.py"
+COPIES = Path(__file__).resolve().parent / "path-of-building"  # copies of two libraries, see libraries()
+NEEDED = ("Launch.lua", "manifest.xml", "lua51.dll", "lua-utf8.dll")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+START_S, ANSWER_S, IDLE_S = 60, 10, 600
+KNOWN_RESULTS = 400
+ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
+SLOTS = {ours: theirs for theirs, ours in pob_code.SLOTS.items()}
+QUESTS = {ours: node for node, ours in pob_code.QUESTS.items()}
+CHOSEN = {ours: effect for effect, ours in pob_code.CHOSEN.items()}
+IN_GAME = {"life": ("Life", "Life"), "mana": ("Mana", "Mana"), "es": ("Energy Shield", "EnergyShield"), "spirit": ("Spirit", "Spirit"),
+           "str": ("Strength", "Str"), "dex": ("Dexterity", "Dex"), "int": ("Intelligence", "Int")}
+HITS = {"physical": "PhysicalMaximumHitTaken", **{e: f"{e.title()}MaximumHitTaken" for e in poeitem.ELEMENTS}}
+_STATE = re.compile(r"^(Recovers |Consumes |Currently has |Lasts |Right click|Used (?:when|automatically)|Can only|\()")  # of flasks and charms, not a modifier
+_TAIL = re.compile(r"\s+—\s+Unscalable Value$")
+
+
+class Refused(RuntimeError):
+    """Path of Building 2 has answered with an error."""
+
+
+class Gone(RuntimeError):
+    """The process has crashed or was ended because it took too long. The next question starts a new one."""
+
+
+# --- The installation --------------------------------------------------------------------------------
+
+def _installed() -> list[Path]:
+    """The folder its installer has entered, then the usual one."""
+    found = []
+    try:
+        import winreg
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(root, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Path of Building Community (PoE2)") as k:
+                    found.append(Path(str(winreg.QueryValueEx(k, "InstallLocation")[0]).strip('" ')))
+            except OSError:
+                pass
+    except ImportError:
+        pass
+    if os.environ.get("APPDATA"):
+        found.append(Path(os.environ["APPDATA"]) / "Path of Building Community (PoE2)")
+    return found
+
+
+def is_installation(folder: Path) -> bool:
+    return all((folder / n).is_file() for n in NEEDED)
+
+
+def find(chosen: str = "") -> Path | None:
+    """The folder of Path of Building 2. chosen: entered by the player, for a copy without an installer."""
+    if chosen:
+        folder = Path(chosen.strip().strip('"'))
+        folder = folder.parent if folder.suffix.lower() == ".exe" else folder
+        return folder.resolve() if folder.is_absolute() and is_installation(folder) else None
+    return next((p.resolve() for p in _installed() if is_installation(p)), None)
+
+
+def version(folder: Path) -> str:
+    m = re.search(r'<Version\b[^>]*\bnumber="([^"]{1,20})"', (folder / "manifest.xml").read_text(encoding="utf-8", errors="replace")[:4000])
+    return m[1] if m else "?"
+
+
+def libraries(folder: Path) -> tuple[str, str]:
+    """(LuaJIT, search path for lua-utf8) as copies: Windows locks a library that is in use, and the updater of Path of Building 2 would wait for it forever."""
+    names = ("lua51.dll", "lua-utf8.dll")
+    data = {n: (folder / n).read_bytes() for n in names}
+    target = COPIES / hashlib.sha256(b"".join(data.values())).hexdigest()[:16]
+    target.mkdir(parents=True, exist_ok=True)
+    for n, content in data.items():
+        if not (target / n).is_file() or (target / n).read_bytes() != content:
+            (target / f"{n}.new").write_bytes(content)
+            os.replace(target / f"{n}.new", target / n)
+    for old in COPIES.iterdir():
+        if old != target:
+            shutil.rmtree(old, ignore_errors=True)
+    return str(target / names[0]), str(target / "?.dll")
+
+
+# --- The process -------------------------------------------------------------------------------------
+
+class Process:
+    def __init__(self, folder: Path):
+        self.folder, self.process, self.number, self.info = folder, None, 0, {}
+        self.lines: queue.Queue = queue.Queue()
+        self.errors: list[str] = []
+
+    def start(self) -> dict:
+        self.lines, self.errors, self.number = queue.Queue(), [], 0
+        self.process = subprocess.Popen([sys.executable, "-X", "utf8", str(WORKER), str(self.folder), *libraries(self.folder)], stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", creationflags=NO_WINDOW, cwd=WORKER.parent)
+        threading.Thread(target=self._read, args=(self.process, self.lines), daemon=True).start()
+        threading.Thread(target=lambda p: self.errors.extend(p.stderr), args=(self.process,), daemon=True).start()
+        self.info = self._answer(0, START_S)
+        return self.info
+
+    @staticmethod
+    def _read(process: subprocess.Popen, lines: queue.Queue) -> None:
+        for line in process.stdout:
+            lines.put(line)
+        lines.put(None)
+
+    def _answer(self, number: int, limit: float) -> dict:
+        until = time.monotonic() + limit
+        while True:
+            try:
+                line = self.lines.get(timeout=max(.01, until - time.monotonic()))
+            except queue.Empty:
+                self.stop()
+                raise Gone(f"no answer within {limit:g} seconds") from None
+            if line is None:
+                code = self.process.wait()
+                self._close()
+                raise Gone(f"the process has ended with code {code}: {''.join(self.errors)[-300:].strip()}")
+            d = json.loads(line)
+            if d.get("id") == number:
+                if "error" in d:
+                    raise Refused(str(d["error"]).split("\nstack traceback", 1)[0][:300])
+                return d["ok"]
+
+    def ask(self, command: str, *arguments) -> dict:
+        if not self.process:
+            self.start()
+        self.number += 1
+        try:
+            self.process.stdin.write(json.dumps({"id": self.number, "command": command, "arguments": [str(a) for a in arguments]}) + "\n")
+            self.process.stdin.flush()
+        except OSError:
+            pass  # it is gone, _answer() says why
+        try:
+            return self._answer(self.number, ANSWER_S)
+        except Refused:
+            if command == "load":  # what comes after a refused build is not reliable: other numbers, or errors for every build
+                self.stop()
+            raise
+
+    def stop(self) -> None:
+        if self.process:
+            self.process.kill()
+            self.process.wait()
+            self._close()
+
+    def _close(self) -> None:
+        try:
+            self.process.stdin.close()
+        except OSError:
+            pass  # what was still to be written has no reader any more
+        self.process = None
+
+
+# --- The character ------------------------------------------------------------------------------------
+
+def rewards(quests: list[dict]) -> tuple[list[str], list[tuple[str, str]]]:
+    """Permanent rewards are passives without a connection: (passives, [(passive, choice)]). A choice that is not known is left out, the check of the values finds it if it matters."""
+    done = [(QUESTS[q["id"]], CHOSEN.get(q.get("pick") or "")) for q in quests if q.get("done") and q.get("id") in QUESTS]
+    return [n for n, _ in done], [(n, c) for n, c in done if c]
+
+
+def _text(s) -> str:
+    """Only the five entities with a name: the reader of Path of Building 2 drops all others, such as &#x27;"""
+    s = str(s)
+    for a, b in (("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ('"', "&quot;"), ("'", "&apos;")):
+        s = s.replace(a, b)
+    return "".join(c for c in s if c in "\n\t" or c >= " ")
+
+
+def worn(gear: dict[str, str]) -> dict[str, str]:
+    """{slot: text of the item}, with the text of set 1 where the same weapon is used in another set."""
+    out = {}
+    for slot, text in gear.items():
+        text = gear.get(slot.rstrip("23"), "") if text == poeitem.SAME else text
+        if text and slot in SLOTS:
+            out[slot] = text
+    return out
+
+
+def build(c: dict, gear: dict[str, str], enemy: str) -> str:
+    """The character as Path of Building 2 stores it. c: level, penalty (of the act), class {number, name}, ascendancy {id, name}, tree {version, nodes, attributes},
+    quests, skills, sync (the values of the character panel, with the penalty at that time), then (character and gear at that time)."""
+    ids, items, slots = {}, [], []
+    for slot, text in worn(gear).items():  # it reads the long form of the game (Ctrl+Alt+C) itself
+        if text not in ids:
+            ids[text] = len(ids) + 1
+            items.append(f'<Item id="{ids[text]}">\n{_text(text)}\n</Item>')
+        slots.append(f'<Slot name="{SLOTS[slot]}" itemId="{ids[text]}"/>')
+    nodes, sets = c["tree"]["nodes"], {}
+    for k, kind in nodes.items():
+        if kind in ("set1", "set2"):
+            sets.setdefault(kind[3:], []).append(k)
+    at = {a: ",".join(k for k, v in c["tree"]["attributes"].items() if v == a and k in nodes) for a in poeitem.ATTRS}
+    given, choices = rewards(c["quests"])
+    overrides = f'<AttributeOverride strNodes="{at["str"]}" dexNodes="{at["dex"]}" intNodes="{at["int"]}"/>' + "".join(f'<VariantOverride nodeId="{n}" effectId="{e}"/>' for n, e in choices)
+    groups = "".join('<Skill enabled="true" includeInFullDPS="false" mainActiveSkill="1">' + "".join(
+        f'<Gem nameSpec="{_text(n)}" level="{int(lv)}" quality="{int(q)}" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"/>'
+        for n, lv, q in [(s["name"], s.get("level") or 1, s.get("quality") or 0), *((x, 1, 0) for x in s["supports"])]) + "</Skill>" for s in c["skills"])
+    settings = f'<Input name="resistancePenalty" number="{int(c["penalty"])}"/><Input name="enemyIsBoss" string="{enemy if enemy in ENEMIES else "None"}"/>'
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2>\n<Build targetVersion="0_1" viewMode="ITEMS" level="{int(c["level"])}" className="{_text(c["class"]["name"])}" '
+            f'ascendClassName="{_text((c["ascendancy"] or {}).get("name", "None"))}" mainSocketGroup="1" characterLevelAutoMode="false"/>\n'
+            f'<Tree activeSpec="1"><Spec title="Armory" treeVersion="{_text(c["tree"]["version"])}" classInternalId="{int(c["class"]["number"])}" '
+            f'ascendancyInternalId="{_text((c["ascendancy"] or {}).get("id", ""))}" secondaryAscendClassId="0" nodes="{",".join([*nodes, *given])}">'
+            + "".join(f'<WeaponSet{n} nodes="{",".join(k)}"/>' for n, k in sorted(sets.items())) + f"<Sockets/><Overrides>{overrides}</Overrides></Spec></Tree>\n"
+            f'<Skills activeSkillSet="1"><SkillSet id="1" title="Armory">{groups}</SkillSet></Skills>\n'
+            f'<Items activeItemSet="1">\n' + "\n".join(items) + f'\n<ItemSet id="1" title="Armory" weaponSet="1">{"".join(slots)}</ItemSet></Items>\n'
+            f'<Config activeConfigSet="1"><ConfigSet id="1" title="Armory">{settings}</ConfigSet></Config>\n</PathOfBuilding2>')
+
+
+# --- Checks -------------------------------------------------------------------------------------------
+
+def _row(line: str) -> str:
+    return _TAIL.sub("", poeitem.clean(line))
+
+
+def _words(line: str) -> str:
+    """A line without its numbers, to find it again: the two programs round and add up differently."""
+    return re.sub(r"[+-]?\d+(?:[.,]\d+)?", "#", _row(line)).lower()
+
+
+def item_problems(text: str, there: dict | None) -> list[str]:
+    """What the game says on the item and Path of Building 2 does not have, or has with another number. An older version can lose a whole weapon without a message."""
+    item = poeitem.parse(text)
+    if not item:
+        return []
+    if not there or not there.get("base"):
+        return ["the whole item"]
+    theirs = [y for lines in there["lines"].values() for x in lines for y in x.split("\n")]
+    exact, similar = {x.lower() for x in theirs}, " / ".join(map(_words, theirs))
+    rows = [x for m in item["mods"] for x in map(_row, m["lines"]) if not _STATE.match(x)]
+    bad = [x for x in rows if x.lower() not in exact] + [x for x in map(_row, item["runes"]) if not _STATE.match(x) and _words(x) not in similar]
+    names = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "energy_shield", "Critical Hit Chance": "crit"}
+    for label, value in item["properties"]:
+        if label in names and round(there.get(names[label]) or 0, 2) != round(poeitem._num(value), 2):
+            bad.append(f"{label}: {value}")
+        elif label == "Attacks per Second" and abs((there.get("attacks") or 0) - poeitem._num(value)) > .011:  # the game cuts the time of an attack to whole milliseconds
+            bad.append(f"{label}: {value}")
+        elif label == "Physical Damage" and [there.get("physical_min"), there.get("physical_max")] != [int(x) for x in re.findall(r"\d+", value)[:2]]:
+            bad.append(f"{label}: {value}")
+    # Equal runes are one line in one of the programs and two in the other, so their numbers are added up
+    sums = lambda lines: {k: sum(float(x) for z in lines if _words(z) == k for x in re.findall(r"\d+(?:\.\d+)?", _row(z))) for k in map(_words, lines)}  # noqa: E731
+    have = sums([z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")])
+    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and round(have[k], 2) != round(v, 2)]
+    return list(dict.fromkeys(bad))
+
+
+def not_counted(there: dict) -> list[str]:
+    """Lines that arrived and that Path of Building 2 does not calculate. Not a reason against its numbers, but the player has to see them."""
+    return [x[0] for x in there.get("unread", []) if not _STATE.match(x[0])]
+
+
+def missing_parts(c: dict, answer: dict) -> list[str]:
+    """Passives, class and ascendancy that Path of Building 2 does not have."""
+    given, _ = rewards(c["quests"])
+    lost, problems = [k for k in [*c["tree"]["nodes"], *given] if k not in answer["passives"]], []
+    if lost:
+        problems.append(f"Path of Building 2 does not know {len(lost)} of your passives.")
+    for own, there in ((c["class"], answer.get("class")), (c["ascendancy"], answer.get("ascendancy"))):
+        if own and own["name"] != there:
+            problems.append(f"Path of Building 2 does not know {own['name']}.")
+    return problems
+
+
+def different(sync: dict, stats: dict) -> list[str]:
+    """Everything the game shows in the character panel and Path of Building 2 calculates differently."""
+    pairs, problems = [(label, sync.get(k), stats.get(v)) for k, (label, v) in IN_GAME.items()], []
+    pairs += [(f"{e.title()} Resistance", v, stats.get(f"{e.title()}ResistTotal")) for e, v in (sync.get("resi_uncapped") or {}).items()]
+    for label, a, b in pairs:
+        if a is not None and (not isinstance(b, (int, float)) or abs(b - a) > 1):
+            problems.append(f"{label}: {a} in the game, {round(b) if isinstance(b, (int, float)) else '?'} in Path of Building 2")
+    return problems
+
+
+# --- Results ------------------------------------------------------------------------------------------
+
+def change(before, after) -> float | None:
+    """In percent. None if there is nothing to compare."""
+    ok = isinstance(before, (int, float)) and isinstance(after, (int, float)) and before > 0
+    return round((after / before - 1) * 100, 1) if ok else None
+
+
+def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], only: int | None = None) -> list[dict]:
+    """What every skill does with the new item. {weapon set: skills}. A skill belongs to the first set whose weapon it works with. only: the set that has got a new weapon."""
+    out = []
+    for i, first in enumerate(next(iter(before.values()), [])):
+        n = only or next((k for k in before if not before[k][i]["off"]), next(iter(before)))
+        a, b = before[n][i], after[n][i]
+        hit, speed, over_time = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot"))
+        d = {"name": first["name"], "minion": bool(a["minion"] or b["minion"]), "set": n}
+        if a["off"] and b["off"]:
+            continue
+        if a["off"] or b["off"]:
+            out.append({**d, "works": not b["off"]})
+        elif hit is not None or over_time is not None:
+            out.append({**d, "hit": hit, "speed": speed, "over_time": over_time if hit is None else None})
+    return out
+
+
+def defence_changes(before: dict, after: dict) -> list[dict]:
+    """The largest hit of every kind that the character survives. Only what is different."""
+    out = [{"key": k, "before": before.get(v), "after": after.get(v)} for k, v in HITS.items()]
+    number = lambda x: round(x) if isinstance(x, (int, float)) else None  # noqa: E731 - “inf” for somebody who is immune
+    return [{**d, "before": number(d["before"]), "after": number(d["after"]), "percent": change(d["before"], d["after"])} for d in out if number(d["before"]) != number(d["after"])]
+
+
+class Asked:
+    """A character with everything its numbers depend on."""
+
+    def __init__(self, folder: Path, character: dict, gear: dict[str, str], enemy: str):
+        self.folder, self.character, self.gear, self.enemy = folder, character, gear, enemy
+        parts = [str(folder), version(folder), *(json.dumps(character.get(k), sort_keys=True) for k in ("sync", "then")), build(character, gear, enemy)]
+        self.key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
+
+
+class Calculator:
+    """Answers from what is known already and calculates the rest in the background. on_change is called whenever something new is there."""
+
+    def __init__(self, on_change=lambda: None, report=lambda text: None):
+        self.on_change, self.report = on_change, report
+        self.lock = threading.Condition()
+        self.results: dict[tuple, dict] = {}
+        self.jobs: dict[tuple, tuple] = {}
+        self.characters: dict[str, dict] = {}
+        self.process: Process | None = None
+        self.loaded, self.thread, self.start_again = None, None, False
+
+    # Questions of the app: they never wait ----------------------------------------------------------
+    def character(self, a: Asked) -> dict | None:
+        """{"problems": [...], "version", …} or None while it is still being checked."""
+        with self.lock:
+            known = self.characters.get(a.key)
+            if not known:
+                self._want((a.key, None), (a, None, None))
+        return known
+
+    def item(self, a: Asked, slot: str, text: str, new_gear: dict | None = None) -> dict | None:
+        """What the item changes, or None while it is being calculated. new_gear: everything that is worn with it, needed for weapons."""
+        with self.lock:
+            if (self.characters.get(a.key) or {}).get("problems"):
+                return {"refused": True}
+            known = self.results.get((a.key, slot, text))
+            if not known:
+                self._want((a.key, slot, text), (a, (slot, text), new_gear))
+        return known
+
+    def wait(self, seconds: float) -> None:
+        """Until there is a new result, for whoever cannot come back later."""
+        with self.lock:
+            self.lock.wait(seconds)
+
+    def _want(self, k: tuple, job: tuple) -> None:
+        self.jobs.setdefault(k, job)
+        if not self.thread or not self.thread.is_alive():
+            self.thread = threading.Thread(target=self._work, daemon=True)
+            self.thread.start()
+        self.lock.notify_all()
+
+    def stop(self) -> None:
+        with self.lock:
+            self.jobs.clear()
+            self.results.clear()
+            self.characters.clear()
+            self.start_again = True
+            if self.process and (p := self.process.process):
+                p.kill()  # ends a calculation that is running, the thread closes the rest
+
+    # The background ---------------------------------------------------------------------------------
+    def _work(self) -> None:
+        while True:
+            with self.lock:
+                if not self.jobs and not self.lock.wait(IDLE_S) and not self.jobs:
+                    self.thread = None
+                    if self.process:
+                        self.process.stop()
+                    self.process, self.loaded = None, None
+                    return
+                if not self.jobs:
+                    continue
+                k = next(iter(self.jobs))
+                job, again, self.start_again = self.jobs[k], self.start_again, False
+            if again and self.process:
+                self.process.stop()
+                self.process, self.loaded = None, None
+            try:
+                result = self._calculate(*job)
+            except Exception as e:  # noqa: BLE001 - whatever it is, the page must not wait forever
+                self.report(f"Path of Building 2: {type(e).__name__}: {e}")
+                self.loaded = None
+                result = {"problems": ["Path of Building 2 could not calculate this."], "detail": str(e)[:200]}
+            with self.lock:
+                if self.jobs.pop(k, None) is not None:  # otherwise it was switched off in the meantime
+                    if k[1] is None:
+                        self.characters[k[0]] = result
+                    elif result is not None:
+                        self.results[k] = result
+                    for d in (self.results, self.characters):
+                        while len(d) > KNOWN_RESULTS:
+                            d.pop(next(iter(d)))
+                self.lock.notify_all()
+            self.on_change()
+
+    def _load(self, folder: Path, xml: str) -> dict:
+        """Loads a character unless it is there already. Its answer, with the skills in every weapon set, is kept."""
+        if not self.process or self.process.folder != folder:
+            if self.process:
+                self.process.stop()
+            self.process, self.loaded = Process(folder), None
+        if self.loaded and self.loaded[0] == xml and self.process.process:
+            return self.loaded[1]
+        self.loaded = None
+        answer = self.process.ask("load", xml)
+        self.loaded = (xml, answer)
+        return answer
+
+    def _calculate(self, asked: Asked, what: tuple | None, new_gear: dict | None) -> dict | None:
+        folder, c, gear, enemy = asked.folder, asked.character, asked.gear, asked.enemy
+        known = self.characters.get(asked.key)
+        if not known:
+            known = self._check(folder, c, gear, enemy)
+            with self.lock:
+                self.characters[asked.key] = known
+        if what is None or known["problems"]:
+            return known if what is None else {"refused": True}
+        slot, text = what
+        sets, number = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        if number:  # another weapon can also change the offhand and the set, so it is loaded like a character of its own
+            answer = self._load(folder, build(c, new_gear or {**gear, slot: text}, enemy))
+            item = answer["items"].get(SLOTS[slot])
+            after = {number: self.process.ask("skills", number)["skills"]}
+            before = {number: sets.get(number) or known["empty"]}
+            stats = (known["stats"], answer["stats"]) if number == 1 else ({}, {})
+            skills = skill_changes(before, after, number)
+        else:
+            self._load(folder, build(c, gear, enemy))
+            answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in sets}
+            item = next(iter(answers.values()))["item"]
+            stats = known["stats"], next(iter(answers.values()))["stats"]
+            skills = skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
+        if bad := item_problems(text, item):
+            return {"unknown": bad}
+        return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
+
+    def _check(self, folder: Path, c: dict, gear: dict, enemy: str) -> dict:
+        """Whether its numbers can be believed for this character. {"problems", "version", "notes", "stats", "sets": {weapon set: skills}}"""
+        answer = self._load(folder, build(c, gear, enemy))
+        info, texts, problems, notes = self.process.info, worn(gear), [], []
+        out = {"version": info.get("version") or version(folder), "problems": problems, "notes": notes, "stats": answer["stats"], "same_since": None}
+        if info.get("gone"):
+            problems.append(f"This version of Path of Building 2 is too new for the app ({', '.join(info['gone'])}).")
+        for slot, text in texts.items():
+            if bad := item_problems(text, answer["items"].get(SLOTS[slot])):
+                problems.append(f"{poeitem.SLOT_LABEL[slot]}: Path of Building 2 does not have “{'” and “'.join(bad[:3])}”.")
+        problems += missing_parts(c, answer)
+        unknown = {g["name"] for x in answer["groups"] if not x.get("source") for g in x["gems"] if not g["known"]}
+        if unknown:
+            notes.append(f"Path of Building 2 does not know these gems, they are not counted: {', '.join(sorted(unknown))}.")
+        if (answer["stats"].get("SpiritUnreserved") or 0) < 0:
+            notes.append("Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.")
+        lines = [x for slot, i in answer["items"].items() if not slot.startswith("Charm") for x in not_counted(i)]
+        if lines:
+            notes.append(f"Lines of your gear that Path of Building 2 does not count: {'; '.join(lines[:6])}")
+        worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]
+        out["sets"] = {n: self.process.ask("skills", n)["skills"] for n in worn_sets}
+        out["empty"] = [{**x, "off": True} for x in next(iter(out["sets"].values()))]
+        # The panel can be older than the gear. Then the character as it was at that time is compared, see server.py
+        if c["sync"]["penalty"] != c["penalty"]:
+            answer = self._load(folder, build({**c, "penalty": c["sync"]["penalty"]}, gear, enemy))
+        wrong = different(c["sync"], answer["stats"])
+        if wrong and c.get("then"):
+            then = self._load(folder, build(c["then"]["character"], c["then"]["gear"], enemy))
+            out["same_since"], wrong = c["sync"].get("time"), different(c["sync"], then["stats"])
+        problems += wrong
+        return out
