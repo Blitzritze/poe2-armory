@@ -25,7 +25,7 @@ import fake_ai
 import items
 
 HERE = Path(__file__).resolve().parent
-TABS = ["Character", "Campaign", "Endgame", "Skills", "Passive Tree", "Stash", "Loot", "Advisor", "Archive"]
+TABS = ["Character", "Campaign", "Endgame", "Skills", "Passive Tree", "Stash", "Loot", "Advisor", "Archive", "Settings"]
 START = "2026-12-18 12:00:00"
 # Controls with a new label since the base version, in English and German
 RENAMED = {"Read latest screenshot": ["Read screenshot", "Screenshot einlesen"]}

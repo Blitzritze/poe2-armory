@@ -12,11 +12,11 @@ window.loadEndgame = loadEndgame;
 
 function renderEndgame() {
   if (!ENDGAME) return;
-  $('#eg-checks').innerHTML = ENDGAME.checks.map(p => {
-    const cls = p.ok === true ? 'ok' : p.ok === false ? 'open' : 'info';
-    return `<div class="eg-check ${cls}"><span class="eg-mark">${p.ok === true ? '✓' : p.ok === false ? '✗' : 'ℹ'}</span>` +
-      `<div>${esc(LS(p.text))}${p.tip ? `<div class="quiet small">${esc(LS(p.tip))}</div>` : ''}</div></div>`;
-  }).join('');
+  // The answer first, then what is still open. What is fine takes one line
+  const row = p => `<div class="eg-check ${p.ok === true ? 'ok' : p.ok === false ? 'open' : 'info'}"><span class="eg-mark">${p.ok === true ? '✓' : p.ok === false ? '✗' : 'ℹ'}</span><div>${esc(LS(p.text))}${p.tip ? `<div class="quiet small">${esc(LS(p.tip))}</div>` : ''}</div></div>`;
+  const checks = ENDGAME.checks.filter(p => p.ok != null), fine = checks.filter(p => p.ok);
+  $('#eg-checks').innerHTML = `<div class="eg-answer${fine.length === checks.length ? ' good' : ''}">${fine.length === checks.length ? L('✓ You are ready for maps') : L`${fine.length} of ${checks.length} checks passed`}</div>` +
+    ENDGAME.checks.filter(p => p.ok !== true).map(row).join('') + (fine.length ? `<details class="more" ${stayOpen('eg-fine')}><summary>${L`Already fine (${fine.length})`}</summary>${fine.map(row).join('')}</details>` : '');
 
   $('#eg-list-status').textContent = ENDGAME.checklist_status ? L`As of ${shortTime(ENDGAME.checklist_status)}` : '';
   $('#eg-list').innerHTML = ENDGAME.checklist.length ? ENDGAME.checklist.map(x =>

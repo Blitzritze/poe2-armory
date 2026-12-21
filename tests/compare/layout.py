@@ -156,7 +156,7 @@ class Layout(Run):
         self.page.evaluate("window.__rest()")
 
     def views(self, where: str, widths: tuple, overlay: bool) -> None:
-        for tab in ("character", "campaign", "endgame", "skills", "tree", "stash", "loot", "advisor", "archive"):
+        for tab in ("character", "campaign", "endgame", "skills", "tree", "stash", "loot", "advisor", "archive", "settings"):
             self.js(f"showTab('{tab}')")
             self.page.evaluate("document.querySelectorAll('main details:not([open])').forEach(d => { d.open = true; })")
             self.settle_open()
@@ -172,24 +172,16 @@ class Layout(Run):
             if tab == "skills":
                 self.js("SKILLS.gem_mode = true; SKILLS.target = { id: SKILLS.groups[1]?.id, name: SKILLS.groups[1]?.name }; renderSkills()")
                 self.measure(where, "skills, gem mode", widths)
-            if tab == "advisor":
+            if tab == "settings":
                 for p in self.page.evaluate("AI.d.list.map(x => x.id)"):
                     self.js(f"AI.shown = '{p}'; renderAi()")
-                    self.measure(where, f"advisor, AI {p}", widths, "#ai-window")
+                    self.measure(where, f"settings, AI {p}", widths, "#ai-window")
         self.js("showTab('character')")
         self.js("gearMode(true)")
         self.page.wait_for_function("S.status.gear_mode && !document.querySelector('#gear-switch').hidden")
         self.measure(where, "character, overwriting the gear", widths)
         self.js("gearMode(false)")
         self.page.wait_for_function("!S.status.gear_mode")
-        if overlay:
-            self.js("$('#ov-settings').click()")
-            self.measure(where, "overlay settings", widths, "#ov-panel")
-            self.js("$('#ov-settings').click()")
-        else:
-            self.js("$('#design-button').click()")
-            self.measure(where, "design panel", widths, "#design-panel")
-            self.js("document.getElementById('design-panel').hidden = true")
         self.page.evaluate("answers => { const real = api; api = async (path, ...more) => answers[path] || real(path, ...more); }", ANSWERS)
         for name, call in DIALOGS.items():
             self.js(call)

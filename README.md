@@ -151,7 +151,7 @@ Modern comes in seven accent colours:
   <img src="docs/images/accent-colours.webp" alt="Amber, Emerald, Sapphire, Amethyst, Ruby, Ice and Graphite" width="700">
 </p>
 
-Switch with the palette icon at the top right, or under ⚙ in the overlay. The browser and the overlay each remember their own theme.
+Switch under **Settings**. The browser and the overlay each remember their own theme.
 
 ## Quick start
 
@@ -198,7 +198,7 @@ The setup opens by itself. Only your character is required. To compare items, th
 | Key | What it does |
 |---|---|
 | `Ctrl+Alt+C` | Copies the item under your cursor. It appears in **Loot**, already compared. |
-| `F2` | Opens and closes the overlay. You can change the key in the overlay under ⚙. |
+| `F2` | Opens and closes the overlay. You can change the key in the overlay under **Settings**. |
 | `Esc` | Closes the overlay. |
 | `Win+Shift+S` | Takes a screenshot of your character panel, a passive tree or a guide. Click the screenshot button in the matching tab to read it, or paste it there with `Ctrl+V`. |
 
@@ -217,11 +217,11 @@ Four switches at the top right decide what happens to the items you copy: **Vend
 
 When the app starts, it looks for a new version on GitHub. If there is one, a line at the top tells you. Click it to see what has changed, and then decide between **Update now** and **Later**. Nothing is installed without your click.
 
-Your characters and settings are backed up first and stay as they are. If the new version does not start, the old one comes back by itself. Under the palette icon you can check by hand, read **What is new** again or switch the check off.
+Your characters and settings are backed up first and stay as they are. If the new version does not start, the old one comes back by itself. Under **Settings** you can check by hand, read **What is new** again or switch the check off.
 
 ## Choosing an AI
 
-The setup asks you once. Later you find the choice under **Advisor → AI → Provider and model**. It applies to everything in the app. You can also use the app without an AI.
+The setup asks you once. Later you find the choice under **Settings**. It applies to everything in the app. You can also use the app without an AI.
 
 | Provider | How you pay | Status |
 |---|---|---|
@@ -274,7 +274,7 @@ It writes only into its own folder, with two exceptions: the window data of the 
 | Address | When | What for |
 |---|---|---|
 | `127.0.0.1` | Always | The app itself. Only your own PC can reach it. |
-| `api.github.com`, `github.com` | At the start and once a day. You can switch this off under the palette icon. | Is there a new version? It is only downloaded after you click **Update now**. |
+| `api.github.com`, `github.com` | At the start and once a day. You can switch this off under **Settings**. | Is there a new version? It is only downloaded after you click **Update now**. |
 | `poe2db.tw`, `cdn.poe2db.tw` | First start, every six hours for new patches, missing images, export codes with charms | Modifiers, quests, patch notes, images, what a charm does |
 | `www.poe2wiki.net` | Missing images | Images of items, gems and classes |
 | `raw.githubusercontent.com`, `api.github.com` | First start, new patches | Passive tree from GGG's official export. If your game is not in English, also the item words from Exiled Exchange 2 |
@@ -331,7 +331,7 @@ python server.py --game-log "D:\Games\Path of Exile 2\logs\Client.txt"
 <details>
 <summary><b>Something else is wrong, or you want to report a bug</b></summary>
 
-Click the palette icon at the top right and then **Self-test**. It checks the game log, copying items, the overlay, the game data, the folder and the AI, and tells you what to do.
+Click **Self-test** under **Settings**. It checks the game log, copying items, the overlay, the game data, the folder and the AI, and tells you what to do.
 
 If that does not help, click **Copy for a bug report** there and [report the bug](https://github.com/Blitzritze/poe2-armory/issues/new?template=bug.yml). The app takes out names, folders, addresses and keys. You see the text before you copy it.
 

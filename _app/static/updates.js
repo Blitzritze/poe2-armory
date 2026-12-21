@@ -92,11 +92,6 @@ async function showChangelog() {
   } catch (e) { showMessage(e.message); }
 }
 
-// In the panel “Design and language”
-const updateChoiceHtml = () => L`<div class="dw-title">Version ${esc(window.LANGUAGE.version)}</div>
-  <div class="dw-update"><button class="button small" data-update="check">Check for updates</button><button class="button small" data-update="new">What is new</button>
-  <label class="small"><input type="checkbox" data-update="at-start"> <span>Check when the app starts</span></label>
-  <button class="button small" data-self-test title="Checks the game log, copying items, the overlay, the game data and the AI">Self-test</button></div>`;
 const fillUpdateChoice = () => api('/api/update').then(u => $$('[data-update="at-start"]').forEach(x => { x.checked = u.at_start; })).catch(() => {});
 
 document.addEventListener('click', async e => {

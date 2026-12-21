@@ -54,9 +54,9 @@ html[data-theme="modern"] main { padding: 24px 26px 50px; }
 /* ---------- Header (browser) ---------- */
 html[data-theme="modern"] .topbar {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 22px;
-  background: rgba(11, 11, 14, .72); backdrop-filter: blur(16px) saturate(150%);
-  border-bottom: 1px solid var(--m-line); box-shadow: none;
+  background: none; border-bottom: 1px solid var(--m-line); box-shadow: none;
 }
+html[data-theme="modern"]:not(.overlay) .topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(11, 11, 14, .72); backdrop-filter: blur(16px) saturate(150%); }  /* not on the header itself, the bar would be tied to it */
 html[data-theme="modern"] .brand { flex-direction: row; gap: 12px; padding: 0; }
 html[data-theme="modern"] .brand .plate.large {
   display: inline-flex; align-items: center; gap: 10px; padding: 0; background: none; border: none; box-shadow: none; text-shadow: none;
@@ -68,18 +68,24 @@ html[data-theme="modern"] .brand .plate.large::before {
   box-shadow: 0 4px 16px rgba(var(--a-rgb), .35), inset 0 1px 0 rgba(255, 255, 255, .35);
 }
 html[data-theme="modern"] .profile-row select { border-radius: 999px; padding: 4px 12px; font-size: 13px; background: var(--m-f1); max-width: 220px; }
+/* Tabs: a bar on the left with symbol and name, in the browser and in the overlay */
 html[data-theme="modern"] .tabs {
-  display: flex; gap: 2px; padding: 4px; margin: 0 auto; align-self: center;
-  background: rgba(255, 255, 255, .03); border: 1px solid var(--m-line); border-radius: 13px;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; margin: 0; padding: 8px 0 12px; border-right: 1px solid var(--m-line); background: rgba(255, 255, 255, .015); overflow-y: auto; scrollbar-width: none;
 }
+html[data-theme="modern"]:not(.overlay) body { padding-left: 76px; }
+html[data-theme="modern"]:not(.overlay) .tabs { position: fixed; left: 0; top: 0; align-self: stretch; height: 100vh; box-sizing: border-box; z-index: 31; width: 76px; background: #0d0d11; }
 html[data-theme="modern"] .tabs button {
-  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: none; border-radius: 9px; background: transparent;
-  color: var(--m-quiet); font: 550 13.5px var(--m-font); letter-spacing: 0; text-shadow: none; transition: color .15s, background .15s;
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; flex: none; width: 56px; padding: 8px 0 6px; border: none; border-radius: 12px; background: transparent;
+  color: var(--m-quiet); font: 600 10px/1.1 var(--m-font); letter-spacing: 0; text-shadow: none; transition: color .15s, background .15s;
 }
+html[data-theme="modern"]:not(.overlay) .tabs button { width: 64px; font-size: 10.5px; }
 html[data-theme="modern"] .tabs button:hover { color: var(--m-white); background: rgba(255, 255, 255, .05); }
-html[data-theme="modern"] .tabs button.active { color: var(--m-white); background: rgba(var(--a-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--a-rgb), .32); }
+html[data-theme="modern"] .tabs button.active { color: var(--m-white); background: rgba(var(--a-rgb), .14); }
+html[data-theme="modern"] .tabs button.active::before { content: ""; position: absolute; left: -6px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--a); box-shadow: 0 0 10px rgba(var(--a-rgb), .8); }
+html[data-theme="modern"] .tabs .lbl { max-width: 100%; text-align: center; line-height: 1.15; }
+html[data-theme="modern"] .tabs .counter:not(:empty) { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; }
 html[data-theme="modern"] .tabs .ico {
-  display: block; width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
 html[data-theme="modern"] .tabs button.active .ico { color: var(--a); }
 html[data-theme="modern"] .counter:not(:empty) { background: #ef4444; color: #fff; border-radius: 999px; font: 650 11px/18px var(--m-font); min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; text-align: center; }
@@ -100,26 +106,15 @@ html[data-theme="modern"] .mode:hover { color: var(--m-text); border-color: var(
 html[data-theme="modern"] .mode:has(input:checked) { color: #0b0b0e; background: var(--a); border-color: var(--a); box-shadow: 0 0 14px rgba(var(--a-rgb), .45); }
 html[data-theme="modern"] #banner:not(:empty) { margin: 14px 26px 0; border-radius: 12px; background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .3); color: #fcd58a; }
 html[data-theme="modern"] #banner a { color: var(--a); }
-/* medium width: only the active tab shows its name, the others show the icon (name as tooltip); narrow: only icons */
-@media (max-width: 1960px) {
-  html[data-theme="modern"]:not(.overlay) .tabs button:not(.active) .lbl { display: none; }
-  html[data-theme="modern"]:not(.overlay) .tabs button:not(.active) { padding: 7px 10px; }
-}
-@media (max-width: 1400px) { html[data-theme="modern"]:not(.overlay) .profile-row select { max-width: 170px; } }
-/* Tabs without their name show it as soon as the mouse is there */
-@media (max-width: 1960px) {
-  html[data-theme="modern"]:not(.overlay) .tabs button { position: relative; }
-  html[data-theme="modern"]:not(.overlay) .tabs button:not(.active):hover .lbl { display: block; position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); z-index: 80; padding: 4px 10px;
-    border-radius: 6px; background: var(--m-f2); border: 1px solid var(--m-line3); color: var(--m-text); font-size: 12.5px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); pointer-events: none; }
-}
-@media (max-width: 1350px) {
+@media (max-width: 1020px) {  /* the modes only show their symbol, and the name as soon as the mouse is there */
+  html[data-theme="modern"]:not(.overlay) .profile-row select { max-width: 170px; }
   html[data-theme="modern"]:not(.overlay) .mode { position: relative; }
   html[data-theme="modern"]:not(.overlay) .mode .mode-name { display: none; }
   html[data-theme="modern"]:not(.overlay) .mode:hover .mode-name { display: block; position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 80; padding: 4px 10px; border-radius: 6px;
     background: var(--m-f2); border: 1px solid var(--m-line3); color: var(--m-text); font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); pointer-events: none; }
   html[data-theme="modern"]:not(.overlay) .mode .ov-long { display: inline; }
 }
-@media (max-width: 1190px) { html[data-theme="modern"]:not(.overlay) .tabs .lbl { display: none; } }
+@media (max-width: 760px) { html[data-theme="modern"]:not(.overlay) .brand .plate.large { display: none; } }
 
 /* ---------- Cards, titles, buttons ---------- */
 html[data-theme="modern"] .window {
@@ -219,7 +214,7 @@ html[data-theme="modern"] .tree-tt .tt-header { color: var(--m-white); }
 html[data-theme="modern"] .tree-tt.notable .tt-header { color: var(--a); }
 
 /* ---------- Character: values as cards (instead of the image of the game) ---------- */
-html[data-theme="modern"] .char-stage .char-h { font: 650 11px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
+html[data-theme="modern"] .tab h4.char-h { font: 650 11px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
 html[data-theme="modern"] .value-tile { border-radius: 10px; } html[data-theme="modern"] .value-tile b, html[data-theme="modern"] .char-name { font-family: var(--m-title); color: var(--m-white); } html[data-theme="modern"] .value-tile.carried-on b { color: #a5a5ff; } html[data-theme="modern"] .value-tile b.pob-least { color: var(--bad); }
 
 /* Inventory: slots as tiles, empty slots dashed. The classic frame has its title above the slots, without it the box is shorter by that much */
@@ -339,7 +334,6 @@ html[data-theme="modern"] .ask .window, html[data-theme="modern"].overlay .ask .
   background: var(--m-f2); border: 1px solid var(--m-line2); border-radius: 16px; padding: 20px 22px 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
 }
 html[data-theme="modern"] .ask p { font-size: 14.5px; line-height: 1.5; }
-html[data-theme="modern"] .design-panel { background: rgba(18, 18, 23, .96); border: 1px solid var(--m-line2); border-radius: 16px; backdrop-filter: blur(16px); }
 html[data-theme="modern"] .dw-theme { border-radius: 12px; }
 html[data-theme="modern"] .dw-theme.active { border-color: rgba(var(--a-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--a-rgb), .15); }
 
@@ -370,23 +364,8 @@ html[data-theme="modern"].overlay .ov-buttons button { border-radius: 10px; colo
 html[data-theme="modern"].overlay .ov-buttons button:hover { background: rgba(255, 255, 255, .07); color: var(--m-white); }
 html[data-theme="modern"].overlay .ov-buttons button.on { background: rgba(var(--a-rgb), .16); border-color: rgba(var(--a-rgb), .45); color: var(--a); }
 html[data-theme="modern"].overlay #ov-close:hover { background: rgba(239, 68, 68, .55); color: #fff; }
-html[data-theme="modern"].overlay .tabs {
-  grid-column: 1; grid-row: 2 / 4; flex: none; flex-direction: column; justify-content: flex-start; align-items: center; align-self: stretch;
-  gap: 4px; margin: 0; padding: 8px 0 12px; border: none; border-right: 1px solid var(--m-line); border-radius: 0;
-  background: rgba(255, 255, 255, .015); overflow-y: auto; -webkit-app-region: drag;
-}
-html[data-theme="modern"].overlay .tabs button {
-  position: relative; width: 56px; flex-direction: column; gap: 3px; padding: 8px 0 6px; border-radius: 12px; -webkit-app-region: no-drag;
-  font: 600 10px/1.1 var(--m-font); color: var(--m-quiet);
-}
-html[data-theme="modern"].overlay .tabs .ico { width: 20px; height: 20px; }
-html[data-theme="modern"].overlay .tabs .lbl { display: block; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-theme="modern"].overlay .tabs button.active { box-shadow: none; }
-html[data-theme="modern"].overlay .tabs button.active::before {
-  content: ""; position: absolute; left: -6px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--a);
-  box-shadow: 0 0 10px rgba(var(--a-rgb), .8);
-}
-html[data-theme="modern"].overlay .tabs .counter:not(:empty) { position: absolute; top: 2px; right: 6px; margin: 0; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; }
+html[data-theme="modern"].overlay .tabs { grid-column: 1; grid-row: 2 / 4; flex: none; align-self: stretch; -webkit-app-region: drag; }
+html[data-theme="modern"].overlay .tabs button { -webkit-app-region: no-drag; }
 html[data-theme="modern"].overlay #banner { grid-column: 2 / -1; grid-row: 2; }
 html[data-theme="modern"].overlay #banner:not(:empty) { margin: 10px 16px 0; }
 html[data-theme="modern"].overlay main {
@@ -397,8 +376,6 @@ html[data-theme="modern"].overlay .plate:not(.large) { color: var(--m-quiet); fo
 html[data-theme="modern"].overlay .button { font-family: var(--m-font); }
 html[data-theme="modern"].overlay .tree-area { height: calc(100vh - 104px); }
 html[data-theme="modern"] .switch .track { flex: none; }
-html[data-theme="modern"].overlay .ov-panel .switch { height: auto; min-height: 26px; border-radius: 13px; white-space: normal; line-height: 1.3; }
-html[data-theme="modern"].overlay .ov-panel { top: 58px; border-radius: 16px; background: rgba(18, 18, 23, .98) !important; border: 1px solid var(--m-line2); }
 html[data-theme="modern"].overlay .setup { border-radius: 16px; }
 html[data-theme="modern"].overlay .setup-window { font-family: var(--m-font); }
 html[data-theme="modern"].overlay .setup-content h2, html[data-theme="modern"].overlay .setup-nav-header { color: var(--m-white); }
@@ -407,5 +384,3 @@ html[data-theme="modern"].overlay .tt { font-family: var(--m-font); }
 html[data-theme="modern"] .source-market { color: #7dd3fc; border-color: rgba(125, 211, 252, .4); background: rgba(125, 211, 252, .08); border-radius: 999px; font-weight: 600; }
 html[data-theme="modern"] .source-market.too-dear { color: #f87171; border-color: rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .08); }
 
-/* Sidebar in the overlay: long labels (other languages) wrap instead of being cut off */
-html.overlay[data-theme="modern"] .tabs button .lbl { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.15; }

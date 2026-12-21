@@ -122,8 +122,12 @@ function renderPobCalc(p) {
   }
   if (p.on && !p.ok && !p.checking) r = `<h4 class="char-h">${L('Damage and the largest hits you survive')}</h4>` + r;
   box.innerHTML = r + '<div id="pob-message" class="small"></div>';
+  // The same switch in the settings, with what is wrong if there are no numbers
+  $('#pob-settings').innerHTML = setSwitch('data-pob-switch', L('Calculate damage and the largest hits'), p.on, !p.on ? L('Needs the free program Path of Building 2 on this PC, started once.') : !p.found ? L('Path of Building 2 was not found.') :
+    p.checking ? L('One moment …') : p.ok ? L`Version ${esc(p.version)}, with the same values as the game.` : esc(LS(p.problems[0] || ''))) +
+    (p.on && !p.ok && !p.checking ? `<div class="button-group"><button class="button small" data-pob-open>${L('Show')}</button></div>` : '');
   clearTimeout(renderPobCalc.timer);
-  if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
+  if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
 }
 async function pobAction(d) {
   try { renderPobCalc(await api('/api/pob-calc', d)); }
@@ -143,3 +147,4 @@ document.addEventListener('click', e => {
   showTab('character');
   $('#pob-calc').scrollIntoView({ block: 'center' });
 });
+$('#pob-settings').addEventListener('change', e => pobAction({ action: 'on', on: e.target.checked }));

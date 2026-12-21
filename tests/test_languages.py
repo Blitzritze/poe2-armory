@@ -20,14 +20,14 @@ import translation  # noqa: E402
 
 FILES = sorted((ROOT / "_app/static/languages").glob("*.json"))
 VERDICTS = translation.VERDICTS + translation.VERDICTS_WAYSTONE
-# Runs the scripts of the page without a browser and prints what the design panel shows for a language
+# Runs the scripts of the page without a browser and prints what the settings show for a language
 PANEL = r"""
 const fs = require('fs'), vm = require('vm'), [app, code, reviewed] = process.argv.slice(1);
 const read = c => JSON.parse(fs.readFileSync(`${app}/static/languages/${c}.json`, 'utf8')), german = read('de');
 const own = code === 'en' ? null : { ...read(code === 'de' || reviewed === 'file' ? code : 'de'), ...(reviewed === 'file' ? {} : { _reviewed: reviewed === 'true' }) };
 const element = { dataset: {}, textContent: '' }, html = { dataset: {} }, nothing = () => {};
 const window = { LANGUAGE: { code, own, german, choice: code, version: '1.0.0', list: ['en', 'de', 'pt', 'zh'].map(c => ({ code: c, name: c })) }, addEventListener: nothing, dispatchEvent: nothing };
-const page = vm.createContext({ window, document: { documentElement: html, addEventListener: nothing, getElementById: () => null, querySelectorAll: () => [] },
+const page = vm.createContext({ window, document: { documentElement: html, addEventListener: nothing, getElementById: () => element, querySelectorAll: () => [] },
   localStorage: { getItem: () => null, setItem: nothing }, esc: s => String(s ?? ''), fillUpdateChoice: nothing, Event: class {} });
 for (const f of ['language.js', 'theme.js']) vm.runInContext(fs.readFileSync(`${app}/static/${f}`, 'utf8'), page);
 console.log(JSON.stringify({ lang: html.lang, panel: vm.runInContext('languageChoiceHtml()', page) }));
@@ -85,7 +85,7 @@ class Files(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class Panel(unittest.TestCase):
-    """The note in the panel “Design and language”."""
+    """The note below the languages in the settings."""
 
     def test_note_only_without_a_review(self):
         for code, reviewed, there in (("en", "file", False), ("de", "file", False), ("de", "true", False), ("de", "false", True)):

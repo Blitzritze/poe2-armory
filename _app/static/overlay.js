@@ -4,6 +4,8 @@
   if (!window.overlay || !document.documentElement.classList.contains('overlay')) return;
   const ov = window.overlay;
   $('#ov-buttons').hidden = false;
+  $('#ov-panel').hidden = false;
+  $('#ov-elsewhere').hidden = true;
   let settings = await ov.settings();
 
   $('#ov-card-seconds').innerHTML = [4, 6, 8, 12, 20].map(n => `<option value="${n}">${n} s</option>`).join('');
@@ -29,11 +31,7 @@
 
   $('#ov-close').addEventListener('click', () => ov.hide());
   $('#ov-pin').addEventListener('click', async () => { settings = await ov.pin(!settings.pinned); show(); });
-  $('#ov-settings').addEventListener('click', async () => {
-    $('#ov-panel').hidden = !$('#ov-panel').hidden;
-    $('#ov-settings').classList.toggle('on', !$('#ov-panel').hidden);
-    if (!$('#ov-panel').hidden) { settings = await ov.settings(); show(); }
-  });
+  $('#ov-settings').addEventListener('click', async () => { showTab('settings'); settings = await ov.settings(); show(); });
   $('#ov-opacity').addEventListener('input', e => document.documentElement.style.setProperty('--glass', e.target.value));
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
@@ -79,7 +77,7 @@
   };
   addEventListener('keydown', e => {
     if (e.defaultPrevented) return;
-    if ((e.key === 'Escape' && !e.ctrlKey && !e.altKey) || matches(e)) { e.preventDefault(); $('#ov-panel').hidden = true; ov.hide(); }
+    if ((e.key === 'Escape' && !e.ctrlKey && !e.altKey) || matches(e)) { e.preventDefault(); ov.hide(); }
   });
 
   // Get fresh data right away when opening, and draw the tree again

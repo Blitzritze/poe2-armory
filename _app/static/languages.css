@@ -28,16 +28,15 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
 /* Room for words that are longer than in English and German. Those two keep their layout */
 html:not(:lang(en), :lang(de))[data-theme="modern"] .stash-tabs { flex-wrap: wrap; gap: 4px; }
 html:not(:lang(en), :lang(de))[data-theme="modern"] .stash-tabs .stab { flex: 0 1 auto; padding-inline: 6px; }
-html:not(:lang(en), :lang(de))[data-theme="modern"].overlay .tabs button { width: 64px; font-size: 9.5px; }
-html:not(:lang(en), :lang(de))[data-theme="modern"].overlay .tabs button .lbl { max-width: 64px; }
-html:lang(ja)[data-theme="modern"].overlay .tabs button { font-size: 8.8px; } /* Japanese breaks between any two letters */
+html:not(:lang(en), :lang(de))[data-theme="modern"] .tabs button { width: 64px; font-size: 9.5px; }
+html:not(:lang(en), :lang(de))[data-theme="modern"] .tabs button .lbl { max-width: 64px; }
+html:lang(ja)[data-theme="modern"] .tabs button { font-size: 8.8px; } /* Japanese breaks between any two letters */
 html:lang(ja) .dw-colour { font-size: 10.5px; padding-inline: 0; white-space: nowrap; }
 html:not(:lang(en), :lang(de)) .setup-nav-p { gap: 6px; }
 html:not(:lang(en), :lang(de)) .setup-required { font-size: 10px; letter-spacing: 0; }
 @media (max-width: 1280px) {  /* like the app itself does it below 1100: the tabs get a line of their own */
   html:not(:lang(en), :lang(de), :lang(ko), :lang(zh), .overlay)[data-theme="classic"] .topbar { grid-template-columns: 1fr; justify-items: center; }
 }
-@media (max-width: 1190px) { html:not(:lang(en), :lang(de), .overlay)[data-theme="modern"] .tabs button:is(.active, :not(.active)) { padding-inline: 8px; } }
 @media (max-width: 1000px) {
   html:not(:lang(en), :lang(de)).overlay[data-theme="classic"] .tabs button { padding: 5px 8px; }
   html:lang(ja).overlay[data-theme="classic"] .tabs button { padding: 5px 6px; }
@@ -47,7 +46,7 @@ html:not(:lang(en), :lang(de)) .setup-required { font-size: 10px; letter-spacing
 }
 @media (max-width: 1780px) { html:lang(ja):not(.overlay)[data-theme="classic"] .mode:not(:hover) .mode-name { display: none; } } /* only the symbols, like below 1500 in the other languages */
 /* The names of the modes make room earlier: then there is the symbol, and the name as soon as the mouse is there */
-@media (max-width: 1560px) {
+@media (max-width: 1240px) {
   html:not(:lang(en), :lang(de), .overlay)[data-theme="modern"] .profile-row select { max-width: 215px; } /* that leaves room for “Niveau 40” */
   html:not(:lang(en), :lang(de), .overlay)[data-theme="modern"] .mode { position: relative; }
   html:not(:lang(en), :lang(de), .overlay)[data-theme="modern"] .mode .mode-name { display: none; }

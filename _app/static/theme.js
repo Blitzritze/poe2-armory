@@ -75,15 +75,11 @@ function designChoiceHtml() {
       `<button class="dw-colour ${p.id === d.palette ? 'active' : ''}" data-dw-palette="${p.id}" title="${esc(p.name)}" style="--s1:${p.a};--s2:${p.b}"><i></i><span>${p.name}</span></button>`).join('')}
     </div>
     ${languageChoiceHtml()}
-    ${updateChoiceHtml()}
-  </div>` + `<div class="legal" translate="no">${esc(document.getElementById('legal').textContent)}</div>`;
+  </div>`;
 }
 
 function drawDesignChoice() {
-  for (const box of [document.getElementById('design-panel'), document.getElementById('ov-design')]) {
-    if (box) box.innerHTML = designChoiceHtml() + (box.id === 'design-panel' ? L('<button class="button small dw-quit" data-quit>Quit Armory</button>') : '');
-  }
-  fillUpdateChoice();
+  document.getElementById('design-choice').innerHTML = designChoiceHtml();
 }
 
 document.addEventListener('click', e => {
@@ -94,11 +90,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-dw-theme]'), p = e.target.closest('[data-dw-palette]');
   if (t) return setDesign({ theme: t.dataset.dwTheme });
   if (p) return setDesign({ palette: p.dataset.dwPalette, theme: 'modern' });
-  const panel = document.getElementById('design-panel');
-  if (e.target.closest('#design-button')) { panel.hidden = !panel.hidden; if (!panel.hidden) drawDesignChoice(); return; }
-  if (!panel.hidden && !e.target.closest('#design-panel')) panel.hidden = true;
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('design-panel').hidden = true; });
 // If the design is changed in another window of the same view (e.g. a second browser tab), follow here
 window.addEventListener('storage', e => {
   if (e.key !== 'armory-design') return;

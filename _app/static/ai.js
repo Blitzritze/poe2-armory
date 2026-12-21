@@ -1,5 +1,5 @@
 'use strict';
-// AI settings in the advisor: provider, key, model, local AI (Ollama) and suitability test.
+// AI in the settings: provider, key, model, local AI (Ollama) and suitability test.
 // Keys are only sent to the server. It merely reports whether one is stored.
 
 const AI = { d: null, shown: '', models: {}, wasRunning: false };

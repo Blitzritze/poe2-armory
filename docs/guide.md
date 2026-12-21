@@ -16,7 +16,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 - [AI providers](#ai-providers)
 - [Game data and images](#game-data-and-images)
 - [Language of the game](#language-of-the-game)
-- [Design and language](#design-and-language)
+- [Settings](#settings)
 - [Updates](#updates)
 - [Self-test](#self-test)
 - [Your files](#your-files)
@@ -26,7 +26,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 
 `Start Armory.cmd` starts the app and the overlay without a window. You control it with a right-click on the tray icon: open the overlay or the browser, switch the quest tracker, **Start with Windows**, and **Quit Armory**.
 
-The tray icon belongs to the overlay. If the overlay is not installed, your browser opens instead. You then quit with the palette icon at the top right and **Quit Armory**.
+The tray icon belongs to the overlay. If the overlay is not installed, your browser opens instead. You then quit under **Settings** with **Quit Armory**.
 
 Messages and errors are in `_app\armory.log`. `Start Armory (console).cmd` shows them in a window instead.
 
@@ -58,10 +58,10 @@ A new profile takes over only what applies to every character: mechanics, crafti
 ## Overlay
 
 - `F2` opens and closes it. `Esc` or a click into the game closes it too, unless it is pinned. The game gets the keyboard back immediately.
-- The key is only taken while Path of Exile 2 is in front. Change it under ⚙. `F1`, `F8` and single letters are not accepted, because the game uses them.
-- **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. Under ⚙ you can switch it off and choose where it appears and how long it stays.
+- The key is only taken while Path of Exile 2 is in front. Change it under **Settings**. `F1`, `F8` and single letters are not accepted, because the game uses them.
+- **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. Under **Settings** you can switch it off and choose where it appears and how long it stays.
 - 📌 pins the overlay. Move it by its header and resize it at the edges. It remembers both.
-- ⚙ also has the opacity, the design, the language and **Reset size and position**.
+- **Settings** also has the opacity, the design, the language and **Reset size and position**. ⚙ leads there as well.
 - The game must run in a window or in windowed fullscreen.
 
 ## Loot
@@ -157,7 +157,7 @@ At the top right of every answer:
 - **⧉** opens it in a small window of its own, for example to follow the steps while crafting. It stays on top of the game without taking the focus, and it is only there while the game or the overlay is in front. Drag it by its title, resize it at its edges, and change the size of the text with **A−** and **A+**. It also works while the AI is still thinking: the answer then appears there by itself. Older answers in the Advisor have the button as well.
 - **×** closes the answer. You still find it in the Advisor. The answer above the loot also goes away by itself as soon as none of its items is left there.
 
-If you are back in the game when the AI is done, a message appears with the verdicts, and you hear two short sounds. For a single item the card shows the verdict. You can switch the messages off under ⚙ in the overlay.
+If you are back in the game when the AI is done, a message appears with the verdicts, and you hear two short sounds. For a single item the card shows the verdict. You can switch the messages off under **Settings** in the overlay.
 
 ### Vendors and market
 
@@ -344,7 +344,7 @@ The app follows the game log:
 
 **Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations. Only your act is open, click another one to see it. If you have left something behind in an earlier act, its count is yellow.
 
-- Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on below the list. If several are possible, the app asks. The other rewards are not in the log.
+- Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on under **Settings**. If several are possible, the app asks. The other rewards are not in the log.
 - Some quests let you choose. **★** is what your guide takes. The app finds it in the text of the guide that you pasted in the setup. If the guide says nothing, **Ask AI** prepares the question for the Advisor.
 - Click the reward you have taken. If you only tick the quest, the app assumes the one from your guide.
 - **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.
@@ -382,7 +382,7 @@ Under **More** you can describe in your own words what you are looking for and l
 
 ## AI providers
 
-Choose one in the setup or under **Advisor → AI → Provider and model**. It applies to all features and characters. Without an AI, the comparison, the crafting help, the passive tree and the campaign work as usual. Buttons that need one tell you so.
+Choose one in the setup or under **Settings → AI**. It applies to all features and characters. Without an AI, the comparison, the crafting help, the passive tree and the campaign work as usual. Buttons that need one tell you so.
 
 - **Claude** runs through Claude Code. You can install it and sign in from the AI window. It needs Claude Pro or higher.
 - **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in from the AI window. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
@@ -428,9 +428,11 @@ The app loads the texts of your language once, as soon as you change it in the g
 
 If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) with the copied text of the item.
 
-## Design and language
+## Settings
 
-The palette icon at the top right (in the overlay: ⚙) switches between **Modern** in seven colours, which is the default, and **Classic**. The browser and the overlay remember their design separately.
+Everything you set once is in the **Settings** tab: design and language, the AI, what the app takes from the game log, Path of Building 2, updates, patches and game data. What belongs to the overlay, such as its key and the quest tracker, is only there when you open the tab in the overlay.
+
+**Design:** **Modern** in seven colours, which is the default, or **Classic**. The browser and the overlay remember their design separately.
 
 The app speaks English, German, French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. All of them except English and German were translated by an AI and not proofread yet. The panel says so below the languages, and **Report a mistake** opens a new issue on GitHub.
 
@@ -438,7 +440,7 @@ The language applies to everything, including the answers of the AI. **Automatic
 
 ## Updates
 
-The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off under the palette icon (in the overlay: ⚙), where you also find **Check for updates** and **What is new**.
+The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off under **Settings**, where you also find **Check for updates** and **What is new**.
 
 What happens after **Update now**:
 
@@ -451,7 +453,7 @@ If you cloned the repository with Git, the app only tells you about new versions
 
 ## Self-test
 
-Click the palette icon at the top right and then **Self-test**. The app checks the game log, the language of the game, copying items, the overlay and its key, the game data, the passive tree, whether it can write into its folder, and whether the AI is ready. ✓ works, ✗ does not, and – means there is nothing to say yet. Below each problem you read what you can do.
+Click **Self-test** under **Settings**. The app checks the game log, the language of the game, copying items, the overlay and its key, the game data, the passive tree, whether it can write into its folder, and whether the AI is ready. ✓ works, ✗ does not, and – means there is nothing to say yet. Below each problem you read what you can do.
 
 **Text for a bug report** contains the versions, these results and the last error messages, in English. Names of characters, your Windows name, folders, addresses and keys are taken out. Read it, then click **Copy for a bug report** and paste it into the form on GitHub. Nothing is sent by the app itself.
 

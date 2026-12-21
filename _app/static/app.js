@@ -92,7 +92,7 @@ function md(text) {
 }
 
 // ---------- Tabs ----------
-const TABS = ['character', 'campaign', 'endgame', 'skills', 'tree', 'stash', 'loot', 'advisor', 'archive'];
+const TABS = ['character', 'campaign', 'endgame', 'skills', 'tree', 'stash', 'loot', 'advisor', 'archive', 'settings'];
 // Addresses with the names until December 2026, e.g. bookmarks
 const OLD_TABS = { charakter: 'character', kampagne: 'campaign', baum: 'tree', lager: 'stash', beute: 'loot', berater: 'advisor', archiv: 'archive', einrichtung: 'setup' };
 function showTab(t) {
@@ -101,6 +101,7 @@ function showTab(t) {
   $$('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
   tip.style.display = 'none';
   if (t === 'advisor') loadAdvisor();
+  if (t === 'settings') loadSettings();
   if (t === 'archive') loadArchive();
   if (t === 'tree' && window.showTree) window.showTree();
   if (t === 'skills' && window.loadSkills) window.loadSkills();
@@ -698,7 +699,7 @@ function renderPatch() {
     : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Up to date') + (p.checked ? L` · checked at ${p.checked.slice(11, 16)}` : '')}</span>`;
   $('#patch-evaluate').hidden = !fresh.length;
   const sd = S.game_data || {};
-  $('#advisor-new').textContent = fresh.length || sd.warnings ? '!' : '';
+  $('#settings-new').textContent = fresh.length || sd.warnings ? '!' : '';
   $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
   $('#sd-info').innerHTML = sd.running ? L`<span class="thinking">Checking: ${esc(LS(sd.text || ''))}</span>`
     : sd.error ? `<span class="error">${esc(LS(sd.error))}</span>`
@@ -754,19 +755,26 @@ $('#patch-evaluate').addEventListener('click', async e => {
 
 // ---------- Archive: history and files ----------
 let archiveChoice = 'history';
+// 2026-12-21_app.txt → Monday, 21 December
+function archiveName(file) {
+  const name = file.split('/').pop().replace(/\.txt$/, ''), m = name.match(/^(\d{4})-(\d{2})-(\d{2})_app$/);
+  if (!m) return name;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.toLocaleDateString(Language.tag(window.LANGUAGE.code), { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+}
 async function loadArchive() {
   const j = await api('/api/archive');
-  const button = n => `<button data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(n.split('/').pop())}</button>`;
+  const button = n => `<button data-file="${esc(n)}" class="${archiveChoice === n ? 'active' : ''}">${esc(archiveName(n))}</button>`;
   const fresh = j.files.filter(n => !n.includes('/')), old = j.files.filter(n => n.includes('/'));
   $('#archive-list').innerHTML = L`<button data-file="history" class="${archiveChoice === 'history' ? 'active' : ''}">History</button>` +
-    fresh.map(button).join('') +
+    (fresh.length ? `<div class="archive-day">${L('Items you have archived')}</div>` : '') + fresh.map(button).join('') +
     (old.length ? L`<details class="archive-old" ${old.includes(archiveChoice) ? 'open' : ''}><summary>Before the app (${old.length})</summary>${old.map(button).join('')}</details>` : '');
   showArchive(archiveChoice);
 }
 async function showArchive(name) {
   archiveChoice = name;
   $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
-  $('#archive-title').textContent = name === 'history' ? L('History') : name.split('/').pop().replace(/\.txt$/, '');
+  $('#archive-title').textContent = name === 'history' ? L('History') : archiveName(name);
   if (name === 'history') {
     const v = (await api('/api/notes')).history || '';
     $('#archive-content').innerHTML = v.split('\n').filter(z => z.startsWith('- ')).map(z => {
@@ -794,7 +802,7 @@ async function poll(force) {
     if (force || txt !== stateText) {
       stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
-      renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); lootInfo(); renderUpdate(S.update);
+      renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     if ($('#tab-campaign').classList.contains('active') && window.loadCampaign) {

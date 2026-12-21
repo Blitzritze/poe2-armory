@@ -34,8 +34,9 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <button data-tab="tree" aria-label="Passive Tree"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M12 11.5l-5 5.2M12 11.5l5 5.2"/></svg><span class="lbl">Passive Tree</span></button>
     <button data-tab="stash" aria-label="Stash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="lbl">Stash</span></button>
     <button data-tab="loot" aria-label="Loot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1.1 12h-10.8z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg><span class="lbl">Loot</span> <span class="counter" id="loot-count"></span></button>
-    <button data-tab="advisor" aria-label="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Advisor</span> <span class="counter" id="advisor-new"></span></button>
+    <button data-tab="advisor" aria-label="Advisor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8 8 0 01-11.7 7.1L4 20l1.3-4.4a8 8 0 1115.2-4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg><span class="lbl">Advisor</span></button>
     <button data-tab="archive" aria-label="Archive"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.2 2"/></svg><span class="lbl">Archive</span></button>
+    <button data-tab="settings" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/></svg><span class="lbl">Settings</span> <span class="counter" id="settings-new"></span></button>
   </nav>
   <div class="status">
     <span id="logger" class="lamp"></span>
@@ -54,7 +55,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
     <label class="switch mode" title="Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.">
       <input type="checkbox" id="gem-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="mode-name">Gem<span class="ov-long"> mode</span></span>
     </label>
-    <button class="design-button" id="design-button" title="Design and language">
+    <button class="design-button" id="design-button" title="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 100 17.6c1 0 1.6-.8 1.6-1.6 0-1.2-1-1.5-1-2.5 0-.9.7-1.5 1.6-1.5h2.2a4.4 4.4 0 004.4-4.4c0-4.3-3.9-7.6-8.8-7.6z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.3" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></svg>
     </button>
   </div>
@@ -62,34 +63,14 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <div class="ov-buttons" id="ov-buttons" hidden>
     <button id="ov-pin" title="Pin: the overlay stays open even when you click into the game">
       <svg viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-3.5-3.5L4 22l-.5-.5L9 16l-3.5-3.5L7 11l4.5.5 4-4z"/></svg></button>
-    <button id="ov-settings" title="Overlay settings">
+    <button id="ov-settings" title="Settings">
       <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm8.6 4.9l1.9 1.5-2 3.4-2.3-.9a7.6 7.6 0 01-2 1.2L16 21h-4l-.4-2.4a7.6 7.6 0 01-2-1.2l-2.3.9-2-3.4 1.9-1.5a7.7 7.7 0 010-2.4L5.3 9.5l2-3.4 2.3.9a7.6 7.6 0 012-1.2L12 3h4l.4 2.4a7.6 7.6 0 012 1.2l2.3-.9 2 3.4-1.9 1.5a7.7 7.7 0 010 2.4z" transform="translate(-2 0)"/></svg></button>
     <button id="ov-close" title="Close (Esc or hotkey)">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="ov-panel window" id="ov-panel" hidden>
-    <div class="row"><span>Hotkey to open and close</span><button class="button small" id="ov-hotkey"></button></div>
-    <div class="quiet small" id="ov-hotkey-info">Click, then press the new key or combination.</div>
-    <div class="small" id="ov-status"></div>
-    <div class="row"><span>Opacity</span><input type="range" id="ov-opacity" min="0.55" max="1" step="0.01"></div>
-    <label class="switch" title="Open quest rewards of your act on top of the game, like the quest log. Drag it by its header, × hides it until the next area with a reward.">
-      <input type="checkbox" id="ov-tracker"><span class="track"></span>Quest tracker on top of the game</label>
-    <label class="switch" title="After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game.">
-      <input type="checkbox" id="ov-card"><span class="track"></span>Show the comparison in the game after copying</label>
-    <div class="row" id="ov-card-more"><select id="ov-card-place" title="Where the card appears"><option value="top">At the top</option><option value="left">On the left</option><option value="right">On the right</option></select>
-      <select id="ov-card-seconds" title="How long the card stays"></select></div>
-    <label class="switch" title="A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item.">
-      <input type="checkbox" id="ov-answers"><span class="track"></span>Tell me when the AI has answered</label>
-    <label class="switch" title="The app starts invisibly when you sign in and waits for the game in the system tray.">
-      <input type="checkbox" id="ov-autostart"><span class="track"></span>Start with Windows</label>
-    <div id="ov-design"></div>
-    <div class="button-group"><button class="button small" id="ov-browser">Open in browser</button>
-      <button class="button small" id="ov-reset">Reset size and position</button></div>
-  </div>
 </header>
 <div id="banner"></div>
 <div id="images-progress" class="images-progress" role="status" hidden></div>
-<div id="design-panel" class="design-panel" hidden></div>
 
 <main>
   <!-- Character: character panel on the left, inventory on the right, build overview below -->
@@ -170,7 +151,6 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <div id="quest-help" class="quiet small" hidden>Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.</div>
           <div id="quest-log" class="small"></div>
           <div id="quests"></div>
-          <div id="quest-follow-part" class="small"></div>
         </div>
       </div>
     </div>
@@ -178,38 +158,32 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 
   <!-- Endgame: ready for maps?, checklist, map tracker, waystone rules -->
   <section id="tab-endgame" class="tab">
-    <div class="campaign">
-      <div class="camp-column">
+    <div class="char-stage"><div class="char-columns">
+      <div class="char-column">
+        <div class="window"><h4 class="char-h">Ready for maps?</h4><div id="eg-checks"></div></div>
         <div class="window">
-          <div class="plate-title"><span class="plate">Ready for maps?</span></div>
-          <div id="eg-checks"></div>
-        </div>
-        <div class="window">
-          <div class="plate-title"><span class="plate">Checklist</span></div>
-          <div class="window-bar top" style="margin:0 0 8px"><span id="eg-list-status" class="quiet small"></span>
-            <button class="button gold small" id="eg-ai" title="The AI uses everything the app knows about you to list what you should do before maps">Create checklist with AI</button></div>
+          <div class="char-h-line"><h4 class="char-h">Checklist</h4><span id="eg-list-status" class="quiet small"></span><span class="button-group"><button class="button gold small" id="eg-ai" title="The AI uses everything the app knows about you to list what you should do before maps">Create checklist with AI</button></span></div>
           <div id="eg-message" class="small"></div>
           <div id="eg-list"></div>
         </div>
       </div>
-      <div class="camp-column">
+      <div class="char-column">
         <div class="window">
-          <div class="plate-title"><span class="plate">Map tracker</span></div>
+          <div class="char-h-line"><h4 class="char-h">Map tracker</h4><button class="help-button" data-more="eg-map-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button></div>
+          <div id="eg-map-help" class="quiet small" hidden>From the game log: entering a map starts the timer, hideout or town pauses it, the next map starts a new run. Deaths and copied items (Ctrl+Alt+C) during the map are counted.</div>
           <div id="eg-map-now"></div>
           <div id="eg-map-stat" class="small" style="margin:10px 0"></div>
           <div id="eg-map-list"></div>
-          <div class="quiet small">From the game log: entering a map starts the timer, hideout or town pauses it, the next map starts a new run. Deaths and copied items (Ctrl+Alt+C) during the map are counted.</div>
         </div>
-        <div class="window">
-          <div class="plate-title"><span class="plate">Waystones</span></div>
+        <div class="window"><h4 class="char-h">Waystones</h4>
           <div class="small">Copy a waystone in the game with <b>Ctrl+Alt+C</b>: the rating appears on top of the game right away, the card with all mods in the loot tab. “Ask AI” answers <b>Run</b>, <b>Reroll</b> or <b>Discard</b>.</div>
-          <h4 class="eg-h">Dangerous (red) and be careful (yellow) for your build</h4>
-          <div id="eg-rules" class="eg-rules"></div>
+          <details class="more" data-open="eg-rules"><summary>Which mods are dangerous for your build</summary>
+            <div class="quiet small">Red is dangerous, yellow means be careful.</div><div id="eg-rules" class="eg-rules"></div></details>
           <div class="button-group" style="margin-top:10px"><button class="button small" id="eg-search" title="The AI builds a search string that hides waystones with dangerous mods (ends up in Campaign → Search strings)">Search string: waystones without dangerous mods</button></div>
           <div id="eg-search-message" class="small"></div>
         </div>
       </div>
-    </div>
+    </div></div>
   </section>
 
   <!-- Skills: skill gems with supports as in the skill panel -->
@@ -335,16 +309,45 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <!-- Advisor: AI, goals, quests -->
   <section id="tab-advisor" class="tab">
     <div class="advisor">
-      <aside class="side-column">
+      <div class="window conversation">
+        <div class="question-box">
+          <textarea id="question" rows="3" placeholder="Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)"></textarea>
+          <div class="question-buttons"><button id="question-send" class="button gold">Ask</button>
+            <button id="overall-advisor" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
+            <button class="ai-line quiet small" id="ai-line" data-go="settings" title="Change it in the settings"></button></div>
+        </div>
+        <div id="answer-new" class="ai-answer md"></div>
+        <div id="ai-history" class="md"></div>
+      </div>
+      <aside class="char-column">
         <div class="window">
-          <div class="plate-title"><span class="plate">Goals</span></div>
+          <div class="char-h-line"><h4 class="char-h">Goals</h4><button class="help-button" data-more="goal-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button></div>
+          <div id="goal-help" class="quiet small" hidden>The AI gets your open goals with every question. Completed ones go to the history.</div>
           <div id="goals" class="goals"></div>
           <div class="goal-new"><input id="goal-text" type="text" placeholder="New goal, e.g. “get a Topaz Charm”">
             <button class="button small" id="goal-add">Add</button></div>
-          <div class="quiet small">The AI gets your open goals with every question. Completed ones go to the history.</div>
         </div>
-        <div class="window" id="ai-window">
-          <div class="plate-title"><span class="plate">AI</span></div>
+        <details class="window char-fold"><summary>What the AI knows about you</summary><div id="knowledge" class="md"></div></details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Archive: history and files -->
+  <section id="tab-archive" class="tab">
+    <div class="archive">
+      <aside class="window"><h4 class="char-h">Archive</h4><div id="archive-list" class="archive-list"></div></aside>
+      <div class="window"><h4 class="char-h" id="archive-title">History</h4><div id="archive-content" class="archive-content"></div></div>
+    </div>
+  </section>
+
+  <!-- Settings: everything that is set once. What belongs to the overlay is only there in the overlay -->
+  <section id="tab-settings" class="tab">
+    <div class="char-stage">
+      <div class="char-columns">
+        <div class="char-column">
+          <div class="window"><h4 class="char-h">Look and language</h4><div id="design-choice"></div></div>
+          <div class="window" id="ai-window">
+            <h4 class="char-h">AI</h4>
           <div class="row"><span>Active</span><span class="value" id="ai-active"></span></div>
           <div id="ai-choice"><div id="ai-warning" class="ai-warning" role="note" hidden><b>EXPERIMENTAL – not tested</b>
             <span>May lead to inconsistencies, wrong calculations or wrong conclusions.</span><span id="ai-warning-local"></span></div>
@@ -354,49 +357,38 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             <label class="ai-field">Provider<select id="ai-provider"></select></label>
             <div id="ai-fields"></div><div id="ai-message" class="small"></div></details></div>
           <details class="knowledge" id="ai-test"><summary>Suitability test</summary><div id="ai-test-content" class="small"></div></details>
-        </div>
-        <div class="window">
-          <div class="plate-title"><span class="plate">Patch status</span></div>
-          <div class="row"><span>Newest patch</span><span class="value" id="patch-latest"></span></div>
-          <div class="row"><span>Evaluated up to</span><span class="value" id="patch-status"></span></div>
-          <div id="patch-new" class="small"></div>
-          <div class="button-group" style="margin-top:8px">
-            <button class="button small" id="patch-check">Check now</button>
-            <button class="button gold small" id="patch-evaluate" hidden>Evaluate with AI</button>
           </div>
-          <div id="patch-message" class="small"></div>
-          <details class="knowledge"><summary>Summary</summary><div id="patch-md" class="md"></div></details>
-          <div class="quiet small">The app finds new patches and hotfixes on poe2db.tw. Alternatively, put patch notes as a file into the “patchnotes” folder.</div>
-          <div class="row sd-header"><span>Game data</span><span class="value" id="sd-status"></span></div>
-          <div id="sd-info" class="small"></div>
-          <button class="button small" id="sd-check" title="Reloads the mod data and checks the app’s fixed lists. Takes about a minute.">Check game data</button>
-          <details class="knowledge" id="sd-details"><summary>What was checked</summary><div id="sd-list" class="small"></div></details>
-          <div class="quiet small">Mod tiers, essences and runes from <a href="https://poe2db.tw/us/" target="_blank" rel="noopener">poe2db.tw</a> (CC BY-NC-SA 3.0, game content © GGG). Checked after every patch and every week.</div>
         </div>
-      </aside>
-      <div class="window conversation">
-        <div class="plate-title"><span class="plate">Advisor</span></div>
-        <div class="question-box">
-          <textarea id="question" rows="3" placeholder="Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)"></textarea>
-          <div class="question-buttons"><button id="question-send" class="button gold">Ask</button>
-            <button id="overall-advisor" class="button" title="Without new drops: the AI re-checks everything, i.e. kept items, gear, passive tree, currency and goals">Re-check everything</button>
-            <div class="quiet small ai-line" id="ai-line"></div></div>
+        <div class="char-column">
+          <div class="window" id="ov-elsewhere"><h4 class="char-h">Overlay</h4><div class="quiet small">Hotkey, opacity, the comparison in the game and the quest tracker are in the settings of the overlay itself. Open it in the game with F2 or your own key.</div></div>
+          <div class="window" id="ov-panel" hidden><h4 class="char-h">Overlay</h4>
+            <div class="set-row"><span>Hotkey to open and close<span class="quiet small"><span id="ov-hotkey-info">Click, then press the new key or combination.</span></span></span><span class="set-control"><button class="button small" id="ov-hotkey"></button></span></div>
+            <div class="small" id="ov-status"></div>
+            <div class="set-row"><span>Opacity</span><span class="set-control"><input type="range" id="ov-opacity" min="0.55" max="1" step="0.01"></span></div>
+            <label class="set-row" title="After Ctrl+Alt+C you see right away what gets better and what gets worse. Clicks go through the card into the game."><span>Show the comparison in the game after copying</span><span class="switch"><input type="checkbox" id="ov-card"><span class="track"></span></span></label>
+            <div class="set-row" id="ov-card-more"><span>Where, and for how long</span><span class="set-control"><select id="ov-card-place" title="Where the card appears"><option value="top">At the top</option><option value="left">On the left</option><option value="right">On the right</option></select>
+              <select id="ov-card-seconds" title="How long the card stays"></select></span></div>
+            <label class="set-row" title="Open quest rewards of your act on top of the game, like the quest log. Drag it by its header, × hides it until the next area with a reward."><span>Quest tracker on top of the game</span><span class="switch"><input type="checkbox" id="ov-tracker"><span class="track"></span></span></label>
+            <label class="set-row" title="A short message on top of the game as soon as the AI has answered, with a sound as when you copy an item."><span>Tell me when the AI has answered</span><span class="switch"><input type="checkbox" id="ov-answers"><span class="track"></span></span></label>
+            <label class="set-row" title="The app starts invisibly when you sign in and waits for the game in the system tray."><span>Start with Windows</span><span class="switch"><input type="checkbox" id="ov-autostart"><span class="track"></span></span></label>
+            <div class="button-group"><button class="button small" id="ov-reset">Reset size and position</button><button class="button small" id="ov-browser">Open in browser</button></div>
+          </div>
+          <div class="window"><h4 class="char-h">From the game log</h4><div id="log-settings"></div></div>
+          <div class="window"><h4 class="char-h">Path of Building 2</h4><div id="pob-settings"></div></div>
+          <div class="window"><h4 class="char-h">Version and data</h4>
+            <div id="version-choice"></div>
+            <div class="set-row"><span><span><span>Newest patch</span> <b id="patch-latest"></b></span><span class="quiet small">Evaluated up to <span id="patch-status"></span></span><span id="patch-new" class="small"></span></span>
+              <span class="set-control"><button class="button small" id="patch-check">Check now</button><button class="button gold small" id="patch-evaluate" hidden>Evaluate with AI</button></span></div>
+            <div id="patch-message" class="small"></div>
+            <div class="set-row"><span><span><span>Game data</span> <b id="sd-status"></b></span><span id="sd-info" class="small"></span></span>
+              <span class="set-control"><button class="button small" id="sd-check" title="Reloads the mod data and checks the app’s fixed lists. Takes about a minute.">Check game data</button></span></div>
+            <details class="knowledge" data-open="patch-summary"><summary>What the app knows about the patches</summary><div id="patch-md" class="md"></div>
+              <div class="quiet small">The app finds new patches and hotfixes on poe2db.tw. Alternatively, put patch notes as a file into the “patchnotes” folder.</div></details>
+            <details class="knowledge" id="sd-details"><summary>What was checked</summary><div id="sd-list" class="small"></div>
+              <div class="quiet small">Mod tiers, essences and runes from <a href="https://poe2db.tw/us/" target="_blank" rel="noopener">poe2db.tw</a> (CC BY-NC-SA 3.0, game content © GGG). Checked after every patch and every week.</div></details>
+          </div>
         </div>
-        <div id="answer-new" class="ai-answer md"></div>
-        <div id="ai-history" class="md"></div>
-        <details class="knowledge"><summary>What the AI knows about your build and the rules</summary><div id="knowledge" class="md"></div></details>
       </div>
-    </div>
-  </section>
-
-  <!-- Archive: history and files -->
-  <section id="tab-archive" class="tab">
-    <div class="archive">
-      <aside class="window side-column">
-        <div class="plate-title"><span class="plate">Archive</span></div>
-        <div id="archive-list" class="archive-list"></div>
-      </aside>
-      <div class="window"><div class="plate-title"><span class="plate" id="archive-title">History</span></div><div id="archive-content" class="archive-content"></div></div>
     </div>
   </section>
   <!-- Required by Grinding Gear Games in exactly this wording, in every language: pathofexile.com/developer/docs#guidelines -->
@@ -434,6 +426,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <script src="/static/self-test.js"></script>
 <script src="/static/updates.js"></script>
 <script src="/static/theme.js"></script>
+<script src="/static/settings.js"></script>
 <script src="/static/overlay.js"></script>
 </body>
 </html>
