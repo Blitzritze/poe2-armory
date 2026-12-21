@@ -1199,6 +1199,8 @@
     "Read export code": "Cargar código de exportación"
   },
   "server": {
+    "Status": "Estado",
+    "Guide": "Guía",
     "Patch status": "Estado de los parches",
     "Weapon": "Arma",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "Lee primero tu panel del personaje. La app compara sus valores con los de Path of Building 2.",

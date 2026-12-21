@@ -1200,6 +1200,8 @@
     "Read export code": "Importar código"
   },
   "server": {
+    "Status": "Situação",
+    "Guide": "Guia",
     "Patch status": "Situação dos patches",
     "Weapon": "Arma",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "Leia primeiro o painel do personagem. O app compara os valores dele com os do Path of Building 2.",

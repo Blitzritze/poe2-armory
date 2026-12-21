@@ -1199,6 +1199,8 @@
     "Read export code": "내보내기 코드 불러오기"
   },
   "server": {
+    "Status": "상태",
+    "Guide": "가이드",
     "Patch status": "패치 상태",
     "Weapon": "무기",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "먼저 캐릭터 창을 읽으세요. 앱이 그 값을 Path of Building 2의 값과 비교합니다.",

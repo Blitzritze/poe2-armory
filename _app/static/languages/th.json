@@ -1199,6 +1199,8 @@
     "Read export code": "นำเข้าโค้ดส่งออก"
   },
   "server": {
+    "Status": "สถานะ",
+    "Guide": "ไกด์",
     "Patch status": "สถานะแพตช์",
     "Weapon": "อาวุธ",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "อ่านหน้าต่างตัวละครก่อน แอปจะเทียบค่าในนั้นกับค่าของ Path of Building 2",

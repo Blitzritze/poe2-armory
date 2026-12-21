@@ -1200,6 +1200,8 @@
     "Read export code": "Dışa aktarma kodunu oku"
   },
   "server": {
+    "Status": "Durum",
+    "Guide": "Rehber",
     "Patch status": "Yama durumu",
     "Weapon": "Silah",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "Önce karakter pencereni okut. Uygulama oradaki değerleri Path of Building 2’ninkilerle karşılaştırır.",

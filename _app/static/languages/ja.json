@@ -1199,6 +1199,8 @@
     "Read export code": "書き出しコードを読み込む"
   },
   "server": {
+    "Status": "状況",
+    "Guide": "ガイド",
     "Patch status": "パッチの状況",
     "Weapon": "武器",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "先にキャラクター画面を読み取ってください。アプリがその値をPath of Building 2の値と比べます。",

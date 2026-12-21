@@ -1200,6 +1200,8 @@
     "Read export code": "Загрузить код экспорта"
   },
   "server": {
+    "Status": "Состояние",
+    "Guide": "Гайд",
     "Patch status": "Патчи",
     "Weapon": "Оружие",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "Сначала считай окно персонажа. Приложение сравнивает его значения со значениями Path of Building 2.",

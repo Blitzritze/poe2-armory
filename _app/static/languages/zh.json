@@ -1199,6 +1199,8 @@
     "Read export code": "匯入代碼"
   },
   "server": {
+    "Status": "狀態",
+    "Guide": "攻略",
     "Patch status": "改版狀態",
     "Weapon": "武器",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "請先讀取角色視窗。程式會把它的數值與 Path of Building 2 比較。",
