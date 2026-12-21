@@ -333,7 +333,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 
 @media (max-width: 1100px) {
   .topbar { grid-template-columns: 1fr; justify-items: center; }
-  .loot-card, .advisor, .archive { grid-template-columns: minmax(0, 1fr); } .advisor > .conversation, .advisor > details[open] { grid-row: auto; }
+  .advisor, .archive { grid-template-columns: minmax(0, 1fr); } .loot-card { grid-template-columns: minmax(330px, 410px) minmax(0, 1fr); gap: 16px; } .loot-left { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; } .loot-icon { max-width: 76px; max-height: 110px; } .advisor > .conversation, .advisor > details[open] { grid-row: auto; }
 }
 
 /* Passive tree */
@@ -443,7 +443,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .sk-sup { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; padding: 0 4px 0 7px; border: 1px solid; border-radius: 10px; }
 .sk-sup button { background: none; border: none; color: var(--quiet); cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1; }
 .sk-sup button:hover { color: var(--bad); }
-@media (max-width: 1150px) { .sk-row > summary { grid-template-columns: 56px minmax(0, 1fr) 14px; gap: 8px 14px; } .sk-cells, .sk-side { grid-column: 2; } .fold-arrow { grid-column: 3; grid-row: 1; } .sk-open { padding-left: 18px; } }
+@media (max-width: 1150px) { .sk-row > summary { grid-template-columns: 56px minmax(0, 1fr) 14px; gap: 8px 14px; } .sk-cells, .sk-side { grid-column: 2; } .sk-row .fold-arrow { grid-column: 3; grid-row: 1; } .sk-open { padding-left: 18px; } }
 
 /* Campaign */
 .camp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; } .camp-head b { color: var(--white); font-size: 19px; } .camp-head .camp-here b { font-size: 15px; } .camp-deaths { margin-left: auto; max-width: 420px; text-align: right; }
@@ -822,3 +822,4 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .eg-answer { font-size: 17px; font-weight: 650; margin-bottom: 4px; } .archive-day { margin: 12px 10px 4px; color: var(--quiet); font-size: 12.5px; }
 /* Classic header: what does not fit goes into a second line, in every language */
 html[data-theme="classic"]:not(.overlay) .topbar { display: flex; flex-wrap: wrap; row-gap: 4px; } html[data-theme="classic"]:not(.overlay) .tabs { flex: 1 1 auto; } html[data-theme="classic"] .tabs { flex-wrap: wrap; } html[data-theme="classic"]:not(.overlay) .status { margin-left: auto; }
+@media (max-width: 860px) { .loot-card { grid-template-columns: minmax(0, 1fr); } }
