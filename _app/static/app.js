@@ -1120,6 +1120,7 @@ async function poll(force) {
       const kp = `${j.status.area}|${j.status.note?.id || ''}|${j.char.level}|${j.drops_hash}`;  // the next steps depend on gear, stash and kept items
       if (kp !== poll.campaign) { poll.campaign = kp; window.loadCampaign(); }
     }
+    if (j.drops_hash !== poll.pob && $('#tab-character').classList.contains('active') && window.loadPobCalc) { poll.pob = j.drops_hash; window.loadPobCalc().catch(() => {}); }  // gear, level and passives count
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
   } catch (e) {

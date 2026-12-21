@@ -305,6 +305,13 @@ class App(unittest.TestCase):
         self.assertNotEqual(server.drops_hash(), before, "the page notices that there are numbers")
         self.assertEqual(server.pob_note()["ok"], True)
 
+    def test_the_page_notices_every_change(self):
+        """The numbers depend on the passive tree and the skills as well."""
+        for p in (server.C.character, server.C.gear, server.C.tree, server.C.skills):
+            before = server.drops_hash()
+            p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            self.assertNotEqual(server.drops_hash(), before, p.name)
+
     def test_something_is_missing(self):
         char = server.read_char()
         char.pop("sync")

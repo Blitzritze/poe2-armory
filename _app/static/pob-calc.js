@@ -37,6 +37,7 @@ function pobProblem() {
 async function loadPobCalc() { renderPobCalc(await loadJson('/api/pob-calc')); }
 function renderPobCalc(p) {
   const box = $('#pob-calc'), enemy = POB_ENEMY();
+  if (document.activeElement?.id === 'pob-folder' && p.on && !p.found) return;  // somebody is typing
   const intro = L`<div class="quiet small">If you have <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building 2</a> on this PC, the loot
     tab also shows how an item changes the damage of your skills and the largest hits you survive. The app only reads its program files. Your builds in it are not touched.</div>`;
   const toggle = L`<label class="tree-follow"><input type="checkbox" id="pob-on" ${p.on ? 'checked' : ''}> <span>Calculate with Path of Building 2</span></label>`;
