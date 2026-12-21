@@ -65,7 +65,7 @@ A new profile takes over only what applies to every character: mechanics, crafti
 - **Make room when you open a window in the game:** switch this on in the settings of the overlay and choose the windows, for example the inventory and the passive tree. When you open one of them, the quest tracker, the card and a pinned overlay disappear at once.
   - Everything comes back when you close the window with the same key, with the key that closes all windows or with `Esc`, and in every new area.
   - The app knows the keys from the settings file of the game. If you change them there, it follows by itself.
-  - The game does not say whether a window is open. If you close it with the mouse, everything comes back the next time you press one of these keys. Letters you type in the chat count as well.
+  - The game does not say whether a window is open, so the app only follows the keys. If you close a window with the mouse, press the key that closes all windows (usually `Space`) afterwards. Otherwise everything stays hidden and then appears over the window when you open it again. `Space`, `Esc` or a new area puts it right. Letters you type in the chat count as well.
   - If you copy an item while the inventory is open, the card still appears. A window with an answer of the AI stays too, because you need it while crafting.
 - ⚙ opens the **Settings** tab. In the overlay it also has the opacity, the quest tracker, **Start with Windows** and **Reset size and position**. In the browser you do not see these.
 - The game must run in a window or in windowed fullscreen.

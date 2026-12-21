@@ -9,7 +9,7 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### New
 
-- **The overlay makes room:** open your inventory, your character, your skills, the passive tree or the world map in the game, and the quest tracker, the card and a pinned overlay disappear. They come back when you close the window. The app takes the keys from the settings of your game, and you choose the windows. Switch it on in the overlay under **Settings**, it is off by default
+- **The overlay makes room:** open your inventory, your character, your skills, the passive tree or the world map in the game, and the quest tracker, the card and a pinned overlay disappear. They come back when you close the window. The app takes the keys from the settings of your game, and you choose the windows. If you close a window with the mouse, press `Space` afterwards, because the app only notices keys. Switch it on in the overlay under **Settings**, it is off by default
 
 ## 1.9.0 (2026-12-21)
 

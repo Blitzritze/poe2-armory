@@ -95,7 +95,7 @@ html.overlay .stab { font-variant: normal; font-family: var(--ov-font); }
 .ov-buttons[hidden] { display: none; }
 .ov-room-more:not([hidden]) { display: grid; gap: 8px; padding: 2px 0 12px; border-bottom: 1px solid var(--line); }
 .ov-room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; font-size: 13.5px; } .ov-room-list label { cursor: pointer; }
-.ov-room-list kbd { margin-left: 2px; padding: 1px 6px; border: 1px solid #ffffff2e; border-radius: 5px; background: #ffffff0d; font: 600 11.5px var(--ov-font, sans-serif); }
+.ov-room-more kbd { margin-left: 2px; padding: 1px 6px; border: 1px solid #ffffff2e; border-radius: 5px; background: #ffffff0d; font: 600 11.5px var(--ov-font, sans-serif); }
 .ov-buttons button {
   width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; cursor: pointer;
   background: transparent; border: 1px solid transparent; color: #b5aa96;

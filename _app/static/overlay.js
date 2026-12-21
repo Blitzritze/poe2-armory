@@ -50,8 +50,7 @@
       const k = await api('/api/game-keys');
       box.innerHTML = !k.close.length ? L('<div class="warning small">The app did not find the keys in the settings of the game. Start the game once, then open this page again.</div>')
         : `<div class="ov-room-list">${k.windows.filter(w => w.keys.length).map(w => `<label><input type="checkbox" data-room="${w.id}" ${settings.room_windows.includes(w.id) ? 'checked' : ''}> ${ROOM_NAMES[w.id]} ${w.keys.map(x => `<kbd>${keyShown(x)}</kbd>`).join(' ')}</label>`).join('')}</div>` +
-          L`<div class="quiet small">Everything comes back with the same key, with ${k.close.map(keyShown).join(' / ')} or in a new area. If you close a window with the mouse, it comes back the next time you press one of these keys.</div>` +
-          L('<div class="quiet small">The keys are the ones you have set in the game. The app only looks whether one of them is pressed, only while the game is in front, and stores nothing.</div>');
+          L`<div class="quiet small">If you close a window with the mouse, press ${`<kbd>${keyShown(k.close[0])}</kbd>`} afterwards. Otherwise everything appears over it when you open it again.</div>`;
     } catch (e) { box.innerHTML = `<div class="error small">${esc(e.message)}</div>`; }
   };
   const keyShown = name => esc(name.split('+').map(x => ({ Ctrl: L('Ctrl'), Space: L('Space') })[x] || x).join('+'));
