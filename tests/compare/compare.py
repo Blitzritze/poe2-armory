@@ -92,13 +92,18 @@ def load_once(app: Path, work: Path, folder: Path) -> None:
 
 
 def labels() -> dict:
-    """English label → the German ones, from the language file of the base version."""
+    """English label → the German ones, from the language file of the base version and, for everything newer, of this one."""
     d = json.loads(git("show", f"{BASE}:_app/static/languages/en.json"))
     out: dict = {}
     for part in ("texte", "server"):
         for german, english in d[part].items():
             plain = [re.sub(r"<[^>]+>", "", x) for x in (english, german)]
             out.setdefault(plain[0], []).append(plain[1])
+    d = json.loads((REPO / "_app/static/languages/de.json").read_text(encoding="utf-8"))
+    for part in ("texts", "server"):
+        for english, german in d[part].items():
+            if isinstance(german, str) and english not in out:
+                out[english] = [german]
     return out
 
 
