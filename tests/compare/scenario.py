@@ -287,6 +287,10 @@ class Run:
         opt = {"start": start, **({"tags": tags} if tags else {})}
         labels = [english] if raw else self.label(english, *values)
         el = self.page.evaluate_handle("([l, n, o, i]) => window.__find(l, n, { ...o, inside: i })", [labels, nth, opt, inside]).as_element()
+        if not el:  # it can be folded up in one of the versions
+            el = self.page.evaluate_handle("([l, n, o, i]) => { const e = window.__find(l, n, { ...o, inside: i || document.querySelector('.tab.active'), folded: true }); if (e) window.__unfold(e); return e; }",
+                                           [labels, nth, opt, inside]).as_element()
+            self.settle()
         if not el:
             raise LookupError(f"no control “{english}” (number {nth + 1})")
         return el
@@ -308,6 +312,44 @@ class Run:
 
     def tab(self, english: str):
         return self.click(english, tags="header nav button")
+
+    def at(self, selector: str, nth: int = 0):
+        """Clicks a control by what it does, for the ones that have another name or place in one of the versions. Opens what it is folded in."""
+        def do():
+            el = self.page.locator(selector).nth(nth).element_handle(timeout=2500)
+            el.evaluate("e => window.__unfold(e)")
+            self.settle()
+            self.page.locator(selector).nth(nth).click(timeout=2500)
+            self.settle()
+        return do
+
+    def has_settings(self) -> bool:
+        """Since 1.9.0 there is a tab for everything that was in a panel at the top right and in the advisor before."""
+        return self.page.evaluate("!!document.querySelector('#tab-settings')")
+
+    def tabs(self) -> list[str]:
+        return [t for t in TABS if t != "Settings" or self.has_settings()]
+
+    def settings(self, english: str = ""):
+        """To the settings: the tab, or the place where they were before. english: that tab, without it the panel."""
+        def do():
+            if self.has_settings():
+                self.tab("Settings")()
+            elif english:
+                self.tab(english)()
+            else:
+                self.page.locator("#design-button, #ov-settings").locator("visible=true").first.click()
+                self.settle()
+        return do
+
+    def value(self, field: str, text: str):
+        """A field of the character panel."""
+        def do():
+            if self.page.locator("#char-edit").count() and not self.page.evaluate("charEditing"):
+                self.at("#char-edit")()
+            self.page.locator(f'[data-field="{field}"]').fill(text)
+            self.settle()
+        return do
 
     def fill(self, english: str, text: str, key: str = "", **kw):
         def do():
@@ -433,12 +475,11 @@ class Run:
 
     def all_views(self, kind: str) -> None:
         for theme in ("Modern", "Classic"):
-            self.step(f"{kind}, {theme}: choose the theme", self.click("Design and language") if kind == "browser" else self.click("Overlay settings"),
-                      self.click(theme, tags="button", start=True, raw=self.lang == "en"), looks=True)
-            self.page.mouse.click(5, 700)
-            if kind != "browser":
-                self.click("Overlay settings")()
-            for t in TABS:
+            self.step(f"{kind}, {theme}: choose the theme", self.settings(), self.at(f'[data-dw-theme="{theme.lower()}"] >> visible=true'), looks=True)
+            self.page.mouse.click(3, 700)
+            if kind != "browser" and not self.has_settings():
+                self.settings()()
+            for t in self.tabs():
                 self.step(f"{kind}, {theme}: {t}", self.tab(t), looks=True)
                 self.step(f"{kind}, {theme}: {t}, everything open", self.open_all, looks=True)
                 self.close_all()
@@ -485,7 +526,7 @@ class Run:
         self.all_views("overlay")
         self.page.context.close()
         self.page = self.main
-        self.step("theme back to modern", self.click("Design and language"), self.click("Modern", tags="button", start=True, raw=self.lang == "en"))
+        self.step("theme back to modern", self.settings(), self.at('[data-dw-theme="modern"] >> visible=true'))
         for colour in ("Amber", "Emerald", "Amethyst", "Ruby", "Ice", "Graphite", "Sapphire"):
             self.step(f"accent colour {colour}", self.click(colour, tags="button"), looks=colour in ("Amber", "Ruby"))
         self.page.keyboard.press("Escape")
@@ -494,8 +535,8 @@ class Run:
         self.tab("Character")()
         self.hover_images("character: item tooltips")
         self.step("character: open an item in the wiki", lambda: self.page.locator("main img").locator("visible=true").nth(1).click())
-        self.step("character: change values", self.fill_at("main input[type=number]", 0, "41"), self.fill_at("main input[type=number]", 4, "950"), self.fill_at("main input[type=number]", 12, "99"), looks=True)
-        self.step("character: reset", self.click("Reset"))
+        self.step("character: change values", self.value("level", "41"), self.value("life", "950"), self.value("cold", "99"), looks=True)
+        self.step("character: reset", self.at("#char-reset"))
         self.step("character: read the screenshot", self.click("Read screenshot"))
         self.step("character: apply", self.click("Apply"))
         self.step("character: other act", self.choose(0, 3))
@@ -521,8 +562,9 @@ class Run:
         self.step("loot: equip", self.click("Equip as", start=True, nth=1))
         self.step("loot: buy and equip", self.click("Bought: equip as", start=True))
         self.step("loot: archive one", self.click("Archive", tags="main button"))
-        self.step("loot: equip a kept item", self.click("Equip as", start=True, nth=8))
-        self.step("loot: remove a kept item", self.click("Remove", tags="button"))
+        kept = self.page.evaluate("(a => a && [a.id, a.comparison.variants[0].slot])(kept.slice().reverse().find(a => a.comparison?.variants?.length))")
+        self.step("loot: equip a kept item", self.at(f'[data-kept="equip"][data-id="{kept[0]}"][data-slot="{kept[1]}"]'))
+        self.step("loot: remove a kept item", self.at('[data-kept="remove"]'))
         self.open_all()
         self.see("loot: everything open after the changes")
         self.step("loot: archive all, but cancel", self.say(False), self.click("Archive all"))
@@ -553,11 +595,11 @@ class Run:
         self.tab("Skills")()
         self.hover_images("skills: tooltips", 40)
         self.step("skills: Gem mode", self.click("Turn on Gem mode"), looks=True)
-        self.step("skills: record supports", self.click("Record supports", nth=1), looks=True)
+        self.step("skills: record supports", self.at('[data-sk="target"]', 1), looks=True)
         self.step("skills: Gem mode off", self.click("Turn off Gem mode"))
-        self.step("skills: remove a support", lambda: self.page.locator("main aside button", has_text="×").first.click())
-        self.step("skills: remove a skill, but cancel", self.say(False), self.click("Remove", tags="main aside button", nth=0))
-        self.step("skills: remove a skill", self.click("Remove", tags="main aside button", nth=3))
+        self.step("skills: remove a support", self.at('[data-sk="remove_support"]'))
+        self.step("skills: remove a skill, but cancel", self.say(False), self.at('[data-sk="delete"]'))
+        self.step("skills: remove a skill", self.at('[data-sk="delete"]', 3))
         self.step("skills: compare with the guide", self.click("Compare with guide"))
         self.step("skills: read the guide", self.click("Read guide screenshot"))
         self.step("skills: read the guide, pasted", self.paste_image)
@@ -591,7 +633,7 @@ class Run:
             self.step(f"tree: click on node {n + 1}", lambda x=x, y=y: (self.page.mouse.click(box["x"] + box["width"] * x / 20, box["y"] + box["height"] * y / 12)))
         self.step("tree: choose an attribute", lambda: [self.page.mouse.click(box["x"] + box["width"] * x / 20, box["y"] + box["height"] * y / 12, button="right") for x, y in spots])
         self.step("tree: undo", self.click("↶ Undo"))
-        self.step("tree: edit off", self.click("Edit current"), self.click("Fit"))
+        self.step("tree: edit off", self.at("#tree-edit-open" if self.has_settings() else '[data-edit="current"]'), self.click("Fit"))
         self.step("tree: take the next point", lambda: self.page.locator("main aside button", has_text="✓").first.click())
         for o in range(1, 8):
             self.step(f"tree: target {o}", self.choose(0, o))
@@ -600,9 +642,9 @@ class Run:
         self.step("tree: use as final target", self.click("Use as final target"))
         self.step("tree: rename", self.say("Very cheap"), self.click("Rename"))
         self.step("tree: empty own target", self.say("Empty one", False), self.choose(0, -1))
-        self.step("tree: delete", self.click("Delete", tags="main button"))
+        self.step("tree: delete", self.at('[data-target-action="delete"]'))
         self.step("tree: automatic target", self.choose(0, 0))
-        self.step("tree: screenshot without a tree", self.click("Screenshot → {0}", self.label("Current")[0]))
+        self.step("tree: screenshot without a tree", self.at('[data-screenshot="current"]'))
         self.step("tree: view for the screenshot", self.click("Current", tags="main button"))
         middle = {"x": box["x"] + box["width"] * .25, "y": box["y"] + box["height"] * .25, "width": box["width"] * .5, "height": box["height"] * .5}
         picture = self.page.screenshot(clip=middle)  # only the middle: recognising a tree takes long
@@ -622,9 +664,10 @@ class Run:
         self.step("campaign: own search string", self.fill("Name", "My <i>own</i>"), self.fill('e.g. "Rings" "Lightning Res"', '"Boots"'), self.click("Save", tags="main button"))
         self.step("campaign: copy", self.click("Copy", tags="main button"))
         self.notes.append("clipboard: " + self.page.evaluate("navigator.clipboard.readText()"))
-        self.step("campaign: delete, but cancel", self.say(False), self.click("Delete", tags="main button"))
-        self.step("campaign: delete", self.click("Delete", tags="main button", nth=1))
-        self.step("campaign: tick off a quest", self.tick(-1, "#quests"), self.tick(4, "#quests"))
+        self.step("campaign: delete, but cancel", self.say(False), self.at('[data-search="delete"]'))
+        self.step("campaign: delete", self.at('[data-search="delete"]', 1))
+        quests = self.page.evaluate("S.char.quests.filter(q => q.act >= S.calculated.act).map(q => q.id)")
+        self.step("campaign: tick off a quest", *(self.at(f'#quests input[data-quest="{quests[n]}"]') for n in (-1, 4)))
         self.step("campaign: vendor speaks", self.game("[SCENE] Set Source [Ziggurat Encampment]", "Servi: Welcome back."))
         self.step("campaign: next act", self.game("[SCENE] Set Source [Kingsmarch]"), looks=True)
 
@@ -648,12 +691,12 @@ class Run:
         self.step("advisor: new goal", self.fill("New goal, e.g. “get a Topaz Charm”", "Get <b>boots</b>, Weg oder Stiefel", "Enter"))
         self.step("advisor: goal done", self.tick(0))
         self.step("advisor: delete a goal", lambda: self.page.locator("main button", has_text="×").locator("visible=true").first.click())
-        self.step("advisor: patch notes, check", self.click("Check now"))
+        self.step("advisor: patch notes, check", self.settings("Advisor"), self.click("Check now"))
         self.step("advisor: patch notes, evaluate", self.click("Evaluate with AI"))
         self.step("advisor: check the game data", self.click("Check game data"), self.wait_enabled("Check game data"))
         self.step("advisor: game data, report", self.open_all)
         self.close_all()
-        self.step("advisor: AI settings", self.click("Provider and model"), looks=True)
+        self.step("advisor: AI settings", lambda: self.page.evaluate("document.querySelector('#ai-settings').open = true"), looks=True)
         for i in range(7):
             self.step(f"advisor: provider {i + 1}", self.choose(0, i), looks=True)
         port = self.ai_port
@@ -682,7 +725,7 @@ class Run:
         self.step("advisor: suitability test", self.click("Suitability test"), self.click("Test {0}", "fake-12b"), self.wait_for("of 6 passed", "von 6 bestanden"), looks=True)
         self.step("advisor: model that refuses an extra", self.click("Provider and model"), self.click("Provider and model"), self.fill_at("main input[list]", 0, "fake-70b"))
         self.every_feature()
-        self.step("advisor: back to Claude", self.tab("Advisor"), self.choose(0, 0), self.click("Use {0}", "Claude"))
+        self.step("advisor: back to Claude", self.settings("Advisor"), self.choose(0, 0), self.click("Use {0}", "Claude"))
         self.step("advisor: suitability test of Claude", self.click("Test {0}", "Opus 5.5"), self.wait_for("of 6 passed", "von 6 bestanden"))
         self.close_all()
 
@@ -715,11 +758,9 @@ class Run:
     def setup(self) -> None:
         self.tab("Skills")()
         for _ in range(8):  # the button for the setup only shows up while something is missing
-            remove = self.page.locator("main aside button", has_text=re.compile(f"^({'|'.join(self.label('Remove'))})$")).locator("visible=true")
-            if not remove.count():
+            if not self.page.locator('[data-sk="delete"]').count():
                 break
-            remove.first.click()
-            self.settle()
+            self.at('[data-sk="delete"]')()
         dialog = "body > div"
         self.step("setup: open", lambda: self.page.locator("header button").locator("visible=true").nth(0).click(), looks=True)
         nav = f"{dialog} nav button"
@@ -750,7 +791,7 @@ class Run:
         self.step("new character: create", lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Thornling"), self.choose(0, 1, dialog), self.choose(1, 1, dialog),
                   self.fill_at(fields, 0, "3"), self.click("SSF", tags="body > div label"), self.reloads(lambda: self.page.locator(f"{dialog} button", has_text=self.label("Create character")[0]).click()), looks=True)
         self.step("new character: later", self.click("Continue later"))
-        for t in TABS:
+        for t in self.tabs():
             self.step(f"new character: {t}", self.tab(t), self.open_all)
         self.close_all()
         self.step("new character: same name again", self.choose(0, "＋", "header"), page("Character"), lambda: self.page.locator(f"{dialog} input").locator("visible=true").nth(0).fill("Briarwen"), self.click("Create character"))
@@ -763,15 +804,13 @@ class Run:
         """The overlay page with its window controls, then tray, hotkey, notifications and the quest tracker."""
         self.main = self.page
         self.open("/?overlay=1", bridge=True, width=1420)
-        self.step("overlay: settings", self.click("Overlay settings"), looks=True)
-        self.step("overlay: opacity", lambda: self.page.locator("header input[type=range]").fill("0.7"))
-        for i in (1, 0):  # stash and gem mode are labels without a panel: the switches of the panel come last
-            self.step(f"overlay: switch {i + 1} of the panel", lambda i=i: self.page.locator("header label").locator("visible=true").nth(-1 - i).click())
-        self.step("overlay: switch the tracker back on", lambda: self.page.locator("header label").locator("visible=true").nth(-2).click())
-        key = "header div button"
+        self.step("overlay: settings", self.settings(), looks=True)
+        self.step("overlay: opacity", lambda: self.page.locator("#ov-opacity").fill("0.7"))
+        for name in ("answers", "autostart", "answers", "tracker", "card", "tracker", "card"):
+            self.step(f"overlay: switch {name}", self.at(f"label:has(#ov-{name})"))
         for name, keys in (("cancel", ["Escape"]), ("letter", ["a"]), ("F8", ["F8"]), ("F9", ["F9"]), ("F3", ["F3"]), ("combination", ["Control", "Alt+k"])):
             def press(keys=keys):
-                self.page.locator(key, has_text=re.compile(r"^\s*(F\d|Ctrl|Strg)")).locator("visible=true").first.click()
+                self.page.locator("#ov-hotkey").click()
                 for k in keys:
                     self.page.keyboard.press("Control+Alt+k" if k == "Alt+k" else k)
             self.step(f"overlay: hotkey, {name}", press)
@@ -808,15 +847,15 @@ class Run:
         self.page.reload()
         self.settle()
         for name in (other, back):
-            self.click("Design and language")()
+            self.settings()()
             self.reloads(lambda: self.page.locator("button", has_text=re.compile(f"^{name}$")).locator("visible=true").first.click())()
             self.lang = {"Deutsch": "de", "English": "en"}[name]
-            for t in TABS:
+            for t in self.tabs():
                 self.step(f"switched to {name}: {t}", self.tab(t), self.open_all)
             self.close_all()
 
     def quit(self) -> None:
-        self.step("quit", self.click("Design and language"), self.click("Quit Armory"), lambda: self.server.wait(15),
+        self.step("quit", self.settings(), self.click("Quit Armory"), lambda: self.server.wait(15),
                   self.wait_for("No connection to the app", "Keine Verbindung zur App"))
 
     def restart(self) -> None:
@@ -825,7 +864,7 @@ class Run:
         self.ports.append(self.port)
         self.start()
         self.open("/")
-        for t in TABS:
+        for t in self.tabs():
             self.step(f"after the restart: {t}", self.tab(t), self.open_all)
 
 

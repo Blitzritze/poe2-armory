@@ -76,11 +76,21 @@
   // Controls by their visible text, tooltip or placeholder, never by id or class
   // The buttons for the other weapon sets exist since 1.3.0. Without them the same number means the same button in every version
   const otherSet = el => /^(weapon|offhand)[23]$/.test(el.dataset.slot || '');
-  window.__find = (labels, nth = 0, { start = false, inside = null, tags = 'button, summary, a, label, input, textarea, select' } = {}) => {
+  window.__find = (labels, nth = 0, { start = false, inside = null, folded = false, tags = 'button, summary, a, label, input, textarea, select' } = {}) => {
     const want = labels.map(l => tidy(l).toLowerCase());
     const fits = s => { const t = tidy(s || '').toLowerCase(); return t && want.some(w => (start ? t.startsWith(w) : t === w)); };
-    const all = [...(inside || document).querySelectorAll(tags)].filter(el => el.checkVisibility({ visibilityProperty: true }) && !otherSet(el));
-    return all.filter(el => fits(el.innerText) || fits(el.title) || fits(el.placeholder) || fits(el.getAttribute('aria-label')))[nth] || null;
+    const all = [...(inside || document).querySelectorAll(tags)].filter(el => folded || el.checkVisibility({ visibilityProperty: true }) && !otherSet(el));
+    return all.filter(el => fits(folded ? el.textContent : el.innerText) || fits(el.title) || fits(el.placeholder) || fits(el.getAttribute('aria-label')))[nth] || null;
+  };
+  // Opens everything a control is folded in: details, parts behind “More” and “?”, and the parts of the panel next to the tree
+  window.__unfold = el => {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (e.tagName === 'DETAILS' && !e.open && el.closest('summary')?.parentElement !== e) e.open = true;
+      if (!e.hidden) continue;
+      if (e.matches('.tree-panel')) document.querySelector(`#tree-tabs [data-tree-tab="${e.dataset.panel}"]`).click();
+      else if (e.id === 'tree-edit-bar') document.querySelector('#tree-edit-open').click();
+      else if (e.id) document.querySelector(`[data-more="${e.id}"]`)?.click();
+    }
   };
   const ready = () => !busy && !pending.size && (!intervals || updated > changed) && [...document.images].every(i => { if (!i.checkVisibility()) return true; i.loading = 'eager'; return i.complete; })
     && ![...document.querySelectorAll('canvas')].some(c => c.checkVisibility() && c.width < 2) && document.fonts.status === 'loaded';
