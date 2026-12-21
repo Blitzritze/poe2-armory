@@ -27,7 +27,7 @@ let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount =
 let cardWin = null, cardId = null, cardTimer = null, cardReady = false, cardWaiting = false;
 let answerWin = null, answerOpen = false, answerId = null;
 let autostartOn = false, languageSet = null;
-let away = false, pinnedAway = false, roomSeen = -1, listening = false;
+let away = false, pinnedAway = false /* a pinned overlay that comes back by itself */, roomSeen = -1, listening = false;
 const startTime = Date.now();
 
 // Language as set in the app (comes with every request to /api/window)
@@ -164,9 +164,10 @@ async function tick() {
     if (everConnected && Date.now() - lastConnection > 20000) return app.quit();
     if (!everConnected && Date.now() - startTime > 180000) return app.quit();
   }
-  const gameInFront = !!(f && f.game);
+  const gameInFront = !!(f && f.game), elsewhere = !!f && !gameInFront && !isOwnPid(f.pid);  // elsewhere: another program is in front, for example the browser
   if (f) gameWasInFront = gameInFront;
   makeRoom(!!(settings.room && f && f.away));
+  if (elsewhere) leaveScreen(); else if (gameInFront) bringBack();
   if (settings.room && !listening) listen();
   if (f && f.note) {
     if (notificationId !== null && f.note.id !== notificationId) {
@@ -198,10 +199,23 @@ async function tick() {
     if (hotkeyError !== !hotkeyActive) { hotkeyError = !hotkeyActive; trayMenu(); }
   }
   if (!gameInFront) releaseHotkey();
-  // Another window became active (e.g. a click into the game): close, unless pinned
   if (!win || win.isDestroyed()) return;
   updateTracker(gameInFront, f);
-  if (f && win.isVisible() && !settings.pinned && Date.now() - shownAt > 500 && !isOwnPid(f.pid)) hideWindow();
+  // A click into the game closes the overlay, unless it is pinned
+  if (gameInFront && win.isVisible() && !settings.pinned && Date.now() - shownAt > 500) hideWindow();
+}
+
+// Another program is in front: nothing stays on top of it. A pinned overlay comes back with the game
+function leaveScreen() {
+  if (toast && !toast.isDestroyed() && toast.isVisible()) toast.hide();
+  if (!win || win.isDestroyed() || !win.isVisible() || Date.now() - shownAt <= 500) return;
+  if (settings.pinned) pinnedAway = true;
+  win.hide();
+}
+function bringBack() {
+  if (!pinnedAway || away || !gameWasInFront) return;
+  pinnedAway = false;
+  if (settings.pinned && win && !win.isDestroyed() && !win.isVisible()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.webContents.send('ov:shown'); }
 }
 
 // A window of the game has been opened: tracker, card and a pinned overlay go away and come back when it is closed. The app follows the keys for this
@@ -213,10 +227,7 @@ function makeRoom(on) {
     hideCard();
     if (win && !win.isDestroyed() && win.isVisible() && !win.isFocused()) { pinnedAway = true; win.hide(); }
     if (trackerWin && !trackerWin.isDestroyed()) trackerWin.hide();
-  } else if (pinnedAway) {
-    pinnedAway = false;
-    if (settings.pinned && gameWasInFront && win && !win.isDestroyed() && !win.isVisible()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.webContents.send('ov:shown'); }
-  }
+  } else bringBack();
 }
 // The app answers as soon as a key has been pressed. Waiting for the next look would show the overlay on top of the window for a moment
 async function listen() {
