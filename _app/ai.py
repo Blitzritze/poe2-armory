@@ -86,7 +86,7 @@ PROGRESS: dict = {}                     # progress of download and suitability t
 
 def _read() -> dict:
     try:
-        return json.loads(settings_file().read_text(encoding="utf-8", errors="replace"))
+        return json.loads(settings_file().read_text(encoding="utf-8-sig", errors="replace"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
@@ -251,7 +251,7 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
 
 def _key_file() -> dict:
     try:
-        d = json.loads(KEY_FILE.read_text(encoding="utf-8", errors="replace"))
+        d = json.loads(KEY_FILE.read_text(encoding="utf-8-sig", errors="replace"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
     if "eigener" in d:  # name until December 2026

@@ -52,6 +52,20 @@ class Files(unittest.TestCase):
         self.change(old_encoding, self.json_files())
         self.start()
 
+    def test_a_mark_at_the_start(self):
+        texts = [self.base / "Briarwen" / n for n in ("gear.txt", "knowledge.md", "guide.txt")]
+        self.change(lambda content: b"\xef\xbb\xbf" + content, [*self.json_files(), *texts])
+        with mock.patch.object(server, "C", self.start()):
+            self.assertIn("weapon", server.read_gear()[1])
+            self.assertEqual(server.read(server.C.knowledge)[:1], "#")
+
+    def test_a_language_file_with_a_mark_at_the_start(self):
+        (self.base / "it.json").write_bytes(b"\xef\xbb\xbf" + '{"_name": "Italiano", "texts": {"Save": "Salva"}, "server": {}}'.encode())
+        with mock.patch.object(translation, "FOLDER", self.base):
+            self.addCleanup(translation.catalog.cache_clear)
+            translation.catalog.cache_clear()
+            self.assertEqual(translation.catalog("it").get("texts"), {"Save": "Salva"})
+
     def test_a_damaged_file_that_can_be_loaded_again_counts_as_missing(self):
         with mock.patch.object(gamedata, "DIR", self.base):
             for content in (b'{"pages": "\xfc"}', b"{", b"\0\0\0\0"):

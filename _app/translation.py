@@ -37,7 +37,7 @@ def catalog(code: str) -> dict:
     if code == DEFAULT:
         return ENGLISH
     try:
-        k = json.loads((FOLDER / f"{code}.json").read_text(encoding="utf-8"))
+        k = json.loads((FOLDER / f"{code}.json").read_text(encoding="utf-8-sig"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {"texts": {}, "server": {}}
     return {**k, **{part: {a: b for a, b in k.get(part, {}).items() if b} for part in ("texts", "server")}}

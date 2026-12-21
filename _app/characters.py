@@ -122,7 +122,7 @@ def convert_fields(folder: Path, rules: dict, backup: Path) -> int:
 
 def _read_json(p: Path, standard):
     try:
-        return json.loads(p.read_text(encoding="utf-8", errors="replace"))  # one letter in another encoding must not stop the start
+        return json.loads(p.read_text(encoding="utf-8-sig", errors="replace"))  # one letter in another encoding must not stop the start
     except (FileNotFoundError, json.JSONDecodeError):
         return standard
 
