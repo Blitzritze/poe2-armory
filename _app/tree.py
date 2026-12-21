@@ -594,8 +594,8 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     }
 
 
-def summary(status: dict, class_text: str, act: int = 0, level: int | None = None) -> str:
-    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next."""
+def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True) -> str:
+    """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room."""
     K = compact()["nodes"]
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
@@ -639,8 +639,8 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         if jw:
             lines.append(f"Jewel sockets allocated: {len(jw)}")
 
-    lines.append(f"Limits of the game: level {MAX_LEVEL}, {MAX_POINTS} passive points in total including the ones from quests, {MAX_ASCENDANCY} ascendancy points. "
-                 "Never suggest more. If the points are not enough, name what to take back.")
+    if limits:
+        lines.append(f"Limits of the game: level {MAX_LEVEL}, {MAX_POINTS} passive points including the ones from quests, {MAX_ASCENDANCY} ascendancy points. If they are not enough, name what to take back.")
     if current["nodes"]:
         tree_text("Current tree (actually allocated)", current)
     else:

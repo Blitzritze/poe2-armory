@@ -570,7 +570,8 @@ class App(unittest.TestCase):
             self.assertEqual(server.pob_swap(["c", "d"])["missing"], 0)
             with self.assertRaises(RuntimeError):
                 server.pob_swap(["a", "nonsense"])
-            self.assertIn("123 passive points in total", server.tree.summary(server.tree.read(server.C.tree), "Druid"))
+            self.assertIn("123 passive points including the ones from quests", server.tree.summary(server.tree.read(server.C.tree), "Druid"))
+            self.assertNotIn("123", server.tree.summary(server.tree.read(server.C.tree), "Druid", limits=False), "a small model has no room for it")
 
     def test_words_of_the_game(self):
         """The page gets the names as the game writes them, wherever they are in an answer."""

@@ -4308,7 +4308,7 @@ def tree_text(z: dict) -> str:
     if not (tree.DIR / "compact.json").exists():
         return "Not recorded yet."
     try:
-        return tree.summary(tree.read(C.tree), z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1))
+        return tree.summary(tree.read(C.tree), z["char"].get("class", ""), z["calculated"]["act"], int(z["char"].get("level") or 1), not ai.limit_chars())
     except Exception as e:  # noqa: BLE001 - the tree must never prevent a question to the AI
         return f"Not available ({e})."
 
