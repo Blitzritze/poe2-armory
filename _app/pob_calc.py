@@ -31,7 +31,7 @@ NEEDED = ("Launch.lua", "manifest.xml", "lua51.dll", "lua-utf8.dll")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 START_S, ANSWER_S, IDLE_S = 60, 10, 600
 KNOWN_RESULTS = 400
-ENEMY_MATTERS = 5  # percentage points between the change in the skill window and the one against the enemy
+ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
 SLOTS = {ours: theirs for theirs, ours in pob_code.SLOTS.items()}
 QUESTS = {ours: node for node, ours in pob_code.QUESTS.items()}
@@ -337,7 +337,8 @@ def own_skills(sets: dict[int, list[dict]], parts: dict[int, list[dict]]) -> lis
         for d in [x for x in parts.get(n, []) if x["name"] == first["name"]] if n else []:
             hit, over_time = d.get("AverageDamage") or 0, d.get("TotalDot") or 0
             if (hit or over_time) and not any(x["name"] == d["name"] and x["part"] == d["part"] for x in out):
-                out.append({"name": d["name"], "part": d["part"], "minion": d["minion"], "set": n, "hit": round(hit, 2), "over_time": 0 if hit else round(over_time, 2)})
+                out.append({"name": d["name"], "part": d["part"], "minion": d["minion"], "set": n, "hit": round(hit, 2), "over_time": 0 if hit else round(over_time, 2),
+                            "enemy": round(d["EnemyDamage"], 2) if hit and d.get("EnemyDamage") else None})
     return out
 
 

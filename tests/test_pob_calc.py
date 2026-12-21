@@ -158,7 +158,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(change({1: s(100)}, {1: s(0, off=True)}), [{"set": 1, "works": False}])
         self.assertEqual(change({1: s(100, off=True), 2: s(100)}, {1: s(100, off=True), 2: s(150)}), [{"set": 2, "hit": 50.0, "speed": 0.0, "over_time": None}])
         against = lambda hit, enemy: [{**s(hit)[0], "EnemyDamage": enemy}]  # noqa: E731
-        self.assertEqual(change({1: against(100, 80)}, {1: against(70, 58)}), [{"set": 1, "hit": -30.0, "speed": 0.0, "over_time": None}], "the enemy makes no difference worth telling")
+        self.assertEqual(change({1: against(100, 80)}, {1: against(70, 57)}), [{"set": 1, "hit": -30.0, "speed": 0.0, "over_time": None}], "the enemy makes no difference worth telling")
         self.assertEqual(change({1: against(100, 80)}, {1: against(100, 92)}), [{"set": 1, "hit": 0.0, "speed": 0.0, "over_time": None, "enemy": 15.0}], "penetration for example")
         self.assertEqual(pob_calc.defence_changes(STATS, {**STATS, "FireMaximumHitTaken": 1000, "ChaosMaximumHitTaken": 800}),
                          [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}, {"key": "chaos", "before": None, "after": 800, "percent": None}])
@@ -304,7 +304,7 @@ class App(unittest.TestCase):
         s = self.finished()
         self.assertEqual((s["ok"], s["problems"]), (True, []))
         self.assertEqual((s["hits"]["physical"], s["next_hits"]["physical"], s["next_act"]), (1000, 1000, server.read_char()["act"] + 1))
-        self.assertEqual([(d["name"], d["part"], d["hit"]) for d in s["skills"]], [("Entangle", "Fissures", 100), ("Entangle", "Vines", 25)])
+        self.assertEqual([(d["name"], d["part"], d["hit"], d["enemy"]) for d in s["skills"]], [("Entangle", "Fissures", 100, 80), ("Entangle", "Vines", 25, 80)])
         self.assertEqual(server.read_json(server.C.at_sync, {})["time"], server.read_char()["sync"]["time"], "it keeps the character the panel belongs to")
         n = self.process.asked.count(("load",))
         self.assertTrue(self.finished()["ok"])
@@ -383,7 +383,8 @@ class Real(unittest.TestCase):
                 self.assertGreater(before[0]["AverageDamage"], 0)
                 parts = p.ask("parts", 1)["parts"]
                 self.assertEqual([x["part"] for x in parts], ["Fissures", "Vines"])
-                self.assertEqual(parts[0]["AverageDamage"], before[0]["AverageDamage"])
+                self.assertEqual([parts[0][k] for k in ("AverageDamage", "EnemyDamage")], [before[0][k] for k in ("AverageDamage", "EnemyDamage")])
+                self.assertLess(parts[1]["EnemyDamage"], parts[0]["EnemyDamage"])
                 self.assertEqual(p.ask("skills", 1)["skills"], before, "looking at the parts changes nothing")
                 self.assertEqual(after["stats"]["ColdResistTotal"] - r["stats"]["ColdResistTotal"], 21)
                 self.assertFalse([x for x in p.ask("safety")["refused"] if x.startswith(("write", "read", "popen"))])

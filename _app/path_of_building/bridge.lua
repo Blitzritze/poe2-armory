@@ -108,31 +108,31 @@ local function withoutRandomElement(env)
 end
 
 -- Calculates with something else than what the build has, for example another item. set: the weapon set that is active meanwhile, every skill
--- belongs to it. gem, part: the numbers of the skill window of the game instead, without an enemy, for this part of the skill (“Fissures” or “Vines”).
--- Nothing of the build stays changed
-local function calculate(set, what, gem, part)
+-- belongs to it. gem, part: for this part of a skill (“Fissures” or “Vines”). shown: the numbers of the skill window of the game instead, without an
+-- enemy. Nothing of the build stays changed
+local function calculate(set, what, gem, part, shown)
 	if not ready then
 		error("no character is loaded", 0)
 	end
 	local calcs, active, input = build.calcsTab.calcs, build.itemsTab.activeItemSet, build.calcsTab.input
-	local setBefore, modeBefore, partBefore = active.weaponSet, input.misc_buffMode, gem and gem.statSetCalcs
-	active.weaponSet = set
-	if gem then
-		input.misc_buffMode = "BUFFED"
-		gem.statSetCalcs = gem.gemData and gem.gemData.grantedEffect and { [gem.gemData.grantedEffect.id] = part } or nil
+	local setBefore, modeBefore, partBefore, partShown = active.weaponSet, input.misc_buffMode, gem and gem.statSet, gem and gem.statSetCalcs
+	active.weaponSet, input.misc_buffMode = set, "BUFFED"
+	local effect = gem and gem.gemData and gem.gemData.grantedEffect
+	if effect then
+		gem.statSet, gem.statSetCalcs = { [effect.id] = part }, { [effect.id] = part }
 	end
 	local ok, env = pcall(function()
-		local env = calcs.initEnv(build, gem and "CALCS" or "CALCULATOR", what)
+		local env = calcs.initEnv(build, shown and "CALCS" or "CALCULATOR", what)
 		env.triggerSourceCache = {}
-		if gem then
+		if shown then
 			withoutRandomElement(env)
 		end
 		calcs.perform(env)
 		return env
 	end)
 	active.weaponSet, input.misc_buffMode = setBefore, modeBefore
-	if gem then
-		gem.statSetCalcs = partBefore
+	if effect then
+		gem.statSet, gem.statSetCalcs = partBefore, partShown
 	end
 	if not ok then
 		error(plain(env), 0)
@@ -150,7 +150,7 @@ local function skills(set, slot, item)
 			local env = calculate(set, what)
 			local skill = env.player.mainSkill
 			local flags = skill and skill.activeEffect and skill.activeEffect.statSet and skill.activeEffect.statSet.skillFlags or {}
-			local shown = calculate(set, what, gem, 1).player.output
+			local shown = calculate(set, what, gem, 1, true).player.output
 			local d = numbers(shown.Minion or shown, DAMAGE)
 			d.EnemyDamage = numbers(env.player.output.Minion or env.player.output, DAMAGE).AverageDamage
 			d.name, d.minion, d.off = gem.nameSpec or "", shown.Minion ~= nil, flags.disable and true or false
@@ -168,8 +168,9 @@ local function parts(set)
 		local effect = gem and gem.gemData and gem.gemData.grantedEffect
 		if not group.source and effect then
 			for n, part in ipairs(effect.statSets or {}) do
-				local output = calculate(set, { mainSocketGroup = i }, gem, n).player.output
+				local output, enemy = calculate(set, { mainSocketGroup = i }, gem, n, true).player.output, calculate(set, { mainSocketGroup = i }, gem, n).player.output
 				local d = numbers(output.Minion or output, DAMAGE)
+				d.EnemyDamage = numbers(enemy.Minion or enemy, DAMAGE).AverageDamage
 				d.name, d.part, d.minion = gem.nameSpec or "", #effect.statSets > 1 and tostring(part.label or n) or "", output.Minion ~= nil
 				out[#out + 1] = d
 			end

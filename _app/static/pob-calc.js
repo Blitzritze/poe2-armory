@@ -69,14 +69,14 @@ function renderPobCalc(p) {
     const hits = p.ok ? Object.entries(p.hits).map(([k, v]) => row(k === 'physical' ? L('Physical') : `<span class="e-${k}">${ELEM[k]}</span>`,
       `<span class="${v === least ? 'pob-least' : ''}">${v == null ? L('immune') : fmt(v)}</span>` + (p.next_hits && p.next_hits[k] !== v ? ` <span class="quiet">(${p.next_hits[k] == null ? L('immune') : fmt(p.next_hits[k])})</span>` : ''))).join('') : '';
     const skills = p.ok ? p.skills.map(s => row(esc(gameWord(s.name)) + (s.part ? ` <span class="quiet small">${esc(gameWord(s.part))}</span>` : '') + (s.minion ? L(' <span class="quiet small">(minions)</span>') : ''),
-      s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)))).join('') : '';
+      s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)) + (s.enemy == null ? '' : ` <span class="quiet">(${fmt(Math.floor(s.enemy))})</span>`))).join('') : '';
     const waiting = L`<div class="thinking small">Path of Building 2 ${esc(p.version)} is starting and calculates your character …</div>`;
     r = p.ok || p.checking ? L`<div class="build-grid">
       <div><h4>Largest hit you survive</h4>${p.checking ? waiting : hits}<div class="quiet small pob-hint">${p.checking ? '' : L('A single hit up to this size leaves you alive if your Life is full. Higher is better, your weakest is red.') +
         (p.next_hits ? L` In brackets: ${p.next_act > 6 ? L('in the endgame') : L`in Act ${p.next_act}`}, with its higher resistance penalty.` : '')}</div></div>
-      <div><h4>Average damage per hit</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L('The same numbers as in the skill window of the game, with full Life and Mana. Do not compare skills with each other: some hit several times per use.')}</div></div>
+      <div><h4>Average damage per hit</h4>${skills}<div class="quiet small pob-hint">${p.checking ? '' : L`As in the skill window of the game, with full Life and Mana. In brackets: against ${enemy[p.enemy]}, with its armour and resistances. Do not compare skills with each other: some hit several times per use.`}</div></div>
       <div><h4>Settings</h4>${toggle}
-        <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits depend on it. For damage it is named if it makes a difference">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
+        <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits and the damage in brackets depend on it">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
         ${p.ok ? L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>` : ''}</div></div>` +
       (p.ok ? infoBox([L('<b>What it is for:</b> copy an item in the game. The loot tab then shows how much it changes these numbers, before you equip it. Your kept items show it too, and the AI gets the numbers for its verdict.')]) : '')
       : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
