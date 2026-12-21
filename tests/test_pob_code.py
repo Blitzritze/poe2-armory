@@ -288,6 +288,9 @@ class Lines(unittest.TestCase):
             self.assertFalse(pob_code.alike(other, own))
         corrupted = poeitem.parse(first("{prefix}+20 to maximum Life", "Twice Corrupted", name="Maelstrom Nail")["text"])
         self.assertTrue(pob_code.alike(game(*mods, "--------", "Twice Corrupted"), corrupted))
+        for told, shown, same in (("0.2", "0.20(0.17-0.20)", True), ("1", "1.00", True), ("0.2", "0.25", False), ("2", "20", False)):  # Path of Building leaves out zeros at the end
+            text = "Gains {} Charges per Second"
+            self.assertIs(pob_code.alike(game("{ Suffix Modifier }", text.format(shown)), poeitem.parse(first("{suffix}" + text.format(told), name="Maelstrom Nail")["text"])), same, (told, shown))
 
     def test_gems(self):
         groups = ('<Skill enabled="true"><Gem gemId="x/SkillGemEntangle" level="10" corruptLevel="1"/></Skill><Skill enabled="true" removed="true" source="Item:1:Pole"><Gem gemId="x/SupportGemArcaneTempo"/></Skill>'
@@ -695,6 +698,17 @@ class TakingOver(unittest.TestCase):
         server.import_pob_code({"code": code(11), "parts": {"skills": True}})
         info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
         self.assertEqual((info["level"], info["quality"], info["tags"]), (11, 10, "Spell, AoE, Sustained, Physical, Duration, Repeatable, Plant"))
+
+    def test_the_same_support_in_two_skills(self):
+        """Two copies of one support have different times. Each skill keeps its own, so an import without a change changes nothing."""
+        d = server.read_skills()
+        support = lambda when: {"name": "Rapid Casting I", "text": "Rapid Casting I", "recorded": when}  # noqa: E731
+        d["skills"] = [{**d["skills"][i], "name": n, "text": pob_code.gem_text({"name": n, "level": 10, "quality": 0}), "supports": [support(f"2026-12-1{i}")]} for i, n in enumerate(("Entangle", "Fireball"))]
+        server.write_json(server.C.skills, d)
+        gems = "".join(f'<Skill enabled="true"><Gem nameSpec="{n}" level="10"/><Gem nameSpec="Rapid Casting I"/></Skill>' for n in ("Entangle", "Fireball"))
+        with self.assertRaisesRegex(RuntimeError, "Nothing has changed"):
+            server.import_pob_code({"code": pack(build(skills=f'<SkillSet id="1">{gems}</SkillSet>')), "parts": {"skills": True}})
+        self.assertEqual(server.read_skills(), d)
 
     def test_weapon_skill_and_what_is_off(self):
         groups = ('<Skill enabled="true" source="Item:1:Murmuring Branch"><Gem nameSpec="Firebolt" skillId="x"/><Gem nameSpec="Rapid Casting I" gemId="x/SupportGemArcaneTempo"/></Skill>'

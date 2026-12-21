@@ -505,11 +505,11 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
 
 def alike(a: dict | None, b: dict | None) -> bool:
     """Whether two parsed items are the same one. A text from the game says more (tiers, names of the modifiers), that does not count.
-    Path of Building writes names without accents: “Maelstrom Nail”."""
+    Path of Building writes names without accents, “Maelstrom Nail”, and numbers without zeros at the end: “0.2” is “0.20” in the game."""
     if not a or not b:
         return False
     letters = lambda z: "".join(c for c in unicodedata.normalize("NFKD", z) if not unicodedata.combining(c))  # noqa: E731
-    plain = lambda z: letters(re.sub(r"\s+—\s+Unscalable Value$", "", poeitem.clean(z))).lower()  # noqa: E731
+    plain = lambda z: re.sub(r"(\d\.\d*?)0+(?!\d)", lambda m: m[1].rstrip("."), letters(re.sub(r"\s+—\s+Unscalable Value$", "", poeitem.clean(z))).lower())  # noqa: E731
 
     def what(i: dict) -> tuple:
         rows = [poeitem.clean(z) for z in i["text"].split("\n")]

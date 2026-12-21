@@ -3427,20 +3427,21 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         done["gear"] = taken
     if parts.get("skills") and (r["skills"]["skills"] or r["skills"]["weapon"]):
         g, (known, supports) = read_skills(), own_gems()
-        of = lambda name: supports.get(name) or {"name": name, "text": pob_code.gem_text({"name": name}), "recorded": now()}  # noqa: E731
+        # The same support can be in several skills. The one of this skill comes first, otherwise it would look like a change
+        of = lambda name, own=(): next((x for x in own if x["name"] == name), None) or supports.get(name) or {"name": name, "text": pob_code.gem_text({"name": name}), "recorded": now()}  # noqa: E731
         for s in r["skills"]["skills"]:
             there = known.get(s["name"])
             info = gem_data(there["text"]) if there and there.get("text") else {}
             same = there and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])
             entry = {"id": there["id"] if there else secrets.token_hex(4), "name": s["name"], "text": there["text"] if same else pob_code.gem_text(s, info.get("tags", "")),
-                     "recorded": there["recorded"] if same else now(), "supports": [of(n) for n in s["supports"]]}
+                     "recorded": there["recorded"] if same else now(), "supports": [of(n, there["supports"] if there else ()) for n in s["supports"]]}
             if there == entry:
                 continue
             before["skills"][s["name"]], after["skills"][s["name"]] = there, entry
             g["skills"] = [entry if x["name"] == s["name"] else x for x in g["skills"]] + ([] if there else [entry])
         if r["skills"]["weapon"] and [x["name"] for x in g["weapon"]["supports"]] != r["skills"]["weapon"]:
             before["weapon"] = g["weapon"]["supports"]
-            after["weapon"] = g["weapon"]["supports"] = [of(n) for n in r["skills"]["weapon"]]
+            after["weapon"] = g["weapon"]["supports"] = [of(n, g["weapon"]["supports"]) for n in r["skills"]["weapon"]]
         if after["skills"] or "weapon" in after:
             before["changed"], g["changed"] = g.get("changed"), now()
             after["changed"] = g["changed"]
