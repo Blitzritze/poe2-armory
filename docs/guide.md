@@ -62,6 +62,11 @@ A new profile takes over only what applies to every character: mechanics, crafti
 - The key is only taken while Path of Exile 2 is in front. Change it in the **Settings** tab of the overlay. `F1`, `F8` and single letters are not accepted, because the game uses them.
 - **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. In the settings of the overlay you can switch it off and choose where it appears and how long it stays.
 - 📌 pins the overlay. Move it by its header and resize it at the edges. It remembers both.
+- **Make room when you open a window in the game:** switch this on in the settings of the overlay and choose the windows, for example the inventory and the passive tree. When you open one of them, the quest tracker, the card and a pinned overlay disappear at once.
+  - Everything comes back when you close the window with the same key, with the key that closes all windows or with `Esc`, and in every new area.
+  - The app knows the keys from the settings file of the game. If you change them there, it follows by itself.
+  - The game does not say whether a window is open. If you close it with the mouse, everything comes back the next time you press one of these keys. Letters you type in the chat count as well.
+  - If you copy an item while the inventory is open, the card still appears. A window with an answer of the AI stays too, because you need it while crafting.
 - ⚙ opens the **Settings** tab. In the overlay it also has the opacity, the quest tracker, **Start with Windows** and **Reset size and position**. In the browser you do not see these.
 - The game must run in a window or in windowed fullscreen.
 

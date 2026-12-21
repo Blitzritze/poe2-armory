@@ -42,6 +42,7 @@ import ai
 import poeitem
 import quests
 import gamedata
+import game_keys
 import game_language
 import item_card
 import item_summary
@@ -313,6 +314,7 @@ def level_reached(level: int, live: bool) -> None:
 
 def area_entered(area: str, live: bool) -> None:
     STATUS["area"] = area
+    ROOM.everything_closed()
     char = read_char()
     quests = char.get("quests", [])
     act_old = int(char.get("act") or 1)
@@ -4554,7 +4556,40 @@ UPDATE_CHECK_H = 24
 
 # --- Self-test ---------------------------------------------------------------------------------------
 
-OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False}  # what the overlay says about itself with every look at the window
+OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False, "room": ()}  # what the overlay says about itself with every look at the window
+ROOM = game_keys.Room()
+_KEYS: dict = {"of": None, "found": {}}
+
+
+def keys_of_game() -> dict:
+    """The keys that open windows in the game. Read again when the game has written its settings file."""
+    changed = GAME_SETTINGS.stat().st_mtime_ns if GAME_SETTINGS.exists() else None
+    if changed != _KEYS["of"]:
+        _KEYS.update(of=changed, found=game_keys.bindings(read(GAME_SETTINGS)) if changed else {})
+    return _KEYS["found"]
+
+
+def room_loop() -> None:
+    """Follows the keys that open a window in the game, only if the overlay asks for it and only while the game is in front."""
+    keys, read_at = {}, 0.0
+    while True:
+        try:
+            if not OVERLAY["room"] or time.monotonic() - (OVERLAY["at"] or 0) > 3:
+                ROOM.pause()
+                ROOM.everything_closed()
+                time.sleep(.5)
+                continue
+            if not foreground()["game"]:
+                ROOM.pause()
+                time.sleep(.1)
+                continue
+            if time.monotonic() - read_at > 5:
+                keys, read_at = keys_of_game(), time.monotonic()
+            ROOM.look(keys, OVERLAY["room"])
+            time.sleep(.025)
+        except Exception as e:  # noqa: BLE001 - the overlay stays where it is then
+            translation.report(f"Keys of the game: {e}")
+            time.sleep(5)
 
 
 def game_window() -> str:
@@ -5193,10 +5228,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/window":
                 if "key" in q:  # the overlay says that it is there
-                    OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20])
+                    OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20],
+                                   room=tuple(x for x in q.get("room", [""])[0].split(",") if x in game_keys.WINDOWS))
                 front = foreground()
                 OVERLAY["game_seen"] = OVERLAY["game_seen"] or front["game"]
-                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"], "answer": ANSWERED})
+                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"], "answer": ANSWERED, "away": ROOM.away})
+            if u.path == "/api/room":  # answers as soon as something changes, so that the overlay is gone when the window opens
+                return self._json(ROOM.wait(int(q.get("seen", ["-1"])[0]), 10))
+            if u.path == "/api/game-keys":
+                keys = keys_of_game()
+                return self._json({"windows": [{"id": i, "keys": [game_keys.key_name(k) for k in keys.get(i, [])]} for i in game_keys.WINDOWS],
+                                   "close": [game_keys.key_name(k) for k in keys.get("close", [])]})
             if u.path == "/api/card":
                 return self._json({"id": CARD["id"], "language_key": language_key(), **(CARD["content"] or {})})
             if u.path == "/api/screenshot":  # the latest one, for the preview
@@ -6019,6 +6061,7 @@ def main():
     if watch:
         threading.Thread(target=foreign_loop, daemon=True).start()
         threading.Thread(target=logger_loop, daemon=True).start()
+        threading.Thread(target=room_loop, daemon=True).start()
     if args.game_data:
         gamedata.DIR = Path(args.game_data).resolve()
     OFFLINE = images.OFFLINE = tree.OFFLINE = args.offline

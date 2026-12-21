@@ -28,6 +28,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
 | `_app\translation.py` | Languages on the server |
 | `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
+| `_app\game_keys.py` | The keys that open a window in the game, so that the overlay makes room |
 | `_app\overlay` | Electron window that shows the app on top of the game |
 | `_app\updates.py` | Looking for a new version and installing it |
 | `_app\tools` | Tools for languages, for drawing the frames and for building the package |

@@ -18,6 +18,8 @@
     $('#ov-answers').checked = settings.answers !== false;
     $('#ov-card').checked = settings.card !== false;
     $('#ov-card-more').hidden = settings.card === false;
+    $('#ov-room').checked = !!settings.room;
+    $('#ov-room-more').hidden = !settings.room;
     $('#ov-card-place').value = settings.card_place || 'top';
     $('#ov-card-seconds').value = String(settings.card_seconds || 8);
     document.documentElement.style.setProperty('--glass', settings.opacity);
@@ -40,6 +42,23 @@
   for (const id of ['#ov-card', '#ov-card-place', '#ov-card-seconds']) $(id).addEventListener('change', async () => {
     settings = await ov.card({ on: $('#ov-card').checked, place: $('#ov-card-place').value, seconds: +$('#ov-card-seconds').value }); show();
   });
+  // The windows of the game with the keys that open them, as they are set in the game
+  const ROOM_NAMES = { inventory: L('Inventory'), character: L('Character'), skills: L('Skills'), passives: L('Passive Tree'), world: L('World Map'), map: L('Map of the area') };
+  const drawRoom = async () => {
+    const box = $('#ov-room-more');
+    try {
+      const k = await api('/api/game-keys');
+      box.innerHTML = !k.close.length ? L('<div class="warning small">The app did not find the keys in the settings of the game. Start the game once, then open this page again.</div>')
+        : `<div class="ov-room-list">${k.windows.filter(w => w.keys.length).map(w => `<label><input type="checkbox" data-room="${w.id}" ${settings.room_windows.includes(w.id) ? 'checked' : ''}> ${ROOM_NAMES[w.id]} ${w.keys.map(x => `<kbd>${keyShown(x)}</kbd>`).join(' ')}</label>`).join('')}</div>` +
+          L`<div class="quiet small">Everything comes back with the same key, with ${k.close.map(keyShown).join(' / ')} or in a new area. If you close a window with the mouse, it comes back the next time you press one of these keys.</div>` +
+          L('<div class="quiet small">The keys are the ones you have set in the game. The app only looks whether one of them is pressed, only while the game is in front, and stores nothing.</div>');
+    } catch (e) { box.innerHTML = `<div class="error small">${esc(e.message)}</div>`; }
+  };
+  const keyShown = name => esc(name.split('+').map(x => ({ Ctrl: L('Ctrl'), Space: L('Space') })[x] || x).join('+'));
+  const saveRoom = async windows => { settings = await ov.room({ on: $('#ov-room').checked, windows }); show(); };
+  $('#ov-room').addEventListener('change', () => { saveRoom(settings.room_windows); drawRoom(); });
+  $('#ov-room-more').addEventListener('change', () => saveRoom($$('#ov-room-more [data-room]:checked').map(x => x.dataset.room)));
+  if (settings.room) drawRoom();
   api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
   $('#ov-autostart').addEventListener('change', async e => {
     try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { showMessage(err.message); }

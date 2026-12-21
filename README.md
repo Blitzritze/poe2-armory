@@ -135,7 +135,7 @@ Ask the AI and go back to the game: a message tells you when it has answered. Cl
   <sub>These boots would switch off the body armour, because the old ones have the Dexterity it needs. The background is a placeholder, not the game.</sub>
 </p>
 
-Press `F2` and the whole app opens over the game. Press it again and you can keep playing without clicking first.
+Press `F2` and the whole app opens over the game. Press it again and you can keep playing without clicking first. If you like, the quest tracker and a pinned overlay make room by themselves when you open your inventory or another window in the game. You switch that on in the settings of the overlay.
 
 <p align="center">
   <img src="docs/images/overlay.webp" alt="The overlay and the quest tracker" width="900">
@@ -271,7 +271,8 @@ It reads:
 
 - **The item you copy** in the game
 - **The game's log** (`Client.txt`): the area you enter, your level, your deaths, and the passive points you set. Passive points are only used if you click **Read from the game log** or switch one of the two options on. The log also contains the chat. The app skips those lines, and the log itself is never sent anywhere.
-- **The language** in the game's settings file
+- **The language and the key bindings** in the game's settings file
+- **Whether a key is pressed that opens a window in the game**, only if you let the overlay make room, only for the windows you choose, and only while the game is in front. The game gets the key as always, and nothing is stored
 - **Screenshots**, when you click the button for it, and **build files** or export codes of Path of Building 2 that you choose
 - **The program files of Path of Building 2**, only if you switch on its damage numbers. They run in a process of their own that cannot write files or open a connection. Your builds are not read
 - **Which window is in front**, to know whether you are in the game

@@ -15,7 +15,8 @@ let port = portFrom(process.argv) || 8737;
 const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 try { if (!fs.existsSync(SETTINGS_FILE)) fs.renameSync(path.join(__dirname, 'einstellungen.json'), SETTINGS_FILE); } catch { /* it never existed */ }  // name until December 2026
 const DEFAULTS = { hotkey: 'F2', opacity: 0.93, pinned: false, window: null, tracker: true, tracker_pos: null,
-  card: true, card_place: 'top', card_seconds: 8 };  // the card after copying an item
+  card: true, card_place: 'top', card_seconds: 8,  // the card after copying an item
+  room: false, room_windows: ['inventory', 'character', 'skills', 'passives', 'world'] };  // the windows of the game the overlay makes room for
 const usedByGame = hotkey => ({ F1: L('performance display'), F8: L('screenshot') })[hotkey];
 let settings = { ...DEFAULTS, ...readSettings() };
 let win = null, tray = null;
@@ -26,6 +27,7 @@ let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount =
 let cardWin = null, cardId = null, cardTimer = null, cardReady = false, cardWaiting = false;
 let answerWin = null, answerOpen = false, answerId = null;
 let autostartOn = false, languageSet = null;
+let away = false, pinnedAway = false, roomSeen = -1, listening = false;
 const startTime = Date.now();
 
 // Language as set in the app (comes with every request to /api/window)
@@ -54,7 +56,7 @@ function readSettings() {
 function writeSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch { /* does not matter */ } }
 const baseUrl = () => `http://127.0.0.1:${port}`;
 const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false,
-  card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, answers: settings.answers !== false, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
+  card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, answers: settings.answers !== false, room: !!settings.room, room_windows: settings.room_windows, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (e, argv) => {
@@ -105,6 +107,7 @@ function targetArea() {
 
 function showWindow() {
   if (!win) return;
+  pinnedAway = false;
   win.setBounds(targetArea());
   openedFromGame = gameWasInFront;  // opened from the game with F2: go back there when closing
   win.show();
@@ -147,7 +150,7 @@ async function tick() {
   if (!win || win.isDestroyed()) return;
   let f = null;
   try {
-    const r = await fetch(baseUrl() + `/api/window?key=${encodeURIComponent(settings.hotkey)}&electron=${process.versions.electron}${hotkeyError ? '&taken=1' : ''}`, { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(baseUrl() + `/api/window?key=${encodeURIComponent(settings.hotkey)}&electron=${process.versions.electron}${hotkeyError ? '&taken=1' : ''}${settings.room ? `&room=${settings.room_windows.join(',')}` : ''}`, { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
     if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin, answerWin]) if (w && !w.isDestroyed()) w.reload(); cardId = answerId = null; } // app restarted
@@ -163,6 +166,8 @@ async function tick() {
   }
   const gameInFront = !!(f && f.game);
   if (f) gameWasInFront = gameInFront;
+  makeRoom(!!(settings.room && f && f.away));
+  if (settings.room && !listening) listen();
   if (f && f.note) {
     if (notificationId !== null && f.note.id !== notificationId) {
       const viaTracker = f.note.kind === 'area' && settings.tracker !== false;
@@ -199,6 +204,40 @@ async function tick() {
   if (f && win.isVisible() && !settings.pinned && Date.now() - shownAt > 500 && !isOwnPid(f.pid)) hideWindow();
 }
 
+// A window of the game has been opened: tracker, card and a pinned overlay go away and come back when it is closed. The app follows the keys for this
+// (game_keys.py). A card for an item that is copied later still appears, because items are copied in the inventory. The answer of the AI stays as well.
+function makeRoom(on) {
+  if (on === away) return;
+  away = on;
+  if (on) {
+    hideCard();
+    if (win && !win.isDestroyed() && win.isVisible() && !win.isFocused()) { pinnedAway = true; win.hide(); }
+    if (trackerWin && !trackerWin.isDestroyed()) trackerWin.hide();
+  } else if (pinnedAway) {
+    pinnedAway = false;
+    if (settings.pinned && gameWasInFront && win && !win.isDestroyed() && !win.isVisible()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.webContents.send('ov:shown'); }
+  }
+}
+// The app answers as soon as a key has been pressed. Waiting for the next look would show the overlay on top of the window for a moment
+async function listen() {
+  listening = true;
+  while (settings.room && everConnected) {
+    try {
+      const r = await (await fetch(baseUrl() + `/api/room?seen=${roomSeen}`, { signal: AbortSignal.timeout(15000) })).json();
+      roomSeen = r.count;
+      if (settings.room) makeRoom(!!r.away);
+    } catch { roomSeen = -1; break; }  // the app is gone or was restarted, the next look starts again
+  }
+  listening = false;
+}
+ipcMain.handle('ov:room', (e, d) => {
+  settings.room = !!d.on;
+  settings.room_windows = d.windows.filter(x => /^[a-z]{1,20}$/.test(x)).slice(0, 12);
+  if (!settings.room) makeRoom(false);
+  writeSettings();
+  return publicSettings();
+});
+
 // Quest tracker: open permanent rewards of the act, like the quest log in the game. Can be moved (header) and dismissed
 // (until the next area with an open reward), never takes the focus, only visible while the game is in front.
 const TRACKER_WIDTH = 340;
@@ -227,7 +266,7 @@ async function updateTracker(gameInFront, f) {
     try { trackerData = await (await fetch(baseUrl() + '/api/tracker', { signal: AbortSignal.timeout(1500) })).json(); } catch { /* later */ }
   }
   const content = trackerData && ((trackerData.here.length + trackerData.rest.length) > 0 || !!trackerData.map);
-  const wanted = settings.tracker !== false && !trackerClosed && gameInFront && content && !(win && win.isVisible());
+  const wanted = settings.tracker !== false && !trackerClosed && gameInFront && content && !away && !(win && win.isVisible());
   if (wanted) {
     if (!trackerWin || trackerWin.isDestroyed()) createTracker(f && f.rect);
     if (!trackerWin.isVisible()) { trackerWin.setAlwaysOnTop(true, 'screen-saver'); trackerWin.showInactive(); }

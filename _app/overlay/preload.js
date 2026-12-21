@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('overlay', {
   pin: on => ipcRenderer.invoke('ov:pin', !!on),
   tracker: on => ipcRenderer.invoke('ov:tracker', !!on),
   card: d => ipcRenderer.invoke('ov:card', { on: !!d?.on, place: String(d?.place || ''), seconds: Number(d?.seconds) || 0 }),
+  room: d => ipcRenderer.invoke('ov:room', { on: !!d?.on, windows: Array.isArray(d?.windows) ? d.windows.map(String) : [] }),
   answer: () => ipcRenderer.invoke('ov:answer'),
   answers: on => ipcRenderer.invoke('ov:answers', !!on),
   hide: () => ipcRenderer.invoke('ov:hide'),
