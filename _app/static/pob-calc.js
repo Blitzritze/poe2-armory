@@ -30,7 +30,7 @@ function pobHtml(p) {
     (p.not_counted.length ? `<div class="quiet small">${L`Not counted: ${esc(p.not_counted.map(G).join('; '))}`}</div>` : '') + '</div>';
 }
 const pobSource = variants => pobInfo?.ok && variants.some(v => v.pob?.skills)
-  ? L`<div class="quiet small pob-source" title="Without charges and without ailments such as Ignite">Calculated by Path of Building 2 ${esc(pobInfo.version)}: damage as in the skill window of the game, largest hits against ${POB_ENEMY()[pobInfo.enemy]}.</div>` : '';
+  ? L`<div class="quiet small pob-source" title="Without charges and without ailments such as Ignite">Calculated by Path of Building 2 ${esc(pobInfo.version)}: damage as in the skill window of the game, largest hits against ${POB_ENEMY()[pobInfo.enemy]}. A good estimate, not a fact. <button class="button mini" data-pob-about>What is not included?</button></div>` : '';
 
 // One line for a kept item. Skills with the same change stand together
 function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of one line
@@ -53,6 +53,31 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
   if (also.length) parts.push(L`Also: ${also.join(', ')}`);
   if (lines) return parts;
   return `<span class="small pob-short">${parts.join(' · ') || L('No change to damage and largest hits')}</span>`;
+}
+
+// These numbers are calculations. Under every list, with everything that is left out
+const pobNote = () => L('<div class="quiet small pob-note">Calculated by Path of Building 2: a good estimate, not a fact. <button class="button mini" data-pob-about>What is not included?</button></div>');
+async function pobAbout() {
+  const d = await loadJson('/api/pob-calc/ignored'), list = rows => rows.map(r => `<div class="about-row"><b>${esc(r.name)}</b> <span>${r.lines.map(esc).join('<br>')}</span></div>`).join('');
+  const all = d.passives || [], mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
+  const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] }))];
+  await runDialog(L`<p>These numbers are calculations, not facts</p>
+    <div class="ask-hint about-text">They come from <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building 2</a>, a free program of the community. It is not made by Grinding Gear Games.
+      The app checks that your Life, resistances and attributes are the same as in the game. For everything else the numbers are a good estimate, but they do not have to be right.
+      <ul><li>Everything is calculated with full Life and Mana, without charges and other temporary effects.</li>
+      <li>Ailments, stunning enemies and special effects of a skill are not part of the damage.</li>
+      <li>How you play, how many enemies you hit and how often a skill really hits is something nobody can calculate.</li>
+      <li>Path of Building 2 does not understand every line in the game. Whatever it does not understand counts as nothing. So something can be better, or worse, than its numbers.</li></ul></div>` +
+    (own.length ? L`<details class="more" open><summary>Not included for your character (${own.length})</summary><div class="about-list">${list(own)}</div></details>` : '') +
+    (all.length ? L`<details class="more"><summary>Everything in the passive tree that is not included (${lines} of ${d.of} lines)</summary><input type="text" class="about-search" placeholder="Search …" aria-label="Search"><div class="about-list" data-all>${list(all)}</div></details>` : '') +
+    L('<div class="button-group"><button class="button gold" value="">Close</button></div>'), box => {
+    box.classList.add('ask-about');
+    box.querySelector('.about-search')?.addEventListener('input', e => {
+      const wish = e.target.value.trim().toLowerCase();
+      for (const row of box.querySelectorAll('[data-all] .about-row')) row.hidden = !row.textContent.toLowerCase().includes(wish);
+    });
+    box.querySelector('.about-search')?.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  });
 }
 
 // Above the loot: why there are no numbers, only if it is switched on
@@ -88,7 +113,7 @@ function renderPobCalc(p) {
       <div><h4>Settings</h4>${toggle}
         <div class="row pob-enemy"><span>Enemy</span><span><select id="pob-enemy" title="The largest hits and the damage in brackets depend on it">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select></span></div>
         ${p.ok ? L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>` : ''}</div></div>` +
-      (p.ok ? infoBox([L('<b>What it is for:</b> copy an item in the game. The loot tab then shows how much it changes these numbers, before you equip it. Your kept items show it too, and the AI gets the numbers for its verdict.')]) : '')
+      (p.ok ? infoBox([L('<b>What it is for:</b> copy an item in the game. The loot tab then shows how much it changes these numbers, before you equip it. Your kept items show it too, and the AI gets the numbers for its verdict.')]) + pobNote() : '')
       : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
           L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) +
         L('<div class="button-group"><button class="button small" data-pob="again">Check again</button></div>');
@@ -112,6 +137,7 @@ $('#pob-calc').addEventListener('click', e => {
   if (b) pobAction({ action: b.dataset.pob, folder: $('#pob-folder')?.value });
 });
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-pob-about]')) { pobAbout(); return; }
   if (!e.target.closest('[data-pob-open]')) return;
   showTab('character');
   $('#pob-calc').scrollIntoView({ block: 'center' });

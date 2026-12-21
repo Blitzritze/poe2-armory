@@ -93,6 +93,11 @@ Damage is calculated as in the skill window of the game: with full Life and Mana
 
 **Skills:** every support shows how much damage it adds, damage per hit and speed together. **Would add damage** names the best ones of those the game recommends and of your guide. If all sockets are taken, compare them with your weakest support. “No damage” does not mean useless: area, duration and ailments are not part of the damage. Cost, area and duration are next to it if they change.
 
+**Not enough points?** Click a passive in the tree or in the list. **The way there** shows how many points it costs, how many you have free now and how many you can still get. Nobody can have more than 123 passive points, including the ones from quests, at level 100, and 8 ascendancy points. If the points are not enough, the app names the allocated passives you can most easily do without, and what is left of it all in all. Point at them to see them in orange. It keeps the tree connected and the requirements of your gear, and leaves jewel sockets and points of weapon sets alone. Passives of your target tree and those whose effect the numbers cannot show are only suggested if nothing else is cheaper.
+
+> [!NOTE]
+> **These numbers are calculations, not facts.** They come from Path of Building 2, a program of the community. It does not understand every line of the game, and nobody can calculate how you play. **What is not included?** below the numbers opens the exact list, for your character and for the whole passive tree.
+
 **Before there are any numbers, the app checks them.** Life, Mana, Energy Shield, Spirit, attributes and resistances have to be the same as in your character panel, and every item and passive has to arrive. If something does not match, the app shows what it is instead of a number. The usual reasons are an old character panel or an attribute that is missing in the passive tree.
 
 - **What it needs:** your gear, your character panel, your passive tree and your skills. An [export code](#path-of-building-2) fills in all of them.

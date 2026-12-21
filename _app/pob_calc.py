@@ -377,6 +377,21 @@ def other_changes(before: dict, after: dict) -> list[dict]:
     return out
 
 
+# How much something else counts next to one percent of damage or of the largest hits, when points are compared. A lower cost is better
+WORTH_CHARACTER = {"life_regen": .2, "mana_regen": .25, "mana": .15, "move": 1, "stun": .05, "spirit": .5, "evade": .7, "deflect": .7, "block": .7}
+WORTH_SKILL = {"cost": -.25, "duration": .15, "area": .2, "cooldown": -.5, "projectiles": 10, "life_cost": -1}
+
+
+def worth(effect: dict, skill: str = "") -> float:
+    """One number for everything that is different: damage and the largest hits count fully, the rest a little. skill: the one that matters, otherwise the average of all."""
+    skills = [s for s in effect["skills"] if "hit" in s and not s["minion"]]
+    skills = [s for s in skills if s["name"] == skill] or skills
+    each = [total(s) + sum(s.get(k, 0) * w for k, w in WORTH_SKILL.items()) for s in skills]
+    gone = sum(100 if not s["works"] else -100 for s in effect["skills"] if "works" in s)  # a skill that does not work any more
+    hits = sum(d["percent"] or 0 for d in effect["defence"]) / len(HITS)
+    return (sum(each) / len(each) if each else 0) + hits + sum((o.get("percent") or o.get("points") or 0) * WORTH_CHARACTER.get(o["key"], 0) for o in effect.get("other", [])) - gone
+
+
 class Asked:
     """A character with everything its numbers depend on. character["next_penalty"]: the one of the next act, for the numbers there."""
 
@@ -559,6 +574,7 @@ class Calculator:
         if (answer["stats"].get("SpiritUnreserved") or 0) < 0:
             notes.append("Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.")
         lines = [x for slot, i in answer["items"].items() if not slot.startswith("Charm") for x in not_counted(i)]
+        out |= {"gear": lines, "gems": sorted(unknown)}
         if lines:
             notes.append(f"Lines of your gear that Path of Building 2 does not count: {'; '.join(lines[:6])}")
         worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]

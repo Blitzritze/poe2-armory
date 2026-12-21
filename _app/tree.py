@@ -314,6 +314,48 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
     return order
 
 
+MAX_LEVEL, MAX_POINTS, MAX_ASCENDANCY = 100, 123, 8  # 99 passive points from levels and 24 from quests, 2 ascendancy points from each of four trials
+
+
+def branches(nodes: set, begin: set, removable: set, most: int) -> list[frozenset]:
+    """What is lost with a passive: itself and everything that is only connected through it. Only groups of at most `most` passives that may all be taken back."""
+    nb, out = graph(), set()
+    for k in removable:
+        reached, q = set(begin) - {k}, deque(x for x in begin if x != k)
+        while q:
+            for y in nb.get(q.popleft(), ()):
+                if y != k and y not in reached and y in nodes:
+                    reached.add(y)
+                    q.append(y)
+        group = frozenset(nodes - reached - begin)
+        if len(group) <= most and group <= removable:
+            out.add(group)
+    return sorted(out, key=lambda g: (len(g), sorted(g)))
+
+
+def cheapest(loss: dict[frozenset, float], need: int, more: int = 2) -> list[frozenset] | None:
+    """The groups with at least `need` passives in total (at most `more` above) that cost the least together. Groups contain each other or have nothing in common."""
+    groups, inside = sorted(loss, key=len), {}
+    for i, g in enumerate(groups):  # every group belongs into the smallest one that contains it
+        inside.setdefault(next((h for h in groups[i + 1:] if g < h), None), []).append(g)
+    limit = need + more
+
+    def best(g: frozenset | None) -> dict[int, tuple[float, list[frozenset]]]:
+        table: dict[int, tuple[float, list[frozenset]]] = {0: (0.0, [])}
+        for child in inside.get(g, []):
+            new = dict(table)
+            for n, (cost, chosen) in table.items():
+                for m, (cost2, chosen2) in best(child).items():
+                    if m and n + m <= limit and (n + m not in new or cost + cost2 < new[n + m][0]):
+                        new[n + m] = (cost + cost2, chosen + chosen2)
+            table = new
+        if g is not None and len(g) <= limit and (len(g) not in table or loss[g] < table[len(g)][0]):
+            table[len(g)] = (loss[g], [g])
+        return table
+    found = [(cost, n, chosen) for n, (cost, chosen) in best(None).items() if n >= need]
+    return min(found, key=lambda x: (round(x[0], 3), x[1]))[2] if found else None
+
+
 MAX_WAYS = 12  # for one notable. Usually there are one to three
 
 
@@ -597,6 +639,8 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         if jw:
             lines.append(f"Jewel sockets allocated: {len(jw)}")
 
+    lines.append(f"Limits of the game: level {MAX_LEVEL}, {MAX_POINTS} passive points in total including the ones from quests, {MAX_ASCENDANCY} ascendancy points. "
+                 "Never suggest more. If the points are not enough, name what to take back.")
     if current["nodes"]:
         tree_text("Current tree (actually allocated)", current)
     else:

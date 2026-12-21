@@ -72,7 +72,7 @@ class Pretended:
         if command == "parts":
             return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
         if command == "nodes":  # every passive brings the same
-            n = len(arguments[1].split(","))
+            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(","))
             return {"stats": {**self.stats, "PhysicalMaximumHitTaken": 1000 + 10 * n}, "skills": [{**skill, "AverageDamage": 100 + 5 * n, "EnemyDamage": 80 + 4 * n}]}
         if command == "supports":
             with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x} for i, x in enumerate(arguments[2:], 1)]
@@ -220,6 +220,74 @@ class Ways(unittest.TestCase):
         self.assertEqual(go({"1"}, {"start", "Z"}, "X"), ["a", "N", "X"])
         self.assertEqual(go({"1"}, {"start", "Z"}, "Y"), ["Y"], "from the start of the ascendancy, not over the tree")
         self.assertIsNone(go({"1"}, {"start", "Z"}, "X", 2))
+
+
+class Exchange(unittest.TestCase):
+    """Which allocated passives can be taken back: start - a - b - c with d on b, and a circle e, f on start."""
+
+    def setUp(self):
+        edges = [["start", "a"], ["a", "b"], ["b", "c"], ["b", "d"], ["start", "e"], ["e", "f"], ["f", "start"], ["c", "way"]]
+        for p in (mock.patch.object(server.tree, "compact", lambda: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_branches(self):
+        nodes, f = set("abcdef"), frozenset
+        found = server.tree.branches(nodes, {"start"}, nodes, 9)
+        self.assertEqual(set(found), {f("a" "bcd"), f("bcd"), f("c"), f("d"), f("e"), f("f")}, "with everything that would lose its connection")
+        self.assertEqual(set(server.tree.branches(nodes, {"start"}, nodes, 2)), {f("c"), f("d"), f("e"), f("f")})
+        self.assertEqual(set(server.tree.branches(nodes | {"way"}, {"start"}, nodes, 9)), {f("d"), f("e"), f("f")}, "the way to the new passive needs a, b and c")
+        self.assertEqual(set(server.tree.branches(nodes, {"start"}, nodes - {"d"}, 9)), {f("c"), f("e"), f("f")}, "d must stay, and so what holds it")
+
+    def test_cheapest(self):
+        f, c = frozenset, server.tree.cheapest
+        loss = {f("abcd"): 9.0, f("bcd"): 5.0, f("c"): 1.0, f("d"): 4.5, f("e"): 2.0, f("f"): 3.0}
+        self.assertEqual(c(loss, 1), [f("c")])
+        self.assertEqual(set(c(loss, 2)), {f("c"), f("e")})
+        self.assertEqual(set(c(loss, 4)), {f("bcd"), f("c")} - {f("c")} | {f("e")}, "never a group and a part of it")
+        self.assertIsNone(c(loss, 7))
+        self.assertEqual(c({f("a"): 5.0, f("bc"): 1.0}, 1), [f("bc")], "one more than needed if that is better")
+
+    def test_against_every_combination(self):
+        import itertools
+        import random
+        rng = random.Random(3)
+        for _ in range(60):
+            groups, k = [], 0
+            for _ in range(rng.randint(1, 3)):  # chains of groups inside each other, with side branches
+                chain = []
+                for _ in range(rng.randint(1, 3)):
+                    chain = [*chain, k]
+                    k += 1
+                    groups.append(frozenset(chain))
+                    if rng.random() < .4:
+                        chain, side = [*chain, k], frozenset([k])
+                        k += 1
+                        groups.append(side)
+            groups = list(dict.fromkeys(groups))
+            loss, need = {g: rng.randint(-3, 9) / 2 for g in groups}, rng.randint(1, 5)
+            fits = [x for n in range(1, len(groups) + 1) for x in itertools.combinations(groups, n)
+                    if len(frozenset().union(*x)) == sum(map(len, x)) and need <= sum(map(len, x)) <= need + 2]
+            got = server.tree.cheapest(loss, need)
+            if not fits:
+                self.assertIsNone(got)
+                continue
+            self.assertAlmostEqual(sum(loss[g] for g in got), min(sum(loss[g] for g in x) for x in fits))
+
+    def test_worth(self):
+        effect = lambda **k: {"skills": [{"name": "A", "minion": False, "hit": 10.0, "speed": 0.0, "over_time": None, **k}, {"name": "B", "minion": False, "hit": 0.0, "speed": 0.0, "over_time": None}], "defence": [], "other": []}  # noqa: E731
+        self.assertEqual((pob_calc.worth(effect(), "A"), pob_calc.worth(effect())), (10.0, 5.0))
+        self.assertLess(pob_calc.worth(effect(cost=15.0), "A"), 10)
+        self.assertLess(pob_calc.worth({**effect(), "other": [{"key": "mana_regen", "percent": -40.0}]}, "A"), 1, "regeneration is not for nothing")
+        self.assertLess(pob_calc.worth({**effect(), "skills": [{"name": "A", "minion": False, "set": 1, "works": False}]}), -50)
+
+    def test_what_the_numbers_do_not_show(self):
+        K = {"1": {"t": "notable", "s": ["10% increased Damage", "20% increased Damage while you have Arcane Surge"]}, "2": {"t": "normal", "s": ["Shades are nice"]}, "3": {"t": "attribute", "s": ["+5 to any Attribute"]},
+             "4": {"t": "normal", "s": ["5% increased Cast Speed when on Full Life"]}}
+        some, none = {"skills": [{"hit": 3.0}], "defence": [], "other": []}, {"skills": [{"hit": 0.0}], "defence": [], "other": []}
+        self.assertEqual(server.not_shown(["1", "3", "4"], K, {}, some), ["20% increased Damage while you have Arcane Surge"])
+        self.assertEqual(server.not_shown(["2"], K, {"2": ["Shades are nice"]}, some), ["Shades are nice"])
+        self.assertEqual(server.not_shown(["1", "2", "3"], K, {}, none), ["10% increased Damage", "20% increased Damage while you have Arcane Surge", "Shades are nice"], "nothing changes, so nothing is known")
 
 
 class Calculating(unittest.TestCase):
@@ -472,6 +540,45 @@ class App(unittest.TestCase):
         self.assertEqual(near["M"][0], ["M"])
         self.assertEqual([(k, x["effect"]["skills"][0]["hit"]) for k, x in r["next"].items()], [("a", 5.0), ("b", 4.8)], "the second one on top of the first")
         self.assertIn("- Notables within 5 points for damage of Entangle, best per point first: M +5.0% for 1 point [Life]; N +15.0% for 3 points (only with full Life or Mana) [10% increased Cast Speed when on Full Life] (not counted on the way: Plants are nice)", text)
+
+    def test_points(self):
+        char = {**server.read_char(), "level": 100, "quests": [{"id": str(i), "done": True, "reward": "Grants Two Weapon Set Passive Skill Points"} for i in range(13)] + [{"id": "t", "done": True, "reward": "2 ascendancy points"}]}
+        with mock.patch.dict(server.tree.compact(), {"nodes": {"1": {"t": "normal"}, "2": {"t": "normal"}, "3": {"t": "normal"}, "x": {"t": "normal", "a": "Druid1"}}}):
+            status = {"current": {"nodes": {"1": "main", "2": "set1", "3": "set2", "x": "main"}}}
+            self.assertEqual(server.point_numbers(status, char), {"passive": {"used": 2, "free": 121, "left": 121, "most": 123}, "ascendancy": {"used": 1, "free": 1, "left": 7, "most": 8}})
+            self.assertEqual(server.point_numbers(status, {**char, "level": 1, "quests": []})["passive"], {"used": 2, "free": 0, "left": 121, "most": 123})
+
+    def test_exchange(self):
+        """1 - a - b is allocated, 1 - c is new and there is no free point: b is what holds nothing else."""
+        nodes = {k: {"n": k.upper(), "t": t, "s": [k], "x": 0, "y": 0} for k, t in (("start", "start"), ("1", "normal"), ("a", "normal"), ("b", "normal"), ("j", "jewel"), ("c", "normal"), ("d", "notable"))}
+        edges = [["start", "1"], ["1", "a"], ["a", "b"], ["1", "c"], ["c", "d"], ["1", "j"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys(("1", "a", "b", "j"), "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 5, "quests": []})
+            r = server.pob_swap(["c", "d"])
+            self.assertEqual({k: r[k] for k in ("need", "free", "left", "missing", "over", "level")}, {"need": 2, "free": 0, "left": 119, "missing": 2, "over": 0, "level": 7})
+            self.assertNotIn("remove", r, "without Path of Building 2 only the points are counted")
+            server.pob_action({"action": "on", "on": True})
+            r = self.all(lambda: server.pob_swap(["c", "d"], "Entangle"))
+            self.assertEqual([g["nodes"] for g in r["remove"]], [["a", "b"]], "not the jewel socket, and not 1, which the way needs")
+            self.assertEqual((r["remove"][0]["effect"]["skills"][0]["hit"], r["effect"]["skills"][0]["hit"]), (-10.0, 0.0))
+            with mock.patch.object(server.tree, "MAX_POINTS", 5):
+                r = self.all(lambda: server.pob_swap(["c", "d"]))
+                self.assertEqual((r["left"], r["over"], r["level"]), (1, 1, None))
+            server.write_json(server.C.character, {**server.read_char(), "level": 10})
+            self.assertEqual(server.pob_swap(["c", "d"])["missing"], 0)
+            with self.assertRaises(RuntimeError):
+                server.pob_swap(["a", "nonsense"])
+            self.assertIn("123 passive points in total", server.tree.summary(server.tree.read(server.C.tree), "Druid"))
+
+    def test_the_list_of_what_is_not_included(self):
+        with mock.patch.dict(server.tree.compact(), {"nodes": {"b": {"n": "Bee", "t": "normal", "s": ["x", "Plants are nice"]}, "11": {"n": "Eleven", "t": "normal", "s": ["Something of an allocated passive"]}}, "edges": []}):
+            self.assertNotIn("passives", server.pob_ignored())
+            server.pob_action({"action": "on", "on": True})
+            r = self.all(server.pob_ignored)
+        self.assertEqual([(x["name"], x["lines"]) for x in r["passives"]], [("Bee", ["Plants are nice"]), ("Eleven", ["Something of an allocated passive"])])
+        self.assertEqual(r["of"], 3)
 
     def test_supports(self):
         server.pob_action({"action": "on", "on": True})

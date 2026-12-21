@@ -811,6 +811,16 @@ def answer_rebuild(confirmed: bool) -> None:
         add_quests_from_guide()
 
 
+def point_numbers(status: dict, char: dict) -> dict:
+    """How many points are used, free now and still possible until the maximum: {"passive": {...}, "ascendancy": {...}}."""
+    nodes, K = status["current"]["nodes"], tree.compact()["nodes"]
+    trials = sum(1 for q in char.get("quests", []) if q.get("done") and "scendancy points" in translation.english(q.get("reward") or ""))
+    out = {}
+    for kind, used, now_, most in (("passive", tree_log.spent(nodes, K), possible_points(char), tree.MAX_POINTS), ("ascendancy", sum(1 for k in nodes if K[k].get("a")), 2 * trials, tree.MAX_ASCENDANCY)):
+        out[kind] = {"used": used, "free": max(0, min(now_, most) - used), "left": most - used, "most": most}
+    return out
+
+
 def possible_points(char: dict) -> int:
     """Passive points by level and by the quests that are ticked off."""
     amount = {"two": 2, "2": 2, "four": 4, "4": 4}
@@ -3962,6 +3972,90 @@ def pob_node(k: str) -> dict:
     return {**out, "taken": False, "ways": found, "alone": alone, "ignored": known["ignored"].get(k, [])}
 
 
+# Lines whose effect the numbers cannot show: they need something to happen first. Full Life and Mana count as given
+_CONDITION = re.compile(r"\b(?:Recently|while|when|whenever|if|against|per|for each|for every|on (?:Kill|Hit|Death|Block|Critical)|Arcane Surge|Onslaught|Charges?|Rage|Infusions?|Glory|Archon|chance (?:to|for)|"
+                        r"Presence|Triggers?|Passive Skill)\b", re.I)
+
+
+def not_shown(ids, K: dict, ignored: dict, effect: dict | None) -> list[str]:
+    """What these passives do and their numbers do not say: lines Path of Building 2 does not understand, lines with a condition, and all of them if nothing changes at all."""
+    nothing = effect is not None and not effect["defence"] and not effect["other"] and not any(
+        s.get(k) for s in effect["skills"] for k in ("hit", "speed", "over_time", "enemy", *pob_calc.WORTH_SKILL)) and not any("works" in s for s in effect["skills"])
+    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"] if nothing or x in ignored.get(k, []) or _CONDITION.search(x) and not _FULL.search(x)]
+    return list(dict.fromkeys(lines))
+
+
+def pob_swap(way: list[str], skill: str = "") -> dict:
+    """Whether there are enough points for a way, and which allocated ones are the easiest to do without if there are not."""
+    status, char = tree.read(C.tree), read_char()
+    K, nodes = tree.compact()["nodes"], status["current"]["nodes"]
+    way = [k for k in way if k in K and k not in nodes][:60]
+    if not way:
+        raise RuntimeError("Unknown passive.")
+    kind = "ascendancy" if K[way[0]].get("a") else "passive"
+    numbers = point_numbers(status, char)[kind]
+    need = len(way) - numbers["free"]
+    level = int(char.get("level") or 1)
+    out = {"need": len(way), "kind": kind, **numbers, "missing": max(0, need), "over": max(0, len(way) - numbers["left"]),
+           "level": level + need if kind == "passive" and need > 0 and len(way) <= numbers["left"] and level + need <= tree.MAX_LEVEL else None, "pending": 0}
+    asked, known, more = pob_more()
+    out |= more
+    if need <= 0 or not known or known["problems"]:
+        return out
+    cl, asc = tree.find_class(char.get("class", ""))
+    begin = {x["start"] for x in (cl, asc) if x}
+    mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")}
+    # Points of weapon sets share their number, and what is in a jewel socket is not known: these stay
+    removable = {k for k in mine if nodes[k] == "main" and K[k]["t"] != "jewel"}
+    now = {"stats": known["stats"], "sets": known["sets"]}
+    target = set(tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"])
+    margins = {}
+    for x in state()["calculated"]["requirements"]:
+        margins[x["attr"]] = min(margins.get(x["attr"], 999), x["margin"])
+
+    def ask(add: list[str], remove) -> dict | None:
+        after = CALCULATOR.more(asked, "nodes", (*add, *(f"-{k}" for k in sorted(remove))), urgent=True)
+        out["pending"] += after is None
+        return after
+
+    def too_few(after: dict) -> list[str]:
+        """Attributes that would not be enough for the gear and the gems any more."""
+        return [a for a, label in (("str", "Str"), ("dex", "Dex"), ("int", "Int")) if a in margins and margins[a] >= 0 > margins[a] + after["stats"].get(label, 0) - known["stats"].get(label, 0)]
+    loss = {}
+    for group in tree.branches(set(nodes) | set(way), begin, removable, need + 2):
+        after = ask([], group)
+        if after and "stats" in after and not too_few(after):
+            effect = pob_effect(now, after)
+            loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
+    if out["pending"]:
+        return out
+    chosen = tree.cheapest(loss, need)
+    if not chosen:
+        return {**out, "remove": None}
+    gone = frozenset().union(*chosen)
+    single, together = [(g, ask([], g)) for g in chosen], ask(way, gone)
+    if out["pending"]:
+        return out
+    order = lambda g: sorted(g, key=lambda k: (K[k]["t"] != "notable", K[k]["n"]))  # noqa: E731
+    return {**out, "remove": [{"nodes": order(g), "effect": (e := pob_effect(now, after)), "hidden": not_shown(order(g), K, known["ignored"], e)} for g, after in single],
+            "effect": pob_effect(now, together), "too_few": too_few(together)}
+
+
+def pob_ignored() -> dict:
+    """Everything Path of Building 2 does not understand: on the passives of this character and in the whole tree. In the language of the game."""
+    _, known, out = pob_more()
+    if not known or known["problems"] or not (tree.DIR / "compact.json").exists():
+        return out
+    K, texts, mine = tree.compact()["nodes"], tree_texts().get("nodes", {}), tree.read(C.tree)["current"]["nodes"]
+
+    def row(k: str) -> dict:
+        name, values = texts.get(k) or (K[k]["n"], K[k]["s"])
+        shown = dict(zip(K[k]["s"], values)) if values and len(values) == len(K[k]["s"]) else {}
+        return {"name": name or K[k]["n"], "lines": [shown.get(x, x) for x in known["ignored"][k]], "mine": k in mine}
+    rows = sorted((row(k) for k in known["ignored"] if k in K), key=lambda r: r["name"])
+    return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "version": known["version"]}
+
+
 def pob_supports() -> dict:
     """What every support does for its skill, and what others would do: the ones the game recommends and the ones of the guide."""
     asked, known, out = pob_more()
@@ -4220,7 +4314,7 @@ def tree_answer(target_key: str | None = None) -> dict:
     active = tree.active_target_key(status, int(char.get("act") or 1))
     key = target_key if tree.valid_key(status, target_key) else active
     _, g = guide_gems_for(int(char.get("act") or 1))  # a build file without a tree: show what the guide writes about it
-    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "version": tree.compact().get("version", tree.VERSION), "target_active": active, "log": log_answer(status, char), **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
+    return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "points": point_numbers(status, char), "version": tree.compact().get("version", tree.VERSION), "target_active": active, "log": log_answer(status, char), **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
 
 
 def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None, loaded: list | None = None) -> dict:
@@ -5043,6 +5137,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(tree_texts(load=True))
             if u.path == "/api/pob-calc/tree":
                 return self._json(pob_tree(q.get("target", [None])[0]))
+            if u.path == "/api/pob-calc/swap":
+                return self._json(pob_swap(q.get("way", [""])[0].split(",")[:60], q.get("skill", [""])[0]))
+            if u.path == "/api/pob-calc/ignored":
+                return self._json(pob_ignored())
             if u.path == "/api/pob-calc/node":
                 return self._json(pob_node(q.get("id", [""])[0]))
             if u.path == "/api/pob-calc/skills":

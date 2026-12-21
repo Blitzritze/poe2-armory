@@ -22,7 +22,7 @@ const ctx = cv.getContext('2d');
 
 // ---------- Loading ----------
 // The nodes as the app has them: while you edit here, the game log can bring new ones
-function loaded(a) { TREE.status = a.status; TREE.info = a; TREE.loaded = Object.keys(a.status.current.nodes); }
+function loaded(a) { TREE.status = a.status; TREE.info = a; TREE.points = a.points || TREE.points; TREE.loaded = Object.keys(a.status.current.nodes); }
 
 async function loadTree() {
   if (TREE.loading) return;
@@ -333,6 +333,8 @@ function drawNow() {
   stroke(way.length ? TREE.edges.filter(e => steps.has([e.a, e.b].sort().join())) : [], COLOUR.way, Math.max(2, 20 * z));
   ctx.shadowBlur = 0; ctx.setLineDash([]);
 
+  const back = new Set(TREE.back);  // points that could be taken back, under the mouse in the list
+
   // nodes
   const detail = z > 0.055;
   const available = new Set();
@@ -362,6 +364,7 @@ function drawNow() {
     if (active && mainNodes[k] && mainNodes[k] !== 'main' && !detail) ring(COLOUR[mainNodes[k]], 1.1, 1.5);
     if (TREE.hits.has(k)) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 12; ring('#ffe066', 1.35, 3); ctx.shadowBlur = 0; }
     if (way.includes(k)) ring(COLOUR.way, k === way.at(-1) ? 1.45 : 1.25, 3);
+    if (back.has(k)) ring(COLOUR.extra, 1.3, 3);
     if (k === TREE.marked) ring(COLOUR.way, 1.45, 3);
     if (k === TREE.hover) ring('rgba(255,255,255,0.9)', 1.25, 2);
   }
@@ -391,7 +394,7 @@ function nodeTip(k) {
   const choice = (TREE.edit ? treeOf(TREE.edit) : currentNodes).attributes[k];
   if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
   if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
-  else st.push(L('Right-click: open in wiki'));
+  else st.push(...(currentNodes.nodes[k] ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
     (window.pobTree ? pobNodeTip(k) : '') + `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
@@ -426,9 +429,13 @@ addEventListener('mousemove', e => {
 addEventListener('mouseup', e => {
   if (!drag) return;
   const was = drag; drag = null;
-  if (was.moved || e.target !== cv || !TREE.edit) return;
+  if (was.moved || e.target !== cv) return;
   const r = cv.getBoundingClientRect(), k = nodeAt(e.clientX - r.left, e.clientY - r.top);
   if (!k || TREE.K[k].t === 'start' || TREE.K[k].t === 'asc-start') return;
+  if (!TREE.edit) {  // the way there stays, with the points it costs
+    if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : pobBestWay(k)?.way || pathTo('current', k));
+    return;
+  }
   if (treeOf(TREE.edit).nodes[k]) removeNode(TREE.edit, k); else allocate(TREE.edit, k);
   TREE.preview = []; tip.style.display = 'none';
 });
@@ -548,6 +555,13 @@ function counterText(z) {
   if (!z) return '';
   return [L`${z.main} main`, z.set1 ? L`${z.set1} set 1` : '', z.set2 ? L`${z.set2} set 2` : '', L`${z.ascendancy} ascendancy`].filter(Boolean).join(' · ');
 }
+// More points than anybody can have: 123 passive points at level 100 and 8 ascendancy points
+function pointLimit(z) {
+  const p = TREE.points;
+  if (!z || !p) return '';
+  const used = z.main + Math.max(z.set1, z.set2), over = [used > p.passive.most ? L`${used} of at most ${p.passive.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
+  return over.length ? L`<div class="warning small">⚠ More than possible: ${over.join(', ')}</div>` : L`<div class="quiet small">${used} of at most ${p.passive.most} points, ${z.ascendancy} of ${p.ascendancy.most} ascendancy points</div>`;
+}
 const date = s => s ? shortTime(s) : '';
 function renderTreePage() {
   if (!TREE.status || !TREE.info) return;
@@ -563,7 +577,7 @@ function renderTreePage() {
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind);
     return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Current') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
-      `<span class="value">${counterText(info.counts?.[kind])}</span></div>` +
+      `<span class="value">${counterText(info.counts?.[kind])}</span></div>${pointLimit(info.counts?.[kind])}` +
       `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
       `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}${b.from_log && !LS(b.source || '').includes(LS('the game log')) ? L(' · points from the game until ') + date(b.from_log) : ''}</div>` +
       L`<span class="button-group"><button class="button small" data-screenshot="${kind}">Screenshot → ${kind === 'current' ? L('Current') : L('Target')}</button>` +
@@ -634,8 +648,8 @@ $('#tree-log').addEventListener('click', e => {
 $('#tree-log').addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
 
 const page = $('.tree-sidebar');
-page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.marked = k; hoverWay(k, z?.dataset.way?.split(',')); } });
-page.addEventListener('mouseleave', () => { TREE.marked = null; hoverWay(null); });
+page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.back = z?.dataset.back?.split(',') || null; TREE.marked = TREE.back ? null : k; hoverWay(TREE.back ? null : k, z?.dataset.way?.split(',')); } });
+page.addEventListener('mouseleave', () => { TREE.marked = TREE.back = null; hoverWay(null); });
 page.addEventListener('click', async e => {
   const take = e.target.closest('[data-take]');
   if (take) { allocate('current', take.dataset.take); return; }

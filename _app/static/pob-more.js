@@ -28,7 +28,7 @@ function pobPoll(name, path, tab, show) {
 let pobNear = null;
 window.pobTree = () => {
   pobNodes.clear();
-  if (TREE.way && treeOf('current').nodes[TREE.way.at(-1)]) TREE.way = null;  // taken in the meantime
+  if (TREE.way) chooseWay(treeOf('current').nodes[TREE.way.at(-1)] ? null : TREE.way.filter(k => !treeOf('current').nodes[k]));  // something was taken in the meantime
   const target = TREE.targetChoice;
   pobPoll('tree', () => '/api/pob-calc/tree' + (target ? '?target=' + encodeURIComponent(target) : ''), 'tab-tree', d => {
     for (const [k, x] of Object.entries(d.next || {})) {
@@ -77,7 +77,7 @@ function renderPobNear() {
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
     (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating … ${d.pending} left</div>` : '') +
-    L('<div class="quiet small near-hint">Sorted by what every point brings, with everything on the way. If there are several ways, this is the best one. The attributes on the way are not included. Point at one to see the way, click it to keep the way. Your guide comes first: it also knows what you need later.</div>');
+    L('<div class="quiet small near-hint">Sorted by what every point brings, with everything on the way. If there are several ways, this is the best one. The attributes on the way are not included. Point at one to see the way, click it to keep the way. Your guide comes first: it also knows what you need later.</div>') + pobNote();
 }
 $('#tree-near').addEventListener('change', e => {
   try {
@@ -89,9 +89,49 @@ $('#tree-near').addEventListener('change', e => {
 $('#tree-near').addEventListener('click', e => {
   const row = e.target.closest('[data-way]');
   if (!row) return;
-  TREE.way = TREE.way?.at(-1) === row.dataset.node ? null : row.dataset.way.split(',');
-  renderPobNear(); draw();
+  chooseWay(TREE.way?.at(-1) === row.dataset.node ? null : row.dataset.way.split(','));
 });
+
+// ---------- The way that was clicked: are there enough points, and which ones could be taken back? ----------
+let pobSwap = null;
+window.chooseWay = way => {
+  TREE.way = way?.length ? way : null;
+  pobSwap = null;
+  if (pobNear) renderPobNear();
+  renderWay(); draw();
+  if (!TREE.way) { pobPoll.swap = null; return; }
+  pobPoll('swap', () => `/api/pob-calc/swap?way=${way.join(',')}&skill=${encodeURIComponent(pobNearValue.chosen === 'survive' ? '' : pobNearValue.chosen || '')}`, 'tab-tree', d => { pobSwap = d; renderWay(); });
+};
+const pointsText = (n, kind) => kind === 'ascendancy' ? L`${n} ascendancy points` : n === 1 ? L('1 point') : L`${n} points`;
+function renderWay() {
+  const box = $('#tree-way'), way = TREE.way, d = pobSwap;
+  $('#tree-way-window').hidden = !way;
+  if (!way) return;
+  const goal = TREE.K[way.at(-1)], count = {};
+  let r = L`<div class="way-title"><b>${esc(goal.name)}</b><button class="button mini" data-way-close title="Close">×</button></div>`;
+  if (!d || d.error) { box.innerHTML = r + (d ? `<div class="error small">${esc(d.error)}</div>` : ''); return; }
+  r += L`<div class="small">Costs <b>${pointsText(d.need, d.kind)}</b>. You have <b>${d.free}</b> free now and can still get ${Math.max(0, d.left - d.free)} more (at most ${d.most}).</div>`;
+  if (d.over) r += L`<div class="warning small">⚠ That is ${d.over} more than possible, even at level 100. Something has to go.</div>`;
+  else if (d.missing && d.level) r += L`<div class="small">Without taking anything back you have enough from level <b>${d.level}</b> on, or earlier with points from quests.</div>`;
+  if (d.missing) {
+    if (!d.pob) r += pobOff();
+    else if (d.pending) r += L('<div class="quiet small thinking">Path of Building 2 looks for the points you can most easily do without …</div>');
+    else if (d.remove === null) r += L('<div class="small">There are not enough points that can be taken back without losing the connection or a requirement of your gear.</div>');
+    else if (d.remove) {
+      r += L`<div class="way-head">Or take back ${pointsText(d.remove.reduce((n, g) => n + g.nodes.length, 0), d.kind)}, these cost you the least:</div>`;
+      r += d.remove.map(g => {
+        const names = {};
+        for (const k of g.nodes) names[TREE.K[k].name] = (names[TREE.K[k].name] || 0) + 1;
+        return `<div class="tree-row way-back" data-node="${g.nodes[0]}" data-back="${g.nodes.join(',')}"><span class="tree-point ${TREE.K[g.nodes[0]].t}"></span><span class="tree-name"><b>${Object.entries(names).map(([n, c]) => (c > 1 ? c + '× ' : '') + esc(n)).join(', ')}</b>` +
+          `${pobShort(g.effect, 1)}${g.hidden.length ? `<span class="quiet small">${L`The numbers do not show: ${esc(g.hidden.map(G).join('; '))}`}</span>` : ''}</span></div>`;
+      }).join('');
+      r += L('<div class="way-head">What is left of it all in all:</div>') + `<div class="way-sum small">${pobShort(d.effect, 1, true).map(z => `<div>${z}</div>`).join('') || L('No change to damage and largest hits')}</div>`;
+      if (d.too_few?.length) r += L`<div class="warning small">⚠ Then you would not have enough ${d.too_few.map(a => ATTR_NAME[a]).join(', ')} for your gear or your gems. An attribute on the way can make up for it.</div>`;
+    }
+  }
+  box.innerHTML = r + (d.remove ? pobNote() : '');
+}
+$('#tree-way').addEventListener('click', e => { if (e.target.closest('[data-way-close]')) chooseWay(null); });
 
 // The tooltip of a passive. The numbers are asked for when the mouse rests on it for a moment
 const pobNodes = new Map();
@@ -118,20 +158,26 @@ function pobBestWay(k) {
   const all = e => pobSurvive(e) + Math.max(0, ...e.skills.map(pobTotal)), each = (w, f) => Math.round(f(w.effect) / w.way.length * 10);
   return (pobNodes.get(k)?.ways || []).filter(w => w.effect).sort((a, b) => each(b, pobNearValue) - each(a, pobNearValue) || each(b, all) - each(a, all) || a.way.length - b.way.length)[0];
 }
+// In the tooltip: is the way too long for the points that are left until the maximum?
+function pointsLeft(k, way) {
+  const p = TREE.points?.[TREE.K[k].a ? 'ascendancy' : 'passive'];
+  return p && way.length > p.left ? L`<div class="warning">⚠ You can only get ${p.left} more points. Click to see which ones you could take back.</div>` : '';
+}
 function pobNodeText(k) {
   const d = pobNodes.get(k);
   if (!d) return L('<span class="tt-grey thinking">Path of Building 2 is calculating …</span>');
   if (!d.alone) return L('<span class="tt-grey">No numbers for this passive</span>');
   const block = (title, e) => `<div class="tt-grey">${title}</div>` + (pobShort(e, 1, true).map(z => `<div>${z}</div>`).join('') || L('<div>No change to damage and largest hits</div>'));
-  const attribute = TREE.K[k].t === 'attribute' && !treeOf('current').attributes[k] ? L('<div class="tt-grey">The attribute you choose is not included.</div>') : '';
+  const nothing = !pobShort(d.alone, 1, true).length && !d.ignored.length && TREE.K[k].t !== 'attribute' ? L('<div class="tt-grey">It may only work under certain conditions.</div>') : '';
+  const attribute = nothing + (TREE.K[k].t === 'attribute' && !treeOf('current').attributes[k] ? L('<div class="tt-grey">The attribute you choose is not included.</div>') : '');
   if (d.taken) return block(L('This point gives you'), d.alone) + attribute + pobIgnored(d.ignored);
   const way = pobBestWay(k);
-  return block(way ? L('This point alone') : L('This point would change'), d.alone) + attribute + pobIgnored(d.ignored) + (way ? block(L`With the way there, ${way.way.length} points`, way.effect) : '');
+  return block(way ? L('This point alone') : L('This point would change'), d.alone) + attribute + pobIgnored(d.ignored) + (way ? block(L`With the way there, ${way.way.length} points`, way.effect) : '') + pointsLeft(k, way?.way || [k]);
 }
 
 // ---------- Skills ----------
 window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-skills', d => {
-  $('#skills-pob').innerHTML = !d.pob ? pobOff() : d.pob.problems.length ? pobProblem() : d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : '';
+  $('#skills-pob').innerHTML = !d.pob ? pobOff() : d.pob.problems.length ? pobProblem() : d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : pobNote();
   for (const [id, x] of Object.entries(d.skills || {})) {
     const box = $(`#skills-list [data-skill="${id}"]`);
     if (!box) continue;
