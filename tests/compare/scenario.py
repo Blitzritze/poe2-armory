@@ -327,8 +327,11 @@ class Run:
         """Since 1.9.0 there is a tab for everything that was in a panel at the top right and in the advisor before."""
         return self.page.evaluate("!!document.querySelector('#tab-settings')")
 
-    def tabs(self) -> list[str]:
-        return [t for t in TABS if t != "Settings" or self.has_settings()]
+    def tabs(self, steps: int = 1) -> list[str]:
+        """The tabs of this version. For a missing one the clock moves on by as many steps as it takes, so that both versions write the same times."""
+        there = [t for t in TABS if t != "Settings" or self.has_settings()]
+        self.minute += steps * (len(TABS) - len(there))
+        return there
 
     def settings(self, english: str = ""):
         """To the settings: the tab, or the place where they were before. english: that tab, without it the panel."""
@@ -340,6 +343,14 @@ class Run:
             else:
                 self.page.locator("#design-button, #ov-settings").locator("visible=true").first.click()
                 self.settle()
+        return do
+
+    def equip(self, nth: int, bought: bool = False):
+        """The n-th button that equips an item from the loot, the same one in both versions."""
+        def do():
+            d = self.page.evaluate("([n, bought]) => drops.slice().reverse().filter(d => d.item && !d.waystone && !!(d.vendor || d.market) === bought).flatMap(d => (d.comparison?.variants || []).filter(v => !v.also).map(v => [d.id, v.slot]))[n]",
+                                   [nth, bought])
+            self.at(f'[data-action="equip"][data-id="{d[0]}"][data-slot="{d[1]}"]')()
         return do
 
     def value(self, field: str, text: str):
@@ -479,7 +490,7 @@ class Run:
             self.page.mouse.click(3, 700)
             if kind != "browser" and not self.has_settings():
                 self.settings()()
-            for t in self.tabs():
+            for t in self.tabs(2):
                 self.step(f"{kind}, {theme}: {t}", self.tab(t), looks=True)
                 self.step(f"{kind}, {theme}: {t}, everything open", self.open_all, looks=True)
                 self.close_all()
@@ -558,9 +569,9 @@ class Run:
         self.step("loot: it is a vendor item", self.click("Is a vendor item"))
         self.step("loot: keep", self.click("Keep", tags="button", nth=2))
         self.step("loot: buy and keep", self.click("Bought: keep"))
-        self.step("loot: equip, but cancel", self.say(False), self.click("Equip as", start=True))
-        self.step("loot: equip", self.click("Equip as", start=True, nth=1))
-        self.step("loot: buy and equip", self.click("Bought: equip as", start=True))
+        self.step("loot: equip, but cancel", self.say(False), self.equip(0))
+        self.step("loot: equip", self.equip(1))
+        self.step("loot: buy and equip", self.equip(0, True))
         self.step("loot: archive one", self.click("Archive", tags="main button"))
         kept = self.page.evaluate("(a => a && [a.id, a.comparison.variants[0].slot])(kept.slice().reverse().find(a => a.comparison?.variants?.length))")
         self.step("loot: equip a kept item", self.at(f'[data-kept="equip"][data-id="{kept[0]}"][data-slot="{kept[1]}"]'))
@@ -730,7 +741,8 @@ class Run:
         self.close_all()
 
     def ask(self, name: str) -> None:
-        self.step(f"ask: {name}", self.fill("Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)", f"Question for {name}?"), self.click("Ask"))
+        self.step(f"ask: {name}", self.tab("Advisor"), self.fill("Ask the AI something about your character, e.g. “What should I do before Act 4?” (Ctrl+Enter)", f"Question for {name}?"), self.click("Ask"))
+        self.settings("Advisor")()
 
     def every_feature(self) -> None:
         """All AI features once more, now with the own server."""
