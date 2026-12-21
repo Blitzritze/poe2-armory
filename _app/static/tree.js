@@ -13,7 +13,7 @@ const TREE = {
 };
 const GRID = 400;
 const SPRITE_NAMES = ['skills', 'skills-disabled', 'frame'];
-const COLOUR = { main: '#e8c56b', set1: '#ef7560', set2: '#5fd18c', target: '#5aaaff', extra: '#ff9a3c' };
+const COLOUR = { main: '#e8c56b', set1: '#ef7560', set2: '#5fd18c', target: '#5aaaff', extra: '#ff9a3c', way: '#7ff7ff' };
 const KIND_NAME = { main: L('Main point'), set1: L('Weapon set 1'), set2: L('Weapon set 2') };
 const ATTR_NAME = { str: L('Strength'), dex: L('Dexterity'), int: L('Intelligence') };
 
@@ -326,6 +326,11 @@ function drawNow() {
   stroke(groups.preview, 'rgba(255,255,255,0.75)', Math.max(1.6, 18 * z), [Math.max(3, 30 * z), Math.max(3, 30 * z)]);
   ctx.shadowColor = 'rgba(255,200,90,0.55)'; ctx.shadowBlur = 8;
   for (const kind of ['main', 'set1', 'set2']) stroke(groups[kind], main === 'target' && kind === 'main' ? COLOUR.main : COLOUR[kind], Math.max(2.2, 24 * z));
+  // The way to the passive under the mouse, otherwise to the one chosen in the list
+  const had = k => k === TREE.start || k === TREE.ascStart || !!currentNodes[k];
+  const way = TREE.hoverWay?.length ? TREE.hoverWay : TREE.way || [], steps = new Set(way.map((k, i) => [k, i ? way[i - 1] : (TREE.nb.get(k) || []).find(had)].sort().join()));
+  ctx.shadowColor = COLOUR.way; ctx.shadowBlur = 6;
+  stroke(way.length ? TREE.edges.filter(e => steps.has([e.a, e.b].sort().join())) : [], COLOUR.way, Math.max(2, 20 * z));
   ctx.shadowBlur = 0; ctx.setLineDash([]);
 
   // nodes
@@ -356,8 +361,8 @@ function drawNow() {
     if (comparison && !targetEmpty && currentNodes[k] && (!targetNodes[k] || over.has(k))) ring(COLOUR.extra);
     if (active && mainNodes[k] && mainNodes[k] !== 'main' && !detail) ring(COLOUR[mainNodes[k]], 1.1, 1.5);
     if (TREE.hits.has(k)) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 12; ring('#ffe066', 1.35, 3); ctx.shadowBlur = 0; }
-    if (TREE.way?.has(k)) ring('#c08cff', 1.35, 3);  // the way to a notable of pob-more.js
-    if (k === TREE.marked) ring('#7ff7ff', 1.45, 3);
+    if (way.includes(k)) ring(COLOUR.way, k === way.at(-1) ? 1.45 : 1.25, 3);
+    if (k === TREE.marked) ring(COLOUR.way, 1.45, 3);
     if (k === TREE.hover) ring('rgba(255,255,255,0.9)', 1.25, 2);
   }
 }
@@ -392,6 +397,24 @@ function nodeTip(k) {
     (window.pobTree ? pobNodeTip(k) : '') + `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
 }
 
+// The way to a passive that is not allocated: the best one as soon as it is calculated (pob-more.js), the shortest one until then. While you edit, a click takes the shortest one
+function hoverWay(k, known = null) {
+  TREE.hoverWay = !k || TREE.edit || treeOf('current').nodes[k] || /start/.test(TREE.K[k].t) ? null : known || window.pobTree && pobBestWay(k)?.way || pathTo('current', k);
+  draw();
+}
+
+// The tooltip next to the mouse, on the side where it hides the least of the way
+function treeTipPos(e) {
+  tipPos(e);
+  const w = tip.offsetWidth, h = tip.offsetHeight, g = size(), r = cv.getBoundingClientRect();
+  const way = (TREE.hoverWay || []).map(k => { const p = toView(...TREE.pos.get(k), g); return [p[0] + r.left, p[1] + r.top]; });
+  const hidden = ([x, y]) => way.filter(p => p[0] > x - 14 && p[0] < x + w + 14 && p[1] > y - 14 && p[1] < y + h + 14).length;
+  const places = [[tip.offsetLeft, tip.offsetTop], ...[e.clientX + 24, e.clientX - w - 24].flatMap(x => [e.clientY + 14, e.clientY - h - 14].map(y => [x, y]))]
+    .filter(([x, y], i) => !i || x >= 8 && x + w <= innerWidth - 8 && y >= 8 && y + h <= innerHeight - 8);
+  const [x, y] = places.reduce((a, b) => hidden(b) < hidden(a) ? b : a);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+
 let drag = null;
 cv.addEventListener('mousedown', e => { if (e.button === 0) drag = { x: e.clientX, y: e.clientY, cx: TREE.view.cx, cy: TREE.view.cy, moved: false }; });
 addEventListener('mousemove', e => {
@@ -415,12 +438,12 @@ cv.addEventListener('mousemove', e => {
   if (k !== TREE.hover) {
     TREE.hover = k;
     TREE.preview = TREE.edit && k && !treeOf(TREE.edit).nodes[k] ? pathTo(TREE.edit, k) : [];
-    draw();
+    hoverWay(k);
   }
   TREE.mouse = e;
-  if (k) showTip(e, nodeTip(k)); else tip.style.display = 'none';
+  if (k) { showTip(e, nodeTip(k)); treeTipPos(e); } else tip.style.display = 'none';
 });
-cv.addEventListener('mouseleave', () => { TREE.hover = null; TREE.preview = []; tip.style.display = 'none'; draw(); });
+cv.addEventListener('mouseleave', () => { TREE.hover = null; TREE.preview = []; TREE.hoverWay = null; tip.style.display = 'none'; draw(); });
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const g = size(), r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
@@ -611,8 +634,8 @@ $('#tree-log').addEventListener('click', e => {
 $('#tree-log').addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
 
 const page = $('.tree-sidebar');
-page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.marked = k; draw(); } });
-page.addEventListener('mouseleave', () => { TREE.marked = null; draw(); });
+page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.marked = k; hoverWay(k, z?.dataset.way?.split(',')); } });
+page.addEventListener('mouseleave', () => { TREE.marked = null; hoverWay(null); });
 page.addEventListener('click', async e => {
   const take = e.target.closest('[data-take]');
   if (take) { allocate('current', take.dataset.take); return; }

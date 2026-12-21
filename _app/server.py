@@ -3874,7 +3874,7 @@ def pob_text(comparison: dict) -> str:
             name = s["name"] + (" (minions)" if s["minion"] else "")
             if "works" in s:
                 parts.append(f"{name}: {'works' if s['works'] else 'does NOT work'} with this weapon")
-            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed")) if s.get(k)]:
+            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed"), ("cost", "mana cost"), ("area", "area")) if s.get(k)]:
                 parts.append(f"{name}: {', '.join(what)}" + (f" (against the enemy {percent(s['enemy'])} per hit)" if s.get("enemy") is not None else ""))
         if p["skills"] and not parts:
             parts.append("damage of the skills unchanged")
@@ -3927,7 +3927,14 @@ def pob_tree(target_key: str | None = None) -> dict:
 def pob_effect(before: dict | None, after: dict | None) -> dict | None:
     if not before or not after or "sets" not in before or "sets" not in after:
         return None
-    return {"skills": pob_calc.skill_changes(before["sets"], after["sets"]), "defence": pob_calc.defence_changes(before["stats"], after["stats"])}
+    return {"skills": pob_calc.skill_changes(before["sets"], after["sets"]), "defence": pob_calc.defence_changes(before["stats"], after["stats"]),
+            "other": pob_calc.other_changes(before["stats"], after["stats"])}
+
+
+def pob_cost(e: dict | None) -> str:
+    """For the AI: what a passive or a support costs."""
+    parts = [f"{label} {e[k]:+g}{unit}" for k, label, unit in (("cost", "mana cost", "%"), ("life_cost", "life cost", ""), ("area", "area", "%")) if (e or {}).get(k)]
+    return f" ({', '.join(parts)})" if parts else ""
 
 
 def pob_node(k: str) -> dict:
@@ -3987,10 +3994,10 @@ def pob_more_text(tree_too: bool = True) -> str:
     for id_, x in (s.get("skills") or {}).items():
         if not any(x["own"].values()) and not any(o["effect"] for o in x["others"]):
             continue  # a skill without damage
-        own = ", ".join(f"{n} {percent(pob_calc.total(e)) if pob_calc.total(e) else 'no damage'}" for n, e in x["own"].items())
+        own = ", ".join(f"{n} {percent(pob_calc.total(e)) if pob_calc.total(e) else 'no damage'}{pob_cost(e)}" for n, e in x["own"].items())
         others = sorted((o for o in x["others"] if pob_calc.total(o["effect"]) >= 1), key=lambda o: -pob_calc.total(o["effect"]))[:4]
         lines.append(f"- {names[id_]}: {own or 'no supports'}" + ("; not used, would add " + ", ".join(
-            f"{o['name']} {percent(pob_calc.total(o['effect']))}" + (f" instead of {o['replaces']}" if o["replaces"] else "") for o in others) if others else ""))
+            f"{o['name']} {percent(pob_calc.total(o['effect']))}{pob_cost(o['effect'])}" + (f" instead of {o['replaces']}" if o["replaces"] else "") for o in others) if others else ""))
     near, K = (t.get("near") or []) if tree_too else [], tree.compact()["nodes"] if tree_too else {}
     if near:
         main = max(t["skills"], key=lambda k: k["supports"], default=None)
@@ -4002,7 +4009,7 @@ def pob_more_text(tree_too: bool = True) -> str:
             if best:
                 lines.append(f"- Notables within {POB_REACH} points for {label}, best per point first: " + "; ".join(
                     f"{K[x['id']]['n']} {percent(value(x))} for {len(x['way'])} point{'s' if len(x['way']) > 1 else ''}" + (" (in the target tree)" if x["target"] else "")
-                    + (" (only with full Life or Mana)" if x["full"] else "") + f" [{' / '.join(K[x['id']]['s'])}]" for x in best))
+                    + (pob_cost(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)) if main else "") + (" (only with full Life or Mana)" if x["full"] else "") + f" [{' / '.join(K[x['id']]['s'])}]" for x in best))
     return ("\n\n# Supports and passives, calculated by Path of Building 2\nDamage per hit and hits per second together, with full Life and Mana. “no damage” only means that the support "
             "does something else, for example duration or area. The guide knows what comes later, so weigh both.\n" + "\n".join(lines)) if lines else ""
 

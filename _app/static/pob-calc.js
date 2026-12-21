@@ -6,7 +6,10 @@
 let pobInfo = null;  // {ok, checking, version, enemy, problems}, comes with the loot. null: switched off
 
 const POB_ENEMY = () => ({ None: L('normal monsters of your level'), Boss: L('a boss'), Pinnacle: L('a pinnacle boss') });
-const percentSpan = x => `<span class="${Math.abs(x) < .05 ? 'same' : x > 0 ? 'plus' : 'minus'}">${x > 0 ? '+' : ''}${fmt(x)}%</span>`;
+const percentSpan = (x, less = false) => `<span class="${Math.abs(x) < .05 ? 'same' : x > 0 !== less ? 'plus' : 'minus'}">${x > 0 ? '+' : ''}${fmt(x)}%</span>`;  // less: a smaller number is better
+// What is different for a skill besides damage and speed: what it costs and how far it reaches
+const pobSide = (s, round = x => x) => [[s.cost, x => L`Mana cost ${percentSpan(x, true)}`], [s.area, x => L`Area ${percentSpan(x)}`]].filter(([x]) => round(x || 0)).map(([x, f]) => f(round(x)))
+  .concat(s.life_cost ? [L`Life cost ${`<span class="${s.life_cost > 0 ? 'minus' : 'plus'}">${s.life_cost > 0 ? '+' : ''}${fmt(s.life_cost)}</span>`}`] : []);
 const pobRow = (label, text) => `<div class="delta"><span>${label}</span><span>${text}</span></div>`;
 
 function pobHtml(p) {
@@ -15,10 +18,10 @@ function pobHtml(p) {
   if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>')}</div>`;
   if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).join('; '))}`}</div></div>`;
   if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(LS(p.problems[0]))}</div></div>`;
-  const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy].some(x => x));
+  const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy, s.cost, s.area, s.life_cost].some(x => x));
   const rows = changed.map(s => pobRow(esc(gameWord(s.name)) + (s.minion ? L(' <span class="quiet small">(minions)</span>') : '') + (s.set > 1 ? L` <span class="quiet small">(set ${s.set})</span>` : ''),
     'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))
-      : [s.hit || s.enemy ? L`Hit ${percentSpan(s.hit)}` + (s.enemy == null ? '' : L` <span class="quiet small">(against ${POB_ENEMY()[pobInfo.enemy]} ${percentSpan(s.enemy)})</span>`) : '', s.over_time ? L`Damage over time ${percentSpan(s.over_time)}` : '', s.speed ? L`Speed ${percentSpan(s.speed)}` : ''].filter(Boolean).join(' · ')));
+      : [s.hit || s.enemy ? L`Hit ${percentSpan(s.hit)}` + (s.enemy == null ? '' : L` <span class="quiet small">(against ${POB_ENEMY()[pobInfo.enemy]} ${percentSpan(s.enemy)})</span>`) : '', s.over_time ? L`Damage over time ${percentSpan(s.over_time)}` : '', s.speed ? L`Speed ${percentSpan(s.speed)}` : '', ...pobSide(s)].filter(Boolean).join(' · ')));
   const hits = p.defence.map(d => pobRow(d.key === 'physical' ? L('Largest physical hit') : L`Largest hit: <span class="e-${d.key}">${ELEM[d.key]}</span>`,
     `<span class="vn">${d.before ?? '∞'} → ${d.after ?? '∞'}</span>${d.percent == null ? '' : ' ' + percentSpan(d.percent)}`));
   return `<div class="pob">${head}<div class="deltas">${rows.join('')}${hits.join('')}</div>` +
@@ -37,12 +40,14 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
   const groups = {};
   for (const s of p.skills) {
     const what = 'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))
-      : [[s.hit, x => L`Hit ${x}`], [s.over_time, x => L`Damage over time ${x}`], [s.speed, x => L`Speed ${x}`]].filter(([x]) => round(x || 0)).map(([x, f]) => f(percentSpan(round(x)))).join(', ');
+      : [[s.hit, x => L`Hit ${x}`], [s.over_time, x => L`Damage over time ${x}`], [s.speed, x => L`Speed ${x}`]].filter(([x]) => round(x || 0)).map(([x, f]) => f(percentSpan(round(x)))).concat(pobSide(s, round)).join(', ');
     if (what) (groups[what] ||= []).push(esc(gameWord(s.name)));
   }
   const parts = Object.entries(groups).map(([what, names]) => `${names.join(', ')}: ${what}`);
   const hits = p.defence.filter(d => round(d.percent ?? 100)).map(d => `<span class="e-${d.key}">${d.key === 'physical' ? L('Physical') : ELEM[d.key]}</span> ${d.percent == null ? `${d.before ?? '∞'} → ${d.after ?? '∞'}` : percentSpan(round(d.percent))}`);
   if (hits.length) parts.push(L`Largest hits: ${hits.join(', ')}`);
+  const other = { mana_regen: L('Mana regeneration'), move: L('Movement Speed') };
+  parts.push(...(p.other || []).filter(o => round(o.percent)).map(o => `${other[o.key]} ${percentSpan(round(o.percent))}`));
   if (lines) return parts;
   return `<span class="small pob-short">${parts.join(' · ') || L('No change to damage and largest hits')}</span>`;
 }

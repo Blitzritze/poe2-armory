@@ -166,6 +166,12 @@ class Checks(unittest.TestCase):
         against = lambda hit, enemy: [{**s(hit)[0], "EnemyDamage": enemy}]  # noqa: E731
         self.assertEqual(change({1: against(100, 80)}, {1: against(70, 57)}), [{"set": 1, "hit": -30.0, "speed": 0.0, "over_time": None}], "the enemy makes no difference worth telling")
         self.assertEqual(change({1: against(100, 80)}, {1: against(100, 92)}), [{"set": 1, "hit": 0.0, "speed": 0.0, "over_time": None, "enemy": 15.0}], "penetration for example")
+        a, b = {**s(100)[0], "ManaCostRaw": 16.4, "AreaOfEffectMod": 1.05}, {**s(100)[0], "ManaCostRaw": 18.86, "LifeCost": 2, "AreaOfEffectMod": .52}
+        self.assertEqual(pob_calc.skill_change(a, b), {"hit": 0.0, "speed": 0.0, "over_time": None, "cost": 15.0, "area": -50.5, "life_cost": 2})
+        self.assertEqual(pob_calc.skill_change(a, a), {"hit": 0.0, "speed": 0.0, "over_time": None}, "nothing that stays the same")
+        self.assertEqual(pob_calc.other_changes({"ManaRegenRecovery": 20, "EffectiveMovementSpeedMod": 1.1}, {"ManaRegenRecovery": 22, "EffectiveMovementSpeedMod": 1.1}), [{"key": "mana_regen", "percent": 10.0}])
+        self.assertEqual(server.pob_cost(pob_calc.skill_change(a, b)), " (mana cost +15%, life cost +2, area -50.5%)")
+        self.assertEqual(server.pob_cost(None), "")
         self.assertEqual(pob_calc.defence_changes(STATS, {**STATS, "FireMaximumHitTaken": 1000, "ChaosMaximumHitTaken": 800}),
                          [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}, {"key": "chaos", "before": None, "after": 800, "percent": None}])
 
@@ -500,6 +506,8 @@ class Real(unittest.TestCase):
                 before, after = p.ask("skills", 1)["skills"], p.ask("item", 1, "Ring 2", RING)
                 self.assertEqual(before[0]["name"], "Entangle")
                 self.assertGreater(before[0]["AverageDamage"], 0)
+                self.assertGreater(before[0]["ManaCostRaw"], 0)
+                self.assertEqual(before[0]["AreaOfEffectMod"], 1)
                 parts = p.ask("parts", 1)["parts"]
                 self.assertEqual([x["part"] for x in parts], ["Fissures", "Vines"])
                 self.assertEqual([parts[0][k] for k in ("AverageDamage", "EnemyDamage")], [before[0][k] for k in ("AverageDamage", "EnemyDamage")])

@@ -307,13 +307,17 @@ def change(before, after) -> float | None:
 
 
 def skill_change(a: dict, b: dict) -> dict | None:
-    """What is different for one skill: {"hit", "speed", "over_time", "enemy"} in percent, the last one only if it differs from the hit. None if it does no damage."""
+    """What is different for one skill: {"hit", "speed", "over_time"} in percent. "enemy" only if it differs from the hit, "cost" (Mana), "area" and "life_cost" (how much
+    more or less) only if they change. None if the skill does no damage."""
     hit, speed, over_time, enemy = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot", "EnemyDamage"))
     if hit is None and over_time is None:
         return None
     out = {"hit": hit, "speed": speed, "over_time": over_time if hit is None else None}
     if hit is not None and enemy is not None and abs(enemy - hit) >= ENEMY_MATTERS:  # Armour, resistances, penetration
         out["enemy"] = enemy
+    out |= {k: x for k, name in (("cost", "ManaCostRaw"), ("area", "AreaOfEffectMod")) if (x := change(a.get(name), b.get(name)))}
+    if life := round((b.get("LifeCost") or 0) - (a.get("LifeCost") or 0), 1):
+        out["life_cost"] = life
     return out
 
 
@@ -363,6 +367,11 @@ def defence_changes(before: dict, after: dict) -> list[dict]:
     out = [{"key": k, "before": before.get(v), "after": after.get(v)} for k, v in HITS.items()]
     number = lambda x: round(x) if isinstance(x, (int, float)) else None  # noqa: E731 - “inf” for somebody who is immune
     return [{**d, "before": number(d["before"]), "after": number(d["after"]), "percent": change(d["before"], d["after"])} for d in out if number(d["before"]) != number(d["after"])]
+
+
+def other_changes(before: dict, after: dict) -> list[dict]:
+    """What else the whole character gets or loses, and the player should see next to the damage."""
+    return [{"key": k, "percent": x} for k, name in (("mana_regen", "ManaRegenRecovery"), ("move", "EffectiveMovementSpeedMod")) if (x := change(before.get(name), after.get(name)))]
 
 
 class Asked:

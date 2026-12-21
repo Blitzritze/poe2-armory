@@ -68,8 +68,9 @@ end
 -- Results ------------------------------------------------------------------------------------------------------------------
 -- Names as in the output of the sources
 local STATS = { "Life", "Mana", "EnergyShield", "Spirit", "SpiritUnreserved", "Str", "Dex", "Int", "FireResistTotal", "ColdResistTotal", "LightningResistTotal",
-	"ChaosResistTotal", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken" }
-local DAMAGE = { "AverageDamage", "Speed", "TotalDot" }
+	"ChaosResistTotal", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
+	"ManaRegenRecovery", "EffectiveMovementSpeedMod" }
+local DAMAGE = { "AverageDamage", "Speed", "TotalDot", "ManaCostRaw", "LifeCost", "AreaOfEffectMod" }
 local function numbers(output, names)
 	local out = {}
 	for _, name in ipairs(names) do
