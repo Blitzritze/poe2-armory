@@ -237,7 +237,7 @@ The setup asks you once. Later you find the choice under **Settings**. It applie
 
 | Provider | How you pay | Status |
 |---|---|---|
-| **Claude** (default) | Your Claude plan, through [Claude Code](https://code.claude.com/docs) | Tested with Opus 5.5 |
+| **Claude** (default) | Your Claude plan, through [Claude Code](https://code.claude.com/docs) | Tested with Opus 5.5 and Opus 5.6 |
 | **ChatGPT** | Your ChatGPT plan, through the Codex CLI | Experimental |
 | **Google Gemini** | Your Google account, through the Antigravity CLI | Experimental |
 | **Mistral** | Your Mistral account, through the Vibe CLI | Experimental |
@@ -245,7 +245,7 @@ The setup asks you once. Later you find the choice under **Settings**. It applie
 | **Ollama** or your own server | Free, runs on your graphics card | Experimental |
 
 > [!WARNING]
-> Only Claude Opus 5.5 has been tested thoroughly. Other models can be inconsistent, miscalculate or draw wrong conclusions. The ChatGPT, Gemini and Mistral connections have not been tried with real accounts yet.
+> Only Claude Opus 5.5 and Opus 5.6 have been tested thoroughly. Other models can be inconsistent, miscalculate or draw wrong conclusions. The ChatGPT, Gemini and Mistral connections have not been tried with real accounts yet.
 >
 > Do not expect good results from local models, especially below 16B parameters or with less than 16 GB of graphics memory.
 

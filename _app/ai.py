@@ -47,7 +47,7 @@ MODEL_KINDS = {"Fable": "{0} (most capable)", "Opus": "{0} (thorough)", "Sonnet"
 CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-5", "xhigh"
 TESTED_LANGUAGES = {"de", "en"}  # for the answers. The questions are English in every language
 TEST_VERSION = "2"  # raise this when the tasks of the suitability test change: old results do not count any more
-TESTED = {("claude", "claude-opus-5-5")}  # the interface shows everything else as experimental
+TESTED = {("claude", "claude-opus-5-5"), ("claude", "claude-opus-5-6")}  # the interface shows everything else as experimental
 
 # extras: settings that not every model knows. If the service refuses one, the app leaves it out and remembers that.
 PROVIDERS = {

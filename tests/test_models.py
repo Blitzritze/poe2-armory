@@ -39,7 +39,7 @@ class Models(unittest.TestCase):
     def test_claude_lists_every_model_once_with_its_full_name(self):
         found = self.ask("claude", self.claude(CLAUDE))
         self.assertEqual([(m["id"], m["name"], m["older"], m["tested"]) for m in found], [
-            ("claude-opus-5-6", "Opus 5.6 (thorough)", False, False),
+            ("claude-opus-5-6", "Opus 5.6 (thorough)", False, True),
             ("claude-haiku-4-5-20251001", "Haiku 4.5 (fastest)", False, False),
             ("claude-opus-5-5", "Opus 5.5", True, True)])
         self.assertNotIn("example.com", json.dumps(found))
