@@ -353,7 +353,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 }
 
 /* Passive tree */
-.tree-stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 26px; max-width: 1900px; margin: 4px auto 0; align-items: start; }
+.tree-stage { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 22px; max-width: 1900px; margin: 4px auto 0; }
 .tree-area { padding: 0; overflow: hidden; height: calc(100vh - 150px); min-height: 540px; }
 #tree-canvas { display: block; width: 100%; height: 100%; cursor: grab;
   background: radial-gradient(ellipse at 50% 40%, #10131a 0%, #07080c 60%, #040507 100%); }
@@ -373,7 +373,15 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-legend i.ring { width: 10px; height: 10px; border: 2px solid; border-radius: 50%; background: none; }
 #tree-asc { color: #c9a8e8; }
 .tree-loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--gold); background: #05070ad9; }
-.tree-sidebar { display: grid; gap: 30px; }
+.tree-sidebar { display: flex; flex-direction: column; gap: 10px; height: 0; min-height: 100%; }  /* as high as the tree, never higher */
+.tree-count { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .tree-count b { font-size: 17px; }
+.tree-progress { height: 5px; margin: 7px 0 3px; border-radius: 3px; background: #ffffff14; overflow: hidden; } .tree-progress i { display: block; height: 100%; background: #e8c56b; }
+.tree-notice:not([hidden]) { display: grid; gap: 4px; justify-items: start; flex: 0 1 auto; max-height: 48%; overflow-y: auto; scrollbar-width: thin; padding: 10px 12px; border: 1px solid #5aaaff55; border-radius: 10px; background: #5aaaff12; } .tree-notice > * { width: 100%; } .tree-notice > .button { width: auto; }
+.tree-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; } .tree-tabs button { padding-inline: 4px; }
+.tree-panel:not([hidden]) { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
+.tree-h { display: flex; align-items: center; gap: 8px; margin: 14px 4px 4px; color: var(--quiet); font-size: 13px; } .tree-panel > .tree-h:first-child { margin-top: 2px; } .tree-h > :last-child:not(.help-button) { margin-left: auto; }
+.help-button { width: 18px; height: 18px; padding: 0; border: 1px solid #ffffff33; border-radius: 50%; background: none; color: var(--quiet); font: 600 11px/1 inherit; cursor: pointer; } .help-button:hover, .help-button[aria-expanded="true"] { color: var(--text); border-color: currentColor; }
+.tree-edit-bar:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
 .tree-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 3px; cursor: pointer; }
 .tree-row:hover { background: #ffffff0f; }
 .tree-name { display: grid; line-height: 1.25; min-width: 0; }
@@ -402,7 +410,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-tt.notable .tt-header { color: #f0d79a; } .tree-tt.keystone .tt-header { color: #ffb36a; } .tree-tt.asc .tt-header { color: #e0b0ff; }
 .tree-type { font-size: 11px; letter-spacing: .6px; color: var(--quiet); font-variant: small-caps; }
 .good { color: var(--good); }
-@media (max-width: 1100px) { .tree-stage { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .tree-stage { grid-template-columns: 1fr; } .tree-sidebar { height: auto; min-height: 0; } .tree-panel:not([hidden]), .tree-notice:not([hidden]) { flex: none; max-height: none; overflow: visible; } }
 
 /* Verdict of the AI and kept items */
 .verdict { padding: 0 7px; border-radius: 9px; font-size: 12px; border: 1px solid currentColor; }
@@ -833,10 +841,9 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .pob-hint { margin-top: 6px; }
 .pob-short { grid-column: 2; }
 .pob-problems { margin: 4px 0; padding-left: 18px; }
-.near-choice { margin-bottom: 6px; } .near-choice select { max-width: 100%; }
+.near-choice { display: flex; align-items: center; gap: 10px; margin: 2px 4px 6px; } .near-choice select { flex: 1 1 auto; min-width: 0; } .near-choice .tree-follow { flex: none; margin: 0; }
 .near-value { display: grid; justify-items: end; line-height: 1.25; white-space: nowrap; }
 .near-row.chosen { background: #c08cff22; } .near-target { color: var(--gold); }
-.near-hint { margin-top: 8px; }
 .nowrap { white-space: nowrap; }
 .sk-better:empty { display: none; }
 .tt-pob { display: grid; gap: 1px; } .tt-pob > .tt-grey:not(:first-child) { margin-top: 5px; }

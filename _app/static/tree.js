@@ -166,8 +166,9 @@ function rememberUndo(kind) {
   const b = treeOf(kind);
   TREE.undo.push({ kind: kind, target: targetKey(), nodes: { ...b.nodes }, attributes: { ...b.attributes } });
   if (TREE.undo.length > 50) TREE.undo.shift();
-  $('#tree-undo').disabled = false;
+  showUndo();
 }
+const showUndo = () => { $('#tree-undo').hidden = !TREE.undo.length; };  // only while there is something to undo
 
 function changeTree(kind, fn) {
   rememberUndo(kind);
@@ -215,7 +216,7 @@ $('#tree-undo').addEventListener('click', () => {
   const old = u.kind === 'target' ? targetTree(u.target) : TREE.status.current;
   setTree(u.kind, { ...old, nodes: u.nodes, attributes: u.attributes }, u.target);
   saveSoon(u.kind, u.target);
-  $('#tree-undo').disabled = !TREE.undo.length;
+  showUndo();
   renderTreePage(); draw();
 });
 
@@ -480,14 +481,18 @@ $('#tree-view').addEventListener('click', e => {
   TREE.mode = b.dataset.view; segment('#tree-view', 'view', TREE.mode); draw();
 });
 $('#tree-edit').addEventListener('click', e => {
-  const b = e.target.closest('[data-edit]'); if (!b) return;
-  TREE.edit = TREE.edit === b.dataset.edit ? null : b.dataset.edit;
+  const b = e.target.closest('[data-edit]'); if (b) editTree(b.dataset.edit);
+});
+$('#tree-edit-open').addEventListener('click', () => editTree(TREE.edit ? null : TREE.mode === 'target' ? 'target' : 'current'));
+function editTree(kind) {  // null: only look at it again
+  TREE.edit = kind;
+  $('#tree-edit-bar').hidden = !kind;
+  $('#tree-edit-open').setAttribute('aria-expanded', String(!!kind));
   if (TREE.edit) { TREE.mode = TREE.edit === 'target' ? 'target' : 'comparison'; segment('#tree-view', 'view', TREE.mode); }
   segment('#tree-edit', 'edit', TREE.edit);
-  $('#tree-kind').hidden = !TREE.edit;
   cv.classList.toggle('editing', !!TREE.edit);
   draw();
-});
+}
 $('#tree-kind').addEventListener('click', e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;
   TREE.kind = b.dataset.kind; segment('#tree-kind', 'kind', TREE.kind);
@@ -555,73 +560,85 @@ function counterText(z) {
   if (!z) return '';
   return [L`${z.main} main`, z.set1 ? L`${z.set1} set 1` : '', z.set2 ? L`${z.set2} set 2` : '', L`${z.ascendancy} ascendancy`].filter(Boolean).join(' · ');
 }
+const pointsUsed = z => z.main + Math.max(z.set1, z.set2);
 // More points than anybody can have: 123 passive points at level 100 and 8 ascendancy points
 function pointLimit(z) {
   const p = TREE.points;
   if (!z || !p) return '';
-  const used = z.main + Math.max(z.set1, z.set2), over = [used > p.passive.most ? L`${used} of at most ${p.passive.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
-  return over.length ? L`<div class="warning small">⚠ More than possible: ${over.join(', ')}</div>` : L`<div class="quiet small">${used} of at most ${p.passive.most} points, ${z.ascendancy} of ${p.ascendancy.most} ascendancy points</div>`;
+  const used = pointsUsed(z), over = [used > p.passive.most ? L`${used} of at most ${p.passive.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
+  return over.length ? L`<div class="warning small">⚠ More than possible: ${over.join(', ')}</div>` : '';
 }
 const date = s => s ? shortTime(s) : '';
+// The sidebar is never longer than the tree: how far you are, what needs an answer, and one of three parts
+function showTreeTab(name) {
+  segment('#tree-tabs', 'treeTab', name);
+  $$('.tree-panel').forEach(p => { p.hidden = p.dataset.panel !== name; });
+  if (TREE.message) { TREE.message = ''; renderTreePage(); }  // you have read it
+}
 function renderTreePage() {
   if (!TREE.status || !TREE.info) return;
   renderTargetChoice();
-  const info = TREE.info, current = treeOf('current'), target = treeOf('target');
+  const info = TREE.info, target = treeOf('target'), z = info.counts?.current, most = TREE.points;
   const targetEmpty = !Object.keys(target.nodes).length;
-  $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.</div>') +
+  $('#tree-sum').innerHTML = !z ? '' : (most ? L`<div class="tree-count"><b>${pointsUsed(z)} of ${most.passive.most} points</b><span class="quiet small">Ascendancy ${z.ascendancy} of ${most.ascendancy.most}</span></div>` +
+    `<div class="tree-progress"><i style="width:${Math.min(100, pointsUsed(z) / most.passive.most * 100)}%"></i></div>` : '') + (!most || z.set1 || z.set2 ? `<div class="quiet small">${counterText(z)}</div>` : '') + pointLimit(z);
+  $('#tree-open').innerHTML = targetEmpty || !info.open ? '' : info.open === 1 ? L('1 point missing') : L`${info.open} points missing`;
+  $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.</div>') + `<button class="button small" data-tree-tab="update">${L('Update tree')}</button>` +
       (info.guide_text ? L`<div class="small" style="margin-top:8px">The build file of your guide has no tree. This is what it says:</div>${buildNote(info.guide_text)}` : '')
-    : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') + L`<div class="quiet small">${info.open} target points still missing.</div>`
-      : L('<div class="good">Target reached.</div>');
+    : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') : L('<div class="good">Target reached.</div>');
   if (info.later) $('#tree-next').innerHTML += L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow, the first from level ${info.later.level}.</div>`;
-  renderTreeLog(info.log);
+  const ask = treeAsk(info.log);
+  $('#tree-ask').hidden = !ask;
+  $('#tree-ask').innerHTML = ask;
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
-    const b = treeOf(kind);
-    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Current') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
-      `<span class="value">${counterText(info.counts?.[kind])}</span></div>${pointLimit(info.counts?.[kind])}` +
+    const b = treeOf(kind), log = kind === 'current' && info.log?.there ? info.log : null;
+    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Your tree') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
+      `<span class="value quiet small">${counterText(info.counts?.[kind])}</span></div>${kind === 'target' ? pointLimit(info.counts?.target) : ''}` +
       `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
       `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}${b.from_log && !LS(b.source || '').includes(LS('the game log')) ? L(' · points from the game until ') + date(b.from_log) : ''}</div>` +
-      L`<span class="button-group"><button class="button small" data-screenshot="${kind}">Screenshot → ${kind === 'current' ? L('Current') : L('Target')}</button>` +
+      (log ? treeLog(log) : '') + '<span class="button-group">' +
+      (log ? L('<button class="button small" data-log="rebuild" title="Builds the current tree from all points the log has for this character">Read from the game log</button>') : '') +
       (kind === 'target' ? L('<button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Build file</button>') : '') +
+      `<button class="button small" data-screenshot="${kind}">${L('Screenshot')}</button>` +
       (kind === 'target' && !/^[1-6]$/.test(targetKey()) ? (info.final_target === targetKey()
         ? L('<span class="quiet small">Final target: used if your act has no target of its own</span>')
         : L('<button class="button small" data-target-action="final_target" title="This target is used if your act has none of its own (endgame)">Use as final target</button>')) +
         (targetKey().startsWith('e-') ? L('<button class="button small" data-target-action="rename">Rename</button><button class="button small" data-target-action="delete">Delete</button>') : '') : '') +
-      '</span></div>';
-  }).join('') + (TREE.pasted ? L`<div class="tree-paste">Use the pasted image as <button class="button gold small" data-paste="current">Current</button>` +
-    L`<button class="button gold small" data-paste="target">Target</button><button class="button small" data-paste="">Discard</button></div>` : '') +
-    `<div id="tree-message" class="small">${TREE.message}</div>`;
+      `</span>${log ? treeLogLimits() : ''}</div>`;
+  }).join('') + L`<details class="small tree-limits" ${stayOpen('tree-screenshot')}><summary>How a screenshot works</summary><div class="quiet">Open the tree in the game (P), then Win+Shift+S. Or paste an image here with Ctrl+V. The app recognises the paths that glow gold.</div></details>`;
   $('#tree-diff').innerHTML = targetEmpty ? L('<div class="quiet small">There is no comparison without a target tree.</div>') :
     L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
   if (window.pobTree) window.pobTree();
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
 }
-// What the app knows from the game log: an open question, what is missing, and the switch for it
-function renderTreeLog(log) {
-  $('#tree-log-window').hidden = !log?.there;
-  if (!log?.there) return;
-  const count = ids => { const n = new Map(); for (const k of ids) { const x = TREE.K[k]?.name || k; n.set(x, (n.get(x) || 0) + 1); } return [...n].map(([x, a]) => esc(x) + (a > 1 ? ` ×${a}` : '')).join(', '); };
-  const list = (ids, sign, kind) => ids.length ? `<div class="small"><b class="${kind}">${sign}${ids.length}</b> ${count(ids)}</div>` : '';
-  const empty = !Object.keys(treeOf('current').nodes).length, q = log.question;
-  const choice = log.open_choice.slice(0, 4);
-  $('#tree-log').innerHTML = (q?.ask ? L`<div class="tree-question"><b>Did you confirm this in the game?</b><div class="quiet small">Passive points changed on ${date(q.time)}</div>` +
-      list(q.gone, '−', 'minus') + list(q.new, '+', 'plus') +
-      L('<span class="button-group"><button class="button gold small" data-log="yes">Yes, confirmed</button><button class="button small" data-log="no">No, cancelled</button></span></div>')
-      : q ? L`<div class="tree-last"><div class="quiet small">Last change in the game, ${date(q.time)}</div>` + list(q.gone, '−', 'minus') + list(q.new, '+', 'plus') +
-        L('<button class="button small" data-log="no" title="The app assumes that you have confirmed it, because the log does not say so.">I cancelled that</button></div>') : '') +
-    (log.lost.length ? L`<div class="note small">You set points in the game that have no connection to this tree: ${count(log.lost)}. Something is missing here. Read the tree from the game log or from a screenshot.</div>` : '') +
-    (!q?.ask && log.spent > log.possible && (log.on || treeOf('current').from_log) ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
+const nodeCount = ids => { const n = new Map(); for (const k of ids) { const x = TREE.K[k]?.name || k; n.set(x, (n.get(x) || 0) + 1); } return [...n].map(([x, a]) => esc(x) + (a > 1 ? ` ×${a}` : '')).join(', '); };
+const changedNodes = q => [[q.gone, '−', 'minus'], [q.new, '+', 'plus']].map(([ids, sign, cls]) => ids.length ? `<div class="small"><b class="${cls}">${sign}${ids.length}</b> ${nodeCount(ids)}</div>` : '').join('');
+// Above the three parts, so that nobody misses it: open questions, what does not fit, a pasted image and the result of reading
+function treeAsk(log) {
+  const empty = !Object.keys(treeOf('current').nodes).length, q = log?.there ? log.question : null, choice = log?.there ? log.open_choice.slice(0, 4) : [];
+  return (TREE.pasted ? L`<div class="tree-paste">Use the pasted image as <button class="button gold small" data-paste="current">Current</button>` +
+      L`<button class="button gold small" data-paste="target">Target</button><button class="button small" data-paste="">Discard</button></div>` : '') +
+    (TREE.message ? `<div id="tree-message" class="small">${TREE.message}</div>` : '') +
+    (q?.ask ? L`<div class="tree-question"><b>Did you confirm this in the game?</b><div class="quiet small">Passive points changed on ${date(q.time)}</div>` + changedNodes(q) +
+      L('<span class="button-group"><button class="button gold small" data-log="yes">Yes, confirmed</button><button class="button small" data-log="no">No, cancelled</button></span></div>') : '') +
+    (log?.there && log.lost.length ? L`<div class="note small">You set points in the game that have no connection to this tree: ${nodeCount(log.lost)}. Something is missing here. Read the tree from the game log or from a screenshot.</div>` : '') +
+    (log?.there && !q?.ask && log.spent > log.possible && (log.on || treeOf('current').from_log) ? L`<div class="note small">This tree has ${log.spent} points, but your level and the quests you have ticked off give ${log.possible}. Is a quest not ticked off, or is the tree not right?</div>` : '') +
     (choice.length ? L('<div class="small"><b>Which attribute did you choose?</b></div>') + choice.map(k => `<div class="row small" data-node="${k}"><span>${esc(TREE.K[k].name)}</span><span class="button-group">` +
       ['str', 'dex', 'int'].map(a => `<button class="button mini" data-attribute="${a}" value="${k}">${esc(ATTR_NAME[a])}</button>`).join('') + '</span></div>').join('') +
       (log.open_choice.length > 4 ? L`<div class="quiet small">${log.open_choice.length - 4} more after that.</div>` : '') : '') +
-    (empty ? L('<div class="small">The game log may know your whole tree, then you need no screenshot.</div>') : log.spent <= log.possible ? L`<div class="quiet small">${log.spent} of ${log.possible} points set.</div>` : '') +
-    L`<label class="small tree-follow" title="Points you set in the game appear here by themselves. The app reads them in the game log."><input type="checkbox" id="tree-follow" ${log.on ? 'checked' : ''}> <span>Take over points from the game</span></label>` +
-    (log.on ? '' : L('<div class="quiet small">Off by default: the game log does not say whether you confirmed a change or cancelled it.</div>')) +
-    L`<details class="small tree-limits"><summary>Known limits</summary><ul><li><b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo
-      the last change. The app asks about points you take back.</li><li><b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.</li>
-      <li><b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.</li></ul></details>` +
-    L`<button class="button small${empty ? ' gold' : ''}" data-log="rebuild" title="Builds the current tree from all points the log has for this character">Read from the game log</button>`;
+    (!empty || TREE.pasted || TREE.message ? '' : log?.there ? L('<div class="small">The game log may know your whole tree, then you need no screenshot.</div>') +
+      L('<button class="button gold small" data-log="rebuild" title="Builds the current tree from all points the log has for this character">Read from the game log</button>')
+      : `<div class="small">${L('Your tree is still empty.')}</div><button class="button gold small" data-tree-tab="update">${L('Update tree')}</button>`);
 }
+// What the app knows from the game log, and the switch for it
+const treeLog = log => (log.question && !log.question.ask ? L`<div class="tree-last"><div class="quiet small">Last change in the game, ${date(log.question.time)}</div>` + changedNodes(log.question) +
+    L('<button class="button small" data-log="no" title="The app assumes that you have confirmed it, because the log does not say so.">I cancelled that</button></div>') : '') +
+  (log.spent && log.spent <= log.possible ? L`<div class="quiet small">${log.spent} of ${log.possible} points set.</div>` : '') +
+  L`<label class="small tree-follow" title="Points you set in the game appear here by themselves. The app reads them in the game log."><input type="checkbox" id="tree-follow" ${log.on ? 'checked' : ''}> <span>Take over points from the game</span></label>`;
+const treeLogLimits = () => L`<details class="small tree-limits" ${stayOpen('tree-limits')}><summary>Known limits</summary><ul><li><b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo
+      the last change. The app asks about points you take back.</li><li><b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.</li>
+      <li><b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.</li></ul></details>`;
 async function askTreeLog(data) {
   if (TREE.saveTimer) { clearTimeout(TREE.saveTimer); await save(...TREE.waiting); }  // your last clicks first
   const old = treeOf('current');
@@ -629,7 +646,7 @@ async function askTreeLog(data) {
     const a = await api('/api/tree/log', { ...data, target: TREE.targetChoice || undefined });
     if (a.import) {
       TREE.undo.push({ kind: 'current', target: targetKey(), nodes: { ...old.nodes }, attributes: { ...old.attributes } });
-      $('#tree-undo').disabled = false;
+      showUndo();
       TREE.message = L`<span class="good">${a.import.recognised} points read from the game log.</span> ` + (a.import.added.length || a.import.removed.length
         ? L`+${a.import.added.length} new, −${a.import.removed.length} removed.` : L('Your tree was right already.'));
     }
@@ -638,16 +655,17 @@ async function askTreeLog(data) {
   } catch (e) { TREE.message = `<span class="error">${esc(e.message)}</span>`; }
   renderTreePage(); draw();
 }
-$('#tree-log').addEventListener('click', e => {
-  const b = e.target.closest('button');
+const page = $('.tree-sidebar');
+page.addEventListener('click', e => {
+  const b = e.target.closest('[data-log], [data-attribute], [data-tree-tab]');
   if (!b) return;
+  if (b.dataset.treeTab) return showTreeTab(b.dataset.treeTab);
   if (b.dataset.attribute) { changeTree('current', t => { t.attributes[b.value] = b.dataset.attribute; }); TREE.info.log.open_choice = TREE.info.log.open_choice.filter(k => k !== b.value); renderTreePage(); return; }
   b.disabled = true;
   askTreeLog(b.dataset.log === 'rebuild' ? { rebuild: true } : { confirmed: b.dataset.log === 'yes' });
 });
-$('#tree-log').addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
+page.addEventListener('change', e => { if (e.target.id === 'tree-follow') askTreeLog({ on: e.target.checked }); });
 
-const page = $('.tree-sidebar');
 page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node]'); const k = z ? z.dataset.node : null; if (k !== TREE.marked) { TREE.back = z?.dataset.back?.split(',') || null; TREE.marked = TREE.back ? null : k; hoverWay(TREE.back ? null : k, z?.dataset.way?.split(',')); } });
 page.addEventListener('mouseleave', () => { TREE.marked = TREE.back = null; hoverWay(null); });
 page.addEventListener('click', async e => {
@@ -675,7 +693,7 @@ async function readScreenshot(kind, picture, button) {
     const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? targetKey() : undefined });
     const before = a.import.before;
     TREE.undo.push({ kind: kind, target: targetKey(), nodes: Object.fromEntries(before.map(k => [k, treeOf(kind).nodes[k] || 'main'])), attributes: { ...treeOf(kind).attributes } });
-    $('#tree-undo').disabled = false;
+    showUndo();
     loaded(a);
     const name = k => TREE.K[k]?.n || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);

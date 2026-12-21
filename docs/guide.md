@@ -114,11 +114,11 @@ The window then shows how large a single hit of each kind can be that you surviv
 
 Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included.
 
-**Passive tree:** every point under **Next points** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. Point at one to see the whole way in light blue, click it to keep the way. With **Nothing that makes the skill cost more** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
+**Passive tree:** every point under **What next?** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. Point at one to see the whole way in light blue, click it to keep the way. With **Nothing that makes the skill cost more** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
 
 **Skills:** every support shows how much damage it adds, damage per hit and speed together. **Would add damage** names the best ones of those the game recommends and of your guide. If all sockets are taken, compare them with your weakest support. “No damage” does not mean useless: area, duration and ailments are not part of the damage. Cost, area and duration are next to it if they change.
 
-**Not enough points?** Click a passive in the tree or in the list. **The way there** shows how many points it costs, how many you have free now and how many you can still get. Nobody can have more than 123 passive points, including the ones from quests, at level 100, and 8 ascendancy points. If the points are not enough, the app names the allocated passives you can most easily do without, and what is left of it all in all. Point at them to see them in orange. It keeps the tree connected and the requirements of your gear, and leaves jewel sockets and points of weapon sets alone. Passives of your target tree and those whose effect the numbers cannot show are only suggested if nothing else is cheaper.
+**Not enough points?** Click a passive in the tree or in the list. The app shows how many points the way there costs, how many you have free now and how many you can still get. Nobody can have more than 123 passive points, including the ones from quests, at level 100, and 8 ascendancy points. If the points are not enough, the app names the allocated passives you can most easily do without, and what is left of it all in all. Point at them to see them in orange. It keeps the tree connected and the requirements of your gear, and leaves jewel sockets and points of weapon sets alone. Passives of your target tree and those whose effect the numbers cannot show are only suggested if nothing else is cheaper.
 
 > [!NOTE]
 > **These numbers are calculations, not facts.** They come from Path of Building 2, a program of the community. It does not understand every line of the game, and nobody can calculate how you play. **What is not included?** below the numbers opens the exact list, for your character and for the whole passive tree.
@@ -215,7 +215,7 @@ Every site fills the files in its own way. These have been checked with real fil
 | Buildschmiede | Gems and gear. Its files have no tree yet, and the supports are only text. The app shows what the guide writes about the tree. |
 
 - **Level ranges:** the app only counts what applies at your level as missing, and shows the gear for your level.
-- **Order:** if the guide gives one, **Next points** follows it.
+- **Order:** if the guide gives one, **What next?** follows it.
 - **Attributes:** some files do not say which attribute to choose for attribute nodes. The attributes you have already chosen stay.
 - **Left out:** rewards of quests, and notables that probably come from an amulet. They cost no points.
 - **Older versions of the game:** Grinding Gear Games has changed the tree. The preview tells you when parts of a tree are not connected.
@@ -279,21 +279,30 @@ The AI knows which weapon each recorded skill needs and whether you wear it. It 
 
 **Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
 
+The panel on the right shows how many of your points you have used, and has three parts:
+
+- **What next?** The nodes of your guide that bring you to the next notable, and with Path of Building 2 strong notables nearby. ✓ adds a point once you have taken it.
+- **Differences:** what is still missing, and what is not in your target.
+- **Update tree:** everything that reads a tree in, see below.
+
+Click a node to see the way there and what it costs. Questions of the app, for example whether you have confirmed a change in the game, are at the top of the panel.
+
+How your tree gets into the app:
+
 - **From the game log:** **Read from the game log** builds the whole tree from every point the log has for your character. If you like, the app also follows your points while you play. See [below](#points-from-the-game).
-- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot → Current** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
+- **Read a screenshot:** open the tree in the game, press `Win+Shift+S`, then click **Screenshot** under **Your tree** and choose the picture. This works with guide screenshots for the target too. It takes about 10 seconds, runs on your PC and needs no AI. Maintain the ascendancy by hand.
 - **Read a build file:** fills the target, including the ascendancy. See [Build files](#build-files).
 - **Targets:** one for each act, one final tree and as many of your own as you like. With the automatic setting the app uses the target of your current act.
-- **Edit by hand:** **Edit current** or **Edit target**, then click as in the game. Right-click an attribute node to choose the attribute. Undo is always possible.
-- **Next points** suggests the nodes that bring you to the next notable. ✓ adds a point once you have taken it.
+- **Edit by hand:** **Edit** above the tree, then click as in the game. Right-click an attribute node to choose the attribute. **Undo** appears as soon as there is something to undo.
 
 ### Points from the game
 
-The game writes a line into its log for every click on a node. Switch on **Take over points from the game** under **From the game**, and the app reads these lines while you play, also those from the time when it was closed. It starts with the moment you switch it on, for all your characters.
+The game writes a line into its log for every click on a node. Switch on **Take over points from the game** under **Update tree**, and the app reads these lines while you play, also those from the time when it was closed. It starts with the moment you switch it on, for all your characters.
 
 It is off by default, because some things are not in the log:
 
 - **Did you confirm it?** The log has every click, but not whether you confirmed the change or cancelled it.
-  - **New points** appear at once, because you nearly always confirm them. If you did not, click **I cancelled that**.
+  - **New points** appear at once, because you nearly always confirm them. If you did not, click **I cancelled that** under **Update tree**.
   - **Points you take back** stay in the tree until you answer the question.
   - Later clicks often show what really happened. Then the app corrects the tree and needs no answer.
   - If you set a point, save it and take it back without closing the tree, it looks like a wrong click. The app leaves the point out, and **I cancelled that** brings it back.

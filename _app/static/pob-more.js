@@ -50,7 +50,7 @@ const pobPartly = lines => lines?.length ? ` <span class="quiet small" title="${
 const pobIgnored = lines => lines?.length ? `<div class="tt-grey pob-ignored">${L`Not counted: ${esc(lines.map(G).join('; '))}`}</div>` : '';
 function renderPobNear() {
   const box = $('#tree-near'), d = pobNear;
-  $('#tree-near-window').hidden = !d.pob;  // whoever does not use Path of Building 2 sees nothing of it
+  $('#tree-near-part').hidden = !d.pob;  // whoever does not use Path of Building 2 sees nothing of it
   if (!d.pob) { box.innerHTML = ''; return; }
   if (d.pob.problems.length) { box.innerHTML = pobProblem() || infoBox([esc(LS(d.pob.problems[0]))]); return; }
   if (!d.near) { box.innerHTML = L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>'); return; }
@@ -65,11 +65,12 @@ function renderPobNear() {
   let cheap = false;
   try { cheap = localStorage.getItem('armory-near-cheap') === '1'; } catch { /* private window */ }
   const dearer = w => w.effect.skills.some(s => (s.cost > .5 || s.life_cost > 0) && (chosen === 'survive' || s.name === chosen));
-  const best = d.near.map(x => ({ ...x, ways: x.ways.filter(w => !cheap || !dearer(w)) })).filter(x => x.ways.length)
+  const next = TREE.info?.next || [];  // these are above already
+  const best = d.near.filter(x => !next.includes(x.id)).map(x => ({ ...x, ways: x.ways.filter(w => !cheap || !dearer(w)) })).filter(x => x.ways.length)
     .map(x => ({ ...x, ...x.ways.map(w => ({ ...w, value: value(w) })).reduce((a, b) => b.value / b.way.length > a.value / a.way.length + 1e-9 ? b : a) })).filter(x => x.value >= .5).sort((a, b) => b.value / b.way.length - a.value / a.way.length).slice(0, 8);
-  box.innerHTML = L`<div class="near-choice"><label class="act-choice">Best for <select id="near-choice">${skills.map(s => `<option value="${esc(s.name)}" ${s.name === chosen ? 'selected' : ''}>${L`Damage: ${esc(gameWord(s.name))}`}</option>`).join('')}
-      <option value="survive" ${chosen === 'survive' ? 'selected' : ''}>Largest hits you survive</option></select></label>
-      <label class="tree-follow"><input type="checkbox" id="near-cheap" ${cheap ? 'checked' : ''}> <span>Nothing that makes the skill cost more</span></label></div>` +
+  box.innerHTML = L`<div class="near-choice"><select id="near-choice" title="Best for" aria-label="Best for">${skills.map(s => `<option value="${esc(s.name)}" ${s.name === chosen ? 'selected' : ''}>${L`Damage: ${esc(gameWord(s.name))}`}</option>`).join('')}
+      <option value="survive" ${chosen === 'survive' ? 'selected' : ''}>Largest hits you survive</option></select>
+      <label class="tree-follow" title="Nothing that makes the skill cost more"><input type="checkbox" id="near-cheap" ${cheap ? 'checked' : ''}> <span>No extra cost</span></label></div>` +
     best.map(x => {
       const n = TREE.K[x.id];
       return `<div class="tree-row near-row${TREE.way?.at(-1) === x.id ? ' chosen' : ''}" data-node="${x.id}" data-way="${x.way.join(',')}"><span class="tree-point notable"></span><span class="tree-name"><b>${esc(n.name)}${x.target ? L(' <span class="near-target" title="Is in your target tree">★</span>') : ''}</b>` +
@@ -77,7 +78,7 @@ function renderPobNear() {
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
     (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating … ${d.pending} left</div>` : '') +
-    L('<div class="quiet small near-hint">Sorted by what every point brings, with everything on the way. If there are several ways, this is the best one. The attributes on the way are not included. Point at one to see the way, click it to keep the way. Your guide comes first: it also knows what you need later.</div>') + pobNote();
+    pobNote();
 }
 $('#tree-near').addEventListener('change', e => {
   try {
@@ -105,7 +106,7 @@ window.chooseWay = way => {
 const pointsText = (n, kind) => kind === 'ascendancy' ? L`${n} ascendancy points` : n === 1 ? L('1 point') : L`${n} points`;
 function renderWay() {
   const box = $('#tree-way'), way = TREE.way, d = pobSwap;
-  $('#tree-way-window').hidden = !way;
+  box.hidden = !way;
   if (!way) return;
   const goal = TREE.K[way.at(-1)], count = {};
   let r = L`<div class="way-title"><b>${esc(goal.name)}</b><button class="button mini" data-way-close title="Close">×</button></div>`;

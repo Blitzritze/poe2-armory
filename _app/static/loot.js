@@ -53,26 +53,12 @@ const otherWarnings = va => va.warnings.filter(w => w !== va.summary.blocked?.te
 function allNumbers(va, key) {
   const act = S.calculated.act, now = va.resi.filter(x => x.act === act), next = va.resi.filter(x => x.act === act + 1), infos = va.infos || [], more = va.more || [], pob = pobHtml(va.pob);
   if (!va.deltas.length && !va.resi.length && !infos.length && !more.length && !pob) return '';
-  return `<details class="all-numbers" ${keptOpen(key)}><summary>${L('All numbers')}</summary><div class="deltas">` +
+  return `<details class="all-numbers" ${stayOpen(key)}><summary>${L('All numbers')}</summary><div class="deltas">` +
     va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
     now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
     (next.length ? L`<div class="quiet small">In Act ${act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
     infos.map(i => `<div class="var-info small">${esc(LS(i))}</div>`).join('') + pob +
-    (more.length ? L`<details class="more" ${keptOpen(key + ':more')}><summary>More stats (${more.length})</summary>` +
+    (more.length ? L`<details class="more" ${stayOpen(key + ':more')}><summary>More stats (${more.length})</summary>` +
       more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
       L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build; the AI gets the same list.</div></details>') : '') + '</details>';
 }
-
-// What is open stays open when the list is drawn again, for example because the numbers of Path of Building 2 have arrived
-const openParts = new Set();
-const keptOpen = key => `data-open="${esc(key)}" ${openParts.has(key) ? 'open' : ''}`;
-document.addEventListener('toggle', e => { const k = e.target.dataset?.open; if (k) openParts[e.target.open ? 'add' : 'delete'](k); }, true);
-// “More” shows what is needed less often: data-more has the id of that part
-const moreButton = (id, cls = 'small') => `<button class="button ${cls} more-button" data-more="${id}" aria-expanded="${openParts.has(id)}">${L('More', 'button')}</button>`;
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-more]'), part = b && document.getElementById(b.dataset.more);
-  if (!part) return;
-  part.hidden = !part.hidden;
-  b.setAttribute('aria-expanded', String(!part.hidden));
-  openParts[part.hidden ? 'delete' : 'add'](b.dataset.more);
-});

@@ -609,7 +609,7 @@ function lootCard(d) {
     const inside = `<div class="variant-line"><div>${va.also ? '' : `<div class="var-title">${title}</div>`}<div class="var-say">${summaryLine(va)}</div></div>${equip(va.slot)}</div>` +
       otherWarnings(va) + pointChips(va) + allNumbers(va, `${d.id}:${va.slot}`);
     // Another kind of weapon or offhand, or the one of another set: folded up, because it is usually not what you want to replace
-    r += va.also ? `<details class="variant also" ${keptOpen(`${d.id}:${va.slot}:also`)}><summary class="var-title">${title}</summary>${inside}</details>` : `<div class="variant">${inside}</div>`;
+    r += va.also ? `<details class="variant also" ${stayOpen(`${d.id}:${va.slot}:also`)}><summary class="var-title">${title}</summary>${inside}</details>` : `<div class="variant">${inside}</div>`;
   }
   if ((v.other_slots || []).length) r += `<div class="button-group other-slots">${v.other_slots.map(s => equip(s, 'mini', `${forSale ? L('Bought: equip as') : L('Equip as')} ${esc(LS(S.slot_label[s]))}`)).join('')}</div>`;
   r += L`<div class="loot-foot"><button class="button gold small" data-action="ai" data-id="${d.id}">Ask AI</button>` +
@@ -652,7 +652,7 @@ function keptRow(a) {
   const inside = variants.map(va => `<div class="variant"><div class="variant-line"><div><div class="var-title">${L`Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}`}</div>` +
     `${variants.length > 1 ? `<div>${summaryLine(va)}</div>` : ''}</div>${variants.length > 1 ? equip(va.slot, '', L('Equip', 'button')) : ''}</div>${otherWarnings(va)}${pointChips(va)}${allNumbers(va, `${a.id}:${va.slot}`)}</div>`).join('');
   const others = (v?.other_slots || []).map(s => equip(s, '', L`Equip as ${esc(LS(S.slot_label[s]))}`)).join('');
-  return `<details class="kept-row" ${keptOpen(a.id)}><summary>${iconImg(it.icon_names, 'kept-icon')}` +
+  return `<details class="kept-row" ${stayOpen(a.id)}><summary>${iconImg(it.icon_names, 'kept-icon')}` +
     `<span class="kept-what"><span class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</span><span class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) : '')}</span></span>` +
     `<span class="kept-verdict">${a.verdict ? L`<span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI: ${esc(LS(a.verdict))}</span>` : ''}</span>` +
     `<span class="kept-say">${best ? summaryLine(best) : reason ? `<span class="quiet">${L('AI')}: ${esc(shortReason(reason))}</span>` : ''}</span>` +
