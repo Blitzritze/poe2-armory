@@ -14,7 +14,7 @@ SEP = "--------"
 _RANGE = re.compile(r"(?<=[\d.,])\(-?[\d.,]+--?[\d.,]+\)")
 _FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant|untranslated)\)", re.I)
 _MOD_HDR = re.compile(
-    r'^\{\s*(?P<kind>[A-Za-z ]*?Modifier)\s*(?:"(?P<name>[^"]*)")?\s*'
+    r'^\{\s*(?P<kind>[A-Za-z ]*?(?:Modifier|Enhancement))\s*(?:"(?P<name>[^"]*)")?\s*'
     r"(?:\(Tier:\s*(?P<tier>\d+)\))?\s*(?:\u2014\s*(?P<tags>[^}]*?))?\s*\}$"
 )
 _GAP = re.compile(r"\s{2,}")  # the game never writes two spaces. Hundreds of them would keep the expressions above busy for minutes
