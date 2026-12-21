@@ -5297,7 +5297,7 @@ class Handler(BaseHTTPRequestHandler):
                 add_to_history(f"{name} kept (in the stash){purchase}")
                 return self._json({"ok": True})
             if u == "/api/kept":
-                with LOCK:
+                with LOCK, all_or_nothing(C.gear, C.kept, archive_file()):
                     items = read_kept()
                     a = next((x for x in items if x["id"] == d.get("id")), None)
                     if not a:
@@ -5336,7 +5336,7 @@ class Handler(BaseHTTPRequestHandler):
                     write_drops(everything)
                 return self._json({"ok": True})
             if u == "/api/drops/equip":
-                with LOCK:
+                with LOCK, all_or_nothing(C.gear, C.kept, C.drops, archive_file()):
                     everything = read_drops()
                     e = next((x for x in everything if x["id"] == d.get("id")), None)
                     slot = d.get("slot")
