@@ -726,7 +726,7 @@ function showGameData(j) {
     f.ok ? L`<span class="quiet">matches ${esc(LS(f.source))}</span>` : f.points.map(p => esc(range(LS(p)))).join('; '))).join(''));
   for (const b of j.reports || []) {
     const header = `${shortTime(b.time)}`;
-    const failed = Object.keys(b.error || {});
+    const failed = Object.keys(b.errors || {});
     parts.push(`<h4>${header} · ${b.first_time ? L`${b.pages} item types loaded for the first time` : L`${b.amount} change${b.amount === 1 ? '' : 's'}`}</h4>` +
       (failed.length ? L`<div class="note">Not readable, old data stays: ${esc(failed.join(', '))}</div>` : '') +
       b.changes.slice(0, 30).map(a => row(a.name, `${a.kind === 'changed' ? `${esc(mods(a.old))} → ${esc(mods(a.new))}` : `${LS(a.kind)}: ${esc(mods(a.new || a.old))}`} <span class="quiet">(${esc(a.pages.slice(0, 3).join(', ').replace(/_/g, ' '))}${a.pages.length > 3 ? ` +${a.pages.length - 3}` : ''})</span>`)).join('') +

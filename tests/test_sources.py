@@ -1,6 +1,8 @@
 """The sources of the game data give broken answers or the game has changed. Nothing stored gets lost. Run: python -m unittest discover tests"""
 import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,6 +18,14 @@ import tree  # noqa: E402
 import updates  # noqa: E402
 
 OLD = "2026-01-01 10:00:00"
+# Runs the function of the page that shows the report about the game data, and prints what it shows
+REPORT = r"""
+const fs = require('fs'), [file, report] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8');
+const L = (x, ...w) => (Array.isArray(x) ? x.map((s, i) => s + (w[i] ?? '')).join('') : x), box = {};
+const show = new Function('L', 'LS', 'esc', 'range', 'shortTime', '$', code.match(/^function showGameData[^]*?^}/m)[0] + '; return showGameData;');
+show(L, x => x, String, x => x, x => x, () => box)(JSON.parse(report));
+console.log(box.innerHTML);
+"""
 STRANGE = [b"", b"<html>Log in to the Wi-Fi</html>", b"[]", b"{}", b"null", b'[1, null, "x"]', b'{"a": [1, 2], "b": null}']
 
 
@@ -62,6 +72,20 @@ class Lists(Folder):
         gamedata._write("supports.json", {"Entangle": {"time": OLD, "tiers": [["Zenith II"]]}})
         gamedata.load_supports(["Entangle"], lambda page: "<html>something else</html>", pause=0)
         self.assertEqual(gamedata.supports()["Entangle"]["tiers"], [["Zenith II"]])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_pages_that_cannot_be_read_are_named_in_the_settings(self):
+        pages = [f"Page_{i}" for i in range(50)]
+
+        def read_page(text):
+            if text == "Page_7":
+                raise ValueError("no table")
+            return {"normal": []}
+        with mock.patch.multiple(gamedata, page_list=lambda text: pages, read_bases=lambda text, s: {}, read_page=read_page, BASE_PAGES=()):
+            gamedata.update("1.0", [], source=lambda s: s, pause=0)
+        app = Path(gamedata.__file__).parent / "static" / "app.js"
+        r = subprocess.run(["node", "-e", REPORT, str(app), json.dumps(gamedata.status())], capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("Not readable, old data stays: Page_7<", r.stdout, r.stderr)
 
     def test_a_strange_answer_while_looking_for_updates(self):
         for answer in STRANGE:
