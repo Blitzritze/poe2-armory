@@ -1156,15 +1156,17 @@ def kept_text(z: dict | None = None) -> str:
 
 
 def kept_with_comparison() -> list[dict]:
-    z, stash = state(), read_stash()["items"]
+    z, stash, asked = state(), read_stash()["items"], pob_ready()
     out = []
     for a in read_kept():
         item = poeitem.parse(a["text"])
+        comparison = with_replaced(poeitem.compare(item, z["equip"], z["char"]), item) if item else None
+        pob_for(item, a["text"], comparison, z["equip"], asked)
         new = ai_advice(item["name"]) if item else ""
         current = new if new and new[1:17] > a["time"][:16] else ""
         out.append({**a, "item": gamedata.enrich(item), "crafting": gamedata.crafting(item, stash),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
-                    "comparison": with_replaced(poeitem.compare(item, z["equip"], z["char"]), item) if item else None,
+                    "comparison": comparison,
                     "verdict": ai_verdict(item["name"], a["time"]) if current else None, "reason_now": current})
     return out
 
@@ -3736,8 +3738,9 @@ def pob_character(char: dict | None = None) -> dict:
     for s in read_skills()["skills"]:
         d = gem_data(s["text"])
         skills.append({"name": s["name"], "level": d["level"], "quality": d["quality"], "supports": [x["name"] for x in s["supports"]]})
-    return {"level": int(char.get("level") or 1), "penalty": act(char.get("act") or 1), "class": {"number": [c["name"] for c in k["classes"]].index(cl["name"]), "name": cl["name"]},
-            "ascendancy": {"id": asc["id"], "name": asc["name"]} if asc else None, "tree": {"version": "_".join(tree.VERSION.split(".")[:2]), **current},
+    n = int(char.get("act") or 1)
+    return {"level": int(char.get("level") or 1), "penalty": act(n), "next_penalty": act(n + 1) if n < 7 else None, "class": {"number": [c["name"] for c in k["classes"]].index(cl["name"]), "name": cl["name"]},
+            "act": n, "ascendancy": {"id": asc["id"], "name": asc["name"]} if asc else None, "tree": {"version": "_".join(tree.VERSION.split(".")[:2]), **current},
             "quests": [{k: q.get(k) for k in ("id", "pick", "done")} for q in char.get("quests", []) if q.get("done")], "skills": skills,
             "sync": {**{k: char["sync"].get(k) for k in ("time", "resi_uncapped", *pob_calc.IN_GAME)}, "penalty": act(char["sync"].get("place_act") or char.get("act") or 1)}}
 
@@ -3760,7 +3763,7 @@ def pob_gear() -> dict[str, str]:
 
 
 def at_sync(c: dict, gear: dict) -> dict:
-    return {"time": c["sync"]["time"], "character": {k: v for k, v in c.items() if k != "sync"} | {"penalty": c["sync"]["penalty"]}, "gear": gear}
+    return {"time": c["sync"]["time"], "character": {k: v for k, v in c.items() if k not in ("sync", "act", "next_penalty")} | {"penalty": c["sync"]["penalty"]}, "gear": gear}
 
 
 def remember_sync() -> None:
@@ -3791,7 +3794,11 @@ def pob_status() -> dict:
         return {**out, "checking": True}
     if not known["problems"] and not known["same_since"] and read_json(C.at_sync, {}).get("time") != asked.character["sync"]["time"]:
         remember_sync()  # everything is the same as in the panel, so this is the character the panel belongs to
-    return {**out, **{k: known.get(k) for k in ("version", "problems", "notes", "same_since", "detail")}, "ok": not known["problems"]}
+    out |= {**{k: known.get(k) for k in ("version", "problems", "notes", "same_since", "detail")}, "ok": not known["problems"]}
+    if out["ok"]:
+        out |= {"hits": pob_calc.largest_hits(known["stats"]), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"]),
+                "next_act": int(asked.character.get("act") or 0) + 1}
+    return out
 
 
 def pob_note() -> dict | None:

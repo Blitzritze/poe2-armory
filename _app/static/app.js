@@ -663,7 +663,7 @@ function keptCard(a) {
       .map(x => `${esc(LS(x.label))} <span class="${(x.after > x.before) !== !!x.lower_is_better ? 'plus' : 'minus'}">${x.after > x.before ? '+' : ''}${fmt(x.after - x.before)}</span>`);
     return L`<div class="kept-variant"><button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${va.slot}">Equip as ${esc(LS(va.slot_label))}</button>` +
       `<span class="small">${[...values, ...resi].join(' · ') || L('<span class="quiet">no change</span>')}` +
-      `${resi.length ? L` <span class="quiet">(Act ${S.calculated.act + 1})</span>` : ''}</span>` +
+      `${resi.length ? L` <span class="quiet">(Act ${S.calculated.act + 1})</span>` : ''}</span>` + pobShort(va.pob) +
       va.warnings.map(w => `<div class="warning small">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('') + '</div>';
   }).join('');
   const others = (v?.other_slots || []).map(s => L`<button class="button mini" data-kept="equip" data-id="${a.id}" data-slot="${s}">Equip as ${esc(LS(S.slot_label[s]))}</button>`).join('');

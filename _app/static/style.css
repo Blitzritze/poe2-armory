@@ -815,5 +815,9 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .pob-title { font-size: 13px; color: var(--quiet); margin-bottom: 2px; }
 .pob-source { margin: 6px 0; }
 #pob-calc > .info-box { margin-bottom: 8px; }
-.pob-ok { color: var(--good, #6fce7a); margin: 6px 0 2px; }
+.pob-ok { color: var(--good); margin: 6px 0 2px; font-size: 13.5px; }
+.pob-enemy { align-items: center; margin: 4px 0; }
+.pob-least { color: var(--bad); }
+.pob-hint { margin-top: 6px; }
+.pob-short { grid-column: 2; }
 .pob-problems { margin: 4px 0; padding-left: 18px; }

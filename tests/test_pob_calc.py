@@ -159,6 +159,19 @@ class Checks(unittest.TestCase):
                          [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}, {"key": "chaos", "before": None, "after": 800, "percent": None}])
 
 
+class Now(unittest.TestCase):
+    """What the window in the character tab shows without any item."""
+
+    def test_largest_hits(self):
+        self.assertEqual(pob_calc.largest_hits(STATS), {"physical": 1000, "fire": 1111, "cold": None, "lightning": None, "chaos": None})
+
+    def test_skills(self):
+        s = lambda name, hit, off=False, dot=0: {"name": name, "minion": False, "off": off, "AverageDamage": hit, "Speed": 1.234, "TotalDot": dot}  # noqa: E731
+        sets = {1: [s("A", 50.04), s("B", 0, off=True), s("Curse", 0), s("Poison", 0, dot=12.3), s("Never", 5, off=True)], 2: [s("A", 70), s("B", 9), s("Curse", 0), s("Poison", 0, dot=20), s("Never", 5, off=True)]}
+        self.assertEqual([(d["name"], d["set"], d["hit"], d["over_time"], d["speed"]) for d in pob_calc.own_skills(sets)],
+                         [("A", 1, 50.0, 0, 1.23), ("B", 2, 9, 0, 1.23), ("Poison", 1, 0, 12.3, 1.23)])
+
+
 class Calculating(unittest.TestCase):
     def setUp(self):
         self.process = type("P", (Pretended,), {"asked": [], "started": 0})
@@ -284,6 +297,8 @@ class App(unittest.TestCase):
         server.pob_action({"action": "on", "on": True})
         s = self.finished()
         self.assertEqual((s["ok"], s["problems"]), (True, []))
+        self.assertEqual((s["hits"]["physical"], s["next_hits"]["physical"], s["next_act"]), (1000, 1000, server.read_char()["act"] + 1))
+        self.assertEqual([(d["name"], d["hit"]) for d in s["skills"]], [("Entangle", 100)])
         self.assertEqual(server.read_json(server.C.at_sync, {})["time"], server.read_char()["sync"]["time"], "it keeps the character the panel belongs to")
         n = self.process.asked.count(("load",))
         self.assertTrue(self.finished()["ok"])
@@ -320,6 +335,14 @@ class App(unittest.TestCase):
         self.assertEqual(server.pob_status()["problems"], ["Read your character panel first. The app compares its values with the ones of Path of Building 2."])
         self.assertIsNone(server.pob_ready())
         server.drops_with_comparison()  # the comparison of the app goes on
+
+    def test_kept_items(self):
+        server.pob_action({"action": "on", "on": True})
+        server.write_kept([{"id": "1", "time": "2026-12-20 10:00:00", "text": RING}])
+        end = time.monotonic() + 10
+        while "pending" in json.dumps(k := server.kept_with_comparison()) and time.monotonic() < end:
+            time.sleep(.01)
+        self.assertEqual({"skills" in v["pob"] for v in k[0]["comparison"]["variants"]}, {True})
 
     def test_settings(self):
         self.assertEqual(server.pob_action({"action": "enemy", "enemy": "Boss"})["enemy"], "Boss")

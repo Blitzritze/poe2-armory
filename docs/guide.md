@@ -79,7 +79,9 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### Damage and the largest hits you survive
 
-If you have [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on this PC, the app can let it calculate. Switch it on in the Character tab under **Damage and the largest hits you survive**. It is off at first. Every comparison then also shows:
+If you have [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on this PC, the app can let it calculate. Switch it on in the Character tab under **Damage and the largest hits you survive**. It is off at first.
+
+The window then shows how large a single hit of each kind can be that you survive now and in the next act, and the average hit of your skills. Every comparison of a new or a kept item shows what would change:
 
 - **Hit** and **Speed** for each of your recorded skills, as a change in percent. Damage over time if a skill does not hit
 - **Largest hit** for each kind of damage: how large a single hit can be that you survive with full Life

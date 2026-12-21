@@ -320,6 +320,23 @@ def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], o
     return out
 
 
+def largest_hits(stats: dict) -> dict[str, int | None]:
+    """{kind of damage: the largest hit that is survived with full Life}. None for somebody who is immune."""
+    return {k: round(stats[v]) if isinstance(stats.get(v), (int, float)) else None for k, v in HITS.items()}
+
+
+def own_skills(sets: dict[int, list[dict]]) -> list[dict]:
+    """What the skills do now, each with the first weapon set it works with. Skills without damage are left out."""
+    out = []
+    for i, first in enumerate(next(iter(sets.values()), [])):
+        n = next((k for k in sets if not sets[k][i]["off"]), None)
+        d = sets[n][i] if n else first
+        hit, over_time = d.get("AverageDamage") or 0, d.get("TotalDot") or 0
+        if n and (hit or over_time):
+            out.append({"name": d["name"], "minion": d["minion"], "set": n, "hit": round(hit, 1), "over_time": 0 if hit else round(over_time, 1), "speed": round(d.get("Speed") or 0, 2)})
+    return out
+
+
 def defence_changes(before: dict, after: dict) -> list[dict]:
     """The largest hit of every kind that the character survives. Only what is different."""
     out = [{"key": k, "before": before.get(v), "after": after.get(v)} for k, v in HITS.items()]
@@ -328,11 +345,11 @@ def defence_changes(before: dict, after: dict) -> list[dict]:
 
 
 class Asked:
-    """A character with everything its numbers depend on."""
+    """A character with everything its numbers depend on. character["next_penalty"]: the one of the next act, for the numbers there."""
 
     def __init__(self, folder: Path, character: dict, gear: dict[str, str], enemy: str):
         self.folder, self.character, self.gear, self.enemy = folder, character, gear, enemy
-        parts = [str(folder), version(folder), *(json.dumps(character.get(k), sort_keys=True) for k in ("sync", "then")), build(character, gear, enemy)]
+        parts = [str(folder), version(folder), *(json.dumps(character.get(k), sort_keys=True) for k in ("sync", "then", "next_penalty")), build(character, gear, enemy)]
         self.key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
@@ -494,4 +511,6 @@ class Calculator:
             then = self._load(folder, build(c["then"]["character"], c["then"]["gear"], enemy))
             out["same_since"], wrong = c["sync"].get("time"), different(c["sync"], then["stats"])
         problems += wrong
+        if not problems and c.get("next_penalty") is not None:
+            out["next"] = self._load(folder, build({**c, "penalty": c["next_penalty"]}, gear, enemy))["stats"]
         return out
