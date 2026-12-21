@@ -14,11 +14,13 @@ import http.client
 import re
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import zlib
 from xml.parsers import expat
 
 import poeitem
+import updates
 
 MAX_CODE, MAX_XML = 2_000_000, 16_000_000  # characters of the code, bytes of the content. Large builds have 100 000 and 1 000 000
 MAX_DEPTH, MAX_NODES = 40, 200_000
@@ -30,10 +32,12 @@ SLOTS = {"Weapon 1": "weapon", "Weapon 2": "offhand", "Weapon 1 Swap": "weapon2"
          "Helmet": "helmet", "Body Armour": "body", "Gloves": "gloves", "Boots": "boots", "Belt": "belt", "Amulet": "amulet", "Ring 1": "ring1", "Ring 2": "ring2",
          "Flask 1": "flask1", "Flask 2": "flask2", **{f"Charm {n}": f"charm{n}" for n in range(1, 7)}}
 
-# Sites that offer the plain code under an address they describe themselves: {name: (link a player has, address of the code)}. Others stay out until
-# it is clear that they agree: pobb.in and poe2db.tw ask for a way to contact the author in every request
-SITES = {"pastebin.com": (r"(?:https?://)?(?:www\.)?pastebin\.com/(?:raw/)?([A-Za-z0-9]{6,12})/?", "https://pastebin.com/raw/{}")}
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
+CONTACT = {"User-Agent": f"PoE2-Armory/{updates.VERSION} (contact: https://github.com/{updates.REPOSITORY})"}
+# Sites that offer the plain code under an address they describe themselves: {name: (link a player has, address of the code, header)}. Others stay out until
+# it is clear that they agree. pobb.in asks every program for its name and a way to contact the author (https://github.com/Dav1dde/pasteofexile#public-api)
+SITES = {"pobb.in": (r"(?:https?://)?(?:www\.)?pobb\.in/((?:u/[\w%-]{1,80}/)?[A-Za-z0-9_-]{5,40})(?:/raw)?/?", "https://pobb.in/{}/raw", CONTACT),
+         "pastebin.com": (r"(?:https?://)?(?:www\.)?pastebin\.com/(?:raw/)?([A-Za-z0-9]{6,12})/?", "https://pastebin.com/raw/{}", UA)}
 
 
 # --- The code ------------------------------------------------------------------------------------
@@ -50,11 +54,11 @@ class _SameSite(urllib.request.HTTPRedirectHandler):
 
 def fetch(link: str) -> str:
     """The code behind a link. Only called after a click, and only for the sites above."""
-    address = next((a.format(m[1]) for rx, a in SITES.values() if (m := re.fullmatch(rx, link.strip(), re.I))), None)
+    address, header = next(((a.format(urllib.parse.quote(m[1], safe="/%")), h) for rx, a, h in SITES.values() if (m := re.fullmatch(rx, link.strip(), re.I))), (None, None))
     if not address:
         raise RuntimeError(f"The app can only open links of {', '.join(SITES)}. Copy the code there and paste it here.")
     try:
-        with urllib.request.build_opener(_SameSite).open(urllib.request.Request(address, headers=UA), timeout=20) as r:
+        with urllib.request.build_opener(_SameSite).open(urllib.request.Request(address, headers=header), timeout=20) as r:
             raw = r.read(MAX_CODE + 1)
     except urllib.error.HTTPError as e:
         raise RuntimeError("There is nothing at this link any more." if e.code in (404, 410) else f"The link could not be opened: {e}")
@@ -552,6 +556,11 @@ def fits(slot: str, class_: str) -> bool:
     if slot.startswith(("weapon", "offhand")):
         return kind == "weapon" or slot.startswith("offhand") and kind == "offhand"
     return kind == slot.rstrip("123456")
+
+
+def is_empty(code: dict) -> bool:
+    """A new build into which no character has been imported yet. Its tree only has the start of the class."""
+    return not code["items"] and not any(s["groups"] for s in code["skill_sets"]) and all(len(passives(t)["nodes"]) < 2 for t in code["trees"])
 
 
 def gem_ids(skill_set: dict | None) -> list[str]:

@@ -3275,6 +3275,8 @@ def pob_last() -> dict:
 def read_pob_code(d: dict) -> dict:
     """The parts of a code that are chosen, in the words of the app. d: {"code", "item_set", "skill_set", "tree"}, without a choice it is the active one."""
     code = pob_code.read(str(d.get("code") or ""))
+    if pob_code.is_empty(code):
+        raise RuntimeError("This build is empty: no items, no gems and no passives. Import your character in Path of Building 2 first (“Passive Tree and Jewels” and “Items and Skills”), then generate and copy the code again.")
 
     def chosen(key: str, found: str) -> dict | None:
         return next((x for x in code[found] if x["id"] == str(d.get(key))), code[found][0] if code[found] else None)

@@ -9,7 +9,7 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### New
 
-- **Your whole gear at once:** If you use Path of Building 2, one export code replaces copying every item. Paste it in the setup step **Gear** or below the inventory in the Character tab, or choose the file of your build. The code contains your gear with all weapon sets, flasks and charms, your gems and your passive tree. You see first what was recognised and what it replaces, choose what you want, and can undo it later. Weapons whose base has elemental damage of its own have to be copied in the game, because the code does not say how much
+- **Your whole gear at once:** If you use Path of Building 2, one export code replaces copying every item. Paste it in the setup step **Gear** or below the inventory in the Character tab, or choose the file of your build. A link of pobb.in or pastebin.com works too. The code contains your gear with all weapon sets, flasks and charms, your gems and your passive tree. You see first what was recognised and what it replaces, choose what you want, and can undo it later. Weapons whose base has elemental damage of its own have to be copied in the game, because the code does not say how much
 
 ### Changed
 

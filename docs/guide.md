@@ -169,11 +169,12 @@ If a guide has no build file, use screenshots.
 
 If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), you do not have to copy every item: one export code contains your whole gear. No AI is needed.
 
-1. Open your character in Path of Building 2, click **Import/Export Build**, then **Generate** and **Copy**.
-2. In the app, click **Read export code** in the setup step **Gear**, or **Path of Building 2** below the inventory in the Character tab.
-3. Paste the code. You can also paste a link of pastebin.com, or choose the file of the build (`Documents\Path of Building (PoE2)\Builds`). Codes from other sites: copy the code there and paste it here.
-4. Check the preview. It shows for each slot what was recognised and what it replaces, and nothing has changed yet. Untick what you do not want. If the code contains several sets of gear or skills, choose one, the active one comes first.
-5. Click **Take over**. The replaced items go to the archive. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
+1. Open a build in Path of Building 2 and click **Import/Export Build**. If your character is not in it yet, click **Authorize with Path of Exile**, choose your character, then click **Passive Tree and Jewels** and **Items and Skills**.
+2. Click **Generate** and **Copy**.
+3. In the app, click **Read export code** in the setup step **Gear**, or **Path of Building 2** below the inventory in the Character tab.
+4. Paste the code. You can also paste a link of pobb.in or pastebin.com, or choose the file of the build (`Documents\Path of Building (PoE2)\Builds`). Codes from other sites: copy the code there and paste it here.
+5. Check the preview. It shows for each slot what was recognised and what it replaces, and nothing has changed yet. Untick what you do not want. If the code contains several sets of gear or skills, choose one, the active one comes first.
+6. Click **Take over**. The replaced items go to the archive. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
 
 | Part | What the app takes over |
 |---|---|

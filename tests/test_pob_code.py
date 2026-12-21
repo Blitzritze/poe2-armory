@@ -21,6 +21,7 @@ import pob_code  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 import tree  # noqa: E402
+import updates  # noqa: E402
 
 DATA = json.loads((ROOT / "tests/pob-codes.json").read_text(encoding="utf-8"))
 BASES, GEMS, CODES = DATA["bases"], DATA["gems"], {k: v["code"] for k, v in DATA["characters"].items()}
@@ -421,7 +422,8 @@ class Hostile(unittest.TestCase):
 
 class Links(unittest.TestCase):
     def test_only_the_list(self):
-        for link in ("https://example.com/abc", "https://pastebin.com.evil.example/abcdefgh", "https://evil.example/pastebin.com/abcdefgh", "file:///etc/passwd", "https://pastebin.com/../x", "http://127.0.0.1/abcdefgh"):
+        for link in ("https://example.com/abc", "https://pastebin.com.evil.example/abcdefgh", "https://evil.example/pastebin.com/abcdefgh", "file:///etc/passwd", "https://pastebin.com/../x", "http://127.0.0.1/abcdefgh",
+                     "https://pobb.in.evil.example/abcdefgh", "https://pobb.in@evil.example/abcdefgh", "https://pobb.in/u/../abcdefgh", "https://pobb.in/oauth2/abcdefgh", "https://pobb.in/abcdefgh?x=/raw"):
             self.assertTrue(pob_code.is_link(link) or link.startswith("file"))
             with mock.patch("urllib.request.build_opener", side_effect=AssertionError("no request")), self.assertRaisesRegex(RuntimeError, "can only open links"):
                 pob_code.fetch(link)
@@ -442,6 +444,14 @@ class Links(unittest.TestCase):
             with p:
                 self.assertEqual(pob_code.fetch(link), CODES["bow"])
             self.assertEqual(asked, [("https://pastebin.com/raw/AbCd1234", "PoE2-Armory-local/1.0 (private tool)")])
+
+    def test_pobb_in(self):
+        """This site asks for the name of the program and a contact, so only it gets the address of the repository."""
+        for link, address in (("https://pobb.in/AbCd_1234-xY", "AbCd_1234-xY"), ("pobb.in/AbCd_1234-xY/raw", "AbCd_1234-xY"), ("https://pobb.in/u/Some-Name/AbCd1234", "u/Some-Name/AbCd1234")):
+            asked, p = self.opened(CODES["bow"].encode())
+            with p:
+                self.assertEqual(pob_code.fetch(link), CODES["bow"])
+            self.assertEqual(asked, [(f"https://pobb.in/{address}/raw", f"PoE2-Armory/{updates.VERSION} (contact: https://github.com/Blitzritze/poe2-armory)")])
 
     def test_connection(self):
         import http.client
@@ -743,7 +753,7 @@ class TakingOver(unittest.TestCase):
             before = self.files()
             self.take(name, "all", skills=True, who=True)
             self.assertNotEqual(self.files()["gear.txt"], before["gear.txt"])
-            self.assertEqual(server.undo_pob_code(), {"last": None, "sites": ["pastebin.com"], "kept": []})
+            self.assertEqual(server.undo_pob_code(), {"last": None, "sites": ["pobb.in", "pastebin.com"], "kept": []})
             after = self.files()
             self.assertEqual({k: v for k, v in after.items() if not k.startswith("archive")}, {k: v for k, v in before.items() if not k.startswith("archive")}, name)
             self.assertFalse(b"".join(v for k, v in after.items() if k.startswith("archive")).strip(), "what is worn again is not in the archive")
@@ -768,7 +778,14 @@ class TakingOver(unittest.TestCase):
 
     def test_nothing_readable(self):
         with self.assertRaisesRegex(RuntimeError, "nothing in this build"):
-            server.check_pob_code({"code": pack(build())})
+            server.check_pob_code({"code": pack(build(skills='<SkillSet id="1"><Skill><Gem nameSpec="Not a Gem"/></Skill></SkillSet>'))})
+
+    def test_a_new_build_without_a_character(self):
+        """This is what Path of Building 2 exports when nothing was imported yet: slots without items and only the start of the class."""
+        empty = build(sets='<ItemSet id="1" title="Default"><Slot itemId="0" name="Weapon 1"/></ItemSet>', skills='<SkillSet id="1"/>', spec='<Spec treeVersion="1_0" nodes="50459"/>',
+                      head='level="1" className="Ranger" ascendClassName="None"')
+        with self.assertRaisesRegex(RuntimeError, "This build is empty.*Items and Skills"):
+            server.check_pob_code({"code": pack(empty)})
 
 
 if __name__ == "__main__":
