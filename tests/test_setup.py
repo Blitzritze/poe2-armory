@@ -1,5 +1,6 @@
 """The setup without an AI: going on without one, entering the build by hand, and what the app knows about Claude Code."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +43,13 @@ class Setup(unittest.TestCase):
         c["relevant_weapons"] = []
         server.C.character.write_text(json.dumps(c), encoding="utf-8")
         server.C.knowledge.write_text("# Knowledge\n\n## Build (not set up yet)\n- nothing\n\n## Mechanics\n- stays\n", encoding="utf-8")
+
+    def test_quests_come_before_the_character_panel(self):
+        """The app takes their rewards off the values of the panel. Ticked off afterwards they would count twice."""
+        order = [s["id"] for s in server.setup_status()["steps"]]
+        self.assertLess(order.index("quests"), order.index("character_panel"))
+        steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
+        self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
     def test_going_on_without_an_ai(self):
         self.assertFalse(self.step("ai")["done"])

@@ -9,14 +9,18 @@ What has changed for players, newest version first. The app shows this text befo
 
 ### New
 
-- **Your whole gear at once:** If you use Path of Building 2, one export code replaces copying every item. Paste it in the setup step **Gear** or below the inventory in the Character tab, or choose the file of your build. A link of pobb.in or pastebin.com works too. The code contains your gear with all weapon sets, flasks and charms, your gems and your passive tree. You see first what was recognised and what it replaces, choose what you want, and can undo it later. Weapons whose base has elemental damage of its own have to be copied in the game, because the code does not say how much
+- **Your whole character from one code:** If you use Path of Building 2, one export code replaces copying and typing. It fills in your gear with all weapon sets, flasks and charms, the character panel, the quest rewards, the skills and the passive tree. No AI is needed. The setup has its own step for it right after the overview, and in the Character tab you update your character in the same way. A link of pobb.in or pastebin.com works too, and so does the file of a build
+- You see first what was recognised and what it replaces, choose what you want, and can undo it later. Weapons whose base has elemental damage of its own have to be copied in the game, because the code does not say how much
 
 ### Changed
 
+- In the setup, the quest rewards come before the character panel
 - Skills without a known number of sockets no longer show “0 sockets”
 
 ### Fixed
 
+- The setup counted quest rewards twice if you ticked them off after entering the character panel, so resistances, Life and Spirit were too high. If yours are too high, enter the values of the character panel once more and click **Apply**
+- Choosing one of several quest rewards in the Campaign tab, for example Cold Resistance or Intelligence, was not saved. This has not worked since 1.2.0
 - Items that are “Twice Corrupted” got suggestions for crafting, although nothing can be changed on them any more
 - The English sentence about the gear mode in the setup was garbled
 

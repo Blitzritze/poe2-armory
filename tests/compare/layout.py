@@ -51,7 +51,11 @@ ANSWERS = {
         "missing": [{"label": "Offhand (set 2)", "now": "Pale Lantern"}], "skills": [{"name": "Entangle", "level": 10, "quality": 0, "supports": ["Rapid Casting I", "Magnified Area I"], "now": True, "same": False},
                                                                                    {"name": "Thunderstorm", "level": 9, "quality": 0, "supports": [], "now": False, "same": False}],
         "weapon_supports": ["Zenith II"], "missing_skills": ["Attrition"], "passives": {"amount": 49, "now": 53, "same": False},
-        "who": {"level": 44, "class": "Druid", "ascendancy": "Oracle", "now": {"level": 40, "class": "Druid", "ascendancy": "Oracle"}},
+        "values": {"rows": [{"key": k, "value": v, "now": n} for k, v, n in (("str", 48, 41), ("dex", 59, 59), ("int", 61, 61), ("life", 976, 914), ("es", 86, 86), ("mana", 378, 366), ("spirit", 60, 60),
+                                                                             ("fire", 76, 64), ("cold", 75, 75), ("lightning", 75, 83), ("chaos", 7, 7))], "same": False, "armour": 208, "evasion": 255,
+                   "problem": "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again."},
+        "quests": [{"name": "Beira of the Rotten Pack (Clearfell)", "reward": "+10% Cold", "same": False}, {"name": "Medallion (Valley of the Titans)", "reward": "+1 charm slot, 30% increased Charm Effect Duration", "same": False}],
+        "who": {"level": 44, "class": "Druid", "ascendancy": "Oracle", "act": 3, "now": {"level": 40, "class": "Druid", "ascendancy": "Oracle"}},
         "infos": ["The app does not record jewels. Left out: 2", "The code does not say which attribute the attribute nodes give (4 in this tree)."]},
     "/api/update": {"available": "9.9.9", "version": "1.0.1", "kind": "source", "size": 9e7, "at_start": True, "changes": [{"version": "9.9.9", "date": "2026-12-18", "text": "A text.", "sections": [
         [name, ["One"]] for name in ("Important", "New", "Changed", "Fixed", "Known issues")]}]},
@@ -192,7 +196,7 @@ class Layout(Run):
             self.page.evaluate("document.querySelectorAll('dialog').forEach(d => d.remove())")
         for fresh in (False, True):
             self.js(f"openSetup(0, {str(fresh).lower()})")
-            for i in range(2 if fresh else 10):
+            for i in range(3 if fresh else 11):
                 self.js(f"setupGo({i})")
                 self.page.evaluate("document.querySelectorAll('#setup details:not([open])').forEach(d => { d.open = true; })")
                 self.measure(where, f"setup{' of a new character' if fresh else ''}, page {i + 1}", widths, "#setup")

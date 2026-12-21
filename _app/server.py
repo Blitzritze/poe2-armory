@@ -3281,7 +3281,7 @@ def read_pob_code(d: dict) -> dict:
     def chosen(key: str, found: str) -> dict | None:
         return next((x for x in code[found] if x["id"] == str(d.get(key))), code[found][0] if code[found] else None)
     item_set, skill_set, tree_ = chosen("item_set", "item_sets"), chosen("skill_set", "skill_sets"), chosen("tree", "trees")
-    infos, gear, left, passives = [], {}, [], None
+    infos, gear, left, passives, quests = [], {}, [], None, {}
     if item_set and item_set["slots"]:
         gear, left = pob_code.gear(code, item_set, gamedata.base_values(pob_code.base_names(code)))
     names, _ = gamedata.names(pob_code.gem_ids(skill_set)) if skill_set and skill_set["groups"] else ({}, None)
@@ -3293,6 +3293,7 @@ def read_pob_code(d: dict) -> dict:
         if not tree.VERSION.startswith(t["version"] + "."):
             infos.append(f"The passive tree in the code is from version {t['version']} of the game, the app uses {tree.VERSION}. It is left out.")
         else:
+            quests = pob_code.quests(tree_)
             try:
                 nodes, attributes = tree.check(t["nodes"], t["attributes"])
                 K = tree.compact()["nodes"]
@@ -3313,8 +3314,27 @@ def read_pob_code(d: dict) -> dict:
         raise RuntimeError("There is nothing in this build that the app can read.")
     if passives and passives["open"]:
         infos.append(f"The code does not say which attribute the attribute nodes give ({passives['open']} in this tree).")
-    return {"code": code, "gear": gear, "skills": skills, "passives": passives, "infos": infos,
+    values = pob_code.panel(code)
+    if values and tree_ and pob_code.passives(tree_)["version"] and not tree.VERSION.startswith(pob_code.passives(tree_)["version"] + "."):
+        values = None  # calculated with the rules of an older version of the game
+    return {"code": code, "gear": gear, "skills": skills, "passives": passives, "infos": infos, "quests": quests, "values": values, "values_problem": pob_values_problem(code, item_set, skill_set, tree_).get("problem"),
             "chosen": {"item_set": (item_set or {}).get("id"), "skill_set": (skill_set or {}).get("id"), "tree": (tree_ or {}).get("id")}}
+
+
+def pob_values_problem(code: dict, *sets) -> dict:
+    """Why the values of a code are not the ones of the character panel, although it has some."""
+    if not all(x is None or x["active"] for x in sets):
+        return {"problem": "Path of Building 2 has only calculated them for the sets that are active there."}
+    if code["weapon_set"] != 1:
+        return {"problem": f"They are for weapon set {code['weapon_set']}. Choose set 1 in Path of Building 2, then generate and copy the code again."}
+    if code["switched_on"]:
+        return {"problem": "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again."}
+    return {}
+
+
+def has_reward(q: dict, pick: str | None) -> bool:
+    """Whether this quest is ticked off with this reward. Without a choice of yours it shows the one of the guide, which can be the same."""
+    return bool(q.get("done")) and (not pick or q.get("pick") == pick or not q.get("pick") and any(o["key"] == pick and o["reward"] == q.get("reward") for o in campaign.CHOICES.get(q["id"]) or []))
 
 
 def own_gems() -> tuple[dict, dict]:
@@ -3342,13 +3362,23 @@ def check_pob_code(d: dict) -> dict:
     p, current = r["passives"], tree.read(C.tree)["current"] if r["passives"] else {}
     own_class, own_asc = class_parts(char)
     c = r["code"]
+    values = None
+    if v := r["values"]:
+        own = poeitem.calculate(equip, {**char, "act": v["place_act"]}) if char.get("sync") else None
+        now_ = {**own["attributes"], **{k: own[f"{k}_estimated"] for k in ("life", "es", "mana", "spirit")}, **{e: x["uncapped"] for e, x in own["resi"].items()}} if own else {}
+        rows = [{"key": k, "value": x, "now": now_.get(k)} for k, x in {**{k: v[k] for k in pob_code.PANEL}, **v["resi_uncapped"]}.items()]
+        values = {"rows": rows, "same": bool(own) and all(x["value"] == x["now"] for x in rows), "problem": r["values_problem"], "armour": v.get("armour"), "evasion": v.get("evasion")}
+    known_quests = {q["id"]: q for q in campaign.apply_choices(char.get("quests") or [], "", translation.english)[0]}
+    quests = [{"name": q["name"], "reward": next((o["reward"] for o in campaign.CHOICES.get(i) or [] if o["key"] == pick), q["reward"]), "same": has_reward(q, pick)}
+              for i, pick in r["quests"].items() if (q := known_quests.get(i))]
     known = {k["name"]: k["ascendancies"] for k in class_list()} if c["class"] else {}
-    who = {"level": c["level"], "class": c["class"] if c["class"] in known else "", "ascendancy": c["ascendancy"] if c["ascendancy"] in known.get(c["class"], []) else "",
+    who = {"level": c["level"], "class": c["class"] if c["class"] in known else "", "ascendancy": c["ascendancy"] if c["ascendancy"] in known.get(c["class"], []) else "", "act": pob_code.act_of(c),
            "now": {"level": int(char.get("level") or 1), "class": own_class, "ascendancy": own_asc}}
     return {**({"code": d["code"]} if pob_code.is_link(link) else {}), "sets": {k: [{"id": x["id"], "title": x["title"], "active": x["active"]} for x in c[f]] for k, f in (("item_set", "item_sets"), ("skill_set", "skill_sets"), ("tree", "trees"))},
             "chosen": r["chosen"], "items": items, "missing": [{"label": poeitem.SLOT_LABEL[s], "now": equip[s]["name"]} for s in poeitem.WORN_SLOTS if equip.get(s) and s not in r["gear"]],
             "skills": gems, "weapon_supports": r["skills"]["weapon"], "missing_skills": [n for n in skills if n not in {s["name"] for s in gems}] if gems else [],
-            "passives": p and {"amount": len(p["nodes"]), "now": len(current["nodes"]), "same": p["nodes"] == current["nodes"]}, "who": who if c["level"] or who["class"] else None, "infos": r["infos"]}
+            "passives": p and {"amount": len(p["nodes"]), "now": len(current["nodes"]), "same": p["nodes"] == current["nodes"]}, "who": who if c["level"] or who["class"] else None,
+            "values": values, "quests": quests, "infos": r["infos"]}
 
 
 class all_or_nothing:
@@ -3379,7 +3409,7 @@ def worn_text(raw: dict, slot: str) -> str:
 
 
 def import_pob_code(d: dict) -> dict:
-    """Takes over the chosen parts: {"slots": [slots], "skills", "passives", "who": yes or no}. The previous state is kept for “Undo”."""
+    """Takes over the chosen parts: {"slots": [slots], "skills", "passives", "quests", "values", "who": yes or no}. The previous state is kept for “Undo”."""
     r = read_pob_code(d)  # may load the names of the gems and the passive tree
     with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, archive_file()):
         done = _import_pob_code(r, d.get("parts") or {})
@@ -3390,13 +3420,26 @@ def import_pob_code(d: dict) -> dict:
             add_to_history(f"Skills read from Path of Building 2: {n}")
         elif kind == "who":
             add_to_history("Level and class read from Path of Building 2.")
+        elif kind == "quests":
+            add_to_history(f"Quest rewards read from Path of Building 2: {n}")
+        elif kind == "values":
+            add_to_history(f"Character panel read from Path of Building 2: level {r['values']['level']}, {r['values']['life']} Life.")
     return {**pob_last(), "done": list(done)}
 
 
 def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
-    before: dict = {"gear": {}, "skills": {}, "who": {}}
+    before: dict = {"gear": {}, "skills": {}, "who": {}, "quests": read_char().get("quests")}
     after: dict = {"gear": {}, "skills": {}, "who": {}}
     done = {}
+
+    def write_char(char: dict, change: dict) -> int:
+        """Writes these keys and remembers what was there."""
+        change = {k: v for k, v in change.items() if char.get(k) != v}
+        before["who"].update({k: char[k] for k in change if k in char and k not in after["who"]})
+        after["who"].update(change)
+        if change:
+            write_json(C.character, {**char, **change})
+        return len(change)
     wanted = [s for s in parts.get("slots") or [] if (r["gear"].get(s) or {}).get("text")]
     equip, raw = read_gear()
     new = {}
@@ -3453,19 +3496,38 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         classes = {k["name"]: k["ascendancies"] for k in class_list()}
         if c["class"] in classes:
             change["class"] = class_text(c["class"], c["ascendancy"] if c["ascendancy"] in classes[c["class"]] else "", (char.get("build") or {}).get("name") or "")
-        change = {k: v for k, v in change.items() if char.get(k) != v}
-        before["who"], after["who"] = {k: char[k] for k in change if k in char}, change
-        if change:
-            write_json(C.character, {**char, **change})
-            done["who"] = len(change)
+        if n := write_char(char, change):
+            done["who"] = n
     if parts.get("passives") and r["passives"]:
         current, p = tree.read(C.tree)["current"], r["passives"]
         attributes = {**current.get("attributes", {}), **p["attributes"]}  # attributes you have chosen stay where the code says nothing
         if current["nodes"] != p["nodes"] or attributes != current.get("attributes", {}):
-            before["quests"] = read_char().get("quests")
             save_tree("current", p["nodes"], attributes, source="Path of Building 2")  # also ticks the trials off whose points are set
-            before["tree"], after["tree"], after["quests"] = current, tree.read(C.tree)["current"], read_char().get("quests")
+            before["tree"], after["tree"] = current, tree.read(C.tree)["current"]
             done["passives"] = len(p["nodes"])
+    if parts.get("quests") and r["quests"]:
+        char = read_char()
+        new_ones = campaign.apply_choices(char.get("quests") or [], read(C.guide), translation.english)[0]
+        fresh = [q for q in new_ones if q["id"] in r["quests"] and not has_reward(q, r["quests"][q["id"]])]
+        for q in fresh:
+            q.update({"done": True, "done_at": q.get("done_at") or now()}, **({"pick": r["quests"][q["id"]]} if r["quests"][q["id"]] else {}))
+        if fresh:
+            write_json(C.character, {**char, "quests": campaign.apply_choices(new_ones, read(C.guide), translation.english)[0]})
+            done["quests"] = len(fresh)
+    if parts.get("values") and r["values"] and not r["values_problem"]:  # last, because gear and quests are taken off to get the base
+        char, equip = read_char(), read_gear()[0]
+        if missing := [s for s, x in r["gear"].items() if not pob_code.alike(poeitem.parse(x["text"]) if x["text"] else None, equip.get(s)) and s not in wanted
+                       and (equip.get(s) or {}).get("name") != x["name"]]:
+            raise RuntimeError(f"The character panel only fits together with the gear of the code. Missing: {', '.join(poeitem.SLOT_LABEL[s] for s in missing)}")
+        own_level = int(char.get("level") or 1)
+        changed = json.loads(json.dumps(char))
+        sync_values(changed, {s: it for s, it in equip.items() if s in r["gear"]}, {**r["values"], "source": "Path of Building 2"})
+        changed["level"] = max(own_level, changed["level"])  # the game log may be ahead of the code
+        same = {k: v for k, v in (char.get("sync") or {}).items() if k != "time"} == {k: v for k, v in changed["sync"].items() if k != "time"}
+        if n := 0 if same else write_char(char, {k: changed[k] for k in ("base_attributes", "other_resi", "sync", "level")}):
+            done["values"] = n
+    if read_char().get("quests") != before["quests"]:
+        after["quests"] = read_char().get("quests")
     if not done:
         raise RuntimeError("Nothing has changed: everything you have chosen is the same already.")
     title = next((s["title"] for s in r["code"]["item_sets"] if s["id"] == r["chosen"]["item_set"]), "")
@@ -3502,7 +3564,10 @@ def _undo_pob_code(before: dict, after: dict, archive: Path) -> list[str]:
             for slot, header, text in before["archive"][1]:
                 if slot in back:
                     content = content.replace(f"===== {header} =====\r\n{text.strip()}\r\n\r\n", "", 1)
-            archive.write_bytes(content.encode("utf-8"))
+            if content.strip():
+                archive.write_bytes(content.encode("utf-8"))
+            else:
+                archive.unlink()
     if after["skills"] or "weapon" in after:
         g = read_skills()
         for name, entry in after["skills"].items():
@@ -3523,7 +3588,7 @@ def _undo_pob_code(before: dict, after: dict, archive: Path) -> list[str]:
     char = read_char()
     for k, v in after["who"].items():
         if char.get(k) != v:
-            kept.append("Level" if k == "level" else "Class")
+            kept.append({"level": "Level", "class": "Class"}.get(k, "Character panel"))
         elif k in before["who"]:
             char[k] = before["who"][k]
         else:
@@ -3539,15 +3604,17 @@ def _undo_pob_code(before: dict, after: dict, archive: Path) -> list[str]:
                 before["tree"]["log"] = current.get("log")
             status["current"] = before["tree"]
             write_json(C.tree, status)
-            if after["quests"] != before["quests"]:  # the trials that were ticked off with the points
-                if char.get("quests") != after["quests"]:
-                    kept.append("Quest rewards")
-                elif before["quests"] is None:
-                    del char["quests"]
-                else:
-                    char["quests"] = before["quests"]
-    if after["who"] or "tree" in after:
+    if "quests" in after and after["quests"] != before["quests"]:  # also the trials that were ticked off with the points
+        if char.get("quests") != after["quests"]:
+            kept.append("Quest rewards")
+        elif before["quests"] is None:
+            del char["quests"]
+        else:
+            char["quests"] = before["quests"]
+    if after["who"] or "quests" in after:
         write_json(C.character, char)
+    if "Passive Tree" in kept:
+        add_quests_from_guide()  # the ascendancy points are still there, so their trials are done
     return kept
 
 
@@ -4126,37 +4193,69 @@ PLACE_ACT = {"clearfell encampment": 1, "the ardura caravan": 2, "ardura caravan
              "kingsmarch": 4}
 
 
+def change_character(d: dict) -> None:
+    """Level, act, charm slots and quests that you have changed in the app. picks: {quest: which of several rewards you have taken}"""
+    with LOCK:
+        char = read_char()
+        for k in ("level", "act"):
+            if d.get(k) is not None:
+                char[k] = int(d[k])
+        if "charm_slots" in d:  # None: the app counts them
+            char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
+        for q in char.get("quests", []):
+            if q["id"] in (d.get("quests") or {}):
+                q["done"] = bool(d["quests"][q["id"]])
+                q["done_at"] = now()
+                if not q["done"]:
+                    q.pop("pick", None)
+                    q.pop("done_at")
+            if q["id"] in (d.get("picks") or {}):
+                q["pick"], q["done"] = str(d["picks"][q["id"]]), True
+        if d.get("quests"):
+            char.pop("quest_question", None)
+        if d.get("quests") or d.get("picks"):
+            char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
+        if d.get("side_quests"):
+            char["side_quests"] = sorted({*(char.get("side_quests") or []), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
+        write_json(C.character, char)
+
+
+def sync_values(char: dict, equip: dict, d: dict) -> None:
+    """Puts the values of the character panel into char. equip: the gear they belong to. What comes neither from it nor from quests is the base."""
+    t = poeitem.total(equip)
+    place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
+    char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
+    q = poeitem.quest_bonuses(char)
+    pen = poeitem.penalty(char, place_act)
+    uncapped = d.get("resi_uncapped") or d.get("resi") or {}
+    char["other_resi"] = {
+        e: int(uncapped.get(e, 0)) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
+        for e in poeitem.ELEMENTS
+    }
+    if d.get("level"):
+        char["level"] = int(d["level"])
+    if d.get("act"):
+        char["act"] = int(d["act"])
+    char["sync"] = {
+        "time": now(), "place_act": place_act, "level": char["level"], "life": int(d.get("life") or 0),
+        "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
+        "life_from_gear": t["life_eq"],
+        "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit")},
+        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
+        "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
+        "resi_uncapped": {e: int(uncapped.get(e, 0)) for e in poeitem.ELEMENTS},
+        "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
+        **{k: int(d[k]) for k in ("armour_pct", "evasion_pct", "block_pct", "armour", "evasion") if d.get(k) is not None},
+        **({"source": d["source"]} if d.get("source") else {}),
+    }
+
+
 def sync_character(d: dict) -> dict:
     with LOCK:
-        equip, _ = read_gear()
         char = read_char()
-        t = poeitem.total(equip)
         if d.get("place"):  # read from a screenshot or typed in the language of the game
             d = {**d, "place": place_in_english(str(d["place"]).strip())}
-        place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
-        char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
-        q = poeitem.quest_bonuses(char)
-        pen = poeitem.penalty(char, place_act)
-        uncapped = d.get("resi_uncapped") or d.get("resi") or {}
-        char["other_resi"] = {
-            e: int(uncapped.get(e, 0)) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
-            for e in poeitem.ELEMENTS
-        }
-        if d.get("level"):
-            char["level"] = int(d["level"])
-        if d.get("act"):
-            char["act"] = int(d["act"])
-        char["sync"] = {
-            "time": now(), "place_act": place_act, "level": char["level"], "life": int(d.get("life") or 0),
-            "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
-            "life_from_gear": t["life_eq"],
-            "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit")},
-            "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
-            "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
-            "resi_uncapped": {e: int(uncapped.get(e, 0)) for e in poeitem.ELEMENTS},
-            "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
-            **{k: int(d[k]) for k in ("armour_pct", "evasion_pct", "block_pct") if d.get(k) is not None},
-        }
+        sync_values(char, read_gear()[0], {k: v for k, v in d.items() if k != "source"})
         write_json(C.character, char)
         image = C.images / "_import.png"
         if d.get("use_image") and image.exists():
@@ -4576,29 +4675,7 @@ class Handler(BaseHTTPRequestHandler):
                             keep_replaced(t, new_it["name"])
                 return self._json({"ok": True})
             if u == "/api/character":
-                with LOCK:
-                    char = read_char()
-                    for k in ("level", "act"):
-                        if d.get(k) is not None:
-                            char[k] = int(d[k])
-                    if "charm_slots" in d:  # None: the app counts them
-                        char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
-                    for q in char.get("quests", []):
-                        if q["id"] in (d.get("quests") or {}):
-                            q["done"] = bool(d["quests"][q["id"]])
-                            q["done_at"] = now()
-                            if not q["done"]:
-                                q.pop("pick", None)
-                                q.pop("done_at")
-                    if d.get("quests"):
-                        char.pop("quest_question", None)
-                        if q["id"] in (d.get("picks") or {}):  # which of several rewards you have taken
-                            q["pick"], q["done"] = str(d["picks"][q["id"]]), True
-                    if d.get("quests") or d.get("picks"):
-                        char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
-                    if d.get("side_quests"):
-                        char["side_quests"] = sorted({*(char.get("side_quests") or []), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
-                    write_json(C.character, char)
+                change_character(d)
                 return self._json({"ok": True})
             if u == "/api/sync":
                 char = sync_character(d)
@@ -4998,11 +5075,11 @@ def setup_status() -> dict:
         {"id": "gear", "title": "Gear", "required": True,
          "done": bool(gear) and bool(ok.get("gear") or len(gear) >= 8), "info": f"{len(gear)} of 10 slots",
          "why": "Every drop is compared with what you are wearing: resistances, life, attribute requirements."},
+        {"id": "quests", "title": "Quest rewards", "required": False, "done": bool(ok.get("quests") or lv <= 2 or quests_n),
+         "info": f"{quests_n} done", "why": "Resistance, life and spirit rewards are part of the calculation."},
         {"id": "character_panel", "title": "Character panel", "required": True, "done": bool(a),
          "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
-        {"id": "quests", "title": "Quest rewards", "required": False, "done": bool(ok.get("quests") or lv <= 2 or quests_n),
-         "info": f"{quests_n} done", "why": "Resistance, life and spirit rewards are part of the calculation."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
          "info": f"Current {current_n} points, target {target_n}", "why": "The AI sees what you have allocated and what is missing according to the guide."},
         {"id": "skills", "title": "Skills", "required": False, "done": bool(skills_n or ok.get("skills")),
@@ -5011,7 +5088,7 @@ def setup_status() -> dict:
          "info": f"{stash_n} kinds", "why": "The AI only suggests crafts with currency you actually have."},
     ]
     remaining = [x for x in s if x["required"] and not x["done"]]
-    return {"steps": s, "open": bool(remaining), "later": bool(e.get("later")), "new": not char.get("name"),
+    return {"steps": s, "open": bool(remaining), "later": bool(e.get("later")), "new": not char.get("name"), "pob": C.before_code.exists(),
             "folder": C.dir.name,
             "character": {"name": char.get("name", ""), "class": cl, "ascendancy": asc, "level": lv, "act": int(char.get("act") or 1),
                           "trade": modes.get("trade", True), "hardcore": bool(modes.get("hardcore"))},

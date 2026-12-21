@@ -1,10 +1,11 @@
 'use strict';
 // Setup (first start or new character) and choice of the character in the header.
 // Required: character, build, gear, character panel. Recommended: AI, quests, passive tree, skills, stash.
+// An export code of Path of Building 2 fills in most of them. Quests come before the character panel: the app takes their rewards off its values.
 
-const SETUP = { st: null, classes: [], step: 0, new: false, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false, ai: '' };
-const SETUP_STEPS = ['welcome', 'character', 'ai', 'build', 'gear', 'character_panel', 'quests', 'tree', 'skills', 'stash', 'finished'];
-const SETUP_TITLES = { welcome: L('Overview'), character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
+const SETUP = { st: null, classes: [], step: 0, new: false, pob: null, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false, ai: '' };
+const SETUP_STEPS = ['welcome', 'pob', 'character', 'ai', 'build', 'gear', 'quests', 'character_panel', 'tree', 'skills', 'stash', 'finished'];
+const SETUP_TITLES = { welcome: L('Overview'), pob: 'Path of Building 2', character: L('Character'), ai: L('AI'), build: L('Build'), gear: L('Gear'), character_panel: L('Character panel'),
   quests: L('Quest rewards'), tree: L('Passive Tree'), skills: L('Skills'), stash: L('Stash'), finished: L('Done', 'last step') };
 const SETUP_DURATION = { character: L('1 minute'), ai: L('2 minutes'), build: L('2 minutes, plus about 1 minute for the AI'), gear: L('2 minutes'), character_panel: L('1 minute') };
 const SET_SLOTS = ['weapon2', 'offhand2', 'weapon3', 'offhand3']; // the other weapon sets
@@ -18,6 +19,7 @@ const setupStep = id => SETUP.st?.steps.find(s => s.id === id);
 const setupDone = id => !SETUP.new && !!setupStep(id)?.done;
 const setupMark = id => {
   const s = setupStep(id);
+  if (id === 'pob' && SETUP.st?.pob && !SETUP.new) return '<span class="setup-m ok">✓</span>';
   if (!s || SETUP.new) return '<span class="setup-m">○</span>';
   return s.done ? '<span class="setup-m ok">✓</span>' : s.required ? '<span class="setup-m required">●</span>' : '<span class="setup-m">○</span>';
 };
@@ -47,7 +49,11 @@ window.setupState = j => {
   if (!SETUP.autoShown) {
     SETUP.autoShown = true;
     const remembered = sessionStorage.getItem('setup-step') ?? window.SETUP_START ?? null;
-    if (remembered !== null) { sessionStorage.removeItem('setup-step'); openSetup(+remembered); }
+    if (remembered !== null) {
+      const code = sessionStorage.getItem('setup-pob');  // the character of this code has just been created
+      sessionStorage.removeItem('setup-step'); sessionStorage.removeItem('setup-pob');
+      openSetup(+remembered).then(() => code && setupFromCode(code));
+    }
     else if (e.open && !e.later) openSetup(0);
   }
 };
@@ -91,7 +97,7 @@ async function loadSetup() {
   if (j.classes?.length) SETUP.classes = j.classes;
 }
 async function openSetup(step = 0, fresh = false) {
-  SETUP.new = fresh;
+  SETUP.new = fresh; SETUP.pob = null;
   try { await loadSetup(); } catch (e) { showMessage(e.message); return; }
   if (SETUP.st.new) SETUP.new = false; // empty profile (first use): fill in this one
   $('#setup').hidden = false;
@@ -132,7 +138,7 @@ function renderSetup() {
   aiSettingsTo(null); // before the page is drawn again, otherwise they would be gone
   $('#setup-nav').innerHTML = `<div class="setup-nav-header">${SETUP.new ? L('New character') : L('Setup')}</div>` +
     SETUP_STEPS.map((s, i) => {
-      const locked = SETUP.new && i > 1;
+      const locked = SETUP.new && i > SETUP_STEPS.indexOf('character');
       const pf = setupStep(s)?.required;
       return `<button class="setup-nav-p ${i === SETUP.step ? 'active' : ''}" data-setup="go" data-i="${i}" ${locked ? 'disabled' : ''}>` +
         `${s === 'welcome' || s === 'finished' ? '<span class="setup-m">◆</span>' : setupMark(s)}<span>${SETUP_TITLES[s]}</span>` +
@@ -143,8 +149,8 @@ function renderSetup() {
   $('#setup-footer').innerHTML = `<button class="button small" data-setup="later">${SETUP.new ? L('Cancel') : L('Continue later')}</button><span class="setup-gap"></span>` +
     (SETUP.step > 0 ? L('<button class="button" data-setup="back">Back</button>') : '') +
     (last ? L('<button class="button gold" data-setup="end">Let’s go</button>')
-      : `<button class="button ${id === 'welcome' ? 'gold' : ''}" data-setup="next" ${SETUP.new && SETUP.step >= 1 ? `disabled title="${L('Create the character first')}"` : ''}>` +
-        `${id === 'welcome' ? L('Let’s go') : setupStep(id) && !setupStep(id).done ? L('Skip') : L('Next')}</button>`);
+      : `<button class="button ${id === 'welcome' ? 'gold' : ''}" data-setup="next" ${SETUP.new && SETUP.step >= SETUP_STEPS.indexOf('character') ? `disabled title="${L('Create the character first')}"` : ''}>` +
+        `${id === 'welcome' ? L('Let’s go') : id === 'pob' ? L('Skip') : setupStep(id) && !setupStep(id).done ? L('Skip') : L('Next')}</button>`);
   if (id === 'character') setupClassChoice();
   if (id === 'ai') aiSettingsTo($('#setup-ai'));
 }
@@ -161,6 +167,8 @@ const SETUP_PAGES = {
       <p>Your companion for Path of Exile 2: the app rates every drop for your build, calculates resistances and requirements
       and advises you with an AI. To get this right it needs some information. The required steps take about 5 minutes in
       total.</p></div>
+      <div class="setup-mode setup-build-file"><span><b>Do you use Path of Building 2?</b> Then one export code fills in most of it, without typing anything by hand.</span>
+        <button class="button gold" data-setup="go" data-i="${SETUP_STEPS.indexOf('pob')}">Show me</button></div>
       <div class="setup-two">
         <div><h3>What the app does</h3><div class="setup-cards">
           ${setupCard(L('Rate loot'), L('Copy an item in the game with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>: instant comparison with your gear, the AI says equip, craft, keep or discard.'))}
@@ -180,11 +188,26 @@ const SETUP_PAGES = {
       </ul><p class="quiet small">Everything stays on your PC. Only the AI you choose gets item texts and your character data, and only when you ask it.</p>`;
   },
 
+  pob() {
+    return L`<h2>Path of Building 2</h2><p class="setup-text">The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all
+      weapon sets, the character panel, the quest rewards, the skills and the passive tree. No AI is needed, and you see everything before it is taken over.</p>
+      <ol class="setup-guide"><li>Create a build in <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases" target="_blank" rel="noopener">Path of Building 2</a>
+        and open “Import/Export Build”.</li>
+        <li>Click “Authorize with Path of Exile”, sign in in your browser and choose your character.</li>
+        <li>Click <b>both</b> “Passive Tree and Jewels” and “Items and Skills”.</li>
+        <li>Click “Generate”, then “Copy”.</li></ol>
+      <button class="button gold" data-setup="pob-start">Read export code</button> <span id="setup-message" class="small"></span>
+      <p class="quiet small">Later you can update your character in the same way, with “Path of Building 2” in the Character tab. You do not use the program? Skip this step, everything can be
+      entered by hand as well.</p>`;
+  },
+
   character() {
-    const c = SETUP.new ? { name: '', class: '', ascendancy: '', level: 1, act: 1, trade: true, hardcore: false } : SETUP.st.character;
+    const w = (SETUP.new || SETUP.st.new) && SETUP.pob?.r.who;
+    const c = { ...(SETUP.new ? { name: '', class: '', ascendancy: '', level: 1, act: 1, trade: true, hardcore: false } : SETUP.st.character), ...(w ? { class: w.class, ascendancy: w.ascendancy, level: w.level || 1, act: w.act } : {}) };
     return L`<h2>Character</h2><p class="setup-text">Create the character in the game and enter it here. The name must match exactly
       (including upper and lower case): the app uses it to recognise level-ups and deaths in the game log and to switch to
       the right profile automatically.</p>
+      ${w ? L('<div class="setup-ok">✓ Class, level and act are from your code. Only the name is missing, it is not in there. Please check the act: Path of Building 2 only estimates it.</div>') : ''}
       <div id="setup-portrait" class="setup-portrait"></div>
       <div class="setup-form">
         <label>Name in the game<input id="setup-name" value="${esc(c.name)}" maxlength="40" autocomplete="off" spellcheck="false"></label>
@@ -270,6 +293,7 @@ const SETUP_PAGES = {
       first, then this.</p>` : L`<h2>Character panel</h2><p class="setup-text">Open the character panel in the game (<kbd>C</kbd>) and enter the values. The app calculates your base
       attributes and resistances from the difference to your recorded gear, so record the gear first, then this.</p>`) + L`
       ${setupDone('gear') ? '' : L('<div class="warning small">Your gear is not fully recorded yet. The sync uses what is there now.</div>')}
+      ${setupDone('quests') ? '' : L('<div class="warning small">Tick off your quest rewards first. Otherwise they count twice when you do it later.</div>')}
       ${ready ? L('<button class="button small" data-setup="screenshot">Read screenshot</button>') : ''}
       <span id="setup-shot" class="small"></span>
       <div class="setup-form setup-values">${SETUP_FIELDS.map(([f, t]) => `<label>${t}<input type="number" data-value="${f}" value="${esc(value(f))}"></label>`).join('')}</div>
@@ -359,6 +383,20 @@ function setupPortrait() {
     .map(n => `<figure>${iconImg([n + '|portrait'])}<figcaption>${esc(G(n))}</figcaption></figure>`).join('');
 }
 
+// ---------- Export code of Path of Building 2 ----------
+async function setupFromCode(code) {
+  SETUP.pob = null;
+  try { await takePobCode(code, await api('/api/pob-code', { action: 'check', code })); } catch (e) { await showMessage(e.message); }
+  await setupContinue();
+}
+// To the first step that is still open. Gear from a code is complete, also with fewer than eight pieces
+async function setupContinue() {
+  await loadSetup();
+  if (SETUP.st.pob && Object.keys(SETUP.st.gear).length) SETUP.st = { ...SETUP.st, ...(await api('/api/setup', { action: 'confirm', id: 'gear' })) };
+  const next = SETUP_STEPS.findIndex(id => setupStep(id) && !setupStep(id).done);
+  await setupGo(next < 0 ? SETUP_STEPS.length - 1 : next);
+}
+
 // ---------- Actions ----------
 const setupMessage = (t, kind = 'error') => { const m = $('#setup-message'); if (m) m.innerHTML = t ? `<span class="${kind}">${t}</span>` : ''; };
 
@@ -390,10 +428,23 @@ $('#setup').addEventListener('click', async e => {
       if (!d.name) return setupMessage(L('Please enter the name.'));
       b.disabled = true;
       await setField(d);
+      const code = SETUP.pob?.code;
       if (SETUP.new) { // the new profile is active now
+        if (code) try { sessionStorage.setItem('setup-pob', code); } catch { /* too large: the code has to be pasted once more */ }
         sessionStorage.setItem('setup-step', SETUP_STEPS.indexOf(S.ai.missing && !S.ai.declined ? 'ai' : 'build')); location.reload(); return;
       }
-      return setupGo(SETUP.step + 1);
+      return code ? setupFromCode(code) : setupGo(SETUP.step + 1);
+    }
+    if (a === 'pob-start') {
+      if (SETUP.new || SETUP.st.new) {  // first the character, then what is in the code
+        const found = await choosePobCode(true);
+        if (!found) return;
+        SETUP.pob = found;
+        await setupGo(SETUP_STEPS.indexOf('character'));
+        return $('#setup-name').focus();
+      }
+      if (await importPobCode()) await setupContinue();
+      return;
     }
     if (a === 'build-file') {
       const r = await importBuildFiles();

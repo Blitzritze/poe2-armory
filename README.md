@@ -66,7 +66,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot, your own also from the game log, and suggests the next points. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
-| **Path of Building 2** | Reads your whole gear, your gems and your passive tree from one export code, with a preview and undo. |
+| **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Tells you what to do next and why, without an AI. Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. Builds search strings for vendors and your stash by clicking. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |

@@ -278,7 +278,7 @@ function charValues() {
     level: c.level, place: sy.place || '', str: b.attributes.str, dex: b.attributes.dex, int: b.attributes.int,
     life: b.life_estimated ?? sy.life ?? '', es: b.es_estimated ?? b.total.es ?? '',
     mana: b.mana_estimated ?? sy.mana ?? '', spirit: b.spirit_estimated ?? sy.spirit ?? '',
-    armour: sy.armour_pct ?? '', evasion: sy.evasion_pct ?? '', block: sy.block_pct ?? '',
+    armour: sy.armour_pct ?? '', evasion: sy.evasion_pct ?? '', block: sy.block_pct ?? '', // Path of Building only gives the rating of armour and evasion
     fire: r('fire'), cold: r('cold'), lightning: r('lightning'), chaos: r('chaos'),
   };
 }
@@ -291,10 +291,11 @@ const width = v => `width:${Math.max(1, String(v ?? '').length) + 0.1}ch`;
 function renderCharacter(force) {
   if (!S) return;
   const c = S.char, sy = c.sync || {};
-  $('#char-status').textContent = sy.time ? L`Synced on ${shortTime(sy.time)}` : L('Not synced yet');
+  $('#char-status').textContent = sy.time ? L`Synced on ${shortTime(sy.time)}` + (sy.source ? ` · ${sy.source}` : '') : L('Not synced yet');
   if (!FIELDS || (!force && (charDirty || $('#char-panel').contains(document.activeElement)))) return;
   const w = charValues();
   const pos = k => { const [x, y, bw, bh] = FIELDS[k]; return `left:${x}%;top:${y}%;height:${bh}%;min-width:${bw}%`; };
+  const percent = k => (sy[k] != null && sy[`${k}_pct`] == null ? `<span title="${esc(L('Rating, from Path of Building 2. The game shows a percentage for your level.'))}">${esc(sy[k])}</span>` : `${field(k)}%`);
   const field = (k, type = 'number') => `<input data-field="${k}" type="${type}" value="${esc(w[k])}" style="${width(w[k])}">`;
   const carriedOn = k => {
     const ref = syncValue(k);
@@ -311,7 +312,7 @@ function renderCharacter(force) {
     const ATTR_LABEL = { str: L('Strength'), dex: L('Dexterity'), int: L('Intelligence') };
     m += L`<div class="mc-group"><h5>Attributes</h5><div class="mc-grid" style="--n:3">${['str', 'dex', 'int'].map(k => card(k, `<i></i>${ATTR_LABEL[k]}`, field(k), 'mc-attr-' + k)).join('')}</div></div>`;
     m += L`<div class="mc-group"><h5>Life and resources</h5><div class="mc-grid">${[['life', L('Life')], ['es', 'Energy Shield'], ['mana', 'Mana'], ['spirit', 'Spirit']].map(([k, t]) => card(k, panelWord(t), field(k))).join('')}</div></div>`;
-    m += L`<div class="mc-group"><h5>Defences</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, panelWord(t), `${field(k)}%`, 'mc-pct')).join('')}</div></div>`;
+    m += L`<div class="mc-group"><h5>Defences</h5><div class="mc-grid" style="--n:3">${[['armour', 'Armour'], ['evasion', 'Evasion'], ['block', 'Block']].map(([k, t]) => card(k, panelWord(t), percent(k), 'mc-pct')).join('')}</div></div>`;
     m += L`<div class="mc-group"><h5>Resistances</h5><div class="mc-grid">${Object.keys(ELEM).map(e => {
       const f = carriedOn(e);
       return `<div class="cf mc-field mc-resi e-${e} ${f.cls}" title="${esc(f.title)}"><span class="mc-label">${ELEM[e]}</span>` +
@@ -338,7 +339,7 @@ function renderCharacter(force) {
   h += box('level', 'cf-level', L`Level ${field('level')} ${esc(G(ascendancy))}`);
   h += L`<div class="cf cf-area" style="${pos('place')}"><input data-field="place" type="text" value="${esc(G(w.place))}" data-english="${esc(w.place)}" placeholder="Location"></div>`;
   for (const k of ['str', 'dex', 'int', 'life', 'es', 'mana', 'spirit']) h += box(k, '', field(k));
-  for (const k of ['armour', 'evasion', 'block']) h += box(k, '', `${field(k)}%`);
+  for (const k of ['armour', 'evasion', 'block']) h += box(k, '', percent(k));
   for (const e of Object.keys(ELEM)) h += box(e, 'cf-resi', `<span data-cap="${e}">${Math.min(75, w[e])}%</span><span class="cf-unc">(${field(e)}%)</span>`);
   $('#char-panel').innerHTML = h;
   $('#char-apply').disabled = true;
@@ -365,6 +366,7 @@ $('#char-apply').addEventListener('click', async () => {
     life: charField('life'), es: charField('es'), mana: charField('mana'), spirit: charField('spirit'),
     str: charField('str'), dex: charField('dex'), int: charField('int'),
     armour_pct: charField('armour'), evasion_pct: charField('evasion'), block_pct: charField('block'),
+    ...(S.char.sync?.source ? { armour: S.char.sync.armour, evasion: S.char.sync.evasion } : {}),
     resi_uncapped: Object.fromEntries(Object.keys(ELEM).map(e => [e, charField(e)])),
     use_image: !!charSource,
   };

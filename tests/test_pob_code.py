@@ -36,9 +36,16 @@ def pack(xml: str) -> str:
     return base64.urlsafe_b64encode(zlib.compress(xml.encode("utf-8"), 9)).decode()
 
 
-def build(items: str = "", sets: str = "", skills: str = "", spec: str = "", active: str = "1", head: str = 'level="44" className="Druid" ascendClassName="Oracle"') -> str:
-    return (f'<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding2><Build {head}/><Tree activeSpec="1">{spec}</Tree><Skills activeSkillSet="{active}">{skills}</Skills>'
-            f'<Items activeItemSet="{active}">{items}{sets}</Items></PathOfBuilding2>')
+def build(items: str = "", sets: str = "", skills: str = "", spec: str = "", active: str = "1", head: str = 'level="44" className="Druid" ascendClassName="Oracle"',
+          stats: dict | None = None, penalty: int | None = None, items_head: str = "") -> str:
+    values = "".join(f'<PlayerStat stat="{k}" value="{v}"/>' for k, v in (stats or {}).items())
+    config = f'<Config activeConfigSet="1"><ConfigSet id="1"><Input name="resistancePenalty" number="{penalty}"/></ConfigSet></Config>' if penalty is not None else ""
+    return (f'<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding2><Build {head}>{values}</Build><Tree activeSpec="1">{spec}</Tree><Skills activeSkillSet="{active}">{skills}</Skills>'
+            f'<Items activeItemSet="{active}" {items_head}>{items}{sets}</Items>{config}</PathOfBuilding2>')
+
+
+STATS = {"Str": 48, "Dex": 59, "Int": 61, "Life": 976, "EnergyShield": 86, "Mana": 378.4, "Spirit": 60, "Armour": 208, "Evasion": 255, "EvadeChance": 3, "EffectiveBlockChance": 0,
+         "FireResist": 75, "FireResistOverCap": 1, "ColdResist": 75, "ColdResistOverCap": 0, "LightningResist": -5, "LightningResistOverCap": 0, "ChaosResist": 7, "ChaosResistOverCap": 0}
 
 
 def ring(id_: int, *mods: str, name: str = "Loop of Tests", base: str = "Topaz Ring", more: str = "") -> str:
@@ -782,6 +789,97 @@ class TakingOver(unittest.TestCase):
         equip, _ = server.read_gear()
         self.assertEqual((r["kept"], equip["body"]["name"], equip["weapon"]["name"], equip["belt"]["name"]), (["Body Armour"], "Spiny Votive Raiment of the Storm", "Behemoth Post", "Doom Bind"))
         self.assertIn("Grim Shroud", server.archive_file().read_text(encoding="utf-8"))
+
+    # --- Character panel and quests -------------------------------------------------------------
+
+    @staticmethod
+    def shown() -> dict:
+        c = server.state()["calculated"]
+        return {**c["attributes"], **{k: c[f"{k}_estimated"] for k in ("life", "es", "mana", "spirit")}, **{e: v["uncapped"] for e, v in c["resi"].items()}}
+
+    def panel(self, stats=STATS, penalty=-20, quests="", overrides="", items=None, **kw) -> str:
+        items = items or ring(1, "{prefix}+20 to maximum Life", "{suffix}+5 to Strength", "{suffix}+10% to Fire Resistance")
+        spec = f'<Spec treeVersion="1_0" nodes="2,3{quests}"><Overrides>{overrides}</Overrides></Spec>'
+        return pack(build(items, kw.pop("sets", worn(Ring_1=1)), spec=spec, stats=stats, penalty=penalty, **kw))
+
+    def test_character_panel(self):
+        """After the import the app shows what Path of Building has calculated, whatever the character had before."""
+        code = self.panel()
+        r = server.check_pob_code({"code": code})["values"]
+        self.assertEqual({x["key"]: x["value"] for x in r["rows"]}, {"str": 48, "dex": 59, "int": 61, "life": 976, "es": 86, "mana": 378, "spirit": 60, "fire": 76, "cold": 75, "lightning": -5, "chaos": 7})
+        self.assertEqual((r["same"], r["problem"], r["armour"], r["evasion"]), (False, None, 208, 255))
+        server.write_json(server.C.character, {**server.read_char(), "act": 3})
+        server.import_pob_code({"code": code, "parts": {"slots": ["ring1"], "values": True}})
+        for slot in server.read_gear()[0]:  # only the ring is in the code, everything else is worn in addition
+            if slot != "ring1":
+                server.set_slot(slot, "")
+        self.assertEqual(self.shown(), {"str": 48, "dex": 59, "int": 61, "life": 976, "es": 86, "mana": 378, "spirit": 60, "fire": 76, "cold": 75, "lightning": -5, "chaos": 7})
+        sync = server.read_char()["sync"]
+        self.assertEqual((sync["source"], sync["place_act"], sync["armour"], "armour_pct" in sync), ("Path of Building 2", 3, 208, False))
+        server.write_json(server.C.character, {**server.read_char(), "act": 4})
+        self.assertEqual(self.shown()["fire"], 66, "10 % less in the next act")
+
+    def test_level_of_the_log_stays(self):
+        server.write_json(server.C.character, {**server.read_char(), "level": 46})
+        server.import_pob_code({"code": self.panel(), "parts": {"slots": ["ring1"], "values": True}})
+        char = server.read_char()
+        self.assertEqual((char["level"], char["sync"]["level"], self.shown()["life"] > 976), (46, 44, True))
+
+    def test_values_need_their_gear(self):
+        before = self.files()
+        with self.assertRaisesRegex(RuntimeError, "only fits together with the gear.*Ring 1"):
+            server.import_pob_code({"code": self.panel(), "parts": {"slots": [], "values": True}})
+        self.assertEqual(self.files(), before)
+        worn_name = server.read_gear()[0]["ring1"]["name"]
+        refused = self.panel(items=ring(1, "+1 to Strength", name=worn_name, base="Ring of Nowhere"))  # the app has a copy from the game of what it cannot read
+        self.assertIn("values", server.import_pob_code({"code": refused, "parts": {"slots": [], "values": True}})["done"])
+
+    def test_values_that_are_not_the_ones_of_the_game(self):
+        two = worn(Ring_1=1) + '<ItemSet id="2" title="Two"><Slot name="Ring 1" itemId="1"/></ItemSet>'
+        on = '<ItemSet id="1"><Slot name="Ring 1" itemId="1"/><Slot name="Charm 1" itemId="0" active="true"/></ItemSet>'
+        for code, choice, problem in ((self.panel(items_head='weaponSet="2"'), {}, "weapon set 2"), (self.panel(sets=on), {}, "switched on"), (self.panel(sets=two), {"item_set": "2"}, "active there")):
+            r = server.check_pob_code({"code": code, **choice})["values"]
+            self.assertIn(problem, r["problem"])
+            self.assertNotIn("values", server.import_pob_code({"code": code, **choice, "parts": {"slots": ["ring1"], "values": True}})["done"])
+            server.undo_pob_code()
+        for stats in ({}, {**STATS, "Life": 0}, {k: v for k, v in STATS.items() if k != "ColdResist"}, {**STATS, "Str": "nan"}, {**STATS, "Str": "1e99"}):
+            self.assertIsNone(server.check_pob_code({"code": self.panel(stats)})["values"])
+        self.assertEqual(pob_code.act_of({"penalty": -60}), 7)
+        self.assertEqual([pob_code.read(self.panel(penalty=p))["penalty"] for p in (None, 0, -20)], [-60, 0, -20])
+
+    def test_quests(self):
+        """Rewards of quests are passives without a connection. Only what is in the code is ticked off, nothing is unticked."""
+        char = server.read_char()
+        for q in char["quests"]:
+            q["done"] = q["id"] == "king"
+        server.write_json(server.C.character, char)
+        code = self.panel(quests=",34570,30762,52660,12345", overrides='<VariantOverride nodeId="30762" effectId="27836"/><VariantOverride nodeId="52660" effectId="1"/>')
+        found = {q["name"].split(" (")[0]: (q["reward"], q["same"]) for q in server.check_pob_code({"code": code})["quests"]}
+        self.assertEqual((len(found), found["Tawhoa's Test"]), (3, ("+5 Dexterity", False)))
+        before = self.files()
+        self.assertEqual(server.import_pob_code({"code": code, "parts": {"quests": True}})["done"], ["quests"])
+        done = {q["id"]: q for q in server.read_char()["quests"] if q.get("done")}
+        self.assertEqual(set(done), {"king", "beira", "tawhoa", "venom-draught"})
+        self.assertEqual((done["tawhoa"]["pick"], done["tawhoa"]["reward"], done["venom-draught"].get("pick")), ("dex", "+5 Dexterity", None))
+        with self.assertRaisesRegex(RuntimeError, "Nothing has changed"):
+            server.import_pob_code({"code": code, "parts": {"quests": True}})
+        server.undo_pob_code()
+        self.assertEqual(self.files()["character.json"], before["character.json"])
+
+    def test_undo_of_everything(self):
+        before = self.files()
+        code = self.panel(quests=",34570,17386")
+        done = server.import_pob_code({"code": code, "parts": {"slots": ["ring1"], "values": True, "quests": True, "passives": True, "who": True}})["done"]
+        self.assertLessEqual({"gear", "values", "passives", "who"}, set(done))
+        self.assertEqual(server.undo_pob_code()["kept"], [])
+        after = self.files()
+        self.assertEqual({k for k in {*before, *after} if before.get(k) != after.get(k)} - {"history.md"}, set())
+
+    def test_undo_after_a_sync(self):
+        server.import_pob_code({"code": self.panel(), "parts": {"slots": ["ring1"], "values": True}})
+        server.sync_character({**{k: 50 for k in ("str", "dex", "int", "life")}, "resi_uncapped": {}})
+        self.assertIn("Character panel", server.undo_pob_code()["kept"])
+        self.assertEqual(server.read_char()["sync"]["str"], 50)
 
     def test_items_with_a_problem_stay_out(self):
         items = ring(1, "+1 to Strength", name="Good") + ring(2, "+2 to Strength", name="Bad", base="Ring of Nowhere")

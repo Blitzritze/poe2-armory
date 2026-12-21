@@ -163,11 +163,19 @@ def line(s, length: int = 120) -> str:
     return re.sub(r"\s+", " ", re.sub(r"\^(?:x[0-9A-Fa-f]{6}|\d)", "", s or "")).strip()[:length]
 
 
+def decimal(s) -> float | None:
+    return float(s) if isinstance(s, str) and re.fullmatch(r"-?\d{1,9}(?:\.\d{1,17})?", s) else None
+
+
 def read(text: str) -> dict:
     """What is in a code, still in the words of Path of Building 2:
-    {"level", "class", "ascendancy", "items": {number: Node}, "item_sets", "skill_sets", "trees": [{"id", "title", "active", …}]}. The active one comes first."""
+    {"level", "class", "ascendancy", "items": {number: Node}, "item_sets", "skill_sets", "trees": [{"id", "title", "active", …}]}. The active one comes first.
+    "stats": {name: value} that it has calculated for the active ones, "penalty": what it has taken off the resistances."""
     root = read_xml(unpack(text))
     b, items, skills, specs = root.first("Build").at, root.first("Items"), root.first("Skills"), root.first("Tree")
+    config = root.first("Config")
+    settings = next((s for s in config.all("ConfigSet") if s.at.get("id") == config.at.get("activeConfigSet", "1")), config)
+    penalty = next((decimal(x.at.get("number")) for x in settings.all("Input") if x.at.get("name") == "resistancePenalty"), None)
 
     def ordered(found: list[dict], active: str) -> list[dict]:
         for x in found:
@@ -180,6 +188,10 @@ def read(text: str) -> dict:
                               for s in items.all("ItemSet")], items.at.get("activeItemSet", "1")),
         "skill_sets": ordered([{"id": s.at.get("id", ""), "title": line(s.at.get("title")), "groups": s.all("Skill")} for s in skills.all("SkillSet")], skills.at.get("activeSkillSet", "1")),
         "trees": ordered([{"id": str(i), "title": line(s.at.get("title")), "node": s} for i, s in enumerate(specs.all("Spec"), 1)], specs.at.get("activeSpec", "1")),
+        "stats": {x.at["stat"]: v for x in root.first("Build").all("PlayerStat") if x.at.get("stat") and (v := decimal(x.at.get("value"))) is not None},
+        "penalty": -60 if penalty is None else int(penalty), "weapon_set": number(items.at.get("weaponSet"), 1),
+        "switched_on": [name for s in items.all("ItemSet") if s.at.get("id") == items.at.get("activeItemSet", "1") for x in s.all("Slot")
+                        if x.at.get("active") == "true" and re.match(r"Flask|Charm", name := x.at.get("name", ""))],
     }
 
 
@@ -615,6 +627,40 @@ def gem_text(gem: dict, tags: str = "") -> str:
         return f"Item Class: Support Gems\nRarity: Gem\n{gem['name']}"
     return (f"Item Class: Skill Gems\nRarity: Gem\n{gem['name']}\n{poeitem.SEP}\n{tags}\n{poeitem.SEP}\nLevel: {gem['level']}" +
             (f"\nQuality: +{gem['quality']}% (augmented)" if gem["quality"] else ""))
+
+
+# Permanent rewards of quests are passives without a connection: {passive: id of the quest}, and where there is a choice {what was chosen: our name for it}
+QUESTS = {"34570": "beira", "46213": "king", "17386": "candlemass", "49308": "sisters", "49123": "blackjaw", "14354": "ignagduk", "55625": "blight", "9654": "navali-s-rest",
+          "48343": "mysterious-vial", "44745": "vorana", "7753": "uhtred", "57906": "medved", "61559": "tasalio", "30762": "tawhoa", "7855": "ngamahu", "52660": "venom-draught",
+          "61963": "great-white-one", "64768": "goddess-of-justice", "22820": "medallion"}
+CHOSEN = {"37405": "cold", "29191": "int", "24890": "lightning", "27836": "dex", "47471": "fire", "28411": "str", "51539": "stone", "1322": "veil", "23584": "clarity", "53541": "kaom",
+          "28333": "rakiata", "57480": "mana", "37114": "life", "53229": "duration", "59392": "charges"}
+
+
+def quests(tree: dict) -> dict[str, str | None]:
+    """{id of a quest whose reward the character has: which of several rewards, or None}. Quests for passive points are not in the code."""
+    n = tree["node"]
+    chosen = {x.at.get("nodeId"): CHOSEN.get(x.at.get("effectId", "")) for x in n.first("Overrides").all("VariantOverride")}
+    return {QUESTS[x]: chosen.get(x) for x in re.findall(r"\d+", n.at.get("nodes") or "")[:2000] if x in QUESTS}
+
+
+PANEL = {"str": "Str", "dex": "Dex", "int": "Int", "life": "Life", "es": "EnergyShield", "mana": "Mana", "spirit": "Spirit"}
+
+
+def act_of(code: dict) -> int:
+    """Path of Building estimates the act from the level and chooses the penalty for it: 0 in Act 1, −10 % more in every act, −60 % in the endgame."""
+    return min(7, max(1, 1 - code["penalty"] // 10))
+
+
+def panel(code: dict) -> dict | None:
+    """The values of the character panel, as Path of Building has calculated them. None if there are none.
+    Its chances to evade and to take less damage are for enemies of level 82, the game shows them for your level. Only the ratings are the same."""
+    s = code["stats"]
+    resi = {e: (s.get(f"{e.title()}Resist"), s.get(f"{e.title()}ResistOverCap", 0)) for e in poeitem.ELEMENTS}
+    if any(k not in s for k in PANEL.values()) or any(v is None for v, _ in resi.values()) or s["Life"] < 1:
+        return None
+    return {"level": code["level"], "place_act": act_of(code), **{k: rounded(s[v]) for k, v in PANEL.items()}, "resi_uncapped": {e: int(v + more) for e, (v, more) in resi.items()},
+            **{k: rounded(s[n]) for k, n in (("armour", "Armour"), ("evasion", "Evasion"), ("block_pct", "EffectiveBlockChance")) if n in s}}
 
 
 def passives(tree: dict) -> dict:

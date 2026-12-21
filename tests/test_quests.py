@@ -1,4 +1,5 @@
 """Quests: all permanent rewards, the ones you can choose from with the advice of the guide, and the list of every quest. The pages are made up."""
+import shutil
 import sys
 import tempfile
 import unittest
@@ -125,6 +126,36 @@ def page(names, gold="Gold", act="Act", missing=()):
 
 
 ENGLISH = page({"Pick_One": "Pick One"})
+
+
+class InTheApp(unittest.TestCase):
+    """What a click in the Campaign tab stores."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp()) / "Briarwen"
+        shutil.copytree(ROOT / "tests/demo/Briarwen", self.dir)
+        self.addCleanup(shutil.rmtree, self.dir.parent, True)
+        self.addCleanup(setattr, server, "C", server.C)
+        server.C = server.Paths(self.dir)
+        server.change_character({"quests": dict.fromkeys(("tawhoa", "tasalio", "king"), False)})
+
+    def quest(self, id_):
+        return next(q for q in server.read_char()["quests"] if q["id"] == id_)
+
+    def test_choosing_a_reward(self):
+        """Was not stored from 1.2.0 to 1.5.0."""
+        server.change_character({"picks": {"tawhoa": "dex"}})
+        self.assertEqual([self.quest("tawhoa").get(k) for k in ("done", "pick", "reward", "attributes")], [True, "dex", "+5 Dexterity", {"dex": 5}])
+        server.change_character({"picks": {"tawhoa": "lightning"}})
+        self.assertEqual([self.quest("tawhoa").get(k) for k in ("done", "pick", "resi")], [True, "lightning", {"lightning": 5}])
+        self.assertFalse(self.quest("tasalio").get("done"))
+
+    def test_ticking_off(self):
+        server.change_character({"quests": {"king": True}})
+        self.assertTrue(self.quest("king")["done"] and self.quest("king")["done_at"])
+        server.change_character({"picks": {"tasalio": "int"}})
+        server.change_character({"quests": {"tasalio": False}})
+        self.assertEqual([self.quest("tasalio").get(k) for k in ("done", "pick", "done_at")], [False, None, None])
 
 
 class AllQuests(unittest.TestCase):

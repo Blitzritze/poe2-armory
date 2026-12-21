@@ -40,12 +40,14 @@ Each character has its own folder next to `_app`. You switch characters at the t
 
 | Step | Required | What to do |
 |---|---|---|
+| Path of Building 2 | no, but recommended | One [export code](#path-of-building-2) fills in everything below except the build and the stash. Only the name has to be typed |
 | Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
 | AI | no | Choose a [provider](#ai-providers), install its program and sign in. Or continue without an AI. |
 | Build | yes | Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. Without an AI, choose your weapons and what your damage is based on. |
-| Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. If you use Path of Building 2, its [export code](#path-of-building-2) contains everything at once. |
+| Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
+| Quest rewards | no | Tick off what you have. Do this before the character panel, otherwise the rewards count twice |
 | Character panel | yes | Enter your values or have the AI read a screenshot |
-| Quests, passive tree, skills, stash | no | Makes the answers better |
+| Passive tree, skills, stash | no | Makes the answers better |
 
 You can stop at any time with **Continue later**. The header shows how many steps are done.
 
@@ -167,11 +169,11 @@ If a guide has no build file, use screenshots.
 
 ### Path of Building 2
 
-If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), you do not have to copy every item: one export code contains your whole gear. No AI is needed.
+If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), this is the recommended way: one export code contains your whole character, so there are the fewest mistakes. You do not have to copy or type anything, and no AI is needed.
 
 1. Open a build in Path of Building 2 and click **Import/Export Build**. If your character is not in it yet, click **Authorize with Path of Exile**, choose your character, then click **Passive Tree and Jewels** and **Items and Skills**.
 2. Click **Generate** and **Copy**.
-3. In the app, click **Read export code** in the setup step **Gear**, or **Path of Building 2** below the inventory in the Character tab.
+3. In the app, click **Read export code** in the setup, or **Path of Building 2** in the Character tab.
 4. Paste the code. You can also paste a link of pobb.in or pastebin.com, or choose the file of the build (`Documents\Path of Building (PoE2)\Builds`). Codes from other sites: copy the code there and paste it here.
 5. Check the preview. It shows for each slot what was recognised and what it replaces, and nothing has changed yet. Untick what you do not want. If the code contains several sets of gear or skills, choose one, the active one comes first.
 6. Click **Take over**. The replaced items go to the archive. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
@@ -180,13 +182,17 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 |---|---|
 | Gear | All slots, the weapons of every set, flasks and charms. What the code does not contain stays as it is |
 | Skills | Skill gems with level, quality and supports |
+| Character panel | Strength, Dexterity, Intelligence, Life, Energy Shield, Mana, Spirit, resistances, and the ratings of armour and evasion |
+| Quest rewards | Resistances, Life, Spirit, charm slots and so on, with the reward you have chosen. Nothing is unticked |
 | Passive tree | Your current tree with its attributes. Not the target, that comes from a [build file](#build-files) |
-| Level and class | Only if you tick it |
+| Level and class | Ticked if the level in the code is higher |
 
 - **Lines the app cannot read** are shown in red, and the item is not ticked then. It never guesses a value.
 - **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
 - **What the code does not contain:** the tiers of the modifiers, what a charm does, and tags and requirements of gems. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
-- **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and rewards of quests.
+- **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and quests that give passive points.
+- **The character panel needs the gear of the code**, because the app takes the gear off its values. If you leave out an item, it cannot be ticked. The game shows armour and evasion as a percentage for your level, Path of Building 2 calculates it for enemies of level 82, so the app shows the rating instead.
+- **When something has changed in the game,** import your character in Path of Building 2 again and paste the new code. The preview shows what is different.
 
 ### Reading screenshots
 

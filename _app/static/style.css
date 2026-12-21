@@ -629,7 +629,8 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid 
 .setup-details .md { margin-top: 8px; padding: 8px 12px; border: 1px solid #2e261b; background: rgba(0, 0, 0, .2); font-size: 14px; }
 .setup-quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 24px; margin: 8px 0 14px; }
 .setup-quest { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; cursor: pointer; }
-@media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 180px 1fr; } .setup-required { display: none; } }
+@media (max-width: 1000px) { .setup-two { grid-template-columns: 1fr; } .setup-window { grid-template-columns: 196px 1fr; } .setup-required { display: none; } }
+@media (max-height: 700px) { .setup-nav { padding-block: 12px; } .setup-nav-header { padding-bottom: 8px; } .setup-nav-p { padding-block: 4px; } }  /* all steps and the notice below fit into the smallest overlay */
 
 /* Only visible in the modern design (see modern.css) */
 .tabs .ico, .drag-area { display: none; }
@@ -699,7 +700,7 @@ html.overlay #design-button { display: none; }
 .pob-item > .tt { margin: 6px 0; max-width: 460px; }
 .pob-items { display: grid; gap: 5px; padding: 8px 12px; border: 1px solid #ffffff1c; border-radius: 6px; background: #0000002e; }
 .pob-gems { display: grid; gap: 2px; margin-top: 2px; }
-.pob-note { margin: 0 0 4px; }
+.pob-note { margin: 0 0 4px; } .pob-values { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; color: var(--quiet); } .pob-value { white-space: nowrap; } .pob-value b { color: var(--text); font-weight: 600; } .pob-value b.warning { color: var(--bad); }
 .setup-build-file { justify-content: space-between; gap: 16px; margin-bottom: 14px; } .setup-build-file .button { flex: none; }
 .design-panel { position: fixed; top: 72px; right: 18px; z-index: 70; width: 360px; padding: 16px;
   background: #15110c; border: 1px solid var(--bronze); border-radius: 6px; box-shadow: 0 18px 50px #000c; }
