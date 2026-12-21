@@ -5,6 +5,16 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.12.0 (2026-12-21)
+
+### New
+
+- **All models of your account:** the app now asks Claude Code which models you can use, instead of offering three fixed ones. Opus 5.6, Sonnet 5.6 and Fable 5.2 are there, older ones too, and new ones will appear by themselves. The same goes for Mistral. With Google you also see the models of other companies that your account includes. Your choice stays as it is until you change it
+
+### Fixed
+
+- If a model is not part of your subscription, the message of the app says so
+
 ## 1.11.0 (2026-12-21)
 
 ### Changed
