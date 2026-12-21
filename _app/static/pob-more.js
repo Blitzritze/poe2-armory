@@ -8,7 +8,6 @@ const pobTotal = e => !e ? 0 : e.over_time != null ? e.over_time : ((1 + (e.hit 
 // The largest hits together: the average of all five kinds
 const pobSurvive = p => p.defence.reduce((sum, d) => sum + (d.percent || 0), 0) / 5;
 const pobParts = e => [[e.hit, x => L`Hit ${x}`], [e.over_time, x => L`Damage over time ${x}`], [e.speed, x => L`Speed ${x}`]].filter(([x]) => Math.abs(x || 0) >= .05).map(([x, f]) => f(percentSpan(x))).concat(pobSide(e)).join(' · ');
-const pobOff = () => L('<div class="quiet small">Path of Building 2 can calculate what is worth it. Switch it on in the Character tab. <button class="button mini" data-pob-open>Show</button></div>');
 
 // Asks again until everything is there. Answers of an older question are ignored
 function pobPoll(name, path, tab, show) {
@@ -51,7 +50,8 @@ const pobPartly = lines => lines?.length ? ` <span class="quiet small" title="${
 const pobIgnored = lines => lines?.length ? `<div class="tt-grey pob-ignored">${L`Not counted: ${esc(lines.map(G).join('; '))}`}</div>` : '';
 function renderPobNear() {
   const box = $('#tree-near'), d = pobNear;
-  if (!d.pob) { box.innerHTML = pobOff(); return; }
+  $('#tree-near-window').hidden = !d.pob;  // whoever does not use Path of Building 2 sees nothing of it
+  if (!d.pob) { box.innerHTML = ''; return; }
   if (d.pob.problems.length) { box.innerHTML = pobProblem() || infoBox([esc(LS(d.pob.problems[0]))]); return; }
   if (!d.near) { box.innerHTML = L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>'); return; }
   // The skill with the most supports is the main one, until somebody chooses another
@@ -113,9 +113,8 @@ function renderWay() {
   r += L`<div class="small">Costs <b>${pointsText(d.need, d.kind)}</b>. You have <b>${d.free}</b> free now and can still get ${Math.max(0, d.left - d.free)} more (at most ${d.most}).</div>`;
   if (d.over) r += L`<div class="warning small">⚠ That is ${d.over} more than possible, even at level 100. Something has to go.</div>`;
   else if (d.missing && d.level) r += L`<div class="small">Without taking anything back you have enough from level <b>${d.level}</b> on, or earlier with points from quests.</div>`;
-  if (d.missing) {
-    if (!d.pob) r += pobOff();
-    else if (d.pending) r += L('<div class="quiet small thinking">Path of Building 2 looks for the points you can most easily do without …</div>');
+  if (d.missing && d.pob) {
+    if (d.pending) r += L('<div class="quiet small thinking">Path of Building 2 looks for the points you can most easily do without …</div>');
     else if (d.remove === null) r += L('<div class="small">There are not enough points that can be taken back without losing the connection or a requirement of your gear.</div>');
     else if (d.remove) {
       r += L`<div class="way-head">Or take back ${pointsText(d.remove.reduce((n, g) => n + g.nodes.length, 0), d.kind)}, these cost you the least:</div>`;
@@ -177,7 +176,7 @@ function pobNodeText(k) {
 
 // ---------- Skills ----------
 window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-skills', d => {
-  $('#skills-pob').innerHTML = !d.pob ? pobOff() : d.pob.problems.length ? pobProblem() : d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : pobNote();
+  $('#skills-pob').innerHTML = !d.pob ? '' : d.pob.problems.length ? pobProblem() : d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : pobNote();
   for (const [id, x] of Object.entries(d.skills || {})) {
     const box = $(`#skills-list [data-skill="${id}"]`);
     if (!box) continue;

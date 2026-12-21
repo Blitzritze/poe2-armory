@@ -79,7 +79,7 @@
     "Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.": "古い情報はありませんか？キャラクター画面を読み直し、パッシブツリー、特に選んだ能力値を確認してください。",
     "Compared with your character panel of {0}.": "{0}のキャラクター画面と比較しました。",
     "Details ({0})": "詳細（{0}）",
-    "Path of Building 2 can calculate what is worth it. Switch it on in the Character tab.": "何が得かをPath of Building 2が計算できます。キャラクタータブでオンにしてください。",
+    "Optional: damage numbers with Path of Building 2": "任意：Path of Building 2によるダメージの数値",
     "The app calculates with full Life and Mana. Without them this passive does less": "アプリはライフとマナが満タンの状態で計算します。そうでないと、このパッシブの効果は下がります",
     "only with full Life or Mana": "ライフかマナが満タンのときだけ",
     "not everything is counted": "すべては計算されていません",

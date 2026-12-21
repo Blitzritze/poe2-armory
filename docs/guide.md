@@ -91,7 +91,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
 
 1. Install Path of Building 2. It does not have to be running.
-2. In the Character tab, switch on **Calculate with Path of Building 2** under **Damage and the largest hits you survive**. It is off at first.
+2. In the Character tab, open the line **Optional: damage numbers with Path of Building 2** and switch on **Calculate with Path of Building 2**. It is off at first, and as long as it is, this line is all you see of it.
 
 Reading a character from an [export code](#path-of-building-2) is something else: for that you only need the code.
 

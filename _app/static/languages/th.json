@@ -79,7 +79,7 @@
     "Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.": "มีข้อมูลเก่าหรือเปล่า? อ่านหน้าต่างตัวละครอีกครั้ง และตรวจตารางพาสซีฟ โดยเฉพาะค่าคุณสมบัติที่เลือกไว้",
     "Compared with your character panel of {0}.": "เทียบกับหน้าต่างตัวละครของคุณเมื่อ {0}",
     "Details ({0})": "รายละเอียด ({0})",
-    "Path of Building 2 can calculate what is worth it. Switch it on in the Character tab.": "Path of Building 2 คำนวณได้ว่าอะไรคุ้มค่า เปิดใช้ได้ในแท็บตัวละคร",
+    "Optional: damage numbers with Path of Building 2": "ไม่บังคับ: ตัวเลขดาเมจจาก Path of Building 2",
     "The app calculates with full Life and Mana. Without them this passive does less": "แอปคำนวณโดยที่พลังชีวิตและมานาเต็ม ถ้าไม่เต็ม พาสซีฟนี้จะให้ผลน้อยลง",
     "only with full Life or Mana": "เฉพาะเมื่อพลังชีวิตหรือมานาเต็ม",
     "not everything is counted": "ไม่ได้นับทั้งหมด",

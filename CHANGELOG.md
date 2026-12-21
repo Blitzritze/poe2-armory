@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.8.1 (2026-12-21)
+
+### Changed
+
+- If you do not use Path of Building 2, you see nothing of it in the passive tree and in the Skills tab any more. In the Character tab only one closed line is left, where you can switch it on
+
 ## 1.8.0 (2026-12-21)
 
 The new numbers need Path of Building 2, a free program of the community, on the same PC. Without it the app works as before.

@@ -836,3 +836,6 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .ask-about { max-width: min(760px, 92vw); } .about-text ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
 .about-list { max-height: 34vh; overflow-y: auto; margin: 6px 0; } .about-search { width: 100%; margin-top: 6px; }
 .about-row { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 4px 14px; padding: 3px 2px; font-size: 13px; border-top: 1px solid rgba(150, 140, 120, .16); } .about-row[hidden] { display: none; }
+/* Switched off: one line without a frame, below the windows of the character */
+.pob-window.off, html[data-theme="modern"] .pob-window.off { background: none; border: none; box-shadow: none; padding: 0 4px; } .pob-window.off::before, .pob-window.off::after, .pob-window.off .plate-title { display: none; }
+.pob-window.off #pob-calc .small { max-width: 900px; margin: 6px 0; }

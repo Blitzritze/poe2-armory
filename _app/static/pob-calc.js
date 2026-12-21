@@ -93,8 +93,9 @@ function renderPobCalc(p) {
   const toggle = L`<label class="tree-follow"><input type="checkbox" id="pob-on" ${p.on ? 'checked' : ''}> <span>Calculate with Path of Building 2</span></label>`;
   const intro = L`<div class="small">Which item makes you stronger? If you have <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building 2</a> on this PC, the app
     lets it calculate how every item you copy changes the damage of your skills and the largest hits you survive. It only reads the program files. Your builds in it are not touched.</div>`;
+  $('.pob-window').classList.toggle('off', !p.on);  // then it is only one closed line
   let r;
-  if (!p.on) r = intro + toggle;
+  if (!p.on) r = L`<details class="more" ${box.querySelector('details')?.open ? 'open' : ''}><summary>Optional: damage numbers with Path of Building 2</summary>${intro}${toggle}</details>`;
   else if (!p.found) {
     r = intro + toggle + infoBox([L('<b>Path of Building 2 was not found.</b> If you use the version without an installer, enter its folder.')]) +
       L`<div class="search-new"><input id="pob-folder" type="text" spellcheck="false" value="${esc(p.folder)}" placeholder="Folder with “Path of Building-PoE2.exe”"><button class="button small" data-pob="folder">Save</button></div>`;

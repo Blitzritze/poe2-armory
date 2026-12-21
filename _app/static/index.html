@@ -129,7 +129,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       <div class="plate-title"><span class="plate">Build overview</span></div>
       <div id="build"></div>
     </div>
-    <div class="window build pob-window">
+    <div class="window build pob-window off">
       <div class="plate-title"><span class="plate">Damage and the largest hits you survive</span></div>
       <div id="pob-calc"></div>
     </div>
@@ -290,7 +290,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           <div class="plate-title"><span class="plate">The way there</span></div>
           <div id="tree-way"></div>
         </div>
-        <div class="window">
+        <div class="window" id="tree-near-window" hidden>
           <div class="plate-title"><span class="plate">Strong notables nearby</span></div>
           <div id="tree-near"></div>
         </div>
