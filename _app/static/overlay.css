@@ -8,7 +8,7 @@ html.overlay {
   --ov-surface: rgba(255, 255, 255, .035);
   --ov-gold: #ecd08e;
 }
-html.overlay { background: transparent !important; }
+html.overlay { background: linear-gradient(transparent, transparent) !important; }  /* not just “transparent”: then the browser would paint the background of the body on the whole window, past its round corners */
 html.overlay, html.overlay body { height: 100%; overflow: hidden; }
 html.overlay body {
   display: flex; flex-direction: column; margin: 0; font: 14px/1.45 var(--ov-font); color: #d6ccbb;

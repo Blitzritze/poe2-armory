@@ -24,6 +24,11 @@ The app has become crowded, so it is being tidied up tab by tab. Nothing has bee
 - **Editing the tree** is behind **Edit** above the tree, so there is more room to look at it
 - What you have opened stays open when the list is updated
 
+### Fixed
+
+- The corners of the overlay are really round now. Before, dark tips stuck out behind the round frame
+- In the modern design the header fits into narrow browser windows
+
 ## 1.8.1 (2026-12-21)
 
 ### Changed
