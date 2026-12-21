@@ -79,7 +79,21 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 ### Damage and the largest hits you survive
 
-If you have [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on this PC, the app can let it calculate. Switch it on in the Character tab under **Damage and the largest hits you survive**. It is off at first.
+> [!IMPORTANT]
+> **All of this needs [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on the same PC.** It is a free program of the community, and the app does not contain it. Without it the rest of the app works as usual.
+
+| Where | What you get with it |
+|---|---|
+| **Character** | Your damage per hit, also against a boss, and the largest hit of each kind that you survive, now and in the next act |
+| **Loot and kept items** | How an item changes your damage and the largest hits |
+| **Passive tree** | What your next points and any other passive change, strong notables nearby with the best way to them, and which points you could take back |
+| **Skills** | How much damage every support adds, and which ones would add more |
+| **AI** | Judges items, skills and passives with these numbers instead of estimating |
+
+1. Install Path of Building 2. It does not have to be running.
+2. In the Character tab, switch on **Calculate with Path of Building 2** under **Damage and the largest hits you survive**. It is off at first.
+
+Reading a character from an [export code](#path-of-building-2) is something else: for that you only need the code.
 
 The window then shows how large a single hit of each kind can be that you survive now and in the next act, and the average damage per hit of your skills. These are the same numbers as in the skill window of the game, and in brackets what is left of them against the enemy you choose. Every comparison of a new or a kept item shows what would change:
 
@@ -231,6 +245,9 @@ Every button that reads a screenshot first asks which one. It shows the latest s
 
 ## Skills
 
+> [!NOTE]
+> How much damage a support adds, and which ones would add more, needs [Path of Building 2](#damage-and-the-largest-hits-you-survive). Everything else here works without it.
+
 1. Switch on **Gem mode**.
 2. Open the skill window in the game and copy a skill gem with `Ctrl+Alt+C`.
 3. Copy its supports. They belong to this skill until you copy the next skill gem.
@@ -245,6 +262,9 @@ The AI knows which weapon each recorded skill needs and whether you wear it. It 
 **Read build file** or **Read guide screenshot** stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
 
 ## Passive tree
+
+> [!NOTE]
+> The numbers at the passives, **Strong notables nearby** and the points you could take back need [Path of Building 2](#damage-and-the-largest-hits-you-survive). Everything else here works without it.
 
 **Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
 

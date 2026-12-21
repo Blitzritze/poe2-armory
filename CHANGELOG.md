@@ -7,9 +7,11 @@ What has changed for players, newest version first. The app shows this text befo
 
 ## 1.8.0 (2026-12-21)
 
+The new numbers need Path of Building 2, a free program of the community, on the same PC. Without it the app works as before.
+
 ### New
 
-- **Damage and the largest hits you survive:** If you have Path of Building 2 on your PC, the app can let it calculate what an item changes. Every comparison then shows the change of each of your skills in percent and the largest hit of each kind that you survive, against normal monsters, a boss or a pinnacle boss. Your kept items show it too, and the AI gets the same numbers. Switch it on in the Character tab. There you also see your damage per hit, as in the skill window of the game, and what you survive now and in the next act
+- **Damage and the largest hits you survive:** The app can let Path of Building 2 calculate what an item changes. Every comparison then shows the change of each of your skills in percent and the largest hit of each kind that you survive, against normal monsters, a boss or a pinnacle boss. Your kept items show it too, and the AI gets the same numbers. Switch it on in the Character tab. There you also see your damage per hit, as in the skill window of the game, and what you survive now and in the next act
 - **Passives and supports with numbers:** The passive tree shows what your next points change and which notables nearby bring the most for every point, on the best way there. The tooltip of every passive shows what gets better and worse, also the Mana cost, area and duration of your skills, names what Path of Building 2 cannot count, and the whole way to it lights up in the tree. The Skills tab shows how much damage each support adds and which ones would add more
 - **Not enough points?** Click a passive to see what the way there costs. If you do not have the points, the app names the allocated ones you can most easily do without. It knows the limits of 123 passive points and 8 ascendancy points
 - These numbers are calculations of Path of Building 2, not facts. **What is not included?** opens the list of everything it does not understand

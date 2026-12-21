@@ -66,7 +66,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide. Reads both from a screenshot, your own also from the game log, and suggests the next points. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
-| **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. If it is installed, the app also lets it calculate how items, passives and supports change your damage and the largest hits you survive, and which points you could take back. |
+| **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. **If it is installed,** the app also shows how items, passives and supports change your damage, see [below](#optional-damage-numbers-with-path-of-building-2). |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
 | **Campaign** | Tells you what to do next and why, without an AI. Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. Builds search strings for vendors and your stash by clicking. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
@@ -96,6 +96,23 @@ Both are **off by default**, because some things are not in the log and no app c
 - **Other quest rewards:** only passive points are in the log. Resistances, Spirit and Life are ticked off by hand.
 
 You can do without it and still use **Read from the game log**: one click builds your tree from every point the log has for this character.
+
+### Optional: damage numbers with Path of Building 2
+
+> [!IMPORTANT]
+> **These features need [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) on the same PC.** It is a free program of the community. The app does not contain it and does not install it.
+
+| Where | What you get with it |
+|---|---|
+| **Character** | Your damage per hit, also against a boss, and the largest hit of each kind that you survive, now and in the next act |
+| **Loot and kept items** | How an item changes your damage and the largest hits |
+| **Passive tree** | What your next points and any other passive change, strong notables nearby with the best way to them, and which points you could take back |
+| **Skills** | How much damage every support adds, and which ones would add more |
+| **AI** | Judges items, skills and passives with these numbers instead of estimating |
+
+Install it, then switch on **Calculate with Path of Building 2** in the Character tab. It does not have to be running, and your builds in it are not touched. Everything else in the app works without it.
+
+The numbers are calculations, not facts. The app checks them against your character panel and tells you what is not included. [More in the guide](docs/guide.md#damage-and-the-largest-hits-you-survive).
 
 ### On top of the game
 
@@ -138,7 +155,7 @@ Switch with the palette icon at the top right, or under ⚙ in the overlay. The 
 
 ## Quick start
 
-You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is in the package. An AI is optional, see [Choosing an AI](#choosing-an-ai).
+You need Windows (tested on Windows 11) and Path of Exile 2. Everything else is in the package. An AI is optional, see [Choosing an AI](#choosing-an-ai). So is Path of Building 2, which you only need for the [damage numbers](#optional-damage-numbers-with-path-of-building-2).
 
 1. Open the [latest release](https://github.com/Blitzritze/poe2-armory/releases/latest) and download **`PoE2-Armory-….zip`** (about 180 MB, not the one with `-app`).
 2. Right-click the file, choose **Properties**, tick **Unblock** and click **OK**. Then unpack it into a folder of its own, for example in Documents.
