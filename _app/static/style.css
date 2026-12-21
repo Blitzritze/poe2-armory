@@ -828,3 +828,4 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .nowrap { white-space: nowrap; }
 .sk-better:empty { display: none; }
 .tt-pob { display: grid; gap: 1px; } .tt-pob > .tt-grey:not(:first-child) { margin-top: 5px; }
+.pob-ignored { max-width: 420px; }

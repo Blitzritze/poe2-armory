@@ -33,7 +33,7 @@ window.pobTree = () => {
   pobPoll('tree', () => '/api/pob-calc/tree' + (target ? '?target=' + encodeURIComponent(target) : ''), 'tab-tree', d => {
     for (const [k, x] of Object.entries(d.next || {})) {
       const el = $(`#tree-next [data-pob-node="${k}"]`);
-      if (el) el.innerHTML = x.effect ? pobShort(x.effect, 1) + (x.full ? pobFull() : '') : '';
+      if (el) el.innerHTML = x.effect ? pobShort(x.effect, 1) + (x.full ? pobFull() : '') + pobPartly(x.ignored) : '';
     }
     pobNear = d;
     renderPobNear();
@@ -46,6 +46,9 @@ const nearSide = (e, chosen) => {
   const s = e.skills.find(x => x.name === chosen) || e.skills.find(x => x.cost || x.life_cost), side = s ? pobSide(s) : [];
   return side.length ? `<span class="small">${side.join(' · ')}</span>` : '';
 };
+// Lines of passives that Path of Building 2 does not understand: the passive can be better than its numbers
+const pobPartly = lines => lines?.length ? ` <span class="quiet small" title="${esc(lines.join('\n'))}">${L('not everything is counted')}</span>` : '';
+const pobIgnored = lines => lines?.length ? `<div class="tt-grey pob-ignored">${L`Not counted: ${esc(lines.map(G).join('; '))}`}</div>` : '';
 function renderPobNear() {
   const box = $('#tree-near'), d = pobNear;
   if (!d.pob) { box.innerHTML = pobOff(); return; }
@@ -70,7 +73,7 @@ function renderPobNear() {
     best.map(x => {
       const n = TREE.K[x.id];
       return `<div class="tree-row near-row${TREE.way?.at(-1) === x.id ? ' chosen' : ''}" data-node="${x.id}" data-way="${x.way.join(',')}"><span class="tree-point notable"></span><span class="tree-name"><b>${esc(n.name)}${x.target ? L(' <span class="near-target" title="Is in your target tree">★</span>') : ''}</b>` +
-        `<span class="quiet small" title="${esc(n.values.join('\n'))}">${esc(n.values.join(' · '))}</span>${nearSide(x.effect, chosen)}${x.full ? pobFull() : ''}</span>` +
+        `<span class="quiet small" title="${esc(n.values.join('\n'))}">${esc(n.values.join(' · '))}</span>${nearSide(x.effect, chosen)}${x.full ? pobFull() : ''}${pobPartly(x.ignored)}</span>` +
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
     (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating … ${d.pending} left</div>` : '') +
@@ -121,9 +124,9 @@ function pobNodeText(k) {
   if (!d.alone) return L('<span class="tt-grey">No numbers for this passive</span>');
   const block = (title, e) => `<div class="tt-grey">${title}</div>` + (pobShort(e, 1, true).map(z => `<div>${z}</div>`).join('') || L('<div>No change to damage and largest hits</div>'));
   const attribute = TREE.K[k].t === 'attribute' && !treeOf('current').attributes[k] ? L('<div class="tt-grey">The attribute you choose is not included.</div>') : '';
-  if (d.taken) return block(L('This point gives you'), d.alone) + attribute;
+  if (d.taken) return block(L('This point gives you'), d.alone) + attribute + pobIgnored(d.ignored);
   const way = pobBestWay(k);
-  return block(way ? L('This point alone') : L('This point would change'), d.alone) + attribute + (way ? block(L`With the way there, ${way.way.length} points`, way.effect) : '');
+  return block(way ? L('This point alone') : L('This point would change'), d.alone) + attribute + pobIgnored(d.ignored) + (way ? block(L`With the way there, ${way.way.length} points`, way.effect) : '');
 }
 
 // ---------- Skills ----------
@@ -137,7 +140,7 @@ window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-sk
       if (!own && !other || !e && !Object.values(x.own).some(Boolean)) continue;  // the skill itself does no damage
       const total = Math.round(pobTotal(e) * 10) / 10;
       el.innerHTML = (Math.abs(total) >= .1 ? ' ' + percentSpan(total) : own ? L(' <span class="quiet">no damage</span>') : '') + (own && pobSide(e || {}).length ? ` <span class="quiet">· ${pobSide(e).join(', ')}</span>` : '');
-      el.title = Math.abs(total) >= .1 ? pobParts(e).replace(/<[^>]+>/g, '') : L('It can still be good: duration, area, ailments and similar effects are not part of the damage');
+      el.title = Math.abs(total) >= .1 ? pobParts(e).replace(/<[^>]+>/g, '') : L('It can still be good: area, duration, ailments and similar effects are not part of the damage');
     }
     const least = Math.min(...Object.values(x.own).map(pobTotal)), better = x.others.filter(o => pobTotal(o.effect) >= 1 && (o.replaces || pobTotal(o.effect) > least)).sort((a, b) => pobTotal(b.effect) - pobTotal(a.effect)).slice(0, 3);
     const line = $('.sk-better', box);

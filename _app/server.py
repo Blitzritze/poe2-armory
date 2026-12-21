@@ -3874,7 +3874,7 @@ def pob_text(comparison: dict) -> str:
             name = s["name"] + (" (minions)" if s["minion"] else "")
             if "works" in s:
                 parts.append(f"{name}: {'works' if s['works'] else 'does NOT work'} with this weapon")
-            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed"), ("cost", "mana cost"), ("area", "area")) if s.get(k)]:
+            elif what := [f"{label} {percent(s[k])}" for k, label in (("hit", "damage per hit"), ("over_time", "damage over time"), ("speed", "speed"), ("cost", "mana cost"), ("area", "area"), ("duration", "duration"), ("cooldown", "cooldown")) if s.get(k)]:
                 parts.append(f"{name}: {', '.join(what)}" + (f" (against the enemy {percent(s['enemy'])} per hit)" if s.get("enemy") is not None else ""))
         if p["skills"] and not parts:
             parts.append("damage of the skills unchanged")
@@ -3909,16 +3909,17 @@ def pob_tree(target_key: str | None = None) -> dict:
     target = set(tree.get_target(status, key)["nodes"])
     now, effect = {"stats": known["stats"], "sets": known["sets"]}, pob_effect
     full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
+    ignored = lambda ids: list(dict.fromkeys(line for k in ids for line in known["ignored"].get(k, [])))  # noqa: E731
     steps, before = {}, now
     for i, k in enumerate(info["next"]):
         after = CALCULATOR.more(asked, "nodes", tuple(info["next"][:i + 1]))
         out["pending"] += after is None
-        steps[k], before = {"effect": effect(before, after), "full": full([k])}, after
+        steps[k], before = {"effect": effect(before, after), "full": full([k]), "ignored": ignored([k])}, after
     near = []
     for k, ways in tree.ways(set(status["current"]["nodes"]), info["start"], POB_REACH).items():
         answers = [(way, CALCULATOR.more(asked, "nodes", tuple(way))) for way in ways]
         out["pending"] += sum(after is None for _, after in answers)
-        if found := [{"way": way, "full": full(way), "effect": what} for way, after in answers if (what := effect(now, after))]:
+        if found := [{"way": way, "full": full(way), "ignored": ignored(way), "effect": what} for way, after in answers if (what := effect(now, after))]:
             near.append({"id": k, "target": k in target, "ways": found})
     return {**out, "next": steps, "near": near, "reach": POB_REACH,
             "skills": [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if any(d["name"] == s["name"] and not d["minion"] for d in pob_calc.own_skills(known["sets"], known["parts"]))]}
@@ -3933,7 +3934,8 @@ def pob_effect(before: dict | None, after: dict | None) -> dict | None:
 
 def pob_cost(e: dict | None) -> str:
     """For the AI: what a passive or a support costs."""
-    parts = [f"{label} {e[k]:+g}{unit}" for k, label, unit in (("cost", "mana cost", "%"), ("life_cost", "life cost", ""), ("area", "area", "%")) if (e or {}).get(k)]
+    parts = [f"{label} {e[k]:+g}{unit}" for k, label, unit in (("cost", "mana cost", "%"), ("life_cost", "life cost", ""), ("area", "area", "%"), ("duration", "duration", "%"),
+                                                              ("cooldown", "cooldown", "%"), ("projectiles", "projectiles", "")) if (e or {}).get(k)]
     return f" ({', '.join(parts)})" if parts else ""
 
 
@@ -3953,11 +3955,11 @@ def pob_node(k: str) -> dict:
         return after
     if k in nodes:
         alone = pob_effect(ask(f"-{k}"), now)
-        return {**out, "taken": True, "alone": alone}  # out last: it counts what is still missing
+        return {**out, "taken": True, "alone": alone, "ignored": known["ignored"].get(k, [])}  # out last: it counts what is still missing
     ways = [] if K[k].get("a") else tree.ways(nodes, (cl or {}).get("start"), POB_REACH).get(k, [])
     ways = ways or [w for w in [tree.shortest(nodes, {x["start"] for x in (cl, asc) if x}, k)] if w]
     alone, found = pob_effect(now, ask(k)), [{"way": w, "effect": pob_effect(now, ask(*w))} for w in ways if len(w) > 1]
-    return {**out, "taken": False, "ways": found, "alone": alone}
+    return {**out, "taken": False, "ways": found, "alone": alone, "ignored": known["ignored"].get(k, [])}
 
 
 def pob_supports() -> dict:
@@ -4009,7 +4011,8 @@ def pob_more_text(tree_too: bool = True) -> str:
             if best:
                 lines.append(f"- Notables within {POB_REACH} points for {label}, best per point first: " + "; ".join(
                     f"{K[x['id']]['n']} {percent(value(x))} for {len(x['way'])} point{'s' if len(x['way']) > 1 else ''}" + (" (in the target tree)" if x["target"] else "")
-                    + (pob_cost(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)) if main else "") + (" (only with full Life or Mana)" if x["full"] else "") + f" [{' / '.join(K[x['id']]['s'])}]" for x in best))
+                    + (pob_cost(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)) if main else "") + (" (only with full Life or Mana)" if x["full"] else "") + f" [{' / '.join(K[x['id']]['s'])}]"
+                    + (f" (not counted on the way: {' / '.join(x['ignored'])})" if x["ignored"] else "") for x in best))
     return ("\n\n# Supports and passives, calculated by Path of Building 2\nDamage per hit and hits per second together, with full Life and Mana. “no damage” only means that the support "
             "does something else, for example duration or area. The guide knows what comes later, so weigh both.\n" + "\n".join(lines)) if lines else ""
 

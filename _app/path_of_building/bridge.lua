@@ -69,8 +69,8 @@ end
 -- Names as in the output of the sources
 local STATS = { "Life", "Mana", "EnergyShield", "Spirit", "SpiritUnreserved", "Str", "Dex", "Int", "FireResistTotal", "ColdResistTotal", "LightningResistTotal",
 	"ChaosResistTotal", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
-	"ManaRegenRecovery", "EffectiveMovementSpeedMod" }
-local DAMAGE = { "AverageDamage", "Speed", "TotalDot", "ManaCostRaw", "LifeCost", "AreaOfEffectMod" }
+	"LifeRegenRecovery", "ManaRegenRecovery", "EffectiveMovementSpeedMod", "EvadeChance", "DeflectChance", "EffectiveBlockChance", "StunThreshold" }
+local DAMAGE = { "AverageDamage", "Speed", "TotalDot", "ManaCostRaw", "LifeCost", "AreaOfEffectMod", "Duration", "Cooldown", "ProjectileCount" }
 local function numbers(output, names)
 	local out = {}
 	for _, name in ipairs(names) do
@@ -234,6 +234,40 @@ local function groups()
 	return out
 end
 
+-- Lines of passives that are not calculated: {passive = {lines}}
+local function ignoredLines()
+	local out = {}
+	for id, node in pairs(build.spec.nodes) do
+		for i, line in ipairs(node.sd or {}) do
+			local found = node.mods and node.mods[i]
+			if not found or found.extra or not found.list then
+				out[tostring(id)] = out[tostring(id)] or {}
+				table.insert(out[tostring(id)], line)
+			end
+		end
+	end
+	return out
+end
+
+-- “for Plant Skills” means the same as “with Plant Skills”, but only one of them is understood. Changes the passives in the memory of this process
+local function reword()
+	for id, node in pairs(build.spec.nodes) do
+		for i, line in ipairs(node.sd or {}) do
+			local found, other = node.mods and node.mods[i], line:gsub(" for (%a+) Skills$", " with %1 Skills")
+			if found and found.extra and other ~= line and node.modList then
+				local list, extra = modLib.parseMod(other)
+				if list and #list > 0 and not extra then
+					for _, mod in ipairs(list) do
+						mod.source = "Tree:" .. id
+						node.modList:AddMod(mod)
+					end
+					node.mods[i] = { list = list }
+				end
+			end
+		end
+	end
+end
+
 -- Questions ----------------------------------------------------------------------------------------------------------------
 ready = false -- a refused build leaves the sources in a state in which they give wrong numbers without a message
 
@@ -248,6 +282,9 @@ function commands.load(xml)
 	if problem or not build.calcsTab or not build.calcsTab.mainOutput then
 		error("the build was not accepted: " .. (problem or "no reason given"), 0)
 	end
+	reword()
+	build.buildFlag = true
+	frame()
 	ready = true
 	local passives = {}
 	for id in pairs(build.spec.allocNodes) do passives[#passives + 1] = tostring(id) end
@@ -255,6 +292,7 @@ function commands.load(xml)
 		ascendancy = build.spec.curAscendClassName, level = build.characterLevel, passives = passives }
 end
 
+function commands.ignored() return { lines = ignoredLines() } end
 function commands.skills(set) return { skills = skills(tonumber(set)) } end
 function commands.parts(set) return { parts = parts(tonumber(set)) } end
 

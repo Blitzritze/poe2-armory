@@ -40,6 +40,9 @@ CHOSEN = {ours: effect for effect, ours in pob_code.CHOSEN.items()}
 IN_GAME = {"life": ("Life", "Life"), "mana": ("Mana", "Mana"), "es": ("Energy Shield", "EnergyShield"), "spirit": ("Spirit", "Spirit"),
            "str": ("Strength", "Str"), "dex": ("Dexterity", "Dex"), "int": ("Intelligence", "Int")}
 HITS = {"physical": "PhysicalMaximumHitTaken", **{e: f"{e.title()}MaximumHitTaken" for e in poeitem.ELEMENTS}}
+OTHER = {"life": "Life", "es": "EnergyShield", "mana": "Mana", "spirit": "Spirit", "life_regen": "LifeRegenRecovery", "mana_regen": "ManaRegenRecovery", "stun": "StunThreshold",
+         "move": "EffectiveMovementSpeedMod"}
+CHANCES = {"evade": "EvadeChance", "deflect": "DeflectChance", "block": "EffectiveBlockChance"}
 _STATE = re.compile(r"^(Recovers |Consumes |Currently has |Lasts |Right click|Used (?:when|automatically)|Can only|\()")  # of flasks and charms, not a modifier
 _TAIL = re.compile(r"\s+—\s+Unscalable Value$")
 
@@ -307,18 +310,16 @@ def change(before, after) -> float | None:
 
 
 def skill_change(a: dict, b: dict) -> dict | None:
-    """What is different for one skill: {"hit", "speed", "over_time"} in percent. "enemy" only if it differs from the hit, "cost" (Mana), "area" and "life_cost" (how much
-    more or less) only if they change. None if the skill does no damage."""
+    """What is different for one skill: {"hit", "speed", "over_time"} in percent. "enemy" only if it differs from the hit, "cost" (Mana), "area", "duration",
+    "cooldown", "life_cost" and "projectiles" (how many more or less) only if they change. None if the skill does no damage."""
     hit, speed, over_time, enemy = (change(a.get(k), b.get(k)) for k in ("AverageDamage", "Speed", "TotalDot", "EnemyDamage"))
     if hit is None and over_time is None:
         return None
     out = {"hit": hit, "speed": speed, "over_time": over_time if hit is None else None}
     if hit is not None and enemy is not None and abs(enemy - hit) >= ENEMY_MATTERS:  # Armour, resistances, penetration
         out["enemy"] = enemy
-    out |= {k: x for k, name in (("cost", "ManaCostRaw"), ("area", "AreaOfEffectMod")) if (x := change(a.get(name), b.get(name)))}
-    if life := round((b.get("LifeCost") or 0) - (a.get("LifeCost") or 0), 1):
-        out["life_cost"] = life
-    return out
+    out |= {k: x for k, name in (("cost", "ManaCostRaw"), ("area", "AreaOfEffectMod"), ("duration", "Duration"), ("cooldown", "Cooldown")) if (x := change(a.get(name), b.get(name)))}
+    return out | {k: x for k, name in (("life_cost", "LifeCost"), ("projectiles", "ProjectileCount")) if (x := round((b.get(name) or 0) - (a.get(name) or 0), 1))}
 
 
 def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], only: int | None = None) -> list[dict]:
@@ -370,8 +371,10 @@ def defence_changes(before: dict, after: dict) -> list[dict]:
 
 
 def other_changes(before: dict, after: dict) -> list[dict]:
-    """What else the whole character gets or loses, and the player should see next to the damage."""
-    return [{"key": k, "percent": x} for k, name in (("mana_regen", "ManaRegenRecovery"), ("move", "EffectiveMovementSpeedMod")) if (x := change(before.get(name), after.get(name)))]
+    """What else the whole character gets or loses: "percent", or "points" for a chance."""
+    out = [{"key": k, "percent": x} for k, name in OTHER.items() if (x := change(before.get(name), after.get(name)))]
+    out += [{"key": k, "points": x} for k, name in CHANCES.items() if (x := round((after.get(name) or 0) - (before.get(name) or 0), 1))]
+    return out
 
 
 class Asked:
@@ -561,6 +564,9 @@ class Calculator:
         worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]
         out["sets"] = {n: self.process.ask("skills", n)["skills"] for n in worn_sets}
         out["parts"] = {n: self.process.ask("parts", n)["parts"] for n in worn_sets}
+        out["ignored"] = self.process.ask("ignored")["lines"] or {}
+        if lines := list(dict.fromkeys(x for k in c["tree"]["nodes"] for x in out["ignored"].get(k, []))):
+            notes.append(f"Lines of your passives that Path of Building 2 does not count: {'; '.join(lines[:8])}")
         out["empty"] = [{**x, "off": True} for x in next(iter(out["sets"].values()))]
         # The panel can be older than the gear. Then the character as it was at that time is compared, see server.py
         if c["sync"]["penalty"] != c["penalty"]:

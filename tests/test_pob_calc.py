@@ -67,6 +67,8 @@ class Pretended:
             groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
             return {"stats": self.stats, "items": items, "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
         skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "EnemyDamage": 80, "Speed": 1.5, "TotalDot": 0}
+        if command == "ignored":
+            return {"lines": {"b": ["Plants are nice"], "11": ["Something of an allocated passive"]}}
         if command == "parts":
             return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
         if command == "nodes":  # every passive brings the same
@@ -169,7 +171,10 @@ class Checks(unittest.TestCase):
         a, b = {**s(100)[0], "ManaCostRaw": 16.4, "AreaOfEffectMod": 1.05}, {**s(100)[0], "ManaCostRaw": 18.86, "LifeCost": 2, "AreaOfEffectMod": .52}
         self.assertEqual(pob_calc.skill_change(a, b), {"hit": 0.0, "speed": 0.0, "over_time": None, "cost": 15.0, "area": -50.5, "life_cost": 2})
         self.assertEqual(pob_calc.skill_change(a, a), {"hit": 0.0, "speed": 0.0, "over_time": None}, "nothing that stays the same")
-        self.assertEqual(pob_calc.other_changes({"ManaRegenRecovery": 20, "EffectiveMovementSpeedMod": 1.1}, {"ManaRegenRecovery": 22, "EffectiveMovementSpeedMod": 1.1}), [{"key": "mana_regen", "percent": 10.0}])
+        self.assertEqual(pob_calc.other_changes({"ManaRegenRecovery": 20, "EffectiveMovementSpeedMod": 1.1, "EvadeChance": 11}, {"ManaRegenRecovery": 22, "EffectiveMovementSpeedMod": 1.1, "EvadeChance": 14, "EffectiveBlockChance": 5}),
+                         [{"key": "mana_regen", "percent": 10.0}, {"key": "evade", "points": 3}, {"key": "block", "points": 5}], "a chance in points, also from nothing")
+        self.assertEqual({k: v for k, v in pob_calc.skill_change({**a, "Duration": 2, "ProjectileCount": 1, "Cooldown": 4}, {**a, "Duration": 3, "ProjectileCount": 3, "Cooldown": 3}).items() if v},
+                         {"duration": 50.0, "cooldown": -25.0, "projectiles": 2})
         self.assertEqual(server.pob_cost(pob_calc.skill_change(a, b)), " (mana cost +15%, life cost +2, area -50.5%)")
         self.assertEqual(server.pob_cost(None), "")
         self.assertEqual(pob_calc.defence_changes(STATS, {**STATS, "FireMaximumHitTaken": 1000, "ChaosMaximumHitTaken": 800}),
@@ -244,7 +249,8 @@ class Calculating(unittest.TestCase):
         self.assertEqual(r["defence"], [{"key": "fire", "before": 1111, "after": 1000, "percent": -10.0}])
         known = self.c.character(a)
         self.assertEqual((known["problems"], known["version"]), ([], "0.27.0"))
-        self.assertEqual(known["notes"], ["Path of Building 2 does not know these gems, they are not counted: Ice <Shot>."])
+        self.assertEqual(known["notes"], ["Path of Building 2 does not know these gems, they are not counted: Ice <Shot>.",
+                                          "Lines of your passives that Path of Building 2 does not count: Something of an allocated passive"])
         n = len(self.process.asked)
         self.c.item(a, "ring2", RING), self.c.character(a)
         self.assertEqual((len(self.process.asked), [x[0] for x in self.process.asked].count("load")), (n, 1), "the same question is not calculated again")
@@ -253,9 +259,9 @@ class Calculating(unittest.TestCase):
         a = self.asked()
         r = self.until(lambda: self.c.item(a, "weapon", WAND, {"ring1": RING, "weapon": WAND}))
         self.assertEqual((r["skills"][0]["hit"], r["skills"][0]["enemy"]), (-50.0, -70.0))
-        self.assertEqual([x[0] for x in self.process.asked], ["load", "skills", "parts", "load", "skills"])
+        self.assertEqual([x[0] for x in self.process.asked], ["load", "skills", "parts", "ignored", "load", "skills"])
         self.until(lambda: self.c.item(a, "ring2", RING))
-        self.assertEqual([x[0] for x in self.process.asked][5:], ["load", "item"], "the old weapon is back before the next item")
+        self.assertEqual([x[0] for x in self.process.asked][6:], ["load", "item"], "the old weapon is back before the next item")
 
     def test_refused(self):
         for name, change, reason in (("values", {"stats": {**STATS, "Life": 945}}, "Life: 900 in the game, 945 in Path of Building 2"),
@@ -459,12 +465,13 @@ class App(unittest.TestCase):
         self.assertEqual([(w["way"], w["effect"]["skills"][0]["hit"]) for w in tips["N"]["ways"]], [(["a", "b", "N"], 15.0)])
         self.assertIn("alone", tips["A"], "a passive of the own ascendancy")
         self.assertNotIn("alone", tips["start"] | tips["unknown"])
+        self.assertEqual((tips["N"]["ignored"], [x["ways"][0]["ignored"] for x in r["near"] if x["id"] == "N"], r["next"]["b"]["ignored"]), ([], [["Plants are nice"]], ["Plants are nice"]))
         near = {x["id"]: (x["ways"][0]["way"], x["target"], x["ways"][0]["full"], x["ways"][0]["effect"]["skills"][0]["hit"], x["ways"][0]["effect"]["defence"]) for x in r["near"]}
         self.assertEqual(set(near), {"N", "M"}, "F is too far away")
         self.assertEqual(near["N"], (["a", "b", "N"], False, True, 15.0, [{"key": "physical", "before": 1000, "after": 1030, "percent": 3.0}]))
         self.assertEqual(near["M"][0], ["M"])
         self.assertEqual([(k, x["effect"]["skills"][0]["hit"]) for k, x in r["next"].items()], [("a", 5.0), ("b", 4.8)], "the second one on top of the first")
-        self.assertIn("- Notables within 5 points for damage of Entangle, best per point first: M +5.0% for 1 point [Life]; N +15.0% for 3 points (only with full Life or Mana) [10% increased Cast Speed when on Full Life]", text)
+        self.assertIn("- Notables within 5 points for damage of Entangle, best per point first: M +5.0% for 1 point [Life]; N +15.0% for 3 points (only with full Life or Mana) [10% increased Cast Speed when on Full Life] (not counted on the way: Plants are nice)", text)
 
     def test_supports(self):
         server.pob_action({"action": "on", "on": True})
@@ -508,6 +515,9 @@ class Real(unittest.TestCase):
                 self.assertGreater(before[0]["AverageDamage"], 0)
                 self.assertGreater(before[0]["ManaCostRaw"], 0)
                 self.assertEqual(before[0]["AreaOfEffectMod"], 1)
+                self.assertGreater(len(p.ask("ignored")["lines"]), 100)
+                longer = next(x["Duration"] for x in p.ask("nodes", 1, "9009")["skills"])  # “20% increased Skill Effect Duration for Plant Skills”
+                self.assertEqual(round(longer / before[0]["Duration"], 2), 1.2, "it only knows “with Plant Skills”")
                 parts = p.ask("parts", 1)["parts"]
                 self.assertEqual([x["part"] for x in parts], ["Fissures", "Vines"])
                 self.assertEqual([parts[0][k] for k in ("AverageDamage", "EnemyDamage")], [before[0][k] for k in ("AverageDamage", "EnemyDamage")])
