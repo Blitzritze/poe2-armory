@@ -30,6 +30,7 @@ html:not(:lang(en), :lang(de))[data-theme="modern"] .stash-tabs { flex-wrap: wra
 html:not(:lang(en), :lang(de))[data-theme="modern"] .stash-tabs .stab { flex: 0 1 auto; padding-inline: 6px; }
 html:not(:lang(en), :lang(de))[data-theme="modern"] .tabs button { width: 64px; font-size: 9.5px; }
 html:not(:lang(en), :lang(de))[data-theme="modern"] .tabs button .lbl { max-width: 64px; }
+html:lang(pt)[data-theme="modern"] .tabs button { font-size: 9px; letter-spacing: -.02em; } /* “Personagem” */
 html:lang(ja)[data-theme="modern"] .tabs button { font-size: 8.8px; } /* Japanese breaks between any two letters */
 html:lang(ja) .dw-colour { font-size: 10.5px; padding-inline: 0; white-space: nowrap; }
 html:not(:lang(en), :lang(de)) .setup-nav-p { gap: 6px; }
