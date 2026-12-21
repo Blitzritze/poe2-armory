@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.10.0 (2026-12-21)
+
+### New
+
+- **The overlay makes room:** open your inventory, your character, your skills, the passive tree or the world map in the game, and the quest tracker, the card and a pinned overlay disappear. They come back when you close the window. The app takes the keys from the settings of your game, and you choose the windows. Switch it on in the overlay under **Settings**, it is off by default
+
 ## 1.9.0 (2026-12-21)
 
 The app had become crowded, so the whole interface has been tidied up. Nothing has been removed.
