@@ -111,13 +111,13 @@ You can do without it and still use **Read from the game log**: one click builds
 | **Skills** | How much damage every support adds, and which ones would add more |
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
 
-Install it and **start it once**, because it loads the rest of its files then. After that open **Optional: damage numbers with Path of Building 2** in the Character tab and switch it on. Path of Building 2 does not have to be running, and your builds in it are not touched. Everything else in the app works without it, and as long as it is off, you see nothing of it in the other tabs.
+Install it and **start it once**, because it loads the rest of its files then. After that switch it on in the Settings tab under **Path of Building 2**. Path of Building 2 does not have to be running, and your builds in it are not touched. Everything else in the app works without it, and as long as it is off, you see nothing of it but the switch.
 
 The numbers are calculations, not facts. The app checks them against your character panel and tells you what is not included. [More in the guide](docs/guide.md#damage-and-the-largest-hits-you-survive).
 
 ### On top of the game
 
-Copy an item with `Ctrl+Alt+C`, and for a few seconds a small card shows what gets better and what gets worse. It works without an AI, and clicks go through it into the game. You can switch it off or move it.
+Copy an item with `Ctrl+Alt+C`, and for a few seconds a small card shows what gets better and what gets worse. It works without an AI, and clicks go through it into the game. You can switch it off or move it in the settings of the overlay.
 
 Ask the AI and go back to the game: a message tells you when it has answered. Click **⧉** at an answer to keep it open in a small window while you craft.
 
@@ -312,7 +312,7 @@ Nothing else is left. An AI program you installed for the app, for example Claud
 <details>
 <summary><b>Ctrl+Alt+C does not add the item</b></summary>
 
-- The **Logger** light at the top must be green.
+- The light at the top, next to the switches, must be green. **Logger off** usually means that the app was started with `--no-logger`.
 - Path of Exile 2 must be the window in front. Items copied in a browser are not picked up.
 - With **Stash mode**, **Gem mode** or **Keep mode** on, matching items go there instead of Loot. Copied it too early? Switch the mode on and copy the item again: it moves. With **Vendor mode** on, they count as vendor items.
 - Copying the same item twice in a row counts once.
@@ -368,7 +368,7 @@ The app itself speaks English, German, French, Spanish, Portuguese (Brazil), Rus
 - Export codes: [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT). The app reads its format with its own code and contains nothing of it. The damage numbers are calculated by the copy you have installed
 - Passive tree: [official export](https://github.com/grindinggear/poe2-skilltree-export) by Grinding Gear Games
 
-Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and stat symbols of the app are drawn by its own code.
+Each installation downloads this data itself. It is not part of this repository, and you must not redistribute it. The panels, frames and slot symbols of the app are drawn by its own code.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 

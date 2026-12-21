@@ -13,6 +13,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 - [Campaign](#campaign)
 - [Endgame](#endgame)
 - [Advisor](#advisor)
+- [Archive](#archive)
 - [AI providers](#ai-providers)
 - [Game data and images](#game-data-and-images)
 - [Language of the game](#language-of-the-game)
@@ -58,10 +59,10 @@ A new profile takes over only what applies to every character: mechanics, crafti
 ## Overlay
 
 - `F2` opens and closes it. `Esc` or a click into the game closes it too, unless it is pinned. The game gets the keyboard back immediately.
-- The key is only taken while Path of Exile 2 is in front. Change it under **Settings**. `F1`, `F8` and single letters are not accepted, because the game uses them.
-- **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. Under **Settings** you can switch it off and choose where it appears and how long it stays.
+- The key is only taken while Path of Exile 2 is in front. Change it in the **Settings** tab of the overlay. `F1`, `F8` and single letters are not accepted, because the game uses them.
+- **The result in the game:** after `Ctrl+Alt+C` a small card shows for a few seconds what gets better and what gets worse, your resistances now and in the next act, and warnings. Waystones show their dangerous modifiers. Clicks go through the card into the game. In the settings of the overlay you can switch it off and choose where it appears and how long it stays.
 - 📌 pins the overlay. Move it by its header and resize it at the edges. It remembers both.
-- **Settings** also has the opacity, the design, the language and **Reset size and position**. ⚙ leads there as well.
+- ⚙ opens the **Settings** tab. In the overlay it also has the opacity, the quest tracker, **Start with Windows** and **Reset size and position**. In the browser you do not see these.
 - The game must run in a window or in windowed fullscreen.
 
 ## Loot
@@ -76,7 +77,7 @@ The answer comes first, in one line for every slot the item fits:
 - **Better**, **Mostly better**, **Mostly worse** or **Worse** if it is clearly one-sided.
 - **You cannot wear it**, or **You could no longer use** another item or gem, because an attribute or your level is not enough.
 
-The most important values are below it, up to four gains and four losses. **All numbers** opens the whole comparison, and **More** the modifier tiers, what your stash has for the item, the wiki and what you need less often.
+The most important values are below it, up to four gains and four losses. **All numbers** opens the whole comparison. **More** has the modifier tiers, what your stash has for the item, the link to the wiki, and what you need less often.
 
 This answer is only calculated by the app and has a simple rule: damage, Life and resistances count a lot, Mana and attributes little. It does not know your build, so ask the AI if you are not sure.
 
@@ -102,11 +103,11 @@ This answer is only calculated by the app and has a simple rule: damage, Life an
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
 
 1. Install Path of Building 2 and **start it once**. It loads the rest of its files then, and without them there are no numbers. After that it does not have to be running.
-2. In the Character tab, open the line **Optional: damage numbers with Path of Building 2** and switch on **Calculate with Path of Building 2**. It is off at first, and as long as it is, this line is all you see of it.
+2. Switch it on: in the Settings tab with **Calculate damage and the largest hits**, or in the Character tab, where the line **Optional: damage numbers with Path of Building 2** has the same switch. It is off at first, and as long as it is, you see nothing else of it.
 
 Reading a character from an [export code](#path-of-building-2) is something else: for that you only need the code.
 
-The window then shows how large a single hit of each kind can be that you survive now and in the next act, and the average damage per hit of your skills. These are the same numbers as in the skill window of the game, and in brackets what is left of them against the enemy you choose. Every comparison of a new or a kept item shows what would change:
+The Character tab then shows the average damage per hit of your skills, and how large a single hit of each kind can be that you survive now and in the next act. The damage is the same as in the skill window of the game, and in brackets is what is left of it against the enemy you choose. For a new or a kept item, the damage is part of the short answer. **All numbers** shows everything that would change:
 
 - **Hit** and **Speed** for each of your recorded skills, as a change in percent. Damage over time if a skill does not hit. If the change is different against the enemy, for example because of its armour, it is next to it
 - **Mana cost**, **Life cost**, **Area**, **Duration**, **Cooldown** and **Projectiles** of the skill, if they change. A lower cost is green
@@ -114,7 +115,7 @@ The window then shows how large a single hit of each kind can be that you surviv
 
 Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included.
 
-**Passive tree:** every point under **What next?** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. Point at one to see the whole way in light blue, click it to keep the way. With **Nothing that makes the skill cost more** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
+**Passive tree:** every point under **What next?** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. Point at one to see the whole way in light blue, click it to keep the way. With **No extra cost** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
 
 **Skills:** every support shows how much damage it adds, damage per hit and speed together. **Would add damage** names the best ones of those the game recommends and of your guide. If all sockets are taken, compare them with your weakest support. “No damage” does not mean useless: area, duration and ailments are not part of the damage. Cost, area and duration are next to it if they change.
 
@@ -167,9 +168,9 @@ An item copied from the market has a price note and becomes a market offer. The 
 
 ## Character
 
-On the left is what you wear, on the right are your values. **What stands out** comes first: low resistances, what falls below 75% in the next act, requirements you do not meet or only just meet, and slots without an item. Each resistance also shows its value in the next act. Totals from your gear and the gear of your guide are folded up below the inventory.
+On the left is what you wear, on the right are your values. At the top you see your level, your act and when you last entered the values. **What stands out** comes first: low resistances, what falls below 75% in the next act, requirements you do not meet or only just meet, and slots without an item. Each resistance also shows its value in the next act. **Gear according to the guide** and **What your gear gives, and the tightest requirements** are folded up below the inventory.
 
-The app keeps the values up to date when you level, finish quests or swap items. A value that has changed since you last entered it is blue. If something differs from the game, click **Update values**, change it and press **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **More** and **Read screenshot**, and choose the picture. The AI fills in the fields, and you check them before applying. Blue values have changed since you last applied.
+The app keeps the values up to date when you level, finish quests or swap items. A value that has changed since you last entered it is blue. If something differs from the game, click **Update values**, change it and click **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **More** and **Read screenshot**, and choose the picture. The AI fills in the fields, and you check them before you click **Apply**.
 
 **Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
 
@@ -190,7 +191,7 @@ The app keeps the values up to date when you level, finish quests or swap items.
 
 Many guides offer a file for the game's build planner (`*.build`), often one for each act. The app reads the target tree, the gems and the gear from it in one go, without an AI.
 
-1. Click **Read build file** in the setup or in the Character, Skills or Passive Tree tab.
+1. Click **Read build file** in the setup. Later you find it in the Character tab under **Gear according to the guide**, in the Skills tab under **More**, and in the Passive Tree tab as **Build file** under **Update tree**. All of them open the same window.
 2. Choose one or more files. Files in `Documents\My Games\Path of Exile 2\BuildPlanner` show up by themselves.
 3. Check the preview. It shows what each file contains, what it replaces and what could not be read. You can change what each file is for:
 
@@ -199,7 +200,7 @@ Many guides offer a file for the game's build planner (`*.build`), often one for
    | An act, several acts or the whole campaign | The name says so, for example “Act 3” |
    | From level … | The files are parts of one build, for example “31-40” or a tree that applies from level 55. Read them in together. They become one target, which changes by itself when you level. |
    | Endgame or the whole build | Everything else |
-   | Your own target | Variants such as “Cheap” and “God Tier”. Its gems and gear count as soon as you make it your final target in the Passive Tree tab. |
+   | Your own target | Variants such as “Cheap” and “God Tier”. Its gems and gear count as soon as you click **Use as final target** in the Passive Tree tab under **Update tree**. |
    | Do not read in | There is already another file for the same act |
 
 4. Click **Read in**. **Undo** puts everything back, also later in the same dialog. Whatever you have changed since then stays.
@@ -259,14 +260,14 @@ Every button that reads a screenshot first asks which one. It shows the latest s
 > [!NOTE]
 > How much damage a support adds, and which ones would add more, needs [Path of Building 2](#damage-and-the-largest-hits-you-survive). Everything else here works without it.
 
-Every skill has one line: its level, its supports and what they bring. On the right is the most useful hint: what your guide has and you do not, a free socket, or the support that would add the most damage. Click a line to see all suggestions and the supports the game recommends, and to remove something.
+At the top you see whether your skills match your guide. Below, every skill has one line: its level, its supports and what they bring. On the right is the most useful hint: what your guide has and you do not, a free socket, or the support that would add the most damage. Click a line to see all suggestions and the supports the game recommends, and to remove something.
 
 To record your skills:
 
-1. Switch on **Gem mode**.
+1. Switch on **Gem mode**, with the button in this tab or at the top right.
 2. Open the skill window in the game and copy a skill gem with `Ctrl+Alt+C`.
 3. Copy its supports. They belong to this skill until you copy the next skill gem.
-4. Switch **Gem mode** off.
+4. Switch **Gem mode** off again.
 
 Copy a skill again to update it. The skill that comes from your weapon is added automatically. Click its line and use **Record supports** for its supports.
 
@@ -274,14 +275,14 @@ Levels are shown as in the game, including the bonuses from your gear. The requi
 
 The AI knows which weapon each recorded skill needs and whether you wear it. It also gets this for skills you only name in a question, for example “Is Lightning Arrow any good for me?”. The app reads it from poe2db.tw.
 
-**Read build file** or **Read guide screenshot** (both under **More**) stores the gems your guide recommends for your act. The top of the tab then says whether everything matches, each skill shows what is missing, and **Compare with guide** asks the AI for concrete steps.
+**Read build file** or **Read guide screenshot** (both under **More**) stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
 
 ## Passive tree
 
 > [!NOTE]
 > The numbers at the passives, **Strong notables nearby** and the points you could take back need [Path of Building 2](#damage-and-the-largest-hits-you-survive). Everything else here works without it.
 
-**Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target.
+**Current** is what you have allocated, **Target** is the tree from your guide, and **Comparison** shows both: gold is allocated, blue is missing, orange is allocated but not in the target. Next to it you choose the target. **Search nodes** marks every node with your words in its name or text, and **Fit** shows your whole tree again.
 
 The panel on the right shows how many of your points you have used, and has three parts:
 
@@ -301,7 +302,7 @@ How your tree gets into the app:
 
 ### Points from the game
 
-The game writes a line into its log for every click on a node. Switch on **Take over points from the game** under **Update tree**, and the app reads these lines while you play, also those from the time when it was closed. It starts with the moment you switch it on, for all your characters.
+The game writes a line into its log for every click on a node. Switch on **Take over points from the game**, under **Update tree** or in the Settings tab, and the app reads these lines while you play, also those from the time when it was closed. It starts with the moment you switch it on, for all your characters.
 
 It is off by default, because some things are not in the log:
 
@@ -323,6 +324,8 @@ All tabs are shown, whichever ones you own in the game. Items you do not have ar
 
 ## Campaign
 
+At the top you see where you are, your act, your level and your deaths.
+
 **What to do next** lists up to five steps for your character, the most important first, each with its reason. It works without an AI, with fixed rules:
 
 - an item whose attribute requirements you no longer meet
@@ -332,7 +335,7 @@ All tabs are shown, whichever ones you own in the game. Items you do not have ar
 - magic gear that a Regal Orb from your stash would make rare
 - passive points you have not set, quest rewards you have left behind, and skills your guide uses in this act
 
-The last step is the next passive point of your target. **Later** hides a step until you have gained two levels or reached the next act. The list is only as good as what the app knows: copy new gear with `Ctrl+Alt+C`, and tick off your quests.
+Below them is the next passive point of your target. **Later** hides a step until you have gained two levels or reached the next act. The list is only as good as what the app knows: copy new gear with `Ctrl+Alt+C`, and tick off your quests.
 
 The app follows the game log:
 
@@ -344,18 +347,18 @@ The app follows the game log:
 
 **Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations. Only your act is open, click another one to see it. If you have left something behind in an earlier act, its count is yellow.
 
-- Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on under **Settings**. If several are possible, the app asks. The other rewards are not in the log.
+- Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on in the Settings tab. If several are possible, the app asks. The other rewards are not in the log.
 - Some quests let you choose. **★** is what your guide takes. The app finds it in the text of the guide that you pasted in the setup. If the guide says nothing, **Ask AI** prepares the question for the Advisor.
 - Click the reward you have taken. If you only tick the quest, the app assumes the one from your guide.
 - **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.
 
-The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game.
+The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game. You can switch it off with a right-click on the tray icon or in the settings of the overlay.
 
 ### Search strings
 
 A search string highlights matching items at vendors and in your stash. Copy it here and paste it into the search field in the game. Click its line to see the text itself, to change or to delete it.
 
-**Build a search** puts one together by clicking, without an AI:
+**Build a search** puts one together by clicking, without an AI. **Close** in the same place closes it again:
 
 - **Suggestions** start with what your character needs: missing resistances, a weapon for your build, faster boots, and the gear of your guide.
 - **Items**, **Rarity** and **Item level** limit the search. If you choose nothing, it looks at everything.
@@ -369,23 +372,28 @@ Under **More** you can describe in your own words what you are looking for and l
 
 ## Endgame
 
-- **Ready for maps?** checks resistances with the full penalty, movement speed, level, ascendancy and passive points.
+- **Ready for maps?** checks resistances with the full penalty, movement speed, level, ascendancy and passive points. The first line says how many checks you pass.
 - **Create checklist with AI** writes up to 12 points for your way into maps. Tick them off or turn them into goals.
 - **Map tracker** records time, deaths and copied items for each map. Your hideout and towns pause it.
-- **Waystones:** copy one, and the rating appears on top of the game. Red is dangerous for your build, yellow needs care. The AI answers **Run**, **Reroll** or **Discard**.
+- **Waystones:** copy one, and the rating appears on top of the game. Red is dangerous for your build, yellow needs care. The AI answers **Run**, **Reroll** or **Discard**. **Which mods are dangerous for your build** lists them all, and with **Search string: waystones without dangerous mods** the AI writes a search that highlights the others in your stash.
 
 ## Advisor
 
 - **Ask** anything about your character. The AI knows your gear, skills, tree, stash, goals and the patch status.
 - **Goals** are sent with every question. Completed ones move to the history.
-- **Patch status:** every 6 hours the app looks for new patches and hotfixes on poe2db.tw. **Newest patch** is what the game has, **Evaluated up to** is what the AI knows. **Evaluate with AI** adds what matters for your build. You can also put patch notes as a file into the `patchnotes` folder.
+- **Earlier answers** keeps every answer, also those about items. Click one to open it.
+- **What the AI knows about you** shows the build rules and the game knowledge it gets with every question. To change them, edit [`knowledge.md`](#your-files).
+
+## Archive
+
+**History** lists what happened when: items you equipped, kept or removed, new levels and acts, passive points and imports. Every day also has the items you archived, with their full text.
 
 ## AI providers
 
-Choose one in the setup or under **Settings → AI**. It applies to all features and characters. Without an AI, the comparison, the crafting help, the passive tree and the campaign work as usual. Buttons that need one tell you so.
+Choose one in the setup or in the Settings tab under **AI**. It applies to all features and characters. Without an AI, the comparison, the crafting help, the passive tree and the campaign work as usual. Buttons that need one tell you so.
 
-- **Claude** runs through Claude Code. You can install it and sign in from the AI window. It needs Claude Pro or higher.
-- **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in from the AI window. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
+- **Claude** runs through Claude Code. You can install it and sign in there. It needs Claude Pro or higher.
+- **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in there as well. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
   - ChatGPT pauses, unless you have bought credits.
   - With Google, the app never uses purchased AI credits.
   - With Mistral, switch off pay-as-you-go in your account to avoid costs.
@@ -424,23 +432,27 @@ The app loads the texts of your language once, as soon as you change it in the g
 - **Rare items keep their invented name**, for example "Ungeheuerlicher Stecken", because you look for it under that name.
 - **Unknown lines are marked** with a "?" on the card and are missing from the comparison. Nothing is guessed. Only the description of a skill gem can contain a line in your language without a mark, because nothing is calculated with it.
 - **Search strings** only work in the language they were made for. The app writes them for your game, and **Adapt** converts older ones. If a part cannot be converted, **Adapt with AI** can help.
-- The app follows the language of the game, unless you choose [another one](#design-and-language).
+- The app follows the language of the game, unless you choose [another one](#settings).
 
 If something is wrong, please [report it](../CONTRIBUTING.md#reporting-a-bug) with the copied text of the item.
 
 ## Settings
 
-Everything you set once is in the **Settings** tab: design and language, the AI, what the app takes from the game log, Path of Building 2, updates, patches and game data. What belongs to the overlay, such as its key and the quest tracker, is only there when you open the tab in the overlay.
+Everything you set once is in the **Settings** tab: design and language, the AI, what the app takes from the game log, Path of Building 2, updates, patches and game data. What belongs to the overlay, such as its key and the quest tracker, is only there when you open the tab in the overlay. The palette icon in the browser and ⚙ in the overlay lead there as well.
 
 **Design:** **Modern** in seven colours, which is the default, or **Classic**. The browser and the overlay remember their design separately.
 
-The app speaks English, German, French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. All of them except English and German were translated by an AI and not proofread yet. The panel says so below the languages, and **Report a mistake** opens a new issue on GitHub.
+The app speaks English, German, French, Spanish, Portuguese (Brazil), Russian, Korean, Japanese, Traditional Chinese, Thai and Turkish. All of them except English and German were translated by an AI and not proofread yet. The app says so below the languages, and **Report a mistake** opens a new issue on GitHub.
 
 The language applies to everything, including the answers of the AI. **Automatic (as in the game)** is the default: if you play in German, the app is in German. If the app is not available in the language of your game yet, it is in English. A language you choose yourself counts more, so you can play in English and use the app in German. Turkish can only be chosen by hand, because the app cannot read a Turkish game. Older answers and your own texts stay in the language they were written in. To proofread a language or to add one, see [languages.md](languages.md).
 
+**Patches:** every 6 hours the app looks for new patches and hotfixes on poe2db.tw. **Newest patch** is what the game has, **Evaluated up to** is what the AI knows. **Evaluate with AI** adds what matters for your build, and **What the app knows about the patches** shows the result. You can also put patch notes as a file into the `patchnotes` folder.
+
+**Game data** says when the app last loaded the modifiers, and whether anything contradicts the game. **Check game data** does it right away. See [Game data and images](#game-data-and-images).
+
 ## Updates
 
-The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off under **Settings**, where you also find **Check for updates** and **What is new**.
+The app checks GitHub for a new version when it starts and then once a day. Only the list of versions is requested, nothing about you is sent. You can switch this off in the Settings tab under **Version and data**, where you also find **Check for updates** and **What is new**.
 
 What happens after **Update now**:
 
@@ -453,7 +465,7 @@ If you cloned the repository with Git, the app only tells you about new versions
 
 ## Self-test
 
-Click **Self-test** under **Settings**. The app checks the game log, the language of the game, copying items, the overlay and its key, the game data, the passive tree, whether it can write into its folder, and whether the AI is ready. ✓ works, ✗ does not, and – means there is nothing to say yet. Below each problem you read what you can do.
+Click **Self-test** in the Settings tab. The app checks the game log, the language of the game, copying items, the overlay and its key, the game data, the passive tree, whether it can write into its folder, and whether the AI is ready. ✓ works, ✗ does not, and – means there is nothing to say yet. Below each problem you read what you can do.
 
 **Text for a bug report** contains the versions, these results and the last error messages, in English. Names of characters, your Windows name, folders, addresses and keys are taken out. Read it, then click **Copy for a bug report** and paste it into the form on GitHub. Nothing is sent by the app itself.
 
