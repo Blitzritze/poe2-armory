@@ -56,7 +56,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 ## Features
 
 <p align="center">
-  <img src="docs/images/character.webp" alt="Character panel and inventory" width="100%">
+  <img src="docs/images/character.webp" alt="The character tab: gear on the left, values and what stands out on the right" width="100%">
 </p>
 
 | Feature | What it does |
