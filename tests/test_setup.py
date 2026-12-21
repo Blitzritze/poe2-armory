@@ -51,6 +51,15 @@ class Setup(unittest.TestCase):
         steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
         self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
+    def test_the_ai_knows_that_there_is_no_build(self):
+        text = lambda: server.context(server.state(), ("knowledge",))  # noqa: E731
+        self.assertNotIn("No build is set up", text())
+        self.without_build()
+        self.assertIn("No build is set up", text())
+        self.assertIn("say in half a sentence what you assume", text())
+        server.setup_action(BY_HAND)
+        self.assertNotIn("No build is set up", text())
+
     def test_going_on_without_an_ai(self):
         self.assertFalse(self.step("ai")["done"])
         self.assertFalse(self.step("ai")["required"])

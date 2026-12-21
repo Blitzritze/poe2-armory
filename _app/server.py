@@ -2479,6 +2479,15 @@ def gear_short(z: dict) -> str:
     return "\n".join(out)
 
 
+NO_BUILD = ("\n\n# No build is set up\nThe player uses the app without a build. That is fine, do not ask for a guide. Work out how the character fights from the skills, the equipped weapon "
+            "with its modifiers and the passive tree, and judge by that. If they do not show it, or only partly: say in half a sentence what you assume, judge by what helps every character "
+            "(Life, resistances, attributes, movement speed, defences, requirements), and for modifiers that only help one way to fight, name what the verdict depends on.")
+
+
+def has_build(char: dict) -> bool:
+    return bool((char.get("build") or {}).get("name")) or bool(re.search(r"(?m)^## Build:", read(C.knowledge)))
+
+
 def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) -> str:
     """Everything the AI has to know about the player. `only` selects sections for specific checks.
 
@@ -2488,7 +2497,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
     stash_txt = ", ".join(f"{n} {v.get('amount')}{' (estimated)' if v.get('estimated') else ''}"
                           for n, v in sorted(stash.items())) or "unknown"
     parts = {
-        "knowledge": lambda: "# Knowledge about the build and rules\n" + read(C.knowledge),
+        "knowledge": lambda: "# Knowledge about the build and rules\n" + read(C.knowledge) + ("" if has_build(z["char"]) else NO_BUILD),
         "character": lambda: "# Character (calculated by the app)\n" + char_text(z),
         "gear": lambda: "# Equipped gear\n" + SETS_FOR_AI * (len(poeitem.sets_in_use(z["equip"])) > 1 or bool(z["char"].get("_guide_sets"))) + "\n\n".join(
             f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
