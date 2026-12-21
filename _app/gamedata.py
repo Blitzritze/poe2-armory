@@ -316,25 +316,36 @@ def _in_range(part: str, line: str) -> bool:
 
 
 def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int, fractured: set[int] = frozenset(),
-              names: dict[int, str] | None = None) -> dict[int, tuple]:
+              names: dict[int, str] | None = None, special: set[int] = frozenset()) -> dict[int, tuple]:
     """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
 
     lines: [("prefix" or "suffix", text without ranges)]. A modifier can have two lines, and two modifiers can have the same line. So all ways to explain
-    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 740 and gave no answer for 4.
+    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 740 and gave no answer for 4,
+    with 850 000 of random items it was never wrong and gave no answer for 3 of 100.
 
-    fractured: lines that can be better than the item level allows. names: what the modifier of a line is called, where it is known (magic items)."""
+    Modifiers that only come from essences, alloys and desecration are possible explanations as well, but they have no tier.
+
+    fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
+    special: lines that are marked as crafted or desecrated."""
     ways: list[list] = [[] for _ in lines]
-    for e in data()["pages"][page]["normal"]:
-        too_high = ilvl and e[2] > ilvl
-        if too_high and not fractured:
+    d = data()["pages"][page]
+    normal, free = {(e[1], e[4]) for e in d["normal"]}, {*fractured, *special}
+    others = [e for part in ("essence", "perfect", "desecrated") for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
+    for e, is_normal in itertools.chain(((e, True) for e in d["normal"]), ((e, False) for e in others)):
+        same_text = not is_normal and (e[1], e[4]) in normal
+        if same_text and not special:
+            continue
+        too_high = is_normal and ilvl and e[2] > ilvl
+        if too_high and not free:
             continue
         kind = {1: "prefix", 2: "suffix"}.get(e[1])
         places = [[i for i, (k, t) in enumerate(lines) if k == kind and _in_range(part, t)] for part in e[4].split(" / ")]
         if all(places):
             for chosen in itertools.product(*places):
-                if len(set(chosen)) == len(chosen) and (not too_high or fractured.issuperset(chosen)) and all((names or {}).get(i, e[0]) == e[0] for i in chosen):
+                if len(set(chosen)) == len(chosen) and (not too_high or free.issuperset(chosen)) and all((names or {}).get(i, e[0]) == e[0] for i in chosen) \
+                        and not (same_text and not special.issuperset(chosen)):
                     for i in chosen:
-                        ways[i].append((chosen, e))
+                        ways[i].append((chosen, e, is_normal))
     found: list[dict] = []
 
     def explain(i: int, used: frozenset, groups: frozenset, count: dict, so_far: dict) -> None:
@@ -346,16 +357,16 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
             found.append(so_far)
             return
         k = lines[i][0]
-        for chosen, e in ways[i]:
+        for chosen, e, is_normal in ways[i]:
             if not used & set(chosen) and not groups & set(e[3]) and count[k] < limit:
-                explain(i + 1, used | set(chosen), groups | set(e[3]), {**count, k: count[k] + 1}, {**so_far, **dict.fromkeys(chosen, (chosen, e))})
+                explain(i + 1, used | set(chosen), groups | set(e[3]), {**count, k: count[k] + 1}, {**so_far, **dict.fromkeys(chosen, (chosen, e, is_normal))})
         if not ways[i]:  # not in the list, for example from an essence or a desecration
             explain(i + 1, used | {i}, groups, {**count, k: min(limit, count[k] + 1)}, so_far)
     explain(0, frozenset(), frozenset(), {"prefix": 0, "suffix": 0}, {})
     if len(found) >= MAX_WAYS:
         return {}
     key = lambda x: x and (x[0], x[1][0], x[1][2], tuple(x[1][3]))  # noqa: E731
-    return {i: found[0][i] for i in range(len(lines)) if found and found[0].get(i) and len({key(f.get(i)) for f in found}) == 1}
+    return {i: found[0][i][:2] for i in range(len(lines)) if found and found[0].get(i) and found[0][i][2] and len({key(f.get(i)) for f in found}) == 1}
 
 
 def with_tiers(text: str) -> str:
@@ -379,7 +390,8 @@ def with_tiers(text: str) -> str:
             at.append((n, head[1]))
             if head[2]:
                 names[len(lines) - 1] = head[2]
-    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names)
+    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names,
+                      {i for i, (_, flags) in enumerate(at) if "Crafted" in flags or "Desecrated" in flags})
     out, gone = {}, set()
     for i, (chosen, e) in known.items():
         if i != min(chosen) or len({at[c][1] for c in chosen}) > 1:  # “Fractured” belongs to the whole modifier

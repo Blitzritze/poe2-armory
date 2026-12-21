@@ -135,7 +135,9 @@ class GearMode(unittest.TestCase):
 
 PAGE = {"Rings": {"normal": [["Hale", 1, 1, ["Life"], "+(10-19) to maximum Life"], ["Healthy", 1, 6, ["Life"], "+(20-29) to maximum Life"], ["Stout", 1, 90, ["Life"], "+(20-60) to maximum Life"],
                              ["Heavy", 1, 1, ["Phys"], "(40-49)% increased Physical Damage"], ["Mixed", 1, 1, ["PhysAcc"], "(20-24)% increased Physical Damage / +(11-46) to Accuracy Rating"],
-                             ["Exact", 1, 1, ["Acc"], "+(11-32) to Accuracy Rating"], ["of Heat", 2, 1, ["Fire"], "+(6-10)% to Fire Resistance"], ["of Coal", 2, 12, ["Fire"], "+(11-15)% to Fire Resistance"]]}}
+                             ["Exact", 1, 1, ["Acc"], "+(11-32) to Accuracy Rating"], ["Studded", 1, 1, ["Armour"], "+(20-29) to Armour"], ["of Heat", 2, 1, ["Fire"], "+(6-10)% to Fire Resistance"], ["of Coal", 2, 12, ["Fire"], "+(11-15)% to Fire Resistance"]],
+                   "essence": [["Lesser Essence of Ice", 2, 1, ["Fire"], "+(6-10)% to Fire Resistance"], ["Essence of Stone", 1, 1, ["Armour"], "+(12-30) to Armour"]],
+                   "desecrated": [["of Kurgal", 2, 65, ["Fire"], "+(6-10)% to Fire Resistance"]]}}
 
 
 class Tiers(unittest.TestCase):
@@ -168,6 +170,14 @@ class Tiers(unittest.TestCase):
         """A real ring with item level 20 has a fractured modifier that needs level 24."""
         self.assertEqual(self.rows("{ Fractured Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }')
         self.assertNotIn("Tier", "\n".join(self.rows("{ Suffix Modifier }", "+12% to Fire Resistance", level=5)))
+
+    def test_modifiers_from_essences_and_desecration(self):
+        """They can look like normal ones. The game marks them, and an item is only certain without such a second explanation."""
+        fire = "+7% to Fire Resistance"
+        self.assertEqual(self.rows("{ Suffix Modifier }", fire)[0], '{ Suffix Modifier "of Heat" (Tier: 2) }', "not marked, so it is the normal one")
+        self.assertEqual(self.rows("{ Desecrated Suffix Modifier }", fire)[0], "{ Desecrated Suffix Modifier }")
+        self.assertEqual(self.rows("{ Desecrated Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Desecrated Suffix Modifier "of Coal" (Tier: 1) }', "they can be better than the item level")
+        self.assertEqual(self.rows("{ Prefix Modifier }", "+22 to Armour")[0], "{ Prefix Modifier }", "from the essence or not")
 
     def test_a_known_name(self):
         """The name of a magic item says what its modifier is called, so two overlapping ranges are no problem."""
