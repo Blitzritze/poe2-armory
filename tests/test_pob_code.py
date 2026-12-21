@@ -180,7 +180,8 @@ class Reading(unittest.TestCase):
         code = pob_code.read(CODES["Briarwen"])
         t, own = pob_code.passives(code["trees"][0]), json.loads((ROOT / "tests/demo/Briarwen/passive-tree.json").read_text(encoding="utf-8"))["current"]
         self.assertLessEqual(set(own["nodes"]), set(t["nodes"]))
-        self.assertEqual((t["version"], t["attributes"]), ("1.0", own["attributes"]))
+        # What is in this code. The demo character has got the attributes it did not name in the meantime
+        self.assertEqual((t["version"], t["attributes"]), ("1.0", {"1433": "dex", "11248": "dex", "15782": "dex", "31238": "str", "44495": "str", "44872": "int", "46628": "str", "48552": "str"}))
         s = pob_code.read(pack(build(spec='<Spec treeVersion="1_0" nodes="2,3,4"><WeaponSet1 nodes="3"/><WeaponSet2 nodes="4,99"/></Spec>')))
         self.assertEqual(pob_code.passives(s["trees"][0])["nodes"], {"2": "main", "3": "set1", "4": "set2"})
         s = pob_code.read(pack(build(spec='<Spec treeVersion="1_0" nodes="2,3,4"><WeaponSet3 nodes="4"/></Spec>')))
