@@ -344,11 +344,12 @@ input[type=checkbox] { accent-color: #b8914e; }
 #tree-canvas.editing { cursor: crosshair; }
 .tree-bar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; pointer-events: none; }
 .tree-bar > * { pointer-events: auto; }
-.tree-left, .tree-right { display: flex; gap: 8px; align-items: center; flex: 1 1 min-content; } .tree-bar .button, .tree-bar .segment { flex: none; white-space: nowrap; }
-.tree-target-choice { flex: 1 1 170px; width: 170px; min-width: 0; text-overflow: ellipsis; } .tree-find { position: relative; display: flex; flex: 1 1 120px; width: 120px; min-width: 0; }
+.tree-left, .tree-right { display: flex; gap: 8px; align-items: center; flex: 1 1 min-content; } .tree-left { flex-grow: 2; } .tree-bar .button, .tree-bar .segment { flex: none; white-space: nowrap; }
+.tree-target-choice { flex: 1 1 140px; width: 140px; min-width: 0; max-width: 340px; text-overflow: ellipsis; } .tree-find { position: relative; display: flex; flex: 1 1 90px; width: 90px; min-width: 0; max-width: 220px; }
 #tree-hits { position: absolute; right: 32px; top: 50%; translate: 0 -50%; } .tree-find:has(#tree-hits:not(:empty)) #tree-search { padding-right: 62px; }
 .tree-bar :is(.segment, .tree-target-choice, #tree-search), .tree-left .button, .tree-right .button { height: 32px; box-sizing: border-box; } .tree-bar .button { background-color: #14110de8; }
-@container (min-width: 780px) { .tree-right { justify-content: flex-end; } .tree-target-choice { max-width: 340px; } .tree-find { max-width: 220px; } }
+@container (min-width: 780px) { .tree-right { justify-content: flex-end; } }
+@container (max-width: 700px) { .tree-bar .tree-left .segment button { padding-inline: 8px; } }
 .segment { display: inline-flex; background: #0c0a08e0; border: 1px solid #4a3a25; border-radius: 6px; overflow: hidden; }
 .segment button { background: none; border: none; color: var(--text); padding: 4px 12px; cursor: pointer; font-size: 13px; }
 .segment button + button { border-left: 1px solid #3a2f22; }
