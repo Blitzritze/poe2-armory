@@ -646,7 +646,8 @@ def pull_ollama(m: str) -> None:
                     if x.get("total"):
                         parts[x.get("digest")] = (x.get("completed") or 0, x["total"])
                         finished, whole = (sum(t[i] for t in parts.values()) for i in (0, 1))
-                        PROGRESS.update(text=f"{m}: {finished / 1e9:.1f} of {whole / 1e9:.1f} GB".replace(".", ","), percent=round(100 * finished / whole))
+                        sizes = f"{finished / 1e9:.1f} of {whole / 1e9:.1f} GB".replace(".", ",")
+                        PROGRESS.update(text=f"{m}: {sizes}", percent=round(100 * finished / whole))
             _OLLAMA_INFO.pop(m, None)
             set_model("ollama", m)
             PROGRESS.update(running=False, text=f"{m} is ready.", percent=100)

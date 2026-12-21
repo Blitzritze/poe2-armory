@@ -76,6 +76,16 @@ class Models(unittest.TestCase):
                     {"id": "speech", "label": "Speech", "capabilities": {}}]}}}), encoding="utf-8")
             self.assertEqual([(m["id"], m["name"], m["image"]) for m in ai.models("mistral")], [("large", "LARGE", True), ("small", "SMALL", False)])
 
+    def test_the_name_of_a_local_model_stays_during_its_download(self):
+        lines = [json.dumps({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}).encode()]
+        answer, seen = mock.MagicMock(), []
+        answer.__enter__.return_value = lines
+        with mock.patch.object(ai, "PROGRESS", mock.MagicMock(update=lambda **k: seen.append(k.get("text")), get=lambda *a: None)), \
+                mock.patch.object(ai, "ollama_status", lambda: {"running": True}), mock.patch.object(ai, "set_model", mock.Mock()), \
+                mock.patch.object(ai._OPENER, "open", mock.Mock(return_value=answer)), mock.patch.object(ai.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
+            ai.pull_ollama("qwen3.5:9b")
+        self.assertEqual(seen, ["qwen3.5:9b is being prepared", "qwen3.5:9b: 1,2 of 6,6 GB", "qwen3.5:9b is ready."])
+
     def test_the_choice_stays(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(ai, "settings_file", lambda: Path(folder) / "settings.json"):
             self.assertEqual(ai.model("claude"), ai.CLAUDE_DEFAULT)
