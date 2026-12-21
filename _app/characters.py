@@ -6,6 +6,7 @@ folder. A new profile gets the general parts of knowledge.md and patch-status.md
 from __future__ import annotations
 
 import ctypes
+import functools
 import json
 import re
 import shutil
@@ -132,9 +133,9 @@ def _write_json(p: Path, d) -> None:
     tmp.replace(p)
 
 
-def knowledge_template() -> Path:
-    """General knowledge for new profiles in the selected language, otherwise in English."""
-    p = TEMPLATES / f"knowledge.{translation.code()}.md"
+def knowledge_template(code: str | None = None) -> Path:
+    """General knowledge for new profiles in this or the selected language, otherwise in English."""
+    p = TEMPLATES / f"knowledge.{code or translation.code()}.md"
     return p if p.exists() else TEMPLATES / f"knowledge.{translation.DEFAULT}.md"
 
 
@@ -266,6 +267,20 @@ def folder_for_name(base: Path, name: str) -> str:
     return candidate
 
 
+@functools.lru_cache(maxsize=1)
+def _knowledge_lines() -> dict[str, int]:
+    """Every line of the templates in every language, also as it was in older versions, and its number. The templates have the same lines in the same order."""
+    lines = {z: i for p in TEMPLATES.glob("knowledge.*.md") for i, z in enumerate(p.read_text(encoding="utf-8").splitlines()) if z}
+    return {**{old: lines[now] for old, now in _read_json(TEMPLATES / "knowledge-old.json", {}).items() if now in lines}, **lines}
+
+
+def knowledge_shown(text: str, code: str | None = None) -> str:
+    """knowledge.md with the rules of the app in this or the selected language and in their current version, for example if the profile was created in another language. What the player or the
+    AI wrote stays as it is, and so does the file."""
+    now, known = knowledge_template(code).read_text(encoding="utf-8").splitlines(), _knowledge_lines()
+    return "\n".join(now[known[z]] if z in known and known[z] < len(now) else z for z in text.replace("\r\n", "\n").split("\n"))
+
+
 def knowledge_general(text: str) -> str:
     """knowledge.md without the build sections and without sentences that only belong to the old build."""
     parts = re.split(r"(?m)^(?=## )", text)
@@ -276,7 +291,7 @@ def knowledge_general(text: str) -> str:
                      (r"Entscheidet manchmal anders als empfohlen \(z\. B\. [^)]*\), das ist in Ordnung\.", "Entscheidet manchmal anders als empfohlen, das ist in Ordnung."),
                      (r"Weiße Items und Angriffswaffen nur kurz abhandeln\.", "Weiße Items und für den Build unpassende Items nur kurz abhandeln.")]:
         body = re.sub(old, new, body)
-    return header + body.strip() + "\n"
+    return knowledge_shown(header + body.strip() + "\n")
 
 
 def set_knowledge_build(text: str, section: str) -> str:

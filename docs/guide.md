@@ -399,7 +399,7 @@ All files are plain text and stay in the folder of your character. Once a day th
 | `skills.json` | Skill gems and their supports |
 | `passive-tree.json` | Current tree and targets |
 | `goals.json` | Your goals |
-| `knowledge.md` | Build rules and game knowledge the AI gets with every question. You can edit it. |
+| `knowledge.md` | Build rules and game knowledge the AI gets with every question. You can edit it. The app shows the rules that came with it in its own language and sends them to the AI in English. Your own lines stay as you wrote them. |
 | `guide.txt` | The text of your guide |
 | `guide-gear.json`, `guide-gems.json` | What the guide recommends for each act |
 | `before-build-file.json`, `before-pob-code.json` | What the last import has replaced, for **Undo** |

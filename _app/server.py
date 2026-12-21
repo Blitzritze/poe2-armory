@@ -2020,7 +2020,7 @@ def evaluate_patch() -> dict:
         "- Correct or remove outdated entries. Do not make anything up, only what is in the notes.\n"
         f"- At most about 70 lines, {translation.name()}, concise. Translate earlier entries and headings in other languages."
     )
-    prompt = (f"# Patch status so far\n{read(C.patch_md)}\n\n# Build and rules\n{read(C.knowledge)}\n\n"
+    prompt = (f"# Patch status so far\n{read(C.patch_md)}\n\n# Build and rules\n{knowledge_for_ai()}\n\n"
               f"# New patch notes\n" + "\n\n".join(texts) + "\n\n" + instruction)
     r = ask_ai(prompt, system=system_patch(), timeout=600)
     new_md = r["answer"].strip()
@@ -2488,6 +2488,11 @@ NO_BUILD = ("\n\n# No build is set up\nThe player uses the app without a build. 
             "(Life, resistances, attributes, movement speed, defences, requirements), and for modifiers that only help one way to fight, name what the verdict depends on.")
 
 
+def knowledge_for_ai() -> str:
+    """The rules of the app are English like every question to the AI, the lines of the player stay as they are."""
+    return characters.knowledge_shown(read(C.knowledge), translation.DEFAULT)
+
+
 def has_build(char: dict) -> bool:
     return bool((char.get("build") or {}).get("name")) or bool(re.search(r"(?m)^## Build:", read(C.knowledge)))
 
@@ -2501,7 +2506,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
     stash_txt = ", ".join(f"{n} {v.get('amount')}{' (estimated)' if v.get('estimated') else ''}"
                           for n, v in sorted(stash.items())) or "unknown"
     parts = {
-        "knowledge": lambda: "# Knowledge about the build and rules\n" + read(C.knowledge) + ("" if has_build(z["char"]) else NO_BUILD),
+        "knowledge": lambda: "# Knowledge about the build and rules\n" + knowledge_for_ai() + ("" if has_build(z["char"]) else NO_BUILD),
         "character": lambda: "# Character (calculated by the app)\n" + char_text(z),
         "gear": lambda: "# Equipped gear\n" + SETS_FOR_AI * (len(poeitem.sets_in_use(z["equip"])) > 1 or bool(z["char"].get("_guide_sets"))) + "\n\n".join(
             f"## {poeitem.SLOT_LABEL.get(s, s)}\n{t}" + (lambda x: f"\n{x}" if x else "")(gamedata.tiers_text(z["equip"].get(s)))
@@ -4629,7 +4634,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(),
                                    "drops_hash": drops_hash()})
             if u.path == "/api/notes":
-                return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": read(C.knowledge),
+                return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": characters.knowledge_shown(read(C.knowledge)),
                                    "ai": read(C.ai), "patch_md": read(C.patch_md)})
             if u.path == "/api/archive":
                 C.archive.mkdir(exist_ok=True)

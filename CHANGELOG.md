@@ -19,6 +19,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### Fixed
 
 - If the passive tree cannot be loaded, for example without a connection at the first start, the app says why
+- **What the AI knows about your build and the rules** is now in the language of the app. A new character took it over from the previous one, also in another language and with older rules. What you wrote yourself stays as it is
 
 ## 1.6.0 (2026-12-21)
 
