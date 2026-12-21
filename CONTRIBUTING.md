@@ -69,16 +69,52 @@ The app compares these with the sources and says in the **Advisor** under **Game
 2. Run `python tools\languages.py`. It must end with "Everything is translated." Then run `python -m unittest discover tests` in the main folder.
 3. Look at your change in both designs and in the overlay (`http://127.0.0.1:8790/?overlay=1`).
 
+## Commit messages
+
+Since version 1.6.0 they follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Older ones stay as they are.
+
+```
+feat(import): set up a character from an export code
+
+One code replaces copying every item. The character panel needs the gear of the
+code, because the app takes the gear off its values.
+
+Refs: #21
+```
+
+- **Type:** what kind of change it is
+
+  | Type | For |
+  |---|---|
+  | `feat` | Something new for players, or something that works differently |
+  | `fix` | Something that was wrong in the app |
+  | `perf` | The same, but faster or with less memory |
+  | `refactor` | The code is different, the app is not |
+  | `docs` | Only documentation |
+  | `test` | Only tests |
+  | `build` | The package, its versions of Python and Electron, a new version of the app |
+  | `ci` | The workflows on GitHub |
+  | `chore` | Everything else |
+
+- **Scope:** the part of the app, if there is one: `import`, `gear`, `loot`, `stash`, `skills`, `tree`, `campaign`, `endgame`, `ai`, `search`, `setup`, `overlay`, `design`, `languages`, `game-data`, `update`
+- **Description:** what the commit does, as an instruction: “save the chosen reward”, not “saved” or “saves”. It starts with a small letter, has no full stop, and the whole line has at most 72 characters
+- **Body:** why the change is needed, and what is not obvious from the code. Leave it out if there is nothing to say
+- **Footer:** `Refs: #21` for a ticket. A ticket is closed when the version is out, so do not write `Closes`
+- **Breaking change:** a `!` after the type and a footer `BREAKING CHANGE:` that says what players have to do, for example if stored data can no longer be read
+- **One change per commit.** If you need two types, make two commits
+
+The changelog is not made from these messages. Commits are for people who read the code, [CHANGELOG.md](CHANGELOG.md) is for players. But every `feat`, `fix` and `perf` that players notice needs a line there.
+
 ## Publishing a version
 
-Version numbers are `major.feature.patch`:
+Version numbers are `major.feature.patch`. The commits since the last version say which one is next:
 
-- **Patch** (1.2.1): only fixes
-- **Feature** (1.3.0): something new. Everything that is stored keeps working
-- **Major** (2.0.0): rare. Players have to do something themselves, something important is gone, or the app changes completely
+- **Patch** (1.2.1): only fixes, no `feat`
+- **Feature** (1.3.0): something new, at least one `feat`. Everything that is stored keeps working
+- **Major** (2.0.0): rare, a breaking change. Players have to do something themselves, something important is gone, or the app changes completely
 
 1. Write what has changed for players into `CHANGELOG.md`, with the date. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
-2. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog.
+2. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog. The commit is called `build(release): 1.3.0`.
 3. Push a tag like `v1.2.3`. GitHub runs the tests, builds the package, starts it once and publishes the release.
 
 To try a package before: `python _app\tools\package.py build`, then `python _app\tools\try_package.py build`. The versions of Python, its packages and Electron are in `_app\tools\runtime.json` with their checksums. Changing one of them makes the next update bigger, because players then need the whole package.
