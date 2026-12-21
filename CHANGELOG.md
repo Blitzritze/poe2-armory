@@ -22,6 +22,7 @@ What has changed for players, newest version first. The app shows this text befo
 - The setup counted quest rewards twice if you ticked them off after entering the character panel, so resistances, Life and Spirit were too high. If yours are too high, enter the values of the character panel once more and click **Apply**
 - Choosing one of several quest rewards in the Campaign tab, for example Cold Resistance or Intelligence, was not saved. This has not worked since 1.2.0
 - Items that are “Twice Corrupted” got suggestions for crafting, although nothing can be changed on them any more
+- Magic flasks and charms had no picture if they were copied with `Ctrl+C` instead of `Ctrl+Alt+C`
 - The English sentence about the gear mode in the setup was garbled
 
 ## 1.5.0 (2026-12-20)

@@ -2822,8 +2822,13 @@ def gem_requirements() -> list[dict]:
     """Attribute requirements of the recorded skill gems, to check for attribute traps."""
     if C is None or not C.skills.exists():
         return []
-    return [{"name": s["name"], "requirements": gem_data(s["text"])["requirements"]}
-            for s in read_skills()["skills"] if s.get("text")]
+    d = read_skills()
+    out = [{"name": s["name"], "requirements": gem_data(s["text"])["requirements"]} for s in d["skills"] if s.get("text")]
+    needs = d.get("needs") or {}  # from an export code, which does not say which gem it is. Only for the skills it was made for
+    if needs.get("skills") == sorted(s["name"] for s in d["skills"]):
+        more = {a: n for a, n in needs["attributes"].items() if n > max([0, *(g["requirements"].get(a, 0) for g in out)])}
+        out += [{"name": "Skill gems", "requirements": more}] if more else []
+    return out
 
 
 def weapon_skill(equip: dict) -> str:
@@ -3283,7 +3288,10 @@ def read_pob_code(d: dict) -> dict:
     item_set, skill_set, tree_ = chosen("item_set", "item_sets"), chosen("skill_set", "skill_sets"), chosen("tree", "trees")
     infos, gear, left, passives, quests = [], {}, [], None, {}
     if item_set and item_set["slots"]:
-        gear, left = pob_code.gear(code, item_set, gamedata.base_values(pob_code.base_names(code)))
+        bases = gamedata.base_values(pob_code.base_names(code))
+        if any(b["class"] == "UtilityFlask" for x in code["items"].values() for b in pob_code.find_bases(pob_code.title_of(x), "Magic", bases, None)):
+            bases = {**bases, **{n: [{**b, "effect": e} for b in bases[n]] for n, e in gamedata.charm_effects().items() if n in bases}}
+        gear, left = pob_code.gear(code, item_set, bases)
     names, _ = gamedata.names(pob_code.gem_ids(skill_set)) if skill_set and skill_set["groups"] else ({}, None)
     skills = pob_code.skills(code, skill_set, names, item_set["slots"].get("Weapon 1") if item_set else None)
     own_class, own_asc = class_parts(read_char())
@@ -3485,11 +3493,20 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         if r["skills"]["weapon"] and [x["name"] for x in g["weapon"]["supports"]] != r["skills"]["weapon"]:
             before["weapon"] = g["weapon"]["supports"]
             after["weapon"] = g["weapon"]["supports"] = [of(n, g["weapon"]["supports"]) for n in r["skills"]["weapon"]]
-        if after["skills"] or "weapon" in after:
+        needs = None if r["values_problem"] or not r["values"] else {"skills": sorted(x["name"] for x in g["skills"]), "attributes": pob_code.gem_needs(r["code"], [i for x in r["gear"].values() if x["text"] and (i := poeitem.parse(x["text"]))])}
+        if needs and any(not x["text"] for x in r["gear"].values()):
+            needs = None  # the highest need could be the one of an item the app cannot read
+        if needs != g.get("needs") and (needs or after["skills"]):
+            before["needs"], after["needs"] = g.get("needs"), needs
+            g.update(needs=needs) if needs else g.pop("needs", None)
+        if after["skills"] or "weapon" in after or "needs" in after:
             before["changed"], g["changed"] = g.get("changed"), now()
             after["changed"] = g["changed"]
             write_json(C.skills, g)
-            done["skills"] = len(after["skills"])
+            if after["skills"] or "weapon" in after:
+                done["skills"] = len(after["skills"])
+            else:
+                done["needs"] = 1
     if parts.get("who"):
         char, c = read_char(), r["code"]
         change = {"level": c["level"]} if c["level"] else {}
@@ -3568,8 +3585,10 @@ def _undo_pob_code(before: dict, after: dict, archive: Path) -> list[str]:
                 archive.write_bytes(content.encode("utf-8"))
             else:
                 archive.unlink()
-    if after["skills"] or "weapon" in after:
+    if after["skills"] or "weapon" in after or "needs" in after:
         g = read_skills()
+        if "needs" in after and g.get("needs") == after["needs"]:
+            g.update(needs=before["needs"]) if before["needs"] else g.pop("needs", None)
         for name, entry in after["skills"].items():
             there = next((s for s in g["skills"] if s["name"] == name), None)
             if there != entry:

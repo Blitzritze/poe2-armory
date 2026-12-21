@@ -202,7 +202,7 @@ def icon_names(item: dict) -> list[str]:
     if rest != name:
         candidates.append(rest)
     else:  # Ctrl+C without Alt: no names of mods, so guess
-        without_suffix = re.sub(r" of [A-Z].*$", "", name)
+        without_suffix = re.sub(r" of (?:the )?[A-Z].*$", "", name)
         words = without_suffix.split()
         candidates += [" ".join(words[i:]) for i in range(min(2, len(words) - 1) + 1)]
     return candidates

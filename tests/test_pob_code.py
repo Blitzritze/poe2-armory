@@ -258,6 +258,20 @@ class Lines(unittest.TestCase):
         self.assertIn("+25% to Fire Resistance", it["other"])  # not a modifier
         self.assertNotIn("Note", x["text"])
 
+    def test_names_of_magic_items(self):
+        """The name says what the modifiers are called. All lines of a kind are one modifier."""
+        bases = {"Mana Flask": [{"id": "a", "class": "ManaFlask"}], "Gargantuan Mana Flask": [{"id": "b", "class": "ManaFlask", "mana": 100, "duration": 2, "charges": 75, "use": 10}]}
+        self.assertEqual(pob_code.affix_names("Hearty Gargantuan Mana Flask of the Mixologist", bases), {"prefix": "Hearty", "suffix": "of the Mixologist"})
+        self.assertEqual((pob_code.affix_names("Gargantuan Mana Flask", bases), pob_code.affix_names("Something", bases)), ({}, {}))
+        text = ("Rarity: MAGIC\nHearty Gargantuan Mana Flask of the Mixologist\nImplicits: 0\n{prefix}53% increased Recovery rate\n{suffix}22% reduced Charges per use\n"
+                "{prefix}Removes 15% of Mana Recovered from Life when used")
+        code = pob_code.read(pack(build(f'<Item id="1">{text}</Item>', worn(Flask_2=1))))
+        it = poeitem.parse(pob_code.gear(code, code["item_sets"][0], bases)[0]["flask2"]["text"])
+        self.assertEqual([(m["kind"], m["name"], len(m["lines"])) for m in it["mods"]], [("prefix", "Hearty", 2), ("suffix", "of the Mixologist", 1)])
+        self.assertEqual(it["icon_names"], ["Gargantuan Mana Flask"])
+        copied = poeitem.parse("Item Class: Charms\nRarity: Magic\nInvestigator's Antidote Charm of the Plentiful\n--------\nItem Level: 38")  # without names of the modifiers
+        self.assertIn("Antidote Charm", copied["icon_names"])
+
     def test_what_belongs_to_the_weapon(self):
         """“increased Fire Damage” is a bonus of the character, “increased Physical Damage” one of the weapon."""
         b = BASES["Slim Mace"][0]
@@ -516,6 +530,17 @@ class BaseValues(unittest.TestCase):
         gamedata.base_values(["Something New"], self.load)
         self.assertEqual(self.asked, 1, "just loaded: not again for every unknown base")
 
+    def test_what_charms_do(self):
+        entry = lambda name, *effects: (f'<a href="{name.replace(" ", "_")}"><img src="x"></a><a class="x" href="{name.replace(" ", "_")}">{name}</a><div><div class="property">Lasts <span>3</span> Second</div>' +  # noqa: E731
+                                        "".join(f"<div class='utilityMod'>{e}</div>" for e in effects) + '<div class="separator"></div><div class="requirements">Requires: Level 12</div>')
+        page = entry("Antidote Charm", 'Grants Immunity to <span class="K">Poison</span>') + entry("Strange Charm") + entry("Ruby Charm", "<span class='mod-value'>+25</span>% to Fire Resistance")
+        wanted = {"Antidote Charm": ["Grants Immunity to Poison"], "Ruby Charm": ["+25% to Fire Resistance"]}
+        self.assertEqual(gamedata.charm_effects(self.offline), {})
+        self.assertEqual(gamedata.charm_effects(lambda name: page), wanted)
+        self.assertEqual(gamedata.charm_effects(self.offline), wanted, "stored")
+        gamedata._write("charms.json", {"time": "2020-01-01 00:00:00", "effects": wanted})
+        self.assertEqual(gamedata.charm_effects(lambda name: "<html>something else</html>"), wanted, "a page that has changed does not replace them")
+
     def test_file_from_before(self):
         """The list of an older version of the app has no values. Without a connection its names are still good."""
         gamedata._write("names.json", {"format": 1, "time": gamedata.datetime.now().strftime(gamedata.TIME_FORMAT), "gems": {"SkillGemEntangle": "Entangle"}, "bases": ["Short Bow"]})
@@ -538,7 +563,7 @@ class TakingOver(unittest.TestCase):
         (self.dir.parent / "tree").mkdir()
         (self.dir.parent / "tree/compact.json").write_text(json.dumps(TREE), encoding="utf-8")
         for p in (mock.patch.object(gamedata, "names", lambda wanted, source=None: (GEMS, set(BASES))), mock.patch.object(gamedata, "base_values", lambda wanted, source=None: BASES),
-                  mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
+                  mock.patch.object(gamedata, "charm_effects", lambda: {"Stone Charm": ["Cannot be Stunned"]}), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -846,6 +871,31 @@ class TakingOver(unittest.TestCase):
             self.assertIsNone(server.check_pob_code({"code": self.panel(stats)})["values"])
         self.assertEqual(pob_code.act_of({"penalty": -60}), 7)
         self.assertEqual([pob_code.read(self.panel(penalty=p))["penalty"] for p in (None, 0, -20)], [-60, 0, -20])
+
+    def test_effect_of_a_charm(self):
+        charm = '<Item id="1">Rarity: MAGIC\nStone Charm of the Medic\nItem Level: 22\nLevelReq: 8\nImplicits: 1\nUsed when you become Stunned\n{suffix}+20 to maximum Life</Item>'
+        with mock.patch.object(gamedata, "base_values", lambda wanted, source=None: {**BASES, "Stone Charm": [{"id": "x", "class": "UtilityFlask", "duration": 3, "charges": 40, "use": 20}]}):
+            server.import_pob_code({"code": pack(build(charm, worn(Charm_1=1))), "parts": {"slots": ["charm1"]}})
+        self.assertEqual(poeitem.charm_values(server.read_gear()[0]["charm1"])["effect"], ["Cannot be Stunned"])
+
+    def test_needs_of_the_gems(self):
+        """The code has the highest need of everything. What is more than the items need comes from a gem."""
+        ring_ = {"requirements": {"dex": 30, "int": 20}}
+        self.assertEqual(pob_code.gem_needs({"stats": {"ReqStr": 5, "ReqDex": 30, "ReqInt": 57}}, [ring_]), {"str": 5, "int": 57})
+        gem = '<SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Entangle" level="3"/></Skill></SkillSet>'
+        code = self.panel({**STATS, "ReqStr": 5, "ReqDex": 137}, skills=gem)
+        with mock.patch.object(gamedata, "names", lambda wanted, source=None: ({**GEMS, "SkillGemEntangle": "Entangle"}, set(BASES))):
+            server.import_pob_code({"code": code, "parts": {"slots": ["ring1"], "skills": True}})
+        self.assertIn({"name": "Skill gems", "requirements": {"dex": 137}}, server.gem_requirements(), "Strength: a gem that was copied in the game needs more")
+        self.assertIn(("Skill gems", "dex", 137), [(r["name"], r["attr"], r["needs"]) for r in server.state()["calculated"]["requirements"]])
+        d = server.read_skills()
+        removed = d["skills"].pop()
+        server.write_json(server.C.skills, d)
+        self.assertNotIn("Skill gems", [g["name"] for g in server.gem_requirements()], "other skills than in the code")
+        d["skills"].append(removed)
+        server.write_json(server.C.skills, d)
+        server.undo_pob_code()
+        self.assertNotIn("needs", server.read_skills())
 
     def test_quests(self):
         """Rewards of quests are passives without a connection. Only what is in the code is ticked off, nothing is unticked."""

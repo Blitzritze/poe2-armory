@@ -31,6 +31,7 @@ BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other typ
 BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
 SUPPORTS_DAYS = 7
 GEM_NAMES_DAYS = 7
+CHARMS_DAYS = 30
 NAMES_FORMAT = 2  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
@@ -517,6 +518,25 @@ def areas(load: bool = False, source=None) -> dict[str, str]:
         d = {"time": datetime.now().strftime(TIME_FORMAT), "areas": found}
         _write("areas.json", d)
     return d.get("areas") or {}
+
+
+def charm_effects(source=None) -> dict[str, list[str]]:
+    """{“Antidote Charm”: [“Grants Immunity to Poison”]}. It belongs to the base, and export codes of Path of Building do not say it. Without a connection
+    the stored ones stay in use, or the effect is missing as before."""
+    d, now = _read("charms.json", {}), datetime.now()
+    age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
+    if age is None or age.days >= CHARMS_DAYS:
+        try:
+            page = (source or fetch)("Charms")
+            found = {name: [plain(x) for x in re.findall(r"class=['\"]utilityMod['\"]>(.*?)</div>", rest)]
+                     for name, rest in re.findall(r'href="[^"]+_Charm">([^<>]+ Charm)</a>((?:(?!href="[^"]+_Charm">).)*?class="requirements")', page, re.S)}
+            found = {n: x for n, x in found.items() if x and all(0 < len(z) < 120 for z in x)}
+            _enough(found, d.get("effects") or {})
+        except UNREADABLE:
+            return d.get("effects") or {}
+        d = {"time": now.strftime(TIME_FORMAT), "effects": found}
+        _write("charms.json", d)
+    return d["effects"]
 
 
 def _base_items(url: str = GEM_NAMES_URL) -> bytes:

@@ -989,6 +989,8 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "อ่านอุปกรณ์ทั้งหมดในครั้งเดียวจากโค้ดส่งออกของ Path of Building 2",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "นำเข้าตัวละครจาก Path of Building 2",
+    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "เควสต์ที่ให้แต้มพาสซีฟไม่มีอยู่ในโค้ด ติ๊กเองได้ในแท็บเนื้อเรื่อง",
+    "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "อ่านค่าสถานะ อุปกรณ์ สกิล และตารางพาสซีฟจากโค้ดส่งออกของ Path of Building 2 โดยไม่ต้องใช้ AI",
     "{0} new": "ใหม่ {0} รายการ",
     "Only possible together with the gear of the code: {0}": "ทำได้เมื่อใช้ร่วมกับอุปกรณ์ในโค้ดเท่านั้น: {0}",
@@ -1018,7 +1020,7 @@
     "changed": "เปลี่ยน",
     "Level and class": "เลเวลและคลาส",
     "now {0}": "ตอนนี้ {0}",
-    "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "โค้ดไม่มีระดับของม็อดและผลของ Charm ถ้าต้องการ ให้คัดลอกไอเทมในเกม (Ctrl+Alt+C)",
+    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "โค้ดไม่มีระดับของม็อดบนไอเทมหายาก ถ้าต้องการ ให้คัดลอกไอเทมในเกม (Ctrl+Alt+C)",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "นำมาจาก Path of Building 2 แล้ว ไอเทมที่ถูกแทนที่อยู่ในเก็บถาวร",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>ใช้ Path of Building 2 อยู่ไหม?</b> โค้ดส่งออกเพียงโค้ดเดียวมีอุปกรณ์ทั้งหมด Skill Gem และตารางพาสซีฟ",
     "Read export code": "นำเข้าโค้ดส่งออก"
@@ -1814,7 +1816,7 @@
       "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "โหมดคลัง: เงินตรา อักขระ และเอสเซนส์ที่คัดลอกจะเข้าคลังพร้อมจำนวน ไม่เข้าของดรอป",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "โหมดหิน: คัดลอกหินสกิลในหน้าต่างสกิลด้วย Ctrl+Alt+C แล้วคัดลอกหินเสริมของมันจากช่องเก็บของ หินสกิลเม็ดถัดไปจะเริ่มกลุ่มใหม่",
       "Charm slots": "ช่องของขลัง",
-      "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "โค้ดไม่มีระดับของม็อดและผลของของขลัง ถ้าต้องการ ให้คัดลอกไอเทมในเกม (Ctrl+Alt+C)",
+      "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "โค้ดไม่มีระดับของม็อดบนไอเทมหายาก ถ้าต้องการ ให้คัดลอกไอเทมในเกม (Ctrl+Alt+C)",
       "Import your character there first: “Import/Export Build”, “Authorize with Path of Exile”, choose it, then click “Passive Tree and Jewels” and “Items and Skills”. After that “Generate” and “Copy”. No AI is needed.": "นำเข้าตัวละครในโปรแกรมนั้นก่อน: “Import/Export Build”, “Authorize with Path of Exile” เลือกตัวละคร แล้วกด “Passive Tree and Jewels” และ “Items and Skills” จากนั้นกด “Generate” และ “Copy” ไม่ต้องใช้ AI",
       "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>ใช้ Path of Building 2 อยู่ไหม?</b> โค้ดส่งออกเพียงโค้ดเดียวมีอุปกรณ์ทั้งหมด หินสกิล และตารางพาสซีฟ"
     },

@@ -284,8 +284,18 @@ def find_bases(name: str, rarity: str, bases: dict, id_: str | None) -> list[dic
         found = bases.get(max((p for p in parts if p in bases), key=len, default="")) or []
     if chosen := [b for b in found if b["id"] == id_]:
         return chosen
-    values = lambda b: {k: v for k, v in b.items() if k not in ("id", "level")}  # noqa: E731 - the code has the level
+    values = lambda b: {k: v for k, v in b.items() if k not in ("id", "level", "effect")}  # noqa: E731 - the code has the level
     return [b for i, b in enumerate(found) if values(b) not in [values(x) for x in found[:i]]]
+
+
+def affix_names(name: str, bases: dict) -> dict[str, str]:
+    """The name of a magic item is made of the names of its modifiers: “Hearty Gargantuan Mana Flask of the Mixologist”. {"prefix": "Hearty", "suffix": "of the Mixologist"}"""
+    words = name.split()
+    parts = [(i, j) for i in range(len(words)) for j in range(i + 1, len(words) + 1) if " ".join(words[i:j]) in bases]
+    if not parts:
+        return {}
+    i, j = max(parts, key=lambda p: len(" ".join(words[p[0]:p[1]])))
+    return {k: v for k, v in (("prefix", " ".join(words[:i])), ("suffix", " ".join(words[j:]))) if v and '"' not in v}
 
 
 def harmless(row: str) -> bool:
@@ -485,6 +495,15 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
             head = " ".join(w.title() for w in [*words, kind, "modifier"] if w)
             mods.append({"head": head, "lines": [text + (" (enchant)" if kind == "enchant" else "")]})
 
+    if rarity == "Magic":  # it has one prefix and one suffix at most, so all lines of a kind are one modifier
+        names, merged = affix_names(title, bases), {}
+        for m in mods:
+            kind = m["head"].lower().split()[-2] if " " in m["head"] else ""
+            if kind in merged:
+                merged[kind]["lines"] += m["lines"]
+            elif kind in ("prefix", "suffix"):
+                merged[kind] = m = {"head": m["head"], "lines": [*m["lines"]], "name": names.get(kind)}
+        mods = [m for m in mods if m["head"].lower().split()[-2:-1] not in (["prefix"], ["suffix"])] + [m for m in merged.values() if m]
     mods.sort(key=lambda m: "Suffix" in m["head"])  # the game has the prefixes first
     quality = number(one("Quality"))
     own = [poeitem.clean(z) for m in mods for z in m["lines"]]
@@ -502,7 +521,8 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
         properties += weapon_lines(b, local, quality)
     if b.get("charges"):
         told = {z.split()[0]: z for z in state if _STATE.match(z)}
-        properties += [told.get(x.split()[0], x) for x in flask_lines(b, own, quality)] + [z for z in state if not _STATE.match(z)]
+        effect = [z for z in state if not _STATE.match(z)] or [z for z in b.get("effect", []) if harmless(z) and z not in own]
+        properties += [told.get(x.split()[0], x) for x in flask_lines(b, own, quality)] + effect
         unread += [z for z in own if re.search(r"% (?:more|less) \w+ Recovered", z)]  # only one unique has it, and it is not known what the game shows then
     level = number(one("LevelReq"), b.get("level", 0))
     sockets = min(MAX_SOCKETS, (one("Sockets") or "").count("S"))
@@ -511,7 +531,7 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
     sections = [[f"Item Class: {class_}", f"Rarity: {rarity}", title, *([base_name] if two_names else [])], properties, [requirements(b, level, local)],
                 [f"Sockets: {'S ' * sockets}"] if sockets else [], [f"Item Level: {one('Item Level')}"] if number(one("Item Level")) else [], [f"{r} (rune)" for r in runes], skills,
                 [z for m in mods if m["head"].startswith(("Implicit", "Enchant")) for z in (f"{{ {m['head']} }}", *m["lines"])],
-                [z for m in mods if not m["head"].startswith(("Implicit", "Enchant")) for z in (f"{{ {m['head']} }}", *m["lines"])], *([f] for f in dict.fromkeys(flags))]
+                [z for m in mods if not m["head"].startswith(("Implicit", "Enchant")) for z in (f"{{ {m['head']}" + (f' "{m["name"]}"' if m.get("name") else "") + " }", *m["lines"])], *([f] for f in dict.fromkeys(flags))]
     return {"name": title, "text": f"\n{poeitem.SEP}\n".join("\n".join(s) for s in sections if any(s)), "unread": unread, "problem": None}
 
 
@@ -529,6 +549,11 @@ def alike(a: dict | None, b: dict | None) -> bool:
         return (i["class"], i["rarity"], letters(i["name"]), letters(i["base"]), i["quality"] or 0, i["sockets"], sorted(map(plain, i["runes"])), flags,
                 [z for z in rows if z.startswith("Quality (")], sorted(plain(z) for m in i["mods"] for z in m["lines"] if not z.startswith("(")))
     return what(a) == what(b)
+
+
+def title_of(node: Node) -> str:
+    rows = rows_of(node)
+    return line(rows[2] if rows[0] in ("Rarity: RARE", "Rarity: UNIQUE") and len(rows) > 2 else rows[1]) if len(rows) > 1 else ""
 
 
 def base_names(code: dict) -> list[str]:
@@ -661,6 +686,12 @@ def panel(code: dict) -> dict | None:
         return None
     return {"level": code["level"], "place_act": act_of(code), **{k: rounded(s[v]) for k, v in PANEL.items()}, "resi_uncapped": {e: int(v + more) for e, (v, more) in resi.items()},
             **{k: rounded(s[n]) for k, n in (("armour", "Armour"), ("evasion", "Evasion"), ("block_pct", "EffectiveBlockChance")) if n in s}}
+
+
+def gem_needs(code: dict, items: list[dict]) -> dict[str, int]:
+    """What the skill gems need of the attributes: the code only has the highest need of all, so it is known for the attributes in which it is not the one of an item."""
+    need = {a: rounded(code["stats"].get(f"Req{a.title()}", 0)) for a in poeitem.ATTRS}
+    return {a: n for a, n in need.items() if n > max([0, *((i.get("requirements") or {}).get(a, 0) for i in items)])}
 
 
 def passives(tree: dict) -> dict:

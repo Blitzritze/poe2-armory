@@ -990,6 +990,8 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "Path of Building 2 dışa aktarma kodundan tüm ekipmanını bir kerede okur",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "Karakterini Path of Building 2’den içe aktar",
+    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "Pasif puanı veren görevler kodda yer almaz. Onları Hikâye sekmesinde işaretle.",
+    "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Değerlerini, ekipmanını, yetenekleri ve pasif ağacını yapay zekâ olmadan Path of Building 2’nin dışa aktarma kodundan okur",
     "{0} new": "{0} yeni",
     "Only possible together with the gear of the code: {0}": "Yalnızca koddaki ekipmanla birlikte mümkün: {0}",
@@ -1019,7 +1021,7 @@
     "changed": "değişti",
     "Level and class": "Seviye ve sınıf",
     "now {0}": "şu an {0}",
-    "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "Kodda modların tier’ları ve bir charm’ın ne yaptığı yok. Bunlara ihtiyacın varsa eşyayı oyunda kopyala (Ctrl+Alt+C).",
+    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "Nadir eşyalardaki modların tier’ları kodda yok. Bunlara ihtiyacın varsa eşyayı oyunda kopyala (Ctrl+Alt+C).",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "Path of Building 2’den alındı. Yerine yenisi gelen eşyalar arşivde.",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>Path of Building 2 kullanıyor musun?</b> Tek bir dışa aktarma kodu tüm ekipmanını, gem’leri ve pasif ağacını içerir.",
     "Read export code": "Dışa aktarma kodunu oku"

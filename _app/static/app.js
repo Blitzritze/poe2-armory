@@ -435,7 +435,8 @@ function renderWeaponSet() {
       : L`<div class="small">While set ${weaponSet} is active: ${Object.keys(ELEM).map(e => `<span class="e-${e}">${ELEM[e]}</span> <span class="${x.resi[e].value < r[e].value ? 'minus' : ''}">${x.resi[e].value}%</span>`).join(' · ')}` +
         `${x.spirit == null ? '' : ` · ${G('Spirit')} ${x.spirit}`}</div>` + (x.missing.length ? `<div class="warning small">⚠ ${missingText(x)}</div>` : '');
 }
-const missingText = x => x.missing.map(m => m.attr === 'level' ? L`${esc(S.slot_label[m.slot])} requires level ${m.needs}` : L`${esc(m.slot === 'gem' ? G(m.name) : S.slot_label[m.slot])} needs ${m.needs} ${G(ATTR[m.attr])}, you would only have ${m.has}`).join(' · ');
+const needName = n => (n === 'Skill gems' ? L('Skill gems') : G(n));  // an export code does not say which gem it is
+const missingText = x => x.missing.map(m => m.attr === 'level' ? L`${esc(S.slot_label[m.slot])} requires level ${m.needs}` : L`${esc(m.slot === 'gem' ? needName(m.name) : S.slot_label[m.slot])} needs ${m.needs} ${G(ATTR[m.attr])}, you would only have ${m.has}`).join(' · ');
 $('#weapon-set').addEventListener('click', async e => {
   const b = e.target.closest('[data-same]');
   if (!b) return;
@@ -473,7 +474,7 @@ function renderBuild() {
     const x = b.requirements.filter(q => q.attr === a).sort((p, q) => p.margin - q.margin)[0];
     if (!x) return row(G(ATTR[a]), L('no requirement'), '');
     const cls = x.margin < 0 ? 'very-tight' : x.margin <= 3 ? 'tight' : '';
-    return row(L`${G(ATTR[a])} · ${esc(x.slot === 'gem' ? G(x.name) : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, cls);
+    return row(L`${G(ATTR[a])} · ${esc(x.slot === 'gem' ? needName(x.name) : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, cls);
   }).join('');
   const out = [
     row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} from Str)</span>`),

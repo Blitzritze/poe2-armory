@@ -189,8 +189,8 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 
 - **Lines the app cannot read** are shown in red, and the item is not ticked then. It never guesses a value.
 - **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
-- **What the code does not contain:** the tiers of the modifiers, what a charm does, and tags and requirements of gems. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
-- **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and quests that give passive points.
+- **What the code does not contain:** the tiers of the modifiers on rare items, tags of gems, and which gem has which requirement. The app knows the highest one and shows it as **Skill gems**. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
+- **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and quests that give passive points. Tick those off in the Campaign tab.
 - **The character panel needs the gear of the code**, because the app takes the gear off its values. If you leave out an item, it cannot be ticked. The game shows armour and evasion as a percentage for your level, Path of Building 2 calculates it for enemies of level 82, so the app shows the rating instead.
 - **When something has changed in the game,** import your character in Path of Building 2 again and paste the new code. The preview shows what is different.
 

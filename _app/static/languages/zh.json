@@ -989,6 +989,8 @@
     "Reads your whole gear at once from an export code of Path of Building 2": "從 Path of Building 2 的匯出代碼一次讀取全部裝備",
     "Path of Building 2": "Path of Building 2",
     "Read your character from Path of Building 2": "從 Path of Building 2 匯入角色",
+    "Quests that give passive points are not in the code. Tick them off in the Campaign tab.": "給予天賦點數的任務不在代碼中。請在劇情分頁中勾選。",
+    "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "從 Path of Building 2 的匯出代碼讀取你的數值、裝備、技能和天賦樹，不需要 AI",
     "{0} new": "新增 {0} 項",
     "Only possible together with the gear of the code: {0}": "只能與代碼中的裝備一起匯入：{0}",
@@ -1018,7 +1020,7 @@
     "changed": "已變更",
     "Level and class": "等級和職業",
     "now {0}": "目前 {0}",
-    "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "代碼不包含詞綴的階級和 Charm 的效果。需要的話，請在遊戲中複製物品（Ctrl+Alt+C）。",
+    "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "代碼不包含稀有物品詞綴的階級。需要的話，請在遊戲中複製物品（Ctrl+Alt+C）。",
     "Taken over from Path of Building 2. The replaced items are in the archive.": "已從 Path of Building 2 套用。被取代的物品在封存裡。",
     "<b>Do you use Path of Building 2?</b> One export code contains your whole gear, the gems and the passive tree.": "<b>你有使用 Path of Building 2 嗎？</b>一個匯出代碼就包含全部裝備、寶石和天賦樹。",
     "Read export code": "匯入代碼"
@@ -1787,7 +1789,7 @@
       "Notables": "核心天賦",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "寶石模式：在技能視窗用 Ctrl+Alt+C 複製一顆技能寶石，再從背包複製它的輔助寶石。下一顆技能寶石會開始新的一組。",
       "Charm slots": "護符欄位",
-      "The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.": "代碼不包含詞綴的階級和護符的效果。需要的話，請在遊戲中複製物品（Ctrl+Alt+C）。"
+      "The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.": "代碼不包含稀有物品詞綴的階級。需要的話，請在遊戲中複製物品（Ctrl+Alt+C）。"
     },
     "server": {
       "Life Flask": "生命藥劑",

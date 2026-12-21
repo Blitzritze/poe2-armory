@@ -257,7 +257,7 @@ It writes only into its own folder, with two exceptions: the window data of the 
 |---|---|---|
 | `127.0.0.1` | Always | The app itself. Only your own PC can reach it. |
 | `api.github.com`, `github.com` | At the start and once a day. You can switch this off under the palette icon. | Is there a new version? It is only downloaded after you click **Update now**. |
-| `poe2db.tw`, `cdn.poe2db.tw` | First start, every six hours for new patches, missing images | Modifiers, quests, patch notes, images |
+| `poe2db.tw`, `cdn.poe2db.tw` | First start, every six hours for new patches, missing images, export codes with charms | Modifiers, quests, patch notes, images, what a charm does |
 | `www.poe2wiki.net` | Missing images | Images of items, gems and classes |
 | `raw.githubusercontent.com`, `api.github.com` | First start, new patches | Passive tree from GGG's official export. If your game is not in English, also the item words from Exiled Exchange 2 |
 | `repoe-fork.github.io` | First start, new patches, build files, export codes of Path of Building 2 | Names of areas and gems, values of the item bases |

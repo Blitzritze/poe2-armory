@@ -72,7 +72,7 @@ function pobValues(v, other) {
 function pobQuests(list, other) {
   const fresh = list.filter(q => !q.same);
   return pobPart('quests', fresh.length > 0 && !other, L('Quest rewards'), fresh.length ? L`<span class="good">${fresh.length} new</span>` : L('<span class="quiet">same as now</span>'),
-    fresh.length ? `<div class="small pob-gems">${fresh.map(q => `<div>${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(rewardText(q.reward))}</span></div>`).join('')}</div>` : '');
+    fresh.length ? `<div class="small pob-gems">${fresh.map(q => `<div>${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(rewardText(q.reward))}</span></div>`).join('')}<div class="quiet">${L('Quests that give passive points are not in the code. Tick them off in the Campaign tab.')}</div></div>` : '');
 }
 async function previewPobCode(code, r) {
   let parts = {}, wanted = null;  // wanted: whether the player wants the character panel, also while it is not possible
@@ -112,7 +112,7 @@ async function previewPobCode(code, r) {
         (p ? pobPart('passives', !p.same && !other, L('Passive Tree'), `${L`${p.amount} points`} · ${pobState(p.same, p.now ? L`${p.now} points` : '')}`) : '') +
         (w ? pobPart('who', newer, L('Level and class'), `${named(w)} · ${named(w) === named(w.now) ? L('<span class="quiet">same as now</span>') : L`now ${named(w.now)}`}`) : '') +
         (r.infos.length ? `<ul class="build-infos small">${r.infos.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` : '') +
-        (r.items.length ? L('<div class="quiet small pob-note">The code does not contain the tiers of the modifiers and what a charm does. Copy an item in the game (Ctrl+Alt+C) if you need them.</div>') : '');
+        (r.items.length ? L('<div class="quiet small pob-note">The code does not contain the tiers of the modifiers on rare items. Copy an item in the game (Ctrl+Alt+C) if you need them.</div>') : '');
       update();
     };
     draw();
