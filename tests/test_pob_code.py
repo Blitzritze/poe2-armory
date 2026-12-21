@@ -498,6 +498,19 @@ class Links(unittest.TestCase):
         self.assertIsNotNone(h.redirect_request(r, None, 302, "", {}, "https://pastebin.com/raw/y"))
 
 
+MONSTERS = {"39": [373, 86.63], "40": [391, 90.02], "42": [428, 97.1], "43": [447, 100.79], "44": [468, 104.57]}  # accuracy, physical damage
+
+
+class Defence(unittest.TestCase):
+    def test_percentages_of_the_game(self):
+        """Seven character panels of the game: level, armour and evasion of the gear and the character, and what the game showed."""
+        with mock.patch.object(gamedata, "monsters", lambda load=False, source=None: MONSTERS):
+            for level, armour, evasion, shown in ((39, 75, 323, (8, 17)), (40, 75, 323, (8, 16)), (42, 75, 323, (7, 15)), (42, 208, 255, (18, 12)), (43, 208, 255, (17, 12)), (44, 208, 255, (17, 11))):
+                self.assertEqual(tuple(gamedata.defence(armour, evasion, level).values()), shown, level)
+            self.assertEqual((gamedata.defence(0, 0, 44), gamedata.defence(None, 5, 44), gamedata.defence(5, 5, 99)), ({"armour_pct": 0, "evasion_pct": 0}, {}, {}))
+            self.assertEqual(gamedata.defence(10**6, 10**6, 44), {"armour_pct": 90, "evasion_pct": 95})
+
+
 class BaseValues(unittest.TestCase):
     """The values of the bases come from the same file as the names of the gems."""
 
@@ -541,6 +554,12 @@ class BaseValues(unittest.TestCase):
         gamedata._write("charms.json", {"time": "2020-01-01 00:00:00", "effects": wanted})
         self.assertEqual(gamedata.charm_effects(lambda name: "<html>something else</html>"), wanted, "a page that has changed does not replace them")
 
+    def test_monsters(self):
+        page = lambda url: json.dumps({"44": {"accuracy": 468, "physical_damage": 104.57, "life": 1}}).encode()  # noqa: E731
+        self.assertEqual((gamedata.monsters(), gamedata.monsters(True, self.offline)), ({}, {}))
+        self.assertEqual(gamedata.monsters(True, page), {"44": [468.0, 104.57]})
+        self.assertEqual(gamedata.monsters(True, self.offline), {"44": [468.0, 104.57]})
+
     def test_file_from_before(self):
         """The list of an older version of the app has no values. Without a connection its names are still good."""
         gamedata._write("names.json", {"format": 1, "time": gamedata.datetime.now().strftime(gamedata.TIME_FORMAT), "gems": {"SkillGemEntangle": "Entangle"}, "bases": ["Short Bow"]})
@@ -563,7 +582,7 @@ class TakingOver(unittest.TestCase):
         (self.dir.parent / "tree").mkdir()
         (self.dir.parent / "tree/compact.json").write_text(json.dumps(TREE), encoding="utf-8")
         for p in (mock.patch.object(gamedata, "names", lambda wanted, source=None: (GEMS, set(BASES))), mock.patch.object(gamedata, "base_values", lambda wanted, source=None: BASES),
-                  mock.patch.object(gamedata, "charm_effects", lambda: {"Stone Charm": ["Cannot be Stunned"]}), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
+                  mock.patch.object(gamedata, "charm_effects", lambda: {"Stone Charm": ["Cannot be Stunned"]}), mock.patch.object(gamedata, "monsters", lambda load=False, source=None: MONSTERS), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -841,6 +860,9 @@ class TakingOver(unittest.TestCase):
         self.assertEqual(self.shown(), {"str": 48, "dex": 59, "int": 61, "life": 976, "es": 86, "mana": 378, "spirit": 60, "fire": 76, "cold": 75, "lightning": -5, "chaos": 7})
         sync = server.read_char()["sync"]
         self.assertEqual((sync["source"], sync["place_act"], sync["armour"], "armour_pct" in sync), ("Path of Building 2", 3, 208, False))
+        self.assertEqual([server.state()["calculated"][k] for k in ("armour", "armour_pct", "evasion_pct")], [208, 17, 11])
+        server.set_slot("gloves", "Item Class: Gloves\nRarity: Rare\nGrip\nMitts\n--------\nArmour: 100\n--------\nItem Level: 40\n--------\n{ Prefix Modifier }\n+5 to maximum Mana")
+        self.assertEqual([server.state()["calculated"][k] for k in ("armour", "armour_pct")], [308, 23], "with other gear")
         server.write_json(server.C.character, {**server.read_char(), "act": 4})
         self.assertEqual(self.shown()["fire"], 66, "10 % less in the next act")
 

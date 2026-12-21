@@ -35,6 +35,7 @@ CHARMS_DAYS = 30
 NAMES_FORMAT = 2  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
+MONSTERS_URL = "https://repoe-fork.github.io/poe2/default_monster_stats.min.json"
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -518,6 +519,31 @@ def areas(load: bool = False, source=None) -> dict[str, str]:
         d = {"time": datetime.now().strftime(TIME_FORMAT), "areas": found}
         _write("areas.json", d)
     return d.get("areas") or {}
+
+
+def monsters(load: bool = False, source=None) -> dict[str, list[float]]:
+    """{level: [accuracy, physical damage]} of normal monsters. Only loaded if asked to, and again after a week, because patches change them."""
+    d = _read("monsters.json", {})
+    age = (datetime.now() - datetime.strptime(d["time"], TIME_FORMAT)).days if d.get("time") else None
+    if load and (age is None or age >= GEM_NAMES_DAYS):
+        try:
+            found = {k: [float(x["accuracy"]), float(x["physical_damage"])] for k, x in json.loads((source or _base_items)(MONSTERS_URL)).items()}
+            _enough(found, d.get("levels") or {})
+        except UNREADABLE:
+            return d.get("levels") or {}
+        d = {"time": datetime.now().strftime(TIME_FORMAT), "levels": found}
+        _write("monsters.json", d)
+    return d.get("levels") or {}
+
+
+def defence(armour: int | None, evasion: int | None, level: int) -> dict[str, int]:
+    """{"armour_pct", "evasion_pct"} as the character panel of the game shows them: against a normal monster of your level. Checked with 14 values of the game
+    from level 39 to 44. Empty if the values of the monsters are not there."""
+    m = monsters().get(str(level)) if armour is not None and evasion is not None else None
+    if not m:
+        return {}
+    accuracy, damage = m
+    return {"armour_pct": min(90, int(100 * armour / (armour + 10 * damage) + .5)), "evasion_pct": min(95, int(95 * evasion / (evasion + 4 * accuracy) + .5))}
 
 
 def charm_effects(source=None) -> dict[str, list[str]]:

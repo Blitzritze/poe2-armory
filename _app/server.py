@@ -1286,7 +1286,8 @@ def state() -> dict:
         char["sync"] = sync
         write_json(C.character, char)
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
-    return {"equip": equip, "char": char, "calculated": {**poeitem.calculate(equip, char), "sets": poeitem.other_sets(equip, char)}}
+    c = poeitem.calculate(equip, char)
+    return {"equip": equip, "char": char, "calculated": {**c, **gamedata.defence(c["armour"], c["evasion"], int(char.get("level") or 1)), "sets": poeitem.other_sets(equip, char)}}
 
 
 # --- Clipboard (built-in logger) --------------------------------------------------------------
@@ -2192,6 +2193,7 @@ def renew_tree() -> None:
 def check_loop() -> None:
     """Every 6 hours: missing images, new patch notes, then the game data if needed."""
     while True:
+        gamedata.monsters(load=True)  # one small file a week, for armour and evasion in per cent
         renew_tree()
         load_images()
         check_patch()
@@ -3323,6 +3325,8 @@ def read_pob_code(d: dict) -> dict:
     if passives and passives["open"]:
         infos.append(f"The code does not say which attribute the attribute nodes give ({passives['open']} in this tree).")
     values = pob_code.panel(code)
+    if values:
+        gamedata.monsters(load=True)  # for armour and evasion in per cent
     if values and tree_ and pob_code.passives(tree_)["version"] and not tree.VERSION.startswith(pob_code.passives(tree_)["version"] + "."):
         values = None  # calculated with the rules of an older version of the game
     return {"code": code, "gear": gear, "skills": skills, "passives": passives, "infos": infos, "quests": quests, "values": values, "values_problem": pob_values_problem(code, item_set, skill_set, tree_).get("problem"),
@@ -3375,7 +3379,8 @@ def check_pob_code(d: dict) -> dict:
         own = poeitem.calculate(equip, {**char, "act": v["place_act"]}) if char.get("sync") else None
         now_ = {**own["attributes"], **{k: own[f"{k}_estimated"] for k in ("life", "es", "mana", "spirit")}, **{e: x["uncapped"] for e, x in own["resi"].items()}} if own else {}
         rows = [{"key": k, "value": x, "now": now_.get(k)} for k, x in {**{k: v[k] for k in pob_code.PANEL}, **v["resi_uncapped"]}.items()]
-        values = {"rows": rows, "same": bool(own) and all(x["value"] == x["now"] for x in rows), "problem": r["values_problem"], "armour": v.get("armour"), "evasion": v.get("evasion")}
+        values = {"rows": rows, "same": bool(own) and all(x["value"] == x["now"] for x in rows), "problem": r["values_problem"], "armour": v.get("armour"), "evasion": v.get("evasion"),
+                  **gamedata.defence(v.get("armour"), v.get("evasion"), v["level"])}
     known_quests = {q["id"]: q for q in campaign.apply_choices(char.get("quests") or [], read(C.guide), translation.english)[0]}  # with the guide, as everywhere else: it settles the rewards you have not chosen yourself
     quests = [{"name": q["name"], "reward": next((o["reward"] for o in campaign.CHOICES.get(i) or [] if o["key"] == pick), q["reward"]), "same": has_reward(q, pick)}
               for i, pick in r["quests"].items() if (q := known_quests.get(i))]
@@ -4262,7 +4267,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
         "time": now(), "place_act": place_act, "level": char["level"], "life": int(d.get("life") or 0),
         "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
         "life_from_gear": t["life_eq"],
-        "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit")},
+        "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
         "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
         "resi_uncapped": {e: int(uncapped.get(e, 0)) for e in poeitem.ELEMENTS},

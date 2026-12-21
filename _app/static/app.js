@@ -278,7 +278,7 @@ function charValues() {
     level: c.level, place: sy.place || '', str: b.attributes.str, dex: b.attributes.dex, int: b.attributes.int,
     life: b.life_estimated ?? sy.life ?? '', es: b.es_estimated ?? b.total.es ?? '',
     mana: b.mana_estimated ?? sy.mana ?? '', spirit: b.spirit_estimated ?? sy.spirit ?? '',
-    armour: sy.armour_pct ?? '', evasion: sy.evasion_pct ?? '', block: sy.block_pct ?? '', // Path of Building only gives the rating of armour and evasion
+    armour: b.armour_pct ?? sy.armour_pct ?? '', evasion: b.evasion_pct ?? sy.evasion_pct ?? '', block: sy.block_pct ?? '',
     fire: r('fire'), cold: r('cold'), lightning: r('lightning'), chaos: r('chaos'),
   };
 }
@@ -295,7 +295,8 @@ function renderCharacter(force) {
   if (!FIELDS || (!force && (charDirty || $('#char-panel').contains(document.activeElement)))) return;
   const w = charValues();
   const pos = k => { const [x, y, bw, bh] = FIELDS[k]; return `left:${x}%;top:${y}%;height:${bh}%;min-width:${bw}%`; };
-  const percent = k => (sy[k] != null && sy[`${k}_pct`] == null ? `<span title="${esc(L('Rating, from Path of Building 2. The game shows a percentage for your level.'))}">${esc(sy[k])}</span>` : `${field(k)}%`);
+  // An export code only has the ratings. Without the values of the monsters the percentages cannot be calculated from them
+  const percent = k => (sy[k] != null && w[k] === '' ? `<span title="${esc(L('Rating, from Path of Building 2. The game shows a percentage for your level.'))}">${esc(sy[k])}</span>` : `${field(k)}%`);
   const field = (k, type = 'number') => `<input data-field="${k}" type="${type}" value="${esc(w[k])}" style="${width(w[k])}">`;
   const carriedOn = k => {
     const ref = syncValue(k);
@@ -366,7 +367,6 @@ $('#char-apply').addEventListener('click', async () => {
     life: charField('life'), es: charField('es'), mana: charField('mana'), spirit: charField('spirit'),
     str: charField('str'), dex: charField('dex'), int: charField('int'),
     armour_pct: charField('armour'), evasion_pct: charField('evasion'), block_pct: charField('block'),
-    ...(S.char.sync?.source ? { armour: S.char.sync.armour, evasion: S.char.sync.evasion } : {}),
     resi_uncapped: Object.fromEntries(Object.keys(ELEM).map(e => [e, charField(e)])),
     use_image: !!charSource,
   };

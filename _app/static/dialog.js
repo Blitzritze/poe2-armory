@@ -15,7 +15,7 @@ window.addEventListener('error', e => { if (e.message) rememberError(`${e.messag
 window.addEventListener('unhandledrejection', e => rememberError(e.reason?.stack?.split('\n').slice(0, 2).join(' ') || e.reason));
 
 // Shows a <dialog> and waits until it is closed. Returns the value of the button, '' for Esc or a click next to it
-const runDialog = (html, prepare = () => {}) => new Promise(done => {
+const runDialog = (html, prepare) => new Promise(done => {
   const d = document.createElement('dialog');
   d.className = 'ask';
   d.innerHTML = `<form method="dialog" class="window">${html}</form>`;  // the first button is the one for Enter

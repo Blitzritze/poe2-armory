@@ -182,7 +182,7 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 |---|---|
 | Gear | All slots, the weapons of every set, flasks and charms. What the code does not contain stays as it is |
 | Skills | Skill gems with level, quality and supports |
-| Character panel | Strength, Dexterity, Intelligence, Life, Energy Shield, Mana, Spirit, resistances, and the ratings of armour and evasion |
+| Character panel | Strength, Dexterity, Intelligence, Life, Energy Shield, Mana, Spirit, resistances, armour, evasion and block |
 | Quest rewards | Resistances, Life, Spirit, charm slots and so on, with the reward you have chosen. Nothing is unticked |
 | Passive tree | Your current tree with its attributes. Not the target, that comes from a [build file](#build-files) |
 | Level and class | Ticked if the level in the code is higher |
@@ -191,7 +191,7 @@ If you use [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathO
 - **Some items have to be copied in the game:** weapons whose base has elemental damage of its own, such as a Crackling Quarterstaff, because the code does not say how much, weapons with a modifier that makes other modifiers stronger, and items the app does not know yet after a patch.
 - **What the code does not contain:** the tiers of the modifiers on rare items, tags of gems, and which gem has which requirement. The app knows the highest one and shows it as **Skill gems**. An item that you have copied in the game and that is still the same keeps its text, also in another slot.
 - **Left out:** jewels and other slots the app does not have, gems that are switched off, passive points of a third weapon set, and quests that give passive points. Tick those off in the Campaign tab.
-- **The character panel needs the gear of the code**, because the app takes the gear off its values. If you leave out an item, it cannot be ticked. The game shows armour and evasion as a percentage for your level, Path of Building 2 calculates it for enemies of level 82, so the app shows the rating instead.
+- **The character panel needs the gear of the code**, because the app takes the gear off its values. If you leave out an item, it cannot be ticked. Path of Building 2 calculates the percentages of armour and evasion for enemies of level 82. The app takes the ratings and calculates them for monsters of your level, as the game does.
 - **When something has changed in the game,** import your character in Path of Building 2 again and paste the new code. The preview shows what is different.
 
 ### Reading screenshots

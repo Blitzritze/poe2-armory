@@ -69,7 +69,7 @@ const pobTierHint = r => (r.items.some(x => !x.same && x.item?.rarity === 'Rare'
 function pobValues(v, other) {
   const label = Object.fromEntries(SETUP_FIELDS), shown = x => (x == null || x === '' ? '–' : x) + '', pct = k => (k in ELEM ? '%' : '');
   const rows = v.rows.map(x => `<span class="pob-value">${label[x.key]} <b class="${x.now !== undefined && x.now !== null && x.now !== x.value ? 'warning' : ''}">${x.now != null && x.now !== x.value ? `${shown(x.now)} → ` : ''}${shown(x.value)}${pct(x.key)}</b></span>`);
-  for (const [k, t] of [['armour', 'Armour'], ['evasion', 'Evasion']]) if (v[k] != null) rows.push(`<span class="pob-value">${panelWord(t)} <b>${v[k]}</b></span>`);
+  for (const [k, t] of [['armour', 'Armour'], ['evasion', 'Evasion']]) if (v[k] != null) rows.push(`<span class="pob-value">${panelWord(t)} <b>${v[`${k}_pct`] == null ? v[k] : `${v[`${k}_pct`]}%`}</b></span>`);
   const known = v.rows.some(x => x.now != null);
   return pobPart('values', v.problem ? null : !v.same && !other, L('Character panel'), v.problem ? '' : v.same ? L('<span class="quiet">same as now</span>') : known ? L('<span class="warning">changed</span>') : L('<span class="good">new</span>'),
     `<div class="small pob-values">${rows.join('')}</div>` + (v.problem ? `<div class="warning small">${esc(LS(v.problem))}</div>` : '') + '<div class="quiet small" data-needs></div>');
@@ -137,7 +137,7 @@ async function previewPobCode(code, r) {
       draw();  // after an error the set from before is shown and chosen again
     });
   });
-  return answer === 'import' ? { ...r.chosen, parts, hints: pobQuestHint(r) } : null;  // exactly what was shown
+  return answer === 'import' ? { ...r.chosen, parts } : null;  // exactly what was shown
 }
 
 async function undoPobCode() {
@@ -153,13 +153,11 @@ async function importPobCode() {
   } catch (e) { showMessage(e.message); return false; }
 }
 async function takePobCode(code, r) {
-  const { hints, ...chosen } = await previewPobCode(code, r) || {};
-  if (!chosen.parts) return false;
+  const chosen = await previewPobCode(code, r);
+  if (!chosen) return false;
   await api('/api/pob-code', { action: 'import', code, ...chosen });
   refreshGuide();
-  const answer = await runDialog(L`<p>Taken over from Path of Building 2. The replaced items are in the archive.</p>${infoBox(hints)}
-    <div class="button-group"><button class="button gold" data-first value="ok">OK</button><button class="button" value="undo">Undo</button></div>`);
-  if (answer === 'undo') await undoPobCode();
+  if (await askYesNo(L('Taken over from Path of Building 2. The replaced items are in the archive.'), L('OK'), L('Undo')) === false) await undoPobCode();
   return true;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-pob-code]')) importPobCode(); });

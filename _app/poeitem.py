@@ -565,6 +565,8 @@ def calculate(equip: dict, char: dict) -> dict:
         "life_estimated": life, "quest": q,
         "es_estimated": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
         "mana_estimated": carry_on("mana", t.get("mana", 0) - gear_then.get("mana", t.get("mana", 0))),
+        "armour": carry_on("armour", t.get("armour", 0) - gear_then.get("armour", t.get("armour", 0))),  # ratings, only known from an export code
+        "evasion": carry_on("evasion", t.get("evasion", 0) - gear_then.get("evasion", t.get("evasion", 0))),
         "spirit_estimated": carry_on("spirit", t.get("spirit", 0) - gear_then.get("spirit", t.get("spirit", 0))
                                       + q["spirit"] - q_old.get("spirit", q["spirit"])),
     }
