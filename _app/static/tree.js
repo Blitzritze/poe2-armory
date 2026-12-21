@@ -34,6 +34,7 @@ async function loadTree() {
       $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
+      if (d.error) throw new Error(LS(d.error));
       if (!a.class) { a = await api(treePath()); loaded(a); }
       TREE.version = d.version || a.version;
       prepare(d, a);
