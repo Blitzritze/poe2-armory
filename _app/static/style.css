@@ -708,7 +708,7 @@ html[data-theme="modern"] .info-box, html[data-theme="modern"] .info-i { --info:
 .ask-pob:has(.pob-hints > .info-box) .pob-content { max-height: min(60vh - 90px, 600px); }  /* the hints and the buttons stay in view */
 /* A fifth switch needs the room of the names of the others */
 .status:has(#gear-switch:not([hidden])) .mode:not(#gear-switch) .mode-name { display: none; }
-@media (max-width: 1240px) { html:not(.overlay) .status:has(#gear-switch:not([hidden])) { gap: 5px; } html:not(.overlay) .status:has(#gear-switch:not([hidden])) .mode { padding-inline: 5px; } }
+@media (max-width: 1420px) { html:not(.overlay) .status:has(#gear-switch:not([hidden])) { gap: 5px; } html:not(.overlay) .status:has(#gear-switch:not([hidden])) .mode { padding-inline: 5px; } }
 .gear-undo { white-space: nowrap; margin-left: 6px; } .gear-sets { margin-top: 7px; }
 .pob-note { margin: 0 0 4px; } .pob-values { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; color: var(--quiet); } .pob-value { white-space: nowrap; } .pob-value b { color: var(--text); font-weight: 600; } .pob-value b.warning { color: var(--bad); }
 .setup-build-file { justify-content: space-between; gap: 16px; margin-bottom: 14px; } .setup-build-file .button { flex: none; }
