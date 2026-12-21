@@ -1917,7 +1917,7 @@ def load_images() -> None:
                 translation.report(f"Image index, page skipped: {f}")
         e = images.preload(images_all(), show("Images"))
         if e["total"]:
-            translation.report(f"Images: {e['loaded']} loaded, {e['missing']} without an image, {e['error']} to retry later")
+            translation.report(f"Images: {e['loaded']} loaded, {e['missing']} without an image, {e['errors']} to retry later")
     except Exception as e:  # noqa: BLE001 - images are a bonus, they are loaded on display anyway
         translation.report(f"Images not preloaded: {e}")
     finally:
@@ -4704,7 +4704,7 @@ def stash_names() -> list[str]:
 
 def drops_hash() -> str:
     parts = [texts_ready(), str(STATUS.get("pob_results", 0))]
-    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, gamedata.DIR / "mods.json"):
+    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, C.tree, C.skills, gamedata.DIR / "mods.json"):
         try:
             st = p.stat()
             parts.append(f"{st.st_size}-{st.st_mtime_ns}")
