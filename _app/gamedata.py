@@ -302,7 +302,7 @@ def mod_info(item: dict, mod: dict, page: str) -> dict | None:
 # --- Tiers of an item that only has values -----------------------------------------------------------
 
 _SPAN = re.compile(r"\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)")
-_HEADER = re.compile(r"^\{ ((?:\w+ )*)(Prefix|Suffix) Modifier(?: \"[^\"]*\")? \}$")
+_HEADER = re.compile(r"^\{ ((?:\w+ )*)(Prefix|Suffix) Modifier(?: \"([^\"]*)\")? \}$")
 MAX_WAYS = 4000
 
 
@@ -315,13 +315,14 @@ def _in_range(part: str, line: str) -> bool:
     return len(values) == len(spans) and all(low - .005 <= v <= high + .005 for v, (low, high) in zip(values, spans))
 
 
-def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int, fractured: set[int] = frozenset()) -> dict[int, tuple]:
+def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int, fractured: set[int] = frozenset(),
+              names: dict[int, str] | None = None) -> dict[int, tuple]:
     """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
 
     lines: [("prefix" or "suffix", text without ranges)]. A modifier can have two lines, and two modifiers can have the same line. So all ways to explain
-    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 737 and gave no answer for 7.
+    the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 740 and gave no answer for 4.
 
-    fractured: lines that can be better than the item level allows."""
+    fractured: lines that can be better than the item level allows. names: what the modifier of a line is called, where it is known (magic items)."""
     ways: list[list] = [[] for _ in lines]
     for e in data()["pages"][page]["normal"]:
         too_high = ilvl and e[2] > ilvl
@@ -331,7 +332,7 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
         places = [[i for i, (k, t) in enumerate(lines) if k == kind and _in_range(part, t)] for part in e[4].split(" / ")]
         if all(places):
             for chosen in itertools.product(*places):
-                if len(set(chosen)) == len(chosen) and (not too_high or fractured.issuperset(chosen)):
+                if len(set(chosen)) == len(chosen) and (not too_high or fractured.issuperset(chosen)) and all((names or {}).get(i, e[0]) == e[0] for i in chosen):
                     for i in chosen:
                         ways[i].append((chosen, e))
     found: list[dict] = []
@@ -365,18 +366,20 @@ def with_tiers(text: str) -> str:
     page = page_for(item)
     if not page:
         return text
-    rows, heads, lines, at = text.split("\n"), [], [], []
+    rows, heads, lines, at, names = text.split("\n"), [], [], [], {}
     head = None
     for n, row in enumerate(rows):
         if m := _HEADER.match(row):
-            head = (m[2].lower(), m[1])
+            head = (m[2].lower(), m[1], m[3])
             heads.append(n)
         elif row.startswith(("{", "---")):
             head = None
         elif head and row.strip():
             lines.append((head[0], poeitem.clean(row)))
             at.append((n, head[1]))
-    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags})
+            if head[2]:
+                names[len(lines) - 1] = head[2]
+    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names)
     out, gone = {}, set()
     for i, (chosen, e) in known.items():
         if i != min(chosen) or len({at[c][1] for c in chosen}) > 1:  # “Fractured” belongs to the whole modifier

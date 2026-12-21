@@ -169,6 +169,12 @@ class Tiers(unittest.TestCase):
         self.assertEqual(self.rows("{ Fractured Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }')
         self.assertNotIn("Tier", "\n".join(self.rows("{ Suffix Modifier }", "+12% to Fire Resistance", level=5)))
 
+    def test_a_known_name(self):
+        """The name of a magic item says what its modifier is called, so two overlapping ranges are no problem."""
+        self.assertEqual(self.rows('{ Prefix Modifier "Healthy" }', "+22 to maximum Life", level=90)[0], '{ Prefix Modifier "Healthy" (Tier: 2) }')
+        self.assertEqual(self.rows('{ Prefix Modifier "Stout" }', "+22 to maximum Life", level=90)[0], '{ Prefix Modifier "Stout" (Tier: 1) }')
+        self.assertEqual(self.rows('{ Prefix Modifier "Unknown" }', "+22 to maximum Life")[0], '{ Prefix Modifier "Unknown" }')
+
     def test_the_rest_is_there_already(self):
         """An item of which only one tier was missing."""
         known = ('{ Prefix Modifier "Healthy" (Tier: 2) }', "+22(20-29) to maximum Life")
