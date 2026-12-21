@@ -36,5 +36,16 @@ class PriceNotes(unittest.TestCase):
         self.assertEqual((item["name"], item["price"]), ("Grim Turn", None))
 
 
+class LongGaps(unittest.TestCase):
+    def test_hundreds_of_spaces_do_not_stop_the_app(self):
+        """In a process of its own: a regular expression that never ends cannot be interrupted."""
+        gap = " " * 400
+        program = (f"import sys; sys.path.insert(0, {str(ROOT / '_app')!r}); import poeitem; "
+                   f"i = poeitem.parse(sys.stdin.read()); print(i['mods'][0]['name'], i['mods'][0]['lines'], len(i['mods']))")
+        text = "\n".join([RING, "{" + gap + 'Prefix Modifier "Stout"' + gap + "}", "+10" + gap + "to Strength", "{" + gap + "Suffix Modifier" + gap + "x"])
+        r = subprocess.run([sys.executable, "-B", "-c", program], input=text, capture_output=True, text=True, timeout=20)
+        self.assertEqual(r.stdout.strip(), "Stout ['+10 to Strength', '{ Suffix Modifier x'] 1", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
