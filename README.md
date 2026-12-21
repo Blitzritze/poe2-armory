@@ -20,12 +20,12 @@
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-**PoE 2 Armory tells you whether the item you just found is better than the one you are wearing.** Press `Ctrl+Alt+C` on an item in the game. The app compares it with your gear, shows what happens to your resistances in the next act, and lists what in your stash could improve it. If you want a second opinion, an AI of your choice gives a verdict with reasons.
+**PoE 2 Armory tells you whether the item you just found is better than the one you are wearing.** Press `Ctrl+Alt+C` on an item in the game. The app compares it with your gear, shows what happens to your resistances in the next act, and lists what in your stash could improve it. With Path of Building 2 it also calculates how much damage you gain or lose. If you want a second opinion, an AI of your choice gives a verdict with reasons.
 
 <p align="center">
   <img src="docs/images/demo.gif" alt="An item is copied in the game, compared with the equipped weapon and judged by the AI" width="900">
   <br>
-  <sub>A real answer from Claude Opus 5.5. The waiting time (21 seconds) is shortened.</sub>
+  <sub>A real answer from Claude Opus 5.5. The waiting time (9 seconds) is shortened.</sub>
 </p>
 
 ## Contents
@@ -56,12 +56,14 @@ You can check that by hand for every item. This app does it for you, and it keep
 ## Features
 
 <p align="center">
-  <img src="docs/images/character.webp" alt="The character tab: gear on the left, values and what stands out on the right" width="100%">
+  <img src="docs/images/character.webp" alt="The character tab: gear on the left, what stands out, resistances, damage per hit and the largest hits you survive on the right" width="100%">
+  <br>
+  <sub>The damage numbers in the pictures need the free program <a href="#optional-damage-numbers-with-path-of-building-2">Path of Building 2</a>. Everything else works without it.</sub>
 </p>
 
 | Feature | What it does |
 |---|---|
-| **Loot check** | Shows the result in the game right after you copy an item. Starts with one line, such as “Damage +5%, but Lightning falls to 38% in Act 4”, and all numbers are one click away. Compares the item with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
+| **Loot check** | Shows the result in the game right after you copy an item. Starts with one line, such as “Cast Speed +7%, but Lightning falls to 48% in Act 4”, or with your damage if you use Path of Building 2. All numbers are one click away. Compares the item with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Character** | Your gear and your values on one page. **What stands out** at the top names low resistances, what falls in the next act and attributes that are only just enough. |
 | **Crafting help** | Shows the tier of each modifier, what is still possible at this item level, and which essences, runes and bones from your stash fit. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
@@ -76,8 +78,8 @@ You can check that by hand for every item. This app does it for you, and it keep
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/passive-tree.webp" alt="Passive tree with current and target path"><br><sub><b>Passive tree:</b> gold is allocated, blue is missing from your target</sub></td>
-    <td width="50%"><img src="docs/images/skills.webp" alt="Skill gems with their supports"><br><sub><b>Skills:</b> gems, supports and what the guide recommends</sub></td>
+    <td width="50%"><img src="docs/images/passive-tree.webp" alt="Passive tree with current and target path, and what the next points would bring"><br><sub><b>Passive tree:</b> gold is allocated, blue is missing from your target. On the right is what every point brings</sub></td>
+    <td width="50%"><img src="docs/images/skills.webp" alt="Skill gems with their supports and the damage each support adds"><br><sub><b>Skills:</b> how much every support adds, which one would add more, and what the guide recommends</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/stash.webp" alt="Currency stash tab"><br><sub><b>Stash:</b> what you own is bright, the rest is dimmed</sub></td>
@@ -110,6 +112,12 @@ You can do without it and still use **Read from the game log**: one click builds
 | **Passive tree** | What your next points and any other passive change, strong notables nearby with the best way to them, and which points you could take back |
 | **Skills** | How much damage every support adds, and which ones would add more |
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
+
+<p align="center">
+  <img src="docs/images/damage.webp" alt="A ring compared with the one you wear: damage and speed of three skills, and the largest hit of each element you survive before and after" width="900">
+  <br>
+  <sub><b>All numbers</b> of a ring: more speed for your skills, but a single lightning hit could only be 2324 instead of 3904.</sub>
+</p>
 
 Install it and **start it once**, because it loads the rest of its files then. After that switch it on in the Settings tab under **Path of Building 2**. Path of Building 2 does not have to be running, and your builds in it are not touched. Everything else in the app works without it, and as long as it is off, you see nothing of it but the switch.
 

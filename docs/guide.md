@@ -73,7 +73,7 @@ Press `Ctrl+Alt+C` on an item. It beeps, and the item appears in **Loot**.
 
 The answer comes first, in one line for every slot the item fits:
 
-- **What it brings and what it costs**, for example “Damage +5%, but Lightning falls to 38% in Act 4”. These are the biggest gain and the biggest loss.
+- **What it brings and what it costs**, for example “Damage +5%, but Lightning falls to 38% in Act 4”. These are the biggest gain and the biggest loss. The damage of your skills needs [Path of Building 2](#damage-and-the-largest-hits-you-survive). Without it, you see the modifier instead, for example “Cast Speed +7%”.
 - **Better**, **Mostly better**, **Mostly worse** or **Worse** if it is clearly one-sided.
 - **You cannot wear it**, or **You could no longer use** another item or gem, because an attribute or your level is not enough.
 
