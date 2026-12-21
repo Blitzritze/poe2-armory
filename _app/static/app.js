@@ -250,7 +250,7 @@ function renderHeader() {
   $('#stash-mode').checked = !!st.stash_mode;
   $('#gem-mode').checked = !!st.gem_mode;
   $('#gear-mode').checked = !!st.gear_mode;
-  $('#gear-switch').hidden = !st.gear_mode;  // only there while it is on: a forgotten one would overwrite your gear with loot
+  $('#gear-switch').hidden = !st.gear_mode || !!st._gear_setup;  // only there while it is on: a forgotten one would overwrite your gear with loot
   renderGearMode(st);
   const bl = S.images || {}, progress = $('#images-progress');
   progress.hidden = !bl.running || !bl.total;

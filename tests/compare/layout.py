@@ -177,6 +177,11 @@ class Layout(Run):
                     self.js(f"AI.shown = '{p}'; renderAi()")
                     self.measure(where, f"advisor, AI {p}", widths, "#ai-window")
         self.js("showTab('character')")
+        self.js("gearMode(true)")
+        self.page.wait_for_function("S.status.gear_mode && !document.querySelector('#gear-switch').hidden")
+        self.measure(where, "character, overwriting the gear", widths)
+        self.js("gearMode(false)")
+        self.page.wait_for_function("!S.status.gear_mode")
         if overlay:
             self.js("$('#ov-settings').click()")
             self.measure(where, "overlay settings", widths, "#ov-panel")

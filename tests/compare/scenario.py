@@ -152,7 +152,7 @@ class Run:
         self.server = subprocess.Popen([sys.executable, str(HERE / "boot.py"), str(self.app / "_app" / "server.py"), str(self.clock), str(self.work.parent / "cache"), "offline",
                                         "--base", str(self.base), "--port", str(self.port), "--no-browser", "--no-logger", "--no-overlay", "--offline", "--game-log", str(self.game_log)],
                                        stdout=self.out, stderr=subprocess.STDOUT, env=env)
-        for _ in range(150):
+        for _ in range(600):  # several runs at a time can make the start slow
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{self.port}/", timeout=2).read()
                 return

@@ -169,6 +169,12 @@ class Tiers(unittest.TestCase):
         self.assertEqual(self.rows("{ Fractured Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }')
         self.assertNotIn("Tier", "\n".join(self.rows("{ Suffix Modifier }", "+12% to Fire Resistance", level=5)))
 
+    def test_the_rest_is_there_already(self):
+        """An item of which only one tier was missing."""
+        known = ('{ Suffix Modifier "of Coal" (Tier: 1) }', "+12(11-15)% to Fire Resistance")
+        self.assertEqual(self.rows("{ Fractured Prefix Modifier }", "+22 to maximum Life", *known), ['{ Fractured Prefix Modifier "Healthy" (Tier: 2) }', "+22(20-29) to maximum Life", *known])
+        self.assertEqual(self.rows(*known, "{ Prefix Modifier }", "+500 to maximum Life"), [*known, "{ Prefix Modifier }", "+500 to maximum Life"])
+
     def test_not_certain(self):
         life = ("{ Prefix Modifier }", "+22 to maximum Life")
         self.assertNotIn("Tier", "\n".join(self.rows(*life, level=90)), "two modifiers have this value")

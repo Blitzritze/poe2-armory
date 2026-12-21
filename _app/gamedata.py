@@ -394,7 +394,7 @@ def with_tiers(text: str) -> str:
         out[at[i][0]] = block
     result, pending = [], None
     for n, row in enumerate(rows):
-        if n in heads or row.startswith("---"):
+        if n in heads or row.startswith(("---", "{")):
             pending = row if n in heads else None  # a header is only written if a line of its own is left
             if n not in heads:
                 result.append(row)
