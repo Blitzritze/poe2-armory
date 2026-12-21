@@ -199,7 +199,7 @@ class Run:
         d = self.page.locator("dialog[open]")
         if not d.count():
             return False
-        field, buttons = d.locator("input:not([type=file])"), d.locator("button").locator("visible=true")
+        field, buttons = d.locator("input:not([type=file])"), d.locator("button:enabled").locator("visible=true")
         kind = "prompt" if field.count() else "confirm" if buttons.count() > 1 else "alert"
         value = field.input_value() if field.count() else ""
         self.notes.append(f"{kind}: {d.locator('p').first.inner_text()}" + (f" [{value}]" if value else ""))
@@ -735,7 +735,8 @@ class Run:
         self.step("setup: save the character", page("Character"), self.click("Save", tags="body > div button"))
         self.step("setup: build without input", page("Build"), lambda: self.page.locator(f"{dialog} details").evaluate_all("d => d.forEach(x => { x.open = true; })"), self.click("Evaluate with AI", tags="body > div button"))
         self.step("setup: build", self.fill("Paste the copied guide here …", "Guide text. Act 3\nRegex: \"a|b\"\n" + "Entangle first, then life. " * 12), self.click("Evaluate with AI", tags="body > div button"), looks=True)
-        self.step("setup: gear mode off and on", page("Gear"), lambda: self.page.locator(f"{dialog} button").locator("visible=true").nth(n).click())
+        code = re.compile("|".join(map(re.escape, self.label("Read export code"))))  # exists since 1.6.0 and comes before the button of the gear mode
+        self.step("setup: gear mode off and on", page("Gear"), lambda: self.page.locator(f"{dialog} button").locator("visible=true").filter(has_not_text=code).nth(n).click())
         self.step("setup: clear a slot", self.say(True), self.click("Clear slot", nth=2))
         self.step("setup: everything recorded", self.click("Everything recorded"))
         self.step("setup: read the screenshot", page("Character panel"), self.click("Read latest screenshot", tags=f"{dialog} button"))
