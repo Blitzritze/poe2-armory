@@ -43,13 +43,13 @@ Each character has its own folder next to `_app`. You switch characters at the t
 | Path of Building 2 | no, but recommended | One [export code](#path-of-building-2) fills in everything below except the build and the stash. Only the name has to be typed |
 | Character | yes | Name exactly as in the game, class, ascendancy, level, act, trade or SSF, hardcore |
 | AI | no | Choose a [provider](#ai-providers), install its program and sign in. Or continue without an AI. |
-| Build | yes | Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. Without an AI, choose your weapons and what your damage is based on. |
-| Gear | yes | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
+| Build | no | Without one the AI goes by your skills, your weapon and your passive tree, and says what it assumes. With one it knows exactly what matters to you. Read in the [build file](#build-files) of your guide if it has one. Then paste the text of the guide or describe the build in a few sentences. The AI turns it into build rules. Without an AI, choose your weapons and what your damage is based on. |
+| Gear | for the comparison | Copy the items you wear with `Ctrl+Alt+C`. They go straight into the right slot. |
 | Quest rewards | no | Tick off what you have. Do this before the character panel, otherwise the rewards count twice |
-| Character panel | yes | Enter your values or have the AI read a screenshot |
+| Character panel | for the comparison | Enter your values or have the AI read a screenshot |
 | Passive tree, skills, stash | no | Makes the answers better |
 
-You can stop at any time with **Continue later**. The header shows how many steps are done.
+**Only the character is required.** Quests, passive tree, maps and search strings work with nothing else. You can stop at any time with **Continue later**, and add the rest whenever you want. The header shows how many steps are done.
 
 A new profile takes over only what applies to every character: mechanics, crafting rules, your preferences and the patch status without its build section.
 

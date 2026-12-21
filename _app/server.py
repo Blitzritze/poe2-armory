@@ -5200,7 +5200,7 @@ def setup_status() -> dict:
     gear = [s for s in poeitem.GEAR_SLOTS if equip.get(s)]
     cl, asc = class_parts(char)
     build_title = (char.get("build") or {}).get("name") or ""
-    has_build = bool(build_title) or bool(re.search(r"(?m)^## Build:", read(C.knowledge)))
+    known = has_build(char)
     a = char.get("sync") or {}
     try:
         status = tree.read(C.tree)
@@ -5219,14 +5219,14 @@ def setup_status() -> dict:
         {"id": "ai", "title": "AI", "required": False, "done": not ai.not_ready() or ai.declined(),
          "info": "" if ai.not_ready() else f"{ai.PROVIDERS[ai.provider()]['name']} · {ai.display_name()}",
          "why": "It explains what an item means for your build, reads guides and screenshots, and answers questions."},
-        {"id": "build", "title": "Build", "required": True, "done": has_build, "info": build_title or build_name() if has_build else "",
-         "why": "Without a build the app and the AI do not know which mods matter to you and which items are useless."},
-        {"id": "gear", "title": "Gear", "required": True,
+        {"id": "build", "title": "Build", "required": False, "done": known or bool(ok.get("build")), "info": build_title or build_name() if known else "",
+         "why": "With it the AI knows exactly which mods matter to you. Without one it goes by your skills, your weapon and your passive tree."},
+        {"id": "gear", "title": "Gear", "required": False,
          "done": bool(gear) and bool(ok.get("gear") or len(gear) >= 8), "info": f"{len(gear)} of 10 slots",
          "why": "Every drop is compared with what you are wearing: resistances, life, attribute requirements."},
         {"id": "quests", "title": "Quest rewards", "required": False, "done": bool(ok.get("quests") or lv <= 2 or quests_n),
          "info": f"{quests_n} done", "why": "Resistance, life and spirit rewards are part of the calculation."},
-        {"id": "character_panel", "title": "Character panel", "required": True, "done": bool(a),
+        {"id": "character_panel", "title": "Character panel", "required": False, "done": bool(a),
          "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
@@ -5241,7 +5241,7 @@ def setup_status() -> dict:
             "folder": C.dir.name,
             "character": {"name": char.get("name", ""), "class": cl, "ascendancy": asc, "level": lv, "act": int(char.get("act") or 1),
                           "trade": modes.get("trade", True), "hardcore": bool(modes.get("hardcore"))},
-            "build": ({**(char.get("build") or {"name": build_name()}), "weapons": char.get("relevant_weapons", [])} if has_build else None),
+            "build": ({**(char.get("build") or {"name": build_name()}), "weapons": char.get("relevant_weapons", [])} if known else None),
             "build_text": (re.search(r"(?ms)^## Build:.*?(?=^## |\Z)", read(C.knowledge)) or [""])[0].strip(),
             "gear": {sl: equip[sl]["name"] for sl in poeitem.WORN_SLOTS
                             if equip.get(sl)},

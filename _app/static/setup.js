@@ -1,6 +1,6 @@
 'use strict';
 // Setup (first start or new character) and choice of the character in the header.
-// Required: character, build, gear, character panel. Recommended: AI, quests, passive tree, skills, stash.
+// Only the character is required. Everything else makes the comparison and the answers of the AI better: quests, tree, maps and search strings work without it.
 // An export code of Path of Building 2 fills in most of them. Quests come before the character panel: the app takes their rewards off its values.
 
 const SETUP = { st: null, classes: [], step: 0, new: false, pob: null, profileStart: null, profileList: '', autoShown: false, running: false, deleting: false, ai: '' };
@@ -165,8 +165,8 @@ const SETUP_PAGES = {
       `<div class="quiet small">${esc(LS(x.why))}</div></div></li>`;
     return L`${SETUP.new ? '' : `<div class="setup-language">${languageChoiceHtml()}</div>`}<div class="setup-hero"><h1>${SETUP.new ? L('Set up a new character') : L('Welcome to PoE 2 Armory')}</h1>
       <p>Your companion for Path of Exile 2: the app rates every drop for your build, calculates resistances and requirements
-      and advises you with an AI. To get this right it needs some information. The required steps take about 5 minutes in
-      total.</p></div>
+      and advises you with an AI. Only your character is required, that takes a minute. The more the app knows, the better it gets,
+      and you can add everything else at any time.</p></div>
       <div class="setup-mode setup-build-file"><span><b>Do you use Path of Building 2?</b> Then one export code fills in most of it, without typing anything by hand.</span>
         <button class="button gold" data-setup="go" data-i="${SETUP_STEPS.indexOf('pob')}">Show me</button></div>
       <div class="setup-two">
@@ -243,7 +243,7 @@ const SETUP_PAGES = {
     return L`<h2>Build</h2><div class="setup-mode setup-build-file"><span><b>Does your guide offer a build file?</b>
       Many guides have one for the build planner of the game (*.build), often one for each act. The app reads the target tree,
       the gems and the gear from it, without an AI.</span><button class="button gold" data-setup="build-file">Read build file</button></div>` + (ready ? L`
-      <p class="setup-text">So that items can be rated, the AI also needs to know your build. Paste the text of your guide, for example from
+      <p class="setup-text">You can skip this step: without a build the AI goes by your skills, your weapon and your passive tree. With one it knows exactly what matters to you. Paste the text of your guide, for example from
       mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the
       build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is
       useless.</p>${finished}
@@ -255,10 +255,10 @@ const SETUP_PAGES = {
       </details>
       <details class="setup-details"><summary>Enter it yourself instead</summary>${setupBuildForm(b)}</details>
       <p class="quiet small">Without a build file, the gear, the gems and the tree of the guide can be read in later from screenshots in the
-      Character, Skills and Passive Tree tabs.</p>` : L`
-      <p class="setup-text">So that items can be rated, the app needs to know your build. Without an AI, enter the most important things yourself. With one, it
+      Character, Skills and Passive Tree tabs.</p>${b ? '' : setupNoBuild()}` : L`
+      <p class="setup-text">You can skip this step: the comparison with your gear works without a build. With one the app also points out weapons that do not fit. Without an AI, enter the most important things yourself. With one, it
       reads them from your guide. <button class="button mini" data-setup="to-ai">Set up an AI</button></p>${finished}
-      ${setupBuildForm(b)} <span id="setup-message" class="small"></span>`);
+      ${setupBuildForm(b)} <span id="setup-message" class="small"></span>${b ? '' : setupNoBuild()}`);
   },
 
   gear() {
@@ -338,10 +338,11 @@ const SETUP_PAGES = {
       there by clicking.</p>`, 'stash'),
 
   finished() {
-    const s = SETUP.st.steps, missing = s.filter(x => x.required && !x.done);
+    const s = SETUP.st.steps, missing = s.filter(x => x.required && !x.done), compare = s.filter(x => ['gear', 'character_panel'].includes(x.id) && !x.done);
     return L`<div class="setup-hero"><h1>${missing.length ? L('Almost done') : L('All set')}</h1>
       <p>${missing.length ? L`Still missing: <b>${missing.map(x => esc(LS(x.title))).join(', ')}</b>. Ratings are inaccurate without it. You can come back any time via “Setup” at the top left.`
-        : L('The app now knows your character, your build and your gear. Have fun!')}</p></div>
+        : L('The app is ready. Have fun!')}</p></div>
+      ${!missing.length && compare.length ? infoBox([L`<b>The comparison of items still needs this:</b> ${compare.map(x => esc(LS(x.title))).join(', ')}. Everything else works without it, and you can add it at any time via “Setup” at the top left.`]) : ''}
       <ul class="setup-list setup-list-tight">${s.map(x => `<li>${setupMark(x.id)}<div><b>${esc(LS(x.title))}</b> <span class="quiet small">${esc(LS(x.info || ''))}</span></div></li>`).join('')}</ul>
       <h3>In the game</h3><div class="setup-cards">
         ${setupCard(L('<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>'), L('Copy an item: goes to the loot tab (or to the stash or skills if that mode is on).'))}
@@ -351,6 +352,7 @@ const SETUP_PAGES = {
   },
 };
 
+const setupNoBuild = () => L('<button class="button" data-setup="confirm" data-id="build">Continue without a build</button>');
 // The build without an AI: what the comparison and the waystone check need
 function setupBuildForm(b) {
   const c = SETUP.st.character, has = (list, x) => (list || []).includes(x) ? 'checked' : '';

@@ -5,6 +5,17 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.7.0 (2026-12-21)
+
+### Changed
+
+- **A build is no longer required:** Only your character is. If you want the app as a quest helper, enter the name and the class, and you are done. Quests, passive tree, maps and search strings work without anything else. The comparison of items needs your gear and your character panel, but no build
+- Without a build, the AI goes by your skills, your weapon and your passive tree. It says what it assumes and what its verdict depends on, instead of asking for a guide
+
+### Fixed
+
+- If the passive tree cannot be loaded, for example without a connection at the first start, the app says why
+
 ## 1.6.0 (2026-12-21)
 
 ### New

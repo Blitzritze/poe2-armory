@@ -51,6 +51,16 @@ class Setup(unittest.TestCase):
         steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
         self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
+    def test_only_the_character_is_required(self):
+        """Quests, tree and maps work without gear, and the comparison works without a build."""
+        self.without_build()
+        self.assertEqual([s["id"] for s in server.setup_status()["steps"] if s["required"]], ["character"])
+        self.assertFalse(server.setup_status()["open"])
+        self.assertFalse(self.step("build")["done"])
+        server.setup_action({"action": "confirm", "id": "build"})  # “Continue without a build”
+        self.assertTrue(self.step("build")["done"])
+        self.assertIsNone(server.setup_status()["build"])
+
     def test_the_ai_knows_that_there_is_no_build(self):
         text = lambda: server.context(server.state(), ("knowledge",))  # noqa: E731
         self.assertNotIn("No build is set up", text())
