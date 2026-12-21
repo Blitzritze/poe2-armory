@@ -332,7 +332,7 @@ All tabs are shown, whichever ones you own in the game. Items you do not have ar
 - magic gear that a Regal Orb from your stash would make rare
 - passive points you have not set, quest rewards you have left behind, and skills your guide uses in this act
 
-**Later** hides a step until you have gained two levels or reached the next act. The list is only as good as what the app knows: copy new gear with `Ctrl+Alt+C`, and tick off your quests.
+The last step is the next passive point of your target. **Later** hides a step until you have gained two levels or reached the next act. The list is only as good as what the app knows: copy new gear with `Ctrl+Alt+C`, and tick off your quests.
 
 The app follows the game log:
 
@@ -342,9 +342,9 @@ The app follows the game log:
 - **Passive points**, if you switch it on: see [Points from the game](#points-from-the-game).
 - **Deaths:** time, area and level are recorded. The log does not say what killed you.
 
-**Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations.
+**Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations. Only your act is open, click another one to see it. If you have left something behind in an earlier act, its count is yellow.
 
-- Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on above the list. If several are possible, the app asks. The other rewards are not in the log.
+- Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on below the list. If several are possible, the app asks. The other rewards are not in the log.
 - Some quests let you choose. **★** is what your guide takes. The app finds it in the text of the guide that you pasted in the setup. If the guide says nothing, **Ask AI** prepares the question for the Advisor.
 - Click the reward you have taken. If you only tick the quest, the app assumes the one from your guide.
 - **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.
@@ -353,7 +353,7 @@ The **quest tracker** shows the open rewards of your act on top of the game. Dra
 
 ### Search strings
 
-A search string highlights matching items at vendors and in your stash. Copy it here and paste it into the search field in the game.
+A search string highlights matching items at vendors and in your stash. Copy it here and paste it into the search field in the game. Click its line to see the text itself, to change or to delete it.
 
 **Build a search** puts one together by clicking, without an AI:
 
@@ -365,7 +365,7 @@ A search string highlights matching items at vendors and in your stash. Copy it 
 
 **Change** opens a saved search again. You can also paste a search string from somewhere else and go on with it. Parts that cannot be shown as clicks stay as they are.
 
-You can still describe in your own words what you are looking for and let the AI write the string.
+Under **More** you can describe in your own words what you are looking for and let the AI write the string, or save one of your own.
 
 ## Endgame
 

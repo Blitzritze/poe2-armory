@@ -17,33 +17,23 @@ function renderCampaign() {
   const area = CAMPAIGN.area || S.game?.place, act = S.calculated.act;
   const quests = S.char.quests || [];
   const here = quests.filter(q => area && q.area === area && !q.done);
-  const inAct = quests.filter(q => q.act === act && !q.done && !here.includes(q));
   const p = CAMPAIGN.next_point, h = CAMPAIGN.note;
-  const questRow = q => `<div class="camp-quest"><b>${esc(LS(G(q.name.split(' (')[0])))}</b> <span class="quiet">${esc(G(q.area || ''))}</span><div class="small">${S.quest_choices[q.id] && q.guide ? '★ ' : ''}${esc(S.quest_choices[q.id] && !q.guide ? S.quest_choices[q.id].map(o => rewardText(o.reward)).join(' / ') : rewardText(q.reward))}</div></div>`;
-  $('#camp-now').innerHTML =
-    L`<div class="camp-area"><div><div class="quiet small">Area</div><div class="camp-large">${esc(G(area || '') || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))}</div></div>` +
-    L`<div><div class="quiet small">Act</div><div class="camp-large">${act >= 7 ? L('Endgame') : act}</div></div>` +
-    L`<div><div class="quiet small">Level</div><div class="camp-large">${esc(S.char.level)}</div></div></div>` +
-    stepsHtml(CAMPAIGN.steps || [], CAMPAIGN.later || 0) +
-    (here.length ? L`<h4>Still to get here</h4>${here.map(questRow).join('')}` : '') +
-    L`<h4>${here.length ? L('Also open') : L('Still open')} in Act ${act} (${inAct.length})</h4>` + (inAct.map(questRow).join('') || L('<div class="quiet small">Nothing else.</div>')) +
-    L`<h4>Next passive point</h4>` + (p
-      ? `<div class="camp-point"><span class="tree-point ${esc(p.type)}"></span><div><b>${esc(p.shown[0])}</b><div class="quiet small">${esc(p.shown[1])}</div></div>` +
-        L`<button class="button mini" id="camp-point" data-node="${esc(p.id)}" title="Allocated in the game? Then add it to the current tree here">✓ taken</button></div>`
-      : L('<div class="quiet small">No suggestion (target tree empty or reached).</div>')) +
-    L`<h4>Deaths</h4><div class="small">${CAMPAIGN.deaths?.amount ? L`${CAMPAIGN.deaths.amount} in total, last in <b>${esc(G(CAMPAIGN.deaths.last.area || '?'))}</b> ` +
-      L`(${shortTime(CAMPAIGN.deaths.last.time)}, level ${esc(CAMPAIGN.deaths.last.level)}). The AI sees where you die.` : L('None recorded yet.')}</div>` +
+  const deaths = CAMPAIGN.deaths, fact = (label, value) => `<div><div class="quiet small">${label}</div><b>${value}</b></div>`;
+  $('#camp-head').innerHTML = fact(L('You are here'), esc(G(area || '') || (CAMPAIGN.log ? L('still unknown') : L('Game log not found')))) + fact(L('Act'), act >= 7 ? L('Endgame') : act) + fact(esc(gameWord('Level')), esc(S.char.level)) +
+    (here.length ? `<div class="camp-here">${fact(L('Still to get here'), here.map(q => `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(S.quest_choices[q.id] && !q.guide ? L('choose one') : rewardText(q.reward))}</span>`).join('<br>'))}</div>` : '') +
+    `<div class="camp-deaths small quiet">${deaths?.amount ? L`Deaths: ${deaths.amount}, last in ${esc(G(deaths.last.area || '?'))} (${shortTime(deaths.last.time)}, level ${esc(deaths.last.level)})` : ''}</div>`;
+  $('#camp-now').innerHTML = stepsHtml(CAMPAIGN.steps || [], CAMPAIGN.later || 0, p) +
     (h ? L`<div class="camp-note quiet small">Last notification (${esc(h.time.slice(11, 16))}): <b>${esc(LS(h.title))}</b> · ${esc(LS(h.text))}</div>` : '');
   renderSearches();
 }
 
-// What to do next: found by fixed rules of the app (next_steps.py), no AI
-function stepsHtml(steps, later) {
-  const again = later ? L`<button class="button mini" data-step-all>Show ${later} again</button>` : '';
-  return L`<h4>What to do next</h4>${steps.length ? `<ol class="steps">${steps.map(s => `<li><div><b>${esc(namesOfGame(LS(s.title)))}${s.reward ? ': ' + esc(s.reward.split(' / ').map(rewardText).join(' / ')) : ''}</b><div class="quiet small">${esc(namesOfGame(LS(s.reason)))}</div></div>` +
-    `<span class="button-group">${s.tab && s.tab !== 'campaign' ? `<button class="button mini" data-step-tab="${esc(s.tab)}">${L('Show')}</button>` : ''}` +
-    L`<button class="button mini" data-step-later="${esc(s.id)}" title="Comes back after two level-ups or in the next act">Later</button></span></li>`).join('')}</ol>${again}`
-    : L('<div class="quiet small">Nothing urgent. Your gear fits your level.</div>') + again}`;
+// What to do next: found by fixed rules of the app (next_steps.py), no AI. The next passive point is the last step
+function stepsHtml(steps, later, point) {
+  const row = (title, why, buttons) => `<li><div><b>${title}</b><div class="quiet small">${why}</div></div><span class="button-group">${buttons}</span></li>`;
+  const rows = steps.map(s => row(esc(namesOfGame(LS(s.title))) + (s.reward ? ': ' + esc(s.reward.split(' / ').map(rewardText).join(' / ')) : ''), esc(namesOfGame(LS(s.reason))),
+    `${s.tab && s.tab !== 'campaign' ? `<button class="button mini" data-step-tab="${esc(s.tab)}">${L('Show')}</button>` : ''}` + L`<button class="button mini" data-step-later="${esc(s.id)}" title="Comes back after two level-ups or in the next act">Later</button>`));
+  if (point) rows.push(row(L`Next passive point: ${esc(point.shown[0])}`, esc(point.shown[1]), L`<button class="button mini" id="camp-point" data-node="${esc(point.id)}" title="Allocated in the game? Then add it to the current tree here">✓ taken</button>`));
+  return (steps.length ? '' : L('<div class="quiet small">Nothing urgent. Your gear fits your level.</div>')) + (rows.length ? `<ol class="steps">${rows.join('')}</ol>` : '') + (later ? L`<button class="button mini" data-step-all>Show ${later} again</button>` : '');
 }
 $('#camp-now').addEventListener('click', async e => {
   const b = e.target.closest('[data-step-tab], [data-step-later], [data-step-all]');
@@ -61,17 +51,116 @@ $('#camp-now').addEventListener('click', async e => {
   loadCampaign();
 });
 
+// ---------- Quest rewards ----------
+function renderQuestLog() {
+  const q = S.char.quest_question, box = $('#quest-log');
+  box.innerHTML = (q ? L`<div class="tree-question"><b>From which quest did you get ${q.points} passive points?</b><span class="button-group">${q.ids.map(id => S.char.quests.find(x => x.id === id)).filter(Boolean)
+    .map(x => `<button class="button small" data-quest-answer="${esc(x.id)}">${esc(LS(G(x.name.split(' (')[0])))}</button>`).join('')}<button class="button small" data-quest-answer="">None of them</button></span></div>` : '') +
+    '';
+  $('#quest-follow-part').innerHTML = (S.game?.log ? L`<label class="tree-follow"><input type="checkbox" id="quest-follow" ${S.log_quests ? 'checked' : ''}> <span>Tick off quests with passive points by itself</span></label><div class="quiet small">The game writes into its log when a quest gives you passive points. The other rewards are not in the log.</div>` : '');
+}
+async function answerQuestLog(data) {
+  try { await api('/api/quests/log', data); } catch (e) { showMessage(e.message); }
+  poll(true);
+}
+$('#quest-log').addEventListener('click', e => {
+  const b = e.target.closest('[data-quest-answer]');
+  if (!b) return;
+  b.dataset.questAnswer ? saveChar({ quests: { [b.dataset.questAnswer]: true } }) : answerQuestLog({ none: true });
+});
+$('#quest-follow-part').addEventListener('change', e => { if (e.target.id === 'quest-follow') answerQuestLog({ on: e.target.checked }); });
+function renderQuests() {
+  renderQuestLog();
+  const box = $('#quests');
+  if (box.contains(document.activeElement)) return;
+  const currentAct = S.calculated.act, area = S.status.area || S.game?.place;
+  const byAct = new Map();
+  for (const q of S.char.quests || []) { if (!byAct.has(q.act)) byAct.set(q.act, []); byAct.get(q.act).push(q); }
+  const row = q => {
+    const here = area && q.area === area;
+    const image = (S.quest_images || {})[q.id];
+    const open = !q.done && S.quest_choices[q.id];
+    return `<label class="${here ? 'quest-here' : ''}"><input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''}>` +
+      `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done ? 'done' : ''}">` +
+      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · ${open ? L('choose one:') : `<b>${esc(rewardText(q.reward))}</b>`}</span></label>` +
+      (open ? `<div class="quest-options">${open.map(o => `<button type="button" class="quest-option${o.key === q.guide ? ' guide' : ''}" data-pick="${esc(q.id)}" value="${esc(o.key)}" ` +
+        `title="${o.key === q.guide ? L('Your guide takes this. Click it when you have taken it.') : L('Click it when you have taken it.')}">${o.key === q.guide ? '★ ' : ''}${esc(rewardText(o.reward))}</button>`).join('')}` +
+        (q.guide ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
+  };
+  // Every quest of the act, also those without a permanent reward. Those that are listed above share their tick
+  const everything = act => {
+    const list = (ALL_QUESTS?.list || []).filter(q => q.act === act);
+    if (!list.length) return '';
+    const own = new Map((S.char.quests || []).map(q => [q.id, q.done])), done = q => (own.has(q.reward_id) ? own.get(q.reward_id) : ALL_QUESTS.done.includes(q.id));
+    return `<details class="act-all" data-all="${act}" ${renderQuests.all.has(act) ? 'open' : ''}><summary>${L`All quests (${list.filter(done).length} of ${list.length})`}</summary>` +
+      list.map(q => `<label><input type="checkbox" ${own.has(q.reward_id) ? `data-quest="${esc(q.reward_id)}"` : `data-side="${esc(q.id)}"`} ${done(q) ? 'checked' : ''}><span class="${done(q) ? 'done' : ''}">` +
+        `<b>${esc(q.name)}</b> <span class="quest-kind">${q.kind === 'main' ? L('Main quest') : L('Side quest')}</span>` +
+        (q.rewards.length ? ` ${q.rewards.map(g => g.map(x => (x.guide ? '★ ' : '') + esc(x.name)).join(' / ')).join(' · ')}` : '') +
+        (q.text ? `<div class="quiet small">${esc(q.text)}</div>` : '') + '</span></label>').join('') + '</details>';
+  };
+  // One line for each act, only yours is open. What you open or close yourself stays that way until the next act
+  box.innerHTML = [...byAct].map(([act, qs]) => {
+    const n = qs.filter(q => q.done).length, mine = act === currentAct, key = `${currentAct}:${act}`, open = renderQuests.open.get(key) ?? mine;
+    const count = n === qs.length ? `<span class="good">✓ ${L('all done')}</span>` : act > currentAct && !n ? L`${qs.length} rewards` : `<span class="${act < currentAct ? 'left-behind' : ''}">${L`${n} of ${qs.length} done`}</span>`;
+    return `<details class="act-part${mine ? ' now' : ''}" data-act="${key}" ${open ? 'open' : ''}><summary><span class="fold-arrow" aria-hidden="true">▸</span><span>${act >= 7 ? L('Endgame') : L('Act ') + act}${mine ? L(' · you are here') : ''}</span><span class="act-count small quiet">${count}</span></summary>` +
+      `<div class="quests">${qs.map(row).join('')}${everything(act)}</div></details>`;
+  }).join('');
+}
+renderQuests.open = new Map();
+renderQuests.all = new Set(); // the acts whose whole list is open, also after a restart
+try { renderQuests.all = new Set(JSON.parse(localStorage.getItem('armory-quests-open') || '[]')); } catch { /* closed */ }
+const rewardText = r => LS(G(r || ''));
+let ALL_QUESTS = null; // loaded with the tab
+async function loadAllQuests() {
+  try { ALL_QUESTS = await api('/api/quests'); } catch { ALL_QUESTS = null; }
+  if (S) renderQuests();
+}
+window.addEventListener('gamelanguage', () => { if (ALL_QUESTS) loadAllQuests(); });
+$('#quests').addEventListener('toggle', e => {
+  const d = e.target.closest('.act-part');
+  if (d && e.target === d) renderQuests.open.set(d.dataset.act, d.open);
+  const all = e.target.closest('.act-all');
+  if (all && all.open !== renderQuests.all.has(+all.dataset.all)) {
+    all.open ? renderQuests.all.add(+all.dataset.all) : renderQuests.all.delete(+all.dataset.all);
+    try { localStorage.setItem('armory-quests-open', JSON.stringify([...renderQuests.all])); } catch { /* only until the page is closed */ }
+  }
+}, true);
+$('#quests').addEventListener('change', async e => {
+  const cb = e.target;
+  cb.blur();  // the list is not drawn again while something in it has the focus
+  if (cb.dataset.side) {
+    ALL_QUESTS.done = cb.checked ? [...ALL_QUESTS.done, cb.dataset.side] : ALL_QUESTS.done.filter(x => x !== cb.dataset.side);
+    renderQuests();
+    return saveChar({ side_quests: { [cb.dataset.side]: cb.checked } });
+  }
+  const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id);
+  if (cb.checked && S.quest_choices[id] && !q.guide) {  // without a guide only you know what you took
+    const key = await runDialog(L`<p>Which reward did you take?</p><div class="ask-options">${S.quest_choices[id].map(o => `<button class="button" value="${esc(o.key)}">${esc(rewardText(o.reward))}</button>`).join('')}</div>`, () => {});
+    if (!key) { cb.checked = false; return; }
+    return saveChar({ picks: { [id]: key } });
+  }
+  saveChar({ quests: { [id]: cb.checked } });
+});
+$('#quests').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick], [data-ask-reward]');
+  if (!b) return;
+  b.blur();
+  if (b.dataset.pick) return saveChar({ picks: { [b.dataset.pick]: b.value } });
+  const q = S.char.quests.find(x => x.id === b.dataset.askReward);
+  showTab('advisor');
+  $('#question').value = L`Which reward should I take for “${rewardText(q.name.split(' (')[0])}”: ${S.quest_choices[q.id].map(o => rewardText(o.reward)).join(' / ')}?`;
+  $('#question').focus();
+});
+
 // ---------- Search strings ----------
 function renderSearches() {
-  $('#search-list').innerHTML = SEARCHES.map(s => `<div class="search-entry"><div class="search-header"><b>${esc(LS(s.name))}</b>` +
-    `<span class="search-source">${esc(LS(s.source))}</span></div>` +
-    `<code class="search-string" title="${esc(s.string)}">${esc(s.string)}</code>` +
-    (s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : '') +
-    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`) +
-    L`<div class="button-group"><button class="button gold mini" data-search="copy" data-id="${s.id}">Copy</button>` +
-    L`<button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
+  $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(LS(s.name))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
+    `<button class="button gold small" data-search="copy" data-id="${s.id}">${L('Copy')}</button><span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
+    `<code class="search-string">${esc(s.string)}</code>${s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : ''}` +
+    L`<div class="button-group"><button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
-    L`<span class="quiet small">${s.string.length} characters</span></div></div>`).join('') || L('<div class="quiet small">No search strings yet.</div>');
+    L`<span class="quiet small">${s.string.length} characters</span> <span class="search-source">${esc(LS(s.source))}</span></div></details>` +
+    ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>');
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fallback below */ }
@@ -84,6 +173,7 @@ $('#search-list').addEventListener('click', async e => {
   const b = e.target.closest('[data-search]');
   const s = b && SEARCHES.find(x => x.id === b.dataset.id);
   if (!s) return;
+  e.preventDefault();  // the button is inside of the line that opens the search
   if (b.dataset.search === 'copy') {
     const ok = await copyText(s.string);
     b.textContent = ok ? L('Copied ✓') : L('Error');

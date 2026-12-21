@@ -15,6 +15,7 @@ The app has become crowded, so it is being tidied up tab by tab. Nothing has bee
 - **Kept items are a list** with one line for each item. Click it to see the reason of the AI and the numbers
 - **Fewer buttons:** what you need less often is behind **More**, such as the wiki, the modifier tiers and **Archive all**
 - **The character tab fits on one screen:** your gear on the left, your values on the right, and **What stands out** at the top, such as low resistances or attributes that are only just enough. Every resistance shows its value in the next act. The fields only appear when you click **Update values**
+- **The campaign fits on one screen:** where you are at the top, one list of what to do next, and only your act is open. Finished acts and search strings take one line each
 - **The passive tree has one panel instead of five windows,** never longer than the tree: how many points you have used, and **What next?**, **Differences** and **Update tree**. A node is only listed once
 - **Every skill is listed once:** one line with its supports, what they bring and the best suggestion. Click it for everything else. At the top you see whether your skills match the guide
 - **Editing the tree** is behind **Edit** above the tree, so there is more room to look at it

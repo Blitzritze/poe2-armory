@@ -145,31 +145,33 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 
   <!-- Campaign: where you are, what there is to get here, quest rewards, search strings -->
   <section id="tab-campaign" class="tab">
-    <div class="campaign">
-      <div class="window">
-        <div class="plate-title"><span class="plate">Now</span></div>
-        <div id="camp-now"></div>
-      </div>
-      <div class="camp-column">
-      <div class="window">
-        <div class="plate-title"><span class="plate">Search strings</span></div>
-        <div class="quiet small">Copy, then paste into the search field of a vendor window or your stash in the game (Ctrl+V). Matching items light up.</div>
-        <div class="search-ways"><button id="search-build" class="button gold small">Build a search</button></div>
-        <div id="search-builder" class="search-builder" hidden></div>
-        <div class="search-new"><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
-          <button id="search-ai" class="button small">Create with AI</button></div>
-        <div id="search-message" class="small"></div>
-        <div id="search-list"></div>
-        <details class="search-own"><summary>Save your own search string</summary>
-          <div class="search-new"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
-            <button id="search-add" class="button small">Save</button></div></details>
-      </div>
-      <div class="window">
-        <div class="plate-title"><span class="plate">Quest rewards</span></div>
-        <div class="quiet small">Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.</div>
-        <div id="quest-log" class="small"></div>
-        <div id="quests" class="quests"></div>
-      </div>
+    <div class="camp-stage char-stage">
+      <div class="window camp-head" id="camp-head"></div>
+      <div class="char-columns">
+        <div class="char-column">
+          <div class="window"><h4 class="char-h">What to do next</h4><div id="camp-now"></div></div>
+          <div class="window">
+            <div class="char-h-line"><h4 class="char-h">Search strings</h4><button class="help-button" data-more="search-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button>
+              <span class="button-group"><button class="button small more-button" data-more="search-extra" aria-expanded="false">More</button><button id="search-build" class="button small">Build a search</button></span></div>
+            <div id="search-help" class="quiet small" hidden>Copy, then paste into the search field of a vendor window or your stash in the game (Ctrl+V). Matching items light up.</div>
+            <div id="search-builder" class="search-builder" hidden></div>
+            <div id="search-extra" hidden>
+              <div class="search-new"><input id="search-wish" type="text" placeholder="What are you looking for? E.g. “rings with lightning res and life”">
+                <button id="search-ai" class="button small">Create with AI</button></div>
+              <div class="search-new search-own"><input id="search-name" type="text" placeholder="Name"><input id="search-string" type="text" placeholder='e.g. &quot;Rings&quot; &quot;Lightning Res&quot;'>
+                <button id="search-add" class="button small" title="Save your own search string">Save</button></div>
+            </div>
+            <div id="search-message" class="small"></div>
+            <div id="search-list"></div>
+          </div>
+        </div>
+        <div class="window">
+          <div class="char-h-line"><h4 class="char-h">Quest rewards</h4><button class="help-button" data-more="quest-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button></div>
+          <div id="quest-help" class="quiet small" hidden>Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.</div>
+          <div id="quest-log" class="small"></div>
+          <div id="quests"></div>
+          <div id="quest-follow-part" class="small"></div>
+        </div>
       </div>
     </div>
   </section>
