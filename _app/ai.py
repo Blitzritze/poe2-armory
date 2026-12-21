@@ -360,7 +360,7 @@ def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: 
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, cwd=str(folder), env=ai_accounts.environment(), creationflags=NO_WINDOW)
     except FileNotFoundError:
-        raise AiError("Claude Code is not installed on this PC. You can choose another provider in the Advisor under “AI”.")
+        raise AiError("Claude Code is not installed on this PC. You can choose another provider in the settings under “AI”.")
     except subprocess.TimeoutExpired:
         raise AiError(f"Claude did not answer within {timeout} s.")
     try:
@@ -380,9 +380,9 @@ def _image_b64(image: Path) -> tuple[str, str]:
 def _openai(a: str, prompt: str, system: str, image: Path | None, timeout: int, json_answer: bool) -> dict:
     on, m, key = PROVIDERS[a], model(a), api_key(a)
     if not m:
-        raise AiError(f"No model chosen for {on['name']} yet (Advisor → AI).")
+        raise AiError(f"No model chosen for {on['name']} yet (Settings → AI).")
     if not key and not on.get("key_optional"):
-        raise AiError(f"The API key for {on['name']} is missing (Advisor → AI).")
+        raise AiError(f"The API key for {on['name']} is missing (Settings → AI).")
     content: object = prompt
     if image:
         data, type_ = _image_b64(image)
@@ -455,7 +455,7 @@ def ollama_info(m: str) -> dict:
 def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_answer: bool) -> dict:
     m = model("ollama")
     if not m:
-        raise AiError("No model chosen for Ollama yet (Advisor → AI).")
+        raise AiError("No model chosen for Ollama yet (Settings → AI).")
     try:
         info = ollama_info(m)
         if image and "vision" not in info["capabilities"]:
@@ -499,7 +499,7 @@ def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeo
     a = provider()
     kind, limit = PROVIDERS[a]["kind"], limit_chars()
     if limit and len(prompt) + len(system) > limit + ANSWER_TOKENS / 2 * CHARS_PER_TOKEN:
-        raise AiError(f"The request is too long for the chosen context length ({context_length()} tokens). You can increase it in the Advisor under “AI”.")
+        raise AiError(f"The request is too long for the chosen context length ({context_length()} tokens). You can increase it in the settings under “AI”.")
     r = (_claude(prompt, system, image, timeout, folder, json_answer) if kind == "claude" else
          ai_accounts.ask(a, model(a), prompt, system, image, max(timeout, 600)) if kind == "subscription" else
          _ollama(prompt, system, image, timeout, json_answer) if kind == "ollama" else

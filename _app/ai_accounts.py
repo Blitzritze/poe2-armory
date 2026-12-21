@@ -79,7 +79,7 @@ def exe(a: str) -> str | None:
 def _start(a: str) -> list[str]:
     e = exe(a)
     if not e:
-        raise AiError(f"{PROGRAMS[a]['program']} is not installed (Advisor → AI).")
+        raise AiError(f"{PROGRAMS[a]['program']} is not installed (Settings → AI).")
     return [e]
 
 
@@ -183,7 +183,7 @@ def _error(a: str, text: str) -> AiError:
         return AiError(f"The quota of your {p['account']} account is used up right now. Please try again later. ({text})")
     if re.search(r"not (logged|signed) in|log ?in|sign ?in|unauthori[sz]ed|authenticat|\b401\b|api key", text, re.I):
         _STATUS.pop(a, None)
-        return AiError(f"Not signed in to {p['account']}. Advisor → AI → “Sign in”. ({text})")
+        return AiError(f"Not signed in to {p['account']}. Settings → AI → “Sign in”. ({text})")
     if re.search(r"model", text, re.I) and re.search(r"not (found|supported|available|exist)|unknown|unsupported|does not exist|invalid", text, re.I):
         return AiError(f"{p['account']} does not know this model or your subscription does not include it. ({text})")
     return AiError(f"{p['program']} reports an error: {text or 'no output'}")
@@ -261,9 +261,9 @@ def ask(a: str, m: str, prompt: str, system: str, image: Path | None, timeout: i
     """A question via the subscription: {"answer", "costs", "duration_ms", "token"}."""
     p = PROGRAMS[a]
     if what := missing(a):  # with every request as well: never with an API key
-        raise AiError(f"{what} (Advisor → AI)")
+        raise AiError(f"{what} (Settings → AI)")
     if not m:
-        raise AiError(f"No model chosen for {p['account']} yet (Advisor → AI).")
+        raise AiError(f"No model chosen for {p['account']} yet (Settings → AI).")
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="armory-ai-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp) / "work"  # empty folder: the program gets to see nothing but the image

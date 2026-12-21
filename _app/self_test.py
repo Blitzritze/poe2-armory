@@ -63,7 +63,7 @@ def ai(f: dict) -> dict:
     if not a["chosen"]:
         return point("AI", None, "None chosen. Everything that needs no AI works.")
     if a["missing"]:
-        return point("AI", False, f"{a['name']} · {a['missing']}", "Advisor → AI → Provider and model shows what to do.")
+        return point("AI", False, f"{a['name']} · {a['missing']}", "Settings → AI → Provider and model shows what to do.")
     return point("AI", True, f"{a['name']} is ready.")
 
 

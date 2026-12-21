@@ -2141,7 +2141,7 @@ def load_game_data(reason: str) -> None:
         own = gamedata.affected(b["changes"], own_items())
         gamedata.set_status(affected=own if b["changes"] else gamedata.status().get("affected", []))
         if own:
-            set_notification("game_data", "Game data changed", f"{len(own)} mod(s) on your items have new values. Details in the Advisor.")
+            set_notification("game_data", "Game data changed", f"{len(own)} mod(s) on your items have new values. Details in the settings.")
         STATUS["game_data"] = {"running": True, "text": "fixed lists and skills"}
         check_facts()
         gamedata.load_supports(own_skills())
@@ -2412,7 +2412,7 @@ _SHORT = threading.local()  # what context() left out for small models
 
 
 def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
-    """A question to the selected AI (provider and model: Advisor → AI)."""
+    """A question to the selected AI (provider and model: Settings → AI)."""
     with LOCK:
         STATUS["ai_active"] = STATUS.get("ai_active", 0) + 1  # no change of the profile while this is running
     try:
