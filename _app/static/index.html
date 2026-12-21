@@ -213,38 +213,31 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <!-- Skills: skill gems with supports as in the skill panel -->
   <section id="tab-skills" class="tab">
     <div class="skills-stage">
-      <div id="skills-panel" class="skill-panel"></div>
-      <aside class="side-column">
-        <div class="window">
-          <div class="plate-title"><span class="plate">Record</span></div>
-          <div id="skills-status"></div>
-          <details class="notice"><summary>How it works</summary>
-            <ol class="skills-guide small">
-              <li>Turn on <b>Gem mode</b>.</li>
-              <li>Open the skill panel in the game (G) and copy a skill gem with <b>Ctrl+Alt+C</b>.</li>
-              <li>Then copy its supports from your inventory. They belong to this skill until the next skill gem comes.</li>
-              <li>Done: turn off Gem mode. Copied items go to the loot tab again.</li>
-            </ol>
-            <div class="quiet small">To update a skill, copy it again; the supports you copy next replace its old ones. The weapon skill comes from your weapon, record its supports via “Record supports”.</div>
-          </details>
+      <div class="window skills-top">
+        <div id="skills-guide"></div>
+        <div class="button-group">
+          <span id="skills-extra" class="button-group" hidden>
+            <button class="button" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
+            <button class="button" id="guide-shot" title="A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
+          </span>
+          <button class="button more-button" data-more="skills-extra" aria-expanded="false">More</button>
+          <span id="skills-mode"></span><button class="help-button" data-more="skills-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button>
+          <button class="button gold" id="guide-ai" title="The AI compares your skills and supports with the guide for your act">Compare with guide</button>
         </div>
-        <div class="window">
-          <div class="plate-title"><span class="plate">Guide</span></div>
-          <div id="skills-guide"></div>
-          <div class="button-group" style="margin-top:8px">
-            <button class="button small" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
-            <button class="button small" id="guide-shot" title="A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
-            <button class="button gold small" id="guide-ai" title="The AI compares your skills and supports with the guide for your act">Compare with guide</button>
-          </div>
-          <div id="guide-message" class="small"></div>
-          <div id="ai-skills" class="ai-answer md"></div>
+        <div id="skills-help" class="small" hidden>
+          <ol class="skills-guide">
+            <li>Turn on <b>Gem mode</b>.</li>
+            <li>Open the skill panel in the game (G) and copy a skill gem with <b>Ctrl+Alt+C</b>.</li>
+            <li>Then copy its supports from your inventory. They belong to this skill until the next skill gem comes.</li>
+            <li>Done: turn off Gem mode. Copied items go to the loot tab again.</li>
+          </ol>
+          <div class="quiet">To update a skill, copy it again; the supports you copy next replace its old ones. The weapon skill comes from your weapon, record its supports via “Record supports”.</div>
         </div>
-        <div class="window">
-          <div class="plate-title"><span class="plate">Manage</span></div>
-          <div id="skills-pob"></div>
-          <div id="skills-list"></div>
-        </div>
-      </aside>
+        <div id="guide-message" class="small"></div>
+      </div>
+      <div id="ai-skills" class="ai-answer md"></div>
+      <div id="skills-list" class="window skills-list"></div>
+      <div id="skills-pob"></div>
     </div>
   </section>
 

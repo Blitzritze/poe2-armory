@@ -269,7 +269,7 @@ def stash(tab: dict) -> None:
     f.save(f"stash-{tab['id']}", f.light(1.0) * border_vignette(f)[..., None] * .86)
 
 
-# --- Game windows: character, inventory, skills ---------------------------------------------------------
+# --- Game windows: character, inventory ---------------------------------------------------------
 
 STONE = (66, 62, 56)
 
@@ -439,42 +439,6 @@ def draw_inventory() -> None:
     f.save("inventory", f.light(.95) * border_vignette(f, .42)[..., None] * .78, quality=88)
 
 
-SOCKETS = (18.16, 32.12, 44.27, 56.41, 68.67, 80.59)  # centres of the six sockets in percent, like SOCKET_X in skills.js
-
-
-def draw_skills() -> None:
-    f = reason(881, 237, 31)
-    banner(f, 118)
-    f.ledge(f.rectangle(12, 126, 869, 210, 3), 2.2, 3, BRONZE, .35)
-    for x in (70, 811):
-        f.ledge(f.circle(x, 168, 28), 2.4, 3.2, BRONZE, .4); f.ledge(f.circle(x, 168, 18), 1.4, 2)
-    slab(f, 160, 136, 721, 200, 2, 6)
-    f.ledge(np.abs(f.y - 219), 2, 2.6)
-    for x in (4, 877):
-        f.ledge(np.abs(f.x - x), 2.6, 4, (84, 70, 48))
-    f.save("skills-header", f.light(.95) * .80, quality=88)
-    f = reason(881, 198, 37)
-    f.ledge(f.rectangle(60, 5, 821, 172, 2), 1.8, 2.6, BRONZE, .3)
-    top = f.rectangle(64, 9, 817, 72, 1)
-    f.deepen(top, -2.5, 1.2)
-    slab(f, 131, 10, 192, 70, 0, 5)
-    slab(f, 585, 20, 750, 60, 0, 4)
-    chain = f.rectangle(80, 80, 801, 166, 4)
-    f.deepen(chain, 4, 1.6); f.colour *= np.where(chain < 0, .7, 1)[..., None]
-    for i, p in enumerate(SOCKETS):
-        x = p / 100 * 881
-        k = f.circle(x, 122, 43 if not i else 36)
-        f.deepen(k, 5, 1.6); f.colourise(np.clip(-k / 3, 0, 1) * .75, (20, 16, 12), .05)
-        f.ledge(k, 2.8 if not i else 2, 4.6 if not i else 3, GOLD if not i else (104, 84, 54), .6 if not i else .3)
-        if i:
-            f.ledge(f.circle(x, 122, 29), 1.1, 1.5)
-            v = f.segment(SOCKETS[i - 1] / 100 * 881 + (45 if i == 1 else 38), 122, x - 38, 122)
-            f.ledge(v, 3, 3, (104, 84, 54), .4)
-    for x in (4, 877):
-        f.ledge(np.abs(f.x - x), 2.6, 4, (84, 70, 48))
-    f.save("skills-row", f.light(.95) * .80, quality=88)
-
-
 # --- Vector graphics: symbols and outlines -----------------------------------------------------------------
 
 def svg(name: str, content: str, colours=("#e9dcc0", "#8f7a56"), field=48) -> None:
@@ -526,7 +490,7 @@ def symbols() -> None:
     print("Symbols:", len(VALUES) + len(OUTLINES) + 1)
 
 
-PARTS = {"character": draw_character, "inventory": draw_inventory, "skills": draw_skills, "symbols": symbols}
+PARTS = {"character": draw_character, "inventory": draw_inventory, "symbols": symbols}
 
 
 def main() -> None:

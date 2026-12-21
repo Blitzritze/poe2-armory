@@ -259,18 +259,22 @@ Every button that reads a screenshot first asks which one. It shows the latest s
 > [!NOTE]
 > How much damage a support adds, and which ones would add more, needs [Path of Building 2](#damage-and-the-largest-hits-you-survive). Everything else here works without it.
 
+Every skill has one line: its level, its supports and what they bring. On the right is the most useful hint: what your guide has and you do not, a free socket, or the support that would add the most damage. Click a line to see all suggestions and the supports the game recommends, and to remove something.
+
+To record your skills:
+
 1. Switch on **Gem mode**.
 2. Open the skill window in the game and copy a skill gem with `Ctrl+Alt+C`.
 3. Copy its supports. They belong to this skill until you copy the next skill gem.
 4. Switch **Gem mode** off.
 
-Copy a skill again to update it. The skill that comes from your weapon is added automatically. Use **Record supports** for its supports.
+Copy a skill again to update it. The skill that comes from your weapon is added automatically. Click its line and use **Record supports** for its supports.
 
 Levels are shown as in the game, including the bonuses from your gear. The requirements of your gems count when the app looks for attribute traps.
 
 The AI knows which weapon each recorded skill needs and whether you wear it. It also gets this for skills you only name in a question, for example “Is Lightning Arrow any good for me?”. The app reads it from poe2db.tw.
 
-**Read build file** or **Read guide screenshot** stores the gems your guide recommends for your act. Each skill then shows what is missing, and **Compare with guide** asks the AI for concrete steps.
+**Read build file** or **Read guide screenshot** (both under **More**) stores the gems your guide recommends for your act. The top of the tab then says whether everything matches, each skill shows what is missing, and **Compare with guide** asks the AI for concrete steps.
 
 ## Passive tree
 

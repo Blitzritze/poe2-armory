@@ -189,7 +189,9 @@ window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-sk
       el.title = Math.abs(total) >= .1 ? pobParts(e).replace(/<[^>]+>/g, '') : L('It can still be good: area, duration, ailments and similar effects are not part of the damage');
     }
     const least = Math.min(...Object.values(x.own).map(pobTotal)), better = x.others.filter(o => pobTotal(o.effect) >= 1 && (o.replaces || pobTotal(o.effect) > least)).sort((a, b) => pobTotal(b.effect) - pobTotal(a.effect)).slice(0, 3);
-    const line = $('.sk-better', box);
-    if (line) line.innerHTML = better.length ? L`<span class="quiet">Would add damage:</span> ` + better.map(o => `<span class="nowrap">${esc(G(o.name))} ${percentSpan(Math.round(pobTotal(o.effect) * 10) / 10)}${pobSide(o.effect).length ? ` <span class="quiet">(${pobSide(o.effect).join(', ')})</span>` : ''}${o.replaces ? L` <span class="quiet">(instead of ${esc(G(o.replaces))})</span>` : ''}${o.guide ? L(' <span class="near-target" title="Your guide takes it as well">★</span>') : ''}</span>`).join(' · ') : '';
+    const text = list => list.length ? L`<span class="quiet">Would add damage:</span> ` + list.map(o => `<span class="nowrap">${esc(G(o.name))} ${percentSpan(Math.round(pobTotal(o.effect) * 10) / 10)}${pobSide(o.effect).length ? ` <span class="quiet">(${pobSide(o.effect).join(', ')})</span>` : ''}${o.replaces ? L` <span class="quiet">(instead of ${esc(G(o.replaces))})</span>` : ''}${o.guide ? L(' <span class="near-target" title="Your guide takes it as well">★</span>') : ''}</span>`).join(' · ') : '';
+    const all = $('.sk-better', box), best = $('.sk-best', box);
+    if (all) all.innerHTML = text(better);
+    if (best) best.innerHTML = text(better.slice(0, 1));
   }
 });

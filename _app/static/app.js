@@ -656,7 +656,7 @@ function keptRow(a) {
     `<span class="kept-what"><span class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</span><span class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) : '')}</span></span>` +
     `<span class="kept-verdict">${a.verdict ? L`<span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI: ${esc(LS(a.verdict))}</span>` : ''}</span>` +
     `<span class="kept-say">${best ? summaryLine(best) : reason ? `<span class="quiet">${L('AI')}: ${esc(shortReason(reason))}</span>` : ''}</span>` +
-    `${best ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="kept-arrow" aria-hidden="true">▸</span></summary>` +
+    `${best ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<div class="kept-open">${reason ? L`<div class="kept-reason small">AI: ${esc(shortReason(reason, 99, 1200))}</div>` : ''}${inside}${others ? `<div class="button-group other-slots">${others}</div>` : ''}` +
     `${baseHtml(a.base)}${tiersHtml(it)}${craftingHtml(a.crafting)}` +
     L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;

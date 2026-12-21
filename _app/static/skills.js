@@ -1,17 +1,15 @@
 'use strict';
-// Skills: skill gems with their supports as in the skill panel of the game (G).
+// Skills: one line for every skill gem with its supports and what they bring, a click opens the rest.
 // They are recorded in gem mode with Ctrl+Alt+C: skill gem, then its supports, then the next skill gem …
-// Background: drawn for this app (static/frames), images of the gems from the poe2wiki.
+// Images of the gems from the poe2wiki.
 
 let SKILLS = null;
-const ROWS = 10; // weapon skill + 9 skill gems as in the game
-const SOCKET_X = [18.16, 32.12, 44.27, 56.41, 68.67, 80.59]; // centres in % of the width (881 px)
 const GEM_COLOUR = { str: '#c8503c', dex: '#4fae45', int: '#4a86d8' };
 const ATTR_SHORT = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 
 async function loadSkills() {
   try { SKILLS = await api('/api/skills'); renderSkills(); }
-  catch (e) { $('#skills-panel').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  catch (e) { $('#skills-list').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadSkills = loadSkills;
 
@@ -36,72 +34,60 @@ function gemTip(info, name, kind) {
     (effect ? `<div class="tt-divider"></div>${effect}` : '') + '</div></div>';
 }
 
-function rowHtml(g, i) {
-  if (!g) return `<div class="sk-row empty"></div>`;
-  const target = SKILLS.gem_mode && SKILLS.target && SKILLS.target.id === g.id;
-  const info = g.info;
-  const sockets = g.weapon ? g.supports.length : Math.max(info.sockets, g.supports.length);
-  let h = `<div class="sk-row${target ? ' target' : ''}" data-group="${i}">`;
-  h += `<div class="sk-symbol" data-tip="${i}:-1">${g.weapon ? weaponSymbol(g.name) : gemImage([g.name + '|skill', g.name], info.colour)}</div>`;
-  h += `<div class="sk-name">${esc(LS(G(g.name)))}</div>`;
-  if (info.level) h += `<div class="sk-level">${esc(gameWord('Level'))}: <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} from the gem, +${info.bonus} from gear` : L('Gem level')}">${info.level}</span></div>`;
-  h += `<div class="sk-box">${g.weapon ? L('Weapon skill') : info.quality ? L`Quality +${info.quality}%` : ''}</div>`;
-  h += `<div class="sk-socket main${g.weapon ? ' weapon' : ''}" style="left:${SOCKET_X[0]}%" data-tip="${i}:-1">${g.weapon ? WEAPON_IMAGE : gemImage([g.name], info.colour)}</div>`;
-  for (let s = 0; s < 5; s++) {
-    const sup = g.supports[s];
-    if (sup) h += `<div class="sk-socket" style="left:${SOCKET_X[s + 1]}%" data-tip="${i}:${s}">${gemImage([sup.name], sup.colour)}</div>`;
-    else if (s < sockets || (!g.weapon && s < info.sockets)) h += `<div class="sk-socket open" style="left:${SOCKET_X[s + 1]}%"></div>`;
-  }
-  return h + (target ? L('<div class="sk-target-note">Supports go here</div>') : '') + '</div>';
+// What the guide says about one skill: supports that are missing, and ones that are not in it
+function deviations(name) {
+  const gv = SKILLS.guide || {}, v = (gv.skills || []).find(s => s.skill === name);
+  if (!v) return [];
+  return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv)}) this support belongs here">+ ${esc(G(n))}<span data-support="${esc(n)}"></span></span>`)
+    .concat(v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (${guideAct(gv)})">${esc(G(n))} not in the guide</span>`));
+}
+const skillOf = x => esc(LS(G(x.name)));
+function skillRow(x, i) {
+  const info = x.info, target = SKILLS.gem_mode && SKILLS.target?.id === x.id, free = x.weapon ? 0 : Math.max(0, info.sockets - x.supports.length), other = deviations(x.name);
+  const level = `${esc(gameWord('Level'))} <span class="${info.bonus ? 'aug' : ''}" title="${info.bonus ? L`${info.gem_level} from the gem, +${info.bonus} from gear` : L('Gem level')}">${info.level || '?'}</span>`;
+  const supports = x.supports.map((s, n) => `<span class="sk-cell"><span class="sk-gem" data-tip="${i}:${n}">${gemImage([s.name], s.colour)}</span><span class="sk-what"><span class="sk-support-name">${esc(G(s.name))}</span><span class="small" data-support="${esc(s.name)}"></span></span></span>`).join('') +
+    `<span class="sk-gem open" title="${esc(L('Free socket'))}"></span>`.repeat(free) + (x.weapon && !x.supports.length ? L('<span class="quiet small">no supports recorded</span>') : '');
+  // On the right only one thing: what the guide says, otherwise a free socket, otherwise the best support that is missing
+  const side = target ? L('<span class="good">Supports go here</span>') : other.length ? other.slice(0, 2).join('') + (other.length > 2 ? ` <span class="quiet small">+${other.length - 2}</span>` : '')
+    : free ? `<span class="sk-free">${free === 1 ? L('1 free socket') : L`${free} free sockets`}</span>` : '<span class="sk-best"></span>';
+  return `<details class="sk-row${target ? ' recording' : ''}" data-skill="${x.id}" ${stayOpen(`skill-${x.id}`)}><summary><span class="sk-gem main" data-tip="${i}:-1">${x.weapon ? weaponSymbol(x.name) : gemImage([x.name + '|skill', x.name], info.colour)}</span>` +
+    `<span class="sk-title"><b>${skillOf(x)}</b><span class="quiet small">${x.weapon ? L('Weapon skill') : level + (info.quality ? ` · ${L`Quality +${info.quality}%`}` : '')}</span></span>` +
+    `<span class="sk-cells">${supports}</span><span class="sk-side small">${side}</span><span class="fold-arrow" aria-hidden="true">▸</span></summary><div class="sk-open">` +
+    (other.length > 2 ? `<div class="sk-supports">${other.join('')}</div>` : '') + '<div class="small sk-better"></div>' +
+    ((x.recommended || []).length ? L`<div class="sk-recommended"><div class="quiet small">Supports recommended by the game</div>` +
+      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
+      L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></div>') : '') +
+    (x.supports.length ? L`<div class="sk-supports"><span class="quiet small">Remove a support:</span> ${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
+      L`<button title="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +
+    L`<div class="button-group"><button class="button small" data-sk="target" data-id="${x.id}" title="Gem mode on: the next supports you copy replace those of ${skillOf(x)}">Record supports</button>` +
+    (x.weapon ? '' : L`<button class="button small" data-sk="delete" data-id="${x.id}">Remove skill</button>`) + wikiLink(x.name) + '</div></div></details>';
 }
 
 function renderSkills() {
   if (!SKILLS) return;
-  const g = SKILLS.groups;
-  const k = SKILLS.capacity, m = SKILLS.capacity_max;
-  const capacity = ['str', 'dex', 'int'].map(a => `${ATTR_SHORT[a]} <span class="sk-cap">(${k[a]}/${m[a]})</span>`).join(', ');
-  const rows = [];
-  for (let i = 0; i < Math.max(ROWS, g.length); i++) rows.push(rowHtml(g[i], i));
-  $('#skills-panel').innerHTML = L`<div class="sk-header"><div class="panel-title">Skills</div><div class="sk-capacity"><div>Support Gem Capacity:</div><div>${capacity}</div></div></div>` +
-    rows.join('') + '<div class="sk-footer"></div>';
-  const z = SKILLS.target;
-  $('#skills-status').innerHTML = SKILLS.gem_mode
-    ? L`<div class="good">Gem mode on.</div><div class="small">${z ? L`Copied supports go to <b>${esc(LS(G(z.name)))}</b>${z.new ? L(' (replacing its current ones)') : ''}.` : L('Now copy a skill gem.')}</div>` +
-      L`<button class="button small" data-sk="mode-off" style="margin-top:6px">Turn off Gem mode</button>`
-    : L`<div class="quiet small">Copy a skill gem and then its supports with Ctrl+Alt+C while Gem mode is on.</div><button class="button gold small" data-sk="mode-on" style="margin-top:6px">Turn on Gem mode</button>`;
-  const gv = SKILLS.guide || {};
-  const deviations = name => {
-    const v = (gv.skills || []).find(s => s.skill === name);
-    if (!v) return '';
-    return v.missing.map(n => L`<span class="sk-guide missing" title="According to the guide (${guideAct(gv)}) this support belongs here">+ ${esc(G(n))}<span data-support="${esc(n)}"></span></span>`).join('') +
-      v.extra.map(n => L`<span class="sk-guide extra" title="Not listed for this skill in the guide (${guideAct(gv)})">${esc(G(n))} not in the guide</span>`).join('');
-  };
+  $('#skills-mode').innerHTML = SKILLS.gem_mode ? L('<button class="button" data-sk="mode-off">Turn off Gem mode</button>') : L('<button class="button" data-sk="mode-on">Turn on Gem mode</button>');
   renderGuide();
-  $('#skills-list').innerHTML = g.map((x, i) => `<div class="sk-entry" data-skill="${x.id}"><div class="sk-entry-header"><b>${esc(LS(G(x.name)))}</b>` +
-    `<span class="quiet small">${x.weapon ? L('Weapon') : x.info.sockets ? L`Level ${x.info.level || '?'} · ${x.supports.length}/${x.info.sockets} supports` : L`Level ${x.info.level || '?'}`}</span></div>` +
-    `<div class="sk-supports">${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}<span class="small" data-support="${esc(s.name)}"></span>` +
-      L`<button title="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('') ||
-      L('<span class="quiet small">no supports recorded</span>')}</div>` +
-    '<div class="small sk-better"></div>' + (deviations(x.name) ? `<div class="sk-supports">${deviations(x.name)}</div>` : '') +
-    ((x.recommended || []).length ? L`<details class="more sk-recommended"><summary>Supports recommended by the game</summary>` +
-      x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
-      L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></details>') : '') +
-    L`<div class="button-group"><button class="button mini" data-sk="target" data-id="${x.id}" title="Gem mode on: the next supports you copy replace those of ${esc(LS(G(x.name)))}">Record supports</button>` +
-    (x.weapon ? '' : L`<button class="button mini" data-sk="delete" data-id="${x.id}">Remove</button>`) + '</div></div>').join('');
+  $('#skills-list').innerHTML = SKILLS.groups.map(skillRow).join('') || L('<div class="quiet">No skills yet. Turn on Gem mode and copy your first skill gem in the game.</div>');
   if (window.pobSkills) window.pobSkills();
 }
 
+// The answer first: does it match the guide? Below it where that comes from, and how many supports of each colour fit
 function renderGuide() {
-  const gv = SKILLS.guide || {};
-  $('#skills-guide').innerHTML = gv.act
-    ? L`<div class="small">Guide gems for <b>${guideAct(gv)}</b>${/^\d$/.test(gv.act) && String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
-      ` · <span class="quiet">${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</span></div>` +
-      (gv.missing_skills.length ? L`<div class="small" style="margin-top:4px">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(G(s))}</span>`).join(' ')}</div>` : '') +
-      (gv.skills.every(s => !s.missing.length && !s.extra.length) && !gv.missing_skills.length ? L('<div class="good small" style="margin-top:4px">Everything matches the guide.</div>') : '') +
-      ((gv.later || []).length ? L`<div class="quiet small" style="margin-top:4px">Later in the guide: ${gv.later.map(s => `${esc(G(s.skill))} (${fromLevel([s.level, 100])})`).join(', ')}</div>` : '') +
-      ((gv.hints || []).length || gv.description ? L`<details class="notice"><summary>Notes of the guide</summary>${buildNote(gv.description)}${(gv.hints || []).map(h => `<div class="small build-text"><b>${esc(G(h.skill))}</b> ${esc(h.text)}</div>`).join('')}</details>` : '') +
-      (gv.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(gv.notes)}</div></details>` : '')
-    : L('<div class="quiet small">No guide gems yet. Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</div>');
+  const gv = SKILLS.guide || {}, k = SKILLS.capacity, m = SKILLS.capacity_max, z = SKILLS.target;
+  const capacity = L`Support Gem Capacity: ${['str', 'dex', 'int'].map(a => `${G(ATTR_SHORT[a])} ${k[a]}/${m[a]}`).join(', ')}`;
+  const mode = SKILLS.gem_mode ? `<div class="skills-now">${L('<b class="good">Gem mode on.</b>')} ${z ? L`Copied supports go to <b>${esc(LS(G(z.name)))}</b>${z.new ? L(' (replacing its current ones)') : ''}.` : L('Now copy a skill gem.')}</div>` : '';
+  if (!gv.act) {
+    $('#skills-guide').innerHTML = mode + L('<div class="skills-answer">No guide gems yet</div>') + `<div class="quiet small">${L('Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.')}</div><div class="quiet small">${capacity}</div>`;
+    return;
+  }
+  const n = gv.missing_skills.length + gv.skills.reduce((sum, s) => sum + s.missing.length + s.extra.length, 0);
+  const more = ((gv.later || []).length ? L`<div class="quiet small">Later in the guide: ${gv.later.map(s => `${esc(G(s.skill))} (${fromLevel([s.level, 100])})`).join(', ')}</div>` : '') +
+    buildNote(gv.description) + (gv.hints || []).map(h => `<div class="small build-text"><b>${esc(G(h.skill))}</b> ${esc(h.text)}</div>`).join('') + (gv.notes ? L`<div class="quiet small">AI note on the image: ${esc(gv.notes)}</div>` : '');
+  $('#skills-guide').innerHTML = mode + `<div class="skills-answer${n ? '' : ' good'}">${n ? (n === 1 ? L('1 difference from the guide') : L`${n} differences from the guide`) : L('✓ Everything matches the guide')}</div>` +
+    L`<div class="quiet small">Guide gems for <b>${guideAct(gv)}</b>${/^\d$/.test(gv.act) && String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
+    ` · ${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</div><div class="quiet small">${capacity}</div>` +
+    (gv.missing_skills.length ? L`<div class="small">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(G(s))}</span>`).join(' ')}</div>` : '') +
+    (more ? `<details class="more" ${stayOpen('skills-notes')}><summary>${L('Notes of the guide')}</summary>${more}</details>` : '');
 }
 async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
@@ -125,15 +111,6 @@ addEventListener('paste', e => {
   e.preventDefault();
   pictureData(file).then(image => readGuide({ image }, $('#guide-shot')));
 });
-$('#skills-panel').addEventListener('click', e => {
-  const t = e.target.closest('[data-tip]');
-  if (!t || !SKILLS) return;
-  const [gi, si] = t.dataset.tip.split(':').map(Number);
-  const g = SKILLS.groups[gi];
-  const name = g && (si >= 0 ? g.supports[si]?.name : g.name);
-  if (name) window.open(wikiUrl(name), '_blank');
-});
-
 async function skillAction(data, path = '/api/skills') {
   try { SKILLS = await api(path, data); renderSkills(); poll(true); } catch (e) { showMessage(e.message); }
 }
@@ -145,14 +122,13 @@ $('#tab-skills').addEventListener('click', async e => {
   if (a === 'delete' && !await askYesNo(L('Remove the skill and its supports?'), L('Remove'))) return;
   skillAction({ action: a, id: b.dataset.id, name: b.dataset.name });
 });
-tooltipArea($('#skills-panel'), el => {
+tooltipArea($('#skills-list'), el => {
   const t = el.closest('[data-tip]');
   if (!t || !SKILLS) return null;
   const [gi, si] = t.dataset.tip.split(':').map(Number);
   const g = SKILLS.groups[gi];
   if (!g) return null;
-  const note = L('<div class="tip-note">Click: open in wiki</div>');
-  if (si >= 0) return g.supports[si] ? gemTip(g.supports[si], g.supports[si].name, 'support') + note : null;
-  return (g.weapon ? nameTip(LS(g.name), L('<div class="tt-grey">Skill of your weapon</div>')) : gemTip(g.info, g.name, 'skill')) + note;
+  if (si >= 0) return g.supports[si] ? gemTip(g.supports[si], g.supports[si].name, 'support') : null;
+  return (g.weapon ? nameTip(LS(g.name), L('<div class="tt-grey">Skill of your weapon</div>')) : gemTip(g.info, g.name, 'skill'));
 });
 if ($('#tab-skills').classList.contains('active')) loadSkills();
