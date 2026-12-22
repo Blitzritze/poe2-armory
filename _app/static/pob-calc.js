@@ -35,9 +35,10 @@ const pobSource = variants => pobInfo?.ok && variants.some(v => v.pob?.skills)
 // One line for a kept item. Skills with the same change stand together
 function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of one line
   const round = x => Math.round(x * 10 ** digits) / 10 ** digits;
-  if (!p || p.refused || !pobInfo) return '';
-  if (p.pending) return L('<span class="quiet small thinking">Path of Building 2 is calculating …</span>');
-  if (!p.skills) return '';
+  const none = lines ? [] : '';
+  if (!p || p.refused || !pobInfo) return none;
+  if (p.pending) return lines ? none : L('<span class="quiet small thinking">Path of Building 2 is calculating …</span>');
+  if (!p.skills) return none;
   const groups = {};
   for (const s of p.skills) {
     const what = 'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))

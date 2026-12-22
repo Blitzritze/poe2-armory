@@ -48,6 +48,18 @@ class Tree(Page):
         self.assertEqual(self.saved(["target", "3"], ["target", "4"], ["current", "4"]), [["target", "3", ["3"]], ["target", "4", ["4"]], ["current", None, ["1"]]])
 
 
+class PathOfBuilding(Page):
+    def test_no_numbers_as_a_list(self):
+        """Path of Building 2 could not calculate it, or is just being switched off: the places that show line by line get no lines."""
+        shown = self.run_page("pob-calc.js", ["pobShort"], """
+            let pobInfo = { ok: true };
+            const L = (x, ...w) => (Array.isArray(x) ? x.join('') : x);
+            const lists = [null, { refused: true }, { unknown: ['x'] }].map(p => pobShort(p, 1, true));
+            pobInfo = null;
+            console.log(JSON.stringify([...lists, pobShort({ skills: [], defence: [] }, 1, true), pobShort(null)]));""")
+        self.assertEqual(shown, [[], [], [], [], ""])
+
+
 class Search(Page):
     def test_a_saved_search_without_game_data(self):
         """The message of the server is enough, not an error of the page on top of it."""
