@@ -138,20 +138,21 @@ function craftHtml(d) {
   const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : '';
   const way = d.way.length ? `<div class="small quiet">${L`To six modifiers: ${d.way.map(w => `${w.need}× ${esc(G(w.name))} <span class="${w.has < w.need ? 'minus' : ''}">(${L`you have ${fmt(w.has)}`})</span>`).join(' → ')}`}</div>` : '';
   const numbers = d.steps.some(s => s.mods.some(m => m.effect));
-  return way + CRAFT_SORTS.map(([sort, title]) => {
+  const source = craftSource(d);
+  return way + (source ? `<div class="small craft-source">${source}</div>` : '') + CRAFT_SORTS.map(([sort, title]) => {
     const steps = d.steps.filter(s => s.sort === sort), most = s => Math.max(-1, ...s.mods.map(m => m.value ?? -1));
     const list = (sort === 'sure' ? steps.sort((a, b) => most(b) - most(a)) : steps).map(s => craftStep(s, d)).join('');  // what is certain can be compared
     if (!list) return '';
     return `<div class="craft-group ${sort}"><h5>${title()}</h5>${list}</div>`;
   }).join('') + waiting +
-    `<div class="small quiet">${craftSource(d)}${d.other_weapon ? ' ' + L('There are no numbers, because it is another kind of weapon than yours.') : ''}</div>` +
+    `<div class="small quiet">${d.other_weapon ? L('There are no numbers, because it is another kind of weapon than yours.') : ''}</div>` +
     (numbers ? pobNote() : '');
 }
 function craftSource(d) {
   const all = d.steps.flatMap(s => s.mods).filter(m => m.tiers), draws = all.filter(m => m.chance);
   if (!all.length) return '';
   if (!draws.length) return L('There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.');
-  return L('The chances are estimates of players from poe2db.tw, because the game does not publish them.') + (draws.some(m => m.tiers.some(x => !x.estimated)) ? ' ' + L('Nobody has estimated the modifiers with “?” yet, which is why there are ranges.') : '');
+  return L('The chances are estimates of the community from poe2db.tw, not numbers of the game. They were measured in Early Access, and nobody can say whether they are still right.') + (draws.some(m => m.tiers.some(x => !x.estimated)) ? ' ' + L('Nobody has estimated the modifiers with “?” yet, which is why there are ranges.') : '');
 }
 function askCraft(box) {
   const key = box.dataset.craft, [from, ...id] = key.split(':'), tab = box.closest('.tab').id;

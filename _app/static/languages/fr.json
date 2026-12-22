@@ -123,7 +123,7 @@
     "gets worse: {0}": "empire : {0}",
     "better than yours: {0}": "mieux que le tien : {0}",
     "There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.": "Il n’y a pas de chances ici, car personne n’a encore estimé ces mods ou les données du jeu viennent d’une ancienne version de l’appli.",
-    "The chances are estimates of players from poe2db.tw, because the game does not publish them.": "Les chances sont des estimations de joueurs tirées de poe2db.tw, car le jeu ne les publie pas.",
+    "The chances are estimates of the community from poe2db.tw, not numbers of the game. They were measured in Early Access, and nobody can say whether they are still right.": "Les chances sont des estimations de la communauté tirées de poe2db.tw, pas des chiffres du jeu. Elles ont été mesurées pendant l’accès anticipé, et personne ne peut dire si elles sont encore justes.",
     "Nobody has estimated the modifiers with “?” yet, which is why there are ranges.": "Personne n’a encore estimé les mods avec « ? », c’est pourquoi il y a des plages.",
     "What killed me?": "Qu’est-ce qui m’a tué ?",
     "Read Death Summary": "Lire Death Summary",

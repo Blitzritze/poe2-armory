@@ -122,7 +122,7 @@
     "gets worse: {0}": "แย่ลง: {0}",
     "better than yours: {0}": "ดีกว่าของคุณ: {0}",
     "There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.": "ตรงนี้ไม่มีโอกาส เพราะยังไม่มีใครประเมินม็อดเหล่านี้ หรือข้อมูลเกมมาจากแอปเวอร์ชันเก่า",
-    "The chances are estimates of players from poe2db.tw, because the game does not publish them.": "โอกาสเป็นค่าประเมินของผู้เล่นจาก poe2db.tw เพราะเกมไม่เผยแพร่",
+    "The chances are estimates of the community from poe2db.tw, not numbers of the game. They were measured in Early Access, and nobody can say whether they are still right.": "โอกาสเป็นค่าประเมินของชุมชนจาก poe2db.tw ไม่ใช่ตัวเลขของเกม วัดไว้ในช่วง Early Access และไม่มีใครบอกได้ว่ายังถูกต้องอยู่หรือไม่",
     "Nobody has estimated the modifiers with “?” yet, which is why there are ranges.": "ม็อดที่มี “?” ยังไม่มีใครประเมิน จึงแสดงเป็นช่วง",
     "What killed me?": "อะไรฆ่าฉัน?",
     "Read Death Summary": "อ่าน Death Summary",

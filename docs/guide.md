@@ -165,7 +165,7 @@ Each step is one line: how likely it helps your build or makes the item worse, w
 
 Every random step lists all modifiers that can come, not only the good ones, each with its chance. Click a modifier to see every tier with its own chance and what it changes. [Path of Building 2](#damage-and-the-largest-hits-you-survive) calculates the changes, without it you only see the chances. Modifiers that never help noticeably are under **Hardly changes your numbers**. That does not mean useless: Path of Building does not count more rarity or a shorter freeze as a gain. **then better than yours** marks what would make a new item better than the one you wear. For another kind of weapon than yours there are no such numbers.
 
-**Where the chances come from:** the game does not publish them. The app uses the estimates of players that poe2db.tw collects, so take them as a guide, not as a fact.
+**Where the chances come from:** the game does not publish them. They are estimates of the community, and the app reads them from poe2db.tw. They were measured in Early Access, and nobody can say whether they are still right. Take them as a guide, not as a fact. The same note is at the top of the steps in the app.
 
 - Nobody has estimated some modifiers yet. They have a **?**. The app then calculates with everything from never to as often as the most common modifier, and shows a range such as 10–20%. Staves and wands have many of them, helmets and boots none.
 - For what an orb removes, every modifier is equally likely.

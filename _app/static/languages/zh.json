@@ -122,7 +122,7 @@
     "gets worse: {0}": "變差：{0}",
     "better than yours: {0}": "比你的更好：{0}",
     "There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.": "這裡沒有機率，因為還沒有人估算過這些詞綴，或遊戲資料來自舊版應用程式。",
-    "The chances are estimates of players from poe2db.tw, because the game does not publish them.": "機率是 poe2db.tw 上玩家的估算，因為遊戲沒有公布。",
+    "The chances are estimates of the community from poe2db.tw, not numbers of the game. They were measured in Early Access, and nobody can say whether they are still right.": "機率是 poe2db.tw 上社群的估算，不是遊戲提供的數字。這些數值是在搶先體驗期間測得的，沒有人能確定現在是否仍然正確。",
     "Nobody has estimated the modifiers with “?” yet, which is why there are ranges.": "還沒有人估算過標示「?」的詞綴，所以顯示範圍。",
     "What killed me?": "我是怎麼死的？",
     "Read Death Summary": "讀取 Death Summary",

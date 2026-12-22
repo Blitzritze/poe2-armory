@@ -71,7 +71,7 @@ def page_list(catalog: str) -> list[str]:
 def read_page(text: str) -> dict:
     """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text].
 
-    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself, players estimate it, and 1 stands for “not estimated yet”."""
+    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself. The community measured it in Early Access, nobody knows whether it is still right, and 1 stands for “not estimated yet”."""
     m = re.search(r"new ModsView\((\{.*?\})\);", text, re.S)
     if not m:
         raise ValueError("no mod data on the page")

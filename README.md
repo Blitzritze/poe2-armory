@@ -65,7 +65,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 |---|---|
 | **Loot check** | Shows the result in the game right after you copy an item. Starts with one line, such as “Cast Speed +7%, but Lightning falls to 48% in Act 4”, or with your damage if you use Path of Building 2. All numbers are one click away. Compares the item with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Character** | Your gear and your values on one page. **What stands out** at the top names low resistances, what falls in the next act and attributes that are only just enough. |
-| **Crafting help** | Shows the tier of each modifier and what you can make of an item with your stash: every modifier and tier that can come, how likely it helps your build or makes the item worse, and what happens with bad luck. The chances are estimates of players. |
+| **Crafting help** | Shows the tier of each modifier and what you can make of an item with your stash: every modifier and tier that can come, how likely it helps your build or makes the item worse, and what happens with bad luck. The chances are estimates of the community from Early Access, not numbers of the game. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide, with the points you have used, what to take next and where the two differ. Reads both from a screenshot, your own also from the game log. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
@@ -359,7 +359,7 @@ This app was programmed with AI, and that should be no secret. [Claude](https://
 What that means for you:
 
 - The commits name Claude as co-author, so you can see where it was involved.
-- The calculations are fixed rules in the code, not guesses by an AI. They were checked against item texts from the game and against poe2db.tw.
+- The calculations are fixed rules in the code, not guesses by an AI. They were checked against item texts from the game and against poe2db.tw. The chances in the crafting help are the exception: they build on estimates of the community.
 - Mistakes are still possible. If a number looks wrong, please [report it](CONTRIBUTING.md#reporting-a-bug) with the item text.
 
 This is separate from the AI inside the app: that one is optional, and you choose it yourself.
@@ -374,7 +374,7 @@ The app itself speaks English, German, French, Spanish, Portuguese (Brazil), Rus
 
 ## Credits and legal
 
-- Modifier data, item images and patch notes: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0)
+- Modifier data, item images and patch notes: [poe2db.tw](https://poe2db.tw) (CC BY-NC-SA 3.0). The chances of the modifiers there are estimates of the community.
 - Gems, portraits and quests: [Path of Exile 2 Wiki](https://www.poe2wiki.net)
 - Names of the gems in build files and of the areas, values of the item bases and of monsters: [RePoE](https://repoe-fork.github.io/poe2/)
 - Item texts in the other languages of the game: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT)

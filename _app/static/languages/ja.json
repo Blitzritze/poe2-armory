@@ -122,7 +122,7 @@
     "gets worse: {0}": "悪くなる：{0}",
     "better than yours: {0}": "今の装備より上：{0}",
     "There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.": "これらのモッドをまだ誰も推定していないか、ゲームデータが古いバージョンのアプリのものなので、確率はありません。",
-    "The chances are estimates of players from poe2db.tw, because the game does not publish them.": "ゲームが公開していないため、確率はpoe2db.twにあるプレイヤーの推定値です。",
+    "The chances are estimates of the community from poe2db.tw, not numbers of the game. They were measured in Early Access, and nobody can say whether they are still right.": "確率はpoe2db.twにあるコミュニティの推定値で、ゲームの公式な数値ではありません。早期アクセス中に測定されたもので、今も正しいかは誰にもわかりません。",
     "Nobody has estimated the modifiers with “?” yet, which is why there are ranges.": "「?」のモッドはまだ誰も推定していないため、範囲で表示しています。",
     "What killed me?": "死因は？",
     "Read Death Summary": "Death Summaryを読み込む",
