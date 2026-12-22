@@ -252,6 +252,23 @@ class Gear(Case):
         self.assertEqual(["".join(x["item"] for x in build_file.current(s, v)) for v in (5, 20, 40, 60)], ["ADF", "BDF", "BDF", "CEF"])
 
 
+class Saving(Case):
+    """The page sends a whole tree and which of its passives it knew before your clicks (loaded)."""
+
+    def tree(self, kind, key=None):
+        s = tree.read(server.C.tree)
+        return s["current"] if kind == "current" else tree.get_target(s, key)
+
+    def test_what_comes_in_at_the_same_time_stays(self):
+        """From the game log, a screenshot or another window: 4 and 6 are new, 5 is gone. You have taken back 3 and set 9 without knowing that."""
+        for kind, key in (("current", None), ("target", "5"), ("target", "final")):
+            with self.subTest(kind=kind, key=key):
+                server.save_tree(kind, {"2": "main", "4": "set1", "3": "main", "6": "main"}, {"3": "dex", "6": "int"}, target_key=key)
+                server.save_tree(kind, {"2": "main", "5": "main", "9": "main"}, {}, target_key=key, loaded=["2", "3", "5"])
+                t = self.tree(kind, key)
+                self.assertEqual((t["nodes"], t["attributes"]), ({"2": "main", "4": "set1", "6": "main", "9": "main"}, {"6": "int"}))
+
+
 class Import(Case):
     ALL = ["tree", "skills", "gear"]
 

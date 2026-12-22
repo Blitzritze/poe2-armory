@@ -6,121 +6,133 @@ import unittest
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
-# Takes these functions out of a script of the page and runs a scenario with them
+# Takes these functions, or constants of one line, out of a script of the page and runs a scenario with them
 RUN = r"""
-const fs = require('fs'), [file, names, scenario] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8');
+const fs = require('fs'), [file, names, scenario, cases] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8');
 const parts = JSON.parse(names).map(n => {
-  const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm'));
+  const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || code.match(new RegExp(`^const ${n} = .*`, 'm'));
   if (!m) throw new Error(`${n} is not in ${file}`);
   return m[0];
 });
-new Function(parts.join('\n') + '\n' + scenario)();
+const whole = parts.join('\n') + '\n' + scenario;
+if (!cases) new Function(whole)();
+else (async () => { const out = []; for (const c of JSON.parse(cases)) out.push(await new Function('given', whole)(c)); console.log(JSON.stringify(out)); })();  // all in one process
 """
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class Page(unittest.TestCase):
-    def run_page(self, file: str, names: list[str], scenario: str):
-        r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario], capture_output=True, text=True, encoding="utf-8", timeout=20)
+    def run_page(self, file: str, names: list[str], scenario: str, *cases):
+        """What the scenario prints. With cases: what it returns for each of them, as “given”."""
+        r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario, *([json.dumps(cases)] if cases else [])], capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
 
 class Tree(Page):
-    def saved(self, *clicks: list, page: str = "") -> list:
-        """What the server gets if these trees are changed right after each other. page: what happens when it is drawn again."""
-        return self.run_page("tree.js", ["saveSoon", "save"], """
-            const sent = [], timers = [], TREE = { saveTimer: null, saving: 0, queue: Promise.resolve(), loaded: [], status: { current: { nodes: { 1: 'main' }, attributes: {} } } }, L = x => x;
-            const targetTree = k => ({ nodes: { [k]: 'main' }, attributes: {} }), loaded = () => {}, renderTreePage = () => { %s }, draw = () => {};
-            const setTimeout = f => { timers.push(f); return timers.length; }, clearTimeout = n => { if (n) timers[n - 1] = null; };
-            const api = async (path, d) => { sent.push([d.kind, d.target ?? null, Object.keys(d.nodes)]); return {}; };
-            for (const c of %s) saveSoon(...c);
-            for (const f of timers) f?.();
-            process.on('unhandledRejection', () => {});
-            setImmediate(() => console.log(JSON.stringify(sent)));""" % (page, json.dumps(clicks)))
+    """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
+    PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "showUndo", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll", "manageTargets", "readScreenshot"]
 
-    def test_clicks_in_one_tree_are_saved_together(self):
-        self.assertEqual(self.saved(["current", "final"], ["current", "final"], ["current", "3"]), [["current", None, ["1"]]])
-        self.assertEqual(self.saved(["target", "3"], ["target", "3"]), [["target", "3", ["3"]]])
-
-    def test_an_error_on_the_page_does_not_stop_the_saving(self):
-        self.assertEqual([x[1] for x in self.saved(["target", "3"], ["target", "4"], ["target", "5"], page="throw new Error('x');")], ["3", "4", "5"])
-
-    def test_clicks_in_two_trees_are_both_saved(self):
-        """For example “Undo” twice, if the last changes were in the current tree and in a target."""
-        self.assertEqual(self.saved(["current", "final"], ["target", "final"]), [["current", None, ["1"]], ["target", "final", ["final"]]])
-        self.assertEqual(self.saved(["target", "3"], ["target", "4"], ["current", "4"]), [["target", "3", ["3"]], ["target", "4", ["4"]], ["current", None, ["1"]]])
-
-
-class SlowServer(Page):
-    def after(self, delay: int, *clicks: list) -> dict:
-        """Clicks [when, tree, node that is set or taken back] with a clock and a server of our own. “log” is a point the server reads in the game log itself,
-        “tab” opens the tab again, “choose” another target. → what the server has in the end, and what the page shows"""
-        return self.run_page("tree.js", ["loaded", "loadTree", "saveSoon", "save", "saveNow", "showTarget"], """
-            const [delay, clicks] = %s, events = [], real = setImmediate;
-            let now = 0;
+    def after(self, *cases) -> list[list[str]]:
+        """Cases (delay, [when, what, detail], …) with a clock and a server of our own. “current”, “3” or “own”: this node is set in this tree or taken back. “log”: a point the server
+        reads in the game log itself, “picture”: these nodes are recognised in a picture of the target after a second, “fails”: this many of the next saves do not arrive,
+        “tab”: the tab is opened again, “choose”: another target, “delete”: your own target. → what the server has in the end: current, target 3, target 4, whether the page shows the same, and its message"""
+        return self.run_page("tree.js", self.PARTS, """
+            const [delay, ...list] = given, events = [], real = setImmediate;
+            let now = 0, fails = 0, broken = 0;
             const setTimeout = (f, ms) => events.push({ at: now + ms, f }), clearTimeout = n => { if (n) events[n - 1].f = null; };
-            const server = { current: { nodes: { 1: 'main' }, attributes: {} }, targets: { 3: { nodes: { 1: 'main' }, attributes: {} }, 4: { nodes: {}, attributes: {} } } };
-            const answer = () => JSON.parse(JSON.stringify({ status: server, target_key: TREE.targetChoice, version: 'v' }));
-            const api = (path, d) => new Promise(ok => {
-              d = d && JSON.parse(JSON.stringify(d));
+            const tree = (...k) => ({ nodes: Object.fromEntries(k.map(x => [x, 'main'])), attributes: {} }), copy = x => JSON.parse(JSON.stringify(x));
+            const server = { current: tree(1), target: tree(), targets: { 3: tree(1, 2), 4: tree(4), own: tree(1) } };
+            const answer = key => copy({ status: server, target_key: key || '3', target_active: '3', version: 'v', import: { before: [], added: [], removed: [], recognised: 0, source: '' } });
+            const api = (path, d) => new Promise((ok, no) => {
+              d = d && copy(d);
               setTimeout(() => {
-                if (d?.kind === 'target') server.targets[d.target].nodes = d.nodes;
-                if (d?.kind === 'current') {  // as in save_tree of server.py
-                  const old = server.current.nodes, nodes = {};
-                  for (const k in d.nodes) if (k in old || !d.loaded.includes(k)) nodes[k] = 'main';
-                  for (const k in old) if (!d.loaded.includes(k)) nodes[k] = 'main';
-                  server.current.nodes = nodes;
+                const t = d?.kind === 'current' ? server.current : server.targets[d?.target], old = t?.nodes;
+                let a, error = d && path === '/api/tree' && (fails > 0 && fails-- || !t);
+                if (path === '/api/tree' && d && !error) {  // as in save_tree of server.py
+                  t.nodes = {};
+                  for (const k in d.nodes) if (k in old || !d.loaded.includes(k)) t.nodes[k] = 'main';
+                  for (const k in old) if (!d.loaded.includes(k)) t.nodes[k] = 'main';
                 }
-                const a = answer();
-                setTimeout(() => ok(a), delay / 2);
-              }, delay / 2);
+                if (d?.found) { t.nodes = tree(...d.found).nodes; a = answer(d.target); a.import.before = Object.keys(old); }
+                if (d?.action === 'delete') { delete server.targets[d.key]; a = answer(); }
+                a ||= answer(d ? d.target : path.split('=')[1]);
+                setTimeout(() => error ? no(new Error('x')) : ok(a), delay / 2);
+              }, delay / 2 + (d?.found ? 1000 : 0));
             });
-            const TREE = { K: {}, version: 'v', loading: false, saveTimer: null, saving: 0, queue: Promise.resolve(), targetChoice: '3' }, L = x => x, renderTreePage = () => {}, draw = () => {}, treePath = () => '';
-            const targetTree = k => TREE.status.targets[k], show = t => Object.keys(t.nodes).join('+');
+            const TREE = { K: {}, version: 'v', loading: false, saveTimer: null, unsaved: new Map(), known: {}, undo: [], queue: Promise.resolve(), targetChoice: null };
+            const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, $ = () => ({}), renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
+            if (!process.listenerCount('unhandledRejection')) process.on('unhandledRejection', () => {});
             loaded(answer());
-            for (const [at, kind, node] of clicks) events.push({ at, f: () => {
-              if (kind === 'log') { server.current.nodes[node] = 'main'; return; }
-              if (kind === 'tab') return loadTree();
-              if (kind === 'choose') return showTarget(node);
-              const t = kind === 'target' ? targetTree('3') : TREE.status.current;
-              if (t.nodes[node]) delete t.nodes[node]; else t.nodes[node] = 'main';
-              saveSoon(kind, '3');
+            for (const [at, what, x] of list) events.push({ at, f: () => {
+              if (what === 'log') server.current.nodes[x] = 'main';
+              else if (what === 'fails') fails = x;
+              else if (what === 'broken') broken = x;
+              else if (what === 'tab') loadTree();
+              else if (what === 'choose') { TREE.targetChoice = x; api(treePath()).then(loaded); }
+              else if (what === 'picture') readScreenshot('target', { found: x }, null);
+              else if (what === 'delete') manageTargets({ action: 'delete', key: 'own' });
+              else {
+                const undo = what === 'undo' ? TREE.undo.pop() : null;
+                if (what === 'undo' && !undo) return;
+                const kind = undo ? undo.kind : what === 'current' ? what : 'target', key = undo ? undo.target : what === 'current' ? targetKey() : what;
+                const b = kind === 'current' ? TREE.status.current : targetTree(key), nodes = { ...b.nodes };
+                if (undo) setTree(kind, { ...b, nodes: undo.nodes }, key);
+                else { TREE.undo.push({ kind, target: key, nodes }); if (b.nodes[x]) delete b.nodes[x]; else b.nodes[x] = 'main'; }
+                saveSoon(kind, key);
+              }
             } });
-            const next = () => {
+            const show = t => Object.keys(t.nodes).join('+'), all = s => [show(s.current), show(s.targets[3]), show(s.targets[4])];
+            return new Promise(done => (function next() {
               const e = events.filter(x => x.f).sort((a, b) => a.at - b.at)[0];
-              if (!e) return console.log(JSON.stringify([show(server.current), show(server.targets[3]), show(TREE.status.current), show(TREE.status.targets[3])]));
-              const f = e.f; e.f = null; now = e.at; f(); real(next);
-            };
-            next();""" % json.dumps([delay, clicks]))
+              if (!e) return done([...all(server), String(all(TREE.status)) === String(all(server)) ? 'the same' : `the page: ${all(TREE.status)}`, TREE.message || '']);
+              const f = e.f; e.f = null; now = e.at; f(); real(() => real(next));
+            })());""", *cases)
 
-    def test_an_answer_that_is_older_than_the_last_click(self):
-        """Whatever the order and however slow: every click counts, and the page shows in the end what the server has."""
-        for delay in (20, 400, 1200, 3000):
-            with self.subTest(delay=delay):
-                self.assertEqual(self.after(delay, [0, "target", 7], [300, "current", 5], [1600, "current", 6]), ["1+5+6", "1+7"] * 2)
-                self.assertEqual(self.after(delay, [0, "current", 5], [300, "target", 7], [1600, "target", 8]), ["1+5", "1+7+8"] * 2)
-                self.assertEqual(self.after(delay, [0, "current", 5], [800, "current", 6], [2000, "current", 8]), ["1+5+6+8", "1"] * 2)
+    def same(self, *cases) -> None:
+        """Cases (what comes out, delay, events …)"""
+        for (expected, *case), now in zip(cases, self.after(*(c[1:] for c in cases))):
+            with self.subTest(case=case):
+                self.assertEqual(now[:4], [*expected, "the same"])
 
-    def test_a_point_that_is_taken_back_while_it_is_saved(self):
-        for when in (300, 705, 715, 760, 1500):
-            for delay in (20, 400, 1200):
-                with self.subTest(when=when, delay=delay):
-                    self.assertEqual(self.after(delay, [0, "current", 5], [when, "current", 5]), ["1", "1"] * 2)
+    def test_every_click_counts(self):
+        """Whatever the order and however slow the app is."""
+        self.same(*(case for delay in (4, 20, 400, 1200, 3000) for case in (
+            (["1+5+6", "1+2+7", "4"], delay, [0, "3", 7], [300, "current", 5], [1600, "current", 6]),
+            (["1+5", "1+2+7+8", "4+9"], delay, [0, "current", 5], [300, "3", 7], [600, "4", 9], [1600, "3", 8]),
+            (["1+5+6+8", "1+2", "4"], delay, [0, "current", 5], [800, "current", 6], [2000, "current", 8]))))
+
+    def test_a_point_that_is_changed_while_it_is_saved(self):
+        self.same(*((["1", "1+2", "4"], delay, first, [when, *second]) for when in (300, 705, 715, 760, 1500) for delay in (20, 400, 1200) for first, second in (
+            ([0, "current", 5], ["current", 5]), ([0, "current", 1], ["current", 1]), ([0, "3", 2], ["undo", None]))))
 
     def test_a_point_from_the_game_log_stays(self):
-        for when in (100, 705, 1500):
-            with self.subTest(when=when):
-                self.assertEqual(self.after(400, [0, "current", 5], [when, "log", 9], [720, "current", 6]), ["1+5+6+9", "1"] * 2)
+        self.same(*((["1+5+6+9", "1+2", "4"], 400, [0, "current", 5], [when, "log", 9], [720, "current", 6]) for when in (100, 705, 1500)))
 
-    def test_the_tree_is_loaded_again_before_a_click_is_saved(self):
-        """The tab is opened again, the overlay is shown or another target is chosen: what the app answers then is older than the clicks."""
-        for delay in (4, 20, 400, 2000):
-            for when in (100, 705, 750, 1600, 1900):
-                for what in (["tab", None], ["choose", "4"]):
-                    with self.subTest(what=what, when=when, delay=delay):
-                        self.assertEqual(self.after(delay, [0, "current", 5], [80, "target", 7], [when, *what], [when + 1, "current", 6], [when + 90, "target", 8]),
-                                         ["1+5+6", "1+7+8"] * 2)
+    def test_an_answer_that_is_older_than_the_last_click(self):
+        """The tab is opened again, the overlay is shown or another target is chosen before a click is saved."""
+        self.same(*((["1+5+6", "1+2+7+8", "4"], delay, [0, "current", 5], [80, "3", 7], [when, *what], [when + 1, "current", 6], [when + 90, "3", 8])
+                    for delay in (4, 20, 400, 2000) for when in (100, 705, 750, 1600, 1900) for what in (["tab", None], ["choose", "4"])))
+
+    def test_saving_fails(self):
+        """The page still shows these clicks. The next one takes them along, also after an error of the page itself."""
+        self.same((["1+5+6+8", "1+2", "4"], 20, [0, "fails", 1], [0, "current", 5], [100, "current", 6], [900, "current", 8]),
+                  (["1", "1+2+7", "4"], 20, [0, "fails", 1], [0, "current", 5], [100, "3", 7]),
+                  (["1+5+6", "1+2", "4"], 20, [0, "broken", 1], [0, "current", 5], [900, "current", 6]))
+
+    def test_clicks_while_a_picture_is_read(self):
+        """It takes seconds and replaces the target. A late click in it can stay or not, those in the other trees always count."""
+        cases = [(delay, [0, "picture", [1, 8, 9]], [when, "3", 7], [when + 1, "current", 5], [when + 2, "4", 6]) for delay in (20, 200) for when in (100, 250, 330, 500, 990, 1030)]
+        for case, now in zip(cases, self.after(*cases)):
+            with self.subTest(case=case):
+                self.assertIn(now[:4], (["1+5", "1+8+9", "4+6", "the same"], ["1+5", "1+7+8+9", "4+6", "the same"]))
+
+    def test_undo_a_picture(self):
+        """It gives back what was there, also if a click was still waiting or on its way when the picture came."""
+        self.same((["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [2000, "undo", None]),
+                  (["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 7], [1100, "undo", None]),
+                  (["1", "1+2+7", "4"], 200, [0, "picture", [1, 8, 9]], [450, "3", 7], [1250, "undo", None]),
+                  (["1", "1+2", "4+6"], 20, [0, "picture", [1, 8, 9]], [100, "choose", "4"], [500, "4", 6], [2000, "undo", None], [2001, "undo", None], [2002, "4", 6]))
 
 
 class Overlay(Page):

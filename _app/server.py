@@ -4438,7 +4438,7 @@ def tree_answer(target_key: str | None = None) -> dict:
 
 
 def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None, loaded: list | None = None) -> dict:
-    """loaded: the current nodes the page knew before your clicks. What the game log has changed since then stays."""
+    """loaded: the nodes the page knew before your clicks. What has changed since then stays: from the game log, a screenshot or another window."""
     if kind not in ("current", "target"):
         raise RuntimeError("Unknown tree.")
     with LOCK:
@@ -4450,8 +4450,9 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
             b = status["current"]
         old, old_at = b["nodes"], b.get("attributes", {})
         kn, at = tree.check(nodes, attributes)
-        if kind == "current" and loaded is not None:
+        if loaded is not None:
             kn = {**{k: v for k, v in kn.items() if k in old or k not in loaded}, **{k: v for k, v in old.items() if k not in loaded}}
+            at = {k: v for k, v in {**{k: v for k, v in old_at.items() if k not in loaded}, **at}.items() if k in kn}
         if kind == "current" and kn != old:
             follower(status, read_char()).edited(kn, everything=bool(source))
         b.update({"nodes": kn, "attributes": at, "changed": now()})
