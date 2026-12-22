@@ -359,8 +359,9 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
             add("fracture", "loses", orbs("Fracturing Orb"), among=sum("desecrated" not in m["flags"] for m in own))
     if everything:
         add("annul", "loses", orbs("Orb of Annulment"), loses=everything, omens=omens("Orb of Annulment", [*KINDS]))
-    if own:
-        add("divine", "loses", orbs("Divine Orb"), omens=[o for o in omens("Divine Orb", [*KINDS]) if o["does"] != "sanctify" or rarity == "Rare"])
+    changing = {m["kind"] for m in item["mods"] if m["kind"] in (*KINDS, "implicit") and "fractured" not in m["flags"] and wanted._RANGE.search(" ".join(m["lines"]))}
+    if own and changing:  # the game shows a range behind every value that can change
+        add("divine", "loses", orbs("Divine Orb"), omens=[o for o in omens("Divine Orb", [*KINDS]) if (rarity == "Rare" if o["does"] == "sanctify" else "implicit" in changing and len(changing) > 1)])
     return _sorted(out)
 
 

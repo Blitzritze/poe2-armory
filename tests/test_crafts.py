@@ -202,6 +202,18 @@ class Rules(unittest.TestCase):
         r = self.steps(text("Rare", "life", "fire"), "Exalted Orb")["exalt"]
         self.assertEqual(self.come(r), {"Teal", "Stout", "Spiked", "of the Bear", "of Light"}, "also what helps nobody. Haste needs item level 60")
 
+    def test_a_divine_orb_needs_a_value_that_can_change(self):
+        ring = lambda implicit, *mods: text("Rare", *mods, kind="Rings").replace("--------\n{", f"--------\n{{ Implicit Modifier }}\n{implicit}\n--------\n{{", 1)  # noqa: E731
+        fixed = '{ Suffix Modifier "of Haste" (Tier: 1) }\n10% increased Movement Speed'
+        orbs = ("Divine Orb", "Omen of the Blessed", "Omen of Sanctification")
+        with mock.patch.dict(MODS, {"fixed": fixed}):
+            for name, item, does in (("fixed values", text("Rare", "fixed"), None), ("the only range is fractured", text("Rare", "fixed", "locked"), None), ("nothing implicit", text("Rare", "life"), ["sanctify"]),
+                                     ("both", ring("+25(20-30)% to Fire Resistance", "life"), ["only implicit", "sanctify"]), ("a fixed implicit value", ring("+1 to Maximum Endurance Charges", "life"), ["sanctify"]),
+                                     ("only implicit anyway", ring("+25(20-30)% to Fire Resistance", "fixed"), ["sanctify"])):
+                with self.subTest(name):
+                    s = self.steps(item, *orbs)
+                    self.assertEqual([o["does"] for o in s["divine"]["omens"]] if "divine" in s else None, does)
+
     def test_what_can_ruin_an_item(self):
         orbs = ("Vaal Orb", "Orb of Chance", "Divine Orb", "Fracturing Orb")
         sorts = lambda item: {k: s["sort"] for k, s in self.steps(item, *orbs).items()}  # noqa: E731
