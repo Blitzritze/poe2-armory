@@ -185,7 +185,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - There are no chances for desecration, Forgemarks, the Vaal Orb and the Orb of Chance, because nobody has published how they are drawn.
 - After an update from an older version, the chances appear once the app has loaded the game data again.
 
-- The app only shows what works on this item. A Greater or Perfect orb is missing if the item level is below the level of the orb, and an essence if the item already has a modifier of this group.
+- The app only shows what works on this item. A Greater or Perfect orb or an Ancient bone is missing if the item level is below its own level, and an essence if the item already has a modifier of this group.
 - Omens you own are listed at the step they change.
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.

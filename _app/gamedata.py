@@ -750,7 +750,8 @@ def bones_for(item: dict, has: dict) -> list[dict]:
     kind = bone_kind(item["class"])
     if not kind or item["rarity"] != "Rare" or any("desecrated" in m["flags"] for m in item["mods"]):
         return []
-    return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and (item.get("ilvl") or 0) > GNAWED_UP_TO)]
+    level = item.get("ilvl") or 0
+    return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and level > GNAWED_UP_TO or n.startswith("Ancient") and level < ANCIENT_FROM)]
 
 
 def fitting_runes(item: dict | None, stash: dict) -> list[dict]:

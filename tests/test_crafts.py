@@ -93,8 +93,9 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.steps(text("Rare", "life", "fire", "locked"), "Chaos Orb")["chaos"]["loses"], [0, 1], "a fractured one stays")
 
     def test_bones(self):
-        s = self.steps(text("Rare", "life"), "Gnawed Rib", "Ancient Rib")["desecrate"]
+        s = self.steps(text("Rare", "life", level=40), "Gnawed Rib", "Ancient Rib")["desecrate"]
         self.assertEqual((s["sort"], [(o["name"], o["least"]) for o in s["orbs"]]), ("open", [("Ancient Rib", 40), ("Gnawed Rib", 0)]))
+        self.assertEqual([o["name"] for o in self.steps(text("Rare", "life", level=39), "Gnawed Rib", "Ancient Rib")["desecrate"]["orbs"]], ["Gnawed Rib"], "a minimum modifier level needs the item level, as with the orbs")
         self.assertIn("of Kurgal", self.come(s))
         self.assertNotIn("of Ulaman", self.come(s), "needs a higher item level")
         self.assertEqual(self.steps(text("Rare", "life", "mana", "shield", "fire", "cold", "light"), "Gnawed Rib")["desecrate"]["sort"], "loses")
