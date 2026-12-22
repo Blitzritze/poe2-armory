@@ -544,10 +544,9 @@ def ai_endgame() -> dict:
         'Answer only with JSON: {"points": [{"text": "…", "why": "…", "important": true}]}'
     )
     r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
-    m = re.search(r"\{.*\}", r["answer"], re.S)
-    if not m:
+    if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver a checklist.")
-    points = json.loads(m.group(0)).get("points", [])
+    points = d.get("points", [])
     with LOCK:
         d = read_json(C.endgame, {"checklist": []})
         done = {x["text"]: x.get("done") for x in d.get("checklist", [])}
@@ -919,10 +918,7 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
               f"\n\nWhat the player wants: {wish}\n\nAnswer only with JSON: "
               '{"name": "short title", "string": "the search string", "explanation": "one sentence about what it finds"}')
     r = ask_ai(prompt, system=SYSTEM_SEARCH, json_answer=True)
-    m = re.search(r"\{.*\}", r["answer"], re.S)
-    if not m:
-        raise RuntimeError("The AI did not deliver a search string.")
-    d = json.loads(m.group(0))
+    d = json_of(r["answer"])
     s = str(d.get("string") or "").strip()
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
@@ -2428,6 +2424,15 @@ def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, t
     return r
 
 
+def json_of(answer: str) -> dict:
+    """The JSON object in an answer. Empty if there is none or it is damaged, as small models sometimes write it."""
+    m = re.search(r"\{.*\}", answer, re.S)
+    try:
+        return json.loads(m.group(0)) if m else {}
+    except ValueError:
+        return {}
+
+
 def quest_reward_text(q: dict, act: int) -> str:
     """For the AI: the reward, and with a choice in your act all of them and what the guide says. Small models need the room for other things."""
     choices = campaign.CHOICES.get(q.get("id"))
@@ -2898,10 +2903,8 @@ def ai_screenshot(picture: dict) -> dict:
     if language_of_game() != "en":
         prompt += f" The game runs in {game_language.LANGUAGES[language_of_game()]['english']}, so the labels on the panel are in that language."
     r = ask_ai(prompt, system="You read values from a screenshot and answer only with JSON.", image=target, json_answer=True)
-    m = re.search(r"\{.*\}", r["answer"], re.S)
-    if not m:
+    if not (v := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver any values: " + r["answer"][:300])
-    v = json.loads(m.group(0))
     if language_of_game() != "en":  # the panel names the place in the language of the game
         v["place"] = place_in_english(str(v.get("place") or "").strip())
         v["act"] = v.get("act") or PLACE_ACT.get(v["place"].lower())
@@ -3147,10 +3150,8 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
         "for an act (e.g. “Act 3”) is clearly selected, otherwise null. If it is not a list of gems, is_gem_list = false."
     )
     r = ask_ai(prompt, system="You read names of gems from a screenshot and answer only with JSON.", image=target, json_answer=True)
-    m = re.search(r"\{.*\}", r["answer"], re.S)
-    if not m:
+    if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
-    d = json.loads(m.group(0))
     if not d.get("is_gem_list") or not d.get("skills"):
         raise RuntimeError("No gem list recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
@@ -3208,10 +3209,8 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
         "is_gear = false."
     )
     r = ask_ai(prompt, system="You read gear from a screenshot and answer only with JSON.", image=target, json_answer=True)
-    m = re.search(r"\{.*\}", r["answer"], re.S)
-    if not m:
+    if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
-    d = json.loads(m.group(0))
     if not d.get("is_gear") or not d.get("slots"):
         raise RuntimeError("No gear recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
@@ -5893,10 +5892,8 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
         "vendor_regex: a search regex for vendors if the guide gives one (copy it exactly), otherwise null."
     )
     r = ask_ai(instruction, system=SYSTEM_BUILD, timeout=420, json_answer=True)
-    m = re.search(r"\{.*\}", r["answer"], re.S)
-    if not m:
+    if not (j := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver a build summary. Please try again.")
-    j = json.loads(m.group(0))
     name = str(j.get("build_name") or "").strip()[:80] or "Build"
     section = str(j.get("section") or "").strip()
     if not section.startswith("## Build"):

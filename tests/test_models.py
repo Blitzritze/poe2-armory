@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import ai  # noqa: E402
 import ai_accounts  # noqa: E402
+import server  # noqa: E402
 
 CLAUDE = [{"value": "default", "resolvedModel": "claude-opus-5-6", "displayName": "Default (recommended)"},
           {"value": "opus", "resolvedModel": "claude-opus-5-6", "displayName": "Opus 5.6"},
@@ -100,6 +101,24 @@ class Models(unittest.TestCase):
         for i, name in (("claude-opus-5-6", "Opus 5.6"), ("claude-fable-5", "Fable 5"), ("claude-sonnet-4-20250514", "Sonnet 4"),
                         ("us.anthropic.claude-haiku-4-5-20251001-v1:0", "Haiku 4.5"), ("claude-next", "claude-next")):
             self.assertEqual(ai_accounts.claude_name(i), name)
+
+
+class DamagedAnswers(unittest.TestCase):
+    def test_json_that_cannot_be_read(self):
+        """Small models write a comma too many or add a second object. The player has to read what is missing, not where the comma is."""
+        actions = {"The AI did not deliver a checklist.": server.ai_endgame, "The AI did not deliver a search string.": lambda: server.ai_search("rings"),
+                   "The AI did not deliver any values: ": lambda: server.ai_screenshot({}), "The AI did not deliver anything: ": lambda: server.read_guide_gear(3, {}),
+                   "The AI did not deliver a build summary. ": lambda: server.setup_build("The guide of a build. " * 20, "", "")}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "C", server.Paths(Path(folder))), mock.patch.object(server, "context", lambda *a, **k: ""), \
+                mock.patch.object(server, "state", dict), mock.patch.object(server, "endgame_checks", list), mock.patch.object(server, "language_of_game", lambda: "en"), \
+                mock.patch.object(server, "take_picture", lambda picture, target: ""), mock.patch.object(ai, "settings_file", lambda: Path(folder) / "settings.json"):
+            for answer in ('{"points": [{"text": "a"},], "string": "x"}', 'Here: {"points": []} and {"string": "x"}', "Sorry, no."):
+                with mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": answer}):
+                    for message, action in actions.items():
+                        with self.assertRaises(RuntimeError, msg=(message, answer)) as e:
+                            action()
+                        self.assertTrue(str(e.exception).startswith(message), str(e.exception))
+        self.assertEqual(server.json_of('```json\n{"points": [{"text": "a"}]}\n```'), {"points": [{"text": "a"}]})
 
 
 if __name__ == "__main__":
