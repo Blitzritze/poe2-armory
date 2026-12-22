@@ -202,17 +202,25 @@ def _entry(e: list) -> dict:
     return {"kind": "prefix" if e[1] == 1 else "suffix", "name": e[0], "groups": e[3], "text": e[4], "level": e[2]}
 
 
+def _tiers(item: dict, m: dict) -> list[list]:
+    """The tiers of a modifier on the item as they are in the data, the best one first. Empty if it is not known."""
+    info = m.get("info")
+    if not info or not info["fits"]:
+        return []
+    same = gamedata._index(gamedata.page_for(item))["order"][(1 if m["kind"] == "prefix" else 2, tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)))]
+    return [next(e for e in same if e[2] == level) for level in sorted({e[2] for e in same}, reverse=True)]
+
+
+def _level(item: dict, m: dict) -> int | None:
+    """The level of a modifier on the item, None if it is not known."""
+    tiers = _tiers(item, m)
+    return tiers[m["info"]["tier"] - 1][2] if tiers else None
+
+
 def raised(item: dict) -> list[dict]:
     """Every modifier that has a higher tier: [{"n": which prefix or suffix, "old", and the modifier one tier above}]"""
-    order, out = gamedata._index(gamedata.page_for(item))["order"], []
-    for n, m in enumerate(affixes(item)):
-        info = m.get("info")
-        if m["flags"] or not info or not info["fits"] or info["tier"] == 1:
-            continue
-        same = order[(1 if m["kind"] == "prefix" else 2, tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)))]
-        tiers = sorted({e[2] for e in same}, reverse=True)
-        out.append({"n": n, "old": " / ".join(m["lines"]), **_entry(next(e for e in same if e[2] == tiers[info["tier"] - 2]))})
-    return out
+    return [{"n": n, "old": " / ".join(m["lines"]), **_entry(tiers[m["info"]["tier"] - 2])} for n, m in enumerate(affixes(item))
+            if not m["flags"] and (tiers := _tiers(item, m)) and m["info"]["tier"] > 1]
 
 
 def _step(do: str, sort: str, orbs: list[dict], **more) -> dict:
@@ -247,11 +255,12 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         names = (base, f"Greater {base}", f"Perfect {base}")[:len(levels)]
         return [{"name": n, "amount": has[n], "least": low} for n, low in zip(names, levels) if n in has and low <= level]
 
-    def omens(orb: str, kinds: list[str]) -> list[dict]:
-        """Those that change something: “only a suffix” does not, if nothing else has room or can go."""
-        can_go = {own[n]["kind"] for n in everything}
-        return [{"name": n, "amount": has[n], "does": does} for n, (o, does) in OMENS.items() if o == orb and n in has
-                and (len(kinds) > 1 if does in KINDS else len(can_go) > 1 if does.startswith("removes ") else sum(MOST["Rare"] - count[k] for k in kinds) > 1 if does == "two" else True)]
+    def omens(orb: str, kinds: list[str], gone: list[int] = everything) -> list[dict]:
+        """Those that change something: “only a suffix” does not, if nothing else has room or can go. gone: numbers of the prefixes and suffixes that can go."""
+        levels = {_level(item, own[n]) or -1 - n for n in gone}  # one that is not known counts as another level
+        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "two": sum(MOST["Rare"] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1,
+                   **dict.fromkeys(("removes prefix", "removes suffix"), len({own[n]["kind"] for n in gone}) > 1)}
+        return [{"name": n, "amount": has[n], "does": does} for n, (o, does) in OMENS.items() if o == orb and n in has and changes.get(does, True)]
 
     def given(part: str) -> dict[str, list[dict]]:
         """What every essence or alloy in the stash gives this item. Some have several, for example one of the three attributes."""
@@ -338,7 +347,8 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         # --- a modifier can be lost
         for name, mods in given("perfect").items():
             full = {k for k in KINDS if count[k] >= MOST["Rare"] and all(m["kind"] == k for m in mods)}  # then only one of the same kind can make room
-            add("perfect", "loses", orbs(name), mods=mods, loses=[n for n in everything if not full or own[n]["kind"] in full], omens=omens("Essence", [*KINDS]), unsure=unknown)
+            gone = [n for n in everything if not full or own[n]["kind"] in full]
+            add("perfect", "loses", orbs(name), mods=mods, loses=gone, omens=omens("Essence", [*KINDS], gone), unsure=unknown)
         if where and not fractured and everything:
             found = [{"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level]
             add("forgemark", "loses", found, loses=everything, choose=True)

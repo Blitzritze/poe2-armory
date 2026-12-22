@@ -128,6 +128,17 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", "mana", "shield", "fire", "cold"), "Exalted Orb", *omens)
         self.assertEqual(s["exalt"]["omens"], [], "one suffix is left anyway")
 
+    def test_omens_follow_what_can_go(self):
+        does = lambda s, do: [o["does"] for o in s[do]["omens"]]  # noqa: E731
+        whittling, two = "Omen of Whittling", "Omen of Greater Annulment"
+        self.assertEqual(does(self.steps(text("Rare", "life", "mana"), "Chaos Orb", whittling), "chaos"), ["removes lowest"], "two prefixes with other levels")
+        self.assertEqual(does(self.steps(text("Rare", "mana", "shield"), "Chaos Orb", whittling), "chaos"), [], "both have the same level")
+        self.assertEqual(does(self.steps(text("Rare", "life", "locked"), "Chaos Orb", "Orb of Annulment", whittling, two), "annul"), [], "only one can go")
+        self.assertEqual(does(self.steps(text("Rare", "life", "mana"), "Orb of Annulment", two), "annul"), ["takes two"])
+        crystal = ("Perfect Essence of the Body", "Omen of Sinistral Crystallisation", "Omen of Dextral Crystallisation")
+        self.assertEqual(does(self.steps(text("Rare", "life", "fire"), *crystal), "perfect"), ["removes prefix", "removes suffix"])
+        self.assertEqual(does(self.steps(text("Rare", "life", "mana", "shield", "fire"), *crystal), "perfect"), [], "it brings a prefix, so only a prefix can make room")
+
     def test_all_tiers_with_their_chances(self):
         life = lambda *orbs: next(m for m in self.steps(text("Rare", "fire", level=40), *orbs)["exalt"]["mods"] if "Life" in m["text"])  # noqa: E731
         m = life("Exalted Orb")
