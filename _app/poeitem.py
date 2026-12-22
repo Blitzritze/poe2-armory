@@ -275,7 +275,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
     (r"^(\d+)% increased Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]))),
     (r"^(\d+)% increased Critical Hit Chance for Spells$", lambda m, w: _add(w, "crit_spell", int(m[1]))),
     (r"^([\d.,]+) Life Regeneration per second$", lambda m, w: _add(w, "regen", _num(m[1]))),
-    (r"^(?:Has |\+)(\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),
+    (r"^(?:Has )?\+?(\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),
 ]]
 # On armour these mods are local and already part of the base value; only elsewhere they count globally.
 _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [

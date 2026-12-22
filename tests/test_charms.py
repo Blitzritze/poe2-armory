@@ -41,6 +41,11 @@ class Counting(unittest.TestCase):
     def count(self, equip, **char):
         return poeitem.charm_count(equip, char)["count"]
 
+    def test_more_slots_on_a_belt(self):
+        for line, n in (("Has +2 Charm Slots", 4), ("Has +1(0-2) Charm Slot", 3), ("+1 Charm Slot", 3), ("Has 1 Charm Slot", 3)):
+            belt = item("Belts", "Strap", "Plate Belt", "{ Implicit Modifier }", "Has 2 Charm Slots", "{ Unique Modifier }", line)
+            self.assertEqual((self.count({"belt": belt}), poeitem.more_stats(belt)), (n, {}), line)
+
     def test_all_sources(self):
         done, open_ = [{**QUEST, "done": True}], [{**QUEST, "done": False}]
         self.assertEqual(self.count({}), 0)
