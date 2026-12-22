@@ -1,4 +1,5 @@
 """Kept items that can be worn after a level-up. Run: python -m unittest discover tests"""
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -71,6 +72,27 @@ class Kept(WithApp):
         self.keep(gloves("Worse", 34, 5))
         server.STATUS["note"] = None
         server.announce_kept(33)
+        self.assertIsNone(server.STATUS["note"])
+
+    def test_each_item_once(self):
+        """Several levels at once: each of them starts a message of its own, and all of them would find the same item."""
+        self.keep(gloves("Better", 34, 90), gloves("Also better", 34, 80))
+        said = []
+        with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)):
+            for before in (31, 32, 33):
+                server.announce_kept(before)
+            self.assertEqual(said, ["Better", "Also better"])
+            self.keep(gloves("Better", 34, 90))
+            server.announce_kept(33)
+        self.assertEqual(said, ["Better", "Also better"], "it was named before")
+
+    def test_only_for_the_character_with_the_new_level(self):
+        """Who changes the character right after a level-up must not get a message about the items of the other one."""
+        self.keep(gloves("Better", 34, 90))
+        shutil.copytree(self.dir / "A", self.dir / "B")
+        server.STATUS["note"] = None
+        with mock.patch.object(server.time, "sleep", lambda s: setattr(server, "C", server.Paths(self.dir / "B"))):
+            server.announce_kept(33)
         self.assertIsNone(server.STATUS["note"])
 
     def test_after_a_level_up_in_the_game_only(self):

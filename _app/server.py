@@ -413,15 +413,23 @@ def kept_better(z: dict, above: int = 0) -> list[dict] | None:
     return None if pending else out
 
 
+_TOLD: set[tuple[Path, str]] = set()  # the kept items the player has been told about
+
+
 def announce_kept(before: int) -> None:
-    """After a level-up: which kept item can be worn from now on and is better. Comes after the message about the passive point, not instead of it."""
+    """After a level-up: which kept item can be worn from now on and is better. Comes after the message about the passive point, not instead of it.
+    Each item once, also with several levels at once, and only while the character with the new level is open."""
+    here, found = C.dir, None
     try:
         if not any(before < ((poeitem.parse(a["text"]) or {}).get("requirements") or {}).get("level", 0) for a in read_kept()):
             return
         time.sleep(NOTE_S)
         until = time.monotonic() + POB_WAIT_S
-        while (found := kept_better(state(), before)) is None and time.monotonic() < until:
+        while C.dir == here and (found := kept_better(state(), before)) is None and time.monotonic() < until:
             CALCULATOR.wait(1)
+        with LOCK:
+            found = [k for k in found or [] if (here, k["id"]) not in _TOLD] if C.dir == here else []
+            _TOLD.update((here, k["id"]) for k in found[:1])
         if found:
             d = dictionary()
             shown = d.shown(found[0]["name"]) if d else found[0]["name"]
