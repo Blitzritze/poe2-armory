@@ -3,6 +3,7 @@
 
 local HOST = HOST
 local commands, build, main = {}, nil, nil
+local PAUSE = 200 -- of the garbage collector: the normal value. Launch.lua sets 400, which is a bit faster but takes up to 1.6 GB instead of 0.8, next to the game
 
 -- JSON. Numbers without a value (a division by zero, “cannot die”) become texts, JSON has no word for them
 local escapes = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
@@ -38,6 +39,7 @@ end
 
 function commands.start()
 	dofile("Launch.lua")
+	collectgarbage("setpause", PAUSE)
 	if not HOST.main then
 		error("Launch.lua does not register the program any more", 0)
 	end
@@ -374,7 +376,7 @@ function commands.supports(set, index, ...)
 	return out
 end
 
-function commands.safety() return { refused = HOST.refused, missing = HOST.missing } end
+function commands.safety() return { refused = HOST.refused, missing = HOST.missing, pause = collectgarbage("setpause", PAUSE) } end
 function commands.hang() while true do end end -- for the test of the time limit
 
 function CALL(name, ...)

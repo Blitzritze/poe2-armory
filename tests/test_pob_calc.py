@@ -906,7 +906,9 @@ class Real(unittest.TestCase):
                 self.assertLess(parts[1]["EnemyDamage"], parts[0]["EnemyDamage"])
                 self.assertEqual(p.ask("skills", 1)["skills"], before, "looking at the parts changes nothing")
                 self.assertEqual(after["stats"]["ColdResistTotal"] - r["stats"]["ColdResistTotal"], 21)
-                self.assertFalse([x for x in p.ask("safety")["refused"] if x.startswith(("write", "read", "popen"))])
+                safety = p.ask("safety")
+                self.assertFalse([x for x in safety["refused"] if x.startswith(("write", "read", "popen"))])
+                self.assertEqual(safety["pause"], 200, "in the background it must not take twice the memory for a bit of speed")
             finally:
                 p.stop()
 
