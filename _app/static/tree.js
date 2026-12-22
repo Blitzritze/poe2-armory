@@ -728,6 +728,7 @@ async function readScreenshot(kind, picture, button) {
   renderTreePage();
   if (button) button.disabled = true;
   try {
+    await saveNow();  // your last clicks first
     const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? target : undefined });
     rememberImport(id, a);
     loaded(a);

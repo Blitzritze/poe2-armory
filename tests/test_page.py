@@ -172,6 +172,10 @@ class Tree(Page):
                   (["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [200, "3", 7], [850, "slow", 900], [1100, "undo", None], [1150, "undo", None]),
                   (["1+5", "1+2", "4"], 20, [0, "slow", 900], [1, "poll", None], [2, "current", 5]))
 
+    def test_a_picture_after_a_click(self):
+        """You read it after the click, so it is newer, also if the click could not be saved at first."""
+        self.same(*((["1", "1+8+9", "4"], delay, [0, "fails", 1], [0, "3", 7], [when, "picture", [1, 8, 9]], [9000, "poll", None]) for delay in (20, 400) for when in (800, 1500)))
+
     def test_undo_a_picture(self):
         """It gives back what was there, and a click that was still waiting or on its way when the picture came stays. The next “Undo” is about that one."""
         self.same((["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [2000, "undo", None]),
