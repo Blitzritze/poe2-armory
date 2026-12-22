@@ -1066,20 +1066,22 @@ def ai_advice(name: str) -> str:
     rx = ai.name_rx(name)
     for e in reversed(entries):
         header, _, body = e.partition("\n")
+        verdict = ai.read_verdicts(body, [name, *checked_items(header, name)])[name] if re.search(rx, body) else None
+        # Lines about this item; in brackets it is only mentioned to compare another one with it
+        lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         if name not in e:
             # A shortened name (“Topaz Ring”) can also mean something else: it only counts with an unambiguous verdict
-            verdict = ai.read_verdicts(body, [name])[name] if re.search(rx, body) else None
-            line = next((z.strip() for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
-            if not verdict or not line:
+            if not verdict or not lines:
                 continue
+            line = lines[0].strip()
             return f"({header[3:19]})\n" + (line if _VERDICT.match(line) else f"**{verdict}** {line}")[:1500]
-        m = re.search(rf"^#{{2,4}} [^\n]*{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", body, re.M | re.S)
-        # Lines about this item; in brackets it is only mentioned to compare another one with it
-        lines = [] if m else [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
-        part = m.group(0) if m else next((z for z in lines if _VERDICT.search(z)), lines[0] if lines else "")
-        shared = ai.read_verdicts(body, [name])[name] if part and not _VERDICT.search(part) else None
-        if shared:  # The verdict is only in the heading of the list or in the line before
-            part = f"**{shared}** {part.strip()}"
+        # The section of the item, best one that begins with its name: “Topaz Ring” is also in “Cerulean Topaz Ring”
+        m = next((m for start in (r"[\s*\d.:]*(?:Item \d+[:,.]?\s*)?", r"[^\n]*") if (m := re.search(rf"^#{{2,4}} {start}{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", body, re.M | re.S))), None)
+        said = {z: translation.canonical(t[1]) for z in lines if (t := _VERDICT.search(z))}  # “**Equip** Storm Crown instead of …” is said about the other one
+        own = [z for z in lines if z not in said or said[z] == verdict or said[z] in translation.VERDICTS_WAYSTONE]
+        part = m.group(0) if m else next((z for z in own if z in said), own[0] if own else "")
+        if verdict and part and not _VERDICT.search(part):  # The verdict is only in the heading of the list or in the line before
+            part = f"**{verdict}** {part.strip()}"
         if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
             part = body  # check of a single item: the whole answer is about this item
         if not part.strip():
@@ -1092,13 +1094,19 @@ def ai_advice(name: str) -> str:
 _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*")
 
 
+def checked_items(header: str, name: str) -> list[str]:
+    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop (+3) · …”."""
+    m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
+    return [x for x in (m[1].split(", ") if m else ()) if x and x != name]
+
+
 def replaced_advice(new: str, old: str) -> str | None:
     """What the AI says about the equipped item that `new` replaces: its reason if you should keep the old one, otherwise None.
 
     Only the latest answer that judges the new item counts. An older “Keep” for the old item was about something else."""
     for e in reversed(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)):
         header, _, body = e.partition("\n")
-        verdicts = ai.read_verdicts(body, [new, old])
+        verdicts = ai.read_verdicts(body, [new, old, *(x for x in checked_items(header, new) if x != old)])
         if not verdicts[new]:
             continue
         if verdicts[old] != "Keep":

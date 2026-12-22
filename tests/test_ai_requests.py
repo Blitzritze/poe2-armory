@@ -91,6 +91,28 @@ class Requests(unittest.TestCase):
         server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n- 2026-12-17 20:00 Mein eigener Eintrag\n")
         self.assertEqual(server.history_english(5), ["- 2026-12-17 20:18 (App) Reached level 40 (from the game log)", "- 2026-12-17 20:00 Mein eigener Eintrag"])
 
+    def test_the_verdict_the_app_shows(self):
+        """It is about the item itself: neither about the one it is compared with nor a word in an explanation. Real answers have the first three forms."""
+        crown, loop = "Storm Crown", "Murky Loop"
+        for title, answer, expected in (
+                (f"Check: {loop}", f"With more Life, {loop} would be worth a **Buy**.\n\n**Discard:** {loop} (no Life)\n\n- **Price:** too much", "Discard"),
+                (f"Check: {crown}", f"### {crown}\n**Equip** instead of {loop}\n- better\n\n**Keep:** {loop} (spare for Act 4)", "Keep"),
+                (f"Check: {crown}", f"### {crown}\n**Equip**, but only together with {loop}\n- better", None),
+                (f"Check: {crown}", f"### {crown}\n**Equip** – better than your helmet:\n- +72 Life\n- {loop} can go then", None),
+                (f"Check: {crown}", f"### {crown}\n**Discard**: too weak.\n- {loop} — still the better one, keep it", None),
+                (f"Check: {crown}", f"**Discard:** {crown} (weak)\n- {loop} → keep it in your stash", None),
+                (f"Check: {crown}", f"**Discard: {crown}**\n- {loop}: keep it", None),
+                (f"Check kept items: {crown}, Old Rag, Pale Coil, Dusk Grip (+2)", f"**Equip** {crown}, because:\n- {loop} loses 59 Life", None),
+                ("Full check", f"### {crown}\n**Craft**\n- {loop} can go then", None),
+                ("Full check", f"## Kept items\n**Discard:**\n- **{loop}:** weak", "Discard"),
+                ("Question: which helmet?", f"**Equip** {crown}:\n- {loop} is weaker", None),
+                (f"Check: {crown}, {loop} · Crafting result: {crown}", f"**Discard** – no sockets and no quality:\n- {loop} is weaker than your ring", "Discard"),
+                (f"Check: Cerulean {loop}, {loop}", f"### Cerulean {loop}\n**Equip**\n\n### {loop}\n**Discard**", "Discard"),
+                ("Check: Waystone (Tier 5)", f"**Run:** {loop} (easy)", "Run")):
+            with self.subTest(answer):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
+                self.assertEqual(server.ai_verdict(loop), expected)
+
     def test_values_from_the_answers(self):
         p = {"image": "data:image/png;base64,eA=="}
         self.assertEqual(server.ai_screenshot(dict(p))["values"]["resi_uncapped"], {"fire": 84})
@@ -136,7 +158,7 @@ class Verdicts(unittest.TestCase):
                                ("**Equip:** Storm Crown\n- Murky Loop can go then", ("Equip", None)),
                                ("**Discard:** nothing\n- Murky Loop stays in the stash", (None, None)),
                                ("**Discard:**\n- Murky Loop is weaker than what you wear", (None, "Discard")),
-                               ("**Discard:** Storm Crown (weak)\n- Murky Loop: weak too", ("Discard", "Discard")),
+                               ("**Discard:** Storm Crown (weak)\n- Murky Loop: keep it in your stash", ("Discard", None)),
                                ("**Discard:** none has sockets\n- **Murky Loop** (weak)", (None, "Discard")),
                                ("**Discard:** none has sockets\n- **Murky Loop** and **Old Rag**: weak", (None, "Discard")),
                                ("**Discard:** どれもソケットなし\n- Murky Loop（弱い）", (None, "Discard"))):

@@ -823,35 +823,40 @@ def _grouped_bullet(lines: list[str], n: int, rx: str) -> str | None:
         return None
     if not re.search(rf"(?:^|[,;]|\b(?:and|und|sowie)\b)\s*(?:\*\*)?{rx}(?:\*\*)?\s*(?=[,;.]|$|(?:and|und|sowie)\b)", without_brackets(lines[n][label.end():]).strip()):
         return None
+    top, before = _above(lines, n)
+    return _verdict(t.group(1)) if (t := _ONLY_VERDICT.fullmatch(top)) and not before.startswith("#") else None
+
+
+def _above(lines: list[str], n: int) -> tuple[str, str]:
+    """The line that a bullet belongs to, and what stands before that line."""
     top = next((i for i in range(n - 1, -1, -1) if lines[i].strip() and not re.match(r"\s*[-*•]\s", lines[i]) and not lines[i].startswith("  ")), None)
-    if top is None or not (t := re.fullmatch(rf"\*\*\s*({translation.verdict_group()})\s*(?::\s*\*\*|\*\*\s*:)", lines[top].strip(), re.I)):
-        return None
-    before = next((z for z in reversed(lines[:top]) if z.strip()), "")
-    return None if before.lstrip().startswith("#") else _verdict(t.group(1))
+    return ("", "") if top is None else (lines[top].strip(), next((z.strip() for z in reversed(lines[:top]) if z.strip()), ""))
 
 
-# What stands behind a name in a list: the end, any sign, or an “and” in the language of the answer. The apostrophe is a “Trübring's”
-_LISTED = re.compile(r"[\s*]*(?:[^\w\s'’*]|(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과]|$)")
+_ONLY_VERDICT = re.compile(rf"\*\*\s*({translation.verdict_group()})\s*(?::\s*\*\*|\*\*\s*:)", re.I)  # “**Weg:**”
+# What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
+# answer. The apostrophe is a “Trübring's”
+_LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$)")
+_LISTED_SOMEHOW = re.compile(r"[\s*]*(?:[^\w\s'’*]|(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과]|$)")
 
 
 def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = ()) -> str | None:
     """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
-    Only counts if the bullet starts with the name. Otherwise it merely mentions the item. If the heading goes on with other words, for example
-    with another item, a sentence like “- Trübring stays in your stash” is a remark and not part of the list, unless the heading ends with a colon."""
+    Only counts if the bullet starts with the name. Otherwise it merely mentions the item. Below the verdict of another item, no matter if its name is in
+    the same line or in the heading above, there are only the reasons for that one. If the heading of the list goes on with other words, a sentence like
+    “- Trübring stays in your stash” is a remark, unless it is certain that these words do not name an item and they end with a colon."""
     lines = text.splitlines()
     for n, z in enumerate(lines):
         lead, shared = re.match(rf"\s*[-*•]\s+(?:\*\*)?(?:Item \d+[:,.]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
         if lead or shared:
-            listed = shared or _LISTED.match(z[lead.end():])
-            for top in reversed(lines[:n]):
-                if not top.strip() or re.match(r"\s*[-*•]\s", top) or top.startswith("  "):
-                    continue
-                if t := _VERDICT.match(top.strip()):
-                    more = without_brackets(top.strip()[t.end():])
-                    if listed or not more.strip(" :.") or more.rstrip().endswith((":", "：")) and not any(re.search(o, more) for o in others):
-                        return _verdict(t.group(1))
-                break
+            top, before = _above(lines, n)
+            t, heading = _VERDICT.match(top), before if before.startswith("#") else ""
+            if not t or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(top)) or re.search(o, heading) for o in others):
+                continue
+            more = without_brackets(top[t.end():])
+            if shared or not more.strip(" :.") or (_LISTED_SOMEHOW if others else _LISTED).match(z[lead.end():]) or others and more.rstrip().endswith((":", "：")):
+                return _verdict(t.group(1))
         elif t := _grouped_bullet(lines, n, rx or name_rx(name)):
             return t
     return None
