@@ -142,6 +142,20 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:** どれもソケットなし\n- Murky Loop（弱い）", (None, "Discard"))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_a_list_below_a_verdict_with_a_reason(self):
+        """The heading says why, the lines below it belong to it: after a colon, and with every sign or “and” behind the name."""
+        names = ["Storm Crown", "Murky Loop"]
+        for text in ("**Discard** – no sockets and no quality:\n- Murky Loop is weaker than your ring", "**Weg:** keiner hat Sockel:\n- **Murky Loop** hat keine Resistenzen",
+                     "**Discard:** none has sockets\n- **Murky Loop** → weaker than your ring", "**Discard:** none has sockets\n- Murky Loop [ring]: weaker",
+                     "**Discard:** aucun n’a de châsse\n- **Murky Loop** et **Old Rag** : faibles", "**Discard:** ninguno tiene engarces\n- **Murky Loop** y **Old Rag**: débiles",
+                     "**Discard:** nenhum tem encaixes\n- **Murky Loop** e **Old Rag**: fracos", "**Discard:** ни у одного нет гнёзд\n- **Murky Loop** и **Old Rag**: слабые",
+                     "**Discard:** hiçbirinde yuva yok\n- **Murky Loop** ve **Old Rag**: zayıf", "**Discard:** ไม่มีซ็อกเก็ต\n- **Murky Loop** และ **Old Rag**: อ่อน",
+                     "**Discard:** どれもソケットなし\n- **Murky Loop**と**Old Rag**：弱い", "**Discard:** 소켓 없음\n- **Murky Loop**와 **Old Rag**: 약함", "**Discard:** 都沒有插槽\n- **Murky Loop** 和 **Old Rag**：太弱"):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), (None, "Discard"), text)
+        for text, expected in (("**Equip** Storm Crown:\n- Murky Loop is weaker", ("Equip", None)), ("**Discard:** nothing\n- **Murky Loop** stays in the stash", (None, None)),
+                               ("**Discard:** Storm Crown (weak)\n- Murky Loop's resistances are better, it stays", ("Discard", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))
