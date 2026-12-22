@@ -109,6 +109,14 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.steps(text("Rare", "life", "mana", "shield", "fire", "cold", "light"), "Gnawed Rib")["desecrate"]["sort"], "loses")
         self.assertNotIn("desecrate", self.steps(text("Rare", "life", "bone"), "Gnawed Rib"))
 
+    def test_a_bone_on_a_full_item(self):
+        """A modifier goes first, so its place and its group are free, as with a Chaos Orb. The new one has the kind of the one that goes."""
+        s = self.steps(text("Rare", "life", "mana", "shield", "fire", "cold", "light"), "Gnawed Rib")["desecrate"]
+        self.assertEqual({(m["name"], m.get("n")) for m in s["mods"]}, {("Spiked", None), ("of Kurgal", None), ("Robust", 0), ("Teal", 1), ("Stout", 2), ("of the Fox", 3), ("of the Bear", 4), ("of Light", 5)})
+        self.assertEqual([t["name"] for m in s["mods"] if m["name"] == "Robust" for t in m["tiers"]], ["Robust", "Healthy", "Hale"])
+        s = self.steps(text("Rare", "life", "mana", "shield", "locked", "fire", "light"), "Gnawed Rib")["desecrate"]
+        self.assertEqual({m["name"] for m in s["mods"] if m["kind"] == "suffix"}, {"of Kurgal", "of the Fox", "of Light"}, "the fractured one stays")
+
     def test_a_castle_material_raises_a_tier(self):
         s = self.steps(text("Rare", "life", "mana"), "Sanguar Thread", "Sanguar Resin")["upgrade"]
         self.assertEqual(([o["name"] for o in s["orbs"]], [(m["n"], m["name"], m["old"]) for m in s["mods"]]), (["Sanguar Thread"], [(0, "Robust", "+25(20-29) to maximum Life")]), "Mana has the best tier")

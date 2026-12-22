@@ -286,18 +286,24 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
                     t["with"][omen["name"]] = c
             add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, (chances_of_four if do == "alchemy" else chances)(tiers, top)), omens=fits, **more)
 
+    def after_one(least: int, special: list[dict] | tuple = ()) -> list[dict]:
+        """What can come if one of the own modifiers goes first. Its place is free then, and its group as well, so it can come back with another tier: "n" is its number.
+        "after": {the one that goes: the chance}. special: what can come besides the pool, without chances."""
+        found: dict[tuple, dict] = {}
+        for n in everything:
+            rest = [m for k, m in enumerate(own) if k != n]
+            kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
+            room = [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]]
+            tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + pool(item, room, kept, least)
+            for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
+                again = {"n": n} if its & set(t["groups"]) else {}
+                found.setdefault((t["name"], t["text"], t["level"], *again.values()), {**t, **again, "after": {}})["after"][n] = c
+        return list(found.values())
+
     def swap() -> None:
-        """Chaos Orbs. What can come depends on what goes: its place is free then, and its group as well, so it can come back with another tier."""
+        """One step for each Chaos Orb, because a greater one has other chances."""
         for o in orbs("Chaos Orb", LEVELS["Chaos Orb"]):
-            found: dict[tuple, dict] = {}
-            for n in everything:
-                rest = [m for k, m in enumerate(own) if k != n]
-                kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
-                tiers = pool(item, [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]], kept, o["least"])
-                for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
-                    again = {"n": n} if its & set(t["groups"]) else {}
-                    found.setdefault((t["name"], t["text"], t["level"], *again.values()), {**t, **again, "after": {}})["after"][n] = c
-            tiers = list(found.values())
+            tiers = after_one(o["least"])
             known = all(c for t in tiers for c in t["after"].values())
             add("chaos", "loses", [o], kinds=[*KINDS], loses=everything, omens=omens("Chaos Orb", [*KINDS]),
                 mods=by_modifier(item, tiers, [[sum(c[k] for c in t["after"].values()) / len(everything) for k in (0, 1)] for t in tiers] if known else None))
@@ -339,10 +345,13 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
             come("exalt", "open", "Exalted Orb", kinds)
         bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)]
         if bones:
-            special = [{**_entry(e), "special": True} for e in data["desecrated"] if e[2] <= level and not groups & set(e[3])]
-            some = kinds or [*KINDS]
-            add("desecrate", "open" if kinds else "loses", bones, kinds=some, mods=[m for m in special if m["kind"] in some] + by_modifier(item, pool(item, some, groups, min(b["least"] for b in bones))), loses=[] if kinds else everything,
-                omens=omens("Desecration", some))
+            special, least = [{**_entry(e), "special": True, "weight": None} for e in data["desecrated"] if e[2] <= level], min(b["least"] for b in bones)
+            if kinds:
+                tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + pool(item, kinds, groups, least)
+            else:
+                tiers = after_one(least, special)
+            add("desecrate", "open" if kinds else "loses", bones, kinds=kinds or [*KINDS], loses=[] if kinds else everything, omens=omens("Desecration", kinds or [*KINDS]),
+                mods=[{k: v for k, v in t.items() if k not in ("weight", "after")} for t in tiers if t.get("special")] + by_modifier(item, [t for t in tiers if not t.get("special")]))
 
         # --- a modifier can be lost
         for name, mods in given("perfect").items():
