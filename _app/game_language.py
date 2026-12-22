@@ -75,6 +75,7 @@ _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
 # A value of a line: “28(26-30)”, “+12”, “(26-30)” or the # of a pattern
 _VALUE = re.compile(rf"[+-]?(?:{_NUM}(?:{_RANGE})?|{_RANGE}|#)")
 _SUFFIX = re.compile(r"((?:\s*\((?:rune|augmented|unmet|enchant|implicit|crafted|fractured|desecrated|corrupted)\))+)\s*$")
+_DIRECTION = re.compile(r"%? (?:increased|reduced|more|less)\b")  # behind a value
 _COLON = re.compile(r"\s*[:：]\s*")
 _TAGS = re.compile(r"\s*[,、，]\s*")
 
@@ -122,6 +123,11 @@ def _number(text: str) -> str:
 
 def _signed(sign: str, value: str) -> str:
     return value if not sign or value[:1] in "+-" else sign + value
+
+
+def _own_signs(pattern: str, values: list[str]) -> list[bool | None]:
+    """For every value: does the pattern write the same sign in front of it? None if the pattern has no sign there."""
+    return [None if p[0] not in "+-" or v[0] not in "+-" else p[0] == v[0] for p, v in zip(_VALUE.findall(pattern), values)]
 
 
 def code_of(text: str | None) -> str | None:
@@ -569,7 +575,10 @@ class Patterns:
         values, out, key = _VALUE.findall(line), [], _key(line)
         if key not in self.by_key and "#" in key:
             key = next((k for k in self.loose if _similar(key, k)), key)
-        for source, target, order, one in sorted(self.by_key.get(key, ()), key=lambda e: not e[3]):  # “1 metre” comes before “# metres”
+        entries = self.by_key.get(key, ())
+        # In Portuguese only the sign says which text it is: “+#% de dano” is “more”, “-#% de dano” is “less”
+        entries = [e for e in entries if False not in _own_signs(e[0], values)] or entries
+        for source, target, order, one in sorted(entries, key=lambda e: not e[3]):  # “1 metre” comes before “# metres”
             places = _VALUE.findall(source)
             # the numbers of the pattern itself (“pro 25 Stärke”) have to be the same
             if len(places) != len(values) or any("#" not in p and _number(p) != _number(v) for p, v in zip(places, values)):
@@ -577,8 +586,15 @@ class Patterns:
             mine = [_number(v) for p, v in zip(places, values) if "#" in p]
             if one and mine[0].lstrip("+-").split("(")[0] != "1" or target.count("#") > len(mine):
                 continue
-            rest = iter([mine[i] for i in order] if order else mine)
-            text = re.sub(r"([+-]?)#", lambda m: _signed(m[1], next(rest)), target)
+            # A sign that belongs to the text does not go with the value where English has a word for it: “34% more”, not “+34% more”
+            own = [x for p, x in zip(places, _own_signs(source, values)) if "#" in p]
+            rest = iter(order or range(len(mine)))
+
+            def put(m: re.Match) -> str:
+                i = next(rest)
+                word = own[i] and not m[1] and (mine[i][0] == "-" or _DIRECTION.match(m.string, m.end()))
+                return mine[i][1:] if word else _signed(m[1], mine[i])
+            text = re.sub(r"([+-]?)#", put, target)
             if key in self.loose:
                 text = re.sub(r"(?<![\d.])((?!1 )[\d.]+) (Second|Charge)\b", r"\1 \2s", text)
             if text not in out:

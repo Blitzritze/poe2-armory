@@ -154,6 +154,16 @@ class Lines(unittest.TestCase):
         english = ["Vines deal 50% more damage", "Vine length is 2.5 metres", "Vines are 50% larger", "Limit 1 area"]
         self.assertEqual(gl._pair(german, english), [["Länge beträgt 2.5 Meter", "Vine length is 2.5 metres"], ["Maximal 1 Bereich", "Limit 1 area"]])
 
+    def test_a_sign_that_is_part_of_the_text(self):
+        """Portuguese writes “+34%” and “-34%” where English has the words “more” and “less”. The sign decides which text it is, and it does not go with the value."""
+        p = gl.Patterns([["ㅤ+#% de dano mágico", "#% more Spell Damage"], ["ㅤ+#% de armadura", "#% more Armour"], ["ㅤ-#% de armadura", "#% less Armour"],
+                         ["#% de resistência a fogo", "#% to Fire Resistance"], ["+# de vida máxima", "+# to maximum Life"], ["dano de #%-#%", "#% - #% damage"]])
+        for text, expected in (("ㅤ+34(32-37)% de dano mágico", "34(32-37)% more Spell Damage"), ("ㅤ+12% de armadura", "12% more Armour"), ("ㅤ-57% de armadura", "57% less Armour"),
+                               ("+17% de resistência a fogo", "+17% to Fire Resistance"), ("-5% de resistência a fogo", "-5% to Fire Resistance"),
+                               ("+38(30-39) de vida máxima", "+38(30-39) to maximum Life"), ("dano de 50%-4%", "50% - 4% damage")):
+            self.assertEqual(p.options(text), [expected], text)
+        self.assertEqual(gl.Patterns([["#% less Armour", "ㅤ-#% de armadura"]]).options("57% less Armour"), ["ㅤ-57% de armadura"])
+
     def test_wrong_mark_of_the_source(self):
         """“increased” that is marked as “reduced” there must not turn around."""
         local = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% erhöhter Schaden", "negate": True}]}, ensure_ascii=False)
