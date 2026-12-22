@@ -83,7 +83,7 @@ You can check that by hand for every item. This app does it for you, and it keep
   </tr>
   <tr>
     <td><img src="docs/images/stash.webp" alt="Currency stash tab"><br><sub><b>Stash:</b> what you own is bright, the rest is dimmed</sub></td>
-    <td><img src="docs/images/campaign.webp" alt="Campaign view with quest rewards"><br><sub><b>Campaign:</b> what to do next, open rewards and search strings for vendors</sub></td>
+    <td><img src="docs/images/campaign.webp" alt="Campaign view with quest rewards"><br><sub><b>Campaign:</b> what to do next, open rewards, what killed you and search strings for vendors</sub></td>
   </tr>
 </table>
 
@@ -110,6 +110,8 @@ You can do without it and still use **Read from the game log**: one click builds
 | **Character** | Your damage per hit, also against a boss, and the largest hit of each kind that you survive, now and in the next act |
 | **What to look for** | Which modifiers would help you most, for every slot, and a search string for them |
 | **Loot and kept items** | How an item changes your damage and the largest hits |
+| **Crafting** | What every modifier and tier would change, how likely a step helps your build or makes the item worse, and whether it can become better than yours |
+| **What killed me?** | Which kept items and modifiers would let you survive a larger hit of the kind that killed you |
 | **Passive tree** | What your next points and any other passive change, strong notables nearby with the best way to them, and which points you could take back |
 | **Skills** | How much damage every support adds, and which ones would add more |
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
@@ -119,6 +121,13 @@ You can do without it and still use **Read from the game log**: one click builds
   <br>
   <sub><b>All numbers</b> of a ring: more speed for your skills, but a single lightning hit could only be 2324 instead of 3904.</sub>
 </p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/what-to-look-for.webp" alt="What to look for: the modifiers that would help most, for every slot"><br><sub><b>What to look for:</b> the modifiers that would help you most, slot by slot</sub></td>
+    <td width="50%"><img src="docs/images/crafting.webp" alt="Crafting steps for an amulet, from certain to risky, with their chances"><br><sub><b>Crafting:</b> what your stash can make of an amulet, and what can go wrong. The chances are estimates of the community</sub></td>
+  </tr>
+</table>
 
 Install it and **start it once**, because it loads the rest of its files then. After that switch it on in the Settings tab under **Path of Building 2**. Path of Building 2 does not have to be running, and your builds in it are not touched. Everything else in the app works without it, and as long as it is off, you see nothing of it but the switch.
 

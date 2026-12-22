@@ -111,7 +111,10 @@ This answer is only calculated by the app and has a simple rule: damage, Life an
 | Where | What you get with it |
 |---|---|
 | **Character** | Your damage per hit, also against a boss, and the largest hit of each kind that you survive, now and in the next act |
+| **What to look for** | Which modifiers would help you most, for every slot, and a search string for them |
 | **Loot and kept items** | How an item changes your damage and the largest hits |
+| **Crafting** | What every modifier and tier would change, how likely a step helps your build or makes the item worse, and whether it can become better than yours |
+| **What killed me?** | Which kept items and modifiers would let you survive a larger hit of the kind that killed you |
 | **Passive tree** | What your next points and any other passive change, strong notables nearby with the best way to them, and which points you could take back |
 | **Skills** | How much damage every support adds, and which ones would add more |
 | **AI** | Judges items, skills and passives with these numbers instead of estimating |
@@ -136,7 +139,7 @@ Damage is calculated as in the skill window of the game: with full Life and Mana
 - **Best for** sorts by everything together, by the damage of one skill or by the largest hits you survive. Under **Everything**, Spirit counts little, because more of it only helps with another persistent skill.
 - **Search string** opens the search builder with the best four modifiers for this slot. An item with one of them is enough to be found.
 
-Every modifier is calculated in the best tier an item of your level can have, in the middle of its range, on your item without its own prefixes and suffixes. How rare a modifier is, is not taken into account. Flasks, charms and jewels are not in the list. The first time takes a few seconds.
+Every modifier is calculated in the best tier an item of your level can have, in the middle of its range, on your item without its own prefixes and suffixes. How rare a modifier is, is not taken into account. Flasks, charms and jewels are not in the list. Right after the first start or a change it can take a moment until all numbers are there.
 
 **Passive tree:** every point under **What next?** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. If a way begins at a point that you have only taken for one weapon set, it only counts for this set, and the app says so. Point at one to see the whole way in light blue, click it to keep the way. With **No extra cost** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
 
@@ -184,7 +187,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 
 - The app only shows what works on this item. A Greater or Perfect orb is missing if the item level is below the level of the orb, and an essence if the item already has a modifier of this group.
 - Omens you own are listed at the step they change.
-- The AI gets the same steps and chances, and only recommends what is possible with your stash. For a question it needs up to a quarter of a minute longer the first time after you have changed your gear, because the app calculates the chances first.
+- The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.
 - Not included: fluxes, catalysts and quality. Flasks, charms and jewels have no steps.
 - After crafting, copy the item again. The next steps are then for the new item.
