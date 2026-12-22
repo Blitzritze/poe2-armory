@@ -127,9 +127,10 @@ class PathOfBuilding(Page):
             let pobInfo = { ok: true };
             const L = (x, ...w) => (Array.isArray(x) ? x.join('') : x);
             const lists = [null, { refused: true }, { unknown: ['x'] }].map(p => pobShort(p, 1, true));
+            const waiting = [pobShort({ pending: true }, 1, true), typeof pobShort({ pending: true })];
             pobInfo = null;
-            console.log(JSON.stringify([...lists, pobShort({ skills: [], defence: [] }, 1, true), pobShort(null)]));""")
-        self.assertEqual(shown, [[], [], [], [], ""])
+            console.log(JSON.stringify([...lists, ...waiting, pobShort({ skills: [], defence: [] }, 1, true), pobShort(null)]));""")
+        self.assertEqual(shown, [[], [], [], [], "string", [], ""])
 
 
 class Search(Page):

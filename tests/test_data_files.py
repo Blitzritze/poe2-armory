@@ -89,6 +89,9 @@ class Files(unittest.TestCase):
         with mock.patch.object(server, "C", self.start()):
             self.assertIn("weapon", server.read_gear()[1])
             self.assertEqual(server.read(server.C.knowledge)[:1], "#")
+        (self.base / "keys.json").write_bytes(b'\xef\xbb\xbf{"own": "x"}')
+        with mock.patch.object(ai, "KEY_FILE", self.base / "keys.json"):
+            self.assertEqual(ai._key_file(), {"own": "x"})
 
     def test_a_language_file_with_a_mark_at_the_start(self):
         (self.base / "it.json").write_bytes(b"\xef\xbb\xbf" + '{"_name": "Italiano", "texts": {"Save": "Salva"}, "server": {}}'.encode())
