@@ -1,5 +1,6 @@
 """Parts of the page, run with Node.js without a browser. Run: python -m unittest discover tests"""
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -171,6 +172,16 @@ class PathOfBuilding(Page):
             pobInfo = null;
             console.log(JSON.stringify([...lists, ...waiting, pobShort({ skills: [], defence: [] }, 1, true), pobShort(null)]));""")
         self.assertEqual(shown, [[], [], [], [], "string", [], ""])
+
+    def test_a_better_support_wraps(self):
+        """Next to a skill there is little room. Only the name and its number stay together, otherwise the text runs over the arrow."""
+        shown = self.run_page("pob-more.js", ["pobTotal", "pobBetter"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, G = esc, percentSpan = x => `+${x}%`, pobSide = e => (e.cost ? [`Mana cost +${e.cost}%`] : []);
+            console.log(JSON.stringify([pobBetter([{ name: 'Rapid Casting II', effect: { hit: 3.8, cost: 20 }, replaces: 'Rapid Casting I', guide: true }]), pobBetter([])]));""")
+        line, nothing = shown
+        self.assertEqual(re.sub("<[^>]+>", "", line), "Would add damage: Rapid Casting II +3.8% (Mana cost +20%) (instead of Rapid Casting I) ★")
+        self.assertIn('<span class="nowrap">Rapid Casting II +3.8%</span>', line)
+        self.assertEqual(nothing, "")
 
 
 class Search(Page):
