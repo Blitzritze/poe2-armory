@@ -671,6 +671,14 @@ class App(unittest.TestCase):
         self.assertIn("Damage as in the skill window of the game, largest hits against normal monsters of the player’s level", server.pob_text(v))
 
 
+class Scripts(unittest.TestCase):
+    def test_a_first_line_with_a_hash(self):
+        """“#@ SimpleGraphic” in Launch.lua: LuaJIT since October 2026 stops there. So window.lua empties such a line and gives no file to LuaJIT directly."""
+        code = (ROOT / "_app/path_of_building/window.lua").read_text(encoding="utf-8")
+        self.assertIn('text:gsub("^#[^\\n]*", "")', code)
+        self.assertNotRegex(code, r"=[^\n]*\b(?:loadfile|dofile)\s*(?:,|\n)", "the original functions are not kept")
+
+
 @unittest.skipUnless(os.environ.get("ARMORY_POB") and pob_calc.find(), "needs Path of Building 2 and ARMORY_POB=1")
 class Real(unittest.TestCase):
     def test_the_real_one(self):

@@ -38,18 +38,27 @@ function io.lines(name, ...)
 	end
 	return linesOf(name, ...)
 end
-local loadFile, doFile = loadfile, dofile
+-- LuaJIT since October 2026 stops at a first line such as “#@ SimpleGraphic”, older ones skip it. An empty line works with both
+-- and keeps the numbers of all other lines
+local loadText = loadstring
 function loadfile(name)
 	if not inside(name) then
 		return refuse("load", name)
 	end
-	return loadFile(name)
+	local file, problem = openFile(name, "rb")
+	if not file then
+		return nil, "cannot open " .. tostring(problem)
+	end
+	local text = file:read("*a")
+	file:close()
+	return loadText((text:gsub("^#[^\n]*", "")), "@" .. name)
 end
 function dofile(name)
 	if not inside(name) then
 		error("refused by the Armory: load " .. tostring(name))
 	end
-	return doFile(name)
+	local chunk, problem = loadfile(name)
+	return (chunk or error(problem, 0))()
 end
 for _, name in ipairs({ "remove", "rename", "execute", "tmpname" }) do
 	os[name] = function(path) return refuse(name, path) end
