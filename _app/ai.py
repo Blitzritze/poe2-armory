@@ -791,9 +791,9 @@ def _short_name(n: str) -> str | None:
 
 def name_rx(name: str, others: list[str] | tuple = ()) -> str:
     """Regex for the name of an item, also shortened as long as it is unambiguous among the checked items."""
-    k = _short_name(name)
+    k, longer = _short_name(name), "".join(f"(?!{re.escape(m[len(name):])})" for m in others if m != name and m.startswith(name))  # “Topaz Ring of the Fox” is another one
     if not k or any(m != name and (_short_name(m) or m) == k for m in others):
-        return re.escape(name)
+        return re.escape(name) + longer
     return rf"(?:{re.escape(name)}|{re.escape(k)}\b(?! of\b))"
 
 

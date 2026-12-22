@@ -1069,10 +1069,10 @@ def craft_origin(drop: dict, equip: dict, archive: list[dict] | None = None) -> 
 def ai_advice(name: str) -> str:
     """The AI's last statement about an item from ai-history.md (the section with its name as the heading, otherwise the line)."""
     entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)
-    rx = ai.name_rx(name)
     for e in reversed(entries):
         header, _, body = e.partition("\n")
-        verdict = ai.read_verdicts(body, [name, *checked_items(header, name)])[name] if _is_about(header, body, name) else None
+        others = checked_items(header, name)
+        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(body, [name, *others])[name] if _is_about(header, body, name) else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         if name not in e:
@@ -1112,7 +1112,7 @@ def checked_items(header: str, name: str) -> list[str]:
 
 def _is_about(header: str, body: str, name: str) -> bool:
     """The answer names the item, or its title does: then “**Discard:** all others” can mean it."""
-    return bool(re.search(ai.name_rx(name), body) or re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header))
+    return bool(re.search(ai.name_rx(name, checked_items(header, name)), body) or re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header))
 
 
 def replaced_advice(new: str, old: str) -> str | None:

@@ -182,6 +182,16 @@ class Requests(unittest.TestCase):
         server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n**Equip** Storm Crown instead of Murky Loop.\n\n**Discard:** Murky Loop, Old Rag\n")
         self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", "(2026-12-17 20:18)\n**Discard:** Murky Loop, Old Rag"))
 
+    def test_names_that_begin_the_same(self):
+        """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""
+        for longer, name in (("Topaz Ring of the Fox", "Topaz Ring"), ("Waystone (Tier 5) of Smothering", "Waystone (Tier 5)")):
+            title = f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {longer}, {name}, Old Rag\n\n### {longer}\n**Keep**\n- +30 Life\n\n"
+            server.write(server.C.ai, f"{title}### {name}\n**Discard**\n- nothing on it\n")
+            self.assertEqual([server.ai_verdict(n) for n in (longer, name)], ["Keep", "Discard"])
+            self.assertEqual(server.ai_advice(name), f"(2026-12-17 20:18)\n### {name}\n**Discard**\n- nothing on it")
+            server.write(server.C.ai, f"{title}**Discard:** all others\n".replace(f", {name}, ", ", "))
+            self.assertEqual([server.ai_verdict(n) for n in (longer, name, "Old Rag")], ["Keep", None, "Discard"], "it was not part of the check")
+
     def test_only_answers_about_the_item(self):
         """What the AI said about the item you would take off. Answers in which the new one does not appear do not count and cost no time."""
         others, answer = [f"Pale Coil {i}" for i in range(8)], "### Storm Crown\n**Equip**\n- better\n\n**Keep:** Old Rag (spare for act 4)"
