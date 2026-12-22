@@ -268,7 +268,7 @@ def area_in_english(name: str, area_id: str | None, live: bool = False) -> str:
 
 # --- Following the game log: level-ups, area, act ----------------------------------------------------
 
-_LEVEL_LINE = re.compile(r"^: (.+?) \((\w+)\) is now level (\d+)$")
+_LEVEL_LINE = re.compile(r"^: (.+?) \(([^()]+)\) is now level (\d+)$")  # “(Blood Mage)”
 
 
 def set_notification(kind: str, title: str, text: str) -> None:

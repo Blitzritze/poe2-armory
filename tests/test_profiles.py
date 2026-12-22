@@ -60,6 +60,12 @@ class Delete(unittest.TestCase):
         self.assertEqual(self.list(), "Acb")
         self.assertEqual(characters.index(self.base)["deleted"], [])
 
+    def test_a_level_up_with_any_ascendancy(self):
+        name = server.read_char()["name"]
+        for level, who in enumerate(("Druid", "Blood Mage", "Smith of Kitava"), 41):
+            server.game_log_lines([f"2026/12/20 10:00:00 1000 abc [INFO Client 1] : {name} ({who}) is now level {level}"], False)
+            self.assertEqual(server.read_char()["level"], level, who)
+
     def test_not_while_the_ai_is_working(self):
         server.STATUS["ai_active"] = True
         with self.assertRaises(RuntimeError):
