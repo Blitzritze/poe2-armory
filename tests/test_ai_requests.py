@@ -142,6 +142,46 @@ class Requests(unittest.TestCase):
         server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Cerulean Topaz Ring, Old Rag\n\n### Old Rag\n**Keep**\n\n**Discard:** all others\n")
         self.assertEqual([server.ai_verdict(n) for n in ("Cerulean Topaz Ring", "Topaz Ring", "Old Rag")], ["Discard", None, "Keep"], "the ring with the shorter name was not part of it")
 
+    def test_remarks_in_the_section_of_an_item(self):
+        """There can be more bold words below its heading: about the item you wear now, or what to do under a condition. They are not its verdict."""
+        loop, map_, keep = "Murky Loop", "Chilling Waystone (Tier 5) of Smothering", "- +59 Life\n- **Keep** the old ring for act 4"
+        for name, section, verdict in (
+                (loop, f"**Equip:** as Ring 2\n{keep}", "Equip"),
+                (loop, f"Better than your ring: **Equip** as Ring 2.\n{keep}", "Equip"),
+                (loop, f"{keep}\n\n**Equip**", "Equip"),
+                (loop, "- +59 Life\n- **Equip** as Ring 2\n\n**Keep** Doom Hold for act 4", "Equip"),
+                (loop, "Better than your ring: **Equip** as Ring 2.\n\n**Discard:** what you wear now", "Equip"),
+                (loop, "Better than your ring: **Equip** as Ring 2.\n\n**Discard** everything else", "Equip"),
+                (loop, "**Equip** as Ring 2\n- +59 Life\n\n**Keep** – your old ring, for act 4", "Equip"),
+                (loop, f"With more Life it would be worth a **Buy**.\n\n**Discard:** {loop} (no Life)", "Discard"),
+                (loop, "**Craft:** Regal Orb, then an Exalted Orb\n- **Discard** it if no resistance comes", "Craft"),
+                (map_, "**Reroll**: Chaos Orb\n- reflects damage\n- **Run** it only with a Life Flask", "Reroll"),
+                (loop, "指輪2より良い：**Equip**\n- ライフ +59\n\n**Discard：** 残りすべて", "Equip"),
+                (loop, f"- +59 Life\n\n---\n**Craft** – only with the runes you have\n\n**Discard:** {loop}", "Discard")):
+            with self.subTest(section):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {name}, Old Rag\n\n### {name}\n{section}\n\n**Discard:** Old Rag (weak)\n")
+                self.assertEqual(server.ai_verdict(name), verdict)
+        server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {loop}, Old Rag\n\n### {loop} – **Equip**\n{keep}\n\n**Discard:** Old Rag\n")
+        self.assertEqual(server.ai_advice(loop), f"(2026-12-17 20:18)\n### {loop} – **Equip**\n{keep}\n\n**Discard:** Old Rag", "without another verdict in it")
+
+    def test_who_is_meant_by_all(self):
+        """“All others” is a verdict for every item the answer does not name. With “all rings” the app cannot know which ones that are, and what the rest is."""
+        crown, loop, rag, map_ = "Storm Crown", "Murky Loop", "Old Rag", "Burning Waystone (Tier 4)"
+        for line, verdict in (("**Discard:** all others (no sockets)", "Discard"), ("**Discard:** all three have no sockets", "Discard"), ("**Discard:** everything else, because it is weak", "Discard"),
+                              ("**Weg:** alle anderen", "Discard"), ("**Discard:** all rings (no Life)", None), ("**Run:** all waystones\n\n**Discard:** everything else", None),
+                              ("**Discard:** all others with sockets", None), ("**Discard:** everything, except the ring", None), ("**Weg:** alle, die keinen Sockel haben", None)):
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {crown}, {loop}, {rag}, {map_}\n\n### {crown}\n**Equip**\n- **Discard** your helmet\n\n{line}\n")
+            for name in (crown, loop, rag, map_):
+                with self.subTest(line, item=name):
+                    self.assertEqual(server.ai_verdict(name), "Equip" if name == crown else verdict)
+            if verdict:  # the text is this line, not one that is about another item
+                self.assertEqual(server.ai_advice(loop), f"(2026-12-17 20:18)\n{line}")
+
+    def test_what_is_said_about_another_item(self):
+        """The line with the verdict of the item, not one in which it only appears."""
+        server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n**Equip** Storm Crown instead of Murky Loop.\n\n**Discard:** Murky Loop, Old Rag\n")
+        self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", "(2026-12-17 20:18)\n**Discard:** Murky Loop, Old Rag"))
+
     def test_only_answers_about_the_item(self):
         """What the AI said about the item you would take off. Answers in which the new one does not appear do not count and cost no time."""
         others, answer = [f"Pale Coil {i}" for i in range(8)], "### Storm Crown\n**Equip**\n- better\n\n**Keep:** Old Rag (spare for act 4)"

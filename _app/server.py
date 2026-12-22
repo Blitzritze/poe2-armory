@@ -1091,7 +1091,7 @@ def ai_advice(name: str) -> str:
             head, _, rest = part.strip().partition("\n") if part.startswith("#") else ("", "", part.strip())
             part = f"{head}\n**{verdict}** {rest.lstrip()}"
         elif verdict and not part:  # “**Discard:** all others”
-            part = next((z for z in body.splitlines() if (t := _VERDICT.match(z.strip())) and translation.canonical(t[1]) == verdict), "")
+            part = next((z for z in body.splitlines() if ai.FOR_ALL.match(z)), "")
         if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
             part = body  # check of a single item: the whole answer is about this item
         if not part.strip():
