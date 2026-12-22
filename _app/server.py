@@ -4615,7 +4615,7 @@ def stop_old_overlays() -> None:
     old token: reading would work, saving would not (403). So it is closed before the start."""
     folder = str(APP_DIR / "overlay").replace("'", "''")
     command = ("Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -like "
-               f"'*{folder}*' -and $_.CommandLine -notlike '*--type=*' }} | ForEach-Object {{ $_.ProcessId }}")
+               f"('*' + [WildcardPattern]::Escape('{folder}') + '*') -and $_.CommandLine -notlike '*--type=*' }} | ForEach-Object {{ $_.ProcessId }}")
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True,
                              encoding="oem", errors="replace", timeout=20, creationflags=NO_WINDOW).stdout or ""
