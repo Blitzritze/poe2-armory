@@ -96,6 +96,7 @@ class Requests(unittest.TestCase):
         crown, loop = "Storm Crown", "Murky Loop"
         for title, answer, expected in (
                 (f"Check: {loop}", f"With more Life, {loop} would be worth a **Buy**.\n\n**Discard:** {loop} (no Life)\n\n- **Price:** too much", "Discard"),
+                (f"Check: {loop}", "**Equip** as Ring 2\n- +59 Life", "Equip"),  # it does not even name it
                 (f"Check: {crown}", f"### {crown}\n**Equip** instead of {loop}\n- better\n\n**Keep:** {loop} (spare for Act 4)", "Keep"),
                 (f"Check: {crown}", f"### {crown}\n**Equip**, but only together with {loop}\n- better", None),
                 (f"Check: {crown}", f"### {crown}\n**Equip** – better than your helmet:\n- +72 Life\n- {loop} can go then", None),
@@ -128,17 +129,17 @@ class Requests(unittest.TestCase):
                 (f"### {loop}\nBetter in every way: **Equip** as Ring 2.\n- +59 Life\n\n**Discard:** everything else", {loop: "Equip", rag: "Discard"}),
                 (f"### {crown}\n**Craft**\n- {loop} – **Discard** it if this works\n\n### {loop}\n**Keep**\n- Life", {crown: "Craft", loop: "Keep"}),
                 (f"**Discard:** {loop} unless you need Cold Resistance\n\n### {loop}\n**Keep** for act 4\n- Cold Resistance", {loop: "Keep"}),
-                (f"### {loop}\n- weak\n- **Equip** {crown} instead\n\n**Discard:** everything else", {loop: "Discard", rag: "Discard"}),
+                (f"### {loop}\n- weak\n- **Equip** {crown} instead\n\n**Discard:** everything else", {loop: None, rag: "Discard"}),
                 (f"### {loop}\n**Equip**\n\n**Discard:** everything without sockets", {loop: "Equip", rag: None}),
                 (f"### {crown}\n**Equip**\n\n**Discard:** All others. None has sockets", {crown: "Equip", loop: "Discard", rag: "Discard"}),
                 (f"### {crown}\n**Anlegen**\n\n**Weg:** Alles andere", {crown: "Equip", loop: "Discard", rag: "Discard"}),
                 (f"### {crown}\n**Equip**\n\n**Discard:** Everything without sockets", {crown: "Equip", loop: None}),
-                (f"### {loop}\n### {crown}\n**Equip**\n\n**Discard:** all others", {crown: "Equip", loop: "Discard"})):
+                (f"### {loop}\n### {crown}\n**Equip**\n\n**Discard:** all others", {crown: "Equip", loop: None, rag: "Discard"})):
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {map_}, {crown}, {loop}, {rag}\n\n{answer}\n")
             for name, verdict in expected.items():
                 with self.subTest(answer, item=name):
                     self.assertEqual(server.ai_verdict(name), verdict)
-        self.assertEqual(server.ai_advice(loop), f"(2026-12-17 20:18)\n### {loop}\n**Discard**")
+        self.assertEqual(server.ai_advice(loop), f"(2026-12-17 20:18)\n### {loop}")
         server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Cerulean Topaz Ring, Old Rag\n\n### Old Rag\n**Keep**\n\n**Discard:** all others\n")
         self.assertEqual([server.ai_verdict(n) for n in ("Cerulean Topaz Ring", "Topaz Ring", "Old Rag")], ["Discard", None, "Keep"], "the ring with the shorter name was not part of it")
 
@@ -164,11 +165,86 @@ class Requests(unittest.TestCase):
         server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {loop}, Old Rag\n\n### {loop} – **Equip**\n{keep}\n\n**Discard:** Old Rag\n")
         self.assertEqual(server.ai_advice(loop), f"(2026-12-17 20:18)\n### {loop} – **Equip**\n{keep}\n\n**Discard:** Old Rag", "without another verdict in it")
 
+    def test_the_line_below_the_heading_counts(self):
+        """There the AI is asked to write the verdict. Whatever comes later, also in the lines about all items at the end, it is about something else."""
+        crown, loop, rag = "Storm Crown", "Murky Loop", "Old Rag"
+        for section, end in (
+                ("**Equip:** all resistances go up\n- +59 Life", "**Keep:** Doom Hold (spare for act 4)"),
+                ("**Equip:** everything is better than on Doom Hold", "**Discard:** all others"),
+                ("**Anlegen:** alle Resistenzen steigen", "**Aufheben:** Doom Hold (Ersatz)"),
+                ("- **Equip** as Ring 2\n- +59 Life", "**Keep** – Doom Hold (spare for act 4)"),
+                ("- +59 Life\n- **Equip** as Ring 2", "**Keep** “Doom Hold” (spare for act 4)"),
+                ("Verdict: **Equip**\n- +59 Life", "**Keep** – Doom Hold (spare for act 4)"),
+                ("✅ **Equip**\n- +59 Life", "**Keep:** Doom Hold (spare for act 4)"),
+                ("Verdict: **Equip**\n- +59 Life", "**Keep** it until act 4"),
+                ("1) **Equip:** more Life\n- +59 Life", "**Keep** it until act 4"),
+                ("- **Equip:** as Ring 2\n- +59 Life", "**Keep** it until act 4"),
+                ("**Equip:** more Life\n- +59 Life", "**Discard**\nDoom Hold (weaker)"),
+                ("As long as you need Life **Equip** it.\n- +59 Life\n- **Keep** it for act 4", "**Discard:** all others"),
+                ("- +59 Life\n- **Equip** as Ring 2", f"**Discard:**\n{loop} (weak), {rag}"),
+                ("- +59 Life\n- so **Equip** it\n\n**Keep:** your ring for act 4", "**Discard:** all others"),
+                ("- **Keep** Victory Nails for act 4\n- **Equip** as Ring 2", "**Discard:** all others"),
+                ("- **Keep** the old one as a spare\n- **Equip** as Ring 2", "**Discard:** all others"),
+                ("- with a free suffix it would be a **Craft**\n- **Equip** as Ring 2", "**Discard:** all others"),
+                ("Not worth a **Buy**, but you have it:\n- **Equip** as Ring 2", "**Discard:** all others"),
+                ("- +59 Life\n\n**Equip:** as Ring 2", "**Discard:** all others"),
+                ("- later **Craft** with a Regal Orb\n- **Equip** as Ring 2", "**Discard:** all others"),
+                ("- **Craft** it later with a Regal Orb\n- +59 Life\n\n**Equip**", "**Discard:** all others"),
+                ("#### Verdict\n**Equip**\n\n#### Reasons\n- +59 Life\n- **Discard** Doom Hold", "**Discard:** all others"),
+                ("#### Verdict\n**Equip:** more Life\n\n#### Later\n**Keep** it for act 4", "**Discard:** all others"),
+                (f"- +59 Life\n\n### {crown} – what to do\n**Equip**", "**Discard:** all others"),
+                (f"{loop}: **Discard**\n\n**Equip**", "**Discard:** all others"),
+                ("**Equip**\n- +59 Life", "**Discard:** nothing")):
+            with self.subTest(section, end=end):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {crown}, {loop}, {rag}\n\n### {crown}\n{section}\n\n{end}\n")
+                self.assertEqual(server.ai_verdict(crown), "Equip")
+                self.assertEqual([server.ai_verdict(n) for n in (loop, rag)], ["Discard"] * 2 if end.startswith(("**Discard:** all", "**Discard:**\n")) else [None] * 2)
+                if end.endswith("all others"):
+                    self.assertEqual(server.ai_advice(rag), f"(2026-12-17 20:18)\n{end}")
+                self.assertEqual(server.replaced_advice(crown, "Doom Hold"), "(2026-12-17 20:18)\n**Keep**: " + end.split("(")[1][:-1] if "Doom Hold" in end and "Discard" not in end else None)
+
+    def test_headings_of_items(self):
+        """The AI decorates them, or puts several items or the verdict into one. An item with a heading is never one of “all others”."""
+        crown, loop, rag = "Storm Crown", "Murky Loop", "Old Rag"
+        for heading in ("# {}", "### ✅ {}", "### “{}”", "### `{}`", "### [{}]", "### 1) {}", "### Item 1 – {}", "### Drop 1: {}", "### Helmet: {}", "### New helmet {}", "### Body Armour: {}", "### Body Armour – {}", "### _{}_"):
+            with self.subTest(heading):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {crown}, {loop}, {rag}\n\n{heading.format(crown)}\n- +72 Life\n- **Equip** it for act 4\n\n**Discard:** all others\n")
+                self.assertEqual([server.ai_verdict(n) for n in (crown, loop, rag)], ["Equip", "Discard", "Discard"])
+        for answer, expected in (
+                (f"### {crown}, {loop}\n**Equip** both\n\n**Discard:** all others", ["Equip", "Equip", "Discard"]),
+                (f"### Equip: {crown}\n- +72 Life\n\n### Discard: {loop}, {rag}\n- weak", ["Equip", "Discard", "Discard"]),
+                (f"### {crown} (Equip)\n- +72 Life\n\n**Discard:** nothing", ["Equip", None, None]),
+                (f"| Item | Verdict |\n|---|---|\n| {crown} | **Equip** |\n| {loop} | Keep |\n\n**Discard:** all others", ["Equip", "Keep", "Discard"]),
+                (f"### {crown}\n**Equip**\n\n**Discard:** “{loop}” (weak), “{rag}”", ["Equip", "Discard", "Discard"]),
+                (f"### {crown} instead of {loop}\n**Equip**\n\n**Discard:** {loop}", ["Equip", "Discard", None]),
+                (f"### Keep for later: {crown}\n- +72 Life\n\n**Discard:** all others", [None, "Discard", "Discard"]),
+                (f"### Victory Nails instead of {loop}\n**Equip**\n\n**Discard:** {rag}", [None, None, "Discard"]),
+                (f"### {crown}\n- +72 Life\n\n### Kept items\n**Keep**\n- Doom Hold", [None, None, None]),
+                (f"### {crown}\nMore Life than your helmet.\n\n**Discard:** nothing", [None, None, None]),
+                (f"1. {crown}: Equip\n2. {loop}: Discard", ["Equip", "Discard", None]),
+                (f"### {crown}\n**Discard:** too weak\n\n**Keep:** Doom Hold (spare)", ["Discard", None, None]),
+                (f"| Helmet | {crown} | +72 Life | Equip |\n\n**Discard:** all others", [None, "Discard", "Discard"]),
+                (f"### {loop}\n**Equip**\n- {crown} is weaker here\n\n**Discard:** all others", ["Discard", "Equip", "Discard"]),
+                (f"### {crown}\n**Equip**\n\n{crown} (best of them)\n**Discard:** all others", ["Equip", "Discard", "Discard"]),
+                (f"{crown} is the best of them.\n\n**Discard:** all others", [None, "Discard", "Discard"]),
+                (f"**{crown}** (Helmet)\n**Equip:** everything is better than on Doom Hold\n\n**Discard:** all others", ["Equip", "Discard", "Discard"]),
+                (f"**Discard:**\n{loop} (weak)\n\n**Keep:** Doom Hold (spare)", [None, "Discard", None]),
+                (f"**Discard:** {crown} unless you need Cold Resistance\n\n### {crown}\n- +30 Life\n- **Keep** it for act 4", ["Keep", None, None]),
+                (f"### {crown}\n- **Craft** Greater Essence of Ice on it\n- **Keep** it until then", ["Craft", None, None]),
+                (f"## {crown}\n**Equip**\n\n#### {loop}\n**Discard**", ["Equip", "Discard", None])):
+            with self.subTest(answer):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {crown}, {loop}, {rag}\n\n{answer}\n")
+                self.assertEqual([server.ai_verdict(n) for n in (crown, loop, rag)], expected)
+        self.assertEqual(server.ai_advice(crown), f"(2026-12-17 20:18)\n## {crown}\n**Equip**", "without the other item")
+
     def test_who_is_meant_by_all(self):
         """“All others” is a verdict for every item the answer does not name. With “all rings” the app cannot know which ones that are, and what the rest is."""
         crown, loop, rag, map_ = "Storm Crown", "Murky Loop", "Old Rag", "Burning Waystone (Tier 4)"
         for line, verdict in (("**Discard:** all others (no sockets)", "Discard"), ("**Discard:** all three have no sockets", "Discard"), ("**Discard:** everything else, because it is weak", "Discard"),
                               ("**Weg:** alle anderen", "Discard"), ("**Discard:** all rings (no Life)", None), ("**Run:** all waystones\n\n**Discard:** everything else", None),
+                              ("**Discard:** everything else\n\n**Run:** all waystones", None), ("**Discard:** all other drops", "Discard"), ("**Discard:** everything else in the list", "Discard"),
+                              ("**Discard:** all others lack Life", "Discard"), ("**Discard:** all remaining pieces", "Discard"), ("**Weg:** alle anderen Funde", "Discard"),
+                              ("**Weg:** alles andere bringt nichts", "Discard"), ("**Discard:** all other rings", None), ("**Weg:** alle anderen Ringe", None),
                               ("**Discard:** all others with sockets", None), ("**Discard:** everything, except the ring", None), ("**Weg:** alle, die keinen Sockel haben", None)):
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {crown}, {loop}, {rag}, {map_}\n\n### {crown}\n**Equip**\n- **Discard** your helmet\n\n{line}\n")
             for name in (crown, loop, rag, map_):
@@ -181,6 +257,13 @@ class Requests(unittest.TestCase):
         """The line with the verdict of the item, not one in which it only appears."""
         server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n**Equip** Storm Crown instead of Murky Loop.\n\n**Discard:** Murky Loop, Old Rag\n")
         self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", "(2026-12-17 20:18)\n**Discard:** Murky Loop, Old Rag"))
+
+    def test_the_verdict_is_in_the_text(self):
+        """Also if it stands above the list or in the heading. The text goes to the kept items and into the next question."""
+        for answer, text in (("**Discard:**\n- Murky Loop: weak\n- Old Rag: no Life", "**Discard** - Murky Loop: weak"),
+                             ("### Discard: Murky Loop, Old Rag\n- no Life", "### Discard: Murky Loop, Old Rag\n**Discard** - no Life")):
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n{answer}\n")
+            self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", f"(2026-12-17 20:18)\n{text}"))
 
     def test_names_that_begin_the_same(self):
         """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""

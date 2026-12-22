@@ -1068,6 +1068,11 @@ def craft_origin(drop: dict, equip: dict, archive: list[dict] | None = None) -> 
 
 def ai_advice(name: str) -> str:
     """The AI's last statement about an item from ai-history.md (the section with its name as the heading, otherwise the line)."""
+    return last_advice(name)[0]
+
+
+def last_advice(name: str) -> tuple[str, str | None]:
+    """→ statement, verdict"""
     entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)
     for e in reversed(entries):
         header, _, body = e.partition("\n")
@@ -1080,25 +1085,24 @@ def ai_advice(name: str) -> str:
             if not verdict or not lines:
                 continue
             line = lines[0].strip()
-            return f"({header[3:19]})\n" + (line if _VERDICT.match(line) else f"**{verdict}** {line}")[:1500]
-        # The section of the item, best one that begins with its name: “Topaz Ring” is also in “Cerulean Topaz Ring”
-        m = next((m for start in (r"[\s*\d.:]*(?:Item \d+[:,.]?\s*)?", r"[^\n]*") if (m := re.search(rf"^#{{2,4}} {start}{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", body, re.M | re.S))), None)
+            return f"({header[3:19]})\n" + (line if _VERDICT.match(line) else f"**{verdict}** {line}")[:1500], verdict
         said = {z: translation.canonical(t[1]) for z in lines if (t := _VERDICT.search(z))}  # “**Equip** Storm Crown instead of …” is said about the other one
         own = [z for z in lines if z not in said or said[z] == verdict]
-        part = m.group(0) if m else next((z for z in own if z in said), own[0] if own else "")
+        part = ai.section(body, name, others) or next((z for z in own if z in said), own[0] if own else "")
         if verdict and part and not ((t := _VERDICT.search(part)) and translation.canonical(t[1]) == verdict):
             # It is only in the heading of the list or in the line before, or another word comes first: “… it would be worth a **Buy**”
             head, _, rest = part.strip().partition("\n") if part.startswith("#") else ("", "", part.strip())
             part = f"{head}\n**{verdict}** {rest.lstrip()}"
         elif verdict and not part:  # “**Discard:** all others”
-            part = next((z for z in body.splitlines() if ai.FOR_ALL.match(z)), "")
+            part = next((z for z in body.splitlines() if (t := ai.FOR_ALL.match(z)) and translation.canonical(t[1]) == verdict), "")
         if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
             part = body  # check of a single item: the whole answer is about this item
+            verdict = translation.canonical(t[1]) if (t := _VERDICT.search(body)) else None
         if not part.strip():
             continue  # name only mentioned in the title, but not judged: look for an older answer
         stamp = header[3:19]
-        return f"({stamp})\n{part.strip()[:1500]}"
-    return ""
+        return f"({stamp})\n{part.strip()[:1500]}", verdict
+    return "", None
 
 
 _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*")
@@ -1130,7 +1134,7 @@ def replaced_advice(new: str, old: str) -> str | None:
             return None
         # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item
         rx = ai.name_rx(old, [new, *checked_items(header, new)])
-        m = re.search(rf"{rx}[*:\s]*\(((?:[^()]|\([^()]*\))*)\)", body)
+        m = re.search(rf"{rx}[*:\s”“\"'`_]*\(((?:[^()]|\([^()]*\))*)\)", body)
         reason = m[1] if m else next((z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
         return f"({header[3:19]})\n**Keep**: {reason.strip()[:700]}"
     return None
@@ -1152,11 +1156,8 @@ def with_replaced(comparison: dict | None, item: dict | None) -> dict | None:
 
 def ai_verdict(name: str, since: str | None = None) -> str | None:
     """The AI's last verdict on an item (Anlegen/Kaufen/Craften/Aufheben/Weg), only if it came after `since`."""
-    e = ai_advice(name)
-    if not e or (since and e[1:17] < since[:16]):
-        return None
-    m = _VERDICT.search(e)
-    return translation.canonical(m.group(1)) if m else None
+    e, verdict = last_advice(name)
+    return None if since and e[1:17] < since[:16] else verdict
 
 
 # --- Kept items (they are in the player's stash) ---------------------------------------------------

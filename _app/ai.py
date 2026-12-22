@@ -841,11 +841,20 @@ def _above(lines: list[str], n: int) -> tuple[str, str]:
 
 _ONLY_VERDICT = re.compile(rf"\*\*\s*({_WORDS})\s*(?::\s*\*\*|\*\*\s*:)", re.I)  # “**Weg:**”
 # “**Discard:** all seven. None has sockets …”. Group 2 is there if it is certain that all others are meant, not for “all rings” or “everything without sockets”
+_THINGS = r"(?:items?|ones|drops?|finds?|pieces?|things?|stuff|loot|gear|gegenständen?|funden?|teilen?|stücken?|sachen|dingen?)\b"
+_ONLY_SOME = r"(?!\s*,?\s*(?:except|but|apart|with|without|that|which|whose|who|außer|bis|mit|ohne|was|die|deren)\b)"
 FOR_ALL = re.compile(rf"\s*\*\*\s*({_WORDS})\s*:?\s*\*\*:?\s*(?:all|everything|alles?)\b"
-                     r"((?:\s+(?:of|the|them|these|those|others?|else|rest|remaining|items?|ones|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
-                     r"de[nr]|anderen?|übrigen?|restlichen?|weiteren?|gegenständen?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\b)*"
-                     r"\s*(?=$|[^\w\s,]|,(?!\s*(?:except|but|apart|with|without|that|which|whose|außer|bis|mit|ohne|was|die|deren)\b)|"
-                     r"(?:is|are|has|have|can|because|since|as|ist|sind|hat|haben|kann|können|weil|da)\b))?", re.I)
+                     r"((?:\s+(?:of|the|them|these|those|de[nr]|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\b)*"
+                     rf"(?:\s+(?:others|else|rest|(?:other|remaining)\s+{_THINGS}|(?:andere|übrige|restliche|weitere)[ns]?\b(?:\s+{_THINGS})?(?!\s+(?-i:[A-ZÄÖÜ])))\b{_ONLY_SOME}|"
+                     rf"(?:\s+{_THINGS})?\s*(?:(?:is|are|has|have|can|because|since|as|ist|sind|hat|haben|kann|können|weil|da)\b|{_ONLY_SOME}(?=$|[^\w\s]))))?", re.I)
+# Before a verdict or a name there can be signs, numbers and a label: “- ”, “✅ ”, “1) ”, “Item 2: ”, “Verdict: ”, “Helmet – ”
+_SIGNS = r"[\W\d_]*"
+_LABEL = rf"{_SIGNS}(?:[^\W\d_][^\n:：]{{0,38}}(?:[:：]|\s[–—-]){_SIGNS})?"
+# Behind a verdict on another item: “**Keep** Doom Hold”, “**Keep** the old one”, but not “**Equip** as Ring 2”
+_NAME = r"(?-i:[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?[A-ZÄÖÜ][\w'’-]+)"
+_ANOTHER = re.compile(rf"[\W_]*(?:(?:the|your|den|die|das|deine?n?)\s+(?:old|current|alten?|bisherigen?)\b|{_NAME})", re.I)
+# Before a verdict that does not count: “not worth a **Buy**”, “with more Life it would be a **Keep**”
+_NOT = re.compile(r"(?:\b(?:not|never|no|would|could|might|if|unless|kein\w*|nicht|nie|wäre|würde|könnte|wenn|falls)\b|n['’]t\b)[^.:;]*$", re.I)
 # What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
 # answer. The apostrophe is a “Trübring's”
 _LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$)")
@@ -879,60 +888,100 @@ def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
     its section, “all others”.
 
     Mere mentions (“… die Sturmkrone ist klar besser”) and brackets do not count."""
-    found = _verdicts(text, tuple(sorted(set(names))))
+    found = _verdicts(text, tuple(sorted(set(names))))[0]
     return {n: found[n] for n in names}
 
 
+def section(text: str, name: str, others: list[str] | tuple = ()) -> str:
+    """What stands below the heading of an item, with the heading. Empty if it has none."""
+    return _verdicts(text, tuple(sorted({name, *others})))[1][name]
+
+
 @functools.lru_cache(maxsize=64)
-def _verdicts(text: str, names: tuple[str, ...]) -> dict[str, str | None]:
-    """Is remembered: the loot list asks for every single item of an answer, and again after every change."""
+def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], dict[str, str]]:
+    """Verdicts and sections. Is remembered: the loot list asks for every single item of an answer, and again after every change."""
     lines = text.splitlines()
     rx = {n: name_rx(n, names) for n in names}
 
     def foreign(n: str, z: str) -> bool:
         return any(re.search(rx[m], z) for m in names if m != n)
 
-    def behind(z: str, name_end: int) -> str | None:
-        """“**Storm Crown: Equip**”, “Sturmkrone: **Anlegen**”"""
-        t = re.match(rf"\s*[:–—-]+\s*({_WORDS})\s*(?:\([^)]*\)\s*)?(?:\*\*|$)", z[name_end:]) or _VERDICT.search(z, name_end)
+    def verdicts(n: str, z: str, start: int = 0) -> list[re.Match]:
+        """Without those about another item: “**Equip** Storm Crown instead”"""
+        return [t for t in _VERDICT.finditer(z, start) if not any(re.match(rf"[\s*:：“\"'`_]*{rx[m]}", z[t.end():]) for m in names if m != n)]
+
+    def behind(n: str, z: str, name_end: int) -> str | None:
+        """“**Storm Crown: Equip**”, “Sturmkrone: **Anlegen**”, “| Storm Crown | Equip |”"""
+        t = re.match(rf"\s*(?:[:：–—|-]+|\()\s*\**\s*({_WORDS})\s*(?:\([^)]*\)\s*)?(?:\*\*|[)|]|$)", z[name_end:]) or next(iter(verdicts(n, z, name_end)), None)
         return _verdict(t[1]) if t else None
 
-    def section(n: str) -> tuple[str | None, str | None]:
-        """What the section of the item says, and what a sentence in it says, which only counts if there is nothing better. Not what it says about others:
-        “**Equip** Storm Crown instead”, “**Discard:** everything else”."""
-        start, name = next(((i, t) for i, z in enumerate(lines) if (t := re.match(rf"\s*#+[\s*\d.:]*(?:Item \d+[:,.]?\s*)?{rx[n]}", z))), (None, None))
-        if name is None:
-            return None, None
-        if v := behind(lines[start], name.end()):
-            return v, None
-        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith(("#", "---"))), len(lines))
-        said = [t for z in lines[start + 1:end] if not FOR_ALL.match(z) for t in _VERDICT.finditer(z) if not any(re.match(rf"[\s*:：]*{rx[m]}", z[t.end():]) for m in names if m != n)]
-        if not said:
-            return None, None
-        own = [t for t in said if not t.string[:t.start()].strip()]  # lines that begin with a verdict
-        if own[:1] == said[:1]:
-            return _verdict(own[0][1]), None  # right below the heading, also “**Reroll:** Chaos Orb”
-        # After the reasons: a line that says nothing else, a bullet, any other line. With a colon it can be a list: “**Discard:** what you wear now”
-        own = [t for t in own if not re.search(r"[:：]\s*\*\*$", t[0]) and not re.match(r"\s*[:：]", t.string[t.end():])]
-        best = next((t for t in own if re.match(r"\s*(?:$|[^\w\s])", t.string[t.end():])), None) or next(iter(own if said[0].string[:said[0].start()].strip(" -*•") else said), None)
-        return (_verdict(best[1]) if best else None), _verdict(said[0][1])
+    def heading(n: str, z: str, there: list[str]) -> str | None:
+        """A heading of this item: “### Storm Crown”, “### ✅ 1) Helmet: Storm Crown”, “### Storm Crown, Murky Loop”, not “### Storm Crown instead of Murky Loop”
+        for the second one. → verdict in it, empty if there is none"""
+        t = re.match(rf"\s*#+(.*?){rx[n]}", z)
+        before = t[1]
+        for m in there:
+            before = re.sub(rx[m], ",", before) if m != n else before
+        several = before != t[1]
+        if several:
+            before = re.sub(r"[,;&/+]|\b(?:and|und|sowie)\b", " ", before)
+        if v := re.fullmatch(rf"{_SIGNS}({_WORDS}){_SIGNS}", before):
+            return _verdict(v[1])  # “### Discard: Murky Loop, Old Rag”
+        mine = re.fullmatch(r"[\s*\d.)]*", before) if several else re.fullmatch(_LABEL, before) or not re.search(_NAME, before)
+        return behind(n, z, t.end()) or "" if mine else None
+
+    def below(i: int, n: str) -> list[int]:
+        """The lines of a section: up to the next heading that is not a smaller one, a heading of another item or “---”"""
+        size = len(re.match(r"\s*(#+)", lines[i])[1])
+        end = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("---") or k in headings and (len(re.match(r"\s*(#+)", lines[k])[1]) <= size or headings[k].keys() - {n})), len(lines))
+        return list(range(i + 1, end))
+
+    def in_section(n: str, i: int) -> tuple[int, str | None, int]:
+        """What the section below a heading of the item says → how certain (0 to 2: it is the verdict, more: only if there is nothing better), verdict, heading.
+
+        The AI is asked for the verdict right below the heading, so that line counts whatever comes later."""
+        found = []
+        rows = [k for k in below(i, n) if lines[k].strip() and (k not in headings or _VERDICT.search(lines[k]))]
+        for k in rows:
+            z, first, bullet = lines[k], k == rows[0], re.match(r"\s*[-*•]\s", lines[k])
+            for t in verdicts(n, z):
+                before, after, says = z[:t.start()], z[t.end():], _verdict(t[1])
+                begins, colon = re.fullmatch(_SIGNS, before), re.search(r"[:：]\s*\*\*$", t[0]) or re.match(r"\s*[:：]", after)
+                label = any(re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", before) for m in names if m != n)  # “Murky Loop: **Discard**”
+                if begins and colon and says == "Discard" and not first:
+                    continue  # the line at the end of the answer
+                if first and not bullet and not label and re.fullmatch(_LABEL, before):
+                    rank = 0
+                elif begins and not re.search(r"\w", after):
+                    rank = 1  # nothing but a verdict
+                elif label or _NOT.search(before[-80:]) or says not in ("Craft", "Reroll") and _ANOTHER.match(after):  # behind these two there is an orb or an essence
+                    rank = 4
+                else:
+                    rank = 2 if first and not bullet or begins and (first or not colon) else 3
+                found.append((rank, says, k))
+        rank, says, k = min(found, key=lambda x: x[0], default=(5, None, None))
+        used.add(k)
+        return rank, says, i
 
     def own_verdict(n: str) -> str | None:
         for i, z in enumerate(lines):
-            header = re.match(rf"[\s#*\-•\d.:]*(?:Item \d+[:,.]?\s*)?{rx[n]}", z)
-            if t := re.match(rf"[\s#\-•]*\*\*\s*({_WORDS})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
+            if i in headings:
+                continue
+            header = re.match(rf"{_SIGNS}(?:Item \d+[:,.]?\s*)?{rx[n]}", z)
+            if t := re.match(rf"{_SIGNS}\*\*\s*({_WORDS})(?:[^*\n]*\*\*)?[\s:–—|-]*(?:\*\*)?{rx[n]}", z, re.I):
                 if not foreign(n, without_brackets(z)):
                     return _verdict(t.group(1))  # “**Anlegen**: Sturmkrone (…)”
             elif header:
-                if v := behind(z, header.end()):
+                if v := behind(n, z, header.end()):
                     return v
-                if re.match(r"\s*(?:[-*•]\s|#)", z):
-                    continue  # bullet: its verdict is in the heading of the list, not below. And what is below a heading is known already
-                for below in lines[i + 1:i + 5]:
-                    if foreign(n, without_brackets(below)) or re.match(r"\s*[-*•]\s", below) and not _VERDICT.match(below.strip().lstrip("-*• ")):
+                if re.match(r"\s*[-*•]\s", z) or re.search(r"\w", without_brackets(z[header.end():])) or i and _ONLY_VERDICT.fullmatch(lines[i - 1].strip()):
+                    continue  # a bullet, a sentence, a row of a table, or a list in the line after “**Discard:**”: its verdict is not below
+                for k in range(i + 1, min(i + 5, len(lines))):
+                    if foreign(n, without_brackets(lines[k])) or re.match(r"\s*[-*•]\s", lines[k]) and not _VERDICT.match(lines[k].strip().lstrip("-*• ")):
                         break  # once the reasons start, no verdict of its own follows
-                    if t := _VERDICT.match(below.strip().lstrip("-*• ") if not below.strip().startswith("**") else below.strip()):
-                        return _verdict(t.group(1))  # heading, verdict below
+                    if t := _VERDICT.match(lines[k].strip().lstrip("-*• ") if not lines[k].strip().startswith("**") else lines[k].strip()):
+                        used.add(k)
+                        return _verdict(t.group(1))  # name, verdict below
         return None
 
     def enumeration(n: str) -> str | None:
@@ -946,17 +995,29 @@ def _verdicts(text: str, names: tuple[str, ...]) -> dict[str, str | None]:
                 rest = without_brackets(lines[i + 1])  # the names only come in the next line
                 if re.match(r"\s*[-*•]\s", rest) and not any(re.match(rf"\s*[-*•]\s+(?:\*\*)?{x}", rest) for x in rx.values()):
                     continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
-            if re.search(rf"(?:^|[:,;.·•|/]|\bund|\bsowie|\band)\s*(?:\*\*)?{rx[n]}", rest.strip()):
+            if re.search(rf"(?:^|[:,;.·•|/]|\bund|\bsowie|\band)\s*[*“„\"'`_]*{rx[n]}", rest.strip()):
                 return _verdict(t.group(1))
         return None
 
-    for_all = [t for z in lines if (t := FOR_ALL.match(z))]  # after “**Run:** all waystones” nobody knows what “everything else” is
+    headings, used = {i: {} for i, z in enumerate(lines) if z.lstrip().startswith("#")}, set()
+    for i in headings:
+        there = [n for n in names if re.search(rx[n], lines[i])]
+        headings[i] = {n: h for n in there if (h := heading(n, lines[i], there)) is not None}
+    said, sections = {}, {}
+    for n in names:
+        rank, says, i = min(((0, h[n], i) if h[n] else in_section(n, i) for i, h in headings.items() if n in h), key=lambda x: x[0], default=(5, None, None))
+        said[n], sections[n] = (rank, says), "" if i is None else "\n".join(lines[k] for k in (i, *below(i, n))).strip()
+    own = {n: own_verdict(n) for n in names if said[n][0] > 2}
+    for_all = [t for i, z in enumerate(lines) if i not in used and (t := FOR_ALL.match(z))]  # after “**Run:** all waystones” nobody knows what “everything else” is
     others = _verdict(for_all[0][1]) if for_all and all(t[2] is not None for t in for_all) else None
     out = {}
     for n in names:
-        says, sentence = section(n)
-        out[n] = says or own_verdict(n) or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) or sentence or others
-    return out
+        # Something is said about it, only not what: it is not one of the “others”
+        unclear = any(re.search(rx[n], z) if z.lstrip().startswith(("#", "|")) else re.match(rf"(?!\s*[-*•]\s){_SIGNS}{rx[n]}", z) for z in lines)
+        rank, says = said[n]
+        out[n] = says if rank < 3 else (own[n] or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) or says
+                                        or (None if unclear else others))
+    return out, sections
 
 
 def suitability_test(system_check: str, instruction: str, test_image: Path, folder: Path) -> dict:
