@@ -23,7 +23,7 @@ General rules; the setup writes the build section.
   - Lesser Body: +30 Life on armour.
   - Lesser/normal Iron: staff +25/+40% Spell Damage.
 - **Castle materials** (since 1.0.0c: Sanguar Resin = weapon, Sanguar Thread = armour/belt, Sanguar Oil = ring/amulet; before that Crimson Copper/Leather/Silver): upgrade the tier of a mod you choose, at the Reforging Bench. Only up to **item level 35**. Afterwards the item is **fractured**, and only **one castle material per item** is possible.
-- **Gnawed Jawbone/Rib/Collarbone** (weapon/armour/jewellery and belt): desecration on rare items up to item level 64. At the **Well of Souls** you choose **1 of 3** mods. This needs a free slot, otherwise a random mod is replaced.
+- **Gnawed Jawbone/Rib/Collarbone** (weapon/armour/jewellery and belt): desecration on rare items up to item level 64. At the **Well of Souls** you choose **1 of 3** mods. This needs a free slot, otherwise a random mod is replaced. An item can only have one desecrated modifier.
 - Quality: Whetstones only for attack weapons. Keep Armourer's Scraps for the endgame. **Salvage** items with **sockets or quality** instead of selling them, this gives shards.
 - Vendors change their stock when you level up. Vendor regexes from the guide are in the search strings.
 

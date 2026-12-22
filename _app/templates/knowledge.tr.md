@@ -23,7 +23,7 @@ Genel kurallar; build bölümünü kurulum yazar.
   - Lesser Body: zırhta +30 can.
   - Lesser/normal Iron: staff’ta +%25/+%40 Spell Damage.
 - **Kale malzemeleri** (1.0.0c’den beri: Sanguar Resin = silah, Sanguar Thread = zırh/kemer, Sanguar Oil = yüzük/kolye; öncesinde Crimson Copper/Leather/Silver): Reforging Bench’te seçtiğin bir özelliğin tier’ını yükseltir. Yalnızca **eşya seviyesi 35**’e kadar. Sonrasında eşya **fractured** olur ve **her eşyada yalnızca bir kale malzemesi** kullanılabilir.
-- **Gnawed Jawbone/Rib/Collarbone** (silah/zırh/takı ve kemer): eşya seviyesi 64’e kadar Rare eşyalarda Desecration. **Well of Souls**’ta **3 özellikten 1’ini** seçersin. Boş yer gerekir, yoksa rastgele bir özelliğin yerine geçer.
+- **Gnawed Jawbone/Rib/Collarbone** (silah/zırh/takı ve kemer): eşya seviyesi 64’e kadar Rare eşyalarda Desecration. **Well of Souls**’ta **3 özellikten 1’ini** seçersin. Boş yer gerekir, yoksa rastgele bir özelliğin yerine geçer. Bir eşyada yalnızca bir desecrated özellik olabilir.
 - Kalite: Whetstone yalnızca saldırı silahlarında. Armourer's Scrap endgame’e kalsın. **Soketi veya kalitesi** olan eşyaları satmak yerine **parçala**, böylece Shard alırsın.
 - Seviye atladığında satıcıların malları değişir. Rehberdeki satıcı regex’leri arama metinlerindedir.
 

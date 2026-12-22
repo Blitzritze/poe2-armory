@@ -23,7 +23,7 @@
   - Lesser Body: 방어구에 생명력 +30.
   - Lesser/일반 Iron: 지팡이에 Spell Damage +25/+40%.
 - **성(城) 재료**(1.0.0c부터 Sanguar Resin = 무기, Sanguar Thread = 방어구/허리띠, Sanguar Oil = 반지/목걸이. 이전에는 Crimson Copper/Leather/Silver): Reforging Bench에서 직접 고른 속성의 등급을 올립니다. **아이템 레벨 35**까지만 가능합니다. 사용 후 아이템은 **fractured** 상태가 되며, **아이템 하나에 성(城) 재료 하나**만 쓸 수 있습니다.
-- **Gnawed Jawbone/Rib/Collarbone**(무기/방어구/장신구와 허리띠): 아이템 레벨 64까지의 희귀 아이템에 Desecration을 적용합니다. **Well of Souls**에서 속성 **3개 중 1개**를 고릅니다. 빈자리가 필요하며, 없으면 무작위 속성 하나가 바뀝니다.
+- **Gnawed Jawbone/Rib/Collarbone**(무기/방어구/장신구와 허리띠): 아이템 레벨 64까지의 희귀 아이템에 Desecration을 적용합니다. **Well of Souls**에서 속성 **3개 중 1개**를 고릅니다. 빈자리가 필요하며, 없으면 무작위 속성 하나가 바뀝니다. 아이템 하나에는 desecrated 속성이 하나만 붙을 수 있습니다.
 - 퀄리티: Whetstone은 공격 무기에만 쓰세요. Armourer's Scrap은 엔드게임까지 남겨 두세요. **홈이나 퀄리티**가 있는 아이템은 팔지 말고 **분해**하면 Shard를 얻습니다.
 - 내가 레벨 업할 때마다 상인의 상품이 바뀝니다. 가이드의 상인용 정규식은 검색어에 있습니다.
 

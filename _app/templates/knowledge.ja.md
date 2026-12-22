@@ -23,7 +23,7 @@
   - Lesser Body：防具にライフ+30。
   - Lesser／通常のIron：スタッフにSpell Damage +25／+40%。
 - **城の素材**（1.0.0cから：Sanguar Resin＝武器、Sanguar Thread＝防具／ベルト、Sanguar Oil＝指輪／アミュレット。以前はCrimson Copper／Leather／Silver）：Reforging Benchで、選んだモッドのティアを上げます。**アイテムレベル35**までです。使用後のアイテムは**fractured**になり、**1つのアイテムに使える城の素材は1つだけ**です。
-- **Gnawed Jawbone／Rib／Collarbone**（武器／防具／アクセサリーとベルト）：アイテムレベル64までのレアにDesecration。**Well of Souls**でモッド**3つから1つ**を選びます。空きが必要で、なければランダムなモッドが1つ置き換わります。
+- **Gnawed Jawbone／Rib／Collarbone**（武器／防具／アクセサリーとベルト）：アイテムレベル64までのレアにDesecration。**Well of Souls**でモッド**3つから1つ**を選びます。空きが必要で、なければランダムなモッドが1つ置き換わります。1つのアイテムに付けられるdesecratedモッドは1つだけです。
 - 品質：Whetstoneは攻撃用の武器にだけ使います。Armourer's Scrapはエンドゲームまで取っておきます。**ソケットか品質**のあるアイテムは売らずに**解体**するとShardが手に入ります。
 - 自分がレベルアップすると、商人の品ぞろえが変わります。ガイドの商人用の正規表現は検索ワードにあります。
 

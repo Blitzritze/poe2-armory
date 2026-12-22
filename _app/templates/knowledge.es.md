@@ -23,7 +23,7 @@ Reglas generales; la configuración escribe la sección de la build.
   - Lesser Body: +30 Vida en armaduras.
   - Lesser/normal Iron: báculo +25/+40 % Spell Damage.
 - **Materiales del castillo** (desde 1.0.0c: Sanguar Resin = arma, Sanguar Thread = armadura/cinturón, Sanguar Oil = anillo/amuleto; antes Crimson Copper/Leather/Silver): suben el grado de un mod que tú eliges, en el Reforging Bench. Solo hasta **nivel de objeto 35**. Después el objeto queda **fractured**, y solo se puede usar **un material del castillo por objeto**.
-- **Gnawed Jawbone/Rib/Collarbone** (arma/armadura/joyería y cinturón): Desecration en objetos raros hasta nivel de objeto 64. En el **Well of Souls** eliges **1 de 3** mods. Hace falta un hueco libre; si no, se sustituye un mod al azar.
+- **Gnawed Jawbone/Rib/Collarbone** (arma/armadura/joyería y cinturón): Desecration en objetos raros hasta nivel de objeto 64. En el **Well of Souls** eliges **1 de 3** mods. Hace falta un hueco libre; si no, se sustituye un mod al azar. Un objeto solo puede tener un mod desecrated.
 - Calidad: las Whetstones solo para armas de ataque. Guarda los Armourer's Scraps para el endgame. **Recicla** los objetos con **engarces o calidad** en lugar de venderlos, así consigues Shards.
 - Los vendedores cambian su oferta cuando subes de nivel. Las regex de la guía para vendedores están en las búsquedas.
 

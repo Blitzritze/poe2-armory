@@ -23,7 +23,7 @@
   - Lesser Body：防具 +30 生命。
   - Lesser／一般 Iron：長杖 +25／+40% Spell Damage。
 - **城堡材料**（1.0.0c 起：Sanguar Resin = 武器，Sanguar Thread = 防具／腰帶，Sanguar Oil = 戒指／項鍊；之前是 Crimson Copper／Leather／Silver）：在 Reforging Bench 提升你指定的一條詞綴的階級。物品等級最高只到 **35**。之後物品會變成 **fractured**，而且**每件物品只能用一個城堡材料**。
-- **Gnawed Jawbone／Rib／Collarbone**（武器／防具／飾品與腰帶）：對物品等級 64 以下的稀有物品進行 Desecration。在 **Well of Souls** 從 **3 條中選 1 條**詞綴。需要有空位，否則會取代一條隨機詞綴。
+- **Gnawed Jawbone／Rib／Collarbone**（武器／防具／飾品與腰帶）：對物品等級 64 以下的稀有物品進行 Desecration。在 **Well of Souls** 從 **3 條中選 1 條**詞綴。需要有空位，否則會取代一條隨機詞綴。一件物品只能有一條 desecrated 詞綴。
 - 品質：Whetstone 只用在攻擊武器上。Armourer's Scrap 留到終局。有**插槽或品質**的物品請**分解**而不要賣掉，這樣能得到 Shard。
 - 你升級時，商人會更換商品。攻略中給商人用的正規表示式放在搜尋字串裡。
 

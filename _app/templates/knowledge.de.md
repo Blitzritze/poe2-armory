@@ -23,7 +23,7 @@ Allgemeine Regeln aus dem bisherigen Profil übernommen; den Build-Abschnitt sch
   - Lesser Body: +30 Leben auf Rüstung.
   - Lesser/normal Iron: Stab +25/+40 % Spell Damage.
 - **Burg-Materialien** (seit 1.0.0c: Sanguar Resin = Waffe, Sanguar Thread = Rüstung/Gürtel, Sanguar Oil = Ring/Amulett; vorher Crimson Copper/Leather/Silver): werten die Stufe eines Mods auf, den man auswählt, am Reforging Bench. Nur bis **Item-Level 35**. Danach ist das Item **fractured**, und es geht **nur ein Burg-Material pro Item**.
-- **Gnawed Jawbone/Rib/Collarbone** (Waffe/Rüstung/Schmuck und Gürtel): Desecration auf rare Items bis Item-Level 64. Am **Well of Souls** wählt man **1 aus 3** Mods. Dafür braucht es einen freien Platz, sonst wird ein zufälliger Mod ersetzt.
+- **Gnawed Jawbone/Rib/Collarbone** (Waffe/Rüstung/Schmuck und Gürtel): Desecration auf rare Items bis Item-Level 64. Am **Well of Souls** wählt man **1 aus 3** Mods. Dafür braucht es einen freien Platz, sonst wird ein zufälliger Mod ersetzt. Pro Item ist nur ein desecrated Mod möglich.
 - Qualität: Whetstones nur für Angriffswaffen. Armourer's Scraps fürs Endgame aufheben. Items mit **Sockel oder Qualität zerlegen** statt verkaufen, das gibt Shards.
 - Händler wechseln ihr Angebot beim Level-up. Händler-Regex aus dem Guide stehen in den Such-Strings.
 

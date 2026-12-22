@@ -23,7 +23,7 @@ Règles générales ; la configuration écrit la partie sur le build.
   - Lesser Body : +30 Vie sur une armure.
   - Lesser/normal Iron : bâton +25/+40 % Spell Damage.
 - **Matériaux du château** (depuis 1.0.0c : Sanguar Resin = arme, Sanguar Thread = armure/ceinture, Sanguar Oil = bague/amulette ; avant, Crimson Copper/Leather/Silver) : améliorent le palier d’un mod au choix, au Reforging Bench. Seulement jusqu’au **niveau d’objet 35**. Ensuite, l’objet est **fractured**, et **un seul matériau du château par objet** est possible.
-- **Gnawed Jawbone/Rib/Collarbone** (arme/armure/bijoux et ceinture) : Desecration sur des objets rares jusqu’au niveau d’objet 64. Au **Well of Souls**, on choisit **1 mod sur 3**. Il faut une place libre, sinon un mod au hasard est remplacé.
+- **Gnawed Jawbone/Rib/Collarbone** (arme/armure/bijoux et ceinture) : Desecration sur des objets rares jusqu’au niveau d’objet 64. Au **Well of Souls**, on choisit **1 mod sur 3**. Il faut une place libre, sinon un mod au hasard est remplacé. Un objet ne peut avoir qu’un seul mod desecrated.
 - Qualité : les Whetstones seulement pour les armes d’attaque. Garder les Armourer's Scraps pour l’endgame. **Recycler** les objets avec **des châsses ou de la qualité** au lieu de les vendre, cela donne des Shards.
 - Les marchands changent leur stock quand on gagne un niveau. Les regex du guide pour les marchands sont dans les recherches.
 
