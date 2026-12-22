@@ -2303,11 +2303,11 @@ def renew_tree() -> None:
 def check_loop() -> None:
     """Every 6 hours: missing images, new patch notes, then the game data if needed."""
     while True:
-        gamedata.monsters(load=True)  # one small file a week, for armour and evasion in per cent
-        try:
-            complete_gear()
-        except OSError as e:  # another program has the file open: next time
-            translation.report(f"ERROR while saving: {e}")
+        for job in (lambda: gamedata.monsters(load=True), complete_gear):  # the first one: a small file a week, for armour and evasion in per cent
+            try:
+                job()
+            except OSError as e:  # another program has the file open: next time
+                translation.report(f"ERROR while saving: {e}")
         renew_tree()
         load_images()
         if C is not None:

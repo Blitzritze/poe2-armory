@@ -115,5 +115,17 @@ class Backup(Demo):
         self.assertIsNone(server.make_backup(), "one is enough")
 
 
+class Background(Demo):
+    def test_one_file_that_cannot_be_saved(self):
+        """The loop runs until the app is closed. If it ends, there are no new game data, no passive tree and no patch notes any more."""
+        class End(BaseException):
+            pass
+        jobs = {n: mock.Mock(return_value=None) for n in ("complete_gear", "renew_tree", "load_images", "load_missing_supports", "check_patch", "load_game_data")}
+        with mock.patch.multiple(server, **jobs), mock.patch.object(server.gamedata, "monsters", mock.Mock(side_effect=PermissionError(13, "in use"))), \
+                mock.patch.object(server.gamedata, "is_due", lambda patch: "no data yet"), mock.patch.object(server.time, "sleep", mock.Mock(side_effect=End)), self.assertRaises(End):
+            server.check_loop()
+        self.assertEqual({n: j.call_count for n, j in jobs.items()}, dict.fromkeys(jobs, 1))
+
+
 if __name__ == "__main__":
     unittest.main()
