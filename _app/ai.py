@@ -860,6 +860,8 @@ FOR_ALL = re.compile(rf"\s*\*\*\s*({_WORDS})\s*:?\s*\*\*:?\s*(?:all|everything|a
                      r"((?:\s+(?:of|the|them|these|those|de[nr]|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\b)*"
                      rf"(?:(?P<rest>\s+(?:others|else|rest|(?:other|remaining)\s+{_THINGS}|(?:andere|übrige|restliche|weitere)[ns]?\b(?:\s+{_THINGS})?(?!\s+(?-i:[A-ZÄÖÜ])))\b{_ONLY_SOME})|"
                      rf"(?:\s+{_THINGS})?\s*(?:(?:is|are|has|have|can|because|since|as|ist|sind|hat|haben|kann|können|weil|da)\b|{_ONLY_SOME}(?=$|[^\w\s]))))?", re.I)
+_COUNT = {w: n for n, words in enumerate(("two zwei", "three drei", "four vier", "five fünf", "six sechs", "seven sieben", "eight acht", "nine neun", "ten zehn", "eleven elf", "twelve zwölf"), 2)
+          for w in words.split()}
 # Before a verdict or a name there can be signs, numbers and a label: “- ”, “✅ ”, “1) ”, “Item 2: ”, “Verdict: ”, “Helmet – ”
 _SIGNS = r"[\W\d_]*"
 _LABEL = rf"{_SIGNS}(?:[^\W\d_][^\n:：]{{0,38}}(?:[:：]|\s[–—-]){_SIGNS})?"
@@ -1065,6 +1067,9 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     own = {n: own_verdict(n) for n in names if said[n][0] > 2}
     for_all = [t for i, z in enumerate(lines) if i not in used and (t := FOR_ALL.match(z))]  # after “**Run:** all waystones” nobody knows what “everything else” is
     others = _verdict(for_all[0][1]) if for_all and all(t[2] is not None for t in for_all) else None
+    # “**Discard:** all seven” of seven items: nobody is left out, also if there is more about them below, without a verdict (“Closest calls: …”)
+    number = re.search(r"\d+|[^\W\d_]+$", for_all[0][2].strip()) if others and len(for_all) == 1 and not for_all[0]["rest"] else None
+    everyone = number and (int(number[0]) if number[0].isdigit() else _COUNT.get(number[0].lower())) == len(names)
     # Whom a line is about: the items in the heading above, or the one whose name it begins with, and then the reasons below it
     about, section_of = [], None
     for i, z in enumerate(lines):
@@ -1079,7 +1084,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         # Named somewhere, and not only compared with another one: something is said about it, only not what. So it is not one of the “others”
         unclear = any((not about[i] or n in about[i]) and re.search(rx[n], z) and not FOR_ALL.match(z) for i, z in enumerate(clean))
         elsewhere = rank > 2 and (own[n] or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) or sentence(n))
-        out[n] = elsewhere or says or (None if unclear else others)
+        out[n] = elsewhere or says or (None if unclear and not everyone else others)
     return out, sections
 
 

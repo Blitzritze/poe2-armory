@@ -345,6 +345,9 @@ class Verdicts(unittest.TestCase):
                                ("### Item 1: Storm Crown (Helmet)\n**Equip**, but only together with Murky Loop\n- better", ("Equip", None, None)),
                                ("### Storm Crown\n**Discard:** Murky Loop, Pallid Robe", (None, "Discard", "Discard")),
                                ("### Storm Crown\n**Keep**\n- good\n\n**Discard:**\n- **Rings:** Murky Loop (weak, unlike Storm Crown)\n- **Body armour:** Old Rag (white), Pallid Robe (costs Life)", ("Keep", "Discard", "Discard")),
+                               ("**Discard:** all three. None has sockets.\n\nClosest calls:\n- **Storm Crown** and **Murky Loop**: too little Life", ("Discard",) * 3),
+                               ("**Discard:** all 3 (none has sockets)\n\nClosest calls:\n- **Storm Crown**: too little Life", ("Discard",) * 3),
+                               ("**Discard:** all two. None has sockets.\n\nClosest calls:\n- **Storm Crown**: too little Life", (None, "Discard", "Discard")),
                                ("**Discard:**\n- **Rings:** worse than Murky Loop", (None, None, None)),
                                ("**Discard:** nothing\n- **Rings:** Murky Loop", (None, None, None)),
                                ("### Storm Crown\n**Keep:**\n- **Alternatives:** Murky Loop, Pallid Robe", ("Keep", None, None))):
