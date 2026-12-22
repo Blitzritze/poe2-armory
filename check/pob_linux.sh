@@ -4,7 +4,8 @@
 set -euo pipefail
 out=$(realpath -m "$1"); release=${2:-v0.27.0}; src="$out-src"; mkdir -p "$src"
 get() { [ -d "$src/$1" ] || git -c advice.detachedHead=false clone -q --depth 1 ${3:+--branch "$3"} "$2" "$src/$1"; }
-# LuaJIT 2.1.1784580905, the one of the installation of 0.27.0. Newer ones since October 2026 do not read the first line of Launch.lua
+# LuaJIT 2.1.1784580905, the one of the installation of 0.27.0. Newer ones since October 2026 do not read the first line of Launch.lua,
+# the app works with them as well since cd618ef (window.lua)
 luajit() { [ -d "$src/luajit" ] || { git init -q "$src/luajit" && git -C "$src/luajit" fetch -q --depth 1 https://github.com/LuaJIT/LuaJIT.git 2460b3ff93a1c955de3d62cfc825de7d68dc272e && git -C "$src/luajit" -c advice.detachedHead=false checkout -q FETCH_HEAD; }; }
 luajit & get utf8 https://github.com/starwing/luautf8.git & get "pob-$release" https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git "$release" & wait
 make -s -C "$src/luajit" -j2 >/dev/null
