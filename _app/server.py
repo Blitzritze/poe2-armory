@@ -5173,6 +5173,20 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
     return game_language.names_in("\n".join(texts), d, own)
 
 
+def file_in(folder: Path, name: str) -> Path | None:
+    """The file with this name in the folder, None if the name leads out of it. Names are checked before the disk is touched: on Windows
+    //computer/share/x.png would already open a connection to that computer, and any web page can ask for /static///computer/share/x.png."""
+    if not name or re.search(r"[\\:]|^/|//|(?:^|/)\.\.(?:/|$)", name):
+        return None
+    p = (folder / name).resolve()
+    return p if folder in p.parents else None
+
+
+def log_text(data: bytes) -> list[str]:
+    """Lines of the game log. Only a line break ends one: other characters that Python also counts as one can be in a chat message."""
+    return [z.rstrip("\r") for z in data.decode("utf-8", "replace").split("\n")]
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PoE2Armory"
 
@@ -5221,8 +5235,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/":
                 return self._file(STATIC / "index.html")
             if u.path.startswith("/static/"):
-                p = (STATIC / u.path[len("/static/"):]).resolve()
-                return self._file(p) if STATIC in p.parents else self._send(403, b"", "text/plain")
+                p = file_in(STATIC, u.path[len("/static/"):])
+                return self._file(p) if p else self._send(403, b"", "text/plain")
             if u.path == "/api/state":
                 z = state()
                 return self._json({
@@ -5375,8 +5389,8 @@ class Handler(BaseHTTPRequestHandler):
                 p = find_screenshot(q.get("id", ["-"])[0])
                 return self._file(p) if p else self._send(404, b"not found", "text/plain")
             if u.path == "/api/image":
-                p = (C.dir / q.get("name", [""])[0]).resolve()
-                if C.dir not in p.parents or p.suffix.lower() not in (".png", ".jpg", ".jpeg"):
+                p = file_in(C.dir, q.get("name", [""])[0])
+                if not p or p.suffix.lower() not in (".png", ".jpg", ".jpeg"):
                     return self._send(403, b"", "text/plain")
                 return self._file(p)
             return self._send(404, b"not found", "text/plain")
