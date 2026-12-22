@@ -1129,8 +1129,9 @@ def replaced_advice(new: str, old: str) -> str | None:
         if verdicts[old] != "Keep":
             return None
         # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item
-        m = re.search(rf"{ai.name_rx(old)}[*:\s]*\(((?:[^()]|\([^()]*\))*)\)", body)
-        reason = m[1] if m else next((z for z in body.splitlines() if re.search(ai.name_rx(old), ai.without_brackets(z))), "")
+        rx = ai.name_rx(old, [new, *checked_items(header, new)])
+        m = re.search(rf"{rx}[*:\s]*\(((?:[^()]|\([^()]*\))*)\)", body)
+        reason = m[1] if m else next((z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
         return f"({header[3:19]})\n**Keep**: {reason.strip()[:700]}"
     return None
 

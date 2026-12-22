@@ -191,6 +191,9 @@ class Requests(unittest.TestCase):
             self.assertEqual(server.ai_advice(name), f"(2026-12-17 20:18)\n### {name}\n**Discard**\n- nothing on it")
             server.write(server.C.ai, f"{title}**Discard:** all others\n".replace(f", {name}, ", ", "))
             self.assertEqual([server.ai_verdict(n) for n in (longer, name, "Old Rag")], ["Keep", None, "Discard"], "it was not part of the check")
+        for longer in ("Topaz Ring of the Fox", "Cerulean Topaz Ring"):
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, {longer}\n\n### {longer}\n**Equip** (more Life)\n\n### Storm Crown\n**Equip**\n\n**Keep:** Topaz Ring – spare for act 4\n")
+            self.assertEqual(server.replaced_advice(longer, "Topaz Ring"), "(2026-12-17 20:18)\n**Keep**: **Keep:** Topaz Ring – spare for act 4", "the reason for keeping the old ring")
 
     def test_many_items_in_one_answer(self):
         """The answer is read once, not again for every item in the loot list."""
