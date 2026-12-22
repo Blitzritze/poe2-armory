@@ -8,8 +8,9 @@ const LOADING = { parts: [], running: false, asking: false, tabs: null, seen: fa
 // Every part has its share of the bar, no matter how much there is to do for it
 const loadingShare = p => p.state === 'done' || p.state === 'failed' ? 1 : p.total ? p.finished / p.total : 0;
 const loadingPercent = parts => Math.floor(100 * parts.reduce((sum, p) => sum + p.weight * loadingShare(p), 0) / (parts.reduce((sum, p) => sum + p.weight, 0) || 1));
-const loadingDetail = p => [p.text ? LS(p.text) : '', p.total ? L`${p.finished} of ${p.total}` : ''].filter(Boolean).join(' · ');
-const loadingRow = p => `<div class="loading-${p.state}"><span>${esc(LS(p.name))}</span><span class="quiet">${p.state === 'done' ? '✓' : p.state === 'failed' ? `⚠ ${L('not loaded')}` : esc(loadingDetail(p) || (p.state === 'working' ? '…' : ''))}</span></div>`;
+// The box is narrow: what it is at stands at the top, how much of it is done in the list. Both next to each other do not fit
+const loadingCount = p => p.total ? L`${p.finished} of ${p.total}` : '';
+const loadingRow = p => `<div class="loading-${p.state}"><span>${esc(LS(p.name))}</span><span class="quiet">${p.state === 'done' ? '✓' : p.state === 'failed' ? `⚠ ${L('not loaded')}` : esc(loadingCount(p) || (p.state === 'working' ? '…' : ''))}</span></div>`;
 
 function drawLoading() {
   const parts = [...LOADING.parts, ...(LOADING.tabs ? [LOADING.tabs] : [])], open = p => p.state === 'waiting' || p.state === 'working';
@@ -18,7 +19,7 @@ function drawLoading() {
   if (LOADING.closed || !running && !LOADING.seen) return;  // whatever is over at once is not shown at all
   const now = parts.find(p => p.state === 'working') || parts.find(open), failed = parts.filter(p => p.state === 'failed').map(p => LS(p.name)), percent = running ? Math.min(99, loadingPercent(parts)) : 100;
   $('#loading-title').textContent = running ? L`Loading ${percent}%` : failed.length ? L`Not loaded: ${failed.join(', ')}` : L('Everything is loaded');
-  $('#loading-now').textContent = !running ? (failed.length ? L('The app tries again by itself.') : '') : !now ? '' : [LS(now.name), loadingDetail(now)].filter(Boolean).join(': ');
+  $('#loading-now').textContent = !running ? (failed.length ? L('The app tries again by itself.') : '') : !now ? '' : [LS(now.name), now.text ? LS(now.text) : loadingCount(now)].filter(Boolean).join(': ');
   $('#loading-bar').style.setProperty('--done', percent + '%');
   $('#loading-bar').setAttribute('aria-valuenow', percent);
   $('#loading-parts').innerHTML = parts.map(loadingRow).join('');

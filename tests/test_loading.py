@@ -211,7 +211,7 @@ class Start(unittest.TestCase):
 
 
 class Shown(Page):
-    PARTS = ["loadingShare", "loadingPercent", "loadingDetail", "loadingRow", "drawLoading"]
+    PARTS = ["loadingShare", "loadingPercent", "loadingCount", "loadingRow", "drawLoading"]
     WORDS = "const L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), LS = s => s, esc = s => String(s);"
 
     def draw(self, *cases) -> list:
@@ -241,7 +241,7 @@ class Shown(Page):
         work = {"running": True, "parts": [p("Images", "done"), p("Calculations", "working", 5, 10, "Crafting", 2)], "tabs": tabs}
         end = {"running": False, "parts": [p("Images", "done"), p("Calculations", "done")]}
         failed = {"running": False, "parts": [p("Images", "failed"), p("Calculations", "done")]}
-        shown = ["Loading 75%", "Calculations: Crafting · 5 of 10"]
+        shown = ["Loading 75%", "Calculations: Crafting"]
         self.assertEqual(self.draw([work, end, "later"], [work, failed], [end], [work, {"closed": True}, end, work], [{**work, "parts": [p("Quests", "waiting")], "tabs": None}]),
                          [[shown, ["Everything is loaded", ""], None], [shown, ["Not loaded: Images", "The app tries again by itself."]], [None], [shown, None, None, shown], [["Loading 0%", "Quests"]]])
 
