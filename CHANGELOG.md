@@ -5,6 +5,25 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.0 (2026-12-22)
+
+The app now tells you what to look for, what you can craft with your stash and what killed you. All of it works without an AI.
+
+### New
+
+- **What you can craft with your stash:** under every item you see what your currency, essences, bones and runes can make of it, from certain to risky. Every random step lists all modifiers and tiers that can come, how likely they are, what you can lose and whether it can ruin the item. For what you wear it is in the **Character** tab, for new loot under **More**
+- **Where the chances come from:** the game does not publish them. They are estimates of the community from poe2db.tw, measured in Early Access, and nobody can say whether they are still right. The app says so wherever it shows them. After this update it loads the game data again by itself, which takes about two minutes, and then the chances are there
+- **What to look for:** the **Character** tab shows for every slot which modifiers would help you most, and makes a search string of them. This needs Path of Building 2
+- **What killed me?** Take a screenshot of the Death Summary of the game and choose it in the **Campaign** tab. The app shows which damage it was, whether it was one big hit or many small ones, and what helps against it
+- **Kept items you can wear now:** after a level-up, a message on top of the game names a kept item that is better than yours and only needed this level. It is also under **What to do next**
+- **Everything is loaded at the start:** no tab has to load any more when you open it. A small bar at the bottom right shows how far the app is, and you can use it in the meantime
+
+### Changed
+
+- **The damage numbers are there at once** when you start the app again and nothing has changed. The first start after this update calculates everything once, which can take up to two minutes
+- **While you play,** the app only calculates the crafting steps of items you open. It does the rest when you are out of the game
+- **The AI gets the crafting steps and their chances** instead of general rules, and only recommends what your stash can really do
+
 ## 1.13.0 (2026-12-22)
 
 **Please install this version.** Without it, runes, Soul Cores and idols are missing from the game data. The whole app has also been checked from front to back, and this version fixes what turned up.
