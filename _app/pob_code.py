@@ -504,6 +504,7 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
             kind = m["head"].lower().split()[-2] if " " in m["head"] else ""
             if kind in merged:
                 merged[kind]["lines"] += m["lines"]
+                merged[kind]["about"] = list(dict.fromkeys(merged[kind]["about"] + m["about"]))
             elif kind in ("prefix", "suffix"):
                 merged[kind] = m = {"head": m["head"], "lines": [*m["lines"]], "name": names.get(kind), "about": m["about"]}
         mods = [m for m in mods if m["head"].lower().split()[-2:-1] not in (["prefix"], ["suffix"])] + [m for m in merged.values() if m]

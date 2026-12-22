@@ -229,6 +229,10 @@ class Lines(unittest.TestCase):
         self.assertIn("\n{ Prefix Modifier — Life }\n+100 to maximum Life\n{ Suffix Modifier — Elemental, Cold, Resistance }\n+38% to Cold Resistance\n{ Suffix Modifier }\n+5 to Strength", x["text"])
         self.assertEqual([m["kind"] for m in poeitem.parse(x["text"])["mods"]], ["prefix", "suffix", "suffix"])
         self.assertNotIn("—", first(*mods)["text"], "nobody needs it without a catalyst")
+        magic = pack(build('<Item id="1">Rarity: MAGIC\nStout Topaz Ring of Tests\nCatalyst: Flesh\nCatalystQuality: 20\nItem Level: 40\nLevelReq: 20\nImplicits: 0\n'
+                           "{tags:mana}{prefix}+20 to maximum Mana\n{tags:mana,life}{prefix}+30 to maximum Life</Item>", worn(Ring_1=1)))
+        code = pob_code.read(magic)
+        self.assertIn(' — Mana, Life }\n+20 to maximum Mana\n+30 to maximum Life', pob_code.gear(code, code["item_sets"][0], BASES)[0]["ring1"]["text"], "one modifier with two lines")
 
     def test_second_line_stays_with_the_first(self):
         x = poeitem.parse(first("{prefix}Skills have a chance", "to do something", "{suffix}+5 to Strength")["text"])
