@@ -52,6 +52,14 @@ class LongGaps(unittest.TestCase):
         self.assertEqual(r.stdout.strip(), "Stout ['+10 to Strength', '{ Suffix Modifier x'] 1", r.stderr)
 
 
+class StoredItems(unittest.TestCase):
+    def test_a_wand_from_a_portuguese_game(self):
+        """Until 1.12.1 the app kept the plus sign of the Portuguese text. These items are still there."""
+        for line in ("34(32-37)% more Spell Damage", "+34(32-37)% more Spell Damage"):
+            wand = poeitem.parse(RING.replace("Rings", "Wands").replace("Sapphire Ring", "Withered Wand") + "\n{ Prefix Modifier }\n" + line)
+            self.assertEqual(poeitem.values(wand).get("spell_more"), 34, line)
+
+
 class Enhancements(unittest.TestCase):
     """The game calls the mods of corruption and other enchantments “Enhancement”, not “Modifier”."""
     LIFE = ('{ Prefix Modifier "Stout" (Tier: 5) — Life }', "+50(40-59) to maximum Life")

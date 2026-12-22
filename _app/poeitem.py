@@ -269,7 +269,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
     (r"^\+?(\d+) to Level of all Spell Skills$", lambda m, w: _add(w, "lvl_all", int(m[1]))),
     (r"^\+?(\d+) to Level of all Physical Spell Skills$", lambda m, w: _add(w, "lvl_phys", int(m[1]))),
     (r"^(\d+)% increased Spell Damage$", lambda m, w: _add(w, "spell_inc", int(m[1]))),
-    (r"^(\d+)% more Spell Damage$", lambda m, w: _add(w, "spell_more", int(m[1]))),
+    (r"^\+?(\d+)% more Spell Damage$", lambda m, w: _add(w, "spell_more", int(m[1]))),
     (r"^Gain (\d+)% of Damage as Extra (Lightning|Cold|Fire|Chaos|Physical) Damage$",
      lambda m, w: _add(w, "extra_" + m[2].lower(), int(m[1]))),
     (r"^(\d+)% increased Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]))),
