@@ -4098,6 +4098,8 @@ def pob_status() -> dict:
         asked = pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError) as e:
         return {**out, "problems": [str(e)]}
+    if not asked:  # switched off in the meantime
+        return out
     known = CALCULATOR.character(asked)
     if not known:
         return {**out, "checking": True}

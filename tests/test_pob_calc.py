@@ -649,6 +649,11 @@ class App(WithApp):
                 t.join()
         self.assertEqual(wrong, [])
 
+    def test_switched_off_in_the_meantime(self):
+        server.pob_action({"action": "on", "on": True})
+        with mock.patch.object(server, "pob_asked", lambda: None):
+            self.assertFalse(server.pob_status()["ok"])
+
     def test_an_ascendancy_with_its_old_name(self):
         """Until 1.12.1 the app called the Warbringer “Brute”, in the text of the character and in the one it keeps for the values of the panel."""
         server.pob_action({"action": "on", "on": True})
