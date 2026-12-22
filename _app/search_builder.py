@@ -221,7 +221,7 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     None if every expression would also find another line."""
     low = words.modifier(t).casefold()
     line, others = f"^{low}$", [x for x in words.parts(wanted) if x[0] != low and x[0] not in same]
-    places = [m.start() for m in re.finditer("#", line)]
+    places, info = [m.start() for m in re.finditer("#", line)], everything().get(t) or {}
     if not least or least <= 0 or not places:
         everywhere = "\n".join(f"^{z}$" for z, *_ in others)
         if piece := next((p for p in _pieces(line, SHORTEST) if p not in everywhere), None):
@@ -230,10 +230,13 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
             return None
         number, whole = "\\d", True  # any value
     else:
-        info = everything().get(t) or {}
         whole = info.get("whole", True)
         number = at_least(int(-(-least // 1)) if whole else int(least), len(str(int(info.get("to") or least))))
-    number = f"({number})" if "|" in number else number
+    # The last digits are enough for a number. If the sign in front of it counts as well, all of them have to fit
+    signed = number + "+" if number.endswith("\\d") else number
+    if number == "\\d" and whole and not info.get("whole", True):
+        signed = "[\\d.,]+"
+    number, signed = (f"({x})" if "|" in x else x for x in (number, signed))
     at = places[1] if len(places) == 2 and t.startswith("Adds # to #") else places[0]
     before, after = line[:at], line[at + 1:]
     # Right behind the value comes its range or the text. Inside of the range a number is followed by - or )
@@ -244,16 +247,17 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     options, behind = [], after[1:] if whole else after
     for guard in guards:
         rows = [x for x in others if x[3] and x[3].endswith(guard if guard in signs else "")]
-        front, rx = before[:len(before) - len(guard)], _regex(guard) if guard.startswith("^") else _escape(guard)
+        front, sign = before[:len(before) - len(guard)], _regex(guard) if guard.startswith("^") else _escape(guard)
+        value = f"{sign}{signed if guard else number}{stop}"
         tails = "\n".join(x[2] for x in rows)
         if piece := next((p for p in _pieces(behind, ENOUGH) if p not in tails), None):  # a piece behind the value
-            options.append(f"{rx}{number}{stop}.*{_regex(piece)}")
+            options.append(f"{value}.*{_regex(piece)}")
         if len(front) > 1:  # or in front of it
             heads = "\n".join(x[1] for x in rows)
             if "#" not in front and (piece := next((p for p in _pieces(front, ENOUGH) if p not in heads), None)):
-                options.append(f"{_regex(piece)}.*{rx}{number}{stop}")
+                options.append(f"{_regex(piece)}.*{value}")
             if not options:
-                options += _both(front, behind, rows, lambda a, p: f"{_regex(a)}.*{rx}{number}{stop}.*{_regex(p)}")  # noqa: B023 - used right here
+                options += _both(front, behind, rows, lambda a, p: f"{_regex(a)}.*{value}.*{_regex(p)}")  # noqa: B023 - used right here
     if not options:
         guard = "" if whole else _regex(guards[0]) if guards[0].startswith("^") else _escape(guards[0])
         return _next_to_it(line, [at], others, f"{guard}{number}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", len(before) - (0 if whole else len(guards[0])))

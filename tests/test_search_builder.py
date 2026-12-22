@@ -186,6 +186,21 @@ class Builder(unittest.TestCase):
             self.assertTrue(finds(s, line), s)
             self.assertFalse(finds(s, "Physischer Schaden: 12-24", "Erfordert: Stufe 28, 60 Str"), s)
 
+    def test_any_value_behind_a_sign(self):
+        """If only the sign in front of the value makes the difference, the value can still have several digits."""
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("+# Life", "Gain # Life"))), mock.patch.object(sb.Words, "properties", []):
+            s = sb.modifier(sb.Words(), "+# Life")
+            for line in ("+7 Life", "+7(5-9) Life", "+12 Life", "+118(103-127) Life"):
+                self.assertTrue(re.search(s, line, re.I), (s, line))
+            self.assertFalse(re.search(s, "Gain 12(10-15) Life", re.I), s)
+            with mock.patch.object(sb, "everything", lambda: {"+# Life": {"whole": True, "to": 150}}):
+                s = sb.modifier(sb.Words(), "+# Life", 7)
+            self.assertEqual([bool(re.search(s, f"+{n}(1-150) Life", re.I)) for n in (6, 7, 12, 118)], [False, True, True, True], s)
+            with mock.patch.object(sb, "everything", lambda: {"+# Life": {"whole": False}}):
+                s = sb.modifier(sb.Words(), "+# Life")
+            for line in ("+7 Life", "+12.5(10.5-13) Life", "+3,75 Life"):
+                self.assertTrue(re.search(s, line, re.I), (s, line))
+
     def test_suggestions(self):
         s = {x["name"]: x["choice"] for x in sb.suggestions(["cold"], ["Wands", "Shields"], ["spells"], 10, [{"slot": "Ring 1", "values": ["+21% to Fire Resistance", "something else"]}])}
         self.assertEqual(list(s), ["Resistances you need", "Weapon for your build", "Faster boots", "Guide: Ring"])
