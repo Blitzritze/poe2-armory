@@ -31,7 +31,7 @@ An AI translated every language except English and German, and nobody has proofr
 - **The whole language:**
   1. Open `_app\static\languages\<code>.json`, for example `fr.json`. On the left is the English text, on the right the translation. Only change the right-hand side.
   2. Start with the verdicts, the tabs and the buttons, then use the app for a while and correct what sounds wrong. `texts` and `server` are for somebody who plays in English, `_same_as_game` is for somebody whose game is in your language too.
-  3. Read `_app\templates\knowledge.<code>.md` as well. The AI gets this text with every question.
+  3. Read `_app\templates\knowledge.<code>.md` as well. Players see this text under **What the AI knows about you**, the AI gets the English one. Every line has to stay in its place.
   4. Run `python tools\languages.py` in the folder `_app`. It must end with "Everything is translated."
   5. When you have gone through all of it, set `"_reviewed": true`. Then the note disappears.
   6. Send a pull request, or attach the changed file to an issue if you do not use Git.
@@ -80,11 +80,11 @@ The translations belong in the part `server` of the file.
 
 **Look at the result.** `tests/compare/layout.py` finds texts that are cut off or stick out of their box, see [tests/README.md](../tests/README.md#checking-the-layout-of-a-language). Make the text shorter first. What only your language needs in the layout, for example another font, belongs in `_app\static\languages.css`.
 
-**Item names, modifiers and game terms** stay as the game shows them. Set Path of Exile 2 to English, because the app reads English item texts.
+**Item names, modifiers and game terms** stay as the game shows them, see [Words of the game](#words-of-the-game). If the app cannot read a game in your language, set Path of Exile 2 to English.
 
 ## Optional: general knowledge
 
-New profiles start with a text about game mechanics and crafting that the AI gets with every question. Translate `_app\templates\knowledge.en.md` as `knowledge.it.md` if you want it in your language. Otherwise the English one is used.
+New profiles start with a text about game mechanics and crafting. The AI always gets it in English, players see it in the Advisor in the language of the app. Translate `_app\templates\knowledge.en.md` as `knowledge.it.md` if you want it in your language, line by line: the app finds the English rule by the number of its line. Otherwise the English text is shown.
 
 ## New texts in the code
 
