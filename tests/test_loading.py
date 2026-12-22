@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
 import loading  # noqa: E402
 import pob_calc  # noqa: E402
 import server  # noqa: E402
+from test_crafts import DATA  # noqa: E402
 from test_page import Page  # noqa: E402
 from test_pob_calc import RING, STAFF, Calculating, WithApp  # noqa: E402
 
@@ -235,6 +236,8 @@ class Ahead(WithApp):
         self.x, self.game = loading.Loading(), False  # game: it is in front
         nodes = {k: {"n": k, "t": t, "s": s, "x": 0, "y": 0} for k, t, s in (("start", "start", []), ("1", "normal", []), ("a", "normal", []), ("N", "notable", ["10% increased Cast Speed"]))}
         for p in (mock.patch.multiple(server, LOADING=self.x, OFFLINE=True, playing=lambda: self.game), mock.patch.object(server.translation, "problem"), mock.patch.object(server.tree, "_GRAPH", None),
+                  mock.patch.object(server.gamedata, "data", lambda: {"pages": {"Gloves_str": DATA}}), mock.patch.object(server.gamedata, "page_for", lambda item: "Gloves_str"),
+                  mock.patch.dict(server.gamedata._CACHE, {"data": {"pages": {"Gloves_str": DATA}}, "index": {}}),
                   mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": [["start", "1"], ["1", "a"], ["a", "N"]]}),
                   mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"}))):
             p.start()
