@@ -32,61 +32,69 @@ class Page(unittest.TestCase):
 
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
-    PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "showUndo", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll", "manageTargets", "readScreenshot"]
+    PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
+             "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 
     def after(self, *cases) -> list[list[str]]:
         """Cases (delay, [when, what, detail], …) with a clock and a server of our own. “current”, “3” or “own”: this node is set in this tree or taken back. “log”: a point the server
-        reads in the game log itself, “picture”: these nodes are recognised in a picture of the target after a second, “fails”: this many of the next saves do not arrive,
+        reads in the game log itself, “rebuild”: it takes this tree from the log, “picture”: these nodes are recognised in a picture of the target after a second, “part”: it only shows
+        the nodes below 10, “fails”: this many of the next saves do not arrive, “refuses”: the server refuses them, “unanswered”: this many questions of the page do not arrive,
+        “slow”: the next answer takes longer, “poll”: the page asks for news, “gone”: another window has deleted your own target, “target”: a node in the chosen target,
         “tab”: the tab is opened again, “choose”: another target, “delete”: your own target. → what the server has in the end: current, target 3, target 4, whether the page shows the same, and its message"""
         return self.run_page("tree.js", self.PARTS, """
             const [delay, ...list] = given, events = [], real = setImmediate;
-            let now = 0, fails = 0, broken = 0;
+            let now = 0, fails = 0, refuses = 0, unanswered = 0, broken = 0, slow = 0;
             const setTimeout = (f, ms) => events.push({ at: now + ms, f }), clearTimeout = n => { if (n) events[n - 1].f = null; };
             const tree = (...k) => ({ nodes: Object.fromEntries(k.map(x => [x, 'main'])), attributes: {} }), copy = x => JSON.parse(JSON.stringify(x));
             const server = { current: tree(1), target: tree(), targets: { 3: tree(1, 2), 4: tree(4), own: tree(1) } };
-            const answer = key => copy({ status: server, target_key: key || '3', target_active: '3', version: 'v', import: { before: [], added: [], removed: [], recognised: 0, source: '' } });
+            const answer = key => copy({ status: server, target_key: server.targets[key] ? key : '3', target_active: '3', version: 'v', import: { before: [], added: [], removed: [], recognised: 0, source: '' } });
             const api = (path, d) => new Promise((ok, no) => {
-              d = d && copy(d);
+              d = d && copy(d); const longer = slow; slow = 0;
               setTimeout(() => {
                 const t = d?.kind === 'current' ? server.current : server.targets[d?.target], old = t?.nodes;
-                let a, error = d && path === '/api/tree' && (fails > 0 && fails-- || !t);
+                let a, error = !d && unanswered > 0 && unanswered-- || path === '/api/tree' && d && fails > 0 && fails-- ? new TypeError('x') : d && path === '/api/tree' && (refuses > 0 && refuses-- || !t) ? new Error('x') : null;
                 if (path === '/api/tree' && d && !error) {  // as in save_tree of server.py
                   t.nodes = {};
                   for (const k in d.nodes) if (k in old || !d.loaded.includes(k)) t.nodes[k] = 'main';
                   for (const k in old) if (!d.loaded.includes(k)) t.nodes[k] = 'main';
                 }
-                if (d?.found) { t.nodes = tree(...d.found).nodes; a = answer(d.target); a.import.before = Object.keys(old); }
+                if (d?.found) { t.nodes = tree(...d.found, ...Object.keys(old).filter(k => d.part && k >= 10)).nodes; a = answer(d.target); a.import.before = Object.keys(old); }
+                if (d?.rebuild) { server.current = tree(...d.rebuild); a = answer(d.target); }
                 if (d?.action === 'delete') { delete server.targets[d.key]; a = answer(); }
                 a ||= answer(d ? d.target : path.split('=')[1]);
-                setTimeout(() => error ? no(new Error('x')) : ok(a), delay / 2);
+                setTimeout(() => error ? no(error) : ok(a), delay / 2 + longer);
               }, delay / 2 + (d?.found ? 1000 : 0));
             });
-            const TREE = { K: {}, version: 'v', loading: false, saveTimer: null, unsaved: new Map(), known: {}, undo: [], queue: Promise.resolve(), targetChoice: null };
-            const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, $ = () => ({}), renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
+            const TREE = { K: {}, version: 'v', ready: true, loading: false, saveTimer: null, unsaved: new Map(), message: '', undo: [], queue: Promise.resolve(), targetChoice: null };
+            const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, $ = () => ({ classList: { contains: () => true } }), document = { hidden: false }, renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
             if (!process.listenerCount('unhandledRejection')) process.on('unhandledRejection', () => {});
             loaded(answer());
             for (const [at, what, x] of list) events.push({ at, f: () => {
               if (what === 'log') server.current.nodes[x] = 'main';
               else if (what === 'fails') fails = x;
+              else if (what === 'refuses') refuses = x;
+              else if (what === 'slow') slow = x;
+              else if (what === 'unanswered') unanswered = x;
+              else if (what === 'poll') pollTree();
+              else if (what === 'undo') undoLast();
+              else if (what === 'gone') delete server.targets.own;
+              else if (what === 'rebuild') askTreeLog({ rebuild: x });
               else if (what === 'broken') broken = x;
               else if (what === 'tab') loadTree();
               else if (what === 'choose') { TREE.targetChoice = x; api(treePath()).then(loaded); }
-              else if (what === 'picture') readScreenshot('target', { found: x }, null);
+              else if (what === 'picture' || what === 'part') readScreenshot('target', { found: x, part: what === 'part' }, null);
               else if (what === 'delete') manageTargets({ action: 'delete', key: 'own' });
               else {
-                const undo = what === 'undo' ? TREE.undo.pop() : null;
-                if (what === 'undo' && !undo) return;
-                const kind = undo ? undo.kind : what === 'current' ? what : 'target', key = undo ? undo.target : what === 'current' ? targetKey() : what;
-                const b = kind === 'current' ? TREE.status.current : targetTree(key), nodes = { ...b.nodes };
-                if (undo) setTree(kind, { ...b, nodes: undo.nodes }, key);
-                else { TREE.undo.push({ kind, target: key, nodes }); if (b.nodes[x]) delete b.nodes[x]; else b.nodes[x] = 'main'; }
-                saveSoon(kind, key);
+                const chosen = TREE.targetChoice; if (what !== 'current' && what !== 'target') TREE.targetChoice = what;
+                changeTree(what === 'current' ? what : 'target', b => { if (b.nodes[x]) delete b.nodes[x]; else b.nodes[x] = 'main'; });
+                TREE.targetChoice = chosen;
               }
             } });
             const show = t => Object.keys(t.nodes).join('+'), all = s => [show(s.current), show(s.targets[3]), show(s.targets[4])];
             return new Promise(done => (function next() {
               const e = events.filter(x => x.f).sort((a, b) => a.at - b.at)[0];
-              if (!e) return done([...all(server), String(all(TREE.status)) === String(all(server)) ? 'the same' : `the page: ${all(TREE.status)}`, TREE.message || '']);
+              if (!e) return done([...all(server), String(all(TREE.status)) !== String(all(server)) ? `the page: ${all(TREE.status)}` : TREE.unsaved.size ? 'something is not saved' :
+                TREE.info.target_key !== (TREE.targetChoice || '3') ? 'another target' : 'the same', TREE.message]);
               const f = e.f; e.f = null; now = e.at; f(); real(() => real(next));
             })());""", *cases)
 
@@ -116,10 +124,20 @@ class Tree(Page):
                     for delay in (4, 20, 400, 2000) for when in (100, 705, 750, 1600, 1900) for what in (["tab", None], ["choose", "4"])))
 
     def test_saving_fails(self):
-        """The page still shows these clicks. The next one takes them along, also after an error of the page itself."""
+        """The app cannot be reached for a moment: the clicks stay on the page, and it tries again. The same after an error of the page itself."""
         self.same((["1+5+6+8", "1+2", "4"], 20, [0, "fails", 1], [0, "current", 5], [100, "current", 6], [900, "current", 8]),
-                  (["1", "1+2+7", "4"], 20, [0, "fails", 1], [0, "current", 5], [100, "3", 7]),
-                  (["1+5+6", "1+2", "4"], 20, [0, "broken", 1], [0, "current", 5], [900, "current", 6]))
+                  (["1+5", "1+2+7", "4"], 20, [0, "fails", 1], [0, "current", 5], [100, "3", 7], [3000, "poll", None]),
+                  (["1+5", "1+2", "4"], 20, [0, "fails", 2], [0, "current", 5], [3000, "poll", None], [6000, "poll", None], [9000, "poll", None]),
+                  (["1+5+6", "1+2", "4"], 20, [0, "current", 5], [100, "broken", 1], [900, "current", 6]))
+
+    def test_the_message(self):
+        """It stays as long as something is not saved, and only then."""
+        for case, expected in (((20, [0, "refuses", 3], [0, "current", 5], [3000, "poll", None]), ["1", "1+2", "4", "the page: 1+5,1+2,4", "Saving failed: x"]),
+                               ((20, [0, "refuses", 2], [0, "current", 5], [3000, "poll", None], [6000, "poll", None]), ["1+5", "1+2", "4", "the same", ""]),
+                               ((20, [0, "fails", 1], [0, "current", 5], [1, "3", 7], [3000, "poll", None]), ["1+5", "1+2+7", "4", "the same", ""]),
+                               ((20, [0, "fails", 1], [0, "current", 5], [1, "3", 7]), ["1", "1+2+7", "4", "the page: 1+5,1+2+7,4", "Saving failed: x"])):
+            with self.subTest(case=case):
+                self.assertEqual(self.after(case), [expected])
 
     def test_clicks_while_a_picture_is_read(self):
         """It takes seconds and replaces the target. A late click in it can stay or not, those in the other trees always count."""
@@ -128,16 +146,48 @@ class Tree(Page):
             with self.subTest(case=case):
                 self.assertIn(now[:4], (["1+5", "1+8+9", "4+6", "the same"], ["1+5", "1+7+8+9", "4+6", "the same"]))
 
+    def test_clicks_outside_of_a_picture(self):
+        """It only replaces the part it shows. What you click elsewhere in the meantime stays, also a whole series in which nothing is saved yet."""
+        self.same(*((["1", "1+8+20+21+22+23+24+25+26+27+28", "4"], delay, [0, "part", [1, 8]], *([50 + 150 * i, "3", 20 + i] for i in range(9))) for delay in (4, 20, 200, 400)),
+                  *((["1", "1+8+20", "4"], delay, [0, "part", [1, 8]], [when, "3", 20]) for delay in (20, 200) for when in (100, 290, 310, 900, 990, 1015, 1100, 1190)))
+
+    def test_an_answer_that_comes_late(self):
+        """What came in after it was written stays: a picture after the answer to a click, a click after the answer to a question."""
+        self.same((["1", "1+8+9", "4"], 20, [0, "picture", [1, 8, 9]], [200, "3", 7], [850, "slow", 500]),
+                  (["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [200, "3", 7], [850, "slow", 900], [1100, "undo", None], [1150, "undo", None]),
+                  (["1+5", "1+2", "4"], 20, [0, "slow", 900], [1, "poll", None], [2, "current", 5]))
+
     def test_undo_a_picture(self):
-        """It gives back what was there, also if a click was still waiting or on its way when the picture came."""
+        """It gives back what was there, and a click that was still waiting or on its way when the picture came stays. The next “Undo” is about that one."""
         self.same((["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [2000, "undo", None]),
-                  (["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 7], [1100, "undo", None]),
+                  (["1", "1+2+7", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 7], [1100, "undo", None]),
+                  (["1", "1+2+7", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 7], [2500, "undo", None]),
+                  (["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 7], [1100, "undo", None], [1200, "undo", None]),
                   (["1", "1+2+7", "4"], 200, [0, "picture", [1, 8, 9]], [450, "3", 7], [1250, "undo", None]),
+                  (["1", "1+2+20", "4"], 20, [0, "3", 20], [900, "part", [1, 8]], [3000, "undo", None]),
                   (["1", "1+2", "4+6"], 20, [0, "picture", [1, 8, 9]], [100, "choose", "4"], [500, "4", 6], [2000, "undo", None], [2001, "undo", None], [2002, "4", 6]))
+
+    def test_undo_takes_back_your_click_only(self):
+        """Not what came in after it: a point of the game log, whether the page knows it already or not."""
+        self.same((["1+9", "1+2", "4"], 20, [0, "current", 5], [1500, "log", 9], [3000, "poll", None], [3500, "undo", None]),
+                  (["1+9", "1+2", "4"], 20, [0, "current", 5], [1500, "log", 9], [3500, "undo", None]),
+                  (["1+5+9", "1+2", "4"], 20, [0, "current", 5], [900, "current", 6], [1800, "log", 9], [3000, "poll", None], [3500, "undo", None]),
+                  (["9", "1+2", "4"], 20, [0, "current", 5], [900, "log", 9], [1800, "poll", None], [1900, "current", 1], [2700, "undo", None], [2800, "undo", None], [2900, "current", 1]),
+                  (["1+5", "1+2", "4"], 20, [0, "current", 5], [900, "rebuild", [1, 2, 3]], [2000, "undo", None]),
+                  (["1+2+3+6", "1+2", "4"], 200, [0, "rebuild", [1, 2, 3]], [100, "current", 6]))
+
+    def test_a_target_another_window_has_deleted(self):
+        """The page goes back to the target of your act, as after deleting it here."""
+        self.same((["1", "1+2+8", "4"], 20, [0, "choose", "own"], [1000, "gone", None], [3000, "poll", None], [3500, "target", 8]),
+                  (["1", "1+2+8", "4"], 20, [0, "choose", "own"], [1000, "gone", None], [1100, "target", 7], [3000, "target", 8], [6000, "poll", None]))
+
+    def test_the_log_after_a_question_without_an_answer(self):
+        """The points of the log arrive although the page could not ask for the chosen target in between."""
+        self.same((["1+2+3", "1+2", "4"], 20, [0, "choose", "4"], [100, "current", 5], [105, "unanswered", 1], [110, "rebuild", [1, 2, 3]], [3000, "poll", None]))
 
     def test_a_deleted_target(self):
         """There is nothing left to undo in it, and what you have clicked there does not end up in the target of your act."""
-        now = self.after((20, [0, "own", 7], [900, "own", 8], [2000, "delete", None], [2100, "undo", None], [2200, "undo", None]))
+        now = self.after((20, [0, "own", 7], [900, "own", 8], [2000, "delete", None], [2005, "own", 9], [2100, "undo", None], [2200, "undo", None]))
         self.assertEqual(now, [["1", "1+2", "4", "the same", ""]])
 
 
