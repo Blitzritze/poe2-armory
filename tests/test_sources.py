@@ -5,6 +5,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import urllib.error
 from pathlib import Path
@@ -160,6 +162,35 @@ class Tree(Folder):
         self.assertEqual((tree.compact()["version"], "5" in tree.compact()["nodes"], "2505" in tree.compact()["nodes"]), ("1.1.0", False, True))
         self.assertEqual(tree.node_ids()["node2505"], "2505")
         self.assertFalse((self.dir / "new").exists())
+
+    def test_the_start_of_an_ascendancy_can_have_a_working_title(self):
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["2"]["name"], self.source["classes"][0]["ascendancies"][0]["name"] = "Seer", "Oracle"  # as with “Brute” and Warbringer
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        stored = {**json.loads((self.dir / "compact.json").read_text(encoding="utf-8")), "format": 3}  # of version 1.12.1
+        stored["classes"][0]["ascendancies"][0]["name"] = "Seer"
+        (self.dir / "compact.json").write_text(json.dumps(stored), encoding="utf-8")
+        tree._COMPACT = None
+        self.assertEqual((server.class_list(), tree.compact()["nodes"]["2"]["n"]), ([{"name": "Druid", "ascendancies": ["Oracle"]}], "Oracle"))
+        for text, found in (("Druid / Oracle (Seer)", "Oracle"), ("Druid / Seer (Thrashing Vines)", "Oracle"), ("Druid / Seer", "Oracle"), ("Druid (Seer)", None), ("Druid", None)):
+            self.assertEqual((tree.find_class(text)[1] or {}).get("name"), found, text)
+
+    def test_several_requests_at_once_after_an_update_of_the_app(self):
+        tree.VERSION, writing, found = "1.0.0", tree._write_compact, []
+
+        def slowly(d):
+            found.append("written")
+            time.sleep(.05)
+            writing(d)
+        (self.dir / "compact.json").write_text('{"nodes": {"1": {}}, "format": 1}', encoding="utf-8")
+        tree._COMPACT, gate = None, threading.Barrier(4)
+        with mock.patch.object(tree, "_write_compact", slowly):
+            threads = [threading.Thread(target=lambda: (gate.wait(), found.append(len(tree.compact()["nodes"])))) for _ in range(4)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        self.assertEqual(found, ["written", 2500, 2500, 2500, 2500])
 
     def test_the_old_one_stays_if_anything_is_missing(self):
         before = (self.dir / "data.json").read_bytes()

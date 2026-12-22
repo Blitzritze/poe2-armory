@@ -538,6 +538,8 @@ def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, so
                 pass  # the old one stays, without one the tree is English
         if not fits:
             return {}
+        for a in (a for c in ours["classes"] for a in c.get("ascendancies", []) if a.get("title") in known["classes"]):
+            known["classes"][a["name"]] = known["classes"].pop(a["title"])  # loaded before the app knew the right names
         if d.tree is not known:
             d.passives = {ours["nodes"][k]["n"]: n for k, (n, _) in known["nodes"].items() if k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
             d.tree = known

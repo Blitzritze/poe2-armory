@@ -518,6 +518,20 @@ class App(unittest.TestCase):
             time.sleep(.005)
         return s
 
+    def test_an_ascendancy_with_its_old_name(self):
+        """Until 1.12.1 the app called the Warbringer “Brute”, in the text of the character and in the one it keeps for the values of the panel."""
+        server.pob_action({"action": "on", "on": True})
+        self.finished()
+        then = server.read_json(server.C.at_sync, {})
+        then["character"]["ascendancy"] = {"id": "Warrior2", "name": "Brute"}
+        server.write_json(server.C.at_sync, then)
+        server.write_json(server.C.character, {**server.read_char(), "class": "Warrior / Brute (Brute force)"})
+        with mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid"}, {"id": "Warrior2", "name": "Warbringer", "title": "Brute"})):
+            self.assertEqual(server.state()["char"]["class"], "Warrior / Warbringer (Brute force)")
+            self.assertEqual(server.read_char()["class"], "Warrior / Warbringer (Brute force)")
+            c = server.pob_asked().character
+            self.assertEqual((c["ascendancy"]["name"], c.get("then")), ("Warbringer", None), "nothing has changed since the panel was read")
+
     def test_off_by_default(self):
         s = server.pob_status()
         self.assertEqual((s["on"], s["ok"], s["checking"], s["problems"]), (False, False, False, []))

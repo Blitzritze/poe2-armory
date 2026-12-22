@@ -1323,6 +1323,19 @@ def take_out_enchants(equip: dict) -> dict:
         return read_char()
 
 
+def right_ascendancy(char: dict) -> dict:
+    """Until 1.12.1 the app had the working titles of some ascendancies: a character that is a Warbringer still says “Brute”."""
+    asc = tree.find_class(char.get("class") or "")[1] if (tree.DIR / "compact.json").exists() else None
+    old = f"/ {asc['title']}" if asc and asc.get("title") else None
+    if not old or old not in char["class"]:
+        return char
+    with LOCK:
+        char = read_char()
+        char["class"] = char["class"].replace(old, f"/ {asc['name']}", 1)
+        write_json(C.character, char)
+    return char
+
+
 def state() -> dict:
     equip, _ = read_gear()
     char = read_char()
@@ -1333,6 +1346,7 @@ def state() -> dict:
         write_json(C.character, char)
     if sync and not sync.get("enchants"):
         char = take_out_enchants(equip)
+    char = right_ascendancy(char)
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)
     return {"equip": equip, "char": char, "calculated": {**c, **gamedata.defence(c["armour"], c["evasion"], int(char.get("level") or 1)), "sets": poeitem.other_sets(equip, char)}}
@@ -3805,8 +3819,11 @@ def pob_asked() -> pob_calc.Asked | None:
         return None
     c, gear = pob_character(), pob_gear()
     then = read_json(C.at_sync, {})
-    if then.get("time") == c["sync"]["time"] and then != at_sync(c, gear):  # something has changed since the panel was read
-        c["then"] = {"character": then["character"], "gear": then["gear"]}
+    if then.get("time") == c["sync"]["time"]:
+        if c["ascendancy"] and (then["character"].get("ascendancy") or {}).get("id") == c["ascendancy"]["id"]:
+            then["character"]["ascendancy"] = c["ascendancy"]  # until 1.12.1 some had another name
+        if then != at_sync(c, gear):  # something has changed since the panel was read
+            c["then"] = {"character": then["character"], "gear": then["gear"]}
     return pob_calc.Asked(folder, c, gear, s["enemy"])
 
 

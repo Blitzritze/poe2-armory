@@ -21,13 +21,13 @@ from pathlib import Path
 import translation
 
 VERSION = "1.0.0"  # a newer tree comes with an update of the app: raise this, then every installation loads it and keeps the old one until it is there
-FORMAT = 3  # raise this when the structure of compact.json changes
+FORMAT = 4  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
 SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
 SPRITES = ("skills", "skills-disabled", "frame", "jewel")
 KINDS = ("main", "set1", "set2")
-_LOCK = threading.Lock()
+_LOCK, _SHORT = threading.Lock(), threading.Lock()
 _COMPACT: dict | None = None
 _GRAPH: dict | None = None
 _RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
@@ -197,7 +197,10 @@ def _compress(d: dict) -> dict:
             aid = a.get("id") or a.get("name")
             s = next((k for k, n in N.items() if n.get("isAscendancyStart") and n.get("ascendancyId") == aid), None)
             if s:
-                asc.append({"id": aid, "name": clean(N[s].get("name") or aid), "start": s})
+                title = clean(N[s].get("name") or "")  # the start has a working title for some: “Brute” for the Warbringer, “Master of the Elements” for the Invoker
+                name = clean(a.get("name") or "") or title or aid
+                nodes[s]["n"] = name
+                asc.append({"id": aid, "name": name, "start": s, **({"title": title} if title not in ("", name) else {})})
         classes.append({"name": c["name"], "start": start, "ascendancies": asc})
     return {"version": VERSION, "format": FORMAT, "bounds": [d["min_x"], d["min_y"], d["max_x"], d["max_y"]],
             "classes": classes, "nodes": nodes, "edges": edges}
@@ -212,17 +215,22 @@ def _write_compact(d: dict) -> None:
 def compact() -> dict:
     global _COMPACT
     if _COMPACT is None:
-        known = _stored()
-        if known.get("format") == FORMAT:
-            _COMPACT = known
-        else:
-            if not _readable(DIR / "data.json"):
-                ensure()
-            d = _compress(json.loads((DIR / "data.json").read_text(encoding="utf-8")))
-            d["version"] = known.get("version", VERSION)  # the stored data can be from an older version
-            _write_compact(d)
-            _COMPACT = d
+        with _SHORT:  # the page asks for several things at once: the first request does the work, the others wait
+            if _COMPACT is None:
+                _COMPACT = _short_form()
     return _COMPACT
+
+
+def _short_form() -> dict:
+    known = _stored()
+    if known.get("format") == FORMAT:
+        return known
+    if not _readable(DIR / "data.json"):
+        ensure()
+    d = _compress(json.loads((DIR / "data.json").read_text(encoding="utf-8")))
+    d["version"] = known.get("version", VERSION)  # the stored data can be from an older version
+    _write_compact(d)
+    return d
 
 
 @functools.cache
@@ -247,7 +255,8 @@ def find_class(text: str) -> tuple[dict | None, dict | None]:
     class_ = next((c for c in k["classes"] if c["name"].lower() in t and c["ascendancies"]), None)
     asc = None
     if class_:
-        asc = next((a for a in class_["ascendancies"] if a["name"].lower() in t), None)
+        own = t.split(" (")[0]  # without the name of the build. Until 1.12.1 the app used the working titles
+        asc = next((a for a in class_["ascendancies"] if a["name"].lower() in t), None) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
     return class_, asc
 
 

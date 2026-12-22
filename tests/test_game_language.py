@@ -212,6 +212,9 @@ class PassiveTree(unittest.TestCase):
             self.assertEqual(calls, ["https://poe2db.tw/data/passive-skill-tree/1.0/data_de.json"])
             self.assertEqual(gl.names_in("Nimm Critical Overload und Mana.", d), {"Critical Overload": "Kritische Überlastung"})
             self.assertEqual(gl.tree_texts(d, self.OURS, "1.1.0", False, source), {}, "texts of an older tree do not count")
+            ours = {**self.OURS, "classes": [{"name": "Druid", "ascendancies": [{"name": "Shaman", "title": "Oracle"}]}]}  # stored with the working title of an ascendancy
+            for _ in range(2):
+                self.assertEqual(gl.tree_texts(d, ours, "1.0.0", False, source)["classes"], {"Druid": "Druide", "Shaman": "Orakel"})
         finally:
             shutil.rmtree(gamedata.DIR, ignore_errors=True)
             gamedata.DIR = old
