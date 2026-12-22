@@ -705,7 +705,8 @@ def single(block: str) -> str:
     return t + "Only name numbers and items that are given above.\n\n" + block
 
 
-_VERDICT = re.compile(rf"\*\*\s*({translation.verdict_group()})[^*\n]*\*\*", re.I)
+_WORDS = translation.verdict_group(waystones=True)  # also Run and Reroll
+_VERDICT = re.compile(rf"\*\*\s*({_WORDS})[^*\n]*\*\*", re.I)
 _verdict = translation.canonical  # the word that was read, no matter in which language → English verdict
 _TEST_ITEMS = """## Item 1: Storm Crown
 Comparison by the app:
@@ -797,7 +798,8 @@ def name_rx(name: str, others: list[str] | tuple = ()) -> str:
 
 
 def without_brackets(t: str) -> str:
-    while (short := re.sub(r"\([^()]*\)", "", t)) != t:
+    """The “(Tier 5)” of a waystone belongs to its name."""
+    while (short := re.sub(r"\((?!Tier \d+\))(?:[^()]|\(Tier \d+\))*\)", "", t)) != t:
         t = short
     return t
 
@@ -819,7 +821,7 @@ def _grouped_bullet(lines: list[str], n: int, rx: str) -> str | None:
     Only below a line that says nothing but the verdict and does not belong to the heading of an item: there a bullet like
     “- **Alternatives:** Storm Cuffs” is part of the reasons."""
     label = re.match(r"\s*[-*•]\s+\*\*([^*:\n]{1,40})(?::\*\*|\*\*:)", lines[n])
-    if not label or re.fullmatch(translation.verdict_group(), label[1].strip(), re.I):
+    if not label or re.fullmatch(_WORDS, label[1].strip(), re.I):
         return None
     if not re.search(rf"(?:^|[,;]|\b(?:and|und|sowie)\b)\s*(?:\*\*)?{rx}(?:\*\*)?\s*(?=[,;.]|$|(?:and|und|sowie)\b)", without_brackets(lines[n][label.end():]).strip()):
         return None
@@ -833,7 +835,9 @@ def _above(lines: list[str], n: int) -> tuple[str, str]:
     return ("", "") if top is None else (lines[top].strip(), next((z.strip() for z in reversed(lines[:top]) if z.strip()), ""))
 
 
-_ONLY_VERDICT = re.compile(rf"\*\*\s*({translation.verdict_group()})\s*(?::\s*\*\*|\*\*\s*:)", re.I)  # “**Weg:**”
+_ONLY_VERDICT = re.compile(rf"\*\*\s*({_WORDS})\s*(?::\s*\*\*|\*\*\s*:)", re.I)  # “**Weg:**”
+# “**Discard:** all seven. None has sockets …”, but not “everything without sockets”
+_FOR_ALL = re.compile(rf"\s*\*\*\s*({_WORDS})\s*:?\s*\*\*:?\s*(?:all|everything|alle|alles)\b(?!\s+(?:with|without|that|which|whose|mit|ohne|was|die)\b)")
 # What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
 # answer. The apostrophe is a “Trübring's”
 _LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$)")
@@ -863,7 +867,7 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
 
 
 def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
-    """Verdict per item. Order: the item's own verdict, bullet under a shared verdict, enumeration in a shared line.
+    """Verdict per item. Order: the section of the item, its own verdict elsewhere, bullet under a shared verdict, enumeration in a shared line.
 
     Mere mentions (“… die Sturmkrone ist klar besser”) and brackets do not count."""
     lines = text.splitlines()
@@ -872,21 +876,32 @@ def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
     def foreign(n: str, z: str) -> bool:
         return any(re.search(rx[m], z) for m in names if m != n)
 
+    def in_its_section(n: str) -> list[re.Match]:
+        """All verdicts below the heading of the item, except the ones about another item: “**Equip** Storm Crown instead”, “**Discard:** everything else”."""
+        start = next((i for i, z in enumerate(lines) if re.match(rf"\s*#{{2,}}[\s*\d.:]*(?:Item \d+[:,.]?\s*)?{rx[n]}", z)), None)
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith(("#", "---"))), len(lines)) if start is not None else 0
+        return [t for z in lines[(start or 0) + 1:end] if not _FOR_ALL.match(z) for t in _VERDICT.finditer(z)
+                if not any(re.match(rf"[\s*:]*{rx[m]}", z[t.end():]) for m in names if m != n)]
+
+    def below_heading(n: str) -> str | None:
+        """The first line of its section that begins with a verdict, also after the reasons. “**Discard:** …” can be a list of others."""
+        return next((_verdict(t[1]) for t in in_its_section(n) if not t.string[:t.start()].strip(" -*•") and not re.search(r":\s*\*\*$", t[0]) and not re.match(r"\s*:", t.string[t.end():])), None)
+
     def own_verdict(n: str) -> str | None:
         for i, z in enumerate(lines):
             header = re.match(rf"[\s#*\-•\d.:]*(?:Item \d+[:,.]?\s*)?{rx[n]}", z)
-            if t := re.match(rf"[\s#\-•]*\*\*\s*({translation.verdict_group()})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
+            if t := re.match(rf"[\s#\-•]*\*\*\s*({_WORDS})(?:[^*\n]*\*\*)?[\s:–—-]*(?:\*\*)?{rx[n]}", z, re.I):
                 if not foreign(n, without_brackets(z)):
                     return _verdict(t.group(1))  # “**Anlegen**: Sturmkrone (…)”
             elif header:
-                if t := re.match(rf"\s*[:–—-]+\s*({translation.verdict_group()})\s*(?:\([^)]*\)\s*)?(?:\*\*|$)", z[header.end():]):
+                if t := re.match(rf"\s*[:–—-]+\s*({_WORDS})\s*(?:\([^)]*\)\s*)?(?:\*\*|$)", z[header.end():]):
                     return _verdict(t.group(1))  # “**Storm Crown: Equip**”
                 if t := _VERDICT.search(z, header.end()):
                     return _verdict(t.group(1))  # “Sturmkrone: **Anlegen**”
                 if re.match(r"\s*[-*•]\s", z):
                     continue  # bullet: its verdict is in the heading of the list, not below
                 for below in lines[i + 1:i + 5]:
-                    if z.lstrip().startswith("#") and (t := re.match(rf"\s*\*\*\s*({translation.verdict_group()})[^*\n:]*\*\*(?!\s*:)", below)):
+                    if z.lstrip().startswith("#") and (t := re.match(rf"\s*\*\*\s*({_WORDS})[^*\n:]*\*\*(?!\s*:)", below)):
                         return _verdict(t.group(1))  # right below its heading: “**Equip**, but only together with Murky Loop”
                     if foreign(n, without_brackets(below)) or re.match(r"\s*[-*•]\s", below) and not _VERDICT.match(below.strip().lstrip("-*• ")):
                         break  # once the reasons start, no verdict of its own follows
@@ -909,9 +924,9 @@ def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
                 return _verdict(t.group(1))
         return None
 
-    out = {n: own_verdict(n) or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) for n in names}
-    if for_all := next((t for z in lines if (t := re.match(rf"\s*\*\*\s*({translation.verdict_group()})\s*:?\s*\*\*:?\s*(?:all|everything|alle|alles)\b", z))), None):
-        out = {n: v or _verdict(for_all.group(1)) for n, v in out.items()}  # “**Discard:** all seven. None has sockets …”
+    out = {n: below_heading(n) or own_verdict(n) or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) for n in names}
+    if for_all := next((t for z in lines if (t := _FOR_ALL.match(z))), None):
+        out = {n: v or (None if in_its_section(n) else _verdict(for_all[1])) for n, v in out.items()}
     return out
 
 

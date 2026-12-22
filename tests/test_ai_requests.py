@@ -115,6 +115,30 @@ class Requests(unittest.TestCase):
                 server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
                 self.assertEqual(server.ai_verdict(loop), expected)
 
+    def test_the_section_of_an_item_counts(self):
+        """What the AI says below the heading of an item is its verdict, wherever it stands there. “Everything else” is about the others."""
+        crown, loop, rag, map_ = "Storm Crown", "Murky Loop", "Old Rag", "Chilling Waystone (Tier 5) of Smothering"
+        for answer, expected in (
+                (f"### {map_}\n**Run**\n- Quantity +30%\n\n**Discard:** all others (no sockets)", {map_: "Run", loop: "Discard", rag: "Discard"}),
+                (f"### {map_}\n**Reroll:** Chaos Orb\n- reflects damage\n\n**Discard:** everything else", {map_: "Reroll", loop: "Discard"}),
+                (f"**Run:** {map_} (easy)\n\n**Discard:** {loop} (weak)", {map_: "Run", loop: "Discard", rag: None}),
+                (f"**Discard:** {map_} (reflects damage), {loop} (weak)", {map_: "Discard", loop: "Discard", rag: None}),
+                (f"### {loop}\n- +20 Life\n- costs 12% Fire Resistance\n\n**Keep** – for act 4\n\n**Discard:** everything else", {loop: "Keep", rag: "Discard"}),
+                (f"### {loop}\n- +59 Life\n- **Equip** as Ring 2\n\n**Discard:** all others", {loop: "Equip", rag: "Discard"}),
+                (f"### {loop}\nBetter in every way: **Equip** as Ring 2.\n- +59 Life\n\n**Discard:** everything else", {loop: "Equip", rag: "Discard"}),
+                (f"### {crown}\n**Craft**\n- {loop} – **Discard** it if this works\n\n### {loop}\n**Keep**\n- Life", {crown: "Craft", loop: "Keep"}),
+                (f"**Discard:** {loop} unless you need Cold Resistance\n\n### {loop}\n**Keep** for act 4\n- Cold Resistance", {loop: "Keep"}),
+                (f"### {loop}\n- weak\n- **Equip** {crown} instead\n\n**Discard:** everything else", {loop: "Discard", rag: "Discard"}),
+                (f"### {loop}\n**Equip**\n\n**Discard:** everything without sockets", {loop: "Equip", rag: None}),
+                (f"### {loop}\n### {crown}\n**Equip**\n\n**Discard:** all others", {crown: "Equip", loop: "Discard"})):
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {map_}, {crown}, {loop}, {rag}\n\n{answer}\n")
+            for name, verdict in expected.items():
+                with self.subTest(answer, item=name):
+                    self.assertEqual(server.ai_verdict(name), verdict)
+        self.assertEqual(server.ai_advice(loop), f"(2026-12-17 20:18)\n### {loop}\n**Discard**")
+        server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Cerulean Topaz Ring, Old Rag\n\n### Old Rag\n**Keep**\n\n**Discard:** all others\n")
+        self.assertEqual([server.ai_verdict(n) for n in ("Cerulean Topaz Ring", "Topaz Ring", "Old Rag")], ["Discard", None, "Keep"], "the ring with the shorter name was not part of it")
+
     def test_the_title_has_every_item(self):
         """The app needs all names to see which item a verdict is about, in every language. The page shortens the title."""
         names = ["Storm Crown", "Old Rag", "Pale Coil", "Dusk Grip", "Murky Loop", "Grim Loop"]

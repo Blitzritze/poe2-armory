@@ -1072,7 +1072,7 @@ def ai_advice(name: str) -> str:
     rx = ai.name_rx(name)
     for e in reversed(entries):
         header, _, body = e.partition("\n")
-        verdict = ai.read_verdicts(body, [name, *checked_items(header, name)])[name] if re.search(rx, body) else None
+        verdict = ai.read_verdicts(body, [name, *checked_items(header, name)])[name] if _is_about(header, body, name) else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         if name not in e:
@@ -1084,12 +1084,14 @@ def ai_advice(name: str) -> str:
         # The section of the item, best one that begins with its name: “Topaz Ring” is also in “Cerulean Topaz Ring”
         m = next((m for start in (r"[\s*\d.:]*(?:Item \d+[:,.]?\s*)?", r"[^\n]*") if (m := re.search(rf"^#{{2,4}} {start}{rx}[^\n]*\n(.*?)(?=^#{{2,4}} |^---|\Z)", body, re.M | re.S))), None)
         said = {z: translation.canonical(t[1]) for z in lines if (t := _VERDICT.search(z))}  # “**Equip** Storm Crown instead of …” is said about the other one
-        own = [z for z in lines if z not in said or said[z] == verdict or said[z] in translation.VERDICTS_WAYSTONE]
+        own = [z for z in lines if z not in said or said[z] == verdict]
         part = m.group(0) if m else next((z for z in own if z in said), own[0] if own else "")
         if verdict and part and not ((t := _VERDICT.search(part)) and translation.canonical(t[1]) == verdict):
             # It is only in the heading of the list or in the line before, or another word comes first: “… it would be worth a **Buy**”
-            head, line, rest = part.strip().partition("\n") if part.startswith("#") else ("", "", part.strip())
-            part = f"{head}{line}**{verdict}** {rest.lstrip()}"
+            head, _, rest = part.strip().partition("\n") if part.startswith("#") else ("", "", part.strip())
+            part = f"{head}\n**{verdict}** {rest.lstrip()}"
+        elif verdict and not part:  # “**Discard:** all others”
+            part = next((z for z in body.splitlines() if (t := _VERDICT.match(z.strip())) and translation.canonical(t[1]) == verdict), "")
         if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
             part = body  # check of a single item: the whole answer is about this item
         if not part.strip():
@@ -1106,6 +1108,11 @@ def checked_items(header: str, name: str) -> list[str]:
     """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”."""
     m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
     return [x for x in (m[1].split(", ") if m else ()) if x and x != name]
+
+
+def _is_about(header: str, body: str, name: str) -> bool:
+    """The answer names the item, or its title does: then “**Discard:** all others” can mean it."""
+    return bool(re.search(ai.name_rx(name), body) or re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header))
 
 
 def replaced_advice(new: str, old: str) -> str | None:
