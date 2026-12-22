@@ -297,6 +297,21 @@ class Requests(unittest.TestCase):
             self.assertEqual(server.replaced_advice("Storm Crown", "Old Rag"), "(2026-12-17 20:18)\n**Keep**: spare for act 4")
         self.assertEqual(read.call_count, 1)
 
+    def test_what_it_said_before_about_a_kept_item(self):
+        """It judges anew: its old numbers are only valid as long as the gear is the same."""
+        text = json.loads((ROOT / "tests" / "items.json").read_text(encoding="utf-8"))[0]
+
+        def question(reason):
+            server.write_kept([{"id": "1", "text": text, "time": "2026-12-17 20:00:00", "reason": reason}])
+            return self.ask("en", server.ai_kept)[0][0]
+        q = question(f"({server.now()[:16]}) **Keep**: +12% cold resistance")
+        self.assertRegex(q, r"(?m)^What you said on \d{4}-\d\d-\d\d \d\d:\d\d: \*\*Keep\*\*: \+12% cold resistance$")
+        self.assertIn("Judge every item anew from the comparison above", q)
+        server.set_slots({"gloves": ""})
+        self.assertRegex(question("(2026-12-17 20:18) **Keep**: x"), r"(?m)^What you said on 2026-12-17 20:18, before the gear changed, so its numbers may be out of date: \*\*Keep\*\*: x$")
+        self.assertIn("\nYour last assessment: my own note", question("my own note"))
+        self.assertNotRegex(question(""), "What you said on|Your last assessment")
+
     def test_the_title_has_every_item(self):
         """The app needs all names to see which item a verdict is about, in every language. The page shortens the title."""
         names = ["Storm Crown", "Old Rag", "Pale Coil", "Dusk Grip", "Murky Loop", "Grim Loop"]

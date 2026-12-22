@@ -1193,13 +1193,23 @@ def kept_text(z: dict | None = None) -> str:
     for a, it, v in zip(items, parsed, compared):
         new = ai_advice(it.get("name", "")) if it else ""
         reason = new if new and new[1:17] > a["time"][:16] else (a.get("reason") or "")
-        reason = re.sub(r"\s+", " ", reason).strip()[:700]
+        reason = said_before(re.sub(r"\s+", " ", reason).strip()[:700], z["equip"])
         together = poeitem.pairs(it, z["equip"], z["char"], offhands) if it and poeitem.slot_type(it["class"]) == "weapon" else None  # the pair is listed once, with the weapon
         comparison = poeitem.comparison_text(it, v, together or None) if it else ""
         blocks.append(f"## {it.get('name', '?')} (kept since {a['time'][:16]})\n```\n{a['text']}\n```" +
                       (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + pob_text(v) + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
-                      (f"\nYour last assessment: {reason}" if reason else ""))
+                      (f"\n{reason}" if reason else ""))
     return "\n\n".join(blocks)
+
+
+def said_before(reason: str, equip: dict) -> str:
+    """For the AI: its last statement about a kept item, with the time and whether you have changed your gear since then. Otherwise it takes over its old numbers."""
+    m = re.match(r"\((\d{4}-\d\d-\d\d \d\d:\d\d)\) ", reason)
+    if not m:
+        return reason and f"Your last assessment: {reason}"
+    worn = lambda e: {s: it["text"] for s, it in e.items() if it}  # noqa: E731
+    changed = worn(gear_at(m[1])) != worn(equip)
+    return f"What you said on {m[1]}{', before the gear changed, so its numbers may be out of date' if changed else ''}: {reason[m.end():]}"
 
 
 def kept_with_comparison() -> list[dict]:
@@ -2851,7 +2861,8 @@ def ai_kept() -> dict:
     names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in items]
     instruction = (
         "# Task: check the kept items\nOnly check the kept items against the equipped gear and the "
-        "stash. For every item a heading `### <name>`, below it the verdict in bold (**Equip**, **Craft**, "
+        "stash. Judge every item anew from the comparison above, as if you had not said anything before. Only then look at what you said earlier: if the verdict is another one now, "
+        "name the number that has changed. If there are numbers of Path of Building 2, name the most important one. For every item a heading `### <name>`, below it the verdict in bold (**Equip**, **Craft**, "
         "**Keep** = leave it in the stash, or **Discard**) and 1–2 bullet points:\n"
         "- Is it still needed, or is the equipped item better by now?\n"
         "- Is (more) crafting worth it, and with what exactly from the stash? Follow the crafting rules in the knowledge.\n"
