@@ -552,7 +552,9 @@ class Calculating(unittest.TestCase):
         self.assertEqual(self.process.started, 2)
 
 
-class App(unittest.TestCase):
+class WithApp(unittest.TestCase):
+    """The app with the demo character and a pretended Path of Building 2."""
+
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.dir, True)
@@ -580,6 +582,8 @@ class App(unittest.TestCase):
             time.sleep(.005)
         return s
 
+
+class App(WithApp):
     def test_an_ascendancy_with_its_old_name(self):
         """Until 1.12.1 the app called the Warbringer “Brute”, in the text of the character and in the one it keeps for the values of the panel."""
         server.pob_action({"action": "on", "on": True})

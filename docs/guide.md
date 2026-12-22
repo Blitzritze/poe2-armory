@@ -337,6 +337,7 @@ At the top you see where you are, your act, your level and your deaths.
 - resistances below 75%, now or in the next act. If a kept item or an open quest helps, it is named
 - a weapon or flask that is 9 or 13 levels behind you, armour from 16 levels on
 - empty gear slots, charm slots and sockets, with a rune from your stash if one fits
+- a kept item that you can wear by now and that is better than what you wear
 - magic gear that a Regal Orb from your stash would make rare
 - passive points you have not set, quest rewards you have left behind, and skills your guide uses in this act
 
@@ -344,7 +345,7 @@ Below them is the next passive point of your target. **Later** hides a step unti
 
 The app follows the game log:
 
-- **Level:** the overlay briefly shows the next passive point of your target.
+- **Level:** the overlay briefly shows the next passive point of your target. If you can now wear a kept item and it is better than yours, a second message names it. An item with clear advantages and disadvantages is not announced, that decision is yours.
 - **Area:** it tells you when an area has an open quest reward.
 - **Act:** it goes up when you enter the next town, and the app shows which resistances fall below 75%. You can correct the act by hand in the Character tab.
 - **Passive points**, if you switch it on: see [Points from the game](#points-from-the-game).

@@ -1,0 +1,86 @@
+"""Kept items that can be worn after a level-up. Run: python -m unittest discover tests"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
+import server  # noqa: E402
+from test_pob_calc import WithApp  # noqa: E402
+
+
+def gloves(name: str, needs: int, life: int, cls: str = "Gloves") -> str:
+    return (f"Item Class: {cls}\nRarity: Rare\n{name}\nGoldcast Cuffs\n--------\nRequires: Level {needs}\n--------\nItem Level: 40\n--------\n"
+            f'{{ Prefix Modifier "Stout" (Tier: 5) — Life }}\n+{life} to maximum Life\n')
+
+
+class Kept(WithApp):
+    def setUp(self):
+        super().setUp()
+        self.level(34)
+        self.slept = []
+        for p in (mock.patch.object(server.time, "sleep", self.slept.append), mock.patch.object(server, "dictionary", lambda: None)):
+            p.start()
+            self.addCleanup(p.stop)
+        server.set_slots({"gloves": gloves("Worn", 10, 20)})
+
+    def level(self, n):
+        server.write_json(server.C.character, {**server.read_char(), "level": n})
+
+    def keep(self, *texts):
+        server.write_kept([{"id": str(i), "text": t, "time": "2026-12-22 12:00:00", "reason": ""} for i, t in enumerate(texts)])
+
+    def better(self, above=0):
+        found = server.kept_better(server.state(), above)
+        return None if found is None else [k["name"] for k in found]
+
+    def test_only_what_can_be_worn_and_is_better(self):
+        self.keep(gloves("Better", 33, 90), gloves("Worse", 33, 5), gloves("Too early", 35, 120), "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb\n--------\nStack Size: 1/20")
+        self.assertEqual(self.better(), ["Better"])
+        self.level(35)
+        self.assertEqual(self.better(), ["Better", "Too early"])
+        self.assertEqual(self.better(above=34), ["Too early"], "only what the last level has made possible")
+
+    def test_charms_are_a_matter_of_taste(self):
+        self.keep(next(a["text"] for a in server.read_json(ROOT / "tests/demo/Briarwen/kept.json", {})["items"] if "Item Class: Charms" in a["text"]))
+        self.level(90)
+        self.assertEqual(self.better(), [])
+
+    def test_wait_for_the_numbers(self):
+        """While Path of Building 2 calculates, the answer could still change."""
+        self.keep(gloves("Better", 33, 90))
+
+        def pending(item, text, comparison, equip, asked):
+            comparison["variants"][0]["pob"] = {"pending": True}
+        with mock.patch.object(server, "pob_for", pending):
+            self.assertIsNone(self.better())
+            self.assertEqual(server.step_facts()["kept"], [])
+
+    def test_the_message(self):
+        self.keep(gloves("Better", 34, 90))
+        server.STATUS["note"] = None
+        server.announce_kept(34)
+        self.assertEqual((server.STATUS["note"], self.slept), (None, []), "it could be worn before already")
+        server.announce_kept(33)
+        note = server.STATUS["note"]
+        self.assertEqual((note["kind"], note["title"], self.slept), ("kept", "Better", [server.NOTE_S]), "after the message about the level")
+        self.assertIn("better than your Gloves", note["text"])
+
+    def test_no_message_for_something_worse(self):
+        self.keep(gloves("Worse", 34, 5))
+        server.STATUS["note"] = None
+        server.announce_kept(33)
+        self.assertIsNone(server.STATUS["note"])
+
+    def test_after_a_level_up_in_the_game_only(self):
+        with mock.patch.object(server.threading, "Thread") as thread:
+            server.level_reached(35, live=False)
+            server.level_reached(35, live=True)
+            self.assertEqual(thread.call_count, 0, "from an old log, and no new level")
+            server.level_reached(36, live=True)
+        self.assertEqual(thread.call_args.kwargs["args"], (35,))
+
+
+if __name__ == "__main__":
+    unittest.main()

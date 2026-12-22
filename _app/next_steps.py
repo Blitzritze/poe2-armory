@@ -69,6 +69,11 @@ def gear(f: dict) -> list[dict]:
     return out
 
 
+def kept(f: dict) -> list[dict]:
+    """What was put aside and is better than what is worn. The most common reason is that the level was not enough until now."""
+    return [step(f"kept-{k['id']}", 78, f"You can wear “{k['name']}” now", f"You have kept it, and it is better than your {k['label']}.", "loot") for k in f["kept"][:2]]
+
+
 def progress(f: dict) -> list[dict]:
     out = []
     if f["free_points"] > 0:
@@ -85,7 +90,7 @@ def progress(f: dict) -> list[dict]:
 
 
 def every(facts: dict) -> list[dict]:
-    return [s for rule in (requirements, resistances, gear, progress) for s in rule(facts)]
+    return [s for rule in (requirements, resistances, gear, kept, progress) for s in rule(facts)]
 
 
 def hidden(facts: dict, later: dict | None) -> set[str]:

@@ -13,7 +13,7 @@ GOOD = {"level": 40, "sockets": 1, "runes": 1, "unique": False, "fits": "", "cra
 def facts(**kw) -> dict:
     full = dict.fromkeys(("fire", "cold", "lightning"), 75)
     return {"level": 40, "act": 3, "resi": dict(full), "resi_next": dict(full), "resi_help": {}, "gear": {s: dict(GOOD) for s in next_steps.NEEDED}, "label": poeitem.SLOT_LABEL,
-            "requirements": [], "charm_slots": 2, "charms": 2, "free_points": 0, "next_point": "", "quests": [], "guide_gems": [], **kw}
+            "requirements": [], "charm_slots": 2, "charms": 2, "free_points": 0, "next_point": "", "quests": [], "guide_gems": [], "kept": [], **kw}
 
 
 def gear(**changed) -> dict:
@@ -65,6 +65,12 @@ class Steps(unittest.TestCase):
         del worn["belt"]
         self.assertEqual(self.ids(gear=worn, charms=0), ["empty-belt", "charm"])
         self.assertEqual(self.ids(gear={}), [])  # nothing recorded yet: that is the setup
+
+    def test_a_kept_item_that_can_be_worn(self):
+        kept = [{"id": str(i), "name": f"Item {i}", "label": "Gloves"} for i in range(3)]
+        found = [s for s in next_steps.every(facts(kept=kept)) if s["id"].startswith("kept")]
+        self.assertEqual([(s["id"], s["title"], s["tab"]) for s in found], [("kept-0", "You can wear “Item 0” now", "loot"), ("kept-1", "You can wear “Item 1” now", "loot")])
+        self.assertIn("better than your Gloves", found[0]["reason"])
 
     def test_put_off(self):
         kw = {"free_points": 1, "gear": gear(weapon={"level": 20})}

@@ -306,10 +306,14 @@ def next_point() -> dict | None:
         return None
 
 
+NOTE_S = 9  # so long the overlay shows a message
+
+
 def level_reached(level: int, live: bool) -> None:
     with LOCK:
         char = read_char()
-        if level <= int(char.get("level") or 0):
+        before = int(char.get("level") or 0)
+        if level <= before:
             return
         char["level"] = level
         write_json(C.character, char)
@@ -320,6 +324,7 @@ def level_reached(level: int, live: bool) -> None:
                 if p else "New passive point: set it in the game (P)." if follows("log_tree")
                 else "New passive point: allocate it in the game (P), then add it to the passive tree.")
         set_notification("level", f"Level {level}", text + " · Vendors have new items (search strings: overlay → Campaign).")
+        threading.Thread(target=announce_kept, args=(before,), daemon=True).start()
 
 
 def area_entered(area: str, live: bool) -> None:
@@ -382,6 +387,43 @@ def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
     return best
 
 
+def kept_better(z: dict, above: int = 0) -> list[dict] | None:
+    """Kept items that can be worn and are clearly better than what is worn: [{"id", "name", "label"}]. above: only those that needed more than this level.
+    None as long as Path of Building 2 is still calculating one of them."""
+    out, asked, pending, level = [], pob_ready(), False, int(z["char"].get("level") or 1)
+    for a in read_kept():
+        item = poeitem.parse(a["text"])
+        if not item or not above < (item["requirements"].get("level") or 1) <= level:
+            continue
+        comparison = poeitem.compare(item, z["equip"], z["char"])
+        pob_for(item, a["text"], comparison, z["equip"], asked)
+        add_summary(comparison, z)
+        if not comparison or comparison.get("category") != "gear" or not comparison.get("best"):  # flasks, charms and jewels are a matter of taste
+            continue
+        pending = pending or any((va.get("pob") or {}).get("pending") for va in comparison["variants"])
+        best = next(va for va in comparison["variants"] if va["slot"] == comparison["best"])
+        if best["summary"]["tone"] in ("better", "mostly_better"):
+            out.append({"id": a["id"], "name": item["name"], "label": best["slot_label"]})
+    return None if pending else out
+
+
+def announce_kept(before: int) -> None:
+    """After a level-up: which kept item can be worn from now on and is better. Comes after the message about the passive point, not instead of it."""
+    try:
+        if not any(before < ((poeitem.parse(a["text"]) or {}).get("requirements") or {}).get("level", 0) for a in read_kept()):
+            return
+        time.sleep(NOTE_S)
+        until = time.monotonic() + POB_WAIT_S
+        while (found := kept_better(state(), before)) is None and time.monotonic() < until:
+            CALCULATOR.wait(1)
+        if found:
+            d = dictionary()
+            shown = d.shown(found[0]["name"]) if d else found[0]["name"]
+            set_notification("kept", shown, f"You can wear it now, and it is better than your {found[0]['label']}. You find it under Kept.")
+    except Exception as e:  # noqa: BLE001 - only a hint
+        translation.problem(e, "announce_kept")
+
+
 def step_facts() -> dict:
     z, stash = state(), read_stash()["items"]
     char, b, equip = z["char"], z["calculated"], z["equip"]
@@ -422,7 +464,7 @@ def step_facts() -> dict:
     quest = lambda q: {"id": q["id"], "act": q["act"], "area": q["area"], "name": q["name"], "reward": " / ".join(q["options"]) if q.get("options") and not q.get("guide") else q["reward"]}  # noqa: E731
     return {"level": level, "act": act, "resi": now, "resi_next": then, "resi_help": help_, "gear": gear, "label": poeitem.SLOT_LABEL,
             "requirements": [{**x, "label": shown(x["name"]) if x["slot"] == "gem" else poeitem.SLOT_LABEL[x["slot"]]} for x in needs],
-            "charm_slots": charms["count"], "charms": charms["worn"], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
+            "charm_slots": charms["count"], "charms": charms["worn"], "kept": kept_better(z) or [], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
             "quests": [quest(quest_in_game(q)) for q in open_quests], "guide_gems": [shown(g) for g in missing]}
 
 
