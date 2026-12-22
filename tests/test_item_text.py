@@ -114,7 +114,7 @@ class OlderPanel(unittest.TestCase):
              "resi_uncapped": {"fire": 40, "cold": 30, "lightning": 20, "chaos": 0}}
     FIRE = RING + "\n{ Corruption Enhancement — Elemental, Fire, Resistance }\n+15(10-20)% to Fire Resistance\n--------\nCorrupted"
     COLD = RING + "\n{ Enchant Modifier }\n+5% to Cold Resistance (enchant)"  # as from an export code, these have always counted
-    STRENGTH = RING.replace("Rings", "Amulets").replace("Sapphire Ring", "Jade Amulet") + "\n{ Corruption Enhancement — Attribute }\n+20(15-25) to Strength\n--------\nCorrupted"
+    STRENGTH = RING.replace("Rings", "Amulets").replace("Sapphire Ring", "Jade Amulet") + "\n{ Corruption Enhancement — Attribute }\n+20(15-25) to Strength\n{ Corruption Enhancement — Defences }\n+30(20-30) to maximum Energy Shield\n--------\nCorrupted"
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -157,7 +157,7 @@ class OlderPanel(unittest.TestCase):
         self.assertEqual([self.values(), self.values()], [(40, 30, 100, 900, 100)] * 2, "read with an older one")
         self.assertEqual(server.read_gear()[0], worn)
         self.wear(ring1="", ring2="", amulet="")
-        self.assertEqual(self.values(), (25, 25, 80, 860, 100), "two Life for each Strength")
+        self.assertEqual(self.values(), (25, 25, 80, 860, 70), "two Life for each Strength")
         server.sync_character(self.PANEL)
         self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read again")
 
@@ -167,7 +167,7 @@ class OlderPanel(unittest.TestCase):
             self.wear(ring1=RING, amulet="")
             self.read_by_an_older_version()
             self.wear(ring1=self.FIRE, amulet=self.STRENGTH)
-            self.assertEqual(self.values(), (55, 30, 120, 940, 100))
+            self.assertEqual(self.values(), (55, 30, 120, 940, 130))
             self.wear(ring1=RING, amulet="")
             self.assertEqual(self.values(), (40, 30, 100, 900, 100))
         with self.subTest("taken off since then"):
@@ -175,10 +175,10 @@ class OlderPanel(unittest.TestCase):
             self.read_by_an_older_version()
             self.wear(ring1=RING)
             server.set_slots({"amulet": ""})  # in the same second, as a shield with a two-handed weapon
-            self.assertEqual(self.values(), (25, 30, 80, 860, 100))
+            self.assertEqual(self.values(), (25, 30, 80, 860, 70))
             for _ in range(35):  # only the last 30 copies are kept
                 self.wear(ring1=RING)
-            self.assertEqual(self.values(), (25, 30, 80, 860, 100))
+            self.assertEqual(self.values(), (25, 30, 80, 860, 70))
 
 
 if __name__ == "__main__":
