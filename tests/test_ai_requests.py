@@ -129,6 +129,19 @@ class Verdicts(unittest.TestCase):
                                ("### Storm Crown\n**Keep:**\n- **Alternatives:** Murky Loop, Pallid Robe", ("Keep", None, None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_a_remark_below_a_verdict(self):
+        """A line that only begins with the name of another item is not part of the list. The first one is a real answer: the app showed the kept ring as “Discard”."""
+        names = ["Storm Crown", "Murky Loop"]
+        for text, expected in (("**Discard:** Storm Crown (don't buy it)\n\n- Murky Loop stays the better ring in your stash. It still stays there for now.", ("Discard", None)),
+                               ("**Equip:** Storm Crown\n- Murky Loop can go then", ("Equip", None)),
+                               ("**Discard:** nothing\n- Murky Loop stays in the stash", (None, None)),
+                               ("**Discard:**\n- Murky Loop is weaker than what you wear", (None, "Discard")),
+                               ("**Discard:** Storm Crown (weak)\n- Murky Loop: weak too", ("Discard", "Discard")),
+                               ("**Discard:** none has sockets\n- **Murky Loop** (weak)", (None, "Discard")),
+                               ("**Discard:** none has sockets\n- **Murky Loop** and **Old Rag**: weak", (None, "Discard")),
+                               ("**Discard:** どれもソケットなし\n- Murky Loop（弱い）", (None, "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))

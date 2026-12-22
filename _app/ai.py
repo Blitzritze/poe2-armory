@@ -833,15 +833,18 @@ def _grouped_bullet(lines: list[str], n: int, rx: str) -> str | None:
 def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = ()) -> str | None:
     """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
-    Only counts if the bullet starts with the name. Otherwise it merely mentions the item."""
+    Only counts if the bullet starts with the name. Otherwise it merely mentions the item. If the heading goes on with other words, for example
+    with another item, a sentence like “- Trübring stays in your stash” is a remark and not part of the list."""
     lines = text.splitlines()
     for n, z in enumerate(lines):
-        if re.match(rf"\s*[-*•]\s+(?:\*\*)?(?:Item \d+[:,.]?\s*)?{rx or name_rx(name)}", z) or _shared_bullet(z, rx or name_rx(name), list(others)):
+        lead, shared = re.match(rf"\s*[-*•]\s+(?:\*\*)?(?:Item \d+[:,.]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
+        if lead or shared:
+            listed = shared or re.match(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$)", z[lead.end():])
             for top in reversed(lines[:n]):
                 if not top.strip() or re.match(r"\s*[-*•]\s", top) or top.startswith("  "):
                     continue
                 t = _VERDICT.match(top.strip())
-                if t:
+                if t and (listed or not without_brackets(top.strip()[t.end():]).strip(" :.")):
                     return _verdict(t.group(1))
                 break
         elif t := _grouped_bullet(lines, n, rx or name_rx(name)):
