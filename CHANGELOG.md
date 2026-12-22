@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.1 (2026-12-22)
+
+### Fixed
+
+- **Damage numbers:** if you switched them off and on again while the app was still calculating, it said for about 30 seconds that Path of Building 2 does not start. Now it goes on calculating at once
+
 ## 1.14.0 (2026-12-22)
 
 The app now tells you what to look for, what you can craft with your stash and what killed you. All of it works without an AI.
