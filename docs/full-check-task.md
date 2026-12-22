@@ -106,9 +106,9 @@ Keep this table up to date and push it, a new session has to be able to continue
 |---|---|---|---|
 | 1. Baseline | done | | 467 tests pass, 0 warnings, the only skipped one passes with the real Path of Building 2. Also without a network and each of the 29 files alone. Languages: complete, 3 entries per file are not used any more. `numbers.py`: 10292 values, 0 different. Python 3.14 is only checked by reading the code: nothing that was removed is used |
 | 2. Code | done | `976737e` to `fe8460c` (16 fixes) | Everything in `_app` read except parts of the two style sheets. Fuzzing (about 100,000 inputs), damaged files, a really full disk, parallel requests, HTML in every text, API keys: what is left is in the report. 491 tests pass. There are security findings, see the private file |
-| 3. Path of Building 2 | in progress | | |
-| 4. Own calculations | open | | |
-| 5. Interface | open | | |
-| 6. AI | open | | requests used: 0 of 40 |
-| 7. Texts and package | open | | |
+| 3. Path of Building 2 | in progress | `464dee7` | Done: the message without the passive tree (it solves itself after the first download, the text was wrong). Open: other characters, exchange against loading, errors, newest LuaJIT |
+| 4. Own calculations | in progress | `65e4cc9` | Done: own addition against the app (about 93,000 changes, 80,000 totals, 40,000 resistances: 0 wrong), 7803 modifiers with the right tier, every modifier and 2700 random items in all nine other game languages. Open: against Path of Building 2 |
+| 5. Interface | in progress | | `layout.py` for all languages: half done |
+| 6. AI | in progress | `a8cc68c`, `check/ask.py --case` | requests used: 24 of 40. Hard cases and other languages are done, the rest needs the numbers of Path of Building 2 |
+| 7. Texts and package | nearly done | `6d5b5ae` | README, guide, links, connections, published packages, workflows, pictures compared. Open: two numbers of the guide |
 | 8. End and report | open | | |
