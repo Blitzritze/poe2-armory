@@ -55,6 +55,8 @@ function readSettings() {
 }
 function writeSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch { /* does not matter */ } }
 const baseUrl = () => `http://127.0.0.1:${port}`;
+// http://127.0.0.1:8737@example.com/ begins like the address of the app, but it is another computer
+const isOwn = url => { try { return new URL(url).origin === baseUrl(); } catch { return false; } };
 const publicSettings = () => ({ hotkey: settings.hotkey, opacity: settings.opacity, pinned: settings.pinned, tracker: settings.tracker !== false,
   card: settings.card !== false, card_place: settings.card_place, card_seconds: settings.card_seconds, answers: settings.answers !== false, room: !!settings.room, room_windows: settings.room_windows, hotkeyError: hotkeyError, gameSeen: gameSeen, port });
 
@@ -76,11 +78,11 @@ function createWindow() {
   win.setAlwaysOnTop(true, 'screen-saver');
   // Only load our own app, open external links in the normal browser
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url) && !url.startsWith(baseUrl())) shell.openExternal(url);
+    if (/^https?:\/\//.test(url) && !isOwn(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith(baseUrl())) { e.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url); }
+    if (!isOwn(url)) { e.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url); }
   });
   win.webContents.on('did-finish-load', () => { loaded = true; });
   win.webContents.on('did-fail-load', () => { loaded = false; });
