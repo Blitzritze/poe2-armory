@@ -1086,8 +1086,10 @@ def ai_advice(name: str) -> str:
         said = {z: translation.canonical(t[1]) for z in lines if (t := _VERDICT.search(z))}  # “**Equip** Storm Crown instead of …” is said about the other one
         own = [z for z in lines if z not in said or said[z] == verdict or said[z] in translation.VERDICTS_WAYSTONE]
         part = m.group(0) if m else next((z for z in own if z in said), own[0] if own else "")
-        if verdict and part and not _VERDICT.search(part):  # The verdict is only in the heading of the list or in the line before
-            part = f"**{verdict}** {part.strip()}"
+        if verdict and part and not ((t := _VERDICT.search(part)) and translation.canonical(t[1]) == verdict):
+            # It is only in the heading of the list or in the line before, or another word comes first: “… it would be worth a **Buy**”
+            head, line, rest = part.strip().partition("\n") if part.startswith("#") else ("", "", part.strip())
+            part = f"{head}{line}**{verdict}** {rest.lstrip()}"
         if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
             part = body  # check of a single item: the whole answer is about this item
         if not part.strip():
@@ -1101,7 +1103,7 @@ _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]
 
 
 def checked_items(header: str, name: str) -> list[str]:
-    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop (+3) · …”."""
+    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”."""
     m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
     return [x for x in (m[1].split(", ") if m else ()) if x and x != name]
 
@@ -2701,8 +2703,8 @@ def test_ai() -> None:
 
 
 def ai_history(title: str, answer: str) -> None:
-    parts = title.split(" · ")  # “Check: …” stays: this is how ai_advice() recognises the check of a single item
-    title = " · ".join(x if x.startswith("Check: ") else translation.ls(x) for x in parts) if title.startswith("Check: ") else translation.ls(title)
+    checks = ("Check: ", "Check kept items: ")  # these stay as they are: ai_advice() reads in them which items the answer is about. The page translates them
+    title = " · ".join(x if x.startswith(checks) else translation.ls(x) for x in title.split(" · ")) if title.startswith(checks) else translation.ls(title)
     with LOCK:
         append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
 
@@ -2814,8 +2816,7 @@ def ai_check(ids: list[str]) -> dict:
         r = {**r, "answer": "\n\n".join(x for x, _ in parts), "duration_ms": sum(ms for _, ms in parts), "shortened": gone}
         if unclear:
             r["answer"] += f"\n\n_{translation.word('No valid verdict for:')} " + ", ".join(unclear) + "_"
-    title = "Check: " + ", ".join((poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops[:4]) + \
-            (f" (+{len(drops) - 4})" if len(drops) > 4 else "")
+    title = "Check: " + ", ".join((poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops)
     if crafts:
         title += " · Crafting result: " + ", ".join(crafts)
     ai_history(title, r["answer"])
@@ -2840,8 +2841,7 @@ def ai_kept() -> dict:
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch")) + "\n\n" + instruction)
-    ai_history("Check kept items: " + ", ".join(names[:4]) + (f" (+{len(names) - 4})" if len(names) > 4 else ""),
-               r["answer"])
+    ai_history("Check kept items: " + ", ".join(names), r["answer"])
     return r
 
 

@@ -103,6 +103,8 @@ class Requests(unittest.TestCase):
                 (f"Check: {crown}", f"**Discard:** {crown} (weak)\n- {loop} → keep it in your stash", None),
                 (f"Check: {crown}", f"**Discard: {crown}**\n- {loop}: keep it", None),
                 (f"Check kept items: {crown}, Old Rag, Pale Coil, Dusk Grip (+2)", f"**Equip** {crown}, because:\n- {loop} loses 59 Life", None),
+                (f"Check: {loop}, Old Rag, Pale Coil, Dusk Grip, {crown}", f"**Equip** {crown}, because:\n- {loop} loses 59 Life", None),
+                (f"Check: {loop}", f"### {loop}\nWith more Life it would be worth a **Buy**.\n\n**Discard** – no Life", "Discard"),
                 ("Full check", f"### {crown}\n**Craft**\n- {loop} can go then", None),
                 ("Full check", f"## Kept items\n**Discard:**\n- **{loop}:** weak", "Discard"),
                 ("Question: which helmet?", f"**Equip** {crown}:\n- {loop} is weaker", None),
@@ -112,6 +114,20 @@ class Requests(unittest.TestCase):
             with self.subTest(answer):
                 server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
                 self.assertEqual(server.ai_verdict(loop), expected)
+
+    def test_the_title_has_every_item(self):
+        """The app needs all names to see which item a verdict is about, in every language. The page shortens the title."""
+        names = ["Storm Crown", "Old Rag", "Pale Coil", "Dusk Grip", "Murky Loop", "Grim Loop"]
+        texts = [f"Item Class: Rings\nRarity: Rare\n{n}\nRuby Ring\n--------\nItem Level: 40\n--------\n+{i + 5} to maximum Life" for i, n in enumerate(names)]
+        for code in ("en", "de"):
+            server.write_kept([{"id": str(i), "text": t, "time": "2026-12-17 20:00:00", "reason": ""} for i, t in enumerate(texts)])
+            server.write_drops([{"id": str(i), "text": t, "time": f"2026-12-17 20:00:0{i}", "vendor": False} for i, t in enumerate(texts)])
+            for what in (server.ai_kept, lambda: server.ai_check([])):
+                with self.subTest(code=code):
+                    server.write(server.C.ai, "# AI history\n\n")
+                    self.ask(code, what)
+                    header = server.read(server.C.ai).split("\n## ")[1].split("\n")[0]
+                    self.assertEqual(server.checked_items(" " + header, "Murky Loop"), [n for n in names if n != "Murky Loop"], header)
 
     def test_values_from_the_answers(self):
         p = {"image": "data:image/png;base64,eA=="}

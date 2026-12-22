@@ -654,6 +654,8 @@ $('#stash').addEventListener('click', async e => {
 });
 
 // ---------- Advisor: AI, goals, quests ----------
+// The app needs the names of all items in the title of a check, here the first four are enough
+const shortTitle = t => t.replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
 async function loadAdvisor() {
   const j = await api('/api/notes');
   $('#knowledge').innerHTML = md(j.knowledge);
@@ -663,7 +665,7 @@ async function loadAdvisor() {
   const entries = (j.ai || '').split(/^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )/m).filter(x => header.test(x)).reverse();
   const entry = e => {
     const m = e.match(header), body = e.slice(e.indexOf('\n') + 1);
-    return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> <span class="ai-title">${esc(LS(m[5]))}</span>${answerTools(false)}</summary><div class="ai-text">${md(aiText(body))}</div></details>`;
+    return `<details class="ai-entry"><summary><span class="when">${shortTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}`)}</span> <span class="ai-title">${esc(LS(shortTitle(m[5])))}</span>${answerTools(false)}</summary><div class="ai-text">${md(aiText(body))}</div></details>`;
   };
   const VISIBLE = 10, older = entries.slice(VISIBLE);
   $('#ai-history').innerHTML = entries.length ? L('<h3>Earlier answers</h3>') + entries.slice(0, VISIBLE).map(entry).join('') +

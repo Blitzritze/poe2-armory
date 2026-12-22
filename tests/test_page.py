@@ -152,6 +152,14 @@ class Overlay(Page):
         self.assertEqual([shown[0], *(x and x["texts"]["Close"][-7:] for x in shown[1:])], ["fr", "fr.json", "de.json"])
 
 
+class Titles(Page):
+    def test_the_title_of_a_check(self):
+        names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"
+        shown = self.run_page("app.js", ["shortTitle"], "return shortTitle(given);", f"Check: {names}", f"Check: {names}, Murky Loop, Grim Loop", f"Check: {names}, Murky Loop · Crafting result: Storm Crown",
+                              f"Check kept items: {names}, Murky Loop", f"Check: {names} (+2)", "Question: a, b, c, d, e, f")
+        self.assertEqual(shown, [f"Check: {names}", f"Check: {names} (+2)", f"Check: {names} (+1) · Crafting result: Storm Crown", f"Check kept items: {names} (+1)", f"Check: {names} (+2)", "Question: a, b, c, d, e, f"])
+
+
 class PathOfBuilding(Page):
     def test_no_numbers_as_a_list(self):
         """Path of Building 2 could not calculate it, or is just being switched off: the places that show line by line get no lines."""
