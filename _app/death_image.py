@@ -22,6 +22,7 @@ HEIGHT = .0565     # of a bar with its frame, the same
 SAME = .02         # how far the ends of its lines may be apart, the same
 GAP = 2            # pixels
 LEAST_LINES = 6    # of the ten upper and lower edges
+NOT_SHOWN = "The picture does not show the window “Death Summary” of the game. All five bars have to be visible."
 BLACK = 35         # the thin line between a frame and its bar has about 5, other pictures with five similar lines more than 60
 
 
@@ -90,10 +91,15 @@ def fill(A: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, float]:
     x0, y0, x1, y1 = box
     h, w = y1 - y0, x1 - x0
     bright = A[y0 + round(.35 * h):y1 - round(.25 * h), x0:x1 + 1].max(axis=2).astype(float)
-    middle, lowest = bright.mean(axis=0), bright.min(axis=0)
     first = round(.006 * w) + 1  # behind the frame
-    end = len(middle) - first
     start = slice(first, first + round(.02 * w) + 2)
+    edge, rows = bright[:, :first + 1].min(axis=1), bright[:, start].max(axis=1)
+    rows[edge > np.maximum(BLACK, .6 * rows)] = 0  # a row of the frame, because the one of a bar begins with a black line
+    if not rows.any():
+        raise ValueError(NOT_SHOWN)
+    bright = bright[rows >= .8 * rows.max()]  # in a small picture the black line above or below the bar can be among them
+    middle, lowest = bright.mean(axis=0), bright.min(axis=0)
+    end = len(middle) - first
     top = float(middle[start].max())
     if top < 60:
         return 0.0, 0.0
@@ -112,7 +118,7 @@ def recognise(picture: Image.Image) -> tuple[list[dict], list[tuple[int, int, in
     A = np.asarray(picture.convert("RGB"))
     row = five(lines(gold(A), LEAST_WIDTH))
     if not row or not framed(A, row):
-        raise ValueError("The picture does not show the window “Death Summary” of the game. All five bars have to be visible.")
+        raise ValueError(NOT_SHOWN)
     return [dict(zip(("taken", "all"), (round(x, 4) for x in fill(A, b)))) for b in row], row
 
 

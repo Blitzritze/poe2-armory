@@ -92,6 +92,21 @@ class Picture(unittest.TestCase):
                     self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
 
+    def test_small_pictures(self):
+        """The frame is a part of the height, so only two or three rows of pixels are left for the bar. The black line next to them is not a part of it."""
+        for width, top in ((w, t) for w in range(104, 200, 6) for t in (20, 20.3, 20.6)):
+            picture, h = Image.new("RGB", (400, 300), (14, 14, 14)), round(width * death_image.HEIGHT)
+            for i, all_ in enumerate((1, .3, 0, 0, 0)):
+                y = round(top + i * width * death_image.STEP)
+                d = ImageDraw.Draw(picture)
+                d.rectangle((30, y, 30 + width - 1, y + h - 1), fill=(3, 3, 3), outline=(142, 125, 78))
+                if all_:
+                    d.rectangle((32, y + 2, 32 + round((width - 4) * all_) - 1, y + h - 3), fill=(126, 116, 88))
+            with self.subTest(width=width, top=top):
+                bars = death_image.recognise(picture)[0]
+                self.assertEqual([round(b["taken"], 1) for b in bars], [1, .3, 0, 0, 0])
+                self.assertEqual([round(b["all"], 1) for b in bars], [1, .3, 0, 0, 0])
+
     def test_another_picture(self):
         four = self.window(336, BARS)
         ImageDraw.Draw(four).rectangle((0, 200 + round(336 * death_image.STEP * 1.5), 1200, 800), fill=(14, 14, 14))
