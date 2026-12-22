@@ -175,6 +175,15 @@ class Tree(Folder):
         for text, found in (("Druid / Oracle (Seer)", "Oracle"), ("Druid / Seer (Thrashing Vines)", "Oracle"), ("Druid / Seer", "Oracle"), ("Druid (Seer)", None), ("Druid", None)):
             self.assertEqual((tree.find_class(text)[1] or {}).get("name"), found, text)
 
+    def test_the_page_opens_without_the_data_for_a_new_short_form(self):
+        tree.VERSION = "1.0.0"
+        (self.dir / "compact.json").write_text('{"nodes": {"1": {}}, "format": 1}', encoding="utf-8")
+        (self.dir / "data.json").unlink()
+        tree._COMPACT, char = None, {"class": "Druid / Seer"}
+        for error in (OSError("no connection"), ValueError("not the tree")):
+            with self.subTest(error), mock.patch.object(tree, "_load", mock.Mock(side_effect=error)):
+                self.assertEqual(server.right_ascendancy(char), char)
+
     def test_several_requests_at_once_after_an_update_of_the_app(self):
         tree.VERSION, writing, found = "1.0.0", tree._write_compact, []
 

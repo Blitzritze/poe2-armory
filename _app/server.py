@@ -1325,7 +1325,10 @@ def take_out_enchants(equip: dict) -> dict:
 
 def right_ascendancy(char: dict) -> dict:
     """Until 1.12.1 the app had the working titles of some ascendancies: a character that is a Warbringer still says “Brute”."""
-    asc = tree.find_class(char.get("class") or "")[1] if (tree.DIR / "compact.json").exists() else None
+    try:
+        asc = tree.find_class(char.get("class") or "")[1] if (tree.DIR / "compact.json").exists() else None
+    except (OSError, ValueError):  # the short form has to be made again, but its data is gone and cannot be loaded
+        asc = None
     old = f"/ {asc['title']}" if asc and asc.get("title") else None
     if not old or old not in char["class"]:
         return char
