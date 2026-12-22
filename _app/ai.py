@@ -875,6 +875,13 @@ def read_verdicts(text: str, names: list[str]) -> dict[str, str | None]:
     its section, “all others”.
 
     Mere mentions (“… die Sturmkrone ist klar besser”) and brackets do not count."""
+    found = _verdicts(text, tuple(sorted(set(names))))
+    return {n: found[n] for n in names}
+
+
+@functools.lru_cache(maxsize=64)
+def _verdicts(text: str, names: tuple[str, ...]) -> dict[str, str | None]:
+    """Is remembered: the loot list asks for every single item of an answer, and again after every change."""
     lines = text.splitlines()
     rx = {n: name_rx(n, names) for n in names}
 

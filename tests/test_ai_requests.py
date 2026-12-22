@@ -192,6 +192,14 @@ class Requests(unittest.TestCase):
             server.write(server.C.ai, f"{title}**Discard:** all others\n".replace(f", {name}, ", ", "))
             self.assertEqual([server.ai_verdict(n) for n in (longer, name, "Old Rag")], ["Keep", None, "Discard"], "it was not part of the check")
 
+    def test_many_items_in_one_answer(self):
+        """The answer is read once, not again for every item in the loot list."""
+        names = [f"Pale Coil {a}{b}" for a in "abcdef" for b in "abcdef"]
+        server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {', '.join(names)}\n\n### {names[0]}\n**Equip**\n\n**Discard:** {', '.join(names[1:])}\n")
+        before = ai._verdicts.cache_info().misses
+        self.assertEqual([server.ai_verdict(n) for n in names], ["Equip"] + ["Discard"] * 35)
+        self.assertEqual(ai._verdicts.cache_info().misses - before, 1)
+
     def test_only_answers_about_the_item(self):
         """What the AI said about the item you would take off. Answers in which the new one does not appear do not count and cost no time."""
         others, answer = [f"Pale Coil {i}" for i in range(8)], "### Storm Crown\n**Equip**\n- better\n\n**Keep:** Old Rag (spare for act 4)"
