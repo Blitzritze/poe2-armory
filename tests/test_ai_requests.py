@@ -5,6 +5,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -370,6 +371,71 @@ class Verdicts(unittest.TestCase):
                                ("**Storm Crown**\n- +72 Life\n\n**Discard:** the rest", (None, None, None))):
             with self.subTest(text):
                 self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected)
+
+    def test_a_verdict_on_something_else(self):
+        """“**Keep** your old ring” in the section of an item, or one that does not hold: “not worth a **Buy**”."""
+        names = ["Storm Crown", "Murky Loop"]
+        for text, expected in (("### Storm Crown\n**Equip** – Murky Loop is weaker here\n\n**Discard:** all others", ("Equip", "Discard")),
+                               ("### Storm Crown\nNot an upgrade now, but **Keep** it for act 5.\n- **Craft** it later", ("Keep", None)),
+                               ("### Storm Crown\nWorse than yours, not worth a **Buy**.", (None, None)),
+                               ("### Storm Crown\nDon't **discard** it yet.", (None, None)),
+                               ("### Murky Loop\n- weaker\n- **Equip** the Storm Crown instead", ("Equip", None)),
+                               ("### Storm Crown\n- weaker\n\n**Keep** your current helmet.", (None, None)),
+                               ("### Storm Crown\n- weaker\n- **Keep** Doom Hold", (None, None)),
+                               ("### Storm Crown\n- weaker\n\n**Keep:** Doom Hold (spare for act 4)", (None, None)),
+                               ("### Storm Crown\n- +72 Life\n- Old helmet: Discard", (None, None)),
+                               ("### Storm Crown\n- later **Craft** it with a Regal Orb\n\n---\n**Keep:** Storm Crown", ("Keep", None)),
+                               ("I would not **Buy** Storm Crown.", (None, None)),
+                               ("Storm Crown is your best find.\n**Discard** Murky Loop.", (None, "Discard")),
+                               ("Storm Crown is better, so **Discard** Murky Loop.", (None, "Discard")),
+                               ("Murky Loop is weaker than Storm Crown.\n**Equip** the first one.", (None, None)),
+                               ("| Storm Crown | +72 Life |\n| Murky Loop | +10 Life |\n\n**Equip** the first one.", (None, None)),
+                               ("**Murky Loop**\n**Discard:** Storm Crown is better in every way", (None, "Discard")),
+                               ("**Storm Crown**\n**Discard:** Murky Loop is better in every way", ("Discard", None)),
+                               ("Storm Crown is your best find.\nMurky Loop is weaker.\n**Discard** it.", (None, "Discard")),
+                               ("### Storm Crown\n- **Craft** it later with a Regal Orb\n- +72 Life\n\n**Verdict:** Equip", ("Equip", None)),
+                               ("### Storm Crown\n**Equip**\n- then **Discard** Murky Loop\n\n**Keep** – Murky Loop (spare for act 4)", ("Equip", "Keep")),
+                               ("- Storm Crown is your best find\n**Discard** your old helmet", (None, None)),
+                               ("Storm Crown **Equip**, Murky Loop **Discard**.", ("Equip", None)),
+                               ("### Storm Crown\n- one free suffix\n- **Craft** Greater Essence of Ice", ("Craft", None)),
+                               ("### Storm Crown\n**Discard:** Murky Loop is better in every way", ("Discard", None))):
+            with self.subTest(text):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected)
+
+    def test_forms_of_an_answer(self):
+        """The AI is asked for headings with the verdict below. It does not always do that."""
+        names = ["Storm Crown", "Murky Loop"]
+        for text in ("- **Storm Crown:** Equip – +72 Life\n- **Murky Loop:** Discard – no Life", "- **Storm Crown: Equip.** +72 Life\n- **Murky Loop: Discard.** no Life",
+                     "- **Storm Crown**\n  - **Equip**\n  - +72 Life\n- **Murky Loop**\n  - **Discard**", "**Storm Crown – Iron Hat**\n**Equip**\n\n**Murky Loop – Ring**\n**Discard**",
+                     "1. **Storm Crown** – Helmet\n   **Equip** – +72 Life\n2. **Murky Loop** – Ring\n   **Discard** – no Life", "1. Storm Crown: **Equip**\n2. Murky Loop: **Discard**",
+                     "Storm Crown is clearly better than your helmet.\n**Equip** it right away.\n\n**Discard:** Murky Loop", "**Equip** Storm Crown, **Discard** Murky Loop.",
+                     "In short: **Equip** Storm Crown right away, **Discard** Murky Loop.", "### Storm Crown\n*Helmet · from the vendor*\n**Equip:** +72 Life\n\n### Murky Loop\n*Ring*\n**Discard:** no Life",
+                     "# Storm Crown\n---\n**Equip**\n\n# Murky Loop\n---\n**Discard**", "### Old Cap → Storm Crown\n**Equip**\n\n**Discard:** Murky Loop", "### **Equip now:** Storm Crown\n- +72 Life\n\n### **Discard:** Murky Loop",
+                     "### Storm Crown\n**Verdict: Equip**\n- +72 Life\n\n### Murky Loop\n**Verdict:** Discard", "### Storm Crown\nEquip – +72 Life\n\n### Murky Loop\nDiscard",
+                     "### Storm Crown\n- +72 Life\n- Fire at 75%\n\n**Verdict:** Equip\n\n### Murky Loop\n- no Life\n\nVerdict: Discard", "**Storm Crown** (Helmet) → Equip\n**Murky Loop** (Ring) → Discard",
+                     "## Storm Crown\n### Equip\n- +72 Life\n\n## Murky Loop\n### Verdict: Discard\n- no Life", "### Storm Crown\n#### Verdict\nEquip\n#### Reasons\n- +72 Life\n\n### Murky Loop\n#### Verdict\nDiscard",
+                     "**Storm Crown** gives +72 Life, so **Equip** it.\n**Murky Loop** has no Life: **Discard**", "### Storm Crown\n**Equip** your new helmet right away\n\n**Murky Loop** (Ring)\n**Discard:** no Life"):
+            with self.subTest(text):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard"))
+
+    def test_forms_of_a_list_of_names(self):
+        names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for line in ("*   **Discard:** Murky Loop, Old Rag", "3. **Discard**: Murky Loop, Old Rag", "🗑️ **Discard:** Murky Loop, Old Rag", "- **Discard** → Murky Loop, Old Rag", "**Discard:** Murky Loop & Old Rag",
+                     "**Discard:** Murky Loop et Old Rag", "**Discard:** Murky Loop y Old Rag", "**Discard:** Murky Loop и Old Rag", "**Discard:** Murky Loop、Old Rag", "**Discard:** Murky Loop，Old Rag",
+                     "**Discard:**\n1. Murky Loop: weak\n2. Old Rag: no Life", "**Discard:** Murky Loop, Old Rag. Storm Crown is your only upgrade.", "**Discard** – Murky Loop, Old Rag",
+                     "**Discard:**\n\n- Murky Loop: weak\n  and no Life\n- Old Rag: no Life", "**Discard:** none has sockets\n- **Murky Loop** and **Old Rag**: weak"):
+            with self.subTest(line):
+                self.assertEqual(ai.read_verdicts(f"### Storm Crown\n- +72 Life\n\n{line}", names), dict(zip(names, (None, "Discard", "Discard"))))
+        for text in ("**Equip:**\n1. Storm Crown: +72 Life\n\n**Discard:**\n1. Murky Loop: weak\n2. Old Rag: no Life", "**Discard:** Murky Loop, Old Rag, **Equip:** Doom Hold, Storm Crown"):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard", "Discard"), text)
+
+    def test_long_answers_take_no_time(self):
+        """A search that starts anew at every sign or line takes minutes. The limit is generous, all of them need far less than a second."""
+        names = ["Storm Crown", "Murky Loop"]
+        for text in ("- Storm Crown -" + " " * 20000 + "x", "### " + "A" * 20000 + " Storm Crown\n**Equip**", "**Discard:**\n" + "- Storm Crown\n" * 5000, "### Storm Crown\n" + "**Equip " * 5000):
+            start = time.perf_counter()
+            ai.read_verdicts(text, names)
+            self.assertLess(time.perf_counter() - start, 3, text[:40])
 
     def test_a_remark_below_a_verdict(self):
         """A line that only begins with the name of another item is not part of the list. The first one is a real answer: the app showed the kept ring as “Discard”."""
