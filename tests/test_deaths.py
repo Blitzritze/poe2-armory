@@ -24,6 +24,7 @@ except ImportError:
 BARS = [{"taken": .85, "all": 1}, {"taken": .0375, "all": .15}, *({"taken": 0, "all": 0} for _ in range(3))]
 TEXTS = ["TAKEN 1,109 DAMAGE IN 5.3 SECONDS", "1062 PHYSICAL", "47 FIRE", "O COLD", "O LIGHTNING", "0 CHAOS", "HITS TAKEN: 11"]
 NOTHING = {"damage": None, "seconds": None, "hits": None}
+NO_DAMAGE = {"taken": 0, "all": 0}
 
 
 class Numbers(unittest.TestCase):
@@ -101,6 +102,14 @@ class Picture(unittest.TestCase):
         for name, picture in (("a list with five lines", table), ("empty", Image.new("RGB", (900, 600), (20, 20, 20))), ("golden", Image.new("RGB", (900, 600), (142, 125, 78))), ("only two of the bars", four)):
             with self.subTest(name), self.assertRaises(ValueError):
                 death_image.recognise(picture)
+
+    def test_only_four_bars_can_be_seen(self):
+        """They also fit one place further down, and then fire would be physical damage."""
+        picture = self.window(336, [NO_DAMAGE, {"taken": 1, "all": 1}, *[NO_DAMAGE] * 3])
+        self.assertEqual([b["taken"] > .9 for b in death_image.recognise(picture)[0]], [False, True, False, False, False])
+        ImageDraw.Draw(picture).rectangle((280, 180, 660, 240), fill=(14, 14, 14))
+        with self.assertRaises(ValueError):
+            death_image.recognise(picture)
 
     def test_as_a_program(self):
         with tempfile.TemporaryDirectory() as d:

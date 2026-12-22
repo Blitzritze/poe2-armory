@@ -47,7 +47,8 @@ def lines(M: np.ndarray, least: int) -> list[tuple[int, int, int]]:
 
 
 def five(found: list[tuple[int, int, int]]) -> list[tuple[int, int, int, int]] | None:
-    """The five bars [(x0, y0, x1, y1)]: ten lines of the same length in fixed distances. Some of them may be missing, for example in a small picture."""
+    """The five bars [(x0, y0, x1, y1)]: ten lines of the same length in fixed distances. Some of them may be missing, for example in a small picture,
+    but not both of the first or the last bar: four bars also fit one place further up or down."""
     if len(found) < LEAST_LINES:
         return None
     ys, lefts, rights = np.array(found).T
@@ -66,7 +67,7 @@ def five(found: list[tuple[int, int, int]]) -> list[tuple[int, int, int, int]] |
             k = np.searchsorted(ys[like], at).clip(1, len(like) - 1)
             nearest = like[np.where(at - ys[like[k - 1]] <= ys[like[k]] - at, k - 1, k)]
             fits = abs(ys[nearest] - at) <= 1.2 + .004 * w
-            if fits.sum() >= LEAST_LINES and (best is None or (fits.sum(), w) > best[:2]):
+            if fits.sum() >= LEAST_LINES and fits[:2].any() and fits[-2:].any() and (best is None or (fits.sum(), w) > best[:2]):
                 left, right = int(np.median(lefts[nearest[fits]])), int(np.median(rights[nearest[fits]]))
                 best = (fits.sum(), w, [(left, round(first + k * STEP * w), right, round(first + (k * STEP + HEIGHT) * w)) for k in range(KINDS)])
     return best and best[2]
