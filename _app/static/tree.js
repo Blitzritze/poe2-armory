@@ -185,6 +185,11 @@ function rememberUndo(id, before, after) {
   if (TREE.undo.length > 50) TREE.undo.shift();
   showUndo();
 }
+// The same for a picture or the game log. Clicks of yours that are not saved yet do not belong to it, they have an “Undo” of their own
+function rememberImport(id, a) {
+  const s = a.status, withClicks = b => { const c = { nodes: { ...b.nodes }, attributes: { ...b.attributes } }; put(c, TREE.unsaved.get(id)); return c; };
+  rememberUndo(id, withClicks(a.import.before), withClicks(id === 'current' ? s.current : id === 'final' ? s.target : s.targets[id]));
+}
 const showUndo = () => { $('#tree-undo').hidden = !TREE.undo.length; };  // only while there is something to undo
 function undoLast() {
   const u = TREE.undo.pop();
@@ -677,10 +682,9 @@ const treeLogLimits = () => L`<details class="small tree-limits" ${stayOpen('tre
 async function askTreeLog(data) {
   try {
     await saveNow();  // your last clicks first
-    const { nodes, attributes } = treeOf('current'), before = { nodes: { ...nodes }, attributes: { ...attributes } };
     const a = await api('/api/tree/log', { ...data, target: TREE.targetChoice || undefined });
     if (a.import) {
-      rememberUndo('current', before, a.status.current);
+      rememberImport('current', a);
       TREE.message = L`<span class="good">${a.import.recognised} points read from the game log.</span> ` + (a.import.added.length || a.import.removed.length
         ? L`+${a.import.added.length} new, −${a.import.removed.length} removed.` : L('Your tree was right already.'));
     }
@@ -726,8 +730,7 @@ async function readScreenshot(kind, picture, button) {
   if (button) button.disabled = true;
   try {
     const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? target : undefined });
-    const { nodes, attributes } = treeCalled(id), s = a.status;
-    rememberUndo(id, { nodes: Object.fromEntries(a.import.before.map(k => [k, nodes[k] || 'main'])), attributes }, id === 'current' ? s.current : id === 'final' ? s.target : s.targets[id]);
+    rememberImport(id, a);
     loaded(a);
     const name = k => TREE.K[k]?.n || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);

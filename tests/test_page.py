@@ -32,7 +32,7 @@ class Page(unittest.TestCase):
 
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
-    PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
+    PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 
     def after(self, *cases) -> list[list[str]]:
@@ -51,7 +51,7 @@ class Tree(Page):
               if (/^(str|dex|int)$/.test(v)) t.attributes[k] = v; else if (v || !t.nodes[k]) t.nodes[k] = v || 'main'; else { delete t.nodes[k]; delete t.attributes[k]; }
             };
             const server = { current: tree(1), target: tree(), targets: { 3: tree(1, 2), 4: tree(4), own: tree(1) } };
-            const answer = key => copy({ status: server, target_key: server.targets[key] ? key : '3', target_active: '3', version: 'v', import: { before: [], added: [], removed: [], recognised: 0, source: '' } });
+            const answer = key => copy({ status: server, target_key: server.targets[key] ? key : '3', target_active: '3', version: 'v', import: { before: tree(), added: [], removed: [], recognised: 0, source: '' } });
             const api = (path, d) => new Promise((ok, no) => {
               d = d && copy(d); const longer = slow; slow = 0;
               setTimeout(() => {
@@ -62,7 +62,7 @@ class Tree(Page):
                 if (d?.found) t.nodes = Object.fromEntries([...d.found, ...Object.keys(old.nodes).filter(k => d.part && k >= 10)].map(k => [k, kept(k)]));
                 if (d?.rebuild) server.current = { nodes: Object.fromEntries(d.rebuild.map(k => [k, kept(k)])), attributes: old.attributes };
                 for (const b of [server.current, ...Object.values(server.targets)]) for (const k in b.attributes) if (!b.nodes[k]) delete b.attributes[k];
-                if (d?.found || d?.rebuild) { a = answer(d.target); a.import.before = Object.keys(old.nodes); }
+                if (d?.found || d?.rebuild) { a = answer(d.target); a.import.before = old; }
                 if (d?.action === 'delete') { delete server.targets[d.key]; a = answer(); }
                 a ||= answer(d ? d.target : path.split('=')[1]);
                 setTimeout(() => error ? no(error) : ok(a), delay / 2 + longer);
@@ -180,6 +180,8 @@ class Tree(Page):
                   (["1", "1+2", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 7], [1100, "undo", None], [1200, "undo", None]),
                   (["1", "1+2+7", "4"], 200, [0, "picture", [1, 8, 9]], [450, "3", 7], [1250, "undo", None]),
                   (["1", "1+2+20", "4"], 20, [0, "3", 20], [900, "part", [1, 8]], [3000, "undo", None]),
+                  (["1", "1", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 2], [1100, "undo", None]),
+                  (["1", "1:set2+2:set1:dex+7", "4"], 20, [0, "picture", [1, 8, 9]], [100, "3", "1:set2"], [200, "window", "3", "2:set1"], [300, "window", "3", "2:dex"], [400, "window", "3", 7], [2000, "undo", None]),
                   (["1", "1+2", "4+6"], 20, [0, "picture", [1, 8, 9]], [100, "choose", "4"], [500, "4", 6], [2000, "undo", None], [2001, "undo", None], [2002, "4", 6]))
 
     def test_undo_takes_back_your_click_only(self):
@@ -189,7 +191,8 @@ class Tree(Page):
                   (["1+5+9", "1+2", "4"], 20, [0, "current", 5], [900, "current", 6], [1800, "log", 9], [3000, "poll", None], [3500, "undo", None]),
                   (["9", "1+2", "4"], 20, [0, "current", 5], [900, "log", 9], [1800, "poll", None], [1900, "current", 1], [2700, "undo", None], [2800, "undo", None], [2900, "current", 1]),
                   (["1+5", "1+2", "4"], 20, [0, "current", 5], [900, "rebuild", [1, 2, 3]], [2000, "undo", None]),
-                  (["1+2+3+6", "1+2", "4"], 200, [0, "rebuild", [1, 2, 3]], [100, "current", 6]))
+                  (["1+2+3+6", "1+2", "4"], 200, [0, "rebuild", [1, 2, 3]], [100, "current", 6]),
+                  (["1:dex+7:set1", "1+2", "4"], 20, [0, "window", "current", "7:set1"], [100, "window", "current", "1:dex"], [200, "rebuild", [1, 2, 3]], [2000, "undo", None]))
 
     def test_a_target_another_window_has_deleted(self):
         """The page goes back to the target of your act, as after deleting it here."""

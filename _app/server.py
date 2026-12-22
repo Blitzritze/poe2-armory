@@ -797,7 +797,7 @@ def tree_from_log() -> dict:
         write_json(C.tree, status)
     add_to_history(f"Passive tree: {len(b['nodes'])} points read from the game log")
     add_quests_from_guide()
-    return {"before": list(old["nodes"]), "before_attributes": old["attributes"], "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
+    return {"before": {f: old[f] for f in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
             "removed": [k for k in old["nodes"] if k not in b["nodes"]]}
 
 
@@ -4514,7 +4514,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
             b = tree.get_target(status, target_key)
         else:
             b = status["current"]
-        old = set(b["nodes"])
+        old, before = set(b["nodes"]), {f: dict(b[f]) for f in ("nodes", "attributes")}
         _, asc = tree.find_class(read_char().get("class", ""))
         # Target: if the screenshot shows (almost) the whole tree so far, it is authoritative and replaces the target completely
         # (only the ascendancy stays). A partial view only replaces its own area, so that it does not overwrite everything.
@@ -4528,7 +4528,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         new = tree.take_over(b, result["nodes"], area, class_["start"], asc["start"] if asc else None)
         answer = save_tree(kind, new, b["attributes"], source=source, target_key=target_key)
     answer["import"] = {"added": sorted(set(new) - old), "removed": sorted(old - set(new)), "whole": whole,
-                        "recognised": len(result["nodes"]), "source": source, "before": sorted(old)}
+                        "recognised": len(result["nodes"]), "source": source, "before": before}
     return answer
 
 
