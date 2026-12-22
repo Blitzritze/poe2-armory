@@ -5,6 +5,7 @@ The rules are the texts of the game on the currency itself. For every step the m
 The game does not say how likely a modifier is. Players estimate it, and the chances here come from these estimates (gamedata.py). What a modifier is worth for the character, Path of Building 2 calculates (server.py)."""
 from __future__ import annotations
 
+import functools
 import itertools
 import random
 import re
@@ -131,18 +132,21 @@ def chances(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
 
 def chances_of_four(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
     """The same for an Orb of Alchemy: how likely each tier is among the four. One group only comes once and one kind three times, so this is played through."""
-    if chances(tiers, top) is None:
-        return None
+    return None if chances(tiers, top) is None else _play(tuple((t["kind"], frozenset(t["groups"]), t["weight"]) for t in tiers), top)
+
+
+@functools.lru_cache(maxsize=32)  # it takes a moment, and the page asks again and again while it waits for the numbers
+def _play(tiers: tuple[tuple[str, frozenset, int], ...], top: int) -> list[tuple[float, float]]:
     seen = []
     for unknown in (0, top):
-        weights = list(itertools.accumulate(t["weight"] if t["weight"] > NOT_ESTIMATED else unknown for t in tiers))
+        weights = list(itertools.accumulate(w if w > NOT_ESTIMATED else unknown for _, _, w in tiers))
         if not weights[-1]:
             continue
         dice, hits = random.Random(1), [0] * len(tiers)  # always the same dice: the same item has the same numbers
         for _ in range(ROUNDS):
             got: list[int] = []
             for n in dice.choices(range(len(tiers)), cum_weights=weights, k=40):
-                if sum(tiers[k]["kind"] == tiers[n]["kind"] for k in got) < MOST["Rare"] and not any(set(tiers[k]["groups"]) & set(tiers[n]["groups"]) for k in got):
+                if sum(tiers[k][0] == tiers[n][0] for k in got) < MOST["Rare"] and not any(tiers[k][1] & tiers[n][1] for k in got):
                     got.append(n)
                     hits[n] += 1
                     if len(got) == 4:
@@ -231,12 +235,13 @@ def _sorted(found: list[dict]) -> list[dict]:
     return sorted(found, key=lambda s: ("sure", "open", "loses", "ruin").index(s["sort"]))
 
 
-def steps(item: dict | None, stash: dict) -> list[dict]:
+def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]:
     """[{"do", "sort": "sure" | "open" | "loses" | "ruin", "orbs": [{"name", "amount", "least"}], "kinds", "mods", "loses", "omens"}]
 
     sure: the result is known. open: it is random, but nothing is lost. loses: it can get worse, mostly because a modifier can go.
     ruin: afterwards the item can be gone or can never be changed again.
-    mods: what can come, or exactly what comes with sort “sure” and with an essence. loses: numbers of the prefixes and suffixes that can go."""
+    mods: what can come, or exactly what comes with sort “sure” and with an essence. loses: numbers of the prefixes and suffixes that can go.
+    what_comes: False leaves out the random modifiers and their chances. That is enough for short() and much faster."""
     page = gamedata.page_for(item) if item else None
     if not page or item["rarity"] not in ("Normal", "Magic", "Rare") or LOCKED & set(item["flags"]) or item["class"] in wanted.SKIPPED:
         return []
@@ -254,6 +259,9 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
     def orbs(base: str, levels: tuple = (0,)) -> list[dict]:
         names = (base, f"Greater {base}", f"Perfect {base}")[:len(levels)]
         return [{"name": n, "amount": has[n], "least": low} for n, low in zip(names, levels) if n in has and low <= level]
+
+    def draw(kinds: list[str], taken: set[str], least: int = 0) -> list[dict]:
+        return pool(item, kinds, taken, least) if what_comes else []
 
     def omens(orb: str, kinds: list[str], gone: list[int] = everything) -> list[dict]:
         """Those that change something: “only a suffix” does not, if nothing else has room or can go. gone: numbers of the prefixes and suffixes that can go."""
@@ -277,7 +285,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
     def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, **more) -> None:
         """A step that adds random modifiers, one for each orb: a greater one has other chances."""
         for o in orbs(orb, LEVELS.get(orb, (0,))):
-            tiers, fits = pool(item, kinds, groups if taken is None else taken, o["least"]), omens(orb, kinds)
+            tiers, fits = draw(kinds, groups if taken is None else taken, o["least"]), omens(orb, kinds)
             for t in tiers:
                 t["with"] = {}
             for omen in (x for x in fits if x["does"] in KINDS):
@@ -294,7 +302,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
             rest = [m for k, m in enumerate(own) if k != n]
             kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
             room = [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]]
-            tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + pool(item, room, kept, least)
+            tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + draw(room, kept, least)
             for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
                 again = {"n": n} if its & set(t["groups"]) else {}
                 found.setdefault((t["name"], t["text"], t["level"], *again.values()), {**t, **again, "after": {}})["after"][n] = c
@@ -347,7 +355,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         if bones:
             special, least = [{**_entry(e), "special": True, "weight": None} for e in data["desecrated"] if e[2] <= level], min(b["least"] for b in bones)
             if kinds:
-                tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + pool(item, kinds, groups, least)
+                tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + draw(kinds, groups, least)
             else:
                 tiers = after_one(least, special)
             add("desecrate", "open" if kinds else "loses", bones, kinds=kinds or [*KINDS], loses=[] if kinds else everything, omens=omens("Desecration", kinds or [*KINDS]),

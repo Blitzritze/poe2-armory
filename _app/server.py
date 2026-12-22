@@ -1353,7 +1353,7 @@ def kept_with_comparison() -> list[dict]:
         add_summary(comparison, z)
         new = ai_advice(item["name"]) if item else ""
         current = new if new and new[1:17] > a["time"][:16] else ""
-        out.append({**a, "item": gamedata.enrich(item), "crafting": crafts.short(crafts.steps(item, stash)),
+        out.append({**a, "item": gamedata.enrich(item), "crafting": crafts.short(crafts.steps(item, stash, False)),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
                     "comparison": comparison,
                     "verdict": ai_verdict(item["name"], a["time"]) if current else None, "reason_now": current})
@@ -4285,7 +4285,7 @@ def best_slot(comparison: dict) -> str | None:
 def craft_worn() -> dict:
     """What you wear and what of your stash works on it, without numbers: {"slots": [{"slot", "label", "item", "short"}]}"""
     (equip, raw), stash = read_gear(), read_stash()["items"]
-    slots = [{"slot": s, "label": poeitem.SLOT_LABEL[s], "item": equip[s]["name"], "short": crafts.short(crafts.steps(equip[s], stash))}
+    slots = [{"slot": s, "label": poeitem.SLOT_LABEL[s], "item": equip[s]["name"], "short": crafts.short(crafts.steps(equip[s], stash, False))}
              for s in poeitem.WORN_SLOTS if equip.get(s) and raw.get(s) != poeitem.SAME]
     slots = [s for s in slots if s["short"]]
     return with_words({"slots": slots}, *(x for s in slots for x in (s["item"], *s["short"]["names"])))
@@ -4421,7 +4421,7 @@ def craft_texts(items: list[tuple[str, dict, str, str | None]], where: str, unti
     """For the AI: [(key, item, its text, its slot)] → {key: craft_text()}. The numbers come in the background, it waits for them until this time. None, and with small models: without numbers."""
     if until is None or ai.limit_chars():
         stash = read_stash()["items"]
-        return {k: craft_text({"steps": crafts.steps(item, stash), "pending": 0}, True) for k, item, *_ in items}
+        return {k: craft_text({"steps": crafts.steps(item, stash, False), "pending": 0}, True) for k, item, *_ in items}
     found = {k: craft_steps(item, text, slot, where) for k, item, text, slot in items}  # all at once first, so everything is in the queue
     for k, item, text, slot in items:
         while found[k]["pending"] and time.monotonic() < until:
@@ -5611,7 +5611,7 @@ def drops_with_comparison() -> list[dict]:
         pob_for(item, d["text"], comparison, z["equip"], asked)
         add_summary(comparison, z)
         h = craft_origin(d, z["equip"], archive) if item and not market else None
-        out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": crafts.short(crafts.steps(item, stash)),
+        out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": crafts.short(crafts.steps(item, stash, False)),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
                     "comparison": comparison,
                     "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,

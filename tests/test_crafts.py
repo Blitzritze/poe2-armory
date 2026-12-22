@@ -65,6 +65,24 @@ class Rules(unittest.TestCase):
         self.assertEqual(crafts.steps(None, {}), [])
         self.assertIsNone(crafts.short([]))
 
+    def test_the_folded_line_needs_no_chances(self):
+        """It only names the currency, for every item in the loot and again with every new number. What can come is only worked out for an open box, that takes long."""
+        orbs = ("Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted Orb", "Chaos Orb", "Orb of Annulment", "Orb of Alchemy", "Essence of Fire", "Swift Alloy", "Gnawed Rib", "Iron Rune", "Divine Orb")
+        for t in (text("Normal", sockets="S"), text("Magic", "life"), text("Rare", "life", "fire", "cold"), text("Rare", "life", "mana", "shield", "fire", "cold", "light")):
+            item = poeitem.parse(t)
+            whole = crafts.steps(item, stash(*orbs))
+            with mock.patch.object(crafts, "pool", side_effect=AssertionError("not needed")):
+                names = crafts.steps(item, stash(*orbs), False)
+            self.assertEqual(crafts.short(names), crafts.short(whole))
+            self.assertEqual(server.craft_text({"steps": names, "pending": 0}, True), server.craft_text({"steps": whole, "pending": 0}, True))
+
+    def test_an_orb_of_alchemy_is_played_once(self):
+        """The page asks again and again while Path of Building 2 calculates."""
+        crafts._play.cache_clear()
+        first, again = (self.steps(text("Magic", life, level=33), "Orb of Alchemy") for life in ("life", "mana"))
+        self.assertEqual(first["alchemy"]["mods"], again["alchemy"]["mods"])
+        self.assertEqual((crafts._play.cache_info().misses, crafts._play.cache_info().hits), (1, 1))
+
     def test_the_missing_kind_is_certain(self):
         self.assertEqual(self.steps(text("Magic", "life"), "Orb of Augmentation")["augment"]["kinds"], ["suffix"])
         s = self.steps(text("Rare", "life", "mana", "shield", "fire"), "Exalted Orb")["exalt"]
@@ -267,7 +285,7 @@ class App(WithApp):
 
     def test_worn_items_and_one_that_is_gone(self):
         server.set_stash("Exalted Orb", 5, "Stackable Currency")
-        with mock.patch.object(crafts, "steps", lambda item, has: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
+        with mock.patch.object(crafts, "steps", lambda item, has, what_comes=True: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
             slots = server.craft_worn()["slots"]
             self.assertTrue(slots)
             self.assertEqual(slots[0]["short"], {"names": ["Exalted Orb"], "runes": 0})
@@ -285,7 +303,7 @@ class App(WithApp):
         known = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}
         answers = lambda asked, kind, what: {"unknown": ["odd line"], "with": "Hale" in what[1]}  # noqa: E731
         worth = lambda before, after, n=None: {"skills": [], "defence": [], "other": [], "is": 9 if after["with"] else -5}  # noqa: E731
-        with mock.patch.object(crafts, "steps", lambda item, has: found), mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), \
+        with mock.patch.object(crafts, "steps", lambda item, has, what_comes=True: found), mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), \
                 mock.patch.object(server.CALCULATOR, "more", answers), mock.patch.object(server, "pob_effect", worth), mock.patch.object(server.wanted, "value", lambda e, c="": e["is"]), \
                 mock.patch.object(server, "craft_item", lambda where, id_: (equip[slot], raw[slot], slot)):
             r = server.craft_advice("kept", "x")
@@ -346,7 +364,7 @@ class ForTheAI(WithApp):
     def test_what_a_question_contains(self):
         """The chances only where it can be about crafting, because that takes a moment and makes the question longer."""
         server.set_stash("Exalted Orb", 5, "Stackable Currency")
-        with mock.patch.object(crafts, "steps", lambda item, has: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
+        with mock.patch.object(crafts, "steps", lambda item, has, what_comes=True: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
             z, title = server.state(), "# What the stash can do for the equipped gear"
             self.assertNotIn(title, server.context(z))
             full = server.context(z, crafting=True)
