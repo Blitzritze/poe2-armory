@@ -247,7 +247,7 @@ def game_log_place() -> str | None:
     if _LOG_CACHE["key"] != key:
         with open(GAME_LOG, "rb") as f:
             f.seek(max(0, st.st_size - 400_000))
-            lines = f.read().decode("utf-8", "replace").splitlines()
+            lines = log_text(f.read())
         place = area_id = None
         for z in lines:
             if m := re.search(r' Client \d+\] Generating level \d+ area "([^"]+)"', z):
@@ -672,7 +672,7 @@ def game_log_loop() -> None:
                     end = data.rfind(b"\n")
                     if end >= 0:
                         pos += end + 1
-                        game_log_lines(data[:end].decode("utf-8", "replace").splitlines(), live)
+                        game_log_lines(log_text(data[:end]), live)
                         if b"passive skill id" in data or b"Generating level" in data or b"] : " in data:
                             followed = None
                 if time.monotonic() > _ASK_AT[0]:

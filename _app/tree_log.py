@@ -34,6 +34,11 @@ def _key(m: re.Match) -> str:
     return f"{m[1]}-{m[2]}-{m[3]} {m[4]} {int(m[5]):012d}"
 
 
+def _lines(data: bytes) -> list[str]:
+    """Only a line break ends a line: other characters that Python also counts as one can be in a chat message."""
+    return [z.rstrip("\r") for z in data.decode("utf-8", "replace").split("\n")]
+
+
 def _tail(path: Path, since: str) -> list[str]:
     """The lines after “since” and enough before them to know which character was playing."""
     size, amount = path.stat().st_size, 1_000_000
@@ -41,7 +46,7 @@ def _tail(path: Path, since: str) -> list[str]:
         start = max(0, size - amount)
         with open(path, "rb") as f:
             f.seek(start)
-            lines = f.read(size - start).decode("utf-8", "replace").splitlines()[1 if start else 0:]
+            lines = _lines(f.read(size - start))[1 if start else 0:]
         if not start or amount >= _LIMIT:
             return lines
         for z in lines:
@@ -57,7 +62,7 @@ def last_key(path: Path) -> str:
     """Time of the newest line."""
     with open(path, "rb") as f:
         f.seek(max(0, path.stat().st_size - 200_000))
-        lines = f.read().decode("utf-8", "replace").splitlines()
+        lines = _lines(f.read())
     return next((_key(m) for z in reversed(lines) if (m := _LINE.match(z))), "")
 
 
