@@ -126,7 +126,8 @@ class Words:
         """Every line an item of these classes can have, in small letters. A search must only find the one that is meant."""
         shown = (lambda x: self.d.shown(x)) if self.d else (lambda x: x)
         names = [b[0] for rows in (gamedata.data().get("bases") or {}).values() for b in rows]
-        skills = [f"Grants Skill: Level # {n}" for n in (gamedata._read("gems.json", {}).get("names") or {}).values()]
+        gems = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
+        skills = [x for n in gems for x in (n, f"Grants Skill: Level # {n}")]  # not every language knows the whole line
         affixes = [m[0] for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])]
         own = [self.item_class(c) for c in classes()] + [self.rarity(r) for r in RARITIES] + [self.level_label + "#"]
         own += [f"— {x}" for x in (self.d.data["tags"] if self.d else TAGS)]  # the line above a modifier: { Prefix Modifier "Robust" (Tier: 5) — Life }

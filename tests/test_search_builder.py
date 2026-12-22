@@ -29,6 +29,8 @@ DATA = {"loaded": "test", "pages": {
     "Ruby": {"normal": mod("Notable Passive Skills in Radius also grant (1-2)% increased Movement Speed", "local jewel effect base radius [1-2]")}},
     "bases": {"Rings": [["Ruby Ring", 8, [], {}, ["+(20-30)% to Fire Resistance"]], ["Iron Ring", 1, [], {}, []]]}}
 
+NAMES = {"gems": {"SkillGemLightningBolt": "Lightning Bolt", "SupportGemFirePenetration": "Fire Penetration"}}
+
 
 def finds(string: str, *lines: str) -> bool:
     """As the game does it: every term has to be found in one of the lines, with ! in none."""
@@ -40,7 +42,7 @@ def finds(string: str, *lines: str) -> bool:
 
 class Builder(unittest.TestCase):
     def setUp(self):
-        for p in (mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(gamedata, "_read", lambda name, default: {"names": {"a": "Lightning Bolt"}})):
+        for p in (mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(gamedata, "_read", lambda name, default: NAMES if name == "names.json" else default)):
             p.start()
             self.addCleanup(p.stop)
         self.words = sb.Words()
@@ -160,6 +162,12 @@ class Builder(unittest.TestCase):
         self.assertTrue(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Feuerwiderstand"))
         self.assertFalse(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Kältewiderstand"))
         self.assertEqual(r["unknown"], [LIFE])  # never an English word in a German search
+
+    def test_the_skill_of_an_item(self):
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Lightning Bolts deal #% increased Damage", "#% increased Damage"))):
+            s = sb.modifier(sb.Words(), "Lightning Bolts deal #% increased Damage")
+        self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
+        self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
 
     def test_suggestions(self):
         s = {x["name"]: x["choice"] for x in sb.suggestions(["cold"], ["Wands", "Shields"], ["spells"], 10, [{"slot": "Ring 1", "values": ["+21% to Fire Resistance", "something else"]}])}
