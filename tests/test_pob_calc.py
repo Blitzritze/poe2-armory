@@ -6,6 +6,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -396,6 +397,25 @@ class Calculating(unittest.TestCase):
         n = len(self.process.asked)
         self.c.item(a, "ring2", RING), self.c.character(a)
         self.assertEqual((len(self.process.asked), [x[0] for x in self.process.asked].count("load")), (n, 1), "the same question is not calculated again")
+
+    def test_switched_off_and_on_while_it_calculates(self):
+        """stop() ends the process. That is not a program that does not start, and the same question can be there again by then."""
+        a, busy, ended, real = self.asked(), threading.Event(), threading.Event(), self.process.ask
+
+        def ask(process, command, *arguments):
+            if not busy.is_set():
+                busy.set()
+                ended.wait(3)
+                raise pob_calc.Gone("the process has ended with code 1: ")
+            return real(process, command, *arguments)
+        with mock.patch.object(self.process, "ask", ask):
+            self.c.character(a)
+            self.assertTrue(busy.wait(3))
+            self.c.stop()
+            self.c.character(a)
+            ended.set()
+            known = self.until(lambda: self.c.character(a))
+        self.assertEqual((known["problems"], self.reports), ([], []))
 
     def test_a_weapon_is_loaded_as_a_new_character(self):
         a = self.asked()

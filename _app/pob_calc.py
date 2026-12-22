@@ -635,15 +635,17 @@ class Calculator:
                 if not self.jobs:
                     continue
                 k = min(self.jobs, key=lambda x: x[1] is not None and 1 + (x[1] in MORE) + 2 * (x in self.later))  # the character, items, the rest, and then the same for later
-                job, again, self.start_again = self.jobs[k], self.start_again, False
+                job, again, self.start_again, forgotten = self.jobs[k], self.start_again, False, self.forgotten
             if again and self.process:
                 self.process.stop()
                 self.process, self.loaded = None, None
             try:
                 result = self._calculate(*job)
             except Exception as e:  # noqa: BLE001 - whatever it is, the page must not wait forever
-                self.report(f"Path of Building 2: {type(e).__name__}: {e}")
                 self.loaded = None
+                if forgotten != self.forgotten:  # stop() has ended it. The same question can be there again, it gets a new process
+                    continue
+                self.report(f"Path of Building 2: {type(e).__name__}: {e}")
                 result = {"problems": ["Path of Building 2 could not calculate this."], "detail": str(e)[:200]}
                 if k[0] not in self.characters:  # not even the character: it could not be started
                     result = {"problems": ["Path of Building 2 does not start here. Open it once and check whether it works. The app tries again by itself."], "detail": str(e)[:200],
