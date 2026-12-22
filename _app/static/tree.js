@@ -9,7 +9,7 @@ const TREE = {
   status: null, info: null, img: {}, fr: {}, ready: false, loading: false,
   view: { cx: 0, cy: 0, z: 0.12 }, mode: 'comparison', edit: null, kind: 'main',
   search: '', hits: new Set(), hover: null, preview: [], marked: null,
-  undo: [], saveTimer: null, saving: false, pasted: null, message: '', targetChoice: null,
+  undo: [], saveTimer: null, saving: 0, queue: Promise.resolve(), pasted: null, message: '', targetChoice: null,
 };
 const GRID = 400;
 const SPRITE_NAMES = ['skills', 'skills-disabled', 'frame'];
@@ -201,15 +201,18 @@ function saveSoon(kind, k) {
   TREE.waiting = [kind, k];
   TREE.saveTimer = setTimeout(() => save(kind, k), 700);
 }
-async function save(kind, k) {
-  TREE.saveTimer = null; TREE.saving = true;
-  try {
-    const b = kind === 'target' ? targetTree(k) : TREE.status.current;
-    let a = await api('/api/tree', { kind: kind, nodes: b.nodes, attributes: b.attributes, target: kind === 'target' ? k : undefined, loaded: kind === 'current' ? TREE.loaded : undefined });
-    if (TREE.targetChoice && a.target_key !== TREE.targetChoice) a = await api(treePath());
-    if (!TREE.saveTimer) { loaded(a); renderTreePage(); draw(); }
-  } catch (e) { TREE.message = L('Saving failed: ') + e.message; renderTreePage(); }
-  finally { TREE.saving = false; }
+function save(kind, k) {  // one after the other, so that the answer to the last one has everything
+  TREE.saveTimer = null; TREE.saving++;
+  return TREE.queue = TREE.queue.then(async () => {
+    try {
+      const b = kind === 'target' ? targetTree(k) : TREE.status.current, nodes = Object.keys(b.nodes);
+      let a = await api('/api/tree', { kind: kind, nodes: b.nodes, attributes: b.attributes, target: kind === 'target' ? k : undefined, loaded: kind === 'current' ? TREE.loaded : undefined });
+      if (kind === 'current') TREE.loaded = nodes;  // otherwise the server takes a point you take back right now for one of the game log and keeps it
+      if (TREE.targetChoice && a.target_key !== TREE.targetChoice) a = await api(treePath());
+      if (!TREE.saveTimer && TREE.saving === 1) { loaded(a); renderTreePage(); draw(); }
+    } catch (e) { TREE.message = L('Saving failed: ') + e.message; renderTreePage(); }
+    finally { TREE.saving--; }
+  });
 }
 
 $('#tree-undo').addEventListener('click', () => {

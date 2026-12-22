@@ -30,13 +30,13 @@ class Tree(Page):
     def saved(self, *clicks: list) -> list:
         """What the server gets if these trees are changed right after each other."""
         return self.run_page("tree.js", ["saveSoon", "save"], """
-            const sent = [], timers = [], TREE = { saveTimer: null, status: { current: { nodes: { 1: 'main' }, attributes: {} } } }, L = x => x;
+            const sent = [], timers = [], TREE = { saveTimer: null, saving: 0, queue: Promise.resolve(), status: { current: { nodes: { 1: 'main' }, attributes: {} } } }, L = x => x;
             const targetTree = k => ({ nodes: { [k]: 'main' }, attributes: {} }), loaded = () => {}, renderTreePage = () => {}, draw = () => {};
             const setTimeout = f => { timers.push(f); return timers.length; }, clearTimeout = n => { if (n) timers[n - 1] = null; };
             const api = async (path, d) => { sent.push([d.kind, d.target ?? null, Object.keys(d.nodes)]); return {}; };
             for (const c of %s) saveSoon(...c);
             for (const f of timers) f?.();
-            console.log(JSON.stringify(sent));""" % json.dumps(clicks))
+            setImmediate(() => console.log(JSON.stringify(sent)));""" % json.dumps(clicks))
 
     def test_clicks_in_one_tree_are_saved_together(self):
         self.assertEqual(self.saved(["current", "final"], ["current", "final"], ["current", "3"]), [["current", None, ["1"]]])
@@ -46,6 +46,66 @@ class Tree(Page):
         """For example “Undo” twice, if the last changes were in the current tree and in a target."""
         self.assertEqual(self.saved(["current", "final"], ["target", "final"]), [["current", None, ["1"]], ["target", "final", ["final"]]])
         self.assertEqual(self.saved(["target", "3"], ["target", "4"], ["current", "4"]), [["target", "3", ["3"]], ["target", "4", ["4"]], ["current", None, ["1"]]])
+
+
+class SlowServer(Page):
+    def after(self, delay: int, *clicks: list) -> dict:
+        """Clicks [when, tree, node that is set or taken back] with a clock and a server of our own. “log” is a point the server reads in the game log itself.
+        → what the server has in the end, and what the page shows"""
+        return self.run_page("tree.js", ["loaded", "saveSoon", "save"], """
+            const [delay, clicks] = %s, events = [], real = setImmediate;
+            let now = 0;
+            const setTimeout = (f, ms) => events.push({ at: now + ms, f }), clearTimeout = n => { if (n) events[n - 1].f = null; };
+            const server = { current: { nodes: { 1: 'main' }, attributes: {} }, targets: { 3: { nodes: { 1: 'main' }, attributes: {} } } };
+            const answer = () => JSON.parse(JSON.stringify({ status: server, target_key: '3' }));
+            const api = (path, d) => new Promise(ok => {
+              d = d && JSON.parse(JSON.stringify(d));
+              setTimeout(() => {
+                if (d?.kind === 'target') server.targets[d.target].nodes = d.nodes;
+                if (d?.kind === 'current') {  // as in save_tree of server.py
+                  const old = server.current.nodes, nodes = {};
+                  for (const k in d.nodes) if (k in old || !d.loaded.includes(k)) nodes[k] = 'main';
+                  for (const k in old) if (!d.loaded.includes(k)) nodes[k] = 'main';
+                  server.current.nodes = nodes;
+                }
+                const a = answer();
+                setTimeout(() => ok(a), delay / 2);
+              }, delay / 2);
+            });
+            const TREE = { saveTimer: null, saving: 0, queue: Promise.resolve(), targetChoice: '3' }, L = x => x, renderTreePage = () => {}, draw = () => {}, treePath = () => '';
+            const targetTree = k => TREE.status.targets[k], show = t => Object.keys(t.nodes).join('+');
+            loaded(answer());
+            for (const [at, kind, node] of clicks) events.push({ at, f: () => {
+              if (kind === 'log') { server.current.nodes[node] = 'main'; return; }
+              const t = kind === 'target' ? targetTree('3') : TREE.status.current;
+              if (t.nodes[node]) delete t.nodes[node]; else t.nodes[node] = 'main';
+              saveSoon(kind, '3');
+            } });
+            const next = () => {
+              const e = events.filter(x => x.f).sort((a, b) => a.at - b.at)[0];
+              if (!e) return console.log(JSON.stringify([show(server.current), show(server.targets[3]), show(TREE.status.current), show(TREE.status.targets[3])]));
+              const f = e.f; e.f = null; now = e.at; f(); real(next);
+            };
+            next();""" % json.dumps([delay, clicks]))
+
+    def test_an_answer_that_is_older_than_the_last_click(self):
+        """Whatever the order and however slow: every click counts, and the page shows in the end what the server has."""
+        for delay in (20, 400, 1200, 3000):
+            with self.subTest(delay=delay):
+                self.assertEqual(self.after(delay, [0, "target", 7], [300, "current", 5], [1600, "current", 6]), ["1+5+6", "1+7"] * 2)
+                self.assertEqual(self.after(delay, [0, "current", 5], [300, "target", 7], [1600, "target", 8]), ["1+5", "1+7+8"] * 2)
+                self.assertEqual(self.after(delay, [0, "current", 5], [800, "current", 6], [2000, "current", 8]), ["1+5+6+8", "1"] * 2)
+
+    def test_a_point_that_is_taken_back_while_it_is_saved(self):
+        for when in (300, 705, 715, 760, 1500):
+            for delay in (20, 400, 1200):
+                with self.subTest(when=when, delay=delay):
+                    self.assertEqual(self.after(delay, [0, "current", 5], [when, "current", 5]), ["1", "1"] * 2)
+
+    def test_a_point_from_the_game_log_stays(self):
+        for when in (100, 705, 1500):
+            with self.subTest(when=when):
+                self.assertEqual(self.after(400, [0, "current", 5], [when, "log", 9], [720, "current", 6]), ["1+5+6+9", "1"] * 2)
 
 
 class Overlay(Page):
