@@ -67,6 +67,25 @@ class Files(unittest.TestCase):
         (self.base / "x.txt").write_bytes("Größe ".encode() + b"\xff" + " Jäger\r\nzwei".encode())
         self.assertEqual(server.read(self.base / "x.txt"), "Größe ÿ Jäger\nzwei")
 
+    def test_adding_to_a_file_in_another_encoding(self):
+        """An editor has saved it as “Unicode”. What the app adds must be readable, and what was there as well."""
+        item = "Item Class: Rings\nRarity: Rare\nNew Loop\nSapphire Ring\n--------\nItem Level: 40"
+        note = "===== 2026-12-01 12:00:00 =====\r\nItem Class: Rings\r\nRarity: Rare\r\nGrüße\r\nSapphire Ring\r\n\r\n"
+        with mock.patch.multiple(server, BASE=self.base, C=server.Paths(self.base / "Briarwen"), OFFLINE=True):
+            for encoding in ("utf-8", "utf-8-sig", "utf-16", "cp1252"):
+                with self.subTest(encoding):
+                    for p in (server.C.drops, server.archive_file(), server.C.ai):
+                        p.write_bytes(note.encode(encoding))
+                    server.new_drop(item)
+                    self.assertEqual([d["text"].split("\n")[2] for d in server.read_drops()], ["Grüße", "New Loop"])
+                    server.put_in_archive([("old", item)])
+                    server.remove_from_archive(server.archive_file(), [("old", item)])
+                    server.put_in_archive([("new", item)])
+                    self.assertEqual(server.read(server.archive_file()), note.replace("\r\n", "\n") + f"===== new =====\n{item}\n\n")
+                    server.ai_history("Question", "**Equip** Grüße")
+                    self.assertTrue(server.read(server.C.ai).startswith(note.replace("\r\n", "\n")))
+                    self.assertTrue(server.read(server.C.ai).endswith("**Equip** Grüße\n\n"))
+
     def test_a_new_character_from_files_in_the_old_encoding(self):
         """The general knowledge is taken over from the last character, and this is a file you can write in yourself."""
         for name in ("knowledge.md", "patch-status.md"):

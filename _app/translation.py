@@ -39,10 +39,13 @@ def _old_windows(e: UnicodeError) -> tuple[str, int]:
 codecs.register_error("old windows", _old_windows)
 
 
+UTF16 = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+
+
 def read_text(p: Path) -> str:
     """A file the player can have changed, whatever their editor makes of it: a mark at the start, UTF-16, or letters in the old encoding of Windows."""
     raw = p.read_bytes()
-    text = raw.decode("utf-16" if raw[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE) else "utf-8-sig", "old windows")
+    text = raw.decode("utf-16" if raw[:2] in UTF16 else "utf-8-sig", "old windows")
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 

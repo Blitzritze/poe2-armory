@@ -122,6 +122,14 @@ def write(p: Path, text: str) -> None:
     os.replace(tmp, p)
 
 
+def append(p: Path, text: str, newline: str | None = "") -> None:
+    """Adds something at the end. A file that an editor has saved as UTF-16 becomes UTF-8 first, otherwise nobody could read the rest."""
+    if p.exists() and p.read_bytes()[:2] in translation.UTF16:
+        write(p, read(p))
+    with open(p, "a", encoding="utf-8", newline=newline) as f:
+        f.write(text)
+
+
 def read_json(p: Path, default):
     try:
         return json.loads(read(p)) if p.exists() else default
@@ -145,20 +153,18 @@ def archive_file() -> Path:
 def put_in_archive(entries: list[tuple[str, str]]) -> None:
     if not entries:
         return
-    with open(archive_file(), "a", encoding="utf-8", newline="") as f:
-        for header, text in entries:
-            f.write(f"===== {header} =====\r\n{text.strip()}\r\n\r\n")
+    append(archive_file(), "".join(f"===== {header} =====\r\n{text.strip()}\r\n\r\n" for header, text in entries))
 
 
 def remove_from_archive(file: Path, entries: list[tuple[str, str]]) -> None:
     """Items that are worn again are not in the archive any more."""
     if not entries or not file.is_file():
         return
-    content = file.read_bytes().decode("utf-8", "replace")
+    content = file.read_bytes().decode("utf-8", "surrogateescape")  # your own notes in another encoding stay as they are
     for header, text in entries:
         content = content.replace(f"===== {header} =====\r\n{text.strip()}\r\n\r\n", "", 1)
     if content.strip():
-        file.write_bytes(content.encode("utf-8"))
+        file.write_bytes(content.encode("utf-8", "surrogateescape"))
     else:
         file.unlink()
 
@@ -202,8 +208,8 @@ def new_drop(text: str) -> bool:
     # The clipboard has Windows line endings; inside the app texts are compared with \n, as when reading drops.txt.
     e = {"time": now(), "text": text.replace("\r\n", "\n").strip()}
     e["vendor"] = STATUS["vendor_mode"] and not re.search(r"(?m)^Note: ~(b/o|price) ", e["text"])  # with a price note it is a market offer
-    with LOCK, open(C.drops, "a", encoding="utf-8", newline="") as f:
-        f.write(f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
+    with LOCK:
+        append(C.drops, f"===== {drop_header(e)} =====\r\n{e['text'].replace(chr(10), chr(13) + chr(10))}\r\n\r\n")
     return e["vendor"]
 
 
@@ -2692,8 +2698,8 @@ def test_ai() -> None:
 def ai_history(title: str, answer: str) -> None:
     parts = title.split(" · ")  # “Check: …” stays: this is how ai_advice() recognises the check of a single item
     title = " · ".join(x if x.startswith("Check: ") else translation.ls(x) for x in parts) if title.startswith("Check: ") else translation.ls(title)
-    with LOCK, open(C.ai, "a", encoding="utf-8") as f:
-        f.write(f"## {now()} · {title}\n\n{answer.strip()}\n\n")
+    with LOCK:
+        append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
 
 
 def waystone_text(w: dict) -> str:
