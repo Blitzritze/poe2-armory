@@ -609,7 +609,10 @@ class Calculator:
         if info.get("gone"):
             problems.append(f"This version of Path of Building 2 is too new for the app ({', '.join(info['gone'])}).")
         for slot, text in texts.items():
-            if bad := item_problems(text, answer["items"].get(SLOTS[slot])):
+            there = answer["items"].get(SLOTS[slot])
+            if not there and slot in poeitem.CHARM_SLOTS[3:]:
+                continue  # it takes off charms above the slots it counts. No number changes, it only counts charms that are switched on
+            if bad := item_problems(text, there):
                 problems.append(f"{poeitem.SLOT_LABEL[slot]}: Path of Building 2 does not have “{'” and “'.join(bad[:3])}”.")
         problems += missing_parts(c, answer)
         unknown = {g["name"] for x in answer["groups"] if not x.get("source") for g in x["gems"] if not g["known"]}

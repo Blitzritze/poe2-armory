@@ -47,7 +47,7 @@ def text_of(node) -> str:
 class Pretended:
     """Answers like the process. The class attributes are what a test wants it to say."""
     stats, item_stats, problem, asked, started = STATS, {**STATS, "FireMaximumHitTaken": 1000}, None, [], 0
-    lost = False
+    lost = ""  # a slot
 
     def __init__(self, folder):
         self.folder, self.process, self.info = folder, None, {}
@@ -66,8 +66,7 @@ class Pretended:
             code = pob_code.read(arguments[0])
             self.weapon = next((text_of(code["items"][i]) for s, i in code["item_sets"][0]["slots"].items() if s == "Weapon 1"), "")
             items = {s: there(text_of(code["items"][i]).strip().replace(" - ", " — ")) for s, i in code["item_sets"][0]["slots"].items()}
-            if self.lost:
-                items.pop("Ring 1", None)
+            items.pop(self.lost, None)
             groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
             return {"stats": self.stats, "items": items, "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
         skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "EnemyDamage": 80, "Speed": 1.5, "TotalDot": 0}
@@ -428,11 +427,20 @@ class Calculating(unittest.TestCase):
 
     def test_refused(self):
         for name, change, reason in (("values", {"stats": {**STATS, "Life": 945}}, "Life: 900 in the game, 945 in Path of Building 2"),
-                                     ("item", {"lost": True}, "Ring 1: Path of Building 2 does not have “the whole item”.")):
+                                     ("item", {"lost": "Ring 1"}, "Ring 1: Path of Building 2 does not have “the whole item”.")):
             with self.subTest(name), mock.patch.multiple(self.process, **change):
                 a = self.asked()
                 self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [reason])
                 self.assertEqual(self.c.item(a, "ring2", RING), {"refused": True})
+                self.c.stop()
+
+    def test_a_charm_without_a_slot(self):
+        """Path of Building 2 takes off the charms above the slots it counts, for example while the reward of a quest is not chosen. That changes no number: it only counts charms that are switched on."""
+        charm = "Item Class: Charms\nRarity: Normal\nRuby Charm\n--------\nLasts 4 Seconds\n--------\nItem Level: 40\n--------\nUsed when you take Fire damage from a Hit"
+        for slot, problems in (("charm4", []), ("charm3", ["Charm 3: Path of Building 2 does not have “the whole item”."])):
+            with self.subTest(slot), mock.patch.object(self.process, "lost", pob_calc.SLOTS[slot]):
+                a = self.asked({"ring1": RING, slot: charm})
+                self.assertEqual(self.until(lambda a=a: self.c.character(a))["problems"], problems)
                 self.c.stop()
 
     def test_the_panel_is_older_than_the_gear(self):
