@@ -1702,6 +1702,7 @@
     "Game data not updated ({0}): {1}": "게임 데이터를 업데이트하지 못함({0}): {1}",
     "Backup: {0}": "백업: {0}",
     "Backup failed: {0}": "백업 실패: {0}",
+    "{0} could not be restored, the old content is in {1}: {2}": "{0} 파일을 복원하지 못했습니다. 이전 내용은 {1}에 있습니다: {2}",
     "Image for {0} not loaded: {1}": "{0} 이미지를 불러오지 못함: {1}",
     "Image search in the wiki skipped: {0}": "위키 이미지 검색을 건너뜀: {0}",
     "--folder must be directly inside {0}.": "--folder는 {0} 바로 아래에 있어야 합니다.",

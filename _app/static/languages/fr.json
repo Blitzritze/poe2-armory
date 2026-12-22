@@ -1703,6 +1703,7 @@
     "Game data not updated ({0}): {1}": "Données du jeu non mises à jour ({0}) : {1}",
     "Backup: {0}": "Sauvegarde : {0}",
     "Backup failed: {0}": "Échec de la sauvegarde : {0}",
+    "{0} could not be restored, the old content is in {1}: {2}": "Impossible de restaurer {0}, l’ancien contenu se trouve dans {1} : {2}",
     "Image for {0} not loaded: {1}": "Image de {0} non chargée : {1}",
     "Image search in the wiki skipped: {0}": "Recherche d’images dans le wiki ignorée : {0}",
     "--folder must be directly inside {0}.": "--folder doit se trouver directement dans {0}.",

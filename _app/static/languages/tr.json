@@ -1703,6 +1703,7 @@
     "Game data not updated ({0}): {1}": "Oyun verileri güncellenmedi ({0}): {1}",
     "Backup: {0}": "Yedek: {0}",
     "Backup failed: {0}": "Yedekleme başarısız: {0}",
+    "{0} could not be restored, the old content is in {1}: {2}": "{0} geri yüklenemedi, eski içerik {1} dosyasında: {2}",
     "Image for {0} not loaded: {1}": "Görsel yüklenemedi ({0}): {1}",
     "Image search in the wiki skipped: {0}": "Wiki’de görsel arama atlandı: {0}",
     "--folder must be directly inside {0}.": "--folder doğrudan şunun içinde olmalı: {0}.",

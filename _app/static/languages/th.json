@@ -1702,6 +1702,7 @@
     "Game data not updated ({0}): {1}": "อัปเดตข้อมูลเกมไม่ได้ ({0}): {1}",
     "Backup: {0}": "สำรองข้อมูล: {0}",
     "Backup failed: {0}": "สำรองข้อมูลไม่สำเร็จ: {0}",
+    "{0} could not be restored, the old content is in {1}: {2}": "กู้คืน {0} ไม่สำเร็จ เนื้อหาเดิมอยู่ใน {1}: {2}",
     "Image for {0} not loaded: {1}": "โหลดภาพของ {0} ไม่ได้: {1}",
     "Image search in the wiki skipped: {0}": "ข้ามการค้นหาภาพในวิกิ: {0}",
     "--folder must be directly inside {0}.": "--folder ต้องอยู่ใน {0} โดยตรง",

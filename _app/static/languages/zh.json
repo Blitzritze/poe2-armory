@@ -1702,6 +1702,7 @@
     "Game data not updated ({0}): {1}": "未能更新遊戲資料（{0}）：{1}",
     "Backup: {0}": "備份：{0}",
     "Backup failed: {0}": "備份失敗：{0}",
+    "{0} could not be restored, the old content is in {1}: {2}": "無法還原 {0}，原本的內容在 {1}：{2}",
     "Image for {0} not loaded: {1}": "未能載入 {0} 的圖片：{1}",
     "Image search in the wiki skipped: {0}": "略過 Wiki 圖片搜尋：{0}",
     "--folder must be directly inside {0}.": "--folder 必須直接位於 {0} 之內。",

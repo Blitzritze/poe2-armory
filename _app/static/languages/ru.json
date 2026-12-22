@@ -1703,6 +1703,7 @@
     "Game data not updated ({0}): {1}": "Данные игры не обновлены ({0}): {1}",
     "Backup: {0}": "Резервная копия: {0}",
     "Backup failed: {0}": "Не удалось создать резервную копию: {0}",
+    "{0} could not be restored, the old content is in {1}: {2}": "Не удалось восстановить {0}, прежнее содержимое находится в {1}: {2}",
     "Image for {0} not loaded: {1}": "Картинка для {0} не загружена: {1}",
     "Image search in the wiki skipped: {0}": "Поиск картинок в вики пропущен: {0}",
     "--folder must be directly inside {0}.": "Папка из --folder должна лежать прямо в {0}.",
