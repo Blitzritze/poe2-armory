@@ -171,15 +171,25 @@ class Backup(Demo):
 
 
 class Background(Demo):
-    def test_one_file_that_cannot_be_saved(self):
-        """The loop runs until the app is closed. If it ends, there are no new game data, no passive tree and no patch notes any more."""
-        class End(BaseException):
-            pass
-        jobs = {n: mock.Mock(return_value=None) for n in ("complete_gear", "renew_tree", "load_images", "load_missing_supports", "check_patch", "load_game_data")}
-        with mock.patch.multiple(server, **jobs), mock.patch.object(server.gamedata, "monsters", mock.Mock(side_effect=PermissionError(13, "in use"))), \
-                mock.patch.object(server.gamedata, "is_due", lambda patch: "no data yet"), mock.patch.object(server.time, "sleep", mock.Mock(side_effect=End)), self.assertRaises(End):
-            server.check_loop()
-        self.assertEqual({n: j.call_count for n, j in jobs.items()}, dict.fromkeys(jobs, 1))
+    """The loops run until the app is closed. If one ends, there are no new game data, no passive tree, no patch notes or no updates any more."""
+    class End(BaseException):
+        pass
+
+    def test_whatever_fails_the_others_go_on(self):
+        names = ("complete_gear", "renew_tree", "load_images", "load_missing_supports", "check_patch", "load_game_data")
+        for broken in ("monsters", *names):
+            for error in (PermissionError(13, "in use"), AttributeError("'list' object has no attribute 'get'")):
+                jobs = {n: mock.Mock(return_value=None, side_effect=error if n == broken else None) for n in ("monsters", *names)}
+                with self.subTest(broken=broken, error=error), mock.patch.multiple(server, **{n: jobs[n] for n in names}), \
+                        mock.patch.multiple(server.gamedata, monsters=jobs["monsters"], is_due=lambda patch: "no data yet"), \
+                        mock.patch.object(server.time, "sleep", mock.Mock(side_effect=self.End)), self.assertRaises(self.End):
+                    server.check_loop()
+                self.assertEqual({n: j.call_count for n, j in jobs.items()}, dict.fromkeys(jobs, 1), broken)
+
+    def test_looking_for_updates_goes_on(self):
+        with mock.patch.object(server.ai, "_read", mock.Mock(side_effect=PermissionError(13, "in use"))), \
+                mock.patch.object(server.time, "sleep", mock.Mock(side_effect=[None, self.End])), self.assertRaises(self.End):
+            server.update_loop()
 
 
 if __name__ == "__main__":

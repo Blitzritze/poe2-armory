@@ -2320,20 +2320,16 @@ def renew_tree() -> None:
 
 def check_loop() -> None:
     """Every 6 hours: missing images, new patch notes, then the game data if needed."""
+    def game_data() -> None:
+        if reason := gamedata.is_due(patch_key()):
+            load_game_data(reason)
     while True:
-        for job in (lambda: gamedata.monsters(load=True), complete_gear):  # the first one: a small file a week, for armour and evasion in per cent
+        for job in (lambda: gamedata.monsters(load=True),  # a small file a week, for armour and evasion in per cent
+                    complete_gear, renew_tree, load_images, lambda: C is None or load_missing_supports(), check_patch, game_data):
             try:
                 job()
-            except OSError as e:  # another program has the file open: next time
-                translation.report(f"ERROR while saving: {e}")
-        renew_tree()
-        load_images()
-        if C is not None:
-            load_missing_supports()
-        check_patch()
-        reason = gamedata.is_due(patch_key())
-        if reason:
-            load_game_data(reason)
+            except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time, and the others go on
+                translation.problem(e, "check_loop")
         time.sleep(6 * 3600)
 
 
@@ -4736,8 +4732,11 @@ def update_loop() -> None:
     """Looks shortly after the start and then once a day, if it is not switched off."""
     time.sleep(8)
     while True:
-        if ai._read().get("update_check", True) is not False:
-            look_for_update()
+        try:
+            if ai._read().get("update_check", True) is not False:
+                look_for_update()
+        except Exception as e:  # noqa: BLE001 - tomorrow again
+            translation.problem(e, "update_loop")
         time.sleep(UPDATE_CHECK_H * 3600)
 
 
