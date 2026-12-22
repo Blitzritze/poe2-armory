@@ -198,6 +198,8 @@ class Tree(Page):
         """The page goes back to the target of your act, as after deleting it here."""
         self.same((["1", "1+2+8", "4"], 20, [0, "choose", "own"], [1000, "gone", None], [3000, "poll", None], [3500, "target", 8]),
                   (["1", "1+2+8", "4"], 20, [0, "choose", "own"], [1000, "gone", None], [1100, "target", 7], [3000, "target", 8], [6000, "poll", None]))
+        now = self.after((20, [0, "current", 5], [900, "own", 7], [2000, "gone", None], [3000, "poll", None], [3500, "undo", None]))
+        self.assertEqual(now, [["1", "1+2", "4", "the same", ""]], "“Undo” takes back the click before that one")
 
     def test_the_log_after_a_question_without_an_answer(self):
         """The points of the log arrive although the page could not ask for the chosen target in between."""

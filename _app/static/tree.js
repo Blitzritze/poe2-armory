@@ -37,6 +37,7 @@ const isDeleted = (id, a) => !/^(current|final|[1-6])$/.test(id) && !a.status.ta
 function loaded(a) {
   TREE.status = a.status; TREE.info = a; TREE.points = a.points || TREE.points;
   if (TREE.targetChoice && isDeleted(TREE.targetChoice, a)) TREE.targetChoice = null;
+  TREE.undo = TREE.undo.filter(u => !isDeleted(u.id, a)); showUndo();
   for (const [id, changes] of TREE.unsaved) put(treeCalled(id), changes);
 }
 
@@ -559,9 +560,7 @@ async function manageTargets(data) {
   try {
     await saveNow();
     const a = await api('/api/tree/targets', data);
-    if (data.action === 'delete') {  // “Undo” cannot bring anything back there any more
-      TREE.unsaved.delete(data.key); TREE.undo = TREE.undo.filter(u => u.id !== data.key); showUndo();
-    }
+    if (data.action === 'delete') TREE.unsaved.delete(data.key);
     TREE.targetChoice = data.action === 'delete' ? null : (a.target_key || TREE.targetChoice);
     loaded(a); TREE.info = data.action === 'delete' ? await api(treePath()) : a;
     renderTreePage(); draw();
