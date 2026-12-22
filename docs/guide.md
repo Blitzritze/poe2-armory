@@ -120,7 +120,7 @@ The Character tab then shows the average damage per hit of your skills, and how 
 
 Damage is calculated as in the skill window of the game: with full Life and Mana, without an enemy, and without damage of a random element. The largest hits and the damage in brackets are for the enemy you choose: normal monsters of your level, a boss or a pinnacle boss. Charges, other temporary effects and ailments such as Ignite are not included.
 
-**Passive tree:** every point under **What next?** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. Point at one to see the whole way in light blue, click it to keep the way. With **No extra cost** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
+**Passive tree:** every point under **What next?** shows what it changes. **Strong notables nearby** lists what is within five points, sorted by what every point brings, for the skill you choose or for the largest hits you survive. The way to a notable is included, because some passives only work together. If there are several ways, the app calculates all of them and shows the best one, even if it is a point longer. The attributes on the way are not included. If a way begins at a point that you have only taken for one weapon set, it only counts for this set, and the app says so. Point at one to see the whole way in light blue, click it to keep the way. With **No extra cost** the list leaves out everything that raises the Mana or Life cost. ★ is in your target tree. **Point at any passive in the tree** and its tooltip shows what it changes: what an allocated one gives you, what another one would bring alone, and what it brings with the way there. **Your character** names the rest, for example Life, regeneration or the chance to evade. **Not counted** are lines that Path of Building 2 does not understand, about one in seven: such a passive can be better than its numbers. The best way lights up in the tree, also without Path of Building 2, then it is the shortest one.
 
 **Skills:** every support shows how much damage it adds, damage per hit and speed together. **Would add damage** names the best ones of those the game recommends and of your guide. If all sockets are taken, compare them with your weakest support. “No damage” does not mean useless: area, duration and ailments are not part of the damage. Cost, area and duration are next to it if they change.
 
@@ -175,7 +175,7 @@ An item copied from the market has a price note and becomes a market offer. The 
 
 On the left is what you wear, on the right are your values. At the top you see your level, your act and when you last entered the values. **What stands out** comes first: low resistances, what falls below 75% in the next act, requirements you do not meet or only just meet, and slots without an item. Each resistance also shows its value in the next act. **Gear according to the guide** and **What your gear gives, and the tightest requirements** are folded up below the inventory.
 
-The app keeps the values up to date when you level, finish quests or swap items. A value that has changed since you last entered it is blue. If something differs from the game, click **Update values**, change it and click **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **More** and **Read screenshot**, and choose the picture. The AI fills in the fields, and you check them before you click **Apply**.
+The app keeps the values up to date when you level, finish quests or swap items. A value that has changed since you last entered it is blue. Life, Energy Shield and Mana are then only estimated, because passives and other bonuses can change them too. If something differs from the game, click **Update values**, change it and click **Apply**. You can also take a screenshot of the panel with `Win+Shift+S`, click **More** and **Read screenshot**, and choose the picture. The AI fills in the fields, and you check them before you click **Apply**.
 
 **Attributes and resistances from quests** count as soon as you tick the quest off under [Campaign](#campaign).
 
@@ -473,7 +473,7 @@ What happens after **Update now**:
 1. The app downloads the new version and compares its checksums. Usually this is about 2 MB. Only if Python or the overlay has a new version, it is the whole package.
 2. It copies your data files to `archive\backups\before <version>` of each character and keeps the replaced app files in `_update`.
 3. It replaces its own files and restarts. Character folders, settings, images and game data are not touched.
-4. If the new version does not answer within 90 seconds, the old files come back and the old version starts again.
+4. If the new version does not answer within 90 seconds, the old files come back and the old version starts again. The same happens at the next start if the PC is switched off during step 3. You can then start the update again.
 
 If you cloned the repository with Git, the app only tells you about new versions. Use `git pull` then.
 
@@ -486,6 +486,8 @@ Click **Self-test** in the Settings tab. The app checks the game log, the langua
 ## Your files
 
 All files are plain text and stay in the folder of your character. Once a day the app copies them to `archive\backups\daily` and keeps the last 14 days.
+
+If a file with the ending `.json` can no longer be read, for example after a power failure, the app puts the newest backup in its place at the next start and tells you. The damaged file stays next to it, with `damaged` in its name.
 
 <details>
 <summary>All files</summary>

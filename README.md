@@ -237,7 +237,7 @@ The setup asks you once. Later you find the choice under **Settings**. It applie
 
 | Provider | How you pay | Status |
 |---|---|---|
-| **Claude** (default) | Your Claude plan, through [Claude Code](https://code.claude.com/docs) | Tested with Opus 5.5 and Opus 5.6 |
+| **Claude** (default) | Your Claude plan, through [Claude Code](https://code.claude.com/docs) | Uses Opus 5.6. Also tested with Opus 5.5 |
 | **ChatGPT** | Your ChatGPT plan, through the Codex CLI | Experimental |
 | **Google Gemini** | Your Google account, through the Antigravity CLI | Experimental |
 | **Mistral** | Your Mistral account, through the Vibe CLI | Experimental |
