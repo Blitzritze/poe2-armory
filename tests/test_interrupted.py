@@ -169,21 +169,44 @@ class Backup(Demo):
         self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
         self.assertIsNone(server.make_backup(), "one is enough")
 
-
-    def test_the_folder_cannot_get_its_name(self):
-        """Windows refuses that while another program, for example a virus scanner, looks at one of the files."""
+    def test_the_app_ends_at_any_moment(self):
+        """Whatever has the name of the day and no mark next to it is complete. A folder cannot be renamed: Windows refuses that while another
+        program, for example a virus scanner, looks at one of the files."""
+        class End(BaseException):
+            pass
+        copy = shutil.copytree
         files = {p.name: p.read_bytes() for p in server.C.dir.iterdir() if p.is_file()}
-        with mock.patch.object(Path, "rename", mock.Mock(side_effect=PermissionError(5, "Access is denied"))):
-            day = server.make_backup()
-            self.assertEqual({p.name: p.read_bytes() for p in day.iterdir()}, files)
-            self.assertIsNone(server.make_backup(), "one is enough")
-        self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
+        daily = server.C.archive / "backups" / "daily"
+        for at in range(1, 200):
+            shutil.rmtree(daily, ignore_errors=True)
+            steps = 0
+
+            def step(function):
+                def run(*a, **k):
+                    nonlocal steps
+                    steps += 1
+                    if steps == at:
+                        raise End
+                    return function(*a, **k)
+                return run
+            with mock.patch.multiple(Path, rename=mock.Mock(side_effect=PermissionError(5, "Access is denied")), **{n: step(getattr(Path, n)) for n in ("mkdir", "touch", "unlink")}), \
+                 mock.patch.multiple(shutil, copy2=step(shutil.copy2), copytree=lambda a, b: copy(a, b, copy_function=shutil.copy2)):
+                try:
+                    server.make_backup()
+                    break
+                except End:
+                    pass
+            day = server.make_backup() or next(daily.iterdir())
+            self.assertEqual(({p.name: p.read_bytes() for p in day.iterdir()}, [p.name for p in daily.iterdir()]), (files, [day.name]), f"step {at}")
+        self.assertGreater(at, len(files))
+        self.assertIsNone(server.make_backup(), "one is enough")
 
     def test_an_interrupted_backup_of_another_day_is_removed(self):
         """Otherwise it would count as one of the last 14 days."""
-        old = server.C.archive / "backups" / "daily" / "2026-12-01.part"
+        old = server.C.archive / "backups" / "daily" / "2026-12-01"
         old.mkdir(parents=True)
         (old / "gear.txt").write_bytes(b"half")
+        (old.parent / "2026-12-01.unfinished").touch()
         day = server.make_backup()
         self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
 

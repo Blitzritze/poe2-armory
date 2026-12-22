@@ -4606,17 +4606,20 @@ def make_backup() -> Path | None:
     """Once a day: copies all data files of the character folder to archive\\backups\\daily\\<date>.
     The last 14 days are kept."""
     target = C.archive / "backups" / "daily" / f"{datetime.now():%Y-%m-%d}"
-    if target.exists():
+    mark = target.with_name(target.name + ".unfinished")  # is there as long as files are being copied
+    if target.exists() and not mark.exists():
         return None
-    part = target.with_name(target.name + ".part")  # gets its name when it is complete, an interrupted one is made again
-    for old in target.parent.glob("*.part"):
-        shutil.rmtree(old, ignore_errors=True)
-    part.mkdir(parents=True, exist_ok=True)
+    for old in target.parent.glob("*.unfinished"):  # interrupted, with only some of the files
+        shutil.rmtree(old.with_suffix(""), ignore_errors=True)
+        if not old.with_suffix("").exists():
+            old.unlink()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    mark.touch()
+    target.mkdir(exist_ok=True)
     for p in C.dir.iterdir():
         if p.is_file() and p.suffix.lower() in (".json", ".md", ".txt") and not p.name.endswith(".tmp"):
-            shutil.copy2(p, part / p.name)
-    characters._move(part, target)  # copies it if another program looks at a file right now
-    shutil.rmtree(part, ignore_errors=True)
+            shutil.copy2(p, target / p.name)
+    mark.unlink()
     days = sorted(x for x in target.parent.iterdir() if x.is_dir())
     for old in days[:-BACKUP_DAYS]:
         shutil.rmtree(old, ignore_errors=True)
