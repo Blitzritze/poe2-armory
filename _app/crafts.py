@@ -19,10 +19,13 @@ OMENS = {  # what an omen does with the next orb: (orb, "prefix" or "suffix" if 
     "Omen of Sinistral Coronation": ("Regal Orb", "prefix"), "Omen of Dextral Coronation": ("Regal Orb", "suffix"),
     "Omen of Sinistral Exaltation": ("Exalted Orb", "prefix"), "Omen of Dextral Exaltation": ("Exalted Orb", "suffix"), "Omen of Greater Exaltation": ("Exalted Orb", "two"),
     "Omen of Sinistral Erasure": ("Chaos Orb", "removes prefix"), "Omen of Dextral Erasure": ("Chaos Orb", "removes suffix"), "Omen of Whittling": ("Chaos Orb", "removes lowest"),
-    "Omen of Sinistral Annulment": ("Orb of Annulment", "removes prefix"), "Omen of Dextral Annulment": ("Orb of Annulment", "removes suffix"),
+    "Omen of Sinistral Annulment": ("Orb of Annulment", "removes prefix"), "Omen of Dextral Annulment": ("Orb of Annulment", "removes suffix"), "Omen of Greater Annulment": ("Orb of Annulment", "takes two"),
     "Omen of Sinistral Crystallisation": ("Essence", "removes prefix"), "Omen of Dextral Crystallisation": ("Essence", "removes suffix"),
     "Omen of Sinistral Necromancy": ("Desecration", "prefix"), "Omen of Dextral Necromancy": ("Desecration", "suffix"),
+    "Omen of Chance": ("Orb of Chance", "not destroyed"), "Omen of the Ancients": ("Orb of Chance", "any unique"), "Omen of Corruption": ("Vaal Orb", "always changes"),
+    "Omen of the Blessed": ("Divine Orb", "only implicit"), "Omen of Sanctification": ("Divine Orb", "sanctify"),
 }
+LEAST_TO_FRACTURE = 4  # modifiers that can be fractured
 JEWELLERY = ("Amulets", "Rings")
 # Materials of the castles: they raise a modifier of your choice by one tier, up to this item level
 UPGRADES, UPGRADE_UP_TO = {"weapon": ("Sanguar Resin", "Crimson Copper"), "armour": ("Sanguar Thread", "Crimson Leather"), "jewellery": ("Sanguar Oil", "Crimson Silver")}, 35
@@ -71,9 +74,20 @@ def affixes(item: dict) -> list[dict]:
     return [m for m in item["mods"] if m["kind"] in KINDS]
 
 
-def can_come(item: dict, kinds: list[str], groups: set[str]) -> list[dict]:
-    """The best tier of every modifier that the item can still get, in the order of the data."""
-    return [m for m in wanted.possible(item, item.get("ilvl") or 0) if m["kind"] in kinds and not groups & set(m["groups"])]
+def can_come(item: dict, kinds: list[str], groups: set[str], orbs: list[dict]) -> list[dict]:
+    """Every modifier that the item can still get, in the order of the data: its best tier, and as "weakest" the one that comes with bad luck.
+
+    orbs: a Minimum Modifier Level takes the weaker tiers away, but never the best one, so no modifier is excluded by it."""
+    level, least, tiers = item.get("ilvl") or 0, min((o["least"] for o in orbs), default=0), {}
+    for e in map(_entry, gamedata.data()["pages"][gamedata.page_for(item)]["normal"]):
+        if e["level"] <= level:
+            tiers.setdefault((e["kind"], tuple(e["groups"]), gamedata._template(e["text"])), []).append(e)
+    out = []
+    for m in wanted.possible(item, level):
+        if m["kind"] in kinds and not groups & set(m["groups"]):
+            low = min((e for e in tiers[(m["kind"], tuple(m["groups"]), gamedata._template(m["text"]))] if e["level"] >= min(least, m["level"])), key=lambda e: e["level"])
+            out.append({**m, "weakest": low["text"] if low["text"] != m["text"] else ""})
+    return out
 
 
 def _entry(e: list) -> dict:
@@ -97,10 +111,15 @@ def _step(do: str, sort: str, orbs: list[dict], **more) -> dict:
     return {"do": do, "sort": sort, "orbs": orbs, "kinds": [], "mods": [], "loses": [], "omens": [], **more}
 
 
-def steps(item: dict | None, stash: dict) -> list[dict]:
-    """[{"do", "sort": "sure" | "open" | "loses", "orbs": [{"name", "amount", "least"}], "kinds", "mods", "loses", "omens"}]
+def _sorted(found: list[dict]) -> list[dict]:
+    return sorted(found, key=lambda s: ("sure", "open", "loses", "ruin").index(s["sort"]))
 
-    sure: the result is known. open: it is random, but nothing is lost. loses: a modifier the item has can go.
+
+def steps(item: dict | None, stash: dict) -> list[dict]:
+    """[{"do", "sort": "sure" | "open" | "loses" | "ruin", "orbs": [{"name", "amount", "least"}], "kinds", "mods", "loses", "omens"}]
+
+    sure: the result is known. open: it is random, but nothing is lost. loses: it can get worse, mostly because a modifier can go.
+    ruin: afterwards the item can be gone or can never be changed again.
     mods: what can come, or exactly what comes with sort “sure” and with an essence. loses: numbers of the prefixes and suffixes that can go."""
     page = gamedata.page_for(item) if item else None
     if not page or item["rarity"] not in ("Normal", "Magic", "Rare") or LOCKED & set(item["flags"]) or item["class"] in wanted.SKIPPED:
@@ -137,6 +156,11 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         if found:
             out.append(_step(do, sort, found, **more))
 
+    def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, **more) -> None:
+        """A step that adds random modifiers."""
+        found = orbs(orb, LEVELS.get(orb, (0,)))
+        add(do, sort, found, kinds=kinds, mods=can_come(item, kinds, groups if taken is None else taken, found), omens=omens(orb, kinds), **more)
+
     # --- what is certain
     runes = [{"kind": "rune", "name": n, "groups": [], "text": text, "level": 0, "amount": has[n]} for n, text in data["sockets"] if n in has]
     more_sockets = bool(data["sockets"]) and "Artificer's Orb" in has and item["class"] not in NO_ARTIFICER and (item.get("sockets") or 0) < (2 if item["class"] in TWO_SOCKETS else 1)
@@ -144,8 +168,11 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         out.append(_step("rune", "sure", [], mods=runes, first="" if item.get("sockets") else "Artificer's Orb"))
     if more_sockets:
         add("socket", "sure", orbs("Artificer's Orb"))
+    if rarity == "Normal":
+        add("chance", "ruin", orbs("Orb of Chance"), omens=omens("Orb of Chance", [*KINDS]))
+    add("vaal", "ruin", orbs("Vaal Orb"), omens=omens("Vaal Orb", [*KINDS]))
     if unnamed:
-        return out
+        return _sorted(out)
     unknown = any(not m.get("info") for m in own)  # it could have a group that the app does not see
     where = place(item["class"])
     if rarity == "Magic":
@@ -158,23 +185,23 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
 
     # --- random, nothing is lost
     if rarity == "Normal":
-        add("transmute", "open", orbs("Orb of Transmutation", LEVELS["Orb of Transmutation"]), kinds=[*KINDS], mods=can_come(item, [*KINDS], groups))
-        add("alchemy", "open", orbs("Orb of Alchemy"), kinds=[*KINDS], mods=can_come(item, [*KINDS], groups), omens=omens("Orb of Alchemy", [*KINDS]))
+        come("transmute", "open", "Orb of Transmutation", [*KINDS])
+        come("alchemy", "open", "Orb of Alchemy", [*KINDS])
     if rarity == "Magic":
         if kinds := free(MOST["Magic"]):
-            add("augment", "open", orbs("Orb of Augmentation", LEVELS["Orb of Augmentation"]), kinds=kinds, mods=can_come(item, kinds, groups))
-        add("regal", "open", orbs("Regal Orb", LEVELS["Regal Orb"]), kinds=[*KINDS], mods=can_come(item, [*KINDS], groups), omens=omens("Regal Orb", [*KINDS]))
-        add("alchemy", "loses", orbs("Orb of Alchemy"), kinds=[*KINDS], mods=can_come(item, [*KINDS], set()), loses=everything, omens=omens("Orb of Alchemy", [*KINDS]))
+            come("augment", "open", "Orb of Augmentation", kinds)
+        come("regal", "open", "Regal Orb", [*KINDS])
+        come("alchemy", "loses", "Orb of Alchemy", [*KINDS], set(), loses=everything)
     if rarity == "Rare":
         kinds = free(MOST["Rare"])
         if kinds:
-            add("exalt", "open", orbs("Exalted Orb", LEVELS["Exalted Orb"]), kinds=kinds, mods=can_come(item, kinds, groups), omens=omens("Exalted Orb", kinds))
+            come("exalt", "open", "Exalted Orb", kinds)
         bone = gamedata.desecration(item, has, data["desecrated"], groups)
         bones = [{"name": b["name"], "amount": b["amount"], "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in (bone or {}).get("bones", []) if b["usable"]]
         if bones:
             special = [{**_entry(e), "special": True} for e in data["desecrated"] if e[2] <= level and not groups & set(e[3])]
             some = kinds or [*KINDS]
-            add("desecrate", "open" if kinds else "loses", bones, kinds=some, mods=[m for m in special if m["kind"] in some] + can_come(item, some, groups), loses=[] if kinds else everything,
+            add("desecrate", "open" if kinds else "loses", bones, kinds=some, mods=[m for m in special if m["kind"] in some] + can_come(item, some, groups, bones), loses=[] if kinds else everything,
                 omens=omens("Desecration", some))
 
         # --- a modifier can be lost
@@ -185,10 +212,14 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
             found = [{"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level]
             add("forgemark", "loses", found, loses=everything, choose=True)
         if everything:
-            add("chaos", "loses", orbs("Chaos Orb", LEVELS["Chaos Orb"]), kinds=[*KINDS], mods=can_come(item, [*KINDS], groups), loses=everything, omens=omens("Chaos Orb", [*KINDS]))
+            come("chaos", "loses", "Chaos Orb", [*KINDS], loses=everything)
+        if not fractured and sum("desecrated" not in m["flags"] for m in own) >= LEAST_TO_FRACTURE:
+            add("fracture", "loses", orbs("Fracturing Orb"))
     if everything:
         add("annul", "loses", orbs("Orb of Annulment"), loses=everything, omens=omens("Orb of Annulment", [*KINDS]))
-    return sorted(out, key=lambda s: ("sure", "open", "loses").index(s["sort"]))
+    if own:
+        add("divine", "loses", orbs("Divine Orb"), omens=[o for o in omens("Divine Orb", [*KINDS]) if o["does"] != "sanctify" or rarity == "Rare"])
+    return _sorted(out)
 
 
 def short(found: list[dict]) -> dict | None:

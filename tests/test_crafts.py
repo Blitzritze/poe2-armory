@@ -127,6 +127,27 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", "mana", "shield", "fire", "cold"), "Exalted Orb", *omens)
         self.assertEqual(s["exalt"]["omens"], [], "one suffix is left anyway")
 
+    def test_the_weakest_tier_can_come_too(self):
+        life = lambda *orbs: next(m for m in self.steps(text("Rare", "fire", level=40), *orbs)["exalt"]["mods"] if "Life" in m["text"])  # noqa: E731
+        self.assertEqual((life("Exalted Orb")["text"], life("Exalted Orb")["weakest"]), ("+(30-39) to maximum Life", "+(10-19) to maximum Life"))
+        self.assertEqual(life("Greater Exalted Orb")["weakest"], "", "from level 35 on only the best tier is left, although it needs less")
+        self.assertTrue(all(m["weakest"] == "" for m in self.steps(text("Rare", "life"), "Exalted Orb")["exalt"]["mods"]), "the others have a single tier")
+
+    def test_everything_that_can_come_is_there(self):
+        r = self.steps(text("Rare", "life", "fire"), "Exalted Orb")["exalt"]
+        self.assertEqual(self.come(r), {"Teal", "Stout", "Spiked", "of the Bear", "of Light"}, "also what helps nobody. Haste needs item level 60")
+
+    def test_what_can_ruin_an_item(self):
+        orbs = ("Vaal Orb", "Orb of Chance", "Divine Orb", "Fracturing Orb")
+        sorts = lambda item: {k: s["sort"] for k, s in self.steps(item, *orbs).items()}  # noqa: E731
+        self.assertEqual(sorts(text("Normal")), {"chance": "ruin", "vaal": "ruin"})
+        self.assertEqual(sorts(text("Magic", "life")), {"divine": "loses", "vaal": "ruin"})
+        self.assertEqual(sorts(text("Rare", "life", "mana", "fire", "cold")), {"fracture": "loses", "divine": "loses", "vaal": "ruin"})
+        self.assertNotIn("fracture", sorts(text("Rare", "life", "mana", "fire")), "it takes four")
+        self.assertNotIn("fracture", sorts(text("Rare", "life", "mana", "fire", "bone")), "a desecrated modifier does not count")
+        self.assertNotIn("fracture", sorts(text("Rare", "life", "mana", "shield", "fire", "locked")), "only one can be fractured")
+        self.assertEqual(sorts(text("Rare", "life", flags="Corrupted")), {})
+
     def test_the_way_to_six(self):
         def way(item):
             return [(w["name"], w["need"]) for w in crafts.way(poeitem.parse(item), {})]

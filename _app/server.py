@@ -4295,14 +4295,14 @@ def craft_advice(where: str, id_: str) -> dict:
             for m in s["mods"]:
                 changed = crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
                 m["effect"], better = effect(changed)
-                m["better"] = better and s["sort"] != "loses"  # the numbers are with everything the item has now, and here something of it goes
+                m["better"] = better and s["sort"] in ("sure", "open")  # the numbers are with everything the item has now, and here something of it goes
                 m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None
             s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"]), "effect": removed[k], "value": round(wanted.value(removed[k]), 1) if removed[k] else None} for k in s["loses"]]
     else:
         for s in found:
             s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"])} for k in s["loses"]]
     way = crafts.way(item, stash)
-    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", "")) for z in x.split(" / ")]
+    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("weakest", "")) for z in x.split(" / ")]
     return with_words({**out, "steps": found, "way": way, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
                       *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb")
 

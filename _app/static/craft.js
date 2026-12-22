@@ -18,14 +18,33 @@ const CRAFT_SAYS = {
   desecrate: s => s.sort === 'loses' ? L('Removes a random modifier. For it you choose one of three at the Well of Souls') : L('Adds a modifier, you choose one of three at the Well of Souls'),
   perfect: () => L('Removes a random modifier and adds exactly this'),
   forgemark: () => L('Replaces a modifier of your choice with a random one at the Reforging Bench. Then the item is fractured'),
-  chaos: () => L('Removes a random modifier and adds a random one'),
+  chaos: () => L('Removes a random modifier and adds a random one. The one that goes can come back with another tier'),
   annul: () => L('Removes a random modifier'),
+  divine: () => L('Rolls the values of its modifiers again, within their ranges. They can get lower'),
+  fracture: () => L('Locks a random modifier for good'),
+  chance: () => L('Makes it unique or destroys it'),
+  vaal: () => L('Changes it unpredictably and corrupts it. After that, hardly anything on it can be changed'),
+};
+// Bad luck. what: the modifier that would be missed most, with its effect
+const CRAFT_WORST = {
+  open: () => L('Worst case: a modifier that does not help you, and its place is taken.'),
+  alchemy: s => s.sort === 'loses' ? L('Worst case: everything it has is gone, and the new modifiers do not help you.') : L('Worst case: four modifiers that do not help you.'),
+  chaos: (s, what) => L`Worst case: you lose ${what} and get a modifier that does not help you.`,
+  perfect: (s, what) => L`Worst case: you lose ${what}.`,
+  annul: (s, what) => L`Worst case: you lose ${what}.`,
+  forgemark: () => L('Worst case: a modifier that does not help you, and it stays for good.'),
+  fracture: () => L('Worst case: the wrong modifier stays for good.'),
+  divine: () => L('Worst case: every value drops to the lowest of its range.'),
+  chance: () => L('Worst case: the item is gone.'),
+  vaal: () => L('Worst case: it is worse than before, and you can hardly repair it.'),
 };
 const CRAFT_OMEN = {
   prefix: () => L('only a prefix'), suffix: () => L('only a suffix'), two: () => L('two modifiers at once'), 'most prefixes': () => L('as many prefixes as possible'), 'most suffixes': () => L('as many suffixes as possible'),
   'removes prefix': () => L('removes only a prefix'), 'removes suffix': () => L('removes only a suffix'), 'removes lowest': () => L('removes the modifier with the lowest level'),
+  'takes two': () => L('removes two modifiers'), 'not destroyed': () => L('the item is not destroyed'), 'any unique': () => L('a random unique item of the same class'), 'always changes': () => L('it always changes something'),
+  'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'),
 };
-const CRAFT_SORTS = [['sure', () => L('Certain')], ['open', () => L('Random, but nothing is lost')], ['loses', () => L('Random, and you can lose a modifier')]];
+const CRAFT_SORTS = [['sure', () => L('Certain')], ['open', () => L('Random, but nothing is lost')], ['loses', () => L('Random, and it can get worse')], ['ruin', () => L('Can ruin the item')]];
 const CRAFT_ROWS = 4;
 
 function craftBox(from, id, short) {
@@ -39,24 +58,35 @@ const craftOrb = o => `${iconImg([o.name], 'mini-image')}<b>${esc(G(o.name))}</b
 
 function craftRow(m, better) {
   const say = m.effect ? wantedShort(m.effect, '') : '';
-  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? `<span class="quiet">${withRange(G(m.old))} →</span> ` : ''}${craftText(m.text)}` +
+  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? `<span class="quiet">${withRange(G(m.old))} →</span> ` : ''}${craftText(m.text)}${m.weakest ? `<span class="craft-weak">${L`weakest: ${esc(range(m.weakest.split(' / ').map(G).join(' / ')))}`}</span>` : ''}` +
     `${m.better && !better ? ` <span class="craft-better">${L('then better than yours')}</span>` : ''}</span><span class="want-effect small">${say}</span></div>`;
 }
 function craftStep(s, d) {
   const numbers = s.mods.some(m => m.effect), sure = s.sort === 'sure' || s.do === 'perfect', texts = JSON.stringify(s.mods.map(m => m.text));
   const same = !sure && s.mods.length && d.steps.slice(0, d.steps.indexOf(s)).find(x => x.sort !== 'sure' && JSON.stringify(x.mods.map(m => m.text)) === texts);
   if (same) return craftFrame(s, `<div class="small quiet">${L`The same modifiers can come as with ${esc(G(same.orbs[0].name))}.`}</div>`);
-  const rows = numbers ? s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : s.mods, useful = numbers && !sure ? rows.filter(m => m.value >= .5) : rows;
-  const shown = numbers || sure ? useful.slice(0, CRAFT_ROWS) : [], rest = useful.slice(shown.length);
-  return craftFrame(s, shown.map(m => craftRow(m, d.better)).join('') + (numbers && !sure && !useful.length && !d.pending ? `<div class="small quiet">${L('Nothing that can come helps your build noticeably.')}</div>` : '') +
-    (rest.length ? `<details class="more" ${stayOpen(`craft-${d.key}-${s.do}-${s.orbs[0]?.name || ''}`)}><summary>${shown.length ? L`${rest.length} more` : L('What can come')}</summary>${rest.map(m => craftRow(m, d.better)).join('')}</details>` : ''));
+  const rows = numbers ? s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : s.mods, draw = list => list.map(m => craftRow(m, d.better)).join('');
+  const useful = numbers && !sure ? rows.filter(m => m.value >= .5) : rows, shown = numbers || sure ? useful.slice(0, CRAFT_ROWS) : [], rest = useful.slice(shown.length);
+  // Bad luck belongs to it, so the rest is listed as well. Path of Building does not see every use, for example more rarity, so it is not called useless
+  const useless = numbers && !sure ? rows.filter(m => m.effect && m.value < .5) : [], unknown = numbers && !sure && !d.pending ? rows.filter(m => !m.effect) : [];
+  const fold = (name, title, list) => list.length ? `<details class="more" ${stayOpen(`craft-${d.key}-${s.do}-${s.orbs[0]?.name || ''}-${name}`)}><summary>${title}</summary>${draw(list)}</details>` : '';
+  const count = !numbers || sure || d.pending ? '' : `<div class="small">${useful.length ? L`${rows.length} modifiers can come, ${useful.length} of them help your build noticeably.` : L('Nothing that can come helps your build noticeably.')}</div>`;
+  const gross = count && useful.length && s.loses.length ? `<div class="small quiet">${L('What you lose is not deducted from these numbers.')}</div>` : '';
+  const secret = ['forgemark', 'vaal'].includes(s.do) ? `<div class="small">${L('The app does not know what can come here.')}</div>` : '';
+  return craftFrame(s, secret + count + gross + draw(shown) +
+    fold('more', shown.length ? L`${rest.length} more` : L('What can come'), rest) + fold('useless', L`Hardly changes your numbers (${useless.length})`, useless) + fold('unknown', L`Without a number (${unknown.length})`, unknown));
 }
 // What a step does, what can come (inside), what can go and which omens fit
 function craftFrame(s, inside) {
   const loses = s.loses.slice().sort((a, b) => (s.choose ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0)));
   return `<div class="craft-step"><div>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b>`}</div><div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
     (loses.length ? `<div class="small craft-loses">${s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : L('One of these can go:')} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
-    s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}</div>`).join('') + '</div>';
+    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}</div>`).join('') + '</div>';
+}
+function craftWorst(s, loses) {
+  const say = CRAFT_WORST[s.do] || (s.do === 'desecrate' && s.loses.length ? CRAFT_WORST.chaos : s.sort === 'open' ? CRAFT_WORST.open : null), m = loses[0];
+  const what = m ? `<b>${withRange(m.text.split(' / ').map(G).join(' / '))}</b>${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}` : '';
+  return say ? `<div class="small craft-worst">${say(s, what)}</div>` : '';
 }
 // What goes with a modifier: the largest loss in a few words
 function wantedLoss(e) {
@@ -72,9 +102,9 @@ function craftHtml(d) {
     const steps = d.steps.filter(s => s.sort === sort), most = s => Math.max(-1, ...s.mods.map(m => m.value ?? -1));
     const list = (sort === 'sure' ? steps.sort((a, b) => most(b) - most(a)) : steps).map(s => craftStep(s, d)).join('');  // what is certain can be compared
     if (!list) return '';
-    return sort === 'loses' ? `<details class="more craft-group" ${stayOpen(`craft-${d.key}-loses`)}><summary>${title()}</summary>${list}</details>` : `<div class="craft-group"><h5>${title()}</h5>${list}</div>`;
+    return `<div class="craft-group ${sort}"><h5>${title()}</h5>${list}</div>`;
   }).join('') + waiting +
-    `<div class="small quiet">${L`Shown is the best tier for item level ${d.level}. Weaker tiers can come as well, and with random steps also modifiers that do not help you.`}${d.other_weapon ? ' ' + L('There are no numbers, because it is another kind of weapon than yours.') : ''}</div>` +
+    `<div class="small quiet">${L`The numbers are for the best tier at item level ${d.level}. How likely each modifier is, the app does not know.`}${d.other_weapon ? ' ' + L('There are no numbers, because it is another kind of weapon than yours.') : ''}</div>` +
     (numbers ? pobNote() : '');
 }
 function askCraft(box) {
