@@ -61,7 +61,7 @@ class Pretended:
         if command == "load":
             code = pob_code.read(arguments[0])
             self.weapon = next((text_of(code["items"][i]) for s, i in code["item_sets"][0]["slots"].items() if s == "Weapon 1"), "")
-            items = {s: there(text_of(code["items"][i]).strip()) for s, i in code["item_sets"][0]["slots"].items()}
+            items = {s: there(text_of(code["items"][i]).strip().replace(" - ", " — ")) for s, i in code["item_sets"][0]["slots"].items()}
             if self.lost:
                 items.pop("Ring 1", None)
             groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
@@ -91,7 +91,8 @@ class Building(unittest.TestCase):
         code = pob_code.read(pob_calc.build(CHARACTER, gear, "Boss"))
         self.assertEqual((code["level"], code["class"], code["ascendancy"], code["penalty"]), (40, "Druid", "Oracle", -20))
         slots = code["item_sets"][0]["slots"]
-        self.assertEqual({s: text_of(code["items"][i]).strip() for s, i in slots.items()}, {"Ring 1": RING, "Weapon 1": STAFF, "Weapon 1 Swap": STAFF})
+        ring, staff = RING.replace("—", "-"), STAFF.replace("—", "-")
+        self.assertEqual({s: text_of(code["items"][i]).strip() for s, i in slots.items()}, {"Ring 1": ring, "Weapon 1": staff, "Weapon 1 Swap": staff})
         self.assertEqual(slots["Weapon 1"], slots["Weapon 1 Swap"], "one item in two sets")
         self.assertEqual(pob_code.passives(code["trees"][0]) | {"third": []}, {"version": "1.0", "nodes": {"11": "main", "12": "set1", "13": "set2", "14": "main", "34570": "main", "52660": "main"}, "attributes": {"14": "int"}, "third": []})
         self.assertEqual(pob_code.quests(code["trees"][0]), {"beira": None, "venom-draught": "stone"})
@@ -105,6 +106,10 @@ class Building(unittest.TestCase):
     def test_only_entities_it_can_read(self):
         self.assertIn("Troubadour&apos;s", pob_calc.build(CHARACTER, {"weapon": STAFF}, "None"))
         self.assertNotIn("&#", pob_calc.build(CHARACTER, {"weapon": STAFF + "\x00\x1b"}, "None"))
+
+    def test_only_the_dash_it_can_read(self):
+        """The reader of a stored build does not know the long one of the game. Then a modifier would not say what it is about, and a catalyst would do nothing."""
+        self.assertIn("(Tier: 9) - Life }", pob_calc.build(CHARACTER, {"ring1": RING}, "None"))
 
     def test_every_quest_choice_is_known(self):
         choices = {q: {c["key"] for c in cs} for q, cs in server.campaign.CHOICES.items() if q in pob_calc.QUESTS}
@@ -690,6 +695,23 @@ class Scripts(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("ARMORY_POB") and pob_calc.find(), "needs Path of Building 2 and ARMORY_POB=1")
 class Real(unittest.TestCase):
+    def test_catalysts(self):
+        """The game shows the value without the quality of the jewellery. It has to count for worn, new and imported items."""
+        def ring(*lines, quality="Life"):
+            return "\n".join(["Item Class: Rings", "Rarity: Rare", "Test Loop", "Ruby Ring", "--------", f"Quality ({quality} Modifiers): +20% (augmented)", "--------", "Item Level: 80", "--------", *lines])
+        copied = ring('{ Prefix Modifier "Virile" (Tier: 1) — Life  — 20% Increased }', "+100(100-119) to maximum Life", '{ Suffix Modifier "of the Ice" (Tier: 2) — Elemental, Cold, Resistance }', "+38(36-40)% to Cold Resistance")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                bare = p.ask("load", pob_calc.build(CHARACTER, {}, "None"))["stats"]
+                new = p.ask("item", 1, "Ring 1", copied)
+                worn = p.ask("load", pob_calc.build(CHARACTER, {"ring1": copied}, "None"))
+                for stats, item in ((new["stats"], new["item"]), (worn["stats"], worn["items"]["Ring 1"])):
+                    self.assertEqual((stats["Life"] - bare["Life"], stats["ColdResistTotal"] - bare["ColdResistTotal"]), (120, 38))
+                    self.assertEqual(pob_calc.item_problems(copied, item), [])
+            finally:
+                p.stop()
+
     def test_the_real_one(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
             p = pob_calc.Process(pob_calc.find())

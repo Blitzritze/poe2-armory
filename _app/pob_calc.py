@@ -223,7 +223,7 @@ def build(c: dict, gear: dict[str, str], enemy: str) -> str:
     for slot, text in worn(gear).items():  # it reads the long form of the game (Ctrl+Alt+C) itself
         if text not in ids:
             ids[text] = len(ids) + 1
-            items.append(f'<Item id="{ids[text]}">\n{_text(text)}\n</Item>')
+            items.append(f'<Item id="{ids[text]}">\n{_text(text.replace("—", "-"))}\n</Item>')  # in a stored build it does not know the long dash, and a catalyst would do nothing
         slots.append(f'<Slot name="{SLOTS[slot]}" itemId="{ids[text]}"/>')
     nodes, sets = c["tree"]["nodes"], {}
     for k, kind in nodes.items():

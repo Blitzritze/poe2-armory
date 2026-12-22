@@ -203,7 +203,7 @@ local function describe(item)
 	for _, list in ipairs({ "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" }) do
 		lines[list] = {}
 		for i, line in ipairs(item[list] or {}) do
-			lines[list][i] = itemLib.applyRange(line.line, line.range or 1, line.valueScalar) -- the line with the value that is calculated
+			lines[list][i] = itemLib.applyRange(line.line, line.range or 1) -- as the game shows it: without what a catalyst adds
 		end
 	end
 	local armour = item.armourData or {}

@@ -212,6 +212,15 @@ class Lines(unittest.TestCase):
                          [("mod", [], ["Allocates Catalysis (enchant)"]), ("prefix", ["fractured"], ["+20 to maximum Life"]), ("suffix", ["crafted"], ["+5 to Strength"])])
         self.assertEqual(x["flags"], ["Fractured Item"])
 
+    def test_catalysts(self):
+        """The quality of jewellery only makes some modifiers stronger. Path of Building needs to know what they are about, as the game writes it."""
+        mods = ("{tags:life}{prefix}+100 to maximum Life", "{tags:elemental,cold,resistance}{suffix}+38% to Cold Resistance", "{suffix}+5 to Strength")
+        x = first(*mods, more="Catalyst: Flesh\nCatalystQuality: 20\n")
+        self.assertIn("\nQuality (Life Modifiers): +20% (augmented)\n", x["text"])
+        self.assertIn("\n{ Prefix Modifier — Life }\n+100 to maximum Life\n{ Suffix Modifier — Elemental, Cold, Resistance }\n+38% to Cold Resistance\n{ Suffix Modifier }\n+5 to Strength", x["text"])
+        self.assertEqual([m["kind"] for m in poeitem.parse(x["text"])["mods"]], ["prefix", "suffix", "suffix"])
+        self.assertNotIn("—", first(*mods)["text"], "nobody needs it without a catalyst")
+
     def test_second_line_stays_with_the_first(self):
         x = poeitem.parse(first("{prefix}Skills have a chance", "to do something", "{suffix}+5 to Strength")["text"])
         self.assertEqual([m["lines"] for m in x["mods"]], [["Skills have a chance", "to do something"], ["+5 to Strength"]])

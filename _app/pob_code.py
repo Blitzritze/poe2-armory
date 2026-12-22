@@ -493,7 +493,7 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
             if kind in ("enchant", "implicit"):
                 words = []
             head = " ".join(w.title() for w in [*words, kind, "modifier"] if w)
-            mods.append({"head": head, "lines": [text + (" (enchant)" if kind == "enchant" else "")]})
+            mods.append({"head": head, "lines": [text + (" (enchant)" if kind == "enchant" else "")], "about": re.findall(r"[a-z_]+", tags.get("tags") or "")[:20]})
 
     if rarity == "Magic":  # it has one prefix and one suffix at most, so all lines of a kind are one modifier
         names, merged = affix_names(title, bases), {}
@@ -502,7 +502,7 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
             if kind in merged:
                 merged[kind]["lines"] += m["lines"]
             elif kind in ("prefix", "suffix"):
-                merged[kind] = m = {"head": m["head"], "lines": [*m["lines"]], "name": names.get(kind)}
+                merged[kind] = m = {"head": m["head"], "lines": [*m["lines"]], "name": names.get(kind), "about": m["about"]}
         mods = [m for m in mods if m["head"].lower().split()[-2:-1] not in (["prefix"], ["suffix"])] + [m for m in merged.values() if m]
     mods.sort(key=lambda m: "Suffix" in m["head"])  # the game has the prefixes first
     quality = number(one("Quality"))
@@ -510,8 +510,9 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
     local = own + runes
     class_ = CLASS[b["class"]]
     properties = [f"Quality: +{quality}% (augmented)"] if quality else []
-    if (c := one("Catalyst")) in CATALYST and number(one("CatalystQuality")):
-        properties.append(f"Quality ({CATALYST[c]} Modifiers): +{number(one('CatalystQuality'))}% (augmented)")
+    catalyst = number(one("CatalystQuality")) if one("Catalyst") in CATALYST else 0
+    if catalyst:
+        properties.append(f"Quality ({CATALYST[one('Catalyst')]} Modifiers): +{catalyst}% (augmented)")
     for name, label in (("Armour", "Armour"), ("Evasion", "Evasion Rating"), ("Energy Shield", "Energy Shield"), ("Runic Ward", "Runic Ward"), ("Spirit", "Spirit")):
         if number(one(name)) > 0:
             properties.append(f"{label}: {number(one(name))}")
@@ -528,10 +529,15 @@ def _item(node: Node, rows: list[str], bases: dict, broken: dict) -> dict:
     sockets = min(MAX_SOCKETS, (one("Sockets") or "").count("S"))
     if any(m["head"].startswith("Fractured") for m in mods):
         flags.insert(0, "Fractured Item")
+
+    def header(m: dict) -> str:
+        """As in the game. What a modifier is about only matters for a catalyst: it counts for some of them."""
+        about = ", ".join(x.replace("_", " ").title() for x in m.get("about", [])) if catalyst else ""
+        return f"{{ {m['head']}" + (f' "{m["name"]}"' if m.get("name") else "") + (f" — {about}" if about else "") + " }"
     sections = [[f"Item Class: {class_}", f"Rarity: {rarity}", title, *([base_name] if two_names else [])], properties, [requirements(b, level, local)],
                 [f"Sockets: {'S ' * sockets}"] if sockets else [], [f"Item Level: {one('Item Level')}"] if number(one("Item Level")) else [], [f"{r} (rune)" for r in runes], skills,
-                [z for m in mods if m["head"].startswith(("Implicit", "Enchant")) for z in (f"{{ {m['head']} }}", *m["lines"])],
-                [z for m in mods if not m["head"].startswith(("Implicit", "Enchant")) for z in (f"{{ {m['head']}" + (f' "{m["name"]}"' if m.get("name") else "") + " }", *m["lines"])], *([f] for f in dict.fromkeys(flags))]
+                [z for m in mods if m["head"].startswith(("Implicit", "Enchant")) for z in (header(m), *m["lines"])],
+                [z for m in mods if not m["head"].startswith(("Implicit", "Enchant")) for z in (header(m), *m["lines"])], *([f] for f in dict.fromkeys(flags))]
     return {"name": title, "text": f"\n{poeitem.SEP}\n".join("\n".join(s) for s in sections if any(s)), "unread": unread, "problem": None}
 
 
