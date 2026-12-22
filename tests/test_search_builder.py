@@ -127,13 +127,18 @@ class Builder(unittest.TestCase):
         self.assertIn('"(broken"', c["rest"])
 
     def test_a_string_that_would_keep_the_app_busy_forever(self):
-        """A repeated group with a repetition inside. In a process of its own: such an expression cannot be interrupted."""
+        """Every letter more takes twice as long, or one repetition after the other. In a process of its own: a single search cannot be interrupted."""
         program = ("import sys, test_search_builder as t; from unittest import mock\n"
                    "with mock.patch.object(t.gamedata, 'data', lambda: t.DATA): print(t.sb.read(sys.argv[1], t.sb.Words()))")
-        for term in (r'"(.*)*x!"', r'"!(\w+\s?)+~"', '"(?:a|b|.*){2,}~"'):
+        for term in (r'"(.*)*x!"', r'"!(\w+\s?)+~"', '"(?:a|b|.*){2,}~"', '".*.*.*.*.*.*.*.*x!"', '"(.*)?(.*)?(.*)?(.*)?(.*)?(.*)?x!"', '"' + "[a-z ]*" * 9 + '~"', '"a{99999999999}"', '"' + "(" * 400 + "a" + ")" * 400 + '"'):
             r = subprocess.run([sys.executable, "-B", "-c", program, f'{term} "fire res"'], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=10)
             self.assertIn(f"'rest': {[term]!r}", r.stdout, r.stderr)
             self.assertIn(FIRE, r.stdout)
+
+    def test_a_harmless_repetition_is_shown(self):
+        for term in (r'"(\d)+% to fire res"', '"to fire (res)+"', r'"\d\(.*\)*% to fire"', r'"\d+.*\d*.*% to fire res"'):
+            c = sb.read(term, sb.Words())
+            self.assertEqual(([[m["text"] for m in x["mods"]] for x in c["rows"]], c["rest"]), ([[FIRE]], []), term)
 
     def test_another_language(self):
         class German:

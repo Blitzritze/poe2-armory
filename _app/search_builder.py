@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import functools
 import re
+import time
 
 import game_language
 import gamedata
@@ -27,7 +28,6 @@ ENOUGH = 4  # of a text next to a value: items also have lines that are not in t
 SHORTEST = 5  # shorter pieces are often part of a random name of a rare item
 _VALUE = re.compile(r"\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)|\d+(?:\.\d+)?")
 _SPECIAL = re.compile(r"[.()\[\]{}*?^$|\\]")
-_REPEATED = re.compile(r"\)[*+{]")  # a repeated group: with another repetition inside it can keep the app busy forever
 
 
 # --- What there is ------------------------------------------------------------------------------------
@@ -338,30 +338,50 @@ def build(choice: dict, words: Words) -> dict:
 # --- Going on with a search that is already there -----------------------------------------------------------
 
 MOST = 12  # a term that finds more modifiers than this says too little to show them one by one
+SECONDS = .5  # for one term
+
+
+class TooSlow(Exception):
+    pass
+
+
+class Limited:
+    """An expression with a time limit. Some would keep the app busy forever, for example “(.*)*x”. A single search cannot be interrupted, but they need
+    longer for every letter more. So the shortest texts come first."""
+
+    def __init__(self, pattern: str, texts: list[str]):
+        self.rx, self.end = re.compile(pattern, re.I), time.thread_time() + SECONDS
+        for x in sorted(texts, key=len):
+            self.search(x)
+
+    def search(self, text: str) -> re.Match | None:
+        found = self.rx.search(text)
+        if time.thread_time() > self.end:
+            raise TooSlow
+        return found
 
 
 def read(string: str, words: Words) -> dict:
     """The other way round: what does this search find? → choice as for build(). What cannot be shown by clicking stays as it is in “rest”."""
     choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
     level = [f"{words.level_label}{n}".casefold() for n in range(1, 100)]
+    properties, lines = [x.casefold().replace("#", "50") for x in words.properties], {t: words.modifier(t).casefold() for t in everything() if words.known(t)}
+    texts = [*level, *properties, *(words.item_class(c).casefold() for c in classes()), *(words.rarity(x).casefold() for x in RARITIES), *(z.replace("#", "1(1-1)") for z in lines.values())]
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
         term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
         no = term.startswith("!")
-        if _REPEATED.search(term):
-            choice["rest"].append(whole)
+        if not term.lstrip("!"):
             continue
         try:
-            rx = re.compile(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), re.I)
-        except re.error:
+            rx = Limited(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), texts)
+            other = any(rx.search(x) for x in properties)  # also finds something that is no modifier
+            in_classes = [c for c in classes() if rx.search(words.item_class(c).casefold())]
+            in_rarities = [x for x in RARITIES if rx.search(words.rarity(x).casefold())]
+            levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
+            mods = [m for t, z in lines.items() if (m := _finds(rx, z, t))]
+        except (re.error, OverflowError, RecursionError, TooSlow):
             choice["rest"].append(whole)
             continue
-        if not rx.pattern:
-            continue
-        other = any(rx.search(x.casefold().replace("#", "50")) for x in words.properties)  # also finds something that is no modifier
-        in_classes = [c for c in classes() if rx.search(words.item_class(c).casefold())]
-        in_rarities = [x for x in RARITIES if rx.search(words.rarity(x).casefold())]
-        levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
-        mods = [m for t in everything() if words.known(t) and (m := _finds(rx, words.modifier(t).casefold(), t))]
         if in_rarities and not in_classes and not no and not choice["rarities"] and len(in_rarities) < len(RARITIES):
             choice["rarities"] = in_rarities
         elif in_classes and not no and not choice["classes"] and len(in_classes) < len(classes()) and len(mods) <= 2 * MOST:
@@ -379,7 +399,7 @@ def read(string: str, words: Words) -> dict:
     return choice
 
 
-def _finds(rx: re.Pattern, line: str, t: str) -> dict | None:
+def _finds(rx: Limited, line: str, t: str) -> dict | None:
     """{"text", "min"} if the expression finds this modifier, min is the least value it accepts."""
     info = everything()[t]
     if "#" not in line:
