@@ -338,21 +338,41 @@ def build(choice: dict, words: Words) -> dict:
 # --- Going on with a search that is already there -----------------------------------------------------------
 
 MOST = 12  # a term that finds more modifiers than this says too little to show them one by one
-SECONDS = .5  # for one term
+SECONDS = .3  # for one term
+ALL_TERMS = 2
 
 
 class TooSlow(Exception):
     pass
 
 
-class Limited:
-    """An expression with a time limit. Some would keep the app busy forever, for example “(.*)*x”. A single search cannot be interrupted, but they need
-    longer for every letter more. So the shortest texts come first."""
+def _explodes(pattern: str) -> bool:
+    """Is there a repeated group with a choice inside, for example “(.*)*” or “(a|b)+”? Or does it look at what comes later?"""
+    groups: list[bool] = []  # those that are open: is there a choice inside?
+    for x, repeated in re.findall(r"(\\.|\[\^?\]?(?:\\.|[^\]\\])*\]|\(\?<?[=!]|\((?:\?:)?|\)|[*+?{|])([*+{]?)", pattern):
+        if x.startswith("(?") and x != "(?:":
+            return True
+        if x.startswith("("):
+            groups.append(False)
+        elif x == ")" and groups and groups.pop() and repeated:
+            return True
+        if x in "*+?{|" or repeated:
+            groups = [True] * len(groups)
+    return False
 
-    def __init__(self, pattern: str, texts: list[str]):
-        self.rx, self.end = re.compile(pattern, re.I), time.thread_time() + SECONDS
-        for x in sorted(texts, key=len):
-            self.search(x)
+
+class Limited:
+    """An expression with a time limit. Some would keep the app busy forever, for example “.*.*.*.*.*.*x”. A single search cannot be interrupted, but they
+    need longer for every letter more. So they get the beginnings of the texts first, one letter more each time."""
+
+    def __init__(self, pattern: str, texts: list[str], end: float):
+        self.rx, self.end = re.compile(pattern, re.I), min(time.thread_time() + SECONDS, end)
+        if _explodes(pattern):
+            raise TooSlow
+        if len(re.findall(r"[*+?{|]", pattern)) > 1:
+            for x in texts:
+                for n in range(len(x)):
+                    self.search(x[:n + 1])
 
     def search(self, text: str) -> re.Match | None:
         found = self.rx.search(text)
@@ -366,14 +386,15 @@ def read(string: str, words: Words) -> dict:
     choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
     level = [f"{words.level_label}{n}".casefold() for n in range(1, 100)]
     properties, lines = [x.casefold().replace("#", "50") for x in words.properties], {t: words.modifier(t).casefold() for t in everything() if words.known(t)}
-    texts = [*level, *properties, *(words.item_class(c).casefold() for c in classes()), *(words.rarity(x).casefold() for x in RARITIES), *(z.replace("#", "1(1-1)") for z in lines.values())]
+    texts = sorted({*level[-1:], *properties, *(words.item_class(c).casefold() for c in classes()), *(words.rarity(x).casefold() for x in RARITIES), *(z.replace("#", "100(0-0)") for z in lines.values())}, key=len)
+    end = time.thread_time() + ALL_TERMS
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
         term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
         no = term.startswith("!")
         if not term.lstrip("!"):
             continue
         try:
-            rx = Limited(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), texts)
+            rx = Limited(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), texts, end)
             other = any(rx.search(x) for x in properties)  # also finds something that is no modifier
             in_classes = [c for c in classes() if rx.search(words.item_class(c).casefold())]
             in_rarities = [x for x in RARITIES if rx.search(words.rarity(x).casefold())]

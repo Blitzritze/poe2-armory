@@ -2,6 +2,7 @@
 import re
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -130,10 +131,17 @@ class Builder(unittest.TestCase):
         """Every letter more takes twice as long, or one repetition after the other. In a process of its own: a single search cannot be interrupted."""
         program = ("import sys, test_search_builder as t; from unittest import mock\n"
                    "with mock.patch.object(t.gamedata, 'data', lambda: t.DATA): print(t.sb.read(sys.argv[1], t.sb.Words()))")
-        for term in (r'"(.*)*x!"', r'"!(\w+\s?)+~"', '"(?:a|b|.*){2,}~"', '".*.*.*.*.*.*.*.*x!"', '"(.*)?(.*)?(.*)?(.*)?(.*)?(.*)?x!"', '"' + "[a-z ]*" * 9 + '~"', '"a{99999999999}"', '"' + "(" * 400 + "a" + ")" * 400 + '"'):
+        for term in (r'"(.*)*x!"', r'"!(\w+\s?)+~"', '"(?:a|b|.*){2,}~"', '".*.*.*.*.*.*.*.*x!"', '"(.*)?(.*)?(.*)?(.*)?(.*)?(.*)?x!"', '"' + "[a-z ]*" * 9 + '~"', '"a{99999999999}"', '"' + "(" * 400 + "a" + ")" * 400 + '"',
+                     '"notable(.*)*~"', '"notable.*.*.*.*.*.*.*.*~"', '"notable(.?){40}~"', '"notable' + "(.|a)" * 40 + '~"', '"notable(?=.*skills)(.|a)*~"'):  # only a long text has the first word
             r = subprocess.run([sys.executable, "-B", "-c", program, f'{term} "fire res"'], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=10)
             self.assertIn(f"'rest': {[term]!r}", r.stdout, r.stderr)
             self.assertIn(FIRE, r.stdout)
+
+    def test_many_of_them(self):
+        """The limit is for the whole string."""
+        start = time.thread_time()
+        self.assertEqual(len(sb.read(" ".join(["notable.*.*.*.*.*.*.*.*~"] * 38), sb.Words())["rest"]), 38)
+        self.assertLess(time.thread_time() - start, 2 * sb.ALL_TERMS)
 
     def test_a_harmless_repetition_is_shown(self):
         for term in (r'"(\d)+% to fire res"', '"to fire (res)+"', r'"\d\(.*\)*% to fire"', r'"\d+.*\d*.*% to fire res"'):
