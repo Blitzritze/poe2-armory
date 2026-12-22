@@ -44,7 +44,7 @@ except OSError:
 # The app decides on model and thoroughness, not the setting of Claude Code: otherwise it would suddenly check
 # differently after a change of the model there. Full model names, because short names (“opus”) move on to new versions.
 MODEL_KINDS = {"Fable": "{0} (most capable)", "Opus": "{0} (thorough)", "Sonnet": "{0} (faster)", "Haiku": "{0} (fastest)"}
-CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-5", "xhigh"
+CLAUDE_DEFAULT, CLAUDE_EFFORT = "claude-opus-5-6", "xhigh"
 TESTED_LANGUAGES = {"de", "en"}  # for the answers. The questions are English in every language
 TEST_VERSION = "2"  # raise this when the tasks of the suitability test change: old results do not count any more
 TESTED = {("claude", "claude-opus-5-5"), ("claude", "claude-opus-5-6")}  # the interface shows everything else as experimental
