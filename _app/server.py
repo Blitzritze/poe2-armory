@@ -4086,7 +4086,7 @@ def remember_sync() -> None:
 
 def pob_status() -> dict:
     """For the page: is it there, is it on, can its numbers be believed for this character?"""
-    s = pob_settings()
+    s, here = pob_settings(), C
     folder = pob_calc.find(s["folder"])
     out = {**s, "found": str(folder) if folder else "", "version": pob_calc.version(folder) if folder else "", "problems": [], "notes": [], "checking": False, "same_since": None, "unfinished": False, "retry": False,
            "enemies": list(pob_calc.ENEMIES), "ok": False}
@@ -4101,8 +4101,9 @@ def pob_status() -> dict:
     known = CALCULATOR.character(asked)
     if not known:
         return {**out, "checking": True}
-    if not known["problems"] and not known["same_since"] and read_json(C.at_sync, {}).get("time") != asked.character["sync"]["time"]:
-        remember_sync()  # everything is the same as in the panel, so this is the character the panel belongs to
+    if not known["problems"] and not known["same_since"] and C is here and read_json(here.at_sync, {}).get("time") != asked.character["sync"]["time"]:
+        with LOCK:  # several pages can ask at once, and by now another character can be chosen or something else be worn
+            write_json(here.at_sync, at_sync(asked.character, asked.gear))  # everything is the same as in the panel, so this is the character the panel belongs to
     out |= {**{k: known[k] for k in ("version", "problems", "notes", "same_since", "detail") if k in known}, "ok": not known["problems"], "retry": "again" in known}
     if out["ok"]:
         out |= {"hits": pob_calc.largest_hits(known["stats"]), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"], known["parts"]),

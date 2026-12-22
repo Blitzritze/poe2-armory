@@ -604,6 +604,51 @@ class WithApp(unittest.TestCase):
 
 
 class App(WithApp):
+    def test_another_character_in_the_meantime(self):
+        """The page asks all the time. What is kept for the panel is the character that was checked, not the one that is chosen or changed while the answer comes."""
+        server.pob_action({"action": "on", "on": True})
+        self.finished()
+        shutil.copytree(self.dir / "A", self.dir / "B")
+        a, b = server.C, server.Paths(self.dir / "B")
+        char = server.read_char()
+        server.write_json(b.character, {**char, "sync": {**char["sync"], "time": "2026-12-01 10:00:00"}})
+        server.write_json(b.at_sync, then := {**server.read_json(a.at_sync, {}), "time": "2026-12-01 10:00:00", "gear": {"ring1": RING}})
+        known, gear = server.CALCULATOR.character(server.pob_asked()), server.pob_gear()
+
+        def answer(change):
+            def character(asked):
+                change()
+                return known
+            return mock.patch.object(server.CALCULATOR, "character", character)
+        with answer(lambda: setattr(server, "C", b)):
+            server.pob_status()
+        self.assertEqual(server.read_json(b.at_sync, {}), then)
+        server.C = a
+        a.at_sync.unlink()
+        with answer(lambda: server.set_slots({"ring1": RING})):
+            server.pob_status()
+        self.assertNotEqual(server.pob_gear(), gear)
+        self.assertEqual(server.read_json(a.at_sync, {})["gear"], gear)
+
+    def test_two_pages_ask_at_once(self):
+        server.pob_action({"action": "on", "on": True})
+        self.finished()
+        server.C.at_sync.unlink()
+        wrong = []
+
+        def ask():
+            try:
+                server.pob_status()
+            except OSError as e:
+                wrong.append(str(e))
+        with mock.patch.object(server.translation.os, "fsync", lambda n: time.sleep(.03)):  # both write the same file
+            pages = [threading.Thread(target=ask) for _ in range(3)]
+            for t in pages:
+                t.start()
+            for t in pages:
+                t.join()
+        self.assertEqual(wrong, [])
+
     def test_an_ascendancy_with_its_old_name(self):
         """Until 1.12.1 the app called the Warbringer “Brute”, in the text of the character and in the one it keeps for the values of the panel."""
         server.pob_action({"action": "on", "on": True})
