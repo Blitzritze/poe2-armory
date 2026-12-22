@@ -48,6 +48,18 @@ class Tree(Page):
         self.assertEqual(self.saved(["target", "3"], ["target", "4"], ["current", "4"]), [["target", "3", ["3"]], ["target", "4", ["4"]], ["current", None, ["1"]]])
 
 
+class Overlay(Page):
+    def test_a_language_file_with_a_mark_at_the_start(self):
+        """The app itself can read it. Then the overlay must not appear in English."""
+        shown = self.run_page("../overlay/main.js", ["changeLanguage"], """
+            let languageSet, used;
+            const __dirname = '', path = { join: (...x) => x.join('/') }, trayMenu = () => {}, Language = { activate: (...x) => { used = x; } };
+            const fs = { readFileSync: f => '\\uFEFF' + JSON.stringify({ texts: { Close: f } }) };
+            changeLanguage('fr');
+            console.log(JSON.stringify(used));""")
+        self.assertEqual([shown[0], *(x and x["texts"]["Close"][-7:] for x in shown[1:])], ["fr", "fr.json", "de.json"])
+
+
 class PathOfBuilding(Page):
     def test_no_numbers_as_a_list(self):
         """Path of Building 2 could not calculate it, or is just being switched off: the places that show line by line get no lines."""

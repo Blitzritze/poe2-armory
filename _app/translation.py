@@ -10,6 +10,7 @@ interface translates them. When reading answers, the app knows the verdicts in a
 """
 from __future__ import annotations
 
+import codecs
 import collections
 import functools
 import json
@@ -31,13 +32,27 @@ TERMS = ("Weapon", "Offhand", "Helmet", "Body Armour", "Gloves", "Boots", "Belt"
 _active: dict = {"code": DEFAULT, "answers_english": False}
 
 
+def _old_windows(e: UnicodeError) -> tuple[str, int]:
+    return e.object[e.start:e.end].decode("cp1252", "replace"), e.end
+
+
+codecs.register_error("old windows", _old_windows)
+
+
+def read_text(p: Path) -> str:
+    """A file the player can have changed, whatever their editor makes of it: a mark at the start, UTF-16, or letters in the old encoding of Windows."""
+    raw = p.read_bytes()
+    text = raw.decode("utf-16" if raw[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE) else "utf-8-sig", "old windows")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 @functools.cache
 def catalog(code: str) -> dict:
     """Language file as it is. English has none, its texts are in the code."""
     if code == DEFAULT:
         return ENGLISH
     try:
-        k = json.loads((FOLDER / f"{code}.json").read_text(encoding="utf-8-sig"))
+        k = json.loads(read_text(FOLDER / f"{code}.json"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {"texts": {}, "server": {}}
     return {**k, **{part: {a: b for a, b in k.get(part, {}).items() if b} for part in ("texts", "server")}}

@@ -52,6 +52,37 @@ class Files(unittest.TestCase):
         self.change(old_encoding, self.json_files())
         self.start()
 
+    def test_the_active_character_stays_active(self):
+        """Other programs save files in other ways. If the name of the character is not read correctly, the app opens another one and forgets this one."""
+        shutil.copytree(self.base / "Briarwen", self.base / "Jäger")
+        d = {"active": "Jäger", "profiles": [{"folder": "Jäger", "created": "2026-12-01"}, {"folder": "Briarwen", "created": "2026-12-01"}], "deleted": [{"folder": "Früher"}]}
+        text = json.dumps(d, ensure_ascii=False)
+        for name, content in {"UTF-8": text.encode(), "a mark at the start": text.encode("utf-8-sig"), "UTF-16": text.encode("utf-16"), "the old encoding of Windows": text.encode("cp1252")}.items():
+            with self.subTest(name):
+                (self.base / "armory-profiles.json").write_bytes(content)
+                self.assertEqual(characters.set_up(self.base, None).name, "Jäger")
+                self.assertEqual({k: v for k, v in characters.index(self.base).items() if k in d}, d)
+
+    def test_one_damaged_letter_leaves_the_others_alone(self):
+        (self.base / "x.txt").write_bytes("Größe ".encode() + b"\xff" + " Jäger\r\nzwei".encode())
+        self.assertEqual(server.read(self.base / "x.txt"), "Größe ÿ Jäger\nzwei")
+
+    def test_a_new_character_from_files_in_the_old_encoding(self):
+        """The general knowledge is taken over from the last character, and this is a file you can write in yourself."""
+        for name in ("knowledge.md", "patch-status.md"):
+            with self.subTest(name):
+                p = self.base / "Briarwen" / name
+                p.write_bytes(((p.read_text(encoding="utf-8") if p.exists() else "") + "\n## Eigenes\nGrüße\n").encode("cp1252", "replace"))
+                new = characters.create(self.base, f"Neu {name[0]}", self.base / "Briarwen")
+                self.assertIn("Grüße", (new / name).read_text(encoding="utf-8"))
+
+    def test_a_language_file_in_the_old_encoding(self):
+        (self.base / "it.json").write_bytes('{"_name": "Italiano", "texts": {"Save": "Salva così"}, "server": {}}'.encode("cp1252"))
+        with mock.patch.object(translation, "FOLDER", self.base):
+            self.addCleanup(translation.catalog.cache_clear)
+            translation.catalog.cache_clear()
+            self.assertEqual(translation.catalog("it").get("texts"), {"Save": "Salva così"})
+
     def test_a_mark_at_the_start(self):
         texts = [self.base / "Briarwen" / n for n in ("gear.txt", "knowledge.md", "guide.txt")]
         self.change(lambda content: b"\xef\xbb\xbf" + content, [*self.json_files(), *texts])

@@ -33,7 +33,7 @@ const startTime = Date.now();
 // Language as set in the app (comes with every request to /api/window)
 function changeLanguage(code) {
   languageSet = code;
-  const readFile = c => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'static', 'languages', `${c}.json`), 'utf8')); } catch { return null; } };
+  const readFile = c => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'static', 'languages', `${c}.json`), 'utf8').replace(/^\uFEFF/, '')); } catch { return null; } };
   const german = readFile('de'), own = code === 'de' ? german : /^[a-z]{2,3}(-[A-Z]{2})?$/.test(code) && code !== 'en' ? readFile(code) : null;
   Language.activate(own ? code : 'en', own, german);
   trayMenu();

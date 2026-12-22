@@ -122,7 +122,7 @@ def convert_fields(folder: Path, rules: dict, backup: Path) -> int:
 
 def _read_json(p: Path, standard):
     try:
-        return json.loads(p.read_text(encoding="utf-8-sig", errors="replace"))  # one letter in another encoding must not stop the start
+        return json.loads(translation.read_text(p))
     except (FileNotFoundError, json.JSONDecodeError):
         return standard
 
@@ -319,11 +319,11 @@ def create(base: Path, name: str, source: Path | None) -> Path:
     target.mkdir(parents=True)
     knowledge = (source / "knowledge.md") if source else None
     if knowledge and knowledge.exists():
-        (target / "knowledge.md").write_text(knowledge_general(knowledge.read_text(encoding="utf-8")), encoding="utf-8")
+        (target / "knowledge.md").write_text(knowledge_general(translation.read_text(knowledge)), encoding="utf-8")
     else:
         shutil.copy2(knowledge_template(), target / "knowledge.md")
     if source and (source / "patch-status.md").exists():
-        (target / "patch-status.md").write_text(patch_general((source / "patch-status.md").read_text(encoding="utf-8")), encoding="utf-8")
+        (target / "patch-status.md").write_text(patch_general(translation.read_text(source / "patch-status.md")), encoding="utf-8")
         if (source / "patch-status.json").exists():
             shutil.copy2(source / "patch-status.json", target / "patch-status.json")
     quests = [q for q in _read_json(TEMPLATES / "quests.json", []) if not q.get("gone")]

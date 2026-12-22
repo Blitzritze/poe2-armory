@@ -111,7 +111,7 @@ class Paths:
 
 def read(p: Path) -> str:
     try:
-        return p.read_text(encoding="utf-8-sig", errors="replace")  # -sig: some editors put a mark at the start
+        return translation.read_text(p)
     except FileNotFoundError:
         return ""
 
