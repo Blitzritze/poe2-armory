@@ -61,7 +61,8 @@ const pobNote = () => L('<div class="quiet small pob-note">Calculated by Path of
 async function pobAbout() {
   const d = await api('/api/pob-calc/ignored'), list = rows => rows.map(r => `<div class="about-row"><b>${esc(r.name)}</b> <span>${r.lines.map(esc).join('<br>')}</span></div>`).join('');
   const all = d.passives || [], mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
-  const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] }))];
+  const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] })),
+    ...(d.jewels ? [{ name: (d.jewels > 1 ? d.jewels + '× ' : '') + L('Jewel socket'), lines: [L('The app does not record jewels.')] }] : [])];
   await runDialog(L`<p>These numbers are calculations, not facts</p>
     <div class="ask-hint about-text">They come from <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building 2</a>, a free program of the community. It is not made by Grinding Gear Games.
       The app checks that your Life, resistances and attributes are the same as in the game. For everything else the numbers are a good estimate, but they do not have to be right.

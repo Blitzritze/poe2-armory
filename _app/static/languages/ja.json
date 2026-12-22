@@ -51,6 +51,7 @@
     "How you play, how many enemies you hit and how often a skill really hits is something nobody can calculate.": "どう遊ぶか、何体の敵に当たるか、スキルが実際にどれだけ当たるかは、誰にも計算できません。",
     "Path of Building 2 does not understand every line in the game. Whatever it does not understand counts as nothing. So something can be better, or worse, than its numbers.": "Path of Building 2はゲームのすべての文を理解できるわけではありません。理解できないものは、ないものとして計算されます。そのため、実際は数値より良いことも悪いこともあります。",
     "Not included for your character ({0})": "このキャラクターで含まれていないもの（{0}）",
+    "The app does not record jewels.": "ジュエルはアプリで記録しません。",
     "Everything in the passive tree that is not included ({0} of {1} lines)": "パッシブツリーで含まれていないものすべて（{1}行中{0}行）",
     "Search …": "検索 …",
     "Search": "検索",

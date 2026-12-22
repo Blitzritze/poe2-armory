@@ -655,7 +655,15 @@ class App(unittest.TestCase):
             server.pob_action({"action": "on", "on": True})
             r = self.all(server.pob_ignored)
         self.assertEqual([(x["name"], x["lines"]) for x in r["passives"]], [("Bee", ["Plants are nice"]), ("Eleven", ["Something of an allocated passive"])])
-        self.assertEqual(r["of"], 3)
+        self.assertEqual((r["of"], r["jewels"]), (3, 0))
+
+    def test_jewels_are_not_included(self):
+        """The app does not record them, so every number is without them. The list has to say so."""
+        nodes = {"11": {"n": "Eleven", "t": "normal", "s": []}, "12": {"n": "Jewel Socket", "t": "jewel", "s": []}, "13": {"n": "Jewel Socket", "t": "jewel", "s": []}}
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": []}):
+            server.write_json(server.C.tree, {"current": {"nodes": {"11": "main", "12": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual(self.all(server.pob_ignored)["jewels"], 1, "only the allocated one")
 
     def test_supports(self):
         server.pob_action({"action": "on", "on": True})

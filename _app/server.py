@@ -4082,7 +4082,8 @@ def pob_ignored() -> dict:
         shown = dict(zip(K[k]["s"], values)) if values and len(values) == len(K[k]["s"]) else {}
         return {"name": name or K[k]["n"], "lines": [shown.get(x, x) for x in known["ignored"][k]], "mine": k in mine}
     rows = sorted((row(k) for k in known["ignored"] if k in K), key=lambda r: r["name"])
-    return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "version": known["version"]}
+    jewels = sum(K[k]["t"] == "jewel" for k in mine if k in K)  # the app does not record them, so no number contains one
+    return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
 
 
 def pob_supports() -> dict:
