@@ -63,17 +63,18 @@ def summary(bars: list[dict], texts: list[str]) -> dict:
     if longest <= 0:
         raise ValueError("The bars of the picture are empty.")
     read = [numbers(t) for t in texts[1:6]] or [[]] * 5
-    amounts = [n[0] if n else 0.0 if not t else None for n, t in zip(read, taken)]
+    amounts = [n[0] if len(n) == 1 and n[0].is_integer() else 0.0 if not n and not t else None for n, t in zip(read, taken)]  # two numbers are one that was read in pieces
     most = max((a for a in amounts if a is not None), default=0)
     fits = bool(texts) and most > 0 and None not in amounts and all(abs(a / most - t / longest) <= OFF for a, t in zip(amounts, taken))
     head = numbers(texts[0]) if texts else []
-    fits = fits and any(abs(n - sum(amounts)) <= len(KINDS) for n in head)  # every number is rounded
+    damage = next((int(n) for n in head if n.is_integer() and abs(n - sum(amounts)) <= len(KINDS)), None) if fits else None  # every number is rounded
+    fits = damage is not None
     total = sum(amounts) if fits else sum(taken)
     rows = [{"kind": k, "share": round((a if fits else t) / total, 3), "mitigated": round(1 - b["taken"] / b["all"], 2) if b["all"] else 0, "damage": int(a) if fits else None}
             for k, b, a, t in zip(KINDS, bars, amounts, taken)]
     seconds = [n for n in head if abs(n - sum(amounts)) > len(KINDS)] if fits else []
     hits = numbers(texts[6]) if texts else []
-    return {"kinds": sorted((r for r in rows if r["share"] > 0), key=lambda r: -r["share"]), "damage": int(next(n for n in head if abs(n - sum(amounts)) <= len(KINDS))) if fits else None,
+    return {"kinds": sorted((r for r in rows if r["share"] > 0), key=lambda r: -r["share"]), "damage": damage,
             "seconds": seconds[0] if len(seconds) == 1 else None, "hits": int(hits[0]) if fits and len(hits) == 1 else None}
 
 

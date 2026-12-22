@@ -49,6 +49,14 @@ class Numbers(unittest.TestCase):
                 self.assertEqual([(k["kind"], k["share"], k["damage"]) for k in s["kinds"]], [("physical", .958, None), ("fire", .042, None)])
         self.assertEqual(deaths.line(deaths.summary(BARS, [])), "96% physical (15% of it mitigated), 4% fire (75% of it mitigated)")
 
+    def test_a_number_read_in_pieces(self):
+        """With only one kind of damage every number fits its bar, and a small one also fits the seconds."""
+        fire = [NO_DAMAGE, {"taken": 1, "all": 1}, *[NO_DAMAGE] * 3]
+        for text in ("4. 13 FIRE", "4 13 FIRE", "4.13 FIRE", "4|13 FIRE"):
+            with self.subTest(text):
+                s = deaths.summary(fire, ["TAKEN 413 DAMAGE IN 7.2 SECONDS", "0 PHYSICAL", text, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8"])
+                self.assertEqual({k: s[k] for k in NOTHING}, NOTHING)
+
     def test_only_the_hits_are_missing(self):
         s = deaths.summary(BARS, [*TEXTS[:6], ""])
         self.assertEqual((s["damage"], s["hits"], deaths.how(s, 1000)), (1109, None, ""))
