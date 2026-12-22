@@ -419,6 +419,15 @@ class Calculating(unittest.TestCase):
         time.sleep(.3)
         self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [], "it tries again by itself")
 
+    def test_updated_while_it_runs(self):
+        """The process has the old program in its memory. It would go on calculating with it as long as somebody asks."""
+        self.assertEqual(self.until(lambda: self.c.character(self.asked()))["stats"]["PhysicalMaximumHitTaken"], 1000)
+        with mock.patch.object(pob_calc, "version", lambda f: "0.28.0"), mock.patch.object(self.process, "stats", {**STATS, "PhysicalMaximumHitTaken": 900}):
+            self.assertEqual(self.until(lambda: self.c.character(self.asked()))["stats"]["PhysicalMaximumHitTaken"], 900)
+            self.assertEqual(self.process.started, 2)
+            self.until(lambda: self.c.item(self.asked(), "ring2", RING))
+            self.assertEqual(self.process.started, 2, "once is enough")
+
     def test_it_ends_when_nobody_asks(self):
         self.until(lambda: self.c.character(self.asked()))
         end = time.monotonic() + 5

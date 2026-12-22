@@ -421,7 +421,7 @@ class Calculator:
         self.jobs: dict[tuple, tuple] = {}
         self.characters: dict[str, dict] = {}
         self.process: Process | None = None
-        self.loaded, self.thread, self.start_again = None, None, False
+        self.installed, self.loaded, self.thread, self.start_again = None, None, None, False
 
     # Questions of the app: they never wait ----------------------------------------------------------
     def character(self, a: Asked) -> dict | None:
@@ -525,10 +525,11 @@ class Calculator:
 
     def _load(self, folder: Path, xml: str) -> dict:
         """Loads a character unless it is there already. Its answer, with the skills in every weapon set, is kept."""
-        if not self.process or self.process.folder != folder:
+        installed = (folder, version(folder))
+        if not self.process or self.installed != installed:  # after an update the process would go on calculating with the old one
             if self.process:
                 self.process.stop()
-            self.process, self.loaded = Process(folder), None
+            self.process, self.loaded, self.installed = Process(folder), None, installed
         if self.loaded and self.loaded[0] == xml and self.process.process:
             return self.loaded[1]
         self.loaded = None
