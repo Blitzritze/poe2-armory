@@ -134,6 +134,11 @@ class Tree(Page):
                   (["1", "1+2+7", "4"], 200, [0, "picture", [1, 8, 9]], [450, "3", 7], [1250, "undo", None]),
                   (["1", "1+2", "4+6"], 20, [0, "picture", [1, 8, 9]], [100, "choose", "4"], [500, "4", 6], [2000, "undo", None], [2001, "undo", None], [2002, "4", 6]))
 
+    def test_a_deleted_target(self):
+        """There is nothing left to undo in it, and what you have clicked there does not end up in the target of your act."""
+        now = self.after((20, [0, "own", 7], [900, "own", 8], [2000, "delete", None], [2100, "undo", None], [2200, "undo", None]))
+        self.assertEqual(now, [["1", "1+2", "4", "the same", ""]])
+
 
 class Overlay(Page):
     def test_a_language_file_with_a_mark_at_the_start(self):

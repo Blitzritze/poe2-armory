@@ -540,6 +540,9 @@ async function manageTargets(data) {
   try {
     await saveNow();
     const a = await api('/api/tree/targets', data);
+    if (data.action === 'delete') {  // “Undo” cannot bring anything back there any more
+      TREE.unsaved.delete(data.key); TREE.undo = TREE.undo.filter(u => u.kind !== 'target' || u.target !== data.key); showUndo();
+    }
     TREE.targetChoice = data.action === 'delete' ? null : (a.target_key || TREE.targetChoice);
     loaded(a); TREE.info = data.action === 'delete' ? await api(treePath()) : a;
     renderTreePage(); draw();

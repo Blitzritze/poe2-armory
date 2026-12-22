@@ -4437,6 +4437,13 @@ def tree_answer(target_key: str | None = None) -> dict:
     return {"guide_text": g.get("description", "") if g and g.get("no_tree") else "", "status": status, "data": True, "points": point_numbers(status, char), "version": tree.compact().get("version", tree.VERSION), "target_active": active, "log": log_answer(status, char), **tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1))}
 
 
+def changed_target(status: dict, key: str | None) -> str:
+    """The target the page wants to change, without one the target of your act. Never another one instead of a target you have deleted in the meantime."""
+    if key and not tree.valid_key(status, key):
+        raise RuntimeError("Unknown tree.")
+    return key or tree.key_for_act(int(read_char().get("act") or 1))
+
+
 def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None, loaded: list | None = None) -> dict:
     """loaded: the nodes the page knew before your clicks. What has changed since then stays: from the game log, a screenshot or another window."""
     if kind not in ("current", "target"):
@@ -4444,7 +4451,7 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
     with LOCK:
         status = tree.read(C.tree)
         if kind == "target":
-            target_key = target_key if tree.valid_key(status, target_key) else tree.key_for_act(int(read_char().get("act") or 1))
+            target_key = changed_target(status, target_key)
             b = tree.get_target(status, target_key)
         else:
             b = status["current"]
@@ -4497,7 +4504,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
     with LOCK:
         status = tree.read(C.tree)
         if kind == "target":
-            target_key = target_key if tree.valid_key(status, target_key) else tree.key_for_act(int(read_char().get("act") or 1))
+            target_key = changed_target(status, target_key)
             b = tree.get_target(status, target_key)
         else:
             b = status["current"]

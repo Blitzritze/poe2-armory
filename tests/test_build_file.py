@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -267,6 +268,19 @@ class Saving(Case):
                 server.save_tree(kind, {"2": "main", "5": "main", "9": "main"}, {}, target_key=key, loaded=["2", "3", "5"])
                 t = self.tree(kind, key)
                 self.assertEqual((t["nodes"], t["attributes"]), ({"2": "main", "4": "set1", "6": "main", "9": "main"}, {"6": "int"}))
+
+    def test_a_deleted_target_never_changes_another_one(self):
+        act = str(server.read_char()["act"])
+        server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key=act)
+        found = mock.Mock(stdout=json.dumps({"nodes": ["2", "3", "4"], "area_rect": [-1, -1, 1, 1]}), stderr="")
+        with self.assertRaises(RuntimeError):
+            server.save_tree("target", {"4": "main"}, {}, target_key="e-gone")
+        with mock.patch.object(server, "image_python", lambda: Path(sys.executable)), mock.patch.object(server, "take_picture", lambda *a: "x"), mock.patch.object(server.subprocess, "run", lambda *a, **k: found):
+            with self.assertRaises(RuntimeError):
+                server.tree_screenshot("target", {}, "e-gone")
+            self.assertEqual(self.tree("target", act)["nodes"], {"2": "main", "3": "main"})
+            server.tree_screenshot("target", {}, None)
+        self.assertEqual(list(self.tree("target", act)["nodes"]), ["2", "3", "4"], "without a choice it is the target of your act")
 
 
 class Import(Case):
