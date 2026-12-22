@@ -89,6 +89,48 @@ class Lists(Folder):
         r = subprocess.run(["node", "-e", REPORT, str(app), json.dumps(gamedata.status())], capture_output=True, text=True, encoding="utf-8")
         self.assertIn("Not readable, old data stays: Page_7<", r.stdout, r.stderr)
 
+    MOD = {"Name": "Hale", "ModGenerationTypeID": 1, "Level": 1, "ModFamilyList": ["Life"], "str": "+12 to maximum Life"}
+
+    def load(self, runes: dict, pages: int = 50) -> dict:
+        """Loads all pages. runes: {name of the list on the page: [names of the runes]}"""
+        text = "new ModsView(" + json.dumps({"normal": [self.MOD], **{k: [{"Name": f"<a>{n}</a>", "str": f"+10% {n}"} for n in v] for k, v in runes.items()}}) + ");"
+        with mock.patch.multiple(gamedata, page_list=lambda text: [f"Page_{i}" for i in range(pages)], read_bases=lambda text, s: {}, BASE_PAGES=()):
+            return gamedata.update("1.0", [], source=lambda s: text, pause=0)
+
+    RUNES = [f"Rune {i}" for i in range(8)]
+    SPLIT = {"Idol": ["Fox Idol"], "Rune": RUNES[::-1], "SoulCore": ["Soul Core of Tacati"], "UniqueRune": ["Carved Cunning"], "AbyssalEye": ["Amanamu's Gaze"]}
+    ONE = {"socketable": [*RUNES, "Fox Idol", "Soul Core of Tacati", "Carved Cunning", "Amanamu's Gaze"]}
+
+    def test_the_runes_in_their_new_lists(self):
+        """Since 22 December 2026 poe2db has a list for every kind of rune, with the same content."""
+        self.assertTrue(self.load(self.ONE)["first_time"])
+        r = self.load(self.SPLIT)
+        self.assertEqual((r["errors"], r["amount"], len(gamedata.data()["pages"]["Page_1"]["sockets"])), ({}, 0, 12))
+        less = self.load({**self.SPLIT, "Idol": []})["changes"]
+        self.assertEqual([(c["name"], c["kind"], len(c["pages"])) for c in less], [("Fox Idol", "removed", 50)], "a real change is still reported")
+
+    def test_a_list_that_is_gone_is_no_change_of_the_game(self):
+        self.load(self.ONE)
+        with self.assertRaisesRegex(RuntimeError, "only 0 instead of 12 mods.*old data stays"):
+            self.load({"AnotherName": self.RUNES})
+        self.assertEqual(len(gamedata.data()["pages"]["Page_1"]["sockets"]), 12)
+
+    def test_whoever_has_lost_the_runes_gets_them_back(self):
+        """1.12.1 did not find them any more and reported each of them as removed."""
+        self.load({})
+        s = gamedata.status()
+        s.pop("reader")
+        wrong = {"time": OLD, "amount": 494, "errors": {}, "first_time": False, "changes": [{"part": "sockets", "kind": "removed", "name": "Rune 1"}]}
+        mixed = {**wrong, "changes": [*wrong["changes"], {"part": "normal", "kind": "changed", "name": "Hale"}]}
+        gamedata.set_status(**{**s, "reports": [wrong, mixed, *s["reports"]]})
+        status = gamedata.status()
+        status.pop("reader", None)
+        (self.dir / "status.json").write_text(json.dumps(status), encoding="utf-8")
+        self.assertEqual(gamedata.is_due("1.0"), "the app now reads more")
+        self.assertEqual(self.load(self.SPLIT)["amount"], 0, "they are not new either")
+        self.assertIsNone(gamedata.is_due("1.0"), "only once")
+        self.assertEqual([(r["amount"], r["first_time"]) for r in gamedata.status()["reports"]], [(1, False), (0, True)])
+
     def test_a_strange_answer_while_looking_for_updates(self):
         for answer in STRANGE:
             with self.subTest(answer), mock.patch.object(updates, "look", lambda: updates_look("1.0.0", lambda url: answer)), \

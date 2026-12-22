@@ -28,6 +28,8 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
+READER = 2             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
 ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
 BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
 BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
@@ -83,7 +85,7 @@ def read_page(text: str) -> dict:
 
     d = {"normal": entries("normal"), "essence": entries("essence"), "perfect": entries("perfect_essence"),
          "desecrated": entries("desecrated"), "corrupted": entries("corrupted")}
-    d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for x in j.get("socketable") or []]
+    d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
     if not d["normal"]:
         raise ValueError("no normal mods on the page")
     return d
@@ -839,9 +841,23 @@ def _key(e: list) -> tuple:
     return e[0], e[1], tuple(e[3]), _template(e[4])
 
 
+def _no_runes(pages: dict) -> bool:
+    """1.12.1 and older read the pages like this since poe2db has changed them: no rune was there any more, for any item type."""
+    return bool(pages) and not any(p.get("sockets") for p in pages.values())
+
+
+def _runes(page: dict) -> dict[str, str]:
+    """{name: text}. The order on the page does not matter."""
+    out: dict = {}
+    for n, t in page.get("sockets") or []:
+        out.setdefault(n, set()).add(t)
+    return {n: "; ".join(sorted(t)) for n, t in out.items()}
+
+
 def compare_data(old: dict, new: dict) -> list[dict]:
     """Changes between two versions, the same change on several item types is combined."""
     collection: dict = {}
+    missing = _no_runes(old)  # otherwise every rune would be new
     for page in sorted(set(old) & set(new)):
         for part in ("normal", "essence", "perfect"):
             a, b = {}, {}
@@ -853,7 +869,7 @@ def compare_data(old: dict, new: dict) -> list[dict]:
                 if va != vb:
                     z = lambda v: "; ".join(f"{t} (from item level {l})" for t, l in v)  # noqa: E731
                     collection.setdefault((part, k[0], z(va), z(vb)), []).append(page)
-        a, b = (dict((n, t) for n, t in q[page].get("sockets", [])) for q in (old, new))
+        a, b = ({}, {}) if missing else (_runes(old[page]), _runes(new[page]))
         for n in sorted(set(a) | set(b)):
             if a.get(n) != b.get(n):
                 collection.setdefault(("sockets", n, a.get(n, ""), b.get(n, "")), []).append(page)
@@ -898,8 +914,10 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
                         raise ValueError("no bases on the page")
                     continue
                 d = read_page(text)
-                if s in old and len(d["normal"]) < len(old[s]["normal"]) * 0.7:
-                    raise ValueError(f"only {len(d['normal'])} instead of {len(old[s]['normal'])} mods")
+                for part, mods in d.items():  # a whole list is gone or has another name: the page has changed, not the game
+                    before = len((old.get(s) or {}).get(part) or [])
+                    if before >= 8 and len(mods) < before * 0.7:
+                        raise ValueError(f"only {len(mods)} instead of {before} mods")
                 new[s] = d
             except Exception as e:  # noqa: BLE001 - one broken page must not hold up the others
                 errors[s] = str(e)[:160]
@@ -918,9 +936,15 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         report = {"time": stamp, "patch": patch, "pages": len(new), "errors": errors, "sample": [ok, n], "first_time": not old,
                   "changes": changes[:400], "amount": len(changes)}
         meta = status()
-        if changes or errors or not old:
-            meta["reports"] = [report] + (meta.get("reports") or [])[:9]
-        meta.update(format=FORMAT, checked=stamp, pages=len(new), sample=[ok, n], unreadable=errors, conflicts=[], due=False)
+        reports = meta.get("reports") or []
+        if _no_runes(old) and not _no_runes(new):  # they were never gone, so the report about it goes
+            for r in reports:
+                kept = [c for c in r.get("changes") or [] if (c["part"], c["kind"]) != ("sockets", "removed")]
+                if len(kept) < len(r.get("changes") or []):
+                    r.update(changes=kept, amount=len(kept))
+            reports = [r for r in reports if r.get("changes") or r.get("errors") or r.get("first_time")]
+        meta["reports"] = ([report] if changes or errors or not old else []) + reports[:9]
+        meta.update(format=FORMAT, reader=READER, checked=stamp, pages=len(new), sample=[ok, n], unreadable=errors, conflicts=[], due=False)
         if meta.get("patch") != patch:
             meta.update(patch=patch, patch_since=stamp)
         _write("status.json", meta)
@@ -945,6 +969,8 @@ def is_due(patch: str) -> str | None:
     s = status()
     if not (data().get("pages")) or not s.get("checked"):
         return "no data yet"
+    if s.get("reader", 1) < READER:
+        return "the app now reads more"
     days = lambda z: (datetime.now() - datetime.strptime(z, TIME_FORMAT)).total_seconds() / 86400  # noqa: E731
     if s.get("patch") != patch:
         return "new patch"

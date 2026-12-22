@@ -22,6 +22,7 @@ The whole app has been checked from front to back, and this version fixes what t
 
 ### Fixed
 
+- **Runes in the game data:** since 22 December, poe2db.tw sorts runes, Soul Cores and idols into new lists. The app no longer found them, reported hundreds of them as removed and left the runes from your stash out of its suggestions. It now reads the new lists and loads the game data again once after the update. If a whole list is missing one day, the app keeps the old data
 - **Damaged files:** if the PC is switched off while the app saves, a data file can become unreadable. The app then started with an empty character. Now it puts the newest backup in its place and tells you
 - **Interrupted updates:** if the PC is switched off while an update is being installed, the next start puts the old version back, and you can start the update again
 - **Nothing gets lost** if a file cannot be saved, for example because the disk is full or another program has it open. This goes for equipping, keeping and selling items and for “Undo”
