@@ -104,7 +104,7 @@ async function chooseScreenshot(hint) {
     <input type="file" accept="image/*" hidden>`, d => {
     const image = d.querySelector('img'), file = d.querySelector('input'), use = d.querySelector('[value="latest"]');
     const take = async blob => {
-      try { picture = { image: await pictureData(blob), name: blob.name }; d.close('file'); }
+      try { picture = { image: await pictureData(blob), name: blob.name, time: blob.lastModified }; d.close('file'); }
       catch { d.querySelector('.ask-name').innerHTML = L('<span class="error">This file is not a picture the app can read.</span>'); }
     };
     // A screenshot you take while the dialog is open shows up by itself
@@ -133,5 +133,5 @@ async function chooseScreenshot(hint) {
   if (answer === 'file') return picture;
   if (answer !== 'latest' || !latest) return null;
   if (!/\.bmp$/i.test(latest.name)) return { screenshot: latest.id };
-  return { image: await pictureData(await (await fetch(`/api/screenshot/image?id=${latest.id}`)).blob()), name: latest.name };
+  return { image: await pictureData(await (await fetch(`/api/screenshot/image?id=${latest.id}`)).blob()), name: latest.name, time: new Date(latest.time.replace(' ', 'T')).getTime() };
 }

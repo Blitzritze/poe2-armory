@@ -20,6 +20,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import tempfile
 import sys
 import threading
 import time
@@ -41,6 +42,7 @@ import tree_log
 import build_file
 import images
 import characters
+import deaths
 import pob_calc
 import pob_code
 import endgame
@@ -491,13 +493,96 @@ def remember_death(stamp: str, area: str | None) -> None:
 
 def deaths_text() -> str:
     from collections import Counter
-    deaths = read_json(C.deaths, {"deaths": []})["deaths"] if C.deaths.exists() else []
-    if not deaths:
+    d = read_json(C.deaths, {"deaths": []}) if C.deaths.exists() else {"deaths": []}
+    if not d["deaths"] and not d.get("summaries"):
         return "None recorded."
-    places = Counter(t["area"] or "?" for t in deaths)
-    last = "; ".join(f"{t['time'][5:16]} {t['area'] or '?'} (Level {t['level']})" for t in deaths[-5:])
-    return (f"{len(deaths)} deaths since {deaths[0]['time'][:10]}. By area: " +
-            ", ".join(f"{o} ×{n}" for o, n in places.most_common(6)) + f". Latest: {last}.")
+    out = ""
+    if known := d["deaths"]:
+        places = Counter(t["area"] or "?" for t in known)
+        last = "; ".join(f"{t['time'][5:16]} {t['area'] or '?'} (Level {t['level']})" for t in known[-5:])
+        out = (f"{len(known)} deaths since {known[0]['time'][:10]}. By area: " + ", ".join(f"{o} ×{n}" for o, n in places.most_common(6)) + f". Latest: {last}.")
+    if read := d.get("summaries"):
+        out += "\nWhat the Death Summary of the game showed:\n" + "\n".join(f"- {x['time'][5:16]} {x['area'] or '?'} (Level {x['level']}): {deaths.line(x)}" for x in read[-5:])
+    return out.strip()
+
+
+DEATH_MIN = 30        # minutes between the death in the game log and the picture
+DEATHS_KEPT = 30
+
+
+def read_death(d: dict) -> dict:
+    """Reads the window “Death Summary” from the chosen screenshot. The picture itself is not kept."""
+    shot = None if d.get("image") else find_screenshot(d.get("screenshot"))
+    taken = datetime.now()
+    if at := shot.stat().st_mtime if shot else d["time"] / 1000 if d.get("name") and isinstance(d.get("time"), (int, float)) else 0:  # a pasted picture has no time
+        taken = min(taken, datetime.fromtimestamp(max(at, 0)))
+    with tempfile.TemporaryDirectory() as folder:
+        picture = Path(folder) / "picture.png"
+        take_picture(d, picture)
+        r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "death_image.py"), str(picture), folder], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=60, creationflags=NO_WINDOW)
+        try:
+            result = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            raise RuntimeError("Image analysis failed: " + (r.stderr or r.stdout or "no output").strip()[-400:])
+        if result.get("error"):
+            raise RuntimeError(result["error"])
+        found = deaths.summary(result["bars"], deaths.read_texts(Path(folder), NO_WINDOW))
+    b = state()["calculated"]
+    with LOCK:
+        all_, char = read_json(C.deaths, {"deaths": []}), read_char()
+        near = [t for t in all_["deaths"] if timedelta(0) <= taken - datetime.strptime(t["time"], _TIME_FORMAT) <= timedelta(minutes=DEATH_MIN)]
+        of = near[-1] if near else {"time": f"{taken:{_TIME_FORMAT}}", "area": None, "level": char.get("level"), "act": char.get("act")}
+        entry = {**{k: of.get(k) for k in ("time", "area", "level", "act")}, "pool": (b.get("life_estimated") or 0) + (b.get("es_estimated") or 0), **found}
+        others = [x for x in all_.get("summaries", []) if x["time"] != entry["time"]]
+        all_["summaries"] = sorted([*others, entry], key=lambda x: x["time"])[-DEATHS_KEPT:]
+        write_json(C.deaths, all_)
+    return death_answer(entry["time"])
+
+
+def death_answer(time_: str | None = None) -> dict:
+    """The death summary of this time, without one the latest, with what would have helped: {"summary", "main", "how", "help", "earlier", "pob", "pending"}"""
+    read = (read_json(C.deaths, {"deaths": []}) if C.deaths.exists() else {}).get("summaries") or []
+    one = next((x for x in read if x["time"] == time_), read[-1] if read else None)
+    if not one:
+        return {"summary": None, "pending": 0}
+    main = deaths.main_kind(one)
+    help_, out = death_help(main or one["kinds"][0]["kind"])
+    return {**out, "summary": one, "main": main, "how": deaths.how(one, one.get("pool") or 0), "help": help_, "earlier": [deaths.main_kind(x) for x in read[-10:]]}
+
+
+def death_help(kind: str) -> tuple[dict, dict]:
+    """What helps against this kind of damage, as the character is now: ({"kind", "resistance", "mods", "kept"}, {"pob", "pending"}).
+
+    mods and kept only with Path of Building 2: how much the largest hit of this kind that the character survives would grow."""
+    z = state()
+    resi = z["calculated"]["resi"].get(kind)
+    help_: dict = {"kind": kind, "resistance": resi["value"] if resi else None, "mods": [], "kept": []}
+    r = pob_wanted()
+    gain = lambda effect: next((d["percent"] or 0 for d in effect["defence"] if d["key"] == kind), 0)  # noqa: E731
+    mods: dict[str, dict] = {}
+    for s in r.get("slots", []):
+        for row in s["rows"]:
+            if not row["taken"] and (more := gain(row["effect"])) >= 1:
+                m = mods.setdefault(row["text"], {"text": row["text"], "slots": [], "percent": 0})
+                m["slots"].append(s["label"])
+                m["percent"] = max(m["percent"], more)
+    help_["mods"] = sorted(mods.values(), key=lambda m: -m["percent"])[:4]
+    if asked := pob_ready():
+        level = int(z["char"].get("level") or 1)
+        for a in read_kept():
+            item = poeitem.parse(a["text"])
+            if not item or (item["requirements"].get("level") or 1) > level:
+                continue
+            comparison = poeitem.compare(item, z["equip"], z["char"])
+            pob_for(item, a["text"], comparison, z["equip"], asked)
+            r["pending"] = r.get("pending", 0) + sum(bool((va.get("pob") or {}).get("pending")) for va in comparison["variants"])
+            add_summary(comparison, z)
+            best = max((va for va in comparison["variants"] if "defence" in (va.get("pob") or {}) and (va.get("summary") or {}).get("tone") != "blocked"), key=lambda va: gain(va["pob"]), default=None)
+            if best and gain(best["pob"]) >= 1:
+                help_["kept"].append({"id": a["id"], "name": item["name"], "label": best["slot_label"], "percent": gain(best["pob"])})
+        help_["kept"] = sorted(help_["kept"], key=lambda k: -k["percent"])[:3]
+    return help_, {"pob": r.get("pob"), "pending": r.get("pending", 0)}
 
 
 def map_area(stamp: str, area_id: str, level: int, seed: str) -> None:
@@ -4186,6 +4271,11 @@ def pob_effect(before: dict | None, after: dict | None, only: int | None = None)
     return {"skills": pob_calc.skill_changes(before["sets"], after["sets"], only), "defence": pob_calc.defence_changes(a, b), "other": pob_calc.other_changes(a, b)}
 
 
+def death_shown(r: dict) -> dict:
+    help_ = r.get("help") or {"mods": [], "kept": []}
+    return with_words(r, *(z for m in help_["mods"] for z in m["text"].split(" / ")), *(k["name"] for k in help_["kept"]), (r["summary"] or {}).get("area"))
+
+
 def set_number(kind: str | None) -> int | None:
     """“set2” → 2. Points for both weapon sets have none."""
     return int(kind[3:]) if kind and kind.startswith("set") else None
@@ -5447,6 +5537,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"area": STATUS.get("area"), "next_point": next_point(), **steps(),
                                    "note": STATUS.get("note"), "log": bool(GAME_LOG),
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
+            if u.path == "/api/death":
+                return self._json(death_shown(death_answer(q.get("time", [None])[0])))
             if u.path == "/api/quests":
                 return self._json(all_quests())
             if u.path == "/api/search/options":
@@ -5910,6 +6002,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Unknown action."}, 400)
                     write_json(C.tree, status)
                 return self._json(tree_answer(key))
+            if u == "/api/death":
+                return self._json(death_shown(read_death(d)))
             if u == "/api/tree/screenshot":
                 return self._json(tree_screenshot(str(d.get("kind")), d, d.get("target")))
             return self._send(404, b"not found", "text/plain")

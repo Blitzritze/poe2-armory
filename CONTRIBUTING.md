@@ -26,6 +26,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\wanted.py` | Which modifiers would help most, for every slot |
 | `_app\item_summary.py`, `next_steps.py` | The short answer for an item, what to do next and what stands out |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
+| `_app\deaths.py`, `death_image.py` | What killed you, read from a screenshot of the Death Summary |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
 | `_app\translation.py` | Languages on the server |
 | `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
@@ -46,7 +47,7 @@ Names, comments and the texts in the code are English. The translations are in `
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
 - **No prices and no crafting odds.** There is no reliable source for them.
 - **Private stays private.** Nothing from the game's chat may leave the PC.
-- **No extra Python packages** for the app itself. Only reading tree screenshots needs numpy and Pillow.
+- **No extra Python packages** for the app itself. Only reading screenshots of the passive tree and of the Death Summary needs numpy and Pillow.
 - **No game files in the repository.** Each installation downloads images and data itself.
 
 ## When a patch changes the game

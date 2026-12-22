@@ -71,7 +71,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |
 | **Path of Building 2** | Sets up your whole character from one export code: gear, character panel, quest rewards, skills and passive tree, with a preview and undo. **If it is installed,** the app also shows how items, passives and supports change your damage, see [below](#optional-damage-numbers-with-path-of-building-2). |
 | **Skills and stash** | Skill gems with supports, effective levels and guide comparison. All stash tabs with your amounts. |
-| **Campaign** | Tells you what to do next and why, without an AI. Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. Builds search strings for vendors and your stash by clicking. |
+| **Campaign** | Tells you what to do next and why, without an AI. Follows your act, area and level. Knows every quest and its rewards, marks the ones your guide takes, and shows a small quest tracker on top of the game. Reads the Death Summary of the game from a screenshot and tells you what would have helped. Builds search strings for vendors and your stash by clicking. |
 | **Endgame** | Checks whether you are ready for maps, tracks your runs and rates waystones against your build. |
 | **Your game's language** | Play in English, German or one of [eight other languages](docs/guide.md#language-of-the-game). The app recognises it and shows items as they are in your game. The app itself speaks all of them, and Turkish. |
 | **Advisor** | Answers questions about your character and knows your gear, tree, goals and the latest patch notes. Needs an AI. Without one you find your goals there. |
@@ -197,7 +197,7 @@ The app needs no administrator rights and installs nothing. [Removing it](#remov
 For this you need [Python](https://www.python.org/downloads/) 3.12 or newer (tick **Add python.exe to PATH**) and, for the overlay, [Node.js](https://nodejs.org/).
 
 1. Clone this repository or [download the code](https://github.com/Blitzritze/poe2-armory/archive/refs/heads/main.zip).
-2. Run **`Install.cmd`** once. It installs the packages for reading tree screenshots and the overlay.
+2. Run **`Install.cmd`** once. It installs the packages for reading screenshots without an AI and the overlay.
 3. Run **`Start Armory.cmd`**. Without the overlay it opens your browser.
 </details>
 
@@ -213,7 +213,7 @@ The setup opens by itself. Only your character is required. To compare items, th
 | `Ctrl+Alt+C` | Copies the item under your cursor. It appears in **Loot**, already compared. |
 | `F2` | Opens and closes the overlay. You can change the key in the overlay under **Settings**. |
 | `Esc` | Closes the overlay. |
-| `Win+Shift+S` | Takes a screenshot of your character panel, a passive tree or a guide. Then click the screenshot button in the matching tab, usually under **More** or **Update tree**. It shows the latest one and asks before reading it. |
+| `Win+Shift+S` | Takes a screenshot of your character panel, a passive tree, a guide or the Death Summary. Then click the screenshot button in the matching tab, usually under **More** or **Update tree**. It shows the latest one and asks before reading it. |
 
 The AI always answers with one of these verdicts:
 

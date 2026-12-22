@@ -25,6 +25,7 @@ function renderCampaign() {
   $('#camp-now').innerHTML = stepsHtml(CAMPAIGN.steps || [], CAMPAIGN.later || 0, p) +
     (h ? L`<div class="camp-note quiet small">Last notification (${esc(h.time.slice(11, 16))}): <b>${esc(LS(h.title))}</b> · ${esc(LS(h.text))}</div>` : '');
   renderSearches();
+  window.loadDeath?.();
 }
 
 // What to do next: found by fixed rules of the app (next_steps.py), no AI. The next passive point is the last step

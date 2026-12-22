@@ -358,7 +358,7 @@ The app follows the game log:
 - **Area:** it tells you when an area has an open quest reward.
 - **Act:** it goes up when you enter the next town, and the app shows which resistances fall below 75%. You can correct the act by hand in the Character tab.
 - **Passive points**, if you switch it on: see [Points from the game](#points-from-the-game).
-- **Deaths:** time, area and level are recorded. The log does not say what killed you.
+- **Deaths:** time, area and level are recorded. The log does not say what killed you, but the [Death Summary](#what-killed-me) of the game does.
 
 **Quest rewards** lists everything that stays for good: resistances, Spirit, Life, passive points, charm slots. Tick off what you have, then it counts in the calculations. Only your act is open, click another one to see it. If you have left something behind in an earlier act, its count is yellow.
 
@@ -368,6 +368,21 @@ The app follows the game log:
 - **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.
 
 The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game. You can switch it off with a right-click on the tray icon or in the settings of the overlay.
+
+### What killed me?
+
+The game shows a **Death Summary** when you have died. The app reads it from a screenshot and tells you what would have helped.
+
+1. Click the small chart next to **Resurrect at Checkpoint**, before you resurrect.
+2. Press `Win+Shift+S` and select the whole window. All five bars have to be visible.
+3. Open **What killed me?** in the Campaign tab, click **Read Death Summary** and choose the picture.
+
+- **The bars** show the share of every kind of damage, and how much of it was mitigated. That is the striped part.
+- **Many small hits or few big ones:** the app compares the average hit with your Life and Energy Shield. If neither is clear, it only shows the numbers.
+- **What helps against it** names a resistance below 75%. With [Path of Building 2](#damage-and-the-largest-hits-you-survive) it also lists the kept items and the modifiers that let you survive a larger hit of this kind. They are for your character as it is now.
+- **When and where** comes from the game log, if it has a death in the 30 minutes before the picture.
+
+This works without an AI. The bars are measured, and Windows reads the numbers next to them, all on your PC. A number that does not fit its bar is not used, then you only see the shares. The picture is not kept. The AI knows the result if you ask it something later.
 
 ### Search strings
 
@@ -518,7 +533,7 @@ If a file with the ending `.json` can no longer be read, for example after a pow
 | `guide-gear.json`, `guide-gems.json` | What the guide recommends for each act |
 | `before-build-file.json`, `before-pob-code.json` | What the last import has replaced, for **Undo** |
 | `search-strings.json` | Saved search strings |
-| `deaths.json`, `maps.json`, `endgame.json` | Deaths, map runs, endgame checklist |
+| `deaths.json`, `maps.json`, `endgame.json` | Deaths and what the Death Summary said, map runs, endgame checklist |
 | `patch-status.md`, `patch-status.json` | Summary of the patches and what has been evaluated |
 | `history.md` | What happened when |
 | `ai-history.md` | All answers of the AI |

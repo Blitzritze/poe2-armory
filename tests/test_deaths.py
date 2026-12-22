@@ -1,0 +1,178 @@
+"""What killed you, read from a screenshot. Run: python -m unittest discover tests"""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
+import deaths  # noqa: E402
+import server  # noqa: E402
+from test_kept import gloves  # noqa: E402
+from test_pob_calc import WithApp  # noqa: E402
+
+try:
+    import death_image
+    from PIL import Image, ImageDraw
+except ImportError:
+    death_image = None
+
+BARS = [{"taken": .85, "all": 1}, {"taken": .0375, "all": .15}, *({"taken": 0, "all": 0} for _ in range(3))]
+TEXTS = ["TAKEN 1,109 DAMAGE IN 5.3 SECONDS", "1062 PHYSICAL", "47 FIRE", "O COLD", "O LIGHTNING", "0 CHAOS", "HITS TAKEN: 11"]
+NOTHING = {"damage": None, "seconds": None, "hits": None}
+
+
+class Numbers(unittest.TestCase):
+    def test_every_way_to_write_them(self):
+        for text, found in (("TAKEN 1159 DAMAGE IN 5.3 SECONDS", [1159, 5.3]), ("1.159 Schaden in 5,3 Sekunden", [1159, 5.3]), ("1,159", [1159]), ("12\u202f345", [12345]), ("O COLD", [0]), ("COLD", []), ("", [])):
+            with self.subTest(text):
+                self.assertEqual(deaths.numbers(text), found)
+
+    def test_a_whole_summary(self):
+        s = deaths.summary(BARS, TEXTS)
+        self.assertEqual({k: s[k] for k in NOTHING}, {"damage": 1109, "seconds": 5.3, "hits": 11})
+        self.assertEqual(s["kinds"], [{"kind": "physical", "share": .958, "mitigated": .15, "damage": 1062}, {"kind": "fire", "share": .042, "mitigated": .75, "damage": 47}])
+        self.assertEqual(deaths.line(s), "1109 damage in 5.3 seconds, 11 hits: 96% physical (15% of it mitigated), 4% fire (75% of it mitigated)")
+
+    def test_a_number_that_does_not_fit_is_not_used(self):
+        """The shares come from the bars then, they are right in any case."""
+        wrong = {"a digit is missing": (1, "106 PHYSICAL"), "read as another one": (2, "417 FIRE"), "not read": (1, "PHYSICAL"), "the sum is another one": (0, "TAKEN 7109 DAMAGE IN 5.3 SECONDS")}
+        for name, (i, text) in wrong.items():
+            with self.subTest(name):
+                s = deaths.summary(BARS, [text if n == i else t for n, t in enumerate(TEXTS)])
+                self.assertEqual({k: s[k] for k in NOTHING}, NOTHING)
+                self.assertEqual([(k["kind"], k["share"], k["damage"]) for k in s["kinds"]], [("physical", .958, None), ("fire", .042, None)])
+        self.assertEqual(deaths.line(deaths.summary(BARS, [])), "96% physical (15% of it mitigated), 4% fire (75% of it mitigated)")
+
+    def test_only_the_hits_are_missing(self):
+        s = deaths.summary(BARS, [*TEXTS[:6], ""])
+        self.assertEqual((s["damage"], s["hits"], deaths.how(s, 1000)), (1109, None, ""))
+
+    def test_empty_bars(self):
+        with self.assertRaises(ValueError):
+            deaths.summary([{"taken": 0, "all": 0}] * 5, [])
+
+    def test_many_small_or_few_big_hits(self):
+        for hits, damage, how in ((11, 1100, "many"), (2, 1100, "big"), (3, 1100, ""), (4, 800, ""), (None, 1100, "")):
+            with self.subTest(hits=hits):
+                self.assertEqual(deaths.how({"hits": hits, "damage": damage}, 1000), how)
+        self.assertEqual(deaths.how({"hits": 11, "damage": 1100}, 0), "", "Life is not known")
+
+    def test_a_mixture_has_no_main_kind(self):
+        self.assertEqual(deaths.main_kind({"kinds": [{"kind": "fire", "share": .5}, {"kind": "cold", "share": .5}]}), "")
+        self.assertEqual(deaths.main_kind(deaths.summary(BARS, [])), "physical")
+
+
+@unittest.skipUnless(death_image, "needs numpy and Pillow")
+class Picture(unittest.TestCase):
+    def window(self, width: int, bars: list[dict], size=(1200, 800), at=(300, 200)):
+        """Five bars with frames as in the game, drawn by this test."""
+        picture = Image.new("RGB", size, (14, 14, 14))
+        d = ImageDraw.Draw(picture)
+        x, h = at[0], round(width * death_image.HEIGHT)
+        for i, b in enumerate(bars):
+            y = round(at[1] + i * width * death_image.STEP)
+            for k in range(round(width * b["all"])):
+                for j in range(h):
+                    d.point((x + k, y + j), (126, 116, 88) if k < width * b["taken"] or (k + j) % 8 < 4 else (40, 36, 28))
+            d.rectangle((x - 3, y - 3, x + width + 2, y + h + 2), outline=(142, 125, 78))
+            d.rectangle((x - 2, y - 2, x + width + 1, y + h + 1), outline=(3, 3, 3), width=2)
+        return picture
+
+    def test_the_bars(self):
+        for width in (250, 336, 500, 670):
+            with self.subTest(width):
+                found, _ = death_image.recognise(self.window(width, BARS, at=(300, 60)))
+                for bar, there in zip(found, BARS):
+                    self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
+                    self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
+
+    def test_another_picture(self):
+        four = self.window(336, BARS)
+        ImageDraw.Draw(four).rectangle((0, 200 + round(336 * death_image.STEP * 1.5), 1200, 800), fill=(14, 14, 14))
+        table = Image.new("RGB", (900, 600), (90, 84, 70))
+        for i in range(5):
+            y = round(100 + i * 336 * death_image.STEP)
+            ImageDraw.Draw(table).rectangle((100, y, 436, y + round(336 * death_image.HEIGHT)), outline=(142, 125, 78))
+        for name, picture in (("a list with five lines", table), ("empty", Image.new("RGB", (900, 600), (20, 20, 20))), ("golden", Image.new("RGB", (900, 600), (142, 125, 78))), ("only two of the bars", four)):
+            with self.subTest(name), self.assertRaises(ValueError):
+                death_image.recognise(picture)
+
+    def test_as_a_program(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.window(336, BARS).save(Path(d) / "picture.png")
+            r = subprocess.run([sys.executable, str(ROOT / "_app/death_image.py"), str(Path(d) / "picture.png"), d], capture_output=True, text=True)
+            self.assertEqual(len(json.loads(r.stdout)["bars"]), 5, r.stderr)
+            self.assertEqual({p.name for p in Path(d).glob("?.png")}, {f"{i}.png" for i in range(7)})
+
+
+class App(WithApp):
+    def setUp(self):
+        super().setUp()
+        self.result = {"bars": BARS}
+        done = lambda *a, **k: type("R", (), {"stdout": json.dumps(self.result), "stderr": ""})()  # noqa: E731
+        for p in (mock.patch.object(server.subprocess, "run", done), mock.patch.object(deaths, "read_texts", lambda folder, flags=0: TEXTS), mock.patch.object(server, "dictionary", lambda: None)):
+            p.start()
+            self.addCleanup(p.stop)
+        server.write_json(server.C.deaths, {"deaths": [{"time": "2026-12-15 16:43:47", "area": "Jungle Ruins", "level": 39, "act": 3}]})
+
+    def read(self, time_: str):
+        return server.read_death({"image": "data:image/png;base64,AAAA", "name": "x.png", "time": datetime.strptime(time_, server._TIME_FORMAT).timestamp() * 1000})
+
+    def test_it_belongs_to_the_death_in_the_game_log(self):
+        self.assertEqual(server.death_answer(), {"summary": None, "pending": 0})
+        r = self.read("2026-12-15 16:44:30")
+        self.assertEqual([r["summary"][k] for k in ("time", "area", "level", "damage", "hits")], ["2026-12-15 16:43:47", "Jungle Ruins", 39, 1109, 11])
+        self.assertEqual((r["main"], r["help"]["kind"], r["earlier"]), ("physical", "physical", ["physical"]))
+        self.read("2026-12-15 16:45:00")
+        self.assertEqual(len(server.read_json(server.C.deaths, {})["summaries"]), 1, "the same death, read once more")
+        for other in ("2026-12-15 16:40:00", "2026-12-15 18:00:00"):
+            self.assertEqual([self.read(other)["summary"][k] for k in ("time", "area")], [other, None], "before the death, or much later")
+        self.assertEqual(server.death_answer()["summary"]["time"], "2026-12-15 18:00:00", "the latest")
+        self.assertEqual(len(server.read_json(server.C.deaths, {})["deaths"]), 1, "no death is counted twice")
+
+    def test_the_ai_knows_it(self):
+        self.assertNotIn("Death Summary", server.deaths_text())
+        self.read("2026-12-15 16:44:30")
+        self.assertIn("- 12-15 16:43 Jungle Ruins (Level 39): 1109 damage in 5.3 seconds, 11 hits: 96% physical", server.deaths_text())
+
+    def test_another_picture(self):
+        self.result = {"error": "The picture does not show it."}
+        with self.assertRaisesRegex(RuntimeError, "does not show it"):
+            self.read("2026-12-15 16:44:30")
+        self.assertNotIn("summaries", server.read_json(server.C.deaths, {}))
+
+    def test_what_helps(self):
+        effect = lambda percent, kind="physical": {"skills": [], "defence": [{"key": kind, "before": 1, "after": 2, "percent": percent}], "other": []}  # noqa: E731
+        row = lambda text, percent, taken=False, kind="physical": {"text": text, "taken": taken, "effect": effect(percent, kind)}  # noqa: E731
+        slots = [{"label": "Gloves", "rows": [row("Life", 8), row("Armour", 5, taken=True), row("Fire", 20, kind="fire")]}, {"label": "Belt", "rows": [row("Life", 9), row("Little", .4)]}]
+        server.write_kept([{"id": str(i), "text": gloves(n, needs, 50), "time": "2026-12-22 12:00:00", "reason": ""} for i, (n, needs) in enumerate((("Good", 10), ("Too early", 90)))])
+
+        def pob(item, text, comparison, equip, asked):
+            for va in comparison["variants"]:
+                va["pob"] = effect(11)
+        with mock.patch.object(server, "pob_wanted", lambda: {"pob": None, "pending": 0, "slots": slots}), mock.patch.object(server, "pob_ready", lambda: True), mock.patch.object(server, "pob_for", pob), \
+                mock.patch.object(server, "add_summary", lambda c, z: None):
+            help_, more = server.death_help("physical")
+            self.assertEqual(help_["mods"], [{"text": "Life", "slots": ["Gloves", "Belt"], "percent": 9}], "not what the item has already, and nothing tiny")
+            self.assertEqual([(k["name"], k["percent"]) for k in help_["kept"]], [("Good", 11)])
+            self.assertEqual((help_["resistance"], more["pending"]), (None, 0))
+
+            def blocked(c, z):
+                for va in c["variants"]:
+                    va["summary"] = {"tone": "blocked"}
+            with mock.patch.object(server, "add_summary", blocked):
+                self.assertEqual(server.death_help("physical")[0]["kept"], [], "it cannot be worn")
+            self.assertEqual(server.death_help("fire")[0]["resistance"], server.state()["calculated"]["resi"]["fire"]["value"])
+
+    def test_without_path_of_building(self):
+        r = self.read("2026-12-15 16:44:30")
+        self.assertEqual((r["pob"], r["pending"], r["help"]["mods"], r["help"]["kept"]), (None, 0, [], []))
+
+
+if __name__ == "__main__":
+    unittest.main()
