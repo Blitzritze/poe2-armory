@@ -1231,6 +1231,7 @@
     "Weapon": "武器",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "請先讀取角色視窗。程式會把它的數值與 Path of Building 2 比較。",
     "The class of your character is not known yet.": "還不知道你的角色職業。",
+    "The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.": "天賦樹尚未下載。開啟「天賦樹」分頁時會下載。",
     "Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.": "這個資料夾裡沒有 Path of Building 2。應該是含有「Launch.lua」和「lua51.dll」的資料夾。",
     "Unknown passive.": "未知的天賦。",
     "no answer within {0} seconds": "{0} 秒內沒有回應",

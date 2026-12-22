@@ -1231,6 +1231,7 @@
     "Weapon": "武器",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "先にキャラクター画面を読み取ってください。アプリがその値をPath of Building 2の値と比べます。",
     "The class of your character is not known yet.": "キャラクターのクラスがまだ分かりません。",
+    "The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.": "パッシブツリーはまだダウンロードされていません。「パッシブツリー」タブを開くとダウンロードされます。",
     "Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.": "このフォルダにPath of Building 2はありません。「Launch.lua」と「lua51.dll」のあるフォルダです。",
     "Unknown passive.": "不明なパッシブです。",
     "no answer within {0} seconds": "{0}秒以内に応答がありません",

@@ -1231,6 +1231,7 @@
     "Weapon": "อาวุธ",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "อ่านหน้าต่างตัวละครก่อน แอปจะเทียบค่าในนั้นกับค่าของ Path of Building 2",
     "The class of your character is not known yet.": "ยังไม่รู้คลาสของตัวละครคุณ",
+    "The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.": "ยังไม่ได้ดาวน์โหลดตารางพาสซีฟ จะดาวน์โหลดเมื่อคุณเปิดแท็บ “ตารางพาสซีฟ”",
     "Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.": "Path of Building 2 ไม่ได้อยู่ในโฟลเดอร์นี้ ต้องเป็นโฟลเดอร์ที่มี “Launch.lua” และ “lua51.dll”",
     "Unknown passive.": "ไม่รู้จักพาสซีฟนี้",
     "no answer within {0} seconds": "ไม่มีการตอบกลับภายใน {0} วินาที",

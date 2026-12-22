@@ -1232,6 +1232,7 @@
     "Weapon": "Silah",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "Önce karakter pencereni okut. Uygulama oradaki değerleri Path of Building 2’ninkilerle karşılaştırır.",
     "The class of your character is not known yet.": "Karakterinin sınıfı henüz bilinmiyor.",
+    "The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.": "Pasif ağacı henüz indirilmedi. “Pasif ağacı” sekmesini açtığında indirilir.",
     "Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.": "Path of Building 2 bu klasörde değil. “Launch.lua” ve “lua51.dll” dosyalarının bulunduğu klasör olmalı.",
     "Unknown passive.": "Bilinmeyen pasif.",
     "no answer within {0} seconds": "{0} saniye içinde yanıt yok",

@@ -3745,7 +3745,9 @@ def pob_character(char: dict | None = None) -> dict:
     char = char or read_char()
     if not (char.get("sync") or {}).get("life"):
         raise RuntimeError("Read your character panel first. The app compares its values with the ones of Path of Building 2.")
-    cl, asc = tree.find_class(char.get("class", "")) if (tree.DIR / "compact.json").exists() else (None, None)
+    if char.get("class") and not (tree.DIR / "compact.json").exists():
+        raise RuntimeError("The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.")
+    cl, asc = tree.find_class(char["class"]) if char.get("class") else (None, None)
     if not cl:
         raise RuntimeError("The class of your character is not known yet.")
     status = tree.read(C.tree)

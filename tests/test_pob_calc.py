@@ -525,6 +525,14 @@ class App(unittest.TestCase):
         self.assertIsNone(server.pob_ready())
         server.drops_with_comparison()  # the comparison of the app goes on
 
+    def test_the_passive_tree_is_missing(self):
+        """Without it nothing can be calculated, but the class is known: a message about the class would send the player to the wrong place."""
+        (self.dir / "tree/compact.json").unlink()
+        server.pob_action({"action": "on", "on": True})
+        self.assertEqual(server.pob_status()["problems"], ["The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab."])
+        server.write_json(server.C.character, {**server.read_char(), "class": ""})
+        self.assertEqual(server.pob_status()["problems"], ["The class of your character is not known yet."])
+
     def test_kept_items(self):
         server.pob_action({"action": "on", "on": True})
         server.write_kept([{"id": "1", "time": "2026-12-20 10:00:00", "text": RING}])

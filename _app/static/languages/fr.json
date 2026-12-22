@@ -1232,6 +1232,7 @@
     "Weapon": "Arme",
     "Read your character panel first. The app compares its values with the ones of Path of Building 2.": "Lis d’abord ton panneau du personnage. L’app compare ses valeurs avec celles de Path of Building 2.",
     "The class of your character is not known yet.": "La classe de ton personnage n’est pas encore connue.",
+    "The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.": "L’arbre des talents n’est pas encore téléchargé. Il est téléchargé quand tu ouvres l’onglet « Arbre des talents ».",
     "Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.": "Path of Building 2 n’est pas dans ce dossier. C’est celui qui contient « Launch.lua » et « lua51.dll ».",
     "Unknown passive.": "Talent inconnu.",
     "no answer within {0} seconds": "pas de réponse en {0} secondes",
