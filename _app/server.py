@@ -4453,8 +4453,8 @@ def changed_target(status: dict, key: str | None) -> str:
     return key or tree.key_for_act(int(read_char().get("act") or 1))
 
 
-def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None, loaded: list | None = None) -> dict:
-    """loaded: the nodes the page knew before your clicks. What has changed since then stays: from the game log, a screenshot or another window."""
+def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = None, target_key: str | None = None, clicks: bool = False) -> dict:
+    """clicks: only what you have changed, as in tree.clicked. The rest stays as it is now: from the game log, a screenshot or another window."""
     if kind not in ("current", "target"):
         raise RuntimeError("Unknown tree.")
     with LOCK:
@@ -4465,11 +4465,7 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         else:
             b = status["current"]
         old, old_at = b["nodes"], b.get("attributes", {})
-        kn, at = tree.check(nodes, attributes)
-        if loaded is not None:
-            others = [k for k in old if k not in loaded and k not in kn]  # for the rest the page knows the weapon set and the attribute you have chosen
-            kn = {**{k: v for k, v in kn.items() if k in old or k not in loaded}, **{k: old[k] for k in others}}
-            at = {**{k: v for k, v in at.items() if k in kn}, **{k: old_at[k] for k in others if k in old_at}}
+        kn, at = tree.check(*((tree.clicked(old, nodes), tree.clicked(old_at, attributes)) if clicks else (nodes, attributes)))
         if kind == "current" and kn != old:
             follower(status, read_char()).edited(kn, everything=bool(source))
         b.update({"nodes": kn, "attributes": at, "changed": now()})
@@ -5727,8 +5723,8 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/ai/screenshot":
                 return self._json(ai_screenshot(d))
             if u == "/api/tree":
-                return self._json(save_tree(str(d.get("kind")), d.get("nodes") or {}, d.get("attributes") or {},
-                                            target_key=d.get("target"), loaded=d.get("loaded")))
+                c = d.get("clicks") or {}
+                return self._json(save_tree(str(d.get("kind")), c.get("nodes") or {}, c.get("attributes") or {}, target_key=d.get("target"), clicks=True))
             if u == "/api/tree/targets":  # own targets: new (empty or as a copy), rename, delete, set the final target
                 with LOCK:
                     status = tree.read(C.tree)

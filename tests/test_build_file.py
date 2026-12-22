@@ -254,7 +254,7 @@ class Gear(Case):
 
 
 class Saving(Case):
-    """The page sends a whole tree and which of its passives it knew before your clicks (loaded)."""
+    """The page only sends your clicks: {node: [weapon set or attribute]}, an empty list takes it back."""
 
     def tree(self, kind, key=None):
         s = tree.read(server.C.tree)
@@ -265,16 +265,18 @@ class Saving(Case):
         for kind, key in (("current", None), ("target", "5"), ("target", "final")):
             with self.subTest(kind=kind, key=key):
                 server.save_tree(kind, {"2": "main", "4": "set1", "3": "main", "6": "main"}, {"3": "dex", "6": "int"}, target_key=key)
-                server.save_tree(kind, {"2": "main", "5": "main", "9": "main"}, {}, target_key=key, loaded=["2", "3", "5"])
+                server.save_tree(kind, {"3": [], "5": [], "9": ["main"]}, {"3": []}, target_key=key, clicks=True)
                 t = self.tree(kind, key)
                 self.assertEqual((t["nodes"], t["attributes"]), ({"2": "main", "4": "set1", "6": "main", "9": "main"}, {"6": "int"}))
+                server.save_tree(kind, {}, {"9": ["str"], "6": []}, target_key=key, clicks=True)
+                self.assertEqual((self.tree(kind, key)["nodes"], self.tree(kind, key)["attributes"]), (t["nodes"], {"9": "str"}))
 
     def test_your_choice_wins(self):
         """You set a passive for weapon set 2, and the game log brings the same one before it is saved. The log does not know the set."""
         server.save_tree("current", {"2": "main", "4": "main"}, {"4": "int"})
-        server.save_tree("current", {"2": "main", "4": "set2"}, {"4": "str"}, loaded=["2"])
+        server.save_tree("current", {"4": ["set2"]}, {"4": ["str"]}, clicks=True)
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "main", "4": "set2"}, {"4": "str"}))
-        server.save_tree("current", {"2": "main", "4": "main"}, {}, loaded=["2"])  # taken back and set again, now without an attribute
+        server.save_tree("current", {"4": ["main"]}, {"4": []}, clicks=True)  # taken back and set again, now without an attribute
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "main", "4": "main"}, {}))
 
     def test_a_deleted_target_never_changes_another_one(self):

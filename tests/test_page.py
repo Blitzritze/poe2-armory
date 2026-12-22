@@ -36,8 +36,8 @@ class Tree(Page):
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 
     def after(self, *cases) -> list[list[str]]:
-        """Cases (delay, [when, what, detail], …) with a clock and a server of our own. “current”, “3” or “own”: this node is set in this tree or taken back. “log”: a point the server
-        reads in the game log itself, “rebuild”: it takes this tree from the log, “picture”: these nodes are recognised in a picture of the target after a second, “part”: it only shows
+        """Cases (delay, [when, what, detail], …) with a clock and a server of our own. “current”, “3” or “own”: this node is set in this tree or taken back, “5:set2” or “5:dex”: it gets
+        this weapon set or attribute. “window”: the same in another window, “log”: a point the server reads in the game log itself, “rebuild”: it takes this tree from the log, “picture”: these nodes are recognised in a picture of the target after a second, “part”: it only shows
         the nodes below 10, “fails”: this many of the next saves do not arrive, “refuses”: the server refuses them, “unanswered”: this many questions of the page do not arrive,
         “slow”: the next answer takes longer, “poll”: the page asks for news, “gone”: another window has deleted your own target, “target”: a node in the chosen target,
         “tab”: the tab is opened again, “choose”: another target, “delete”: your own target. → what the server has in the end: current, target 3, target 4, whether the page shows the same, and its message"""
@@ -46,20 +46,23 @@ class Tree(Page):
             let now = 0, fails = 0, refuses = 0, unanswered = 0, broken = 0, slow = 0;
             const setTimeout = (f, ms) => events.push({ at: now + ms, f }), clearTimeout = n => { if (n) events[n - 1].f = null; };
             const tree = (...k) => ({ nodes: Object.fromEntries(k.map(x => [x, 'main'])), attributes: {} }), copy = x => JSON.parse(JSON.stringify(x));
+            const click = (t, x) => {
+              const [k, v] = String(x).split(':');
+              if (/^(str|dex|int)$/.test(v)) t.attributes[k] = v; else if (v || !t.nodes[k]) t.nodes[k] = v || 'main'; else { delete t.nodes[k]; delete t.attributes[k]; }
+            };
             const server = { current: tree(1), target: tree(), targets: { 3: tree(1, 2), 4: tree(4), own: tree(1) } };
             const answer = key => copy({ status: server, target_key: server.targets[key] ? key : '3', target_active: '3', version: 'v', import: { before: [], added: [], removed: [], recognised: 0, source: '' } });
             const api = (path, d) => new Promise((ok, no) => {
               d = d && copy(d); const longer = slow; slow = 0;
               setTimeout(() => {
-                const t = d?.kind === 'current' ? server.current : server.targets[d?.target], old = t?.nodes;
+                const t = d?.kind === 'current' ? server.current : server.targets[d?.target], old = copy(d?.rebuild ? server.current : t || {}), kept = k => old.nodes[k] || 'main';
                 let a, error = !d && unanswered > 0 && unanswered-- || path === '/api/tree' && d && fails > 0 && fails-- ? new TypeError('x') : d && path === '/api/tree' && (refuses > 0 && refuses-- || !t) ? new Error('x') : null;
-                if (path === '/api/tree' && d && !error) {  // as in save_tree of server.py
-                  t.nodes = {};
-                  for (const k in d.nodes) if (k in old || !d.loaded.includes(k)) t.nodes[k] = 'main';
-                  for (const k in old) if (!d.loaded.includes(k)) t.nodes[k] = 'main';
-                }
-                if (d?.found) { t.nodes = tree(...d.found, ...Object.keys(old).filter(k => d.part && k >= 10)).nodes; a = answer(d.target); a.import.before = Object.keys(old); }
-                if (d?.rebuild) { server.current = tree(...d.rebuild); a = answer(d.target); }
+                if (path === '/api/tree' && d && !error)  // as in save_tree of server.py
+                  for (const part of ['nodes', 'attributes']) for (const k in d.clicks[part]) if (d.clicks[part][k].length) t[part][k] = d.clicks[part][k][0]; else delete t[part][k];
+                if (d?.found) t.nodes = Object.fromEntries([...d.found, ...Object.keys(old.nodes).filter(k => d.part && k >= 10)].map(k => [k, kept(k)]));
+                if (d?.rebuild) server.current = { nodes: Object.fromEntries(d.rebuild.map(k => [k, kept(k)])), attributes: old.attributes };
+                for (const b of [server.current, ...Object.values(server.targets)]) for (const k in b.attributes) if (!b.nodes[k]) delete b.attributes[k];
+                if (d?.found || d?.rebuild) { a = answer(d.target); a.import.before = Object.keys(old.nodes); }
                 if (d?.action === 'delete') { delete server.targets[d.key]; a = answer(); }
                 a ||= answer(d ? d.target : path.split('=')[1]);
                 setTimeout(() => error ? no(error) : ok(a), delay / 2 + longer);
@@ -69,8 +72,9 @@ class Tree(Page):
             const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, $ = () => ({ classList: { contains: () => true } }), document = { hidden: false }, renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
             if (!process.listenerCount('unhandledRejection')) process.on('unhandledRejection', () => {});
             loaded(answer());
-            for (const [at, what, x] of list) events.push({ at, f: () => {
+            for (const [at, what, x, y] of list) events.push({ at, f: () => {
               if (what === 'log') server.current.nodes[x] = 'main';
+              else if (what === 'window') click(server.targets[x] || server.current, y);
               else if (what === 'fails') fails = x;
               else if (what === 'refuses') refuses = x;
               else if (what === 'slow') slow = x;
@@ -86,11 +90,11 @@ class Tree(Page):
               else if (what === 'delete') manageTargets({ action: 'delete', key: 'own' });
               else {
                 const chosen = TREE.targetChoice; if (what !== 'current' && what !== 'target') TREE.targetChoice = what;
-                changeTree(what === 'current' ? what : 'target', b => { if (b.nodes[x]) delete b.nodes[x]; else b.nodes[x] = 'main'; });
+                changeTree(what === 'current' ? what : 'target', b => click(b, x));
                 TREE.targetChoice = chosen;
               }
             } });
-            const show = t => Object.keys(t.nodes).join('+'), all = s => [show(s.current), show(s.targets[3]), show(s.targets[4])];
+            const show = t => Object.keys(t.nodes).map(k => [k, ...(t.nodes[k] === 'main' ? [] : [t.nodes[k]]), ...(t.attributes[k] ? [t.attributes[k]] : [])].join(':')).join('+'), all = s => [show(s.current), show(s.targets[3]), show(s.targets[4])];
             return new Promise(done => (function next() {
               const e = events.filter(x => x.f).sort((a, b) => a.at - b.at)[0];
               if (!e) return done([...all(server), String(all(TREE.status)) !== String(all(server)) ? `the page: ${all(TREE.status)}` : TREE.unsaved.size ? 'something is not saved' :
@@ -117,6 +121,17 @@ class Tree(Page):
 
     def test_a_point_from_the_game_log_stays(self):
         self.same(*((["1+5+6+9", "1+2", "4"], 400, [0, "current", 5], [when, "log", 9], [720, "current", 6]) for when in (100, 705, 1500)))
+
+    def test_weapon_sets_and_attributes(self):
+        """Yours are saved, those from another window stay, also of a point that both have. Only if both change the same, the later one counts."""
+        self.same(*((expected, delay, *events) for delay in (20, 400) for expected, *events in (
+            (["1:set2:dex", "1+2", "4"], [0, "current", "1:set2"], [100, "current", "1:dex"]),
+            (["1:dex+5:set1:int", "1+2", "4"], [0, "current", "1:dex"], [100, "current", "5:set1"], [200, "current", "5:int"]),
+            (["1:set2:dex+5", "1+2:int+7", "4"], [0, "window", "current", "1:set2"], [100, "window", "current", "1:dex"], [200, "window", "3", "2:int"], [300, "current", 5], [400, "3", 7]),
+            (["1:set1:int", "1+2", "4"], [0, "window", "current", "1:set2"], [100, "window", "current", "1:dex"], [200, "current", "1:set1"], [300, "current", "1:int"]),
+            (["1:int", "1+2", "4"], [0, "current", "1:dex"], [2000, "window", "current", "1:int"], [3000, "poll", None]),
+            (["1", "1+2", "4"], [0, "window", "current", "1:dex"], [100, "poll", None], [1000, "current", 1], [1100, "current", 1]),
+            (["1:dex", "1+2:set1", "4"], [0, "current", "1:dex"], [2000, "3", "2:set1"], [4000, "current", "1:int"], [6000, "3", "2:set2"], [8000, "undo", None], [10000, "undo", None]))))
 
     def test_an_answer_that_is_older_than_the_last_click(self):
         """The tab is opened again, the overlay is shown or another target is chosen before a click is saved."""

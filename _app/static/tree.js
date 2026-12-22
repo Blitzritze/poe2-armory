@@ -235,10 +235,8 @@ async function saveAll() {
   const failed = L('Saving failed: '), before = TREE.status;
   let a = null, error = null;
   for (const [id, sent] of [...TREE.unsaved]) {
-    const { nodes, attributes } = treeCalled(id), target = id === 'current' ? undefined : id;
-    const known = Object.keys({ ...nodes, ...sent.nodes }).filter(k => !sent.nodes[k]?.length);  // without your new points, with the ones you have taken back
     try {
-      a = await api('/api/tree', { kind: target ? 'target' : 'current', nodes, attributes, target, loaded: known });
+      a = await api('/api/tree', { ...(id === 'current' ? { kind: id } : { kind: 'target', target: id }), clicks: sent });  // the app puts them into the tree it has now
     } catch (e) { error = e; continue; }  // your clicks stay, pollTree() tries it again
     const mine = TREE.unsaved.get(id);
     for (const part in mine) for (const k in sent[part]) if (mine[part][k] === sent[part][k]) delete mine[part][k];  // else you have clicked it again in the meantime

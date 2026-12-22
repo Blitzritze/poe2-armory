@@ -499,6 +499,11 @@ def check(nodes: dict, attributes: dict) -> tuple[dict, dict]:
     return kn, at
 
 
+def clicked(part: dict, clicks: dict) -> dict:
+    """The nodes or the attributes of a tree after your clicks: {node: [weapon set or attribute]}, an empty list takes it back."""
+    return {**{k: v for k, v in part.items() if k not in clicks}, **{k: v[0] for k, v in clicks.items() if v}}
+
+
 def _important(nodes: dict) -> set:
     K = compact()["nodes"]
     return {k for k in nodes if K[k]["t"] in ("notable", "keystone") or (K[k].get("a") and K[k]["t"] == "notable")}
