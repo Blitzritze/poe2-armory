@@ -310,7 +310,7 @@ class ForTheAI(WithApp):
 
     def test_the_steps_in_words(self):
         self.assertEqual(self.text(), [
-            "Crafting with the stash (calculated by the app, effects are for the best tier):",
+            "Crafting with the stash (calculated by the app, effects are for the best tier, chances are estimates of the community from Early Access):",
             "- Exalted Orb (2x) [nothing is lost, only a suffix can come]: helps the build: 19-29%, better than the worn one: under 1%; 2 of 3 possible modifiers help, e.g. "
             "+(5-20) to Intelligence (9%, Mana +10%); +(5-9) to maximum Mana (10-20%, Mana +4%); with Omen of Greater Exaltation (1x): two",
             "- Chaos Orb (2x) [can get worse]: helps the build: 19-29%, makes it worse: 0%, better than the worn one: under 1%; 2 of 3 possible modifiers help",
@@ -320,10 +320,18 @@ class ForTheAI(WithApp):
     def test_without_numbers(self):
         """While they are missing nothing is guessed: the most likely modifiers and no effect."""
         for more, why in (({"pending": 3}, "is not known yet"), ({"pob": None}, "is not known"), ({"other_weapon": True}, "is not known")):
-            self.assertEqual(self.text(**more)[0], f"Crafting with the stash (calculated by the app, the effect on the build {why}):")
+            self.assertEqual(self.text(**more)[0], f"Crafting with the stash (calculated by the app, the effect on the build {why}, chances are estimates of the community from Early Access):")
         self.assertIn("3 modifiers are possible, e.g. +1 Life per kill (30%); +(5-9) to maximum Mana (10-20%); +(5-20) to Intelligence (9%)", self.text(pending=3)[1])
         self.assertEqual(self.text(True)[2], "- Chaos Orb (2x) [can get worse]: removes a random modifier and adds a random one")
         self.assertEqual(server.craft_text({"steps": [], "pending": 0}), "")
+
+    def test_chances_are_called_estimates(self):
+        """Where there are none, nothing is said about them: with small models, with modifiers nobody has estimated and with steps without luck."""
+        said = "estimates of the community from Early Access"
+        self.assertIn(said, self.text()[0])
+        self.assertNotIn(said, "".join(self.text(True)))
+        with mock.patch.object(self.__class__, "MODS", [{**m, "chance": None} for m in self.MODS]):
+            self.assertNotIn(said, "".join(self.text()))
 
     def test_only_a_certain_chance_is_called_100_percent(self):
         shown = {c: server.chance_words(c) for c in ((1, 1), (.9999999999999998, 1), (.996, .996), (.996, 1), (.99, 1), (.004, .004), (0, 0))}

@@ -4412,6 +4412,8 @@ def craft_text(a: dict, briefly: bool = False) -> str:
     if gone and not briefly:
         lines.append("- A random loss takes one of these, each equally likely: " + "; ".join(re.sub(r"\([\d.\-]+\)", "", m["text"]) + behind(effect(m)) for m in gone.values()))
     note = "" if briefly else ", effects are for the best tier" if numbers and a.get("pob") and not a.get("other_weapon") else ", the effect on the build is not known" + (" yet" if a["pending"] else "")
+    if not briefly and any(m.get("chance") for s in a["steps"] for m in s["mods"]):
+        note += ", chances are estimates of the community from Early Access"
     return f"Crafting with the stash (calculated by the app{note}):\n" + "\n".join(lines)
 
 
