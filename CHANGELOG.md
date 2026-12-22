@@ -5,6 +5,41 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.13.0 (2026-12-22)
+
+The whole app has been checked from front to back, and this version fixes what turned up.
+
+### Important
+
+- **Invoker, Warbringer, Gemling Legionnaire and Lich** now have their real names, and the damage numbers work for them. If your ascendancy is missing after the update, choose it once in the setup
+- **Export codes:** import your code once more if one of your items has a value “per second”. Copy items with a catalyst once more in the game
+- **Portuguese game:** copy items with a line “menos” once more
+
+### Changed
+
+- **Opus 5.6 is the new default for Claude.** In 40 real questions about gear, skills and kept items it made fewer mistakes than Opus 5.5 and answered faster. If you have chosen a model yourself, it stays
+- **Kept items are judged anew each time:** the AI no longer follows its last answer, and it names the number that has changed if it now sees an item differently
+
+### Fixed
+
+- **Damaged files:** if the PC is switched off while the app saves, a data file can become unreadable. The app then started with an empty character. Now it puts the newest backup in its place and tells you
+- **Interrupted updates:** if the PC is switched off while an update is being installed, the next start puts the old version back, and you can start the update again
+- **Nothing gets lost** if a file cannot be saved, for example because the disk is full or another program has it open. This goes for equipping, keeping and selling items and for “Undo”
+- **Passive tree:** clicks are no longer lost if the game log, a picture or another window changes the tree at the same moment. “Undo” only takes back its own step
+- **Damage numbers:** catalysts and skills that come from items or passives now count. The numbers also work with four and more charms and after an update of Path of Building 2
+- **Passives behind a point of one weapon set** only count for this set. The app now says so in the list and in the tooltip
+- Modifiers from corruptions and enchantments count, and so does “Has +2 Charm Slots”
+- **Mana** goes up with Intelligence and with your level. Life, Energy Shield and Mana that the app has carried on since you last entered them are now marked as “estimated”
+- The verdict of the AI is shown at the right item, also in long lists
+- With Claude Code from npm, the AI now gets all rules of the app
+- The AI knows that an item can only have one desecrated modifier
+- Some search strings, price notes and very long item texts could stop the app
+- The app starts although another program has saved a data file in a different encoding, and an interrupted daily backup is made again
+- In an English game, level-ups of ascendancies with several words, such as Blood Mage, are noticed
+- After an error, the app looks for new game data and updates again without a restart
+- **Security:** the app is stricter about which files, links and texts it opens and shows
+- Several messages now say what is really wrong
+
 ## 1.12.1 (2026-12-22)
 
 ### Changed

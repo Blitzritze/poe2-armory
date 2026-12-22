@@ -27,7 +27,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-VERSION = "1.12.1"
+VERSION = "1.13.0"
 REPOSITORY = "Blitzritze/poe2-armory"
 RELEASES = f"https://api.github.com/repos/{REPOSITORY}/releases"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
