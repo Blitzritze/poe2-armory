@@ -4567,12 +4567,14 @@ def make_backup() -> Path | None:
     if target.exists():
         return None
     part = target.with_name(target.name + ".part")  # gets its name when it is complete, an interrupted one is made again
-    shutil.rmtree(part, ignore_errors=True)
-    part.mkdir(parents=True)
+    for old in target.parent.glob("*.part"):
+        shutil.rmtree(old, ignore_errors=True)
+    part.mkdir(parents=True, exist_ok=True)
     for p in C.dir.iterdir():
         if p.is_file() and p.suffix.lower() in (".json", ".md", ".txt") and not p.name.endswith(".tmp"):
             shutil.copy2(p, part / p.name)
-    part.rename(target)
+    characters._move(part, target)  # copies it if another program looks at a file right now
+    shutil.rmtree(part, ignore_errors=True)
     days = sorted(x for x in target.parent.iterdir() if x.is_dir())
     for old in days[:-BACKUP_DAYS]:
         shutil.rmtree(old, ignore_errors=True)

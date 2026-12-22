@@ -170,6 +170,24 @@ class Backup(Demo):
         self.assertIsNone(server.make_backup(), "one is enough")
 
 
+    def test_the_folder_cannot_get_its_name(self):
+        """Windows refuses that while another program, for example a virus scanner, looks at one of the files."""
+        files = {p.name: p.read_bytes() for p in server.C.dir.iterdir() if p.is_file()}
+        with mock.patch.object(Path, "rename", mock.Mock(side_effect=PermissionError(5, "Access is denied"))):
+            day = server.make_backup()
+            self.assertEqual({p.name: p.read_bytes() for p in day.iterdir()}, files)
+            self.assertIsNone(server.make_backup(), "one is enough")
+        self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
+
+    def test_an_interrupted_backup_of_another_day_is_removed(self):
+        """Otherwise it would count as one of the last 14 days."""
+        old = server.C.archive / "backups" / "daily" / "2026-12-01.part"
+        old.mkdir(parents=True)
+        (old / "gear.txt").write_bytes(b"half")
+        day = server.make_backup()
+        self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
+
+
 class Background(Demo):
     """The loops run until the app is closed. If one ends, there are no new game data, no passive tree, no patch notes or no updates any more."""
     class End(BaseException):
