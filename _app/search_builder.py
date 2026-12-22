@@ -138,7 +138,16 @@ class Words:
     @functools.cached_property
     def properties(self) -> list[str]:
         """The other lines of an item, between its name and its modifiers."""
-        return [self.d.shown(x) if self.d else x for x in PROPERTIES]
+        if not self.d:
+            return list(PROPERTIES)
+        w, out = self.d.words, []
+        for x in PROPERTIES:
+            label, _, rest = x.partition(": ")
+            local = self.d.local_labels.get(label) if rest else None
+            for form in (0, -1):  # “22 Dexterity” and “22 Dex”
+                short = {"Level": w.get("LEVEL"), **{a: (w.get(a.upper()) or [a])[form] for a in ("Str", "Dex", "Int")}}
+                out.append(f"{local}{'' if local.endswith('：') else ' '}" + re.sub("Level|Str|Dex|Int", lambda m: short[m[0]] or m[0], rest) if local else self.d.shown(x))  # noqa: B023 - used right here
+        return list(dict.fromkeys(out))
 
 
 # --- Numbers ---------------------------------------------------------------------------------------------

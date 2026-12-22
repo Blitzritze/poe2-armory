@@ -152,6 +152,7 @@ class Builder(unittest.TestCase):
 
     def test_another_language(self):
         class German:
+            local_labels: dict = {}
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}
             local_classes, data = {"Rings": "Ringe"}, {"tags": {"Feuer": "Fire"}}
             known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit"}
@@ -168,6 +169,22 @@ class Builder(unittest.TestCase):
             s = sb.modifier(sb.Words(), "Lightning Bolts deal #% increased Damage")
         self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
         self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
+
+    def test_the_other_lines_in_another_language(self):
+        class German:
+            words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "LEVEL": "Stufe", "STR": ["Stärke", "Str"], "DEX": ["Geschick", "Ges"], "INT": ["Intelligenz", "Int"]}
+            local_classes, local_labels, data = {}, {"Physical Damage": "Physischer Schaden:", "Requires": "Erfordert:"}, {"tags": {}}
+            def local(self, t): return {"#% increased Physical Damage": "#% mehr physischer Schaden", LIFE: "# erfordert"}.get(t, t)  # noqa: E704
+            def shown(self, t): return t  # noqa: E704
+        w = sb.Words(German())
+        self.assertIn("Physischer Schaden: #-#", w.properties)
+        self.assertIn("Erfordert: Stufe #, # Str, # Ges, # Int", w.properties)
+        self.assertNotIn("Physical Damage: #-#", w.properties)
+        # every weapon has its damage and its level in the same words as these modifiers
+        for t, line in (("#% increased Physical Damage", "15(10-19)% mehr physischer Schaden"), (LIFE, "50(41-55) erfordert")):
+            s = sb.build({"rows": [{"mods": [{"text": t, "min": None}]}]}, w)["string"]
+            self.assertTrue(finds(s, line), s)
+            self.assertFalse(finds(s, "Physischer Schaden: 12-24", "Erfordert: Stufe 28, 60 Str"), s)
 
     def test_suggestions(self):
         s = {x["name"]: x["choice"] for x in sb.suggestions(["cold"], ["Wands", "Shields"], ["spells"], 10, [{"slot": "Ring 1", "values": ["+21% to Fire Resistance", "something else"]}])}
