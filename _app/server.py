@@ -1130,6 +1130,10 @@ def replaced_advice(new: str, old: str) -> str | None:
         verdicts = ai.read_verdicts(body, [new, old, *(x for x in checked_items(header, new) if x != old)])
         if not verdicts[new]:
             continue
+        if verdicts[old] is None and verdicts[new] == "Keep":  # “### Entropy Vise”, “**Keep**”, “- Victory Nails stay on, …”: the new one is only for the stash
+            part, start = ai.section(body, new, [old, *checked_items(header, new)]), rf"\s*[-*•]\s+(?:\*\*)?{ai.name_rx(old, [new])}"
+            reason = next((z.strip() for z in part.splitlines() if re.match(start, z)), None)
+            return reason and f"({header[3:19]})\n**Keep**: {reason[:700]}"
         if verdicts[old] != "Keep":
             return None
         # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item

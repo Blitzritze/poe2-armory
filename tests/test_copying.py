@@ -172,6 +172,13 @@ class Replaced(unittest.TestCase):
         self.answers("### New Ring\n**Equip**\n\n**Keep:** Old Ring (spare)", "### New Ring\n**Discard**\n- the numbers have changed")
         self.assertIsNone(server.replaced_advice("New Ring", "Old Ring"))
 
+    def test_the_new_one_is_only_for_the_stash(self):
+        self.answers("### New Ring\n**Keep**\n- Old Ring stays on. New Ring costs 40 Life.\n- Better than Other Belt\n\n**Discard:** nothing")
+        self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), "(2026-12-19 10:00)\n**Keep**: - Old Ring stays on. New Ring costs 40 Life.")
+        self.assertIsNone(server.replaced_advice("New Ring", "Other Belt"))
+        self.answers("### New Ring\n**Equip**\n- Old Ring is worse")
+        self.assertIsNone(server.replaced_advice("New Ring", "Old Ring"))
+
     def test_equipping(self):
         equip, raw = server.read_gear()
         self.answers(f"### Gale League\n**Equip**\n\n**Keep:** {equip['boots']['name']} (spare for Act 4)")
