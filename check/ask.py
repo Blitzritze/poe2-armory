@@ -1,6 +1,8 @@
-"""ask.py <5.5|5.6> <what> [text] [--dry] [--no-pob] [--lang de]: one real question of the app about a copy of the demo character.
+"""ask.py <5.5|5.6> <what> [text] [--dry] [--no-pob] [--lang de] [--case <name>]: one real question of the app about a copy of the demo character.
 
 what: check, kept, skills, overall, question "<text>", suitability. The question and the answer go to .work/ai/.
+case: a harder situation from cases.json: "drops" instead of the items of the tests, "gear" and "kept" that are different, and "replace", which tries out
+another wording of the question without changing the app.
 Every request to an AI counts, also in later runs: after LIMIT there are no more. Do not raise it, the player allowed 40."""
 import argparse, json, os, re, shutil, sys, tempfile, time
 from pathlib import Path
@@ -32,7 +34,9 @@ ap.add_argument("text", nargs="?", default="")
 ap.add_argument("--dry", action="store_true", help="only write down the question, no request")
 ap.add_argument("--no-pob", action="store_true")
 ap.add_argument("--lang", default="en")
+ap.add_argument("--case")
 o = ap.parse_args()
+case = json.loads(Path(__file__).with_name("cases.json").read_text(encoding="utf-8"))[o.case] if o.case else {}
 
 base = ROOT / ".work/app"
 if not (base / "_app/tree-data/compact.json").exists():
@@ -54,15 +58,22 @@ server.BASE, server.C, server.OFFLINE, server.GAME_LOG = T, server.Paths(T / "Br
 server.language()
 if o.what == "check":  # the loot of the demo and the items of the tests, two of them at a vendor
     server.C.drops.unlink(missing_ok=True)
-    texts = [x if isinstance(x, str) else x["text"] for x in json.loads((ROOT / "tests/items.json").read_text(encoding="utf-8"))]
+    texts = case.get("drops") or [x if isinstance(x, str) else x["text"] for x in json.loads((ROOT / "tests/items.json").read_text(encoding="utf-8"))]
     for i, t in enumerate(t for t in texts if poeitem.parse(t)):
-        server.STATUS["vendor_mode"] = i in (1, 4)
+        server.STATUS["vendor_mode"] = i in (case.get("vendor", []) if case else (1, 4))
         server.new_drop(t)
     server.STATUS["vendor_mode"] = False
+if case.get("gear"):
+    server.set_slots(case["gear"])
+if case.get("kept"):
+    server.write_json(server.C.kept, {"items": [{"id": f"case{i}", "time": "2026-12-17 14:22:38", "found": "", "vendor": None, "reason": "", **x} for i, x in enumerate(case["kept"])]})
 real, seen = ai.ask, []
 
 
 def ask(prompt, *a, **k):
+    for old, new in case.get("replace", []):
+        assert re.search(old, prompt), old
+        prompt = re.sub(old, new, prompt)
     if o.dry:
         seen.append((0, prompt, ""))
         raise ai.AiError("dry run")
@@ -95,7 +106,7 @@ finally:
     shutil.rmtree(T, ignore_errors=True)
 OUT.mkdir(parents=True, exist_ok=True)
 for n, prompt, text in seen:
-    name = f"{n:02}-{o.model}-{o.what}{'-dry' if o.dry else ''}"
+    name = f"{n:02}-{o.model}-{o.what}{'-' + o.case if o.case else ''}{'-' + o.lang if o.lang != 'en' else ''}{'-dry' if o.dry else ''}"
     (OUT / f"{name}-question.txt").write_text(prompt, encoding="utf-8")
     if text:
         (OUT / f"{name}-answer.md").write_text(text, encoding="utf-8")
