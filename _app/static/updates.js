@@ -40,7 +40,6 @@ async function updateResult(r) {
   d => d.classList.add('wide'));
   api('/api/update', { action: 'seen' }).catch(() => {});
 }
-const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
 // Data files that were damaged at the start, for example after a power failure (characters.repair). Said once
 async function tellRepaired(files) {
   if (!files?.length || tellRepaired.told) return;
@@ -51,6 +50,7 @@ async function tellRepaired(files) {
   api('/api/repaired', {}).catch(() => {});
 }
 
+const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
 
 async function showUpdate() {
   let u;

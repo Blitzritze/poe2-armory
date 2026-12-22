@@ -999,6 +999,8 @@
     "Version <b>{0}</b> is available.": "バージョン<b>{0}</b>があります。",
     "See what has changed": "変更内容を見る",
     "Updated to version {0}": "バージョン{0}に更新しました",
+    "only in weapon set 1": "武器セット1のみ",
+    "only in weapon set 2": "武器セット2のみ",
     "estimated": "推定",
     "The update was interrupted": "更新が中断されました",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "PCの電源が切れたなどの理由で、バージョン{0}は途中までしかインストールされていませんでした。そのためバージョン{1}に戻しました。更新はもう一度始められます。キャラクターと設定はそのままです。",

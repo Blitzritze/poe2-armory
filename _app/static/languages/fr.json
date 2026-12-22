@@ -1000,6 +1000,8 @@
     "Version <b>{0}</b> is available.": "La version <b>{0}</b> est disponible.",
     "See what has changed": "Voir ce qui a changé",
     "Updated to version {0}": "Mis à jour vers la version {0}",
+    "only in weapon set 1": "seulement dans l’ensemble d’armes 1",
+    "only in weapon set 2": "seulement dans l’ensemble d’armes 2",
     "estimated": "estimation",
     "The update was interrupted": "La mise à jour a été interrompue",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "La version {0} n’était installée qu’à moitié, par exemple parce que le PC a été éteint. La version {1} est donc de retour, et tu peux relancer la mise à jour. Tes personnages et tes réglages n’ont pas changé.",

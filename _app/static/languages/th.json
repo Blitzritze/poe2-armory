@@ -999,6 +999,8 @@
     "Version <b>{0}</b> is available.": "มีเวอร์ชัน <b>{0}</b> แล้ว",
     "See what has changed": "ดูว่ามีอะไรเปลี่ยน",
     "Updated to version {0}": "อัปเดตเป็นเวอร์ชัน {0} แล้ว",
+    "only in weapon set 1": "เฉพาะในชุดอาวุธ 1",
+    "only in weapon set 2": "เฉพาะในชุดอาวุธ 2",
     "estimated": "ค่าประมาณ",
     "The update was interrupted": "การอัปเดตถูกขัดจังหวะ",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "เวอร์ชัน {0} ติดตั้งไปได้แค่ครึ่งเดียว เช่น เพราะพีซีถูกปิด จึงกลับมาใช้เวอร์ชัน {1} และเริ่มอัปเดตใหม่ได้ ตัวละครและการตั้งค่าไม่เปลี่ยนแปลง",

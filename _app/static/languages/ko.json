@@ -999,6 +999,8 @@
     "Version <b>{0}</b> is available.": "<b>{0}</b> 버전이 나왔습니다.",
     "See what has changed": "바뀐 점 보기",
     "Updated to version {0}": "{0} 버전으로 업데이트했습니다",
+    "only in weapon set 1": "무기 세트 1에서만",
+    "only in weapon set 2": "무기 세트 2에서만",
     "estimated": "추정치",
     "The update was interrupted": "업데이트가 중단되었습니다",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "PC가 꺼지는 등의 이유로 {0} 버전이 절반만 설치되었습니다. 그래서 {1} 버전으로 되돌렸으며, 업데이트를 다시 시작할 수 있습니다. 캐릭터와 설정은 그대로입니다.",

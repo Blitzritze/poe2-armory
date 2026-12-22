@@ -4049,22 +4049,30 @@ def pob_tree(target_key: str | None = None) -> dict:
     key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
     info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.compact()["nodes"]
     target = set(tree.get_target(status, key)["nodes"])
-    now, effect = {"stats": known["stats"], "sets": known["sets"]}, pob_effect
+    now, effect = {k: known.get(k) for k in ("stats", "stats_of", "sets")}, pob_effect
     full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
     ignored = lambda ids: list(dict.fromkeys(line for k in ids for line in known["ignored"].get(k, [])))  # noqa: E731
-    steps, before = {}, now
+    steps, before, there = {}, now, tree.get_target(status, key)["nodes"]
+    sets = {k: set_number(info["kinds"].get(k, there.get(k))) for k in info["next"]}
+    ids = [f"{k}:{sets[k]}" if sets[k] else k for k in info["next"]]  # “1:2” only counts in weapon set 2
     for i, k in enumerate(info["next"]):
-        after = CALCULATOR.more(asked, "nodes", tuple(info["next"][:i + 1]))
+        after = CALCULATOR.more(asked, "nodes", tuple(ids[:i + 1]))
         out["pending"] += after is None
-        steps[k], before = {"effect": effect(before, after), "full": full([k]), "ignored": ignored([k])}, after
-    near = []
-    for k, ways in tree.ways(set(status["current"]["nodes"]), info["start"], POB_REACH).items():
-        answers = [(way, CALCULATOR.more(asked, "nodes", tuple(way))) for way in ways]
-        out["pending"] += sum(after is None for _, after in answers)
-        if found := [{"way": way, "full": full(way), "ignored": ignored(way), "effect": what} for way, after in answers if (what := effect(now, after))]:
+        steps[k], before = {"effect": effect(before, after, sets[k]), "full": full([k]), "ignored": ignored([k])}, after
+    near, mine = [], status["current"]["nodes"]
+    for k, ways in tree.ways(set(mine), info["start"], POB_REACH).items():
+        answers = [(way, tree.only_set(way, mine, {info["start"]}), CALCULATOR.more(asked, "nodes", pob_way(way, mine, {info["start"]}))) for way in ways]
+        out["pending"] += sum(after is None for _, _, after in answers)
+        if found := [{"way": way, "set": n, "full": full(way), "ignored": ignored(way), "effect": what} for way, n, after in answers if (what := effect(now, after, n))]:
             near.append({"id": k, "target": k in target, "ways": found})
     return {**out, "next": steps, "near": near, "reach": POB_REACH,
             "skills": [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if any(d["name"] == s["name"] and not d["minion"] for d in pob_calc.own_skills(known["sets"], known["parts"]))]}
+
+
+def pob_way(way: list[str], nodes: dict, begin: set) -> tuple[str, ...]:
+    """The passives of a way for Path of Building 2. Behind a point of one weapon set they only count in this set."""
+    n = tree.only_set(way, nodes, begin)
+    return tuple(f"{k}:{n}" if n else k for k in way)
 
 
 def pob_words(x) -> list[str]:
@@ -4084,11 +4092,18 @@ def with_words(answer: dict, *texts) -> dict:
     return {**answer, "in_game": {k: v for k, v in words.items() if v != k}} if d else answer
 
 
-def pob_effect(before: dict | None, after: dict | None) -> dict | None:
+def pob_effect(before: dict | None, after: dict | None, only: int | None = None) -> dict | None:
+    """only: the weapon set to compare, for passives that count in no other. Otherwise every skill with the first one it works with, and Life and defences with the first."""
     if not before or not after or "sets" not in before or "sets" not in after:
         return None
-    return {"skills": pob_calc.skill_changes(before["sets"], after["sets"]), "defence": pob_calc.defence_changes(before["stats"], after["stats"]),
-            "other": pob_calc.other_changes(before["stats"], after["stats"])}
+    only = only if only in before["sets"] else None
+    a, b = ((x.get("stats_of") or {}).get(only) or x["stats"] for x in (before, after))
+    return {"skills": pob_calc.skill_changes(before["sets"], after["sets"], only), "defence": pob_calc.defence_changes(a, b), "other": pob_calc.other_changes(a, b)}
+
+
+def set_number(kind: str | None) -> int | None:
+    """“set2” → 2. Points for both weapon sets have none."""
+    return int(kind[3:]) if kind and kind.startswith("set") else None
 
 
 def pob_cost(e: dict | None) -> str:
@@ -4103,22 +4118,27 @@ def pob_node(k: str) -> dict:
     asked, known, out = pob_more()
     if not known or known["problems"] or not (tree.DIR / "compact.json").exists() or k not in (K := tree.compact()["nodes"]):
         return out
-    nodes, (cl, asc) = set(tree.read(C.tree)["current"]["nodes"]), tree.find_class(read_char().get("class", ""))
+    kinds, (cl, asc) = tree.read(C.tree)["current"]["nodes"], tree.find_class(read_char().get("class", ""))
+    nodes, begin = set(kinds), {x["start"] for x in (cl, asc) if x}
     if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and K[k]["a"] != (asc or {}).get("id"):
         return out
-    now = {"stats": known["stats"], "sets": known["sets"]}
+    now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
 
     def ask(*ids: str) -> dict | None:
         after = CALCULATOR.more(asked, "nodes", ids, urgent=True)
         out["pending"] += after is None
         return after
     if k in nodes:
-        alone = pob_effect(ask(f"-{k}"), now)
-        return {**out, "taken": True, "alone": alone, "ignored": known["ignored"].get(k, [])}  # out last: it counts what is still missing
+        only = set_number(kinds[k])
+        alone = pob_effect(ask(f"-{k}"), now, only)
+        return {**out, "taken": True, "alone": alone, "set": only, "ignored": known["ignored"].get(k, [])}  # out last: it counts what is still missing
     ways = [] if K[k].get("a") else tree.ways(nodes, (cl or {}).get("start"), POB_REACH).get(k, [])
-    ways = ways or [w for w in [tree.shortest(nodes, {x["start"] for x in (cl, asc) if x}, k)] if w]
-    alone, found = pob_effect(now, ask(k)), [{"way": w, "effect": pob_effect(now, ask(*w))} for w in ways if len(w) > 1]
-    return {**out, "taken": False, "ways": found, "alone": alone, "ignored": known["ignored"].get(k, [])}
+    ways = ways or [w for w in [tree.shortest(nodes, begin, k)] if w]
+    sets = [tree.only_set(w, kinds, begin) for w in ways]
+    only = sets[0] if len(set(sets)) == 1 else None  # the same weapon set, no matter which way
+    alone = pob_effect(now, ask(f"{k}:{only}" if only else k), only)
+    found = [{"way": w, "set": n, "effect": pob_effect(now, ask(*pob_way(w, kinds, begin)), n)} for w, n in zip(ways, sets) if len(w) > 1]
+    return {**out, "taken": False, "ways": found, "alone": alone, "set": only, "ignored": known["ignored"].get(k, [])}
 
 
 # Lines whose effect the numbers cannot show: they need something to happen first. Full Life and Mana count as given
@@ -4156,7 +4176,7 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")}
     # Points of weapon sets share their number, and what is in a jewel socket is not known: these stay
     removable = {k for k in mine if nodes[k] == "main" and K[k]["t"] != "jewel"}
-    now = {"stats": known["stats"], "sets": known["sets"]}
+    now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
     target = set(tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"])
     margins = {}
     for x in state()["calculated"]["requirements"]:
@@ -4182,7 +4202,7 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     if not chosen:
         return {**out, "remove": None}
     gone = frozenset().union(*chosen)
-    single, together = [(g, ask([], g)) for g in chosen], ask(way, gone)
+    single, together = [(g, ask([], g)) for g in chosen], ask(list(pob_way(way, nodes, begin)), gone)
     if out["pending"]:
         return out
     order = lambda g: sorted(g, key=lambda k: (K[k]["t"] != "notable", K[k]["n"]))  # noqa: E731
@@ -4255,7 +4275,7 @@ def pob_more_text(tree_too: bool = True) -> str:
             if best:
                 lines.append(f"- Notables within {POB_REACH} points for {label}, best per point first: " + "; ".join(
                     f"{K[x['id']]['n']} {percent(value(x))} for {len(x['way'])} point{'s' if len(x['way']) > 1 else ''}" + (" (in the target tree)" if x["target"] else "")
-                    + (pob_cost(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)) if main else "") + (" (only with full Life or Mana)" if x["full"] else "") + f" [{' / '.join(K[x['id']]['s'])}]"
+                    + (pob_cost(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)) if main else "") + (" (only with full Life or Mana)" if x["full"] else "") + (f" (only in weapon set {x['set']})" if x["set"] else "") + f" [{' / '.join(K[x['id']]['s'])}]"
                     + (f" (not counted on the way: {' / '.join(x['ignored'])})" if x["ignored"] else "") for x in best))
     return ("\n\n# Supports and passives, calculated by Path of Building 2\nDamage per hit and hits per second together, with full Life and Mana. “no damage” only means that the support "
             "does something else, for example duration or area. The guide knows what comes later, so weigh both.\n" + "\n".join(lines)) if lines else ""
@@ -5591,6 +5611,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif action == "seen":
                     updates.mark_seen(BASE)
                 return self._json(update_details())
+            if u == "/api/repaired":  # the player has read it
+                characters.REPAIRED.clear()
+                return self._json({"ok": True})
             if u == "/api/quit":
                 translation.report("Quit.")
                 quit_soon()
@@ -5628,9 +5651,6 @@ class Handler(BaseHTTPRequestHandler):
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
                         return self._json({"error": "Unknown action."}, 400)
-            if u == "/api/repaired":  # the player has read it
-                characters.REPAIRED.clear()
-                return self._json({"ok": True})
                     write_json(C.searches, {"strings": everything})
                 return self._json({"strings": everything})
             if u == "/api/search/build":
@@ -6204,6 +6224,12 @@ def main():
     translation.report(f"Game log: {GAME_LOG or 'not found'}", stamp=False)
     if not C.dir.is_dir():
         sys.exit(translation.ls(f"Folder not found: {C.dir}"))
+    for x in characters.REPAIRED:
+        line = translation.ls(f"{x['file']} was damaged. In its place is now the backup with the content of {x['backup']}." if x["backup"] else
+                              f"{x['file']} was damaged, and there was no backup of it.")
+        translation.report(f"{x['character']}: {line}")
+        if x["character"] == C.dir.name:
+            add_to_history(line)
 
     try:
         old_ones = stop_old_instances(args.port)
@@ -6241,12 +6267,6 @@ def main():
     if not args.offline:
         threading.Thread(target=update_loop, daemon=True).start()
     if not args.offline and language_of_game() != "en":
-    for x in characters.REPAIRED:
-        line = translation.ls(f"{x['file']} was damaged. In its place is now the backup with the content of {x['backup']}." if x["backup"] else
-                              f"{x['file']} was damaged, and there was no backup of it.")
-        translation.report(f"{x['character']}: {line}")
-        if x["character"] == C.dir.name:
-            add_to_history(line)
         threading.Thread(target=prepare_language, daemon=True).start()
     if not args.offline:
         threading.Thread(target=check_loop, daemon=True).start()

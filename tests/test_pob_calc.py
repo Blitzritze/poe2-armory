@@ -75,7 +75,7 @@ class Pretended:
         if command == "parts":
             return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
         if command == "nodes":  # every passive brings the same
-            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(","))
+            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(",") if x)
             return {"stats": {**self.stats, "PhysicalMaximumHitTaken": 1000 + 10 * n}, "skills": [{**skill, "AverageDamage": 100 + 5 * n, "EnemyDamage": 80 + 4 * n}]}
         if command == "supports":
             with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x} for i, x in enumerate(arguments[2:], 1)]
@@ -279,6 +279,16 @@ class Ways(unittest.TestCase):
         self.assertEqual(server.tree.ways({"1", "a", "N"}, "start", 3), {"X": [["X"]]})
         self.assertEqual(server.tree.ways(set(), "start", 3)["N"][0], ["1", "a", "N"], "a new character")
 
+    def test_the_weapon_set_of_a_way(self):
+        only, begin = server.tree.only_set, {"start"}
+        self.assertEqual(only(["a", "N"], {"1": "set2"}, begin), 2)
+        self.assertEqual(only(["a", "N"], {"1": "main"}, begin), None)
+        self.assertEqual(only(["a"], {"1": "set1", "e": "set1"}, begin), 1)
+        self.assertEqual(only(["a"], {"1": "set1", "e": "set2"}, begin), None, "you can get there with both")
+        self.assertEqual(only(["a"], {"1": "set1", "e": "main"}, begin), None)
+        self.assertEqual(only(["1"], {"a": "set1"}, begin), None, "from the start of the tree")
+        self.assertEqual(only(["N"], {"1": "set1"}, begin), None, "no connection at all")
+
     def test_shortest_way(self):
         go = server.tree.shortest
         self.assertEqual(go({"1"}, {"start", "Z"}, "X"), ["a", "N", "X"])
@@ -457,6 +467,19 @@ class Calculating(unittest.TestCase):
             self.assertEqual(self.until(lambda: self.c.character(self.asked()))["problems"], ["Life: 900 in the game, 930 in Path of Building 2"])
             known = self.until(lambda: self.c.character(self.asked(then=then)))
         self.assertEqual((known["problems"], known["same_since"], levels), ([], "2026-12-20 10:00:00", [40, 39]))
+
+    def test_passives_of_one_weapon_set(self):
+        """Behind a point of weapon set 2 a passive changes nothing in weapon set 1."""
+        a = self.asked({"weapon": STAFF, "weapon2": WAND})
+        known = self.until(lambda: self.c.character(a))
+        for ids, damage, first, second in ((("7",), {1: 105, 2: 105}, 1010, 1010), (("7:2",), {1: 100, 2: 105}, 1000, 1010), (("7:2", "8:2"), {1: 100, 2: 110}, 1000, 1020),
+                                           (("7:1", "8"), {1: 110, 2: 105}, 1020, 1010), (("-12",), {1: 95, 2: 95}, 990, 990)):
+            with self.subTest(ids):
+                r = self.until(lambda ids=ids: self.c.more(a, "nodes", ids))
+                self.assertEqual({n: s[0]["AverageDamage"] for n, s in r["sets"].items()}, damage)
+                self.assertEqual((r["stats"]["PhysicalMaximumHitTaken"], r["stats_of"][2]["PhysicalMaximumHitTaken"]), (first, second))
+                defence = [[d["percent"] for d in server.pob_effect(known, r, only)["defence"]] for only in (None, 2)]
+                self.assertEqual(defence, [[(x - 1000) / 10] if x != 1000 else [] for x in (first, second)])
 
     def test_items_come_before_passives(self):
         a, order = self.asked(), []
@@ -707,6 +730,24 @@ class App(unittest.TestCase):
         self.assertEqual(near["M"][0], ["M"])
         self.assertEqual([(k, x["effect"]["skills"][0]["hit"]) for k, x in r["next"].items()], [("a", 5.0), ("b", 4.8)], "the second one on top of the first")
         self.assertIn("- Notables within 5 points for damage of Entangle, best per point first: M +5.0% for 1 point [Life]; N +15.0% for 3 points (only with full Life or Mana) [10% increased Cast Speed when on Full Life] (not counted on the way: Plants are nice)", text)
+
+    def test_tree_behind_a_point_of_one_weapon_set(self):
+        """1 only counts in weapon set 2. So does everything that can only be reached over it."""
+        nodes = {k: {"n": k, "t": t, "s": [], "x": 0, "y": 0} for k, t in (("start", "start"), ("1", "normal"), ("2", "normal"), ("N", "notable"), ("M", "notable"))}
+        edges = [["start", "1"], ["start", "2"], ["1", "N"], ["2", "M"]]
+        server.set_slots({"weapon2": WAND})
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": {"1": "set2", "2": "main"}, "attributes": {}}, "target": {"nodes": {"1": "set2", "2": "main", "N": "set2"}, "attributes": {}}, "targets": {}})
+            server.pob_action({"action": "on", "on": True})
+            r = self.all(server.pob_tree)
+            text = server.pob_more_text()
+            tips = {k: self.all(lambda k=k: server.pob_node(k)) for k in "1NM"}
+        near = {x["id"]: x["ways"][0] for x in r["near"]}
+        self.assertEqual({k: (x["set"], [s["set"] for s in x["effect"]["skills"] if s["hit"]], x["effect"]["defence"][0]["percent"]) for k, x in near.items()}, {"N": (2, [2], 1.0), "M": (None, [1], 1.0)})
+        self.assertEqual({k: x["set"] for k, x in tips.items()}, {"1": 2, "N": 2, "M": None})
+        self.assertEqual([s["set"] for s in r["next"]["N"]["effect"]["skills"] if s["hit"]], [2])
+        self.assertRegex(text, r"N \+\d\.\d% for 1 point \(in the target tree\) \(only in weapon set 2\)")
 
     def test_points(self):
         char = {**server.read_char(), "level": 100, "quests": [{"id": str(i), "done": True, "reward": "Grants Two Weapon Set Passive Skill Points"} for i in range(13)] + [{"id": "t", "done": True, "reward": "2 ascendancy points"}]}

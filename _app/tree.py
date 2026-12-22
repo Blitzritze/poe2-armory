@@ -389,6 +389,12 @@ def ways(current: set, start: str | None, reach: int) -> dict[str, list[list[str
     return {k: sorted(v.values(), key=len)[:MAX_WAYS] for k, v in found.items()}
 
 
+def only_set(way: list[str], nodes: dict, begin: set) -> int | None:
+    """The weapon set for which you can take this way: it begins at points of one set only. None if it counts for both. nodes: {allocated passive: main, set1 or set2}"""
+    beside = {"main" if k in begin else nodes[k] for k in graph().get(way[0], ()) if k in nodes or k in begin} if way else set()
+    return int(kind[3:]) if len(beside) == 1 and (kind := next(iter(beside))) != "main" else None
+
+
 def shortest(current: set, begin: set, goal: str, reach: int = 25) -> list[str] | None:
     """The shortest way to a passive, itself last. begin: where the tree starts. An ascendancy is only reached inside of it. None if it is too far away."""
     nb, K = graph(), compact()["nodes"]

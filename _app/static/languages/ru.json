@@ -1000,6 +1000,8 @@
     "Version <b>{0}</b> is available.": "Вышла версия <b>{0}</b>.",
     "See what has changed": "Что изменилось",
     "Updated to version {0}": "Обновлено до версии {0}",
+    "only in weapon set 1": "только в наборе оружия 1",
+    "only in weapon set 2": "только в наборе оружия 2",
     "estimated": "примерно",
     "The update was interrupted": "Обновление было прервано",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "Версия {0} установилась только наполовину, например потому, что компьютер выключили. Поэтому вернулась версия {1}, и обновление можно запустить ещё раз. Персонажи и настройки не изменились.",

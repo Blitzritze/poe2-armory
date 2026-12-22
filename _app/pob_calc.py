@@ -349,7 +349,7 @@ def skill_change(a: dict, b: dict) -> dict | None:
 
 
 def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], only: int | None = None) -> list[dict]:
-    """What every skill does with the new item. {weapon set: skills}. A skill belongs to the first set whose weapon it works with. only: the set that has got a new weapon."""
+    """What every skill does with the new item. {weapon set: skills}. A skill belongs to the first set whose weapon it works with. only: the set that has got a new weapon or a passive of its own."""
     out = []
     for i, first in enumerate(next(iter(before.values()), [])):
         n = only or next((k for k in before if not before[k][i]["off"]), next(iter(before)))
@@ -461,7 +461,7 @@ class Calculator:
         return known
 
     def more(self, a: Asked, kind: str, what: tuple, urgent: bool = False) -> dict | None:
-        """nodes: passives that are allocated together, or “-1” for one that is taken away, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua.
+        """nodes: passives that are allocated together, “1:2” for one that only counts in weapon set 2, or “-1” for one that is taken away, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua.
         urgent: the player is looking at it right now."""
         k = (a.key, kind, what)
         with self.lock:
@@ -587,15 +587,17 @@ class Calculator:
         return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
 
     def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
-        answers, c = {n: self.process.ask("nodes", n, ",".join(ids)) for n in known["sets"]}, asked.character
-        stats = next(iter(answers.values()))["stats"]
+        there = {n: [k.partition(":")[0] for k in ids if k.partition(":")[2] in ("", str(n))] for n in known["sets"]}
+        answers, c = {n: self.process.ask("nodes", n, ",".join(x)) if x else {"stats": known["stats_of"].get(n, known["stats"]), "skills": known["sets"][n]} for n, x in there.items()}, asked.character
+        stats, stats_of = next(iter(answers.values()))["stats"], {n: a["stats"] for n, a in answers.items()}
         if any(a.get("grants") for a in answers.values()):  # a skill comes or goes with them
-            nodes = {k: s for k, s in c["tree"]["nodes"].items() if f"-{k}" not in ids} | {k: "main" for k in ids if not k.startswith("-")}
+            nodes = {k: s for k, s in c["tree"]["nodes"].items() if f"-{k}" not in ids} | {k: f"set{n}" if n else "main" for k, _, n in (x.partition(":") for x in ids) if not k.startswith("-")}
             c = {**c, "tree": {**c["tree"], "nodes": nodes}}
             loaded = self._load(asked.folder, build(c, asked.gear, asked.enemy))
             if not missing_parts(c, loaded):  # it does not take passives without a connection
                 stats, answers = loaded["stats"], {n: self.process.ask("skills", n) for n in known["sets"]}
-        return {"stats": stats, "sets": {n: a["skills"] for n, a in answers.items()}}
+                stats_of = {n: self.process.ask("nodes", n, "")["stats"] for n in known["sets"]}
+        return {"stats": stats, "stats_of": stats_of, "sets": {n: a["skills"] for n, a in answers.items()}}
 
     def _supports(self, known: dict, place: int, names: tuple[str, ...]) -> dict:
         n = next((k for k, skills in known["sets"].items() if place <= len(skills) and not skills[place - 1]["off"]), next(iter(known["sets"])))
@@ -627,6 +629,7 @@ class Calculator:
         worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]
         out["sets"] = {n: self.process.ask("skills", n)["skills"] for n in worn_sets}
         out["parts"] = {n: self.process.ask("parts", n)["parts"] for n in worn_sets}
+        out["stats_of"] = {n: self.process.ask("nodes", n, "")["stats"] for n in worn_sets} if len(worn_sets) > 1 else {}  # for passives that only count in one of them
         out["ignored"] = self.process.ask("ignored")["lines"] or {}
         if lines := list(dict.fromkeys(x for k in c["tree"]["nodes"] for x in out["ignored"].get(k, []))):
             notes.append(f"Lines of your passives that Path of Building 2 does not count: {'; '.join(lines[:8])}")
