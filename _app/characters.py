@@ -127,10 +127,41 @@ def _read_json(p: Path, standard):
         return standard
 
 
+def _readable(p: Path) -> bool:
+    try:
+        return isinstance(json.loads(translation.read_text(p)), (dict, list))
+    except (ValueError, RecursionError):
+        return False
+
+
+REPAIRED: list[dict] = []  # damaged files that were found at the start, until the player has read it: {"character", "file", "backup": time of its content or None}
+
+
+def repair(folder: Path) -> list[dict]:
+    """Data files that nobody can read any more, for example after a power failure. They are put aside, and the newest backup that can be read takes their place.
+    Without a backup they are gone from the app, but still in the folder."""
+    out = []
+    for p in sorted(folder.glob("*.json")):
+        try:
+            if not p.is_file() or _readable(p):
+                continue
+            shutil.copy2(p, p.with_name(f"{p.name}.damaged-{datetime.now():%Y-%m-%d_%H%M%S}"))  # first, so that nothing is lost if this is interrupted as well
+            # A copy keeps the time of its content, no matter if it is from the daily backup or from the one before an update
+            backups = folder / "archive" / "backups"
+            copies = sorted([*backups.glob(f"*/{p.name}"), *backups.glob(f"daily/*/{p.name}")], key=lambda x: x.stat().st_mtime, reverse=True)
+            good = next((x for x in copies if _readable(x)), None)
+            if good:
+                translation.save(p, translation.read_text(good))
+            else:
+                p.unlink()
+            out.append({"character": folder.name, "file": p.name, "backup": f"{datetime.fromtimestamp(good.stat().st_mtime):%Y-%m-%d %H:%M}" if good else None})
+        except OSError as e:  # locked or no space: as it was, next time again
+            translation.report(f"{p.name} is damaged and could not be repaired: {e}")
+    return out
+
+
 def _write_json(p: Path, d) -> None:
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
-    translation.patiently(tmp.replace, p)
+    translation.save(p, json.dumps(d, ensure_ascii=False, indent=2))
 
 
 def knowledge_template(code: str | None = None) -> Path:
@@ -183,6 +214,7 @@ def set_up(base: Path, folder: str | None) -> Path:
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and (n := rename_files(o)):
             translation.report(f"Profile {o.name}: {n} files and folders now have English names, backup in archive/backups.")
+    REPAIRED[:] = [x for o in sorted(base.iterdir()) if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists() for x in repair(o)]
     for o in base.iterdir():
         if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
             if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):

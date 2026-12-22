@@ -807,7 +807,7 @@ async function poll(force) {
     if (force || txt !== stateText) {
       stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
-      renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
+      tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     if ($('#tab-campaign').classList.contains('active') && window.loadCampaign) {

@@ -40,6 +40,16 @@ async function updateResult(r) {
   api('/api/update', { action: 'seen' }).catch(() => {});
 }
 const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
+// Data files that were damaged at the start, for example after a power failure (characters.repair). Said once
+async function tellRepaired(files) {
+  if (!files?.length || tellRepaired.told) return;
+  tellRepaired.told = true;
+  const row = f => `<li><b>${esc(f.character)}</b>, ${esc(f.file)}: ${f.backup ? L`now as it was on ${shortTime(f.backup)}` : L('there was no backup, this part starts empty')}</li>`;
+  await runDialog(L`<h3>Damaged files</h3><p>Some data files could not be read any more. This can happen if the PC is switched off while the app saves. The app has put the newest backup in their place, so what you changed after it is missing.</p>
+    <ul>${files.map(row).join('')}</ul><p class="quiet small">The damaged files are still in the folder of the character, with “damaged” in their names.</p><div class="button-group"><button class="button gold" value="">OK</button></div>`, d => d.classList.add('wide'));
+  api('/api/repaired', {}).catch(() => {});
+}
+
 
 async function showUpdate() {
   let u;

@@ -30,6 +30,19 @@ class Page(unittest.TestCase):
         return json.loads(r.stdout)
 
 
+class Damaged(Page):
+    def test_the_player_is_told_once(self):
+        """Every dialog of the page needs a second argument that prepares it."""
+        shown = self.run_page("updates.js", ["tellRepaired"], r"""
+            const L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), esc = String, shortTime = String, out = [];
+            const runDialog = async (html, prepare) => { prepare({ classList: { add() {} } }); out.push(html); }, api = async (...a) => { out.push(a); };
+            const files = [{ character: 'A', file: 'character.json', backup: '2026-12-21 18:04' }, { character: 'A', file: 'kept.json', backup: null }];
+            return tellRepaired([]).then(() => tellRepaired(files)).then(() => tellRepaired(files)).then(() => out);""", 1)[0]
+        self.assertEqual((len(shown), shown[1]), (2, ["/api/repaired", {}]))
+        self.assertIn("<b>A</b>, character.json: now as it was on 2026-12-21 18:04", shown[0])
+        self.assertIn("kept.json: there was no backup", shown[0])
+
+
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
     PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",

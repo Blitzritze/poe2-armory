@@ -2,6 +2,7 @@
 Run: python -m unittest discover tests"""
 import contextlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
+import characters  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 
@@ -254,6 +256,76 @@ class Backup(Demo):
         (old.parent / "2026-12-01.unfinished").touch()
         day = server.make_backup()
         self.assertEqual([p.name for p in day.parent.iterdir()], [day.name])
+
+
+class Damaged(Demo):
+    """The PC was switched off while a file was written: the start puts the newest backup in its place."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = server.C
+        server.make_backup()
+        self.level = server.read_char()["level"]
+        old = next((self.c.archive / "backups" / "daily").iterdir())
+        shutil.copytree(old, old.with_name("2020-01-01"))
+        for p, level, day in ((old, self.level, 1_700_000_000), (old.with_name("2020-01-01"), 3, 1_600_000_000)):
+            (p / "character.json").write_text(json.dumps({**server.read_char(), "level": level}), encoding="utf-8")
+            os.utime(p / "character.json", (day, day))
+        self.newest = old
+
+    def start(self):
+        characters.set_up(self.base, None)
+        return characters.REPAIRED
+
+    def test_newest_backup(self):
+        whole = self.c.character.read_bytes()
+        for name, content in (("cut in half", whole[:len(whole) // 2]), ("empty", b""), ("zeros", bytes(len(whole))), ("no JSON object", b"5")):
+            with self.subTest(name):
+                self.c.character.write_bytes(content)
+                found = self.start()
+                self.assertEqual([(x["character"], x["file"], x["backup"][:4]) for x in found], [("Briarwen", "character.json", "2023")])
+                self.assertEqual(server.read_char()["level"], self.level)
+                aside = list(self.c.dir.glob("character.json.damaged-*"))
+                self.assertEqual([p.read_bytes() for p in aside], [content], "nothing is thrown away")
+                aside[0].unlink()
+                self.assertEqual(self.start(), [], "only once")
+
+    def test_the_player_is_told_once(self):
+        self.c.character.write_bytes(b"")
+        self.start()
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        port = web.server_address[1]
+        state = lambda: json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/state", timeout=10).read())  # noqa: E731
+        with mock.patch.dict(server.STATUS, port=port):
+            self.assertEqual([x["file"] for x in state()["repaired"]], ["character.json"])
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/api/repaired", b"{}", {"X-Token": server.TOKEN}), timeout=10).close()
+            self.assertEqual(state()["repaired"], [])
+
+    def test_a_damaged_backup_is_no_help(self):
+        (self.newest / "character.json").write_bytes(b"{")
+        self.c.character.write_bytes(b"{")
+        self.assertEqual(self.start()[0]["backup"][:4], "2020")
+        self.assertEqual(server.read_char()["level"], 3)
+
+    def test_other_files_and_no_backup(self):
+        shutil.rmtree(self.c.archive / "backups")
+        self.c.kept.write_bytes(b'{"items": [')
+        self.assertEqual([(x["file"], x["backup"]) for x in self.start()], [("kept.json", None)])
+        self.assertEqual((server.read_kept(), len(list(self.c.dir.glob("kept.json.damaged-*")))), ([], 1))
+
+    def test_no_room_for_the_copy(self):
+        self.c.character.write_bytes(b"{")
+        with mock.patch.object(characters.shutil, "copy2", side_effect=FULL):
+            self.assertEqual(self.start(), [])
+        self.assertEqual(self.c.character.read_bytes(), b"{", "it stays as it is, next time again")
+
+    def test_a_file_in_order_is_not_touched(self):
+        before = {p.name: p.read_bytes() for p in self.c.dir.glob("*.json")}
+        self.assertEqual(self.start(), [])
+        self.assertEqual({p.name: p.read_bytes() for p in self.c.dir.glob("*.json")}, before)
 
 
 class Background(Demo):

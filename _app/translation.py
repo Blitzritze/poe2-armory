@@ -14,6 +14,7 @@ import codecs
 import collections
 import functools
 import json
+import os
 import re
 import time
 import traceback
@@ -54,6 +55,16 @@ def patiently(job, *arguments):
             if time.monotonic() > until:
                 raise
             time.sleep(.005)
+
+
+def save(p: Path, text: str) -> None:
+    """Replaces a file in one step. The new one is really on the disk before it gets the name: after a power failure there is the old or the new content, never an empty file."""
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    with open(tmp, "wb") as f:
+        f.write(text.encode("utf-8"))
+        f.flush()
+        os.fsync(f.fileno())
+    patiently(os.replace, tmp, p)
 
 
 def read_text(p: Path) -> str:

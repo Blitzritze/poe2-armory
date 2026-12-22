@@ -92,10 +92,7 @@ def _read() -> dict:
 
 
 def _write(d: dict) -> None:
-    p = settings_file()
-    tmp = p.with_suffix(".new")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    translation.patiently(tmp.replace, p)
+    translation.save(settings_file(), json.dumps(d, ensure_ascii=False, indent=2) + "\n")
 
 
 def save_settings(**kw) -> None:
@@ -277,9 +274,7 @@ def set_api_key(a: str, value: str) -> None:
         else:
             d.pop(a, None)
         KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = KEY_FILE.with_suffix(".new")
-        tmp.write_text(json.dumps(d), encoding="utf-8")
-        translation.patiently(tmp.replace, KEY_FILE)
+        translation.save(KEY_FILE, json.dumps(d))
 
 
 # --- Network -------------------------------------------------------------------------------------------------

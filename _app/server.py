@@ -117,9 +117,7 @@ def read(p: Path) -> str:
 
 
 def write(p: Path, text: str) -> None:
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_bytes(text.encode("utf-8"))
-    translation.patiently(os.replace, tmp, p)
+    translation.save(p, text)
 
 
 def append(p: Path, text: str, newline: str | None = "") -> None:
@@ -5259,7 +5257,7 @@ class Handler(BaseHTTPRequestHandler):
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off()},
-                    "update": update_status(), "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/drops":
@@ -5613,6 +5611,9 @@ class Handler(BaseHTTPRequestHandler):
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
                         return self._json({"error": "Unknown action."}, 400)
+            if u == "/api/repaired":  # the player has read it
+                characters.REPAIRED.clear()
+                return self._json({"ok": True})
                     write_json(C.searches, {"strings": everything})
                 return self._json({"strings": everything})
             if u == "/api/search/build":
@@ -6223,6 +6224,12 @@ def main():
     if not args.offline:
         threading.Thread(target=update_loop, daemon=True).start()
     if not args.offline and language_of_game() != "en":
+    for x in characters.REPAIRED:
+        line = translation.ls(f"{x['file']} was damaged. In its place is now the backup with the content of {x['backup']}." if x["backup"] else
+                              f"{x['file']} was damaged, and there was no backup of it.")
+        translation.report(f"{x['character']}: {line}")
+        if x["character"] == C.dir.name:
+            add_to_history(line)
         threading.Thread(target=prepare_language, daemon=True).start()
     if not args.offline:
         threading.Thread(target=check_loop, daemon=True).start()
