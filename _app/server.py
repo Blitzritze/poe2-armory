@@ -1307,6 +1307,22 @@ def set_stash(name: str, amount: int, class_: str = "") -> None:
         write_json(C.stash, stash)
 
 
+def take_out_enchants(equip: dict) -> dict:
+    """Until 1.12.1 the app did not know the mods of corruption and other enchantments. Whatever the worn items gave with them became part of the base when the panel was read."""
+    gives, without = poeitem.total(equip), poeitem.total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})
+    more = {k: v - without.get(k, 0) for k, v in gives.items() if isinstance(v, (int, float))}
+    with LOCK:
+        char = read_char()
+        sync = char.get("sync") or {}
+        if sync and not sync.get("enchants"):
+            char["base_attributes"] = {a: v - more.get(a, 0) for a, v in char.get("base_attributes", {}).items()}
+            char["other_resi"] = {e: v - more.get("res_" + e, 0) for e, v in char.get("other_resi", {}).items()}
+            sync["life_from_gear"] = sync.get("life_from_gear", 0) + more.get("life_eq", 0)
+            sync["gear_at_sync"] = {k: v + more.get(k, 0) for k, v in (sync.get("gear_at_sync") or {}).items()}
+            write_json(C.character, {**char, "sync": {**sync, "enchants": True}})
+        return read_char()
+
+
 def state() -> dict:
     equip, _ = read_gear()
     char = read_char()
@@ -1315,6 +1331,8 @@ def state() -> dict:
         sync["life_from_gear"] = poeitem.total(equip)["life_eq"]
         char["sync"] = sync
         write_json(C.character, char)
+    if sync and not sync.get("enchants"):
+        char = take_out_enchants(equip)
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)
     return {"equip": equip, "char": char, "calculated": {**c, **gamedata.defence(c["armour"], c["evasion"], int(char.get("level") or 1)), "sets": poeitem.other_sets(equip, char)}}
@@ -4917,7 +4935,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
     char["sync"] = {
         "time": now(), "place_act": place_act, "level": char["level"], "life": int(d.get("life") or 0),
         "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
-        "life_from_gear": t["life_eq"],
+        "life_from_gear": t["life_eq"], "enchants": True,
         "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
         "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),

@@ -138,7 +138,8 @@ def parse(text: str) -> dict | None:
             if m:
                 header_kind = m.group("kind").lower()
                 kind = ("implicit" if "implicit" in header_kind else "prefix" if "prefix" in header_kind
-                        else "suffix" if "suffix" in header_kind else "unique" if "unique" in header_kind else "mod")
+                        else "suffix" if "suffix" in header_kind else "unique" if "unique" in header_kind
+                        else "enchant" if "enhancement" in header_kind else "mod")
                 mod = {
                     "kind": kind,
                     "flags": [f for f in ("fractured", "desecrated", "crafted") if f in header_kind],

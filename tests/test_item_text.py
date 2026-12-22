@@ -1,6 +1,8 @@
 """Copied item texts with lines that are rare in the game, or that another player has written: price notes, mods of corruption, nonsense."""
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,6 +12,7 @@ sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import pob_code  # noqa: E402
 import poeitem  # noqa: E402
+import server  # noqa: E402
 
 RING = """Item Class: Rings
 Rarity: Rare
@@ -58,7 +61,7 @@ class Enhancements(unittest.TestCase):
             item = ring(header, "+15(10-20)% to Fire Resistance", "--------", *self.LIFE, "--------", "Corrupted")
             self.assertEqual({k: v for k, v in poeitem.values(item).items() if v}, {"res_fire": 15, "life": 50}, header)
             self.assertEqual([(m["kind"], m["lines"]) for m in item["mods"]],
-                             [("mod", ["+15(10-20)% to Fire Resistance"]), ("prefix", ["+50(40-59) to maximum Life"])], header)
+                             [("enchant" if "Enhancement" in header else "mod", ["+15(10-20)% to Fire Resistance"]), ("prefix", ["+50(40-59) to maximum Life"])], header)
             self.assertEqual(item["other"], [], header)
 
     def test_totals_and_comparison(self):
@@ -79,6 +82,47 @@ class Enhancements(unittest.TestCase):
         copied = ring("{ Corruption Enhancement — Elemental, Fire, Resistance }", "+15(10-20)% to Fire Resistance", "--------", *self.LIFE, "--------", "Corrupted")
         from_code = ring("{ Enchant Modifier }", "+15% to Fire Resistance (enchant)", "--------", "{ Prefix Modifier }", "+50 to maximum Life", "--------", "Corrupted")
         self.assertTrue(pob_code.alike(copied, from_code))
+
+    def test_a_crafted_item_is_still_the_same(self):
+        """A new anointment replaces the old one, so the old item does not need to have the same."""
+        def amulet(allocates, *mods):
+            return "\n".join([RING.replace("Rings", "Amulets").replace("Sapphire Ring", "Stellar Amulet"), "{ Enhancement }", f"Allocates {allocates}", "--------", *self.LIFE, *mods])
+        old, new = amulet("Alpha"), amulet("Beta", '{ Suffix Modifier "of the Fox" (Tier: 5) }', "+12(10-14) to Dexterity")
+        drop = {"time": "2026-12-20 12:00:00", "text": new}
+        self.assertIsNotNone(server.craft_origin(drop, {}, [{"time": "2026-12-20 11:00:00", "text": old}]))
+        self.assertIsNotNone(server.craft_origin(drop, {"amulet": poeitem.parse(old)}, []))
+
+
+class OlderPanel(unittest.TestCase):
+    """Until 1.12.1 the app did not know these mods. Whatever they gave became part of the base when the character panel was read, and must not count twice now."""
+    PANEL = {"level": 40, "place_act": 4, "life": 900, "es": 100, "mana": 300, "spirit": 100, "str": 100, "dex": 60, "int": 120,
+             "resi_uncapped": {"fire": 40, "cold": 30, "lightning": 20, "chaos": 0}}
+    FIRE = RING + "\n{ Corruption Enhancement — Elemental, Fire, Resistance }\n+15(10-20)% to Fire Resistance\n--------\nCorrupted"
+    COLD = RING + "\n{ Enchant Modifier }\n+5% to Cold Resistance (enchant)"  # as from an export code, these have always counted
+    STRENGTH = RING.replace("Rings", "Amulets").replace("Sapphire Ring", "Jade Amulet") + "\n{ Corruption Enhancement — Attribute }\n+20(15-25) to Strength\n--------\nCorrupted"
+
+    def values(self):
+        c = server.state()["calculated"]
+        return c["resi"]["fire"]["uncapped"], c["resi"]["cold"]["uncapped"], c["attributes"]["str"], c["life_estimated"], c["es_estimated"]
+
+    def test_nothing_changes_with_the_update(self):
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(ROOT / "tests" / "demo", d, dirs_exist_ok=True)
+            with mock.patch.multiple(server, BASE=Path(d), C=server.Paths(Path(d) / "Briarwen"), OFFLINE=True):
+                server.write_json(server.C.character, {**server.read_char(), "act": 4})
+                server.set_slots({"ring1": self.FIRE, "ring2": self.COLD, "amulet": self.STRENGTH})
+                server.sync_character(self.PANEL)
+                self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read with this version")
+                worn, total = server.read_gear()[0], poeitem.total
+                with mock.patch.object(poeitem, "total", lambda equip: total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})):
+                    server.sync_character(self.PANEL)
+                char = server.read_char()
+                char["sync"].pop("enchants")
+                server.write_json(server.C.character, char)
+                self.assertEqual([self.values(), self.values()], [(40, 30, 100, 900, 100)] * 2, "read with an older one")
+                self.assertEqual(server.read_gear()[0], worn)
+                server.set_slots({"ring1": "", "ring2": "", "amulet": ""})
+                self.assertEqual(self.values(), (25, 25, 80, 860, 100), "two Life for each Strength")
 
 
 if __name__ == "__main__":
