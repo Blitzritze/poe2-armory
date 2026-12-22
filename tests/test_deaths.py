@@ -1,5 +1,6 @@
 """What killed you, read from a screenshot. Run: python -m unittest discover tests"""
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -177,6 +178,21 @@ class App(WithApp):
             self.assertEqual([self.read(other)["summary"][k] for k in ("time", "area")], [other, None], "before the death, or much later")
         self.assertEqual(server.death_answer()["summary"]["time"], "2026-12-15 18:00:00", "the latest")
         self.assertEqual(len(server.read_json(server.C.deaths, {})["deaths"]), 1, "no death is counted twice")
+
+    def test_another_character_in_the_meantime(self):
+        """Reading takes a few seconds. The summary belongs to the character who was played when the picture was chosen."""
+        a, b = server.C, server.Paths(self.dir / "B")
+        shutil.copytree(a.dir, b.dir)
+        server.write_json(b.character, {**server.read_char(), "level": 7})
+        before = server.read_json(b.deaths, {})
+
+        def run(*args, **kw):
+            server.C = b
+            return subprocess.CompletedProcess(args, 0, json.dumps({"bars": BARS}), "")
+        with mock.patch.object(server.subprocess, "run", run):
+            self.read("2026-12-01 10:00:00")
+        self.assertEqual(server.read_json(b.deaths, {}), before)
+        self.assertEqual([x["level"] for x in server.read_json(a.deaths, {})["summaries"]], [40])
 
     def test_the_ai_knows_it(self):
         self.assertNotIn("Death Summary", server.deaths_text())

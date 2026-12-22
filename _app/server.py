@@ -523,6 +523,7 @@ DEATHS_KEPT = 30
 
 def read_death(d: dict) -> dict:
     """Reads the window “Death Summary” from the chosen screenshot. The picture itself is not kept."""
+    here, char, b = C, read_char(), state()["calculated"]  # reading takes a few seconds, by then another character can be chosen
     shot = None if d.get("image") else find_screenshot(d.get("screenshot"))
     taken = datetime.now()
     if at := shot.stat().st_mtime if shot else d["time"] / 1000 if d.get("name") and isinstance(d.get("time"), (int, float)) else 0:  # a pasted picture has no time
@@ -539,15 +540,14 @@ def read_death(d: dict) -> dict:
         if result.get("error"):
             raise RuntimeError(result["error"])
         found = deaths.summary(result["bars"], deaths.read_texts(Path(folder), NO_WINDOW))
-    b = state()["calculated"]
     with LOCK:
-        all_, char = read_json(C.deaths, {"deaths": []}), read_char()
+        all_ = read_json(here.deaths, {"deaths": []})
         near = [t for t in all_["deaths"] if timedelta(0) <= taken - datetime.strptime(t["time"], _TIME_FORMAT) <= timedelta(minutes=DEATH_MIN)]
         of = near[-1] if near else {"time": f"{taken:{_TIME_FORMAT}}", "area": None, "level": char.get("level"), "act": char.get("act")}
         entry = {**{k: of.get(k) for k in ("time", "area", "level", "act")}, "pool": (b.get("life_estimated") or 0) + (b.get("es_estimated") or 0), **found}
         others = [x for x in all_.get("summaries", []) if x["time"] != entry["time"]]
         all_["summaries"] = sorted([*others, entry], key=lambda x: x["time"])[-DEATHS_KEPT:]
-        write_json(C.deaths, all_)
+        write_json(here.deaths, all_)
     return death_answer(entry["time"])
 
 

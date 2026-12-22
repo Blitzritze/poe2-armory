@@ -43,7 +43,7 @@ async function readDeath(b) {
   try {
     const { summary } = await api('/api/death', picture);
     $('#death-message').innerHTML = '';
-    window.loadDeath(summary.time);  // a picture you have chosen can be older than the latest one
+    window.loadDeath(summary?.time);  // a picture you have chosen can be older than the latest one
   } catch (err) { $('#death-message').innerHTML = `<span class="error">${esc(LS(err.message))}</span>`; }
   b.disabled = false;
 }
