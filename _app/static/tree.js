@@ -196,6 +196,8 @@ function removeNode(kind, k) {
 
 function saveSoon(kind, k) {
   clearTimeout(TREE.saveTimer);
+  const [other, key] = TREE.saveTimer ? TREE.waiting : [];
+  if (other && (other !== kind || kind === 'target' && key !== k)) save(other, key);  // changes in another tree do not wait any longer
   TREE.waiting = [kind, k];
   TREE.saveTimer = setTimeout(() => save(kind, k), 700);
 }

@@ -1,0 +1,50 @@
+"""Parts of the page, run with Node.js without a browser. Run: python -m unittest discover tests"""
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
+# Takes these functions out of a script of the page and runs a scenario with them
+RUN = r"""
+const fs = require('fs'), [file, names, scenario] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8');
+const parts = JSON.parse(names).map(n => {
+  const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm'));
+  if (!m) throw new Error(`${n} is not in ${file}`);
+  return m[0];
+});
+new Function(parts.join('\n') + '\n' + scenario)();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "needs Node.js")
+class Tree(unittest.TestCase):
+    def run_page(self, file: str, names: list[str], scenario: str):
+        r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario], capture_output=True, text=True, encoding="utf-8", timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def saved(self, *clicks: list) -> list:
+        """What the server gets if these trees are changed right after each other."""
+        return self.run_page("tree.js", ["saveSoon", "save"], """
+            const sent = [], timers = [], TREE = { saveTimer: null, status: { current: { nodes: { 1: 'main' }, attributes: {} } } }, L = x => x;
+            const targetTree = k => ({ nodes: { [k]: 'main' }, attributes: {} }), loaded = () => {}, renderTreePage = () => {}, draw = () => {};
+            const setTimeout = f => { timers.push(f); return timers.length; }, clearTimeout = n => { if (n) timers[n - 1] = null; };
+            const api = async (path, d) => { sent.push([d.kind, d.target ?? null, Object.keys(d.nodes)]); return {}; };
+            for (const c of %s) saveSoon(...c);
+            for (const f of timers) f?.();
+            console.log(JSON.stringify(sent));""" % json.dumps(clicks))
+
+    def test_clicks_in_one_tree_are_saved_together(self):
+        self.assertEqual(self.saved(["current", "final"], ["current", "final"], ["current", "3"]), [["current", None, ["1"]]])
+        self.assertEqual(self.saved(["target", "3"], ["target", "3"]), [["target", "3", ["3"]]])
+
+    def test_clicks_in_two_trees_are_both_saved(self):
+        """For example “Undo” twice, if the last changes were in the current tree and in a target."""
+        self.assertEqual(self.saved(["current", "final"], ["target", "final"]), [["current", None, ["1"]], ["target", "final", ["final"]]])
+        self.assertEqual(self.saved(["target", "3"], ["target", "4"], ["current", "4"]), [["target", "3", ["3"]], ["target", "4", ["4"]], ["current", None, ["1"]]])
+
+
+if __name__ == "__main__":
+    unittest.main()
