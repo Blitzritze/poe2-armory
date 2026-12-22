@@ -346,9 +346,10 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
 
         # --- a modifier can be lost
         for name, mods in given("perfect").items():
-            full = {k for k in KINDS if count[k] >= MOST["Rare"] and all(m["kind"] == k for m in mods)}  # then only one of the same kind can make room
-            gone = [n for n in everything if not full or own[n]["kind"] in full]
-            add("perfect", "loses", orbs(name), mods=mods, loses=gone, omens=omens("Essence", [*KINDS], gone), unsure=unknown)
+            its_kinds = {_entry(e)["kind"] for e in data["perfect"] if e[0] == name and not groups & set(e[3])}  # the Essence of the Abyss can be both
+            full = {k for k in KINDS if count[k] >= MOST["Rare"] and its_kinds == {k}}  # then only one of the same kind can make room
+            if gone := [n for n in everything if not full or own[n]["kind"] in full]:
+                add("perfect", "loses", orbs(name), mods=mods, loses=gone, omens=omens("Essence", [*KINDS], gone), unsure=unknown)
         if where and not fractured and everything:
             found = [{"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level]
             add("forgemark", "loses", found, loses=everything, choose=True)

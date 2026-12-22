@@ -92,6 +92,14 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.steps(text("Rare", "life", "fire"), "Perfect Essence of the Body")["perfect"]["loses"], [0, 1], "with room it can be any")
         self.assertEqual(self.steps(text("Rare", "life", "fire", "locked"), "Chaos Orb")["chaos"]["loses"], [0, 1], "a fractured one stays")
 
+    def test_an_essence_that_can_be_a_prefix_or_a_suffix(self):
+        """The same line is only shown once, but with three prefixes a suffix can go as well. The game asks for a modifier that can go."""
+        both = {**DATA, "perfect": [["Essence of the Abyss", k, 1, ["Mark"], "Mark of the Abyssal Lord"] for k in (1, 2)]}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": both}}):
+            s = self.steps(text("Rare", "life", "mana", "shield", "fire"), "Essence of the Abyss", "Omen of Dextral Crystallisation")["perfect"]
+            self.assertEqual((len(s["mods"]), s["loses"], [o["does"] for o in s["omens"]]), (1, [0, 1, 2, 3], ["removes suffix"]))
+            self.assertNotIn("perfect", self.steps(text("Rare", "locked"), "Essence of the Abyss"), "the only modifier is fractured")
+
     def test_bones(self):
         s = self.steps(text("Rare", "life", level=40), "Gnawed Rib", "Ancient Rib")["desecrate"]
         self.assertEqual((s["sort"], [(o["name"], o["least"]) for o in s["orbs"]]), ("open", [("Ancient Rib", 40), ("Gnawed Rib", 0)]))
