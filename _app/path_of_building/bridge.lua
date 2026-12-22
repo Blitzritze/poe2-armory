@@ -147,6 +147,13 @@ local function calculate(set, what, gem, part, shown)
 	return env
 end
 
+-- Life and defences. The weapon set is named, because otherwise the sources take the one of the first skill if that only works with the other weapons
+local function stats(set, what)
+	local with = { weaponSet = set }
+	for k, v in pairs(what or {}) do with[k] = v end
+	return numbers(calculate(set, with).player.output, STATS)
+end
+
 -- The damage of a skill: as in the skill window of the game, and against the enemy. what: the change to calculate with
 local function damage(set, i, group, what)
 	local gem, with = group.gemList[1], { mainSocketGroup = i }
@@ -295,7 +302,7 @@ function commands.load(xml)
 	ready = true
 	local passives = {}
 	for id in pairs(build.spec.allocNodes) do passives[#passives + 1] = tostring(id) end
-	return { stats = numbers(calculate(1, {}).player.output, STATS), items = slots(), groups = groups(), class = build.spec.curClassName,
+	return { stats = stats(1), items = slots(), groups = groups(), class = build.spec.curClassName,
 		ascendancy = build.spec.curAscendClassName, level = build.characterLevel, passives = passives }
 end
 
@@ -313,7 +320,7 @@ function commands.item(set, slot, text)
 	if not item.base then
 		error("this item is not known to Path of Building 2", 0)
 	end
-	return { stats = numbers(calculate(tonumber(set), { repSlotName = slot, repItem = item }).player.output, STATS),
+	return { stats = stats(tonumber(set), { repSlotName = slot, repItem = item }),
 		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }), item = describe(item) }
 end
 
@@ -328,7 +335,7 @@ function commands.nodes(set, ids)
 		(sign == "-" and remove or add)[node] = true
 	end
 	local what, grants = { addNodes = add, removeNodes = remove }, false
-	local out = { stats = numbers(calculate(tonumber(set), what).player.output, STATS), skills = skills(tonumber(set), what) }
+	local out = { stats = stats(tonumber(set), what), skills = skills(tonumber(set), what) }
 	for _, list in ipairs({ add, remove }) do
 		for node in pairs(list) do grants = grants or node.grantedSkills ~= nil and node.grantedSkills[1] ~= nil end
 	end

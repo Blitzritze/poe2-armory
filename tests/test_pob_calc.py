@@ -23,6 +23,7 @@ import server  # noqa: E402
 RING = "Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\nItem Level: 40\n--------\n{ Prefix Modifier \"Hale\" (Tier: 9) — Life }\n+12(10-19) to maximum Life\n{ Suffix Modifier \"of the Yeti\" (Tier: 5) — Elemental, Cold, Resistance }\n+21(21-25)% to Cold Resistance"
 STAFF = "Item Class: Staves\nRarity: Magic\nTroubadour's Ashen Staff\n--------\nItem Level: 20\n--------\n{ Prefix Modifier \"Test\" (Tier: 1) — Damage }\n30(26-34)% increased Spell Damage"
 FOCUS = "Item Class: Foci\nRarity: Normal\nTwig Focus\n--------\nEnergy Shield: 12\n--------\nItem Level: 5"
+MANA = FOCUS + "\n--------\n{ Prefix Modifier \"Aqua\" (Tier: 3) }\n+73(65-79) to maximum Mana"
 WAND = "Item Class: Wands\nRarity: Normal\nBone Wand\n--------\nItem Level: 5"
 CHARACTER = {"level": 40, "penalty": -20, "class": {"number": 11, "name": "Druid"}, "ascendancy": {"id": "Druid1", "name": "Oracle"},
              "tree": {"version": "1_0", "nodes": {"11": "main", "12": "set1", "13": "set2", "14": "main"}, "attributes": {"14": "int", "99": "str"}},
@@ -935,16 +936,36 @@ class Real(unittest.TestCase):
             finally:
                 p.stop()
 
+    def test_every_weapon_set_has_its_own_life_and_defences(self):
+        """Also when the first skill only works with the other set: the program would calculate with the weapons of the skill."""
+        bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
+        gear = {"weapon": WAND, "offhand": MANA, "weapon2": bow}
+        arrow, both = ({"name": n, "level": 1, "quality": 0, "supports": []} for n in ("Lightning Arrow", "Herald of Ice"))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                found = []
+                for skills in ([both, arrow], [arrow, both]):
+                    character = p.ask("load", pob_calc.build({**CHARACTER, "skills": skills}, gear, "None"))["stats"]
+                    first, second = (p.ask("nodes", n, "")["stats"] for n in (1, 2))
+                    self.assertEqual(character, first)
+                    self.assertGreater(first["Mana"], second["Mana"], "the focus is only in the first set")
+                    self.assertEqual(p.ask("item", 1, "Weapon 1", WAND)["stats"], first)
+                    self.assertEqual(p.ask("item", 2, "Weapon 1 Swap", bow)["stats"], second)
+                    found.append((first, second))
+                self.assertEqual(*found)
+            finally:
+                p.stop()
+
     def test_the_offhand_stays(self):
         """A weapon that is tried out takes the offhand off if it needs both hands. The program does not know that a sceptre needs only one."""
-        focus = FOCUS + "\n--------\n{ Prefix Modifier \"Aqua\" (Tier: 3) }\n+73(65-79) to maximum Mana"
         sceptre = "Item Class: Sceptres\nRarity: Normal\nShrine Sceptre\n--------\nSpirit: 100\n--------\nItem Level: 5\n--------\nGrants Skill: Level 1 Impurity"
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
             p = pob_calc.Process(pob_calc.find())
             try:
                 for weapon, both in ((sceptre, True), (WAND, True), (STAFF, False)):
                     bare = p.ask("load", pob_calc.build(CHARACTER, {"weapon": weapon}, "None"))["stats"]
-                    worn = p.ask("load", pob_calc.build(CHARACTER, {"weapon": weapon, "offhand": focus}, "None"))["stats"]
+                    worn = p.ask("load", pob_calc.build(CHARACTER, {"weapon": weapon, "offhand": MANA}, "None"))["stats"]
                     self.assertEqual(worn["Mana"] > bare["Mana"], both, "next to a staff there is no room for it")
                     self.assertEqual(p.ask("item", 1, "Weapon 1", weapon)["stats"], worn, weapon.split("\n")[2])
             finally:
