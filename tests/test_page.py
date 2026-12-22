@@ -27,20 +27,24 @@ class Page(unittest.TestCase):
 
 
 class Tree(Page):
-    def saved(self, *clicks: list) -> list:
-        """What the server gets if these trees are changed right after each other."""
+    def saved(self, *clicks: list, page: str = "") -> list:
+        """What the server gets if these trees are changed right after each other. page: what happens when it is drawn again."""
         return self.run_page("tree.js", ["saveSoon", "save"], """
-            const sent = [], timers = [], TREE = { saveTimer: null, saving: 0, queue: Promise.resolve(), status: { current: { nodes: { 1: 'main' }, attributes: {} } } }, L = x => x;
-            const targetTree = k => ({ nodes: { [k]: 'main' }, attributes: {} }), loaded = () => {}, renderTreePage = () => {}, draw = () => {};
+            const sent = [], timers = [], TREE = { saveTimer: null, saving: 0, queue: Promise.resolve(), loaded: [], status: { current: { nodes: { 1: 'main' }, attributes: {} } } }, L = x => x;
+            const targetTree = k => ({ nodes: { [k]: 'main' }, attributes: {} }), loaded = () => {}, renderTreePage = () => { %s }, draw = () => {};
             const setTimeout = f => { timers.push(f); return timers.length; }, clearTimeout = n => { if (n) timers[n - 1] = null; };
             const api = async (path, d) => { sent.push([d.kind, d.target ?? null, Object.keys(d.nodes)]); return {}; };
             for (const c of %s) saveSoon(...c);
             for (const f of timers) f?.();
-            setImmediate(() => console.log(JSON.stringify(sent)));""" % json.dumps(clicks))
+            process.on('unhandledRejection', () => {});
+            setImmediate(() => console.log(JSON.stringify(sent)));""" % (page, json.dumps(clicks)))
 
     def test_clicks_in_one_tree_are_saved_together(self):
         self.assertEqual(self.saved(["current", "final"], ["current", "final"], ["current", "3"]), [["current", None, ["1"]]])
         self.assertEqual(self.saved(["target", "3"], ["target", "3"]), [["target", "3", ["3"]]])
+
+    def test_an_error_on_the_page_does_not_stop_the_saving(self):
+        self.assertEqual([x[1] for x in self.saved(["target", "3"], ["target", "4"], ["target", "5"], page="throw new Error('x');")], ["3", "4", "5"])
 
     def test_clicks_in_two_trees_are_both_saved(self):
         """For example “Undo” twice, if the last changes were in the current tree and in a target."""
@@ -50,14 +54,14 @@ class Tree(Page):
 
 class SlowServer(Page):
     def after(self, delay: int, *clicks: list) -> dict:
-        """Clicks [when, tree, node that is set or taken back] with a clock and a server of our own. “log” is a point the server reads in the game log itself.
-        → what the server has in the end, and what the page shows"""
-        return self.run_page("tree.js", ["loaded", "saveSoon", "save"], """
+        """Clicks [when, tree, node that is set or taken back] with a clock and a server of our own. “log” is a point the server reads in the game log itself,
+        “tab” opens the tab again, “choose” another target. → what the server has in the end, and what the page shows"""
+        return self.run_page("tree.js", ["loaded", "loadTree", "saveSoon", "save", "saveNow", "showTarget"], """
             const [delay, clicks] = %s, events = [], real = setImmediate;
             let now = 0;
             const setTimeout = (f, ms) => events.push({ at: now + ms, f }), clearTimeout = n => { if (n) events[n - 1].f = null; };
-            const server = { current: { nodes: { 1: 'main' }, attributes: {} }, targets: { 3: { nodes: { 1: 'main' }, attributes: {} } } };
-            const answer = () => JSON.parse(JSON.stringify({ status: server, target_key: '3' }));
+            const server = { current: { nodes: { 1: 'main' }, attributes: {} }, targets: { 3: { nodes: { 1: 'main' }, attributes: {} }, 4: { nodes: {}, attributes: {} } } };
+            const answer = () => JSON.parse(JSON.stringify({ status: server, target_key: TREE.targetChoice, version: 'v' }));
             const api = (path, d) => new Promise(ok => {
               d = d && JSON.parse(JSON.stringify(d));
               setTimeout(() => {
@@ -72,11 +76,13 @@ class SlowServer(Page):
                 setTimeout(() => ok(a), delay / 2);
               }, delay / 2);
             });
-            const TREE = { saveTimer: null, saving: 0, queue: Promise.resolve(), targetChoice: '3' }, L = x => x, renderTreePage = () => {}, draw = () => {}, treePath = () => '';
+            const TREE = { K: {}, version: 'v', loading: false, saveTimer: null, saving: 0, queue: Promise.resolve(), targetChoice: '3' }, L = x => x, renderTreePage = () => {}, draw = () => {}, treePath = () => '';
             const targetTree = k => TREE.status.targets[k], show = t => Object.keys(t.nodes).join('+');
             loaded(answer());
             for (const [at, kind, node] of clicks) events.push({ at, f: () => {
               if (kind === 'log') { server.current.nodes[node] = 'main'; return; }
+              if (kind === 'tab') return loadTree();
+              if (kind === 'choose') return showTarget(node);
               const t = kind === 'target' ? targetTree('3') : TREE.status.current;
               if (t.nodes[node]) delete t.nodes[node]; else t.nodes[node] = 'main';
               saveSoon(kind, '3');
@@ -106,6 +112,15 @@ class SlowServer(Page):
         for when in (100, 705, 1500):
             with self.subTest(when=when):
                 self.assertEqual(self.after(400, [0, "current", 5], [when, "log", 9], [720, "current", 6]), ["1+5+6+9", "1"] * 2)
+
+    def test_the_tree_is_loaded_again_before_a_click_is_saved(self):
+        """The tab is opened again, the overlay is shown or another target is chosen: what the app answers then is older than the clicks."""
+        for delay in (4, 20, 400, 2000):
+            for when in (100, 705, 750, 1600, 1900):
+                for what in (["tab", None], ["choose", "4"]):
+                    with self.subTest(what=what, when=when, delay=delay):
+                        self.assertEqual(self.after(delay, [0, "current", 5], [80, "target", 7], [when, *what], [when + 1, "current", 6], [when + 90, "target", 8]),
+                                         ["1+5+6", "1+7+8"] * 2)
 
 
 class Overlay(Page):

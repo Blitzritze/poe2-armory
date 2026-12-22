@@ -21,13 +21,18 @@ const cv = $('#tree-canvas');
 const ctx = cv.getContext('2d');
 
 // ---------- Loading ----------
-// The nodes as the app has them: while you edit here, the game log can bring new ones
-function loaded(a) { TREE.status = a.status; TREE.info = a; TREE.points = a.points || TREE.points; TREE.loaded = Object.keys(a.status.current.nodes); }
+// The nodes as the app has them: while you edit here, the game log can bring new ones. As long as a click of yours is not saved, this answer is older than
+// the page, and the answer to the last click has everything (saved)
+function loaded(a, saved = false) {
+  if (!saved && (TREE.saveTimer || TREE.saving)) return;
+  TREE.status = a.status; TREE.info = a; TREE.points = a.points || TREE.points; TREE.loaded = Object.keys(a.status.current.nodes);
+}
 
 async function loadTree() {
   if (TREE.loading) return;
   TREE.loading = true;
   try {
+    await saveNow();
     let a = await api(treePath());
     loaded(a);
     if (!TREE.K || TREE.version !== a.version) {  // an update of the app can bring a newer tree
@@ -202,17 +207,23 @@ function saveSoon(kind, k) {
   TREE.saveTimer = setTimeout(() => save(kind, k), 700);
 }
 function save(kind, k) {  // one after the other, so that the answer to the last one has everything
+  const b = kind === 'target' ? targetTree(k) : TREE.status.current;  // as it is now, not when it has its turn
+  const data = { kind, nodes: { ...b.nodes }, attributes: { ...b.attributes }, target: kind === 'target' ? k : undefined, loaded: kind === 'current' ? TREE.loaded : undefined };
+  // The next one knows these as well. Otherwise the server takes a point you take back right now for one of the game log and keeps it
+  if (kind === 'current') TREE.loaded = [...new Set([...TREE.loaded, ...Object.keys(b.nodes)])];
   TREE.saveTimer = null; TREE.saving++;
-  return TREE.queue = TREE.queue.then(async () => {
+  return TREE.queue = TREE.queue.catch(() => {}).then(async () => {
     try {
-      const b = kind === 'target' ? targetTree(k) : TREE.status.current, nodes = Object.keys(b.nodes);
-      let a = await api('/api/tree', { kind: kind, nodes: b.nodes, attributes: b.attributes, target: kind === 'target' ? k : undefined, loaded: kind === 'current' ? TREE.loaded : undefined });
-      if (kind === 'current') TREE.loaded = nodes;  // otherwise the server takes a point you take back right now for one of the game log and keeps it
+      let a = await api('/api/tree', data);
       if (TREE.targetChoice && a.target_key !== TREE.targetChoice) a = await api(treePath());
-      if (!TREE.saveTimer && TREE.saving === 1) { loaded(a); renderTreePage(); draw(); }
+      if (!TREE.saveTimer && TREE.saving === 1) { loaded(a, true); renderTreePage(); draw(); }
     } catch (e) { TREE.message = L('Saving failed: ') + e.message; renderTreePage(); }
     finally { TREE.saving--; }
   });
+}
+async function saveNow() {  // your last clicks first
+  if (TREE.saveTimer) { clearTimeout(TREE.saveTimer); save(...TREE.waiting); }
+  await TREE.queue;
 }
 
 $('#tree-undo').addEventListener('click', () => {
@@ -527,6 +538,7 @@ function renderTargetChoice() {
 }
 async function manageTargets(data) {
   try {
+    await saveNow();
     const a = await api('/api/tree/targets', data);
     TREE.targetChoice = data.action === 'delete' ? null : (a.target_key || TREE.targetChoice);
     loaded(a); TREE.info = data.action === 'delete' ? await api(treePath()) : a;
@@ -542,9 +554,13 @@ $('#tree-target').addEventListener('change', async e => {
     if (copy === null) return renderTargetChoice();
     return manageTargets({ action: 'new', name: name.trim(), copy_of: copy ? template : null });
   }
-  TREE.targetChoice = e.target.value === 'auto' ? null : e.target.value;
-  loaded(await api(treePath())); renderTreePage(); draw();
+  showTarget(e.target.value === 'auto' ? null : e.target.value);
 });
+async function showTarget(k) {
+  await saveNow();
+  TREE.targetChoice = k;
+  loaded(await api(treePath())); renderTreePage(); draw();
+}
 $('#tree-status').addEventListener('click', async e => {
   const b = e.target.closest('[data-target-action]');
   if (!b) return;
@@ -646,7 +662,7 @@ const treeLogLimits = () => L`<details class="small tree-limits" ${stayOpen('tre
       the last change. The app asks about points you take back.</li><li><b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.</li>
       <li><b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.</li></ul></details>`;
 async function askTreeLog(data) {
-  if (TREE.saveTimer) { clearTimeout(TREE.saveTimer); await save(...TREE.waiting); }  // your last clicks first
+  await saveNow();
   const old = treeOf('current');
   try {
     const a = await api('/api/tree/log', { ...data, target: TREE.targetChoice || undefined });
@@ -656,7 +672,7 @@ async function askTreeLog(data) {
       TREE.message = L`<span class="good">${a.import.recognised} points read from the game log.</span> ` + (a.import.added.length || a.import.removed.length
         ? L`+${a.import.added.length} new, −${a.import.removed.length} removed.` : L('Your tree was right already.'));
     }
-    if (!TREE.saveTimer) loaded(a);  // a click in the meantime is saved next, the answer to that has everything
+    loaded(a);
     if (a.import) fitView();
   } catch (e) { TREE.message = `<span class="error">${esc(e.message)}</span>`; }
   renderTreePage(); draw();
