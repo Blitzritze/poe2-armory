@@ -1819,41 +1819,43 @@ def gear_mode(on: bool, setup: bool = False, weapon_set: int = 1) -> None:
         STATUS.pop("_gear_before", None)
 
 
-def wear_copied(item: dict, text: str, slot: str | None = None) -> str:
-    """Puts a copied item into its slot, or into the one you have chosen. What was there goes to the archive. Returns what is shown for it."""
+def wear_copied(item: dict, text: str) -> str:
+    """Puts a copied item into its slot. What was there goes to the archive. Returns what is shown for it."""
     with LOCK, all_or_nothing(C.gear, C.drops, C.history, archive_file()):
-        slot = slot or setup_slot(item)
-        if not slot:
+        slot = setup_slot(item)
+        return _wear_copied(item, text, slot) if slot else "already recorded"
+
+
+def _wear_copied(item: dict, text: str, slot: str) -> str:
+    equip, raw = read_gear()
+    there, text = equip.get(slot), text.replace("\r\n", "\n")
+    copied = text
+    if slot in poeitem.SET_SLOTS and same_text(raw.get(slot[:-1]) or "") == same_text(text):  # one weapon in both sets
+        if raw.get(slot) == poeitem.SAME:
             return "already recorded"
-        equip, raw = read_gear()
-        there, text = equip.get(slot), text.replace("\r\n", "\n")
-        copied = text
-        if slot in poeitem.SET_SLOTS and same_text(raw.get(slot[:-1]) or "") == same_text(text):  # one weapon in both sets
-            if raw.get(slot) == poeitem.SAME:
-                return "already recorded"
-            text = poeitem.SAME
-        better = pob_code.alike(item, there)  # the same item, only its text says more
-        before = {s: raw.get(s) or "" for s in poeitem.WORN_SLOTS}
-        for other in poeitem.SET_SLOTS:  # “the same as in set 1” means the old weapon
-            if raw.get(other) == poeitem.SAME and slot == other[:-1] and not better:
-                set_slot(other, raw.get(slot) or "")
-        set_slot(slot, text)
-        off = [] if better or not there else [(slot, there["text"])]
-        off += empty_other_hand(slot)
-        after = read_gear()[1]
-        off = [(s, t) for s, t in off if t not in after.values()]
-        headers = [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in off]
-        put_in_archive(headers)
-        take_from_loot(copied)
-        label, old = poeitem.SLOT_LABEL.get(slot, slot), there["name"] if off and there else None
-        add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
-        STATUS.setdefault("_gear_done", []).append(slot)
-        # With two rings or several charms the app cannot know which one is gone. So it says what it has done, and it can be the other one
-        similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
-        STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
-        STATUS["_gear_before"] = {"before": {s: t for s, t in before.items() if (after.get(s) or "") != t}, "after": {s: after.get(s) or "" for s, t in before.items() if (after.get(s) or "") != t},
-                                  "archive": [archive_file().name, headers], "text": copied}
-        return f"Gear: {label} (instead of {old})" if old else f"Gear: {label}"
+        text = poeitem.SAME
+    better = pob_code.alike(item, there)  # the same item, only its text says more
+    before = {s: raw.get(s) or "" for s in poeitem.WORN_SLOTS}
+    for other in poeitem.SET_SLOTS:  # “the same as in set 1” means the old weapon
+        if raw.get(other) == poeitem.SAME and slot == other[:-1] and not better:
+            set_slot(other, raw.get(slot) or "")
+    set_slot(slot, text)
+    off = [] if better or not there else [(slot, there["text"])]
+    off += empty_other_hand(slot)
+    after = read_gear()[1]
+    off = [(s, t) for s, t in off if t not in after.values()]
+    headers = [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in off]
+    put_in_archive(headers)
+    take_from_loot(copied)
+    label, old = poeitem.SLOT_LABEL.get(slot, slot), there["name"] if off and there else None
+    add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
+    STATUS.setdefault("_gear_done", []).append(slot)
+    # With two rings or several charms the app cannot know which one is gone. So it says what it has done, and it can be the other one
+    similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
+    STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
+    STATUS["_gear_before"] = {"before": {s: t for s, t in before.items() if (after.get(s) or "") != t}, "after": {s: after.get(s) or "" for s, t in before.items() if (after.get(s) or "") != t},
+                              "archive": [archive_file().name, headers], "text": copied}
+    return f"Gear: {label} (instead of {old})" if old else f"Gear: {label}"
 
 
 def undo_gear(other: str | None = None) -> None:
@@ -1865,15 +1867,18 @@ def undo_gear(other: str | None = None) -> None:
             raise RuntimeError("There is nothing to undo.")
         if other and other not in [x["slot"] for x in last["others"]]:
             raise RuntimeError("Unknown slot.\x04setup")
-        set_slots(b["before"])
-        remove_from_archive(C.archive / Path(b["archive"][0]).name, b["archive"][1])
+        archive = C.archive / Path(b["archive"][0]).name
+        with all_or_nothing(C.gear, C.drops, C.history, archive_file(), archive):
+            set_slots(b["before"])
+            remove_from_archive(archive, b["archive"][1])
+            if other:
+                _wear_copied(poeitem.parse(b["text"]), b["text"], other)
+            else:
+                add_to_history(f"{last['name']} is not worn after all.")
         STATUS["_gear_done"] = [s for s in STATUS.get("_gear_done", []) if s != last["slot"]]
-        STATUS.pop("gear_last", None)
-        STATUS.pop("_gear_before", None)
-        if other:
-            wear_copied(poeitem.parse(b["text"]), b["text"], other)
-        else:
-            add_to_history(f"{last['name']} is not worn after all.")
+        if STATUS.get("_gear_before") is b:  # in the other slot there is something new to undo
+            STATUS.pop("gear_last", None)
+            STATUS.pop("_gear_before", None)
 
 
 def take_item(item: dict, text: str) -> None:
@@ -3645,7 +3650,12 @@ class all_or_nothing:
                     os.replace(copy, p)
                 done.append(copy)
             except OSError as e:
-                translation.report(f"{p.name} could not be restored, the old content is in {copy.name}: {e}")
+                kept = p.with_name(f"{p.name}.{datetime.now():%Y-%m-%d_%H%M%S}.old")
+                try:
+                    copy.rename(kept)  # the next action would replace it
+                except OSError:
+                    kept = copy
+                translation.report(f"{p.name} could not be restored, the old content is in {kept.name}: {e}")
         self._remove(done)
         return False
 
@@ -5362,7 +5372,7 @@ class Handler(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(length) or b"{}")
             u = urlparse(self.path).path
             if u == "/api/drops/archive":
-                with LOCK:
+                with LOCK, all_or_nothing(C.drops, C.history, archive_file()):
                     everything = read_drops()
                     ids = set(d.get("ids") or [e["id"] for e in everything])
                     gone = [e for e in everything if e["id"] in ids]
@@ -5401,7 +5411,6 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Unknown action."}, 400)
                     if action == "equip" and slot not in poeitem.WORN_SLOTS:
                         return self._json({"error": "Unknown slot."}, 400)
-                    write_kept([x for x in items if x["id"] != a["id"]])
                     text = f"{name} removed from the stash (sold or salvaged)"
                     if action == "equip":
                         old = set_slot(slot, a["text"])
@@ -5412,6 +5421,7 @@ class Handler(BaseHTTPRequestHandler):
                         put_in_archive(entries)
                         old_it = poeitem.parse(old) if old else None
                         text = f"{name} equipped from the stash as {label}" + (f", {old_it['name']} taken off." if old_it else ".")
+                    write_kept([x for x in items if x["id"] != a["id"]])  # after it has been put on: if the PC is switched off right now, it is there twice and not gone
                     add_to_history(text)
                     if d.get("keep_old") and action == "equip":
                         for _, t in both:

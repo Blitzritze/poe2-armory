@@ -117,6 +117,7 @@ class Equip(Demo):
         self.unchanged(("gear.txt", "archive", "drops.txt", "history.md", "kept.json"), lambda: self.assertEqual(self.equip("loot"), 500))
         self.unchanged(("gear.txt", "archive", "kept.json", "history.md"), lambda: self.assertEqual(self.equip("stash"), 500))
         self.unchanged(("kept.json", "archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.keep(), 500))
+        self.unchanged(("archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.post("/api/drops/archive", {"ids": [server.read_drops()[0]["id"]]}), 500))
 
     def test_no_space_for_the_copies(self):
         """The old content is copied before. If there is no space for that, the action does not begin."""
@@ -148,6 +149,50 @@ class Equip(Demo):
         with self.failing("history.md"):
             self.assertEqual(self.copy("gear_mode").get("_gear_done"), [], "it is not recorded")
         self.assertEqual(self.copy("gear_mode")["gear_last"]["old"], "Victory Nails")
+
+    def test_undo_and_the_other_ring(self):
+        """It is put back first and then goes into the other slot. In between it is nowhere."""
+        ring = "Item Class: Rings\nRarity: Rare\nNew Loop\nSapphire Ring\n--------\nItem Level: 40\n--------\n{ Prefix Modifier “Hale” (Tier: 1) — Life }\n+30(20-40) to maximum Life"
+        rings = lambda: [server.read_gear()[0][s]["name"] for s in ("ring1", "ring2")]  # noqa: E731
+        old = rings()
+        server.STATUS.update(gear_mode=True, keep_mode=False)
+        with mock.patch.multiple(server, show_card=mock.Mock(), beep=mock.Mock()):
+            server.take_item(poeitem.parse(ring), ring)
+        self.assertEqual(rings(), ["New Loop", old[1]])
+        for other, files in {"ring2": ("gear.txt", "archive", "history.md"), None: ("gear.txt", "history.md")}.items():
+            self.unchanged(files, lambda: self.assertRaises(OSError, server.undo_gear, other))
+        server.undo_gear("ring2")
+        self.assertEqual(rings(), [old[0], "New Loop"])
+        server.undo_gear()
+        self.assertEqual(rings(), old)
+
+    def test_the_old_content_cannot_be_put_back(self):
+        """The message says where it is, so it has to stay there."""
+        before, replace = server.C.gear.read_bytes(), server.os.replace
+
+        def in_use(a, b):
+            if str(a).endswith(".old"):
+                raise PermissionError(13, "used by another process")
+            replace(a, b)
+        with mock.patch.object(server.os, "replace", in_use), self.failing("history.md"):
+            self.assertEqual(self.equip("loot"), 500)
+        messages = " ".join(str(c.args[0]) for c in server.translation.report.call_args_list)
+        self.assertEqual(self.equip("stash"), 200)
+        self.assertEqual(self.equip("loot"), 200)
+        there = {p.name for p in server.C.dir.glob("*.old") if p.name in messages}
+        self.assertIn(before, [(server.C.dir / n).read_bytes() for n in there])
+
+    def test_it_is_put_on_before_it_is_taken_out(self):
+        """If the PC is switched off in between, nothing puts it back: then it is there twice and not gone."""
+        set_slot, there = server.set_slot, []
+
+        def look(slot, text):
+            there.append([z for z in ("Entropy Vise", "Cerulean Sombre Gloves") if z in text and z in server.read(server.C.kept) + server.read(server.C.drops)])
+            return set_slot(slot, text)
+        with mock.patch.object(server, "set_slot", look):
+            self.equip("stash")
+            self.equip("loot")
+        self.assertEqual(there, [["Entropy Vise"], ["Cerulean Sombre Gloves"]])
 
 
 class Backup(Demo):
