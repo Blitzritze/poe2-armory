@@ -51,6 +51,15 @@ class Setup(unittest.TestCase):
         steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
         self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
+    def test_an_empty_resistance_of_the_character_panel(self):
+        """The Character tab sends null for a field that you have emptied, the setup 0."""
+        values = {"level": 40, "str": 50, "dex": 40, "int": 120, "life": 900, "es": None, "mana": None, "spirit": None}
+        resi = {"fire": 40, "cold": 30, "lightning": None, "chaos": None}
+        empty = server.sync_character({**values, "resi_uncapped": resi})
+        zero = server.sync_character({**values, "resi_uncapped": {e: v or 0 for e, v in resi.items()}})
+        self.assertEqual(empty["other_resi"], zero["other_resi"])
+        self.assertEqual(empty["sync"]["resi_uncapped"], {"fire": 40, "cold": 30, "lightning": 0, "chaos": 0})
+
     def test_only_the_character_is_required(self):
         """Quests, tree and maps work without gear, and the comparison works without a build."""
         self.without_build()

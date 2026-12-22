@@ -4887,7 +4887,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
     pen = poeitem.penalty(char, place_act)
     uncapped = d.get("resi_uncapped") or d.get("resi") or {}
     char["other_resi"] = {
-        e: int(uncapped.get(e, 0)) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
+        e: int(uncapped.get(e) or 0) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
         for e in poeitem.ELEMENTS
     }
     if d.get("level"):
@@ -4901,7 +4901,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
         "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
         "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
-        "resi_uncapped": {e: int(uncapped.get(e, 0)) for e in poeitem.ELEMENTS},
+        "resi_uncapped": {e: int(uncapped.get(e) or 0) for e in poeitem.ELEMENTS},
         "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
         **{k: int(d[k]) for k in ("armour_pct", "evasion_pct", "block_pct", "armour", "evasion") if d.get(k) is not None},
         **({"source": d["source"]} if d.get("source") else {}),
