@@ -2134,6 +2134,9 @@
   },
   "_same_as_game": {
     "texts": {
+      "only the implicit modifiers change": "เปลี่ยนเฉพาะม็อดแฝง",
+      "it sanctifies the item": "ทำให้ไอเทมพิสุทธิ์",
+      "Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are": "ทำให้มีมลทิน หลังจากนั้นแทบเปลี่ยนอะไรไม่ได้อีก ผู้เล่นรายงานผลสี่แบบ: ไม่มีอะไรเกิดขึ้นเพิ่ม ได้ม็อดที่มีเฉพาะจากมลทิน ม็อดหรือค่าของมันเปลี่ยน หรือได้รูเพิ่มหนึ่งรู ยังไม่มีใครเผยแพร่โอกาสของแต่ละแบบ",
       "Raises one modifier of your choice by one tier at the Reforging Bench. This works once, then the item is fractured": "เพิ่มระดับม็อดที่คุณเลือกขึ้นหนึ่งขั้นที่โต๊ะหลอม ทำได้ครั้งเดียว แล้วไอเทมจะแตกร้าว",
       "Removes a random modifier. For it you choose one of three at the Well of Souls": "ลบม็อดสุ่มหนึ่งอัน แล้วคุณเลือกหนึ่งจากสามที่บ่อวิญญาณ",
       "Adds a modifier, you choose one of three at the Well of Souls": "เพิ่มม็อด คุณเลือกหนึ่งจากสามที่บ่อวิญญาณ",

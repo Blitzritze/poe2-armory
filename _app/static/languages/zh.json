@@ -2134,6 +2134,7 @@
   },
   "_same_as_game": {
     "texts": {
+      "Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are": "使其汙染。之後幾乎無法再改變任何東西。玩家回報有四種結果：沒有其他變化、獲得只有汙染才有的詞綴、詞綴或其數值改變，或多一個插槽。沒有人公布過各自的機率",
       "Raises one modifier of your choice by one tier at the Reforging Bench. This works once, then the item is fractured": "在重鑄台將你選擇的一條詞綴提升一階。只能用一次，之後物品會變成已破裂",
       "Removes a random modifier. For it you choose one of three at the Well of Souls": "隨機移除一條詞綴，再到靈魂深井從三條中選一條",
       "Adds a modifier, you choose one of three at the Well of Souls": "增加一條詞綴，在靈魂深井從三條中選一條",

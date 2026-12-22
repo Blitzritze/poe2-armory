@@ -2135,6 +2135,10 @@
   },
   "_same_as_game": {
     "texts": {
+      "Makes it unique or destroys it": "Macht es einzigartig oder zerstört es",
+      "a random unique item of the same class": "ein zufälliges einzigartiges Item derselben Klasse",
+      "it sanctifies the item": "heiligt das Item",
+      "Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are": "Verderbt es. Danach lässt sich kaum noch etwas daran ändern. Spieler berichten von vier Ergebnissen: Es passiert sonst nichts, es bekommt einen Mod, den es nur durch Verderbnis gibt, seine Mods oder deren Werte ändern sich, oder es bekommt einen Sockel mehr. Wie wahrscheinlich sie sind, hat niemand veröffentlicht",
       "Makes it rare and adds one of these. What it has stays": "Macht es selten und fügt einen davon hinzu. Was es hat, bleibt",
       "Makes it rare and adds exactly this. What it has stays": "Macht es selten und fügt genau das hinzu. Was es hat, bleibt",
       "Raises one modifier of your choice by one tier at the Reforging Bench. This works once, then the item is fractured": "Hebt einen Mod deiner Wahl an der Umschmiedewerkbank um eine Stufe an. Das geht einmal, danach ist das Item brüchig",

@@ -59,6 +59,21 @@ class Files(unittest.TestCase):
         finally:
             shutil.rmtree(folder)
 
+    def test_words_that_the_game_writes_on_items(self):
+        """Whoever plays in their own language reads the word that stands on the item, not the English one or another translation of it."""
+        german = translation.catalog("de")
+        for part in ("texts", "server"):
+            for key, text in german[part].items():
+                if re.search(r"\b(rare|magic|unique|fractured|sanctified|corrupted|Reforging Bench|Well of Souls)\b", text, re.I):
+                    self.assertIn(key, german["_same_as_game"][part], text)
+                    self.assertNotEqual(german["_same_as_game"][part][key], text)
+        for code, words in {"de": {"Corrupts it.": "verderb", "it sanctifies": "heilig"}, "zh": {"Corrupts it.": "汙染"},
+                            "th": {"Corrupts it.": "มลทิน", "it sanctifies": "พิสุทธิ์", "only the implicit": "แฝง"}}.items():
+            own = translation.catalog(code)
+            for start, word in words.items():
+                key = next(k for k in own["texts"] if k.startswith(start))
+                self.assertIn(word, own["_same_as_game"]["texts"].get(key, own["texts"][key]).lower(), f"{code}: {key[:40]}")
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]
