@@ -325,6 +325,10 @@ class ForTheAI(WithApp):
         self.assertEqual(self.text(True)[2], "- Chaos Orb (2x) [can get worse]: removes a random modifier and adds a random one")
         self.assertEqual(server.craft_text({"steps": [], "pending": 0}), "")
 
+    def test_only_a_certain_chance_is_called_100_percent(self):
+        shown = {c: server.chance_words(c) for c in ((1, 1), (.9999999999999998, 1), (.996, .996), (.996, 1), (.99, 1), (.004, .004), (0, 0))}
+        self.assertEqual(list(shown.values()), ["100%", "100%", "over 99%", "over 99%", "99-100%", "under 1%", "0%"])
+
     def test_every_step_has_words(self):
         rules = (ROOT / "_app" / "crafts.py").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r'(?:add|_step|come)\("(\w+)", ', rules)), set(crafts.SAYS))

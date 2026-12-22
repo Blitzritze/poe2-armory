@@ -4367,6 +4367,8 @@ def chance_words(c: list | tuple | None) -> str:
     if not c:
         return ""
     low, high = (round(x * 100) for x in c)
+    if low == 100 and c[0] < 1 - 1e-9:  # only what is certain is called 100%
+        return "over 99%"
     return "0%" if not c[1] else "under 1%" if high < 1 else f"{low}%" if low == high else f"{low}-{high}%"
 
 

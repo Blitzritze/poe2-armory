@@ -288,8 +288,8 @@ class Chances(Page):
     def test_from_at_least_to_at_most(self):
         shown = self.run_page("craft.js", ["craftChance"], """
             const fmt = n => String(Math.round(n * 10) / 10);
-            console.log(JSON.stringify([null, [0, 0], [1, 1], [.544, .5441], [.0234, .0234], [.0996, .2], [.101, .202], [.0002, .0003]].map(craftChance)));""")
-        self.assertEqual(shown, ["", "0%", "100%", "54%", "2.3%", "10–20%", "10–20%", "<0.1%"])
+            console.log(JSON.stringify([null, [0, 0], [1, 1], [.544, .5441], [.0234, .0234], [.0996, .2], [.101, .202], [.0002, .0003], [.9962, .9962], [.996, 1], [.99995, .99996], [.994, .994], [.9999999999999998, 1]].map(craftChance)));""")
+        self.assertEqual(shown, ["", "0%", "100%", "54%", "2.3%", "10–20%", "10–20%", "<0.1%", "99.6%", "99.6–100%", "99.9%", "99%", "100%"], "only what is certain is called 100%")
 
 
 class WordsOfTheGame(Page):

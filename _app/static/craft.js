@@ -65,10 +65,10 @@ function craftBox(from, id, short) {
 const craftText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 const craftOrb = o => `${iconImg([o.name], 'mini-image')}<b>${esc(G(o.name))}</b> <span class="quiet">(${fmt(o.amount)}${o.least ? ', ' + L`tiers from level ${o.least}` : ''})</span>`;
 
-// How likely something is, from “at least” to “at most”. Both differ if nobody has estimated some of the modifiers yet
+// How likely something is, from “at least” to “at most”. Both differ if nobody has estimated some of the modifiers yet. Only what is certain is called 100%
 function craftChance(c) {
   if (!c) return '';
-  const [low, high] = c.map(x => x >= .0995 ? Math.round(x * 100) : Math.round(x * 1000) / 10);
+  const [low, high] = c.map(x => x >= .995 && x < 1 - 1e-9 ? Math.floor(x * 1000) / 10 : x >= .0995 ? Math.round(x * 100) : Math.round(x * 1000) / 10);
   return low === high ? (high || !c[1] ? `${fmt(high)}%` : `<${fmt(.1)}%`) : `${fmt(low)}–${fmt(high)}%`;
 }
 function craftRow(m, better) {
