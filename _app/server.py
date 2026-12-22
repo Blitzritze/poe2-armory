@@ -1194,8 +1194,8 @@ def kept_with_comparison() -> list[dict]:
 
 # --- gear.txt ------------------------------------------------------------------------------------
 
-def read_gear_blocks():
-    raw = read(C.gear)
+def read_gear_blocks(file: Path | None = None):
+    raw = read(file or C.gear)
     nl = "\r\n" if "\r\n" in raw else "\n"
     blocks, cur = [], None  # [header line, slot, lines]
     for line in raw.splitlines():
@@ -1213,8 +1213,8 @@ def read_gear_blocks():
     return blocks, nl
 
 
-def read_gear() -> tuple[dict, dict]:
-    blocks, _ = read_gear_blocks()
+def read_gear(file: Path | None = None) -> tuple[dict, dict]:
+    blocks, _ = read_gear_blocks(file)
     equip, raw = {}, {}
     for header, slot, lines in blocks:
         text = "\n".join(lines).strip()
@@ -1224,6 +1224,12 @@ def read_gear() -> tuple[dict, dict]:
         if raw.get(slot) == poeitem.SAME:
             equip[slot] = equip.get(slot.rstrip("23"))
     return equip, raw
+
+
+def gear_at(time: str) -> dict:
+    """The items you were wearing then. set_slots() copies the gear before every change, so the first copy after that time still has them."""
+    stamp = re.sub(r"[-:]", "", time).replace(" ", "_")
+    return read_gear(next((p for p in sorted((C.archive / "backups").glob("gear_*.txt")) if p.stem[5:] > stamp), None))[0]
 
 
 def set_slot(slot: str, text: str) -> str | None:
@@ -1236,8 +1242,9 @@ def set_slots(texts: dict[str, str]) -> dict[str, str | None]:
     blocks, nl = read_gear_blocks()
     backup = C.archive / "backups"
     backup.mkdir(parents=True, exist_ok=True)
-    if C.gear.exists():
-        shutil.copy2(C.gear, backup / f"gear_{datetime.now():%Y%m%d_%H%M%S}.txt")
+    copy = backup / f"gear_{datetime.now():%Y%m%d_%H%M%S}.txt"
+    if C.gear.exists() and not copy.exists():  # a two-handed weapon also takes off the shield: the first copy has both
+        shutil.copy2(C.gear, copy)
         for old in sorted(backup.glob("gear_*.txt"))[:-30]:
             old.unlink()
     replaced = {}
@@ -1315,20 +1322,29 @@ def set_stash(name: str, amount: int, class_: str = "") -> None:
         write_json(C.stash, stash)
 
 
-def take_out_enchants(equip: dict) -> dict:
-    """Until 1.12.1 the app did not know the mods of corruption and other enchantments. Whatever the worn items gave with them became part of the base when the panel was read."""
-    gives, without = poeitem.total(equip), poeitem.total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})
-    more = {k: v - without.get(k, 0) for k, v in gives.items() if isinstance(v, (int, float))}
-    with LOCK:
-        char = read_char()
-        sync = char.get("sync") or {}
-        if sync and not sync.get("enchants"):
-            char["base_attributes"] = {a: v - more.get(a, 0) for a, v in char.get("base_attributes", {}).items()}
-            char["other_resi"] = {e: v - more.get("res_" + e, 0) for e, v in char.get("other_resi", {}).items()}
-            sync["life_from_gear"] = sync.get("life_from_gear", 0) + more.get("life_eq", 0)
-            sync["gear_at_sync"] = {k: v + more.get(k, 0) for k, v in (sync.get("gear_at_sync") or {}).items()}
-            write_json(C.character, {**char, "sync": {**sync, "enchants": True}})
-        return read_char()
+def from_enchants(equip: dict) -> dict[str, float]:
+    """What the mods of corruption and other enchantments give."""
+    without = poeitem.total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})
+    return {k: v - without.get(k, 0) for k, v in poeitem.total(equip).items() if isinstance(v, (int, float)) and v != without.get(k, 0)}
+
+
+def with_enchants(char: dict) -> dict:
+    """Until 1.12.1 the app did not know these mods. What they gave when the character panel was read is in the base and comes out of it here,
+    not in the values themselves: “Undo” of an export code compares them with those of the import."""
+    sync = char.get("sync") or {}
+    if not sync or sync.get("enchants"):
+        return char
+    if (char.get("enchants_then") or {}).get("time") != sync.get("time"):
+        with LOCK:
+            char = read_char()
+            sync = char.get("sync") or {}
+            char["enchants_then"] = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # once, only the last 30 copies are kept
+            write_json(C.character, char)
+    gave = char["enchants_then"]["gave"]
+    return {**char, "base_attributes": {a: v - gave.get(a, 0) for a, v in char.get("base_attributes", {}).items()},
+            "other_resi": {e: v - gave.get("res_" + e, 0) for e, v in char.get("other_resi", {}).items()},
+            "sync": {**sync, "life_from_gear": sync.get("life_from_gear", 0) + gave.get("life_eq", 0),
+                     "gear_at_sync": {k: v + gave.get(k, 0) for k, v in (sync.get("gear_at_sync") or {}).items()}}}
 
 
 def right_ascendancy(char: dict) -> dict:
@@ -1352,12 +1368,10 @@ def state() -> dict:
     char = read_char()
     sync = char.get("sync") or {}
     if sync.get("life") is not None and sync.get("life_from_gear") is None:
-        sync["life_from_gear"] = poeitem.total(equip)["life_eq"]
+        sync["life_from_gear"] = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
         char["sync"] = sync
         write_json(C.character, char)
-    if sync and not sync.get("enchants"):
-        char = take_out_enchants(equip)
-    char = right_ascendancy(char)
+    char = with_enchants(right_ascendancy(char))
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)
     return {"equip": equip, "char": char, "calculated": {**c, **gamedata.defence(c["armour"], c["evasion"], int(char.get("level") or 1)), "sets": poeitem.other_sets(equip, char)}}
@@ -3560,7 +3574,7 @@ def check_pob_code(d: dict) -> dict:
     link = str(d.get("code") or "")
     if pob_code.is_link(link):
         d = {**d, "code": pob_code.fetch(link)}
-    r, (equip, _), (skills, _), char = read_pob_code(d), read_gear(), own_gems(), read_char()
+    r, (equip, _), (skills, _), char = read_pob_code(d), read_gear(), own_gems(), with_enchants(read_char())
     items = []
     for slot, x in r["gear"].items():
         item, worn = poeitem.parse(x["text"]) if x["text"] else None, equip.get(slot)

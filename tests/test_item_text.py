@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -115,28 +116,69 @@ class OlderPanel(unittest.TestCase):
     COLD = RING + "\n{ Enchant Modifier }\n+5% to Cold Resistance (enchant)"  # as from an export code, these have always counted
     STRENGTH = RING.replace("Rings", "Amulets").replace("Sapphire Ring", "Jade Amulet") + "\n{ Corruption Enhancement — Attribute }\n+20(15-25) to Strength\n--------\nCorrupted"
 
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        shutil.copytree(ROOT / "tests" / "demo", tmp.name, dirs_exist_ok=True)
+        p = mock.patch.multiple(server, BASE=Path(tmp.name), C=server.Paths(Path(tmp.name) / "Briarwen"), OFFLINE=True, datetime=mock.Mock(wraps=server.datetime))
+        p.start()
+        self.addCleanup(p.stop)
+        self.clock = server.datetime(2026, 12, 1, 12, 0, 0)
+        self.later()
+        server.write_json(server.C.character, {**server.read_char(), "act": 4})
+
+    def later(self, seconds: int = 60):
+        self.clock += timedelta(seconds=seconds)
+        server.datetime.now.side_effect = lambda *a: self.clock
+
+    def wear(self, **slots):
+        self.later()
+        server.set_slots(slots)
+
+    def read_by_an_older_version(self):
+        self.later()
+        total = poeitem.total
+        with mock.patch.object(poeitem, "total", lambda equip: total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})):
+            server.sync_character(self.PANEL)
+        char = server.read_char()
+        char["sync"].pop("enchants")
+        server.write_json(server.C.character, char)
+
     def values(self):
         c = server.state()["calculated"]
         return c["resi"]["fire"]["uncapped"], c["resi"]["cold"]["uncapped"], c["attributes"]["str"], c["life_estimated"], c["es_estimated"]
 
     def test_nothing_changes_with_the_update(self):
-        with tempfile.TemporaryDirectory() as d:
-            shutil.copytree(ROOT / "tests" / "demo", d, dirs_exist_ok=True)
-            with mock.patch.multiple(server, BASE=Path(d), C=server.Paths(Path(d) / "Briarwen"), OFFLINE=True):
-                server.write_json(server.C.character, {**server.read_char(), "act": 4})
-                server.set_slots({"ring1": self.FIRE, "ring2": self.COLD, "amulet": self.STRENGTH})
-                server.sync_character(self.PANEL)
-                self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read with this version")
-                worn, total = server.read_gear()[0], poeitem.total
-                with mock.patch.object(poeitem, "total", lambda equip: total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})):
-                    server.sync_character(self.PANEL)
-                char = server.read_char()
-                char["sync"].pop("enchants")
-                server.write_json(server.C.character, char)
-                self.assertEqual([self.values(), self.values()], [(40, 30, 100, 900, 100)] * 2, "read with an older one")
-                self.assertEqual(server.read_gear()[0], worn)
-                server.set_slots({"ring1": "", "ring2": "", "amulet": ""})
-                self.assertEqual(self.values(), (25, 25, 80, 860, 100), "two Life for each Strength")
+        self.wear(ring1=self.FIRE, ring2=self.COLD, amulet=self.STRENGTH)
+        server.sync_character(self.PANEL)
+        self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read with this version")
+        self.read_by_an_older_version()
+        worn = server.read_gear()[0]
+        self.assertEqual([self.values(), self.values()], [(40, 30, 100, 900, 100)] * 2, "read with an older one")
+        self.assertEqual(server.read_gear()[0], worn)
+        self.wear(ring1="", ring2="", amulet="")
+        self.assertEqual(self.values(), (25, 25, 80, 860, 100), "two Life for each Strength")
+        server.sync_character(self.PANEL)
+        self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read again")
+
+    def test_gear_that_was_changed_after_the_panel_was_read(self):
+        """What counts is what was worn on that day, not what is worn when the update is installed."""
+        with self.subTest("put on since then"):
+            self.wear(ring1=RING, amulet="")
+            self.read_by_an_older_version()
+            self.wear(ring1=self.FIRE, amulet=self.STRENGTH)
+            self.assertEqual(self.values(), (55, 30, 120, 940, 100))
+            self.wear(ring1=RING, amulet="")
+            self.assertEqual(self.values(), (40, 30, 100, 900, 100))
+        with self.subTest("taken off since then"):
+            self.wear(ring1=self.FIRE, amulet=self.STRENGTH)
+            self.read_by_an_older_version()
+            self.wear(ring1=RING)
+            server.set_slots({"amulet": ""})  # in the same second, as a shield with a two-handed weapon
+            self.assertEqual(self.values(), (25, 30, 80, 860, 100))
+            for _ in range(35):  # only the last 30 copies are kept
+                self.wear(ring1=RING)
+            self.assertEqual(self.values(), (25, 30, 80, 860, 100))
 
 
 if __name__ == "__main__":

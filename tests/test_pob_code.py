@@ -607,6 +607,7 @@ class TakingOver(unittest.TestCase):
                   mock.patch.object(gamedata, "monsters", lambda load=False, source=None: MONSTERS), mock.patch.object(tree, "DIR", self.dir.parent / "tree"), mock.patch.object(server, "add_quests_from_guide", lambda: None)):
             p.start()
             self.addCleanup(p.stop)
+        server.state()  # as when the page is opened
 
     def files(self) -> dict:
         """Everything the app stores about the character, without its history and backups."""
@@ -887,6 +888,20 @@ class TakingOver(unittest.TestCase):
         self.assertEqual([server.state()["calculated"][k] for k in ("armour", "armour_pct")], [308, 23], "with other gear")
         server.write_json(server.C.character, {**server.read_char(), "act": 4})
         self.assertEqual(self.shown()["fire"], 66, "10 % less in the next act")
+
+    def test_undo_after_an_update(self):
+        """Imported with 1.12.1, which did not know the mods of corruption, and undone with this version."""
+        def as_before():  # the values it stored had no mark yet
+            for file in (server.C.character, server.C.before_code):
+                if file.exists():
+                    file.write_text(re.sub(r'\s*"enchants": true,', "", file.read_text(encoding="utf-8")), encoding="utf-8")
+        as_before()
+        before = self.shown()
+        server.import_pob_code({"code": self.panel(), "parts": {"slots": ["ring1"], "values": True}})
+        as_before()
+        self.assertNotEqual(self.shown(), before)
+        self.assertEqual(server.undo_pob_code()["kept"], [])
+        self.assertEqual(self.shown(), before)
 
     def test_level_of_the_log_stays(self):
         server.write_json(server.C.character, {**server.read_char(), "level": 46})
