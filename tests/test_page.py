@@ -43,6 +43,22 @@ class Damaged(Page):
         self.assertIn("kept.json: there was no backup", shown[0])
 
 
+class Calculating(Page):
+    def test_it_goes_on_after_another_tab(self):
+        """Path of Building 2 can need a minute. Whoever looks at another tab in the meantime must not find “is calculating …” for ever."""
+        r = self.run_page("pob-more.js", ["pobPoll"], """
+            const shown = [], timers = [], tab = { classList: { contains: () => tab.active }, active: true }, $ = () => tab, setTimeout = f => timers.push(f);
+            let asked = 0;
+            const api = async () => { asked++; return { pending: asked < 3 ? 5 : 0 }; }, wait = () => new Promise(r => setImmediate(r));
+            return (async () => {
+              pobPoll('craft worn:ring1', () => '/api/craft', 'tab-character', d => shown.push(d.pending));
+              await wait();
+              for (const active of given) { tab.active = active; timers.splice(0).forEach(f => f()); await wait(); }
+              return [shown, asked];
+            })();""", [True, True], [False, False, True, True, True])
+        self.assertEqual(r, [[[5, 5, 0], 3], [[5, 5, 0], 3]], "asked only while the tab is open, and until the numbers are there")
+
+
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
     PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",

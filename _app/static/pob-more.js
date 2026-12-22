@@ -9,11 +9,12 @@ const pobTotal = e => !e ? 0 : e.over_time != null ? e.over_time : ((1 + (e.hit 
 const pobSurvive = p => p.defence.reduce((sum, d) => sum + (d.percent || 0), 0) / 5;
 const pobParts = e => [[e.hit, x => L`Hit ${x}`], [e.over_time, x => L`Damage over time ${x}`], [e.speed, x => L`Speed ${x}`]].filter(([x]) => Math.abs(x || 0) >= .05).map(([x, f]) => f(percentSpan(x))).concat(pobSide(e)).join(' · ');
 
-// Asks again until everything is there. Answers of an older question are ignored
+// Asks again until everything is there, while the tab is open. Answers of an older question are ignored
 function pobPoll(name, path, tab, show, errors = name === 'swap') {
   const mine = pobPoll[name] = {};
   const ask = async () => {
-    if (pobPoll[name] !== mine || !$('#' + tab).classList.contains('active')) return;
+    if (pobPoll[name] !== mine) return;
+    if (!$('#' + tab).classList.contains('active')) { setTimeout(ask, 900); return; }
     let d;
     try { d = await api(path()); } catch (e) { if (errors) show({ error: e.message }); return; }
     if (pobPoll[name] !== mine) return;
