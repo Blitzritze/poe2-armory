@@ -219,9 +219,10 @@ _ORDER = ("fractured", "desecrated", "crafted")  # words of the game in front of
 
 
 # The game calculates these values with decimals, also where the range is written with whole numbers: “+7.48(5-10)% to Critical Hit Chance”
-_TWO_DECIMALS = re.compile(r"% to [\w' ]*Critical Hit Chance|additional Critical Hit Chance|Leech(?:es)? \(|Damage Leeched as|^(?:Regenerate|Lose) .*% of|Regenerate \(\S+% of|"
+_TWO_DECIMALS = re.compile(r"% to [\w' ]*Critical Hit Chance|additional Critical Hit Chance|Leech(?:es)? \(|Damage Leeched as|^(?:Regenerate|Lose) \S+% of [\w ]+ per second$|"
                            r"charges per second|seconds (?:to|later)|(?:older than|once every) \(|^Recover \(\d+\.|equal to \(.* Item Armour on Equipped", re.I)
-_ONE_DECIMAL = re.compile(r"Life Regeneration per second|Regenerate \(\S+ Life per second")
+_ONE_DECIMAL = re.compile(r"Life Regeneration per second|(?:Regenerate|Lose) \((?:\S+% of|\S+ (?:Life|Mana)) .*per second", re.I)
+_PER_MINUTE = re.compile(r"per second", re.I)  # stored as a whole number per minute: 0.59 charges per second do not exist, only 35 (0.58) or 36 (0.6) per minute
 
 
 def rolled(text: str, part: float) -> str:
@@ -230,6 +231,8 @@ def rolled(text: str, part: float) -> str:
         low, high = float(m[2]), float(m[3])
         digits = 2 if _TWO_DECIMALS.search(text) else 1 if _ONE_DECIMAL.search(text) else max(len(x.partition(".")[2]) for x in (m[2], m[3]))
         v = low + part * (high - low)
+        if digits and _PER_MINUTE.search(text):
+            v = int(abs(v) * 60 + 0.5 + 1e-4) / 60 * (-1 if v < 0 else 1)
         v = int(abs(v) * 10 ** digits + 0.5 + 1e-4) / 10 ** digits * (-1 if (v < 0) != (m[1] == "-") else 1)  # 0.0001: the share in the code is rounded
         return ("+" if m[1] == "+" and v >= 0 else "") + f"{v + 0:g}"
     t = _ROLL.sub(value, text)

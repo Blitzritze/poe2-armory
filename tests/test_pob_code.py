@@ -101,8 +101,7 @@ class Reading(unittest.TestCase):
         got = [z for m in it["mods"] for z in m["lines"]] + it["runes"] + [f"Grants Skill: {s}" for s in it["skills"]]
         for a, b in zip(sorted(poeitem.clean(z) for z in got), sorted(z.strip() for z in wanted), strict=True):
             self.assertEqual(re.sub(r"\d+(?:\.\d+)?", "#", a), re.sub(r"\d+(?:\.\d+)?", "#", b))
-            for x, y in zip(numbers(a), numbers(b), strict=True):  # Path of Building shows regeneration with one decimal, the share in the code gives two
-                self.assertAlmostEqual(x, y, delta=.05 if "per second" in a else 0)
+            self.assertEqual(numbers(a), numbers(b), a)
         for label, key in (("Armour", "armour"), ("Evasion Rating", "evasion"), ("Energy Shield", "es"), ("Spirit", "spirit")):
             self.assertEqual(numbers(own.get(label, "0"))[0], e.get(key) or 0, label)
         for a in ("str", "dex", "int"):
@@ -203,6 +202,16 @@ class Lines(unittest.TestCase):
                             ("{range:0.5}(-20--10)% increased Cast Speed", "15% reduced Cast Speed"), ("{range:0.5}Adds (1-3) to (10-20) Fire Damage to Attacks", "Adds 2 to 15 Fire Damage to Attacks"),
                             ("{range:0.496}+(5-10)% to Critical Hit Chance", "+7.48% to Critical Hit Chance"), ("{range:0.8}Leech (7-7.9)% of Physical Attack Damage as Life", "Leech 7.72% of Physical Attack Damage as Life"),
                             ("{range:0.888889}(3.1-4) Life Regeneration per second", "3.9 Life Regeneration per second"), ("{range:0}+(0-30) to maximum Mana", "+0 to maximum Mana")):
+            self.assertEqual(self.one(text), [value], text)
+
+    def test_values_per_second(self):
+        """The game stores them as whole numbers per minute, so 0.59 charges per second do not exist. The values are the ones of Path of Building 2, it refuses the character otherwise."""
+        belt = "Flasks gain (0.57-0.62) charges per Second"
+        self.assertEqual([self.one(f"{{range:{x / 10}}}{belt}")[0].split()[2] for x in range(11)], ["0.57", "0.58", "0.58", "0.58", "0.58", "0.6", "0.6", "0.6", "0.62", "0.62", "0.62"])
+        for text, value in (("{range:0.46}Regenerate (1-2)% of maximum Life per second", "Regenerate 1.47% of maximum Life per second"),
+                            ("{range:0.34}Regenerate (1-2)% of maximum Life per second while Ignited", "Regenerate 1.3% of maximum Life per second while Ignited"),
+                            ("{range:0.95}Minions Regenerate (1-2)% of maximum Life per second", "Minions Regenerate 2% of maximum Life per second"),
+                            ("{range:0.5}(10-15)% increased Area of Effect per second you've been stationary", "13% increased Area of Effect per second you've been stationary")):
             self.assertEqual(self.one(text), [value], text)
 
     def test_tags(self):
