@@ -57,6 +57,10 @@ function commands.start()
 		steps = steps + 1
 	end
 	build = main.modes["BUILD"]
+	-- Sceptres are missing in this list. So the program takes them for two-handed as soon as another one is tried out, and calculates without the offhand
+	if data and data.weaponTypeInfo and not data.weaponTypeInfo["Sceptre"] then
+		data.weaponTypeInfo["Sceptre"] = { oneHand = true, melee = false, flag = "Sceptre" }
+	end
 	local parts = { -- what this file uses: if one of them is gone, the app has to say that this version is too new for it
 		["build.Init"] = build and build.Init, ["main.SetMode"] = main.SetMode, ["new"] = new, ["data.itemBases"] = data and data.itemBases,
 	}

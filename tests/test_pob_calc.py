@@ -935,6 +935,21 @@ class Real(unittest.TestCase):
             finally:
                 p.stop()
 
+    def test_the_offhand_stays(self):
+        """A weapon that is tried out takes the offhand off if it needs both hands. The program does not know that a sceptre needs only one."""
+        focus = FOCUS + "\n--------\n{ Prefix Modifier \"Aqua\" (Tier: 3) }\n+73(65-79) to maximum Mana"
+        sceptre = "Item Class: Sceptres\nRarity: Normal\nShrine Sceptre\n--------\nSpirit: 100\n--------\nItem Level: 5\n--------\nGrants Skill: Level 1 Impurity"
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                for weapon, both in ((sceptre, True), (WAND, True), (STAFF, False)):
+                    bare = p.ask("load", pob_calc.build(CHARACTER, {"weapon": weapon}, "None"))["stats"]
+                    worn = p.ask("load", pob_calc.build(CHARACTER, {"weapon": weapon, "offhand": focus}, "None"))["stats"]
+                    self.assertEqual(worn["Mana"] > bare["Mana"], both, "next to a staff there is no room for it")
+                    self.assertEqual(p.ask("item", 1, "Weapon 1", weapon)["stats"], worn, weapon.split("\n")[2])
+            finally:
+                p.stop()
+
     def test_the_real_one(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
             p = pob_calc.Process(pob_calc.find())
