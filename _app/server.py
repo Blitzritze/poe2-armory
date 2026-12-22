@@ -4291,18 +4291,30 @@ def craft_advice(where: str, id_: str) -> dict:
             return pob_effect(before, after, n), bool(where != "worn" and all_ and wanted.value(all_) >= wanted.LEAST)
         out["better"] = bool(where != "worn" and before and (all_ := pob_effect(now, before, n)) and wanted.value(all_) >= wanted.LEAST)
         removed = {k: effect(crafts.without(base, k))[0] for k in sorted({k for s in found for k in s["loses"]})}
+        lost = {k: wanted.value(e) for k, e in removed.items() if e}
         for s in found:
-            for m in s["mods"]:
+            for m in (t for x in s["mods"] for t in x.get("tiers") or [x]):
                 changed = crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
                 m["effect"], better = effect(changed)
                 m["better"] = better and s["sort"] in ("sure", "open")  # the numbers are with everything the item has now, and here something of it goes
                 m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None
+            for m in s["mods"]:
+                if m.get("tiers"):  # the line of a modifier says what its best tier does
+                    m.update({k: m["tiers"][0][k] for k in ("effect", "better", "value")})
+            if not out["pending"] and before:
+                s["odds"] = crafts.outcome(s, lost)
+                for o in s["omens"]:
+                    gone = [n for n in s["loses"] if f"removes {own[n]['kind']}" == o["does"]]
+                    o["odds"] = crafts.outcome(s, lost, omen=o["name"]) if o["does"] in crafts.KINDS else crafts.outcome(s, lost, gone) if gone else None
             s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"]), "effect": removed[k], "value": round(wanted.value(removed[k]), 1) if removed[k] else None} for k in s["loses"]]
     else:
         for s in found:
             s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"])} for k in s["loses"]]
+    for t in (t for s in found for m in s["mods"] for t in m.get("tiers") or []):  # only for the calculation above
+        for k in ("after", "with", "groups", "name", "kind"):
+            t.pop(k, None)
     way = crafts.way(item, stash)
-    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("weakest", "")) for z in x.split(" / ")]
+    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("span", ""), *(t["text"] for t in m.get("tiers") or [])) for z in x.split(" / ")]
     return with_words({**out, "steps": found, "way": way, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
                       *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb")
 

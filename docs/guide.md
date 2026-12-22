@@ -161,14 +161,21 @@ At the top you see what it still takes to get to six modifiers. Below that the s
 - **Random, and it can get worse:** for example a Chaos Orb. It shows which modifiers can go, the worst loss first. A fractured one always stays. Divine and Fracturing Orbs are here as well.
 - **Can ruin the item:** the Vaal Orb, and the Orb of Chance on a normal item. Afterwards the item can be gone, or hardly anything on it can be changed.
 
-Each step is one line: what it can bring, how many of the possible modifiers help your build, and what it can cost. Click it to see the details. There every random step also names the **worst case**, for example which modifier you would miss most.
+Each step is one line: how likely it helps your build or makes the item worse, what it can bring and what it can cost. For an item you do not wear it also says how likely it becomes better than yours. Click the line to see the details. There every random step also names the **worst case**, for example which modifier you would miss most.
 
-Every step lists all modifiers that can come, not only the good ones, with the best tier for the item level and the weakest one below it. With [Path of Building 2](#damage-and-the-largest-hits-you-survive) you also see how many of them help your build noticeably. Those are at the top, the others are under **Hardly changes your numbers**. That does not mean useless: Path of Building does not count more rarity or a shorter freeze as a gain. **then better than yours** marks the modifiers that would make a new item better than the one you wear. For another kind of weapon than yours there are no such numbers.
+Every random step lists all modifiers that can come, not only the good ones, each with its chance. Click a modifier to see every tier with its own chance and what it changes. [Path of Building 2](#damage-and-the-largest-hits-you-survive) calculates the changes, without it you only see the chances. Modifiers that never help noticeably are under **Hardly changes your numbers**. That does not mean useless: Path of Building does not count more rarity or a shorter freeze as a gain. **then better than yours** marks what would make a new item better than the one you wear. For another kind of weapon than yours there are no such numbers.
+
+**Where the chances come from:** the game does not publish them. The app uses the estimates of players that poe2db.tw collects, so take them as a guide, not as a fact.
+
+- Nobody has estimated some modifiers yet. They have a **?**. The app then calculates with everything from never to as often as the most common modifier, and shows a range such as 10–20%. Staves and wands have many of them, helmets and boots none.
+- For what an orb removes, every modifier is equally likely.
+- The chance that a Chaos Orb helps adds up what you lose and what you get. That is close, but not exact.
+- There are no chances for desecration, Forgemarks, the Vaal Orb and the Orb of Chance, because nobody has published how they are drawn.
+- After an update from an older version, the chances appear once the app has loaded the game data again.
 
 - The app only shows what works on this item. A Greater or Perfect orb is missing if the item level is below the level of the orb, and an essence if the item already has a modifier of this group.
 - Omens you own are listed at the step they change.
-- It does not know how likely a modifier is, so it does not say anything about chances or what an item is worth.
-- What a Vaal Orb or a Forgemark brings, the app does not know, and it says so.
+- It does not say what an item is worth.
 - Not included: fluxes, catalysts and quality. Flasks, charms and jewels have no steps.
 - After crafting, copy the item again. The next steps are then for the new item.
 

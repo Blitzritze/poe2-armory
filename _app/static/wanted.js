@@ -18,17 +18,19 @@ window.loadWanted = (on = !$('#wanted-part').hidden) => {
 };
 // The two biggest effects in a few words, the damage of all skills together
 function wantedShort(e, choice) {
+  return wantedParts(e, choice).slice(0, 2).map(p => p.say(p.low === p.high ? percentSpan(p.high) : `<span class="plus">+${p.low}–${p.high}%</span>`)).join(' · ');
+}
+// Everything that gets better, the most useful first: [{key, low, high, say(number)}]
+function wantedParts(e, choice) {
   const all = e.skills.filter(s => !s.minion && 'hit' in s), skills = all.filter(s => s.name === choice), totals = (skills.length ? skills : all).map(pobTotal).map(Math.round), parts = [];
-  if (totals.some(x => x > 0)) {  // from 0 if one of the skills has nothing of it
-    const low = Math.min(...totals), high = Math.max(...totals);
-    parts.push([high, L`Damage ${low === high ? percentSpan(high) : `<span class="plus">+${low}–${high}%</span>`}`]);
-  }
+  const add = (order, key, say, high, low = high) => parts.push({ order, key, say, low, high });
+  if (totals.some(x => x > 0)) add(Math.max(...totals), 'damage', x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
   const hits = pobSurvive(e), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed') };
-  if (hits >= .5) parts.push([hits, L`Largest hits ${percentSpan(Math.round(hits))}`]);
-  for (const o of e.other) if (names[o.key] && Math.round(o.percent || 0) > 0) parts.push([o.percent / (o.key === 'move' ? 1 : 4), `${names[o.key]} ${percentSpan(Math.round(o.percent))}`]);
+  if (hits >= .5) add(hits, 'hits', x => L`Largest hits ${x}`, Math.round(hits));
+  for (const o of e.other) if (names[o.key] && Math.round(o.percent || 0) > 0) add(o.percent / (o.key === 'move' ? 1 : 4), o.key, x => `${names[o.key]} ${x}`, Math.round(o.percent));
   const stun = e.other.find(o => o.key === 'stun');  // comes with Life and says little then
-  if (!parts.length && stun?.percent > 0) parts.push([0, `${L('Stun Threshold')} ${percentSpan(Math.round(stun.percent))}`]);
-  return parts.sort((a, b) => b[0] - a[0]).slice(0, 2).map(p => p[1]).join(' · ');
+  if (!parts.length && stun?.percent > 0) add(0, 'stun', x => `${L('Stun Threshold')} ${x}`, Math.round(stun.percent));
+  return parts.sort((a, b) => b.order - a.order);
 }
 const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 

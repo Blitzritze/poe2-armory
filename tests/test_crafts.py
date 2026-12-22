@@ -22,7 +22,7 @@ DATA = {"normal": NORMAL, "corrupted": [], "sockets": [["Iron Rune", "16% increa
         "essence": [["Essence of Fire", 2, 1, ["Fire"], "+(21-25)% to Fire Resistance"], ["Essence of the Body", 1, 1, ["Life"], "+(80-99) to maximum Life"],
                     *(["Essence of the Infinite", 2, 1, [g], "+(9-12) to Strength, Dexterity or Intelligence"] for g in ("Str", "Dex", "Int"))],
         "perfect": [["Perfect Essence of the Body", 1, 1, ["LifePercent"], "(8-10)% increased maximum Life"], ["Swift Alloy", 2, 1, ["Cast"], "(9-12)% increased Cast Speed"]],
-        "desecrated": [["of Kurgal", 2, 20, ["Special"], "(5-9)% increased Area of Effect"], ["of Ulaman", 2, 65, ["Later"], "(5-9)% increased Duration"]]}
+        "weights": [1000, 1000, 500, 1000, 1000, 500, 1000, 1000, 1, 1000], "desecrated": [["of Kurgal", 2, 20, ["Special"], "(5-9)% increased Area of Effect"], ["of Ulaman", 2, 65, ["Later"], "(5-9)% increased Duration"]]}
 MODS = {"life": '{ Prefix Modifier "Healthy" (Tier: 2) — Life }\n+25(20-29) to maximum Life', "mana": '{ Prefix Modifier "Teal" (Tier: 1) — Mana }\n+25(20-29) to maximum Mana',
         "shield": '{ Prefix Modifier "Stout" (Tier: 1) }\n+12(10-19) to maximum Energy Shield', "fire": '{ Suffix Modifier "of the Fox" (Tier: 1) }\n+8(6-10)% to Fire Resistance',
         "cold": '{ Suffix Modifier "of the Bear" (Tier: 1) }\n+8(6-10)% to Cold Resistance', "light": '{ Suffix Modifier "of Light" (Tier: 1) }\n6(5-9)% increased Light Radius',
@@ -78,7 +78,7 @@ class Rules(unittest.TestCase):
         names = ("Exalted Orb", "Greater Exalted Orb", "Perfect Exalted Orb")
         for level, usable in ((34, 1), (35, 2), (50, 3)):
             item = text("Rare", "life", level=level)
-            self.assertEqual([o["name"] for o in self.steps(item, *names)["exalt"]["orbs"]], list(names[:usable]))
+            self.assertEqual([[o["name"] for o in s["orbs"]] for s in crafts.steps(poeitem.parse(item), stash(*names))], [[n] for n in names[:usable]], "each has its own chances")
             self.assertEqual(crafts.way(poeitem.parse(item), stash(*names))[-1]["has"], 3 * usable)
 
     def test_essences(self):
@@ -127,11 +127,56 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", "mana", "shield", "fire", "cold"), "Exalted Orb", *omens)
         self.assertEqual(s["exalt"]["omens"], [], "one suffix is left anyway")
 
-    def test_the_weakest_tier_can_come_too(self):
+    def test_all_tiers_with_their_chances(self):
         life = lambda *orbs: next(m for m in self.steps(text("Rare", "fire", level=40), *orbs)["exalt"]["mods"] if "Life" in m["text"])  # noqa: E731
-        self.assertEqual((life("Exalted Orb")["text"], life("Exalted Orb")["weakest"]), ("+(30-39) to maximum Life", "+(10-19) to maximum Life"))
-        self.assertEqual(life("Greater Exalted Orb")["weakest"], "", "from level 35 on only the best tier is left, although it needs less")
-        self.assertTrue(all(m["weakest"] == "" for m in self.steps(text("Rare", "life"), "Exalted Orb")["exalt"]["mods"]), "the others have a single tier")
+        m = life("Exalted Orb")
+        self.assertEqual((m["span"], [(t["tier"], t["text"]) for t in m["tiers"]]),
+                         ("+(10-39) to maximum Life", [(1, "+(30-39) to maximum Life"), (2, "+(20-29) to maximum Life"), (3, "+(10-19) to maximum Life")]))
+        # 6000 is estimated: Life 2500, Mana, Shield and Cold 1000 each, Thorns 500. Nobody has estimated Light, so it is between never and 1000
+        self.assertEqual([[round(c, 4) for c in t["chance"]] for t in m["tiers"]], [[round(500 / 7000, 4), round(500 / 6000, 4)], *[[round(1000 / 7000, 4), round(1000 / 6000, 4)]] * 2])
+        self.assertEqual([len(m["tiers"]) for m in [life("Greater Exalted Orb")]], [1], "from level 35 on only the best tier is left, although it needs less")
+
+    def test_the_chances_add_up(self):
+        all_ = lambda step: [sum(m["chance"][k] for m in step["mods"]) for k in (0, 1)]  # noqa: E731
+        with mock.patch.dict(DATA, weights=[1000] * len(NORMAL)):
+            r = self.steps(text("Rare", "life", "mana", "fire", "locked"), "Exalted Orb", "Chaos Orb")
+            for do in ("exalt", "chaos"):
+                self.assertAlmostEqual(all_(r[do])[0], 1, msg=do)
+                self.assertAlmostEqual(all_(r[do])[1], 1, msg=do)
+            again = [m for m in r["chaos"]["mods"] if "n" in m]
+            self.assertEqual({m["groups"][0] for m in again}, {"Life", "Mana", "Fire"}, "the one that goes can come back, but not beside the fractured one")
+            four = self.steps(text("Normal"), "Orb of Alchemy")["alchemy"]
+            self.assertAlmostEqual(all_(four)[0], 4, delta=.01)
+        low, high = all_(self.steps(text("Rare", "life"), "Exalted Orb")["exalt"])
+        self.assertTrue(low < 1 < high, "one modifier is not estimated")
+
+    def test_no_chances_without_weights(self):
+        with mock.patch.dict(DATA, weights=[]):
+            self.assertTrue(all(m["chance"] is None for m in self.steps(text("Rare", "life"), "Exalted Orb")["exalt"]["mods"]), "data of an older version")
+        with mock.patch.dict(DATA, weights=[1] * len(NORMAL)):
+            self.assertTrue(all(m["chance"] is None for m in self.steps(text("Rare", "life"), "Exalted Orb")["exalt"]["mods"]), "nobody has estimated this kind of item")
+
+    def test_how_likely_it_gets_better_or_worse(self):
+        with mock.patch.dict(DATA, weights=[1000] * len(NORMAL)):
+            r = self.steps(text("Rare", "life", "fire"), "Exalted Orb", "Chaos Orb", "Orb of Annulment", "Omen of Dextral Exaltation")
+        for s in r.values():
+            for t in (t for m in s["mods"] for t in m["tiers"]):
+                t["value"], t["better"] = {"of the Bear": 6, "Teal": 3}.get(t["name"], 0), t["name"] == "of the Bear"
+        lost = {0: -4, 1: 0}  # Life is missed, Fire Resistance is not
+        x = crafts.outcome(r["exalt"], lost)
+        self.assertEqual([[round(c, 3) for c in x[k]] for k in ("helps", "worse", "beats")], [[.4, .4], [0, 0], [.2, .2]], "Mana, Shield, Thorns, Cold and Light can come")
+        self.assertEqual([round(c, 3) for c in crafts.outcome(r["exalt"], lost, omen="Omen of Dextral Exaltation")["helps"]], [.5, .5])
+        self.assertEqual(crafts.outcome(r["annul"], lost)["worse"], [.5, .5])
+        # Without Life: Cold helps (6 - 4), Mana does not (3 - 4). Three tiers of Life can come back. Without Fire: both help
+        x = crafts.outcome(r["chaos"], lost)
+        self.assertEqual([round(c, 3) for c in x["helps"]], [round((1 / 8 + 2 / 6) / 2, 3)] * 2)
+        self.assertEqual(crafts.outcome(r["chaos"], lost, [1])["worse"], [0, 0], "an omen that only takes the suffix")
+
+    def test_one_line_for_several_tiers(self):
+        self.assertEqual(crafts.span(["+(21-25)% to Fire Resistance", "+(6-10)% to Fire Resistance"]), "+(6-25)% to Fire Resistance")
+        self.assertEqual(crafts.span(["(13-17)% increased Mana / 10% increased Light", "(8-12)% increased Mana / 5% increased Light"]), "(8-17)% increased Mana / (5-10)% increased Light")
+        self.assertEqual(crafts.span(["Adds (3-4) to (5.5-8) Fire Damage"]), "Adds (3-4) to (5.5-8) Fire Damage")
+        self.assertEqual(crafts.span(["+2 to Level", "Level +1 and 5"]), "+2 to Level")
 
     def test_everything_that_can_come_is_there(self):
         r = self.steps(text("Rare", "life", "fire"), "Exalted Orb")["exalt"]
@@ -201,6 +246,14 @@ class App(WithApp):
             for s in found:
                 s["loses"] = []
             self.assertFalse(any(s["mods"][0]["better"] for s in server.craft_advice("worn", slot)["steps"]), "it is the item you wear")
+
+
+class Weights(unittest.TestCase):
+    def test_they_are_read_with_the_modifiers(self):
+        mod = lambda name, chance: {"Name": name, "ModGenerationTypeID": "1", "Level": "1", "ModFamilyList": ["Life"], "str": f"+{len(name)} to maximum Life", "DropChance": chance}  # noqa: E731
+        mods = [mod("Hale", "1000"), mod("Hale", "1000"), mod("Healthy", 250), mod("Stout One", None), mod("Odd", "a few")]
+        r = gamedata.read_page(f"<script>new ModsView({json.dumps({'normal': mods, 'essence': [mod('Essence', '5')]})});</script>")
+        self.assertEqual([(e[0], w) for e, w in zip(r["normal"], r["weights"], strict=True)], [("Hale", 1000), ("Healthy", 250), ("Stout One", 0), ("Odd", 0)])
 
 
 if __name__ == "__main__":

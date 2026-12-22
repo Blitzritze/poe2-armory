@@ -65,7 +65,7 @@ You can check that by hand for every item. This app does it for you, and it keep
 |---|---|
 | **Loot check** | Shows the result in the game right after you copy an item. Starts with one line, such as “Cast Speed +7%, but Lightning falls to 48% in Act 4”, or with your damage if you use Path of Building 2. All numbers are one click away. Compares the item with each slot and weapon set it fits: Life, resistances now and in the next act, spell and weapon stats, flasks and charms. Warns you when swapping would break a requirement. |
 | **Character** | Your gear and your values on one page. **What stands out** at the top names low resistances, what falls in the next act and attributes that are only just enough. |
-| **Crafting help** | Shows the tier of each modifier and what you can make of an item with your stash: what is certain, what is random, which modifiers would help your build, and what happens with bad luck. |
+| **Crafting help** | Shows the tier of each modifier and what you can make of an item with your stash: every modifier and tier that can come, how likely it helps your build or makes the item worse, and what happens with bad luck. The chances are estimates of players. |
 | **Vendors and market** | Tells you whether to buy what you copy from a vendor. Recognises market offers by their price note and checks whether your stash covers the price. |
 | **Passive tree** | Your current tree next to the target from your guide, with the points you have used, what to take next and where the two differ. Reads both from a screenshot, your own also from the game log. |
 | **Guide import** | Reads the build files (`*.build`) that many guides offer for the game's build planner: target tree, gems and gear for each act, without an AI. |

@@ -2,9 +2,11 @@
 """What can be made of an item with the currency in the stash, without an AI.
 
 The rules are the texts of the game on the currency itself. For every step the module says what is certain, what is left to chance and what can be lost.
-How likely a modifier is, is not known and not said. What a modifier is worth for the character, Path of Building 2 calculates (server.py)."""
+The game does not say how likely a modifier is. Players estimate it, and the chances here come from these estimates (gamedata.py). What a modifier is worth for the character, Path of Building 2 calculates (server.py)."""
 from __future__ import annotations
 
+import itertools
+import random
 import re
 
 import gamedata
@@ -26,6 +28,10 @@ OMENS = {  # what an omen does with the next orb: (orb, "prefix" or "suffix" if 
     "Omen of the Blessed": ("Divine Orb", "only implicit"), "Omen of Sanctification": ("Divine Orb", "sanctify"),
 }
 LEAST_TO_FRACTURE = 4  # modifiers that can be fractured
+NOT_ESTIMATED = 1  # this weight stands in the data if nobody has estimated a modifier yet
+NOTICEABLE = .5  # per cent, the page calls everything below this “hardly”
+ROUNDS = 3000  # for the Orb of Alchemy, that is accurate to about one per cent
+_NUMBER = re.compile(r"\(?(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?)\))?")
 JEWELLERY = ("Amulets", "Rings")
 # Materials of the castles: they raise a modifier of your choice by one tier, up to this item level
 UPGRADES, UPGRADE_UP_TO = {"weapon": ("Sanguar Resin", "Crimson Copper"), "armour": ("Sanguar Thread", "Crimson Leather"), "jewellery": ("Sanguar Oil", "Crimson Silver")}, 35
@@ -74,20 +80,99 @@ def affixes(item: dict) -> list[dict]:
     return [m for m in item["mods"] if m["kind"] in KINDS]
 
 
-def can_come(item: dict, kinds: list[str], groups: set[str], orbs: list[dict]) -> list[dict]:
-    """Every modifier that the item can still get, in the order of the data: its best tier, and as "weakest" the one that comes with bad luck.
+def pool(item: dict, kinds: list[str], taken: set[str], least: int = 0) -> list[dict]:
+    """Every tier of every modifier that a random step can add: [{"kind", "name", "groups", "text", "level", "weight"}]. weight: None if the data has none.
 
-    orbs: a Minimum Modifier Level takes the weaker tiers away, but never the best one, so no modifier is excluded by it."""
-    level, least, tiers = item.get("ilvl") or 0, min((o["least"] for o in orbs), default=0), {}
-    for e in map(_entry, gamedata.data()["pages"][gamedata.page_for(item)]["normal"]):
-        if e["level"] <= level:
-            tiers.setdefault((e["kind"], tuple(e["groups"]), gamedata._template(e["text"])), []).append(e)
-    out = []
-    for m in wanted.possible(item, level):
-        if m["kind"] in kinds and not groups & set(m["groups"]):
-            low = min((e for e in tiers[(m["kind"], tuple(m["groups"]), gamedata._template(m["text"]))] if e["level"] >= min(least, m["level"])), key=lambda e: e["level"])
-            out.append({**m, "weakest": low["text"] if low["text"] != m["text"] else ""})
-    return out
+    least: a Minimum Modifier Level takes the weaker tiers away, but never the best one, so no modifier is excluded by it."""
+    page, level, found = gamedata.data()["pages"][gamedata.page_for(item)], item.get("ilvl") or 0, {}
+    for e, w in itertools.zip_longest(page["normal"], page.get("weights") or []):
+        m = _entry(e)
+        if m["level"] <= level and m["kind"] in kinds and not taken & set(m["groups"]):
+            found.setdefault((m["kind"], tuple(m["groups"]), gamedata._template(m["text"])), []).append({**m, "weight": w})
+    return [t for tiers in found.values() for t in tiers if t["level"] >= min(least, max(x["level"] for x in tiers))]
+
+
+def heaviest(item: dict) -> int:
+    """The largest weight of this kind of item. A modifier that nobody has estimated yet comes somewhere between never and as often as this one."""
+    return max(gamedata.data()["pages"][gamedata.page_for(item)].get("weights") or [0])
+
+
+def chances(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
+    """How likely one draw brings each of these tiers: (at least, at most). Both are the same if all weights are estimated. Prefixes and suffixes are in one pool."""
+    if not tiers or any(t["weight"] is None for t in tiers) or top <= NOT_ESTIMATED:
+        return None
+    known = sum(t["weight"] for t in tiers if t["weight"] > NOT_ESTIMATED)
+    all_ = known + top * sum(t["weight"] <= NOT_ESTIMATED for t in tiers)
+    return [(t["weight"] / all_, t["weight"] / known) if t["weight"] > NOT_ESTIMATED else (0, top / (known + top)) for t in tiers]
+
+
+def chances_of_four(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
+    """The same for an Orb of Alchemy: how likely each tier is among the four. One group only comes once and one kind three times, so this is played through."""
+    if chances(tiers, top) is None:
+        return None
+    seen = []
+    for unknown in (0, top):
+        weights = list(itertools.accumulate(t["weight"] if t["weight"] > NOT_ESTIMATED else unknown for t in tiers))
+        if not weights[-1]:
+            continue
+        dice, hits = random.Random(1), [0] * len(tiers)  # always the same dice: the same item has the same numbers
+        for _ in range(ROUNDS):
+            got: list[int] = []
+            for n in dice.choices(range(len(tiers)), cum_weights=weights, k=40):
+                if sum(tiers[k]["kind"] == tiers[n]["kind"] for k in got) < MOST["Rare"] and not any(set(tiers[k]["groups"]) & set(tiers[n]["groups"]) for k in got):
+                    got.append(n)
+                    hits[n] += 1
+                    if len(got) == 4:
+                        break
+        seen.append([h / ROUNDS for h in hits])
+    return [(min(x), max(x)) for x in zip(*seen)]
+
+
+def span(texts: list[str]) -> str:
+    """One line for several tiers: “+(6-10) to Strength” and “+(21-25) to Strength” are “+(6-25) to Strength”."""
+    numbers = [[(a, b or a) for a, b in _NUMBER.findall(t)] for t in texts]
+    if len({len(n) for n in numbers}) != 1:
+        return texts[0]
+    ends = iter([(min((x for pair in place for x in pair), key=float), max((x for pair in place for x in pair), key=float)) for place in zip(*numbers)])
+    return _NUMBER.sub(lambda _: (lambda e: e[0] if e[0] == e[1] else f"({e[0]}-{e[1]})")(next(ends)), texts[0])
+
+
+def by_modifier(item: dict, tiers: list[dict], chance: list | None = None) -> list[dict]:
+    """The tiers of a pool below their modifiers, the best tier first: [{the best tier, "span", "chance", "tiers": [{…, "tier", "chance", "estimated"}]}]"""
+    order, out = gamedata._index(gamedata.page_for(item))["order"], {}
+    for t, c in zip(tiers, chance or [None] * len(tiers)):
+        key = (1 if t["kind"] == "prefix" else 2, tuple(t["groups"]), gamedata._template(t["text"]))
+        levels = sorted({e[2] for e in order.get(key, [])}, reverse=True)
+        out.setdefault((*key, t.get("n")), []).append({**{k: v for k, v in t.items() if k != "weight"}, "chance": c, "estimated": (t["weight"] or 0) > NOT_ESTIMATED,
+                                                       "tier": levels.index(t["level"]) + 1 if t["level"] in levels else None})
+    found = []
+    for same in out.values():
+        same.sort(key=lambda t: -t["level"])
+        found.append({**{k: same[0][k] for k in ("kind", "name", "groups", "text", "level", "n") if k in same[0]}, "span": span([t["text"] for t in same]), "tiers": same,
+                      "chance": [sum(t["chance"][k] for t in same) for k in (0, 1)] if chance else None, "estimated": any(t["estimated"] for t in same)})
+    return found
+
+
+def outcome(step: dict, lost: dict[int, float], only: list[int] | None = None, omen: str = "") -> dict | None:
+    """How likely the item is noticeably better or worse after a random step: {"helps", "worse", "beats"}, each (at least, at most). None if there are no chances.
+
+    lost: what is missing without a prefix or suffix. Every one that can go is equally likely. What comes and what goes are added up, that is not exact.
+    only: an omen narrows down what can go. omen: the name of one that only lets one kind come."""
+    gone, tiers = step["loses"] if only is None else only, [t for m in step["mods"] for t in m.get("tiers") or [m]]
+    events = []  # (at least, at most, value, better than the worn one)
+    if step["do"] in ("annul", "perfect"):
+        events = [(1 / len(gone), 1 / len(gone), (sum(m.get("value") or 0 for m in step["mods"]) if step["mods"] else 0) + lost.get(n, 0), False) for n in gone]
+    elif step["do"] == "chaos":
+        events = [(c[0] / len(gone), c[1] / len(gone), (t.get("value") or 0) + (0 if "n" in t else lost.get(n, 0)), False) for t in tiers for n in gone if (c := (t.get("after") or {}).get(n))]
+    elif step["do"] in ("transmute", "augment", "regal", "exalt"):
+        events = [(*c, t.get("value") or 0, bool(t.get("better"))) for t in tiers if (c := (t.get("with") or {}).get(omen) if omen else t.get("chance"))]
+    if not events:
+        return None
+
+    def share(which) -> list[float]:
+        yes, no = [e for e in events if which(e)], [e for e in events if not which(e)]
+        return [sum(e[0] for e in yes), max(sum(e[0] for e in yes), min(sum(e[1] for e in yes), 1 - sum(e[0] for e in no)))]
+    return {"helps": share(lambda e: e[2] >= NOTICEABLE), "worse": share(lambda e: e[2] <= -NOTICEABLE), "beats": share(lambda e: e[3])}
 
 
 def _entry(e: list) -> dict:
@@ -133,6 +218,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
     free = lambda most: [k for k in KINDS if count[k] < most]  # noqa: E731
     everything, fractured = [n for n, m in enumerate(own) if "fractured" not in m["flags"]], any("fractured" in m["flags"] for m in own) or "Fractured Item" in item["flags"]
     out: list[dict] = []
+    top = heaviest(item)
 
     def orbs(base: str, levels: tuple = (0,)) -> list[dict]:
         names = (base, f"Greater {base}", f"Perfect {base}")[:len(levels)]
@@ -157,9 +243,32 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
             out.append(_step(do, sort, found, **more))
 
     def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, **more) -> None:
-        """A step that adds random modifiers."""
-        found = orbs(orb, LEVELS.get(orb, (0,)))
-        add(do, sort, found, kinds=kinds, mods=can_come(item, kinds, groups if taken is None else taken, found), omens=omens(orb, kinds), **more)
+        """A step that adds random modifiers, one for each orb: a greater one has other chances."""
+        for o in orbs(orb, LEVELS.get(orb, (0,))):
+            tiers, fits = pool(item, kinds, groups if taken is None else taken, o["least"]), omens(orb, kinds)
+            for t in tiers:
+                t["with"] = {}
+            for omen in (x for x in fits if x["does"] in KINDS):
+                some = [t for t in tiers if t["kind"] == omen["does"]]
+                for t, c in zip(some, chances(some, top) or []):
+                    t["with"][omen["name"]] = c
+            add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, (chances_of_four if do == "alchemy" else chances)(tiers, top)), omens=fits, **more)
+
+    def swap() -> None:
+        """Chaos Orbs. What can come depends on what goes: its place is free then, and its group as well, so it can come back with another tier."""
+        for o in orbs("Chaos Orb", LEVELS["Chaos Orb"]):
+            found: dict[tuple, dict] = {}
+            for n in everything:
+                rest = [m for k, m in enumerate(own) if k != n]
+                kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
+                tiers = pool(item, [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]], kept, o["least"])
+                for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
+                    again = {"n": n} if its & set(t["groups"]) else {}
+                    found.setdefault((t["name"], t["text"], t["level"], *again.values()), {**t, **again, "after": {}})["after"][n] = c
+            tiers = list(found.values())
+            known = all(c for t in tiers for c in t["after"].values())
+            add("chaos", "loses", [o], kinds=[*KINDS], loses=everything, omens=omens("Chaos Orb", [*KINDS]),
+                mods=by_modifier(item, tiers, [[sum(c[k] for c in t["after"].values()) / len(everything) for k in (0, 1)] for t in tiers] if known else None))
 
     # --- what is certain
     runes = [{"kind": "rune", "name": n, "groups": [], "text": text, "level": 0, "amount": has[n]} for n, text in data["sockets"] if n in has]
@@ -201,7 +310,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         if bones:
             special = [{**_entry(e), "special": True} for e in data["desecrated"] if e[2] <= level and not groups & set(e[3])]
             some = kinds or [*KINDS]
-            add("desecrate", "open" if kinds else "loses", bones, kinds=some, mods=[m for m in special if m["kind"] in some] + can_come(item, some, groups, bones), loses=[] if kinds else everything,
+            add("desecrate", "open" if kinds else "loses", bones, kinds=some, mods=[m for m in special if m["kind"] in some] + by_modifier(item, pool(item, some, groups, min(b["least"] for b in bones))), loses=[] if kinds else everything,
                 omens=omens("Desecration", some))
 
         # --- a modifier can be lost
@@ -212,9 +321,9 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
             found = [{"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level]
             add("forgemark", "loses", found, loses=everything, choose=True)
         if everything:
-            come("chaos", "loses", "Chaos Orb", [*KINDS], loses=everything)
+            swap()
         if not fractured and sum("desecrated" not in m["flags"] for m in own) >= LEAST_TO_FRACTURE:
-            add("fracture", "loses", orbs("Fracturing Orb"))
+            add("fracture", "loses", orbs("Fracturing Orb"), among=sum("desecrated" not in m["flags"] for m in own))
     if everything:
         add("annul", "loses", orbs("Orb of Annulment"), loses=everything, omens=omens("Orb of Annulment", [*KINDS]))
     if own:

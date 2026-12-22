@@ -274,7 +274,7 @@ class PathOfBuilding(Page):
 
     def test_what_a_modifier_changes_in_a_few_words(self):
         """The two biggest effects. Damage is one number, or from the smallest to the largest of all skills. The Stun Threshold comes with Life and only stands there alone."""
-        shown = self.run_page("wanted.js", ["wantedShort"], """
+        shown = self.run_page("wanted.js", ["wantedShort", "wantedParts"], """
             const pobTotal = s => s.hit, pobSurvive = e => e.defence.reduce((n, d) => n + d.percent, 0) / 5;
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), percentSpan = x => `+${x}%`;
             const skill = (name, hit) => ({ name, hit, speed: 0, minion: false }), stun = { key: 'stun', percent: 9 }, fire = { percent: 50 };
@@ -282,6 +282,14 @@ class PathOfBuilding(Page):
               { skills: [skill('A', 5)], defence: [fire], other: [{ key: 'mana', percent: 80 }] }, { skills: [skill('A', 30), skill('B', 0)], defence: [], other: [] }];
             console.log(JSON.stringify([...effects.map(e => wantedShort(e, '')), wantedShort(effects[0], 'B')]));""")
         self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Damage +10–20%", "Largest hits +10%", "Stun Threshold +9%", "Mana +80% · Largest hits +10%", "Damage +0–30%", "Damage +20%"])
+
+
+class Chances(Page):
+    def test_from_at_least_to_at_most(self):
+        shown = self.run_page("craft.js", ["craftChance"], """
+            const fmt = n => String(Math.round(n * 10) / 10);
+            console.log(JSON.stringify([null, [0, 0], [1, 1], [.544, .5441], [.0234, .0234], [.0996, .2], [.101, .202], [.0002, .0003]].map(craftChance)));""")
+        self.assertEqual(shown, ["", "0%", "100%", "54%", "2.3%", "10–20%", "10–20%", "<0.1%"])
 
 
 class WordsOfTheGame(Page):

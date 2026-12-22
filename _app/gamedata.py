@@ -29,7 +29,7 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
-READER = 2             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+READER = 3             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
 SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
 ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
 BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
@@ -69,11 +69,15 @@ def page_list(catalog: str) -> list[str]:
 
 
 def read_page(text: str) -> dict:
-    """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text]."""
+    """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text].
+
+    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself, players estimate it, and 1 stands for “not estimated yet”."""
     m = re.search(r"new ModsView\((\{.*?\})\);", text, re.S)
     if not m:
         raise ValueError("no mod data on the page")
     j = json.loads(m.group(1))
+
+    weights: list[int] = []
 
     def entries(*kinds: str) -> list:
         out = []
@@ -82,10 +86,13 @@ def read_page(text: str) -> dict:
                 e = [plain(x["Name"]), int(x["ModGenerationTypeID"]), int(x["Level"]), list(x["ModFamilyList"]), plain(x["str"])]
                 if e not in out:
                     out.append(e)
+                    if a == "normal":
+                        weights.append(int(w) if (w := str(x.get("DropChance") or 0)).isdigit() else 0)
         return out
 
     d = {"normal": entries("normal"), "essence": entries("essence"), "perfect": entries("perfect_essence"),
          "desecrated": entries("desecrated"), "corrupted": entries("corrupted")}
+    d["weights"] = weights
     d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
     if not d["normal"]:
         raise ValueError("no normal mods on the page")

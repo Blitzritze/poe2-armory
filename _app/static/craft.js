@@ -21,9 +21,9 @@ const CRAFT_SAYS = {
   chaos: () => L('Removes a random modifier and adds a random one. The one that goes can come back with another tier'),
   annul: () => L('Removes a random modifier'),
   divine: () => L('Rolls the values of its modifiers again, within their ranges. They can get lower'),
-  fracture: () => L('Locks a random modifier for good'),
+  fracture: s => L`Locks a random modifier for good, each with a chance of about ${craftChance([1 / s.among, 1 / s.among])}`,
   chance: () => L('Makes it unique or destroys it'),
-  vaal: () => L('Changes it unpredictably and corrupts it. After that, hardly anything on it can be changed'),
+  vaal: () => L('Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are'),
 };
 // Bad luck. what: the modifier that would be missed most, with its effect
 const CRAFT_WORST = {
@@ -54,7 +54,7 @@ const CRAFT_OMEN = {
   'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'),
 };
 const CRAFT_SORTS = [['sure', () => L('Certain')], ['open', () => L('Random, but nothing is lost')], ['loses', () => L('Random, and it can get worse')], ['ruin', () => L('Can ruin the item')]];
-const CRAFT_ROWS = 4;
+const CRAFT_ROWS = 5;
 
 function craftBox(from, id, short) {
   if (!short) return '';
@@ -65,40 +65,61 @@ function craftBox(from, id, short) {
 const craftText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 const craftOrb = o => `${iconImg([o.name], 'mini-image')}<b>${esc(G(o.name))}</b> <span class="quiet">(${fmt(o.amount)}${o.least ? ', ' + L`tiers from level ${o.least}` : ''})</span>`;
 
+// How likely something is, from “at least” to “at most”. Both differ if nobody has estimated some of the modifiers yet
+function craftChance(c) {
+  if (!c) return '';
+  const [low, high] = c.map(x => x >= .0995 ? Math.round(x * 100) : Math.round(x * 1000) / 10);
+  return low === high ? (high || !c[1] ? `${fmt(high)}%` : `<${fmt(.1)}%`) : `${fmt(low)}–${fmt(high)}%`;
+}
 function craftRow(m, better) {
   const say = m.effect ? wantedShort(m.effect, '') : '';
-  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? `<span class="quiet">${withRange(G(m.old))} →</span> ` : ''}${craftText(m.text)}${m.weakest ? `<span class="craft-weak">${L`weakest: ${esc(range(m.weakest.split(' / ').map(G).join(' / ')))}`}</span>` : ''}` +
-    `${m.better && !better ? ` <span class="craft-better">${L('then better than yours')}</span>` : ''}</span><span class="want-effect small">${say}</span></div>`;
+  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? `<span class="quiet">${withRange(G(m.old))} →</span> ` : ''}${craftText(m.text)}${craftBetter(m, better)}</span><span class="want-effect small">${say}</span></div>`;
+}
+const craftBetter = (m, better) => m.better && !better ? ` <span class="craft-better">${L('then better than yours')}</span>` : '';
+// A modifier that can come, with all its tiers inside: how likely, what, and what it changes
+function craftMod(m, s, d) {
+  const chance = x => x.chance ? x.estimated ? craftChance(x.chance) : '?' : '', cells = (x, text, effect) => `<span class="craft-chance">${chance(x)}</span><span>${text}</span><span class="want-effect small">${effect}</span>`;
+  const tier = x => x.tier ? `<b class="quiet">T${x.tier}</b> ` : '', quiet = x => x.effect && x.value < .5 ? ' quiet' : '';
+  const line = `${craftText(m.span)}${'n' in m ? ` <span class="craft-weak">${L('instead of the one you lose')}</span>` : ''}${craftBetter(m, d.better)}`;
+  if (m.tiers.length === 1) return `<div class="craft-line${quiet(m)}">${cells(m, tier(m.tiers[0]) + line, m.effect ? wantedShort(m.effect, '') : '')}</div>`;
+  const known = m.tiers.filter(x => x.effect).map(x => wantedParts(x.effect, '')), top = known.flat().sort((a, b) => b.order - a.order)[0];
+  const values = top ? known.map(p => p.find(x => x.key === top.key) || { low: 0, high: 0 }) : [], low = Math.min(...values.map(v => v.low)), high = Math.max(...values.map(v => v.high));
+  const effect = top ? top.say(low === high ? percentSpan(high) : `<span class="plus">+${low}–${high}%</span>`) : '';
+  return `<details class="craft-mod${quiet(m)}" ${stayOpen(`craft-${d.key}-${s.do}-${s.orbs[0]?.name || ''}-${m.kind}-${m.span}`)}><summary class="craft-line">${cells(m, line, effect)}</summary>` +
+    m.tiers.map(x => `<div class="craft-line craft-tier${quiet(x)}">${cells(x, tier(x) + craftText(x.text) + craftBetter(x, d.better), x.effect ? wantedShort(x.effect, '') : '')}</div>`).join('') + '</details>';
 }
 function craftStep(s, d) {
-  const numbers = s.mods.some(m => m.effect), sure = s.sort === 'sure' || s.do === 'perfect', texts = JSON.stringify(s.mods.map(m => m.text));
-  const same = !sure && s.mods.length && d.steps.slice(0, d.steps.indexOf(s)).find(x => x.sort !== 'sure' && JSON.stringify(x.mods.map(m => m.text)) === texts);
-  if (same) return craftFrame(s, d, `<div class="small quiet">${L`The same modifiers can come as with ${esc(G(same.orbs[0].name))}.`}</div>`);
-  const rows = numbers ? s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : s.mods, draw = list => list.map(m => craftRow(m, d.better)).join('');
-  const useful = numbers && !sure ? rows.filter(m => m.value >= .5) : rows, shown = numbers || sure ? useful.slice(0, CRAFT_ROWS) : [], rest = useful.slice(shown.length);
-  // Bad luck belongs to it, so the rest is listed as well. Path of Building does not see every use, for example more rarity, so it is not called useless
-  const useless = numbers && !sure ? rows.filter(m => m.effect && m.value < .5) : [], unknown = numbers && !sure && !d.pending ? rows.filter(m => !m.effect) : [];
-  const fold = (name, title, list) => list.length ? `<details class="more" ${stayOpen(`craft-${d.key}-${s.do}-${s.orbs[0]?.name || ''}-${name}`)}><summary>${title}</summary>${draw(list)}</details>` : '';
-  const count = !numbers || sure || d.pending ? '' : `<div class="small">${useful.length ? L`${rows.length} modifiers can come, ${useful.length} of them help your build noticeably.` : L('Nothing that can come helps your build noticeably.')}</div>`;
-  const gross = count && useful.length && s.loses.length ? `<div class="small quiet">${L('What you lose is not deducted from these numbers.')}</div>` : '';
-  const secret = ['forgemark', 'vaal'].includes(s.do) ? `<div class="small">${L('The app does not know what can come here.')}</div>` : '';
-  return craftFrame(s, d, secret + count + gross + draw(shown) +
-    fold('more', shown.length ? L`${rest.length} more` : L('What can come'), rest) + fold('useless', L`Hardly changes your numbers (${useless.length})`, useless) + fold('unknown', L`Without a number (${unknown.length})`, unknown));
+  if (!s.mods.some(m => m.tiers)) return craftFrame(s, d, (['forgemark'].includes(s.do) ? `<div class="small">${L('The app does not know what can come here.')}</div>` : '') + craftList(s, d, 'more', s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), m => craftRow(m, d.better)));
+  const numbers = s.mods.some(m => m.effect), helps = m => (m.tiers || [m]).some(x => x.value >= .5), likely = m => m.chance ? m.chance[1] : 0;
+  const draw = m => craftMod(m.tiers ? m : { ...m, span: m.text, tiers: [m] }, s, d), rows = s.mods.slice().sort((a, b) => likely(b) - likely(a) || (b.value ?? -1) - (a.value ?? -1));
+  const useful = numbers ? rows.filter(helps) : rows, useless = numbers ? rows.filter(m => !helps(m)) : [];  // bad luck belongs to it, so the rest is listed as well
+  const count = !numbers || d.pending ? '' : `<div class="small">${useful.length ? L`${rows.length} modifiers can come, ${useful.length} of them help your build noticeably.` : L('Nothing that can come helps your build noticeably.')}</div>`;
+  const gross = numbers && useful.length && s.loses.length ? `<div class="small quiet">${L('What you lose is not deducted from these numbers.')}</div>` : '';
+  const why = s.do === 'desecrate' ? L('There are no chances here, because it is not known how the three are drawn.') : s.do === 'alchemy' && rows.some(m => m.chance) ? L('The chances say how likely a modifier is among the four.') : '';
+  return craftFrame(s, d, count + gross + (why ? `<div class="small quiet">${why}</div>` : '') + craftList(s, d, 'more', useful, draw) +  // Path of Building does not see every use, for example more rarity, so it is not called useless
+    (useless.length ? craftFold(s, d, 'useless', L`Hardly changes your numbers (${useless.length})`, useless.map(draw).join('')) : ''));
 }
-// One line for a step: what it can bring and what it can cost. The rest is folded: what it does, what can come (inside), what can go and which omens fit
+const craftFold = (s, d, name, title, inside) => `<details class="more" ${stayOpen(`craft-${d.key}-${s.do}-${s.orbs[0]?.name || ''}-${name}`)}><summary>${title}</summary>${inside}</details>`;
+const craftList = (s, d, name, list, draw) => list.slice(0, CRAFT_ROWS).map(draw).join('') + (list.length > CRAFT_ROWS ? craftFold(s, d, name, L`${list.length - CRAFT_ROWS} more`, list.slice(CRAFT_ROWS).map(draw).join('')) : '');
+// A folded step: how likely it helps, what it can bring and what it can cost. Inside: what it does, what can come, what can go and which omens fit
 function craftFrame(s, d, inside) {
-  const loses = s.loses.slice().sort((a, b) => (s.choose ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0)));
+  const loses = s.loses.slice().sort((a, b) => (s.choose ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0))), each = s.among || loses.length;
+  const go = s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : each > 1 ? L`One of these can go, each with a chance of about ${craftChance([1 / each, 1 / each])}:` : L('One of these can go:');
   const body = `<div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
-    (loses.length ? `<div class="small craft-loses">${s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : L('One of these can go:')} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
-    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}</div>`).join('');
+    (loses.length ? `<div class="small craft-loses">${go} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
+    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>`).join('');
   return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}</span>` +
-    `<span class="craft-sum small">${craftSum(s, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
+    `<span class="craft-sum small">${craftSum(s, d, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
 }
-function craftSum(s, loses) {
+// “helps: 31%, worse: 0%”
+const craftOdds = (o, d) => [o.helps[1] || !o.worse[1] ? L`helps: ${`<b><span class="plus">${craftChance(o.helps)}</span></b>`}` : '', o.worse[1] ? L`gets worse: ${`<b><span class="minus">${craftChance(o.worse)}</span></b>`}` : '',
+  o.beats[1] && !d.better ? L`better than yours: ${`<b><span class="plus">${craftChance(o.beats)}</span></b>`}` : ''].filter(Boolean).join(' · ');
+function craftSum(s, d, loses) {
   const known = s.mods.filter(m => m.effect), best = known.slice().sort((a, b) => b.value - a.value)[0], helps = known.filter(m => m.value >= .5).length, random = s.sort !== 'sure' && s.do !== 'perfect';
   const gain = best?.value >= .5 ? wantedShort(best.effect, '').split(' · ')[0] : '', worst = loses[0];
   const risk = CRAFT_RISK[s.do]?.(s) || (!loses.length ? '' : worst.effect && worst.value <= -.5 ? L`can cost ${wantedLoss(worst.effect)}` : L('a modifier can go'));
-  return [gain && (s.mods.length > 1 ? L`can bring ${gain}` : gain), random && known.length ? `<span class="quiet">${L`${helps} of ${s.mods.length} help`}</span>` : '', ].filter(Boolean).map(z => `<span>${z}</span>`).join('') + (risk ? `<span class="craft-cost craft-risk">${risk}</span>` : '');
+  const likely = s.odds ? craftOdds(s.odds, d) : random && known.length && !d.pending ? `<span class="quiet">${L`${helps} of ${s.mods.length} help`}</span>` : '';
+  return (likely ? `<span class="craft-odds">${likely}</span>` : '') + [gain && (s.mods.length > 1 ? L`can bring ${gain}` : gain), risk && `<span class="craft-risk">${risk}</span>`].filter(Boolean).map(z => `<span>${z}</span>`).join('');
 }
 function craftWorst(s, loses) {
   const say = CRAFT_WORST[s.do] || (s.do === 'desecrate' && s.loses.length ? CRAFT_WORST.chaos : s.sort === 'open' ? CRAFT_WORST.open : null), m = loses[0];
@@ -107,7 +128,9 @@ function craftWorst(s, loses) {
 }
 // What goes with a modifier: the largest loss in a few words
 function wantedLoss(e) {
-  const damage = Math.min(0, ...e.skills.filter(s => !s.minion && 'hit' in s).map(pobTotal)), hits = pobSurvive(e);
+  const damage = Math.min(0, ...e.skills.filter(s => !s.minion && 'hit' in s).map(pobTotal)), hits = pobSurvive(e), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed') };
+  const other = e.other.filter(o => names[o.key] && Math.round(o.percent || 0) < 0).sort((a, b) => a.percent - b.percent)[0];
+  if (other && Math.round(damage) > -1 && Math.round(hits) > -1) return `${names[other.key]} ${percentSpan(Math.round(other.percent))}`;
   return damage <= hits ? L`Damage ${percentSpan(Math.round(damage))}` : L`Largest hits ${percentSpan(Math.round(hits))}`;
 }
 function craftHtml(d) {
@@ -121,8 +144,14 @@ function craftHtml(d) {
     if (!list) return '';
     return `<div class="craft-group ${sort}"><h5>${title()}</h5>${list}</div>`;
   }).join('') + waiting +
-    `<div class="small quiet">${L`The numbers are for the best tier at item level ${d.level}. How likely each modifier is, the app does not know.`}${d.other_weapon ? ' ' + L('There are no numbers, because it is another kind of weapon than yours.') : ''}</div>` +
+    `<div class="small quiet">${craftSource(d)}${d.other_weapon ? ' ' + L('There are no numbers, because it is another kind of weapon than yours.') : ''}</div>` +
     (numbers ? pobNote() : '');
+}
+function craftSource(d) {
+  const all = d.steps.flatMap(s => s.mods).filter(m => m.tiers), draws = all.filter(m => m.chance);
+  if (!all.length) return '';
+  if (!draws.length) return L('There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.');
+  return L('The chances are estimates of players from poe2db.tw, because the game does not publish them.') + (draws.some(m => m.tiers.some(x => !x.estimated)) ? ' ' + L('Nobody has estimated the modifiers with “?” yet, which is why there are ranges.') : '');
 }
 function askCraft(box) {
   const key = box.dataset.craft, [from, ...id] = key.split(':'), tab = box.closest('.tab').id;
