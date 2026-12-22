@@ -116,9 +116,9 @@ class Words:
         """Of each of these lines: itself, the text in front of its last value, behind its first one, and the two characters in front of that one."""
         out = []
         for z in self.lines(wanted):
-            line = f"^{re.sub(chr(92) + 'd+', '#', z)}$"
-            first, last = line.find("#"), line.rfind("#")
-            out.append((z, line[:last] if last > 0 else "", line[first + 1:] if first > 0 else "", line[max(0, first - 2):first] if first > 0 else ""))
+            line = f"^{z}$"
+            numbers = list(re.finditer(r"#|\d+", line))
+            out.append((z, line[:numbers[-1].start()], line[numbers[0].end():], line[max(0, numbers[0].start() - 2):numbers[0].start()]) if numbers else (z, "", "", ""))
         return out
 
     @functools.lru_cache(maxsize=40)  # noqa: B019
@@ -216,6 +216,16 @@ def _regex(piece: str) -> str:
     return ("^" if head else "") + _escape(piece[head:len(piece) - tail]).replace("#", "\\d") + ("$" if tail else "")
 
 
+def _found(piece: str, lines: str) -> bool:
+    """Would the expression for this piece also find one of these lines? # in them can be any number, and what has a special meaning stands for any character."""
+    head, tail = piece.startswith("^"), piece.endswith("$")
+    bare = piece[head:len(piece) - tail]
+    if not re.search(r"[\d#]", bare) and not _SPECIAL.search(bare):
+        return piece in lines
+    parts = ("[\\d#]" if x == "#" else f"(?:{x}|#)" if x.isdigit() else "[^^$\n]" if _SPECIAL.match(x) else re.escape(x) for x in re.findall(r"\d+|\D", bare))
+    return bool(re.search(("\\^" if head else "") + "".join(parts) + ("\\$" if tail else ""), lines))
+
+
 def modifier(words: Words, t: str, least: float | None = None, same: frozenset[str] = frozenset(), wanted: tuple[str, ...] = ()) -> str | None:
     """The shortest expression for a modifier with at least this value. same: lines that may be found as well (the others of the same group).
     None if every expression would also find another line."""
@@ -224,7 +234,7 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     places, info = [m.start() for m in re.finditer("#", line)], everything().get(t) or {}
     if not least or least <= 0 or not places:
         everywhere = "\n".join(f"^{z}$" for z, *_ in others)
-        if piece := next((p for p in _pieces(line, SHORTEST) if p not in everywhere), None):
+        if piece := next((p for p in _pieces(line, SHORTEST) if not _found(p, everywhere)), None):
             return _regex(piece)
         if not places:
             return None
@@ -250,11 +260,11 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
         front, sign = before[:len(before) - len(guard)], _regex(guard) if guard.startswith("^") else _escape(guard)
         value = f"{sign}{signed if guard else number}{stop}"
         tails = "\n".join(x[2] for x in rows)
-        if piece := next((p for p in _pieces(behind, ENOUGH) if p not in tails), None):  # a piece behind the value
+        if piece := next((p for p in _pieces(behind, ENOUGH) if not _found(p, tails)), None):  # a piece behind the value
             options.append(f"{value}.*{_regex(piece)}")
         if len(front) > 1:  # or in front of it
-            heads = "\n".join(x[1] for x in rows)
-            if "#" not in front and (piece := next((p for p in _pieces(front, ENOUGH) if p not in heads), None)):
+            heads = _heads(x[1] for x in rows)
+            if "#" not in front and (piece := next((p for p in _pieces(front, ENOUGH) if not _found(p, heads)), None)):
                 options.append(f"{_regex(piece)}.*{value}")
             if not options:
                 options += _both(front, behind, rows, lambda a, p: f"{_regex(a)}.*{value}.*{_regex(p)}")  # noqa: B023 - used right here
@@ -264,14 +274,23 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     return min(options, key=len)
 
 
+def _heads(texts) -> str:
+    """What is in front of a value, with the value: its first digit can belong to the piece in front of it and the rest to the value."""
+    return "\n".join(f"{x}#" for x in texts)
+
+
+def _before(front: str, heads: str) -> str | None:
+    """The shortest piece in front of a value that is not in these lines. Another value can only be at its end, because in the game its range comes behind it."""
+    return next((a for a in _pieces(front, 2, True) if "#" not in a[:-1] and not _found(a, heads)), None)
+
+
 def _both(front: str, behind: str, rows: list, text) -> list[str]:
     """A piece in front of the value and one behind it, if neither of them is enough."""
     best = None
     for p in _pieces(behind, 2):
         if best and len(p) + 2 >= best[0] or len(p) > 30:
             break
-        heads = "\n".join(x[1] for x in rows if p in x[2])
-        a = next((a for a in _pieces(front, 2, True) if a not in heads), None)
+        a = _before(front, _heads(x[1] for x in rows if _found(p, x[2])))
         if a and (not best or len(a) + len(p) < best[0]):
             best = (len(a) + len(p), a, p)
     return [text(*best[1:])] if best else []
@@ -287,12 +306,12 @@ def _next_to_it(line: str, places: list[int], others: list, value: str, front: i
             piece = after[:k]
             if "#" in piece or best and k >= len(best):
                 break
-            heads = [z[:z.rindex("#" + piece)] for z in lines if "#" + piece in z]
+            shown = "#" + re.sub(r"\d+", "#", piece)
+            heads = [z[:z.rindex(shown)] for z in lines if shown in z]
             if not heads:
                 text = value + _regex(piece)
             else:
-                blob = "\n".join(heads)
-                a = next((a for a in _pieces(before, 2, True) if a not in blob), None)
+                a = _before(before, _heads(heads))
                 text = a and f"{_regex(a)}.*{value}{_regex(piece)}"
             if text and (not best or len(text) < len(best)):
                 best = text

@@ -164,12 +164,6 @@ class Builder(unittest.TestCase):
         self.assertFalse(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Kältewiderstand"))
         self.assertEqual(r["unknown"], [LIFE])  # never an English word in a German search
 
-    def test_the_skill_of_an_item(self):
-        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Lightning Bolts deal #% increased Damage", "#% increased Damage"))):
-            s = sb.modifier(sb.Words(), "Lightning Bolts deal #% increased Damage")
-        self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
-        self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
-
     def test_the_other_lines_in_another_language(self):
         class German:
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "LEVEL": "Stufe", "STR": ["Stärke", "Str"], "DEX": ["Geschick", "Ges"], "INT": ["Intelligenz", "Int"]}
@@ -185,6 +179,32 @@ class Builder(unittest.TestCase):
             s = sb.build({"rows": [{"mods": [{"text": t, "min": None}]}]}, w)["string"]
             self.assertTrue(finds(s, line), s)
             self.assertFalse(finds(s, "Physischer Schaden: 12-24", "Erfordert: Stufe 28, 60 Str"), s)
+
+    def test_the_skill_of_an_item(self):
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Lightning Bolts deal #% increased Damage", "#% increased Damage"))):
+            s = sb.modifier(sb.Words(), "Lightning Bolts deal #% increased Damage")
+        self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
+        self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
+
+    def test_a_number_of_the_text_can_be_the_value_of_another_line(self):
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Also: 1 bolt", "Arrows also: # shots", "Also: a bolt"))), mock.patch.object(sb.Words, "properties", []):
+            s = sb.modifier(sb.Words(), "Also: 1 bolt")
+        self.assertTrue(re.search(s, "Also: 1 bolt", re.I), s)
+        self.assertFalse(re.search(s, "Arrows also: 1 shots", re.I), s)
+
+    def test_two_values_in_another_language(self):
+        class French:
+            words, data, local_classes, local_labels = {}, {"tags": {}}, {}, {}  # noqa: RUF012
+            def local(self, t): return {"Adds # to # Fire Damage": "Ajoute # à # Dégâts de Feu", "#% as Fire Damage": "Ajoute #% des Dégâts de Feu"}.get(t, t)  # noqa: E704
+            def shown(self, t): return t  # noqa: E704
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Adds # to # Fire Damage", "#% as Fire Damage"))), mock.patch.object(sb.Words, "properties", []):
+            s = sb.modifier(sb.Words(French()), "Adds # to # Fire Damage")
+        self.assertEqual([bool(re.search(s, z, re.I)) for z in ("Ajoute 12(10-15) à 23(20-30) Dégâts de Feu", "Ajoute 12(10-15)% des Dégâts de Feu")], [True, False], s)
+
+    def test_a_dot_of_the_text_stands_for_every_character(self):
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Gain rage.", "Gain rage", "Rages"))), mock.patch.object(sb.Words, "properties", []):
+            s = sb.modifier(sb.Words(), "Gain rage.")
+        self.assertEqual([bool(re.search(s, z, re.I)) for z in ("Gain rage.", "Gain rage", "Rages")], [True, False, False], s)
 
     def test_any_value_behind_a_sign(self):
         """If only the sign in front of the value makes the difference, the value can still have several digits."""
