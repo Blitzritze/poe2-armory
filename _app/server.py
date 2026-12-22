@@ -4467,8 +4467,9 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         old, old_at = b["nodes"], b.get("attributes", {})
         kn, at = tree.check(nodes, attributes)
         if loaded is not None:
-            kn = {**{k: v for k, v in kn.items() if k in old or k not in loaded}, **{k: v for k, v in old.items() if k not in loaded}}
-            at = {k: v for k, v in {**{k: v for k, v in old_at.items() if k not in loaded}, **at}.items() if k in kn}
+            others = [k for k in old if k not in loaded and k not in kn]  # for the rest the page knows the weapon set and the attribute you have chosen
+            kn = {**{k: v for k, v in kn.items() if k in old or k not in loaded}, **{k: old[k] for k in others}}
+            at = {**{k: v for k, v in at.items() if k in kn}, **{k: old_at[k] for k in others if k in old_at}}
         if kind == "current" and kn != old:
             follower(status, read_char()).edited(kn, everything=bool(source))
         b.update({"nodes": kn, "attributes": at, "changed": now()})

@@ -269,6 +269,14 @@ class Saving(Case):
                 t = self.tree(kind, key)
                 self.assertEqual((t["nodes"], t["attributes"]), ({"2": "main", "4": "set1", "6": "main", "9": "main"}, {"6": "int"}))
 
+    def test_your_choice_wins(self):
+        """You set a passive for weapon set 2, and the game log brings the same one before it is saved. The log does not know the set."""
+        server.save_tree("current", {"2": "main", "4": "main"}, {"4": "int"})
+        server.save_tree("current", {"2": "main", "4": "set2"}, {"4": "str"}, loaded=["2"])
+        self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "main", "4": "set2"}, {"4": "str"}))
+        server.save_tree("current", {"2": "main", "4": "main"}, {}, loaded=["2"])  # taken back and set again, now without an attribute
+        self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "main", "4": "main"}, {}))
+
     def test_a_deleted_target_never_changes_another_one(self):
         act = str(server.read_char()["act"])
         server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key=act)
