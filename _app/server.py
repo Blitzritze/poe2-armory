@@ -3560,25 +3560,43 @@ def check_pob_code(d: dict) -> dict:
 
 
 class all_or_nothing:
-    """If something goes wrong in between, for example because another program has a file open, these files get their old content back."""
+    """If something goes wrong in between, for example because the disk is full or another program has a file open, these files get their old content back.
+    They are copied before: on a full disk there is no space left to write them again. One of these must not run inside another."""
 
     def __init__(self, *files: Path):
-        self.files = files
+        self.copies = {p: p.with_name(p.name + ".old") for p in files}
 
     def __enter__(self):
-        self.old = {p: p.read_bytes() if p.exists() else None for p in self.files}
+        try:
+            for p, copy in self.copies.items():
+                copy.unlink(missing_ok=True)
+                if p.exists():
+                    shutil.copy2(p, copy)
+        except OSError:
+            self._remove(self.copies.values())
+            raise
 
     def __exit__(self, kind, *_):
-        if kind:
-            for p, content in self.old.items():
-                try:
-                    if content is None:
-                        p.unlink(missing_ok=True)
-                    elif not p.exists() or p.read_bytes() != content:
-                        p.write_bytes(content)
-                except OSError as e:
-                    translation.report(f"{p.name} could not be restored: {e}")
+        done = []
+        for p, copy in self.copies.items():
+            try:
+                if kind and not copy.exists():
+                    p.unlink(missing_ok=True)
+                elif kind and (not p.exists() or p.read_bytes() != copy.read_bytes()):
+                    os.replace(copy, p)
+                done.append(copy)
+            except OSError as e:
+                translation.report(f"{p.name} could not be restored, the old content is in {copy.name}: {e}")
+        self._remove(done)
         return False
+
+    @staticmethod
+    def _remove(copies) -> None:
+        for copy in copies:
+            try:
+                copy.unlink(missing_ok=True)
+            except OSError:  # another program looks at it, the next action removes it
+                pass
 
 
 def worn_text(raw: dict, slot: str) -> str:

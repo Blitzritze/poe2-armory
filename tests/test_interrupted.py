@@ -1,5 +1,6 @@
 """An action is interrupted because the disk is full or another program has a file open: nothing the player has may get lost.
 Run: python -m unittest discover tests"""
+import contextlib
 import json
 import shutil
 import sys
@@ -57,42 +58,67 @@ class Equip(Demo):
         return {"gear": gloves([server.read_gear()[1]["gloves"]]), "loot": gloves(d["text"] for d in server.read_drops()), "stash": gloves(a["text"] for a in server.read_kept()),
                 "archive": [z for z in ("Victory Nails", "Entropy Vise") if server.C.archive.exists() and z in server.read(server.archive_file())]}
 
+    @contextlib.contextmanager
     def failing(self, name):
-        """This file cannot be written, all others can."""
-        write, archive = server.write, server.put_in_archive
+        """The disk is full when this file is to be written. From then on nothing can be written, and a file that is opened for it is empty."""
+        write, archive, write_bytes, full = server.write, server.put_in_archive, Path.write_bytes, []
 
         def fail(p, text):
             if p.name == name:
+                full.append(p)
                 raise FULL
             write(p, text)
 
         def fail_archive(entries):
             if name == "archive":
+                full.append(name)
                 raise FULL
             archive(entries)
-        return mock.patch.multiple(server, write=fail, put_in_archive=fail_archive)
+
+        def no_space(p, content):
+            write_bytes(p, b"" if full else content)
+            if full:
+                raise FULL
+        with mock.patch.multiple(server, write=fail, put_in_archive=fail_archive), mock.patch.object(Path, "write_bytes", no_space):
+            yield
 
     def equip(self, place):
         if place == "loot":
-            return self.post("/api/drops/equip", {"id": server.read_drops()[0]["id"], "slot": "gloves"})
-        return self.post("/api/kept", {"id": next(a["id"] for a in server.read_kept() if "Entropy Vise" in a["text"]), "action": "equip", "slot": "gloves"})
+            return self.post("/api/drops/equip", {"id": server.read_drops()[0]["id"], "slot": "gloves", "keep_old": True})
+        return self.post("/api/kept", {"id": next(a["id"] for a in server.read_kept() if "Entropy Vise" in a["text"]), "action": "equip", "slot": "gloves", "keep_old": True})
+
+    def unchanged(self, files, action):
+        """Whatever cannot be written: afterwards everything is as it was, and nothing is left over."""
+        content = lambda: {p.relative_to(self.base).as_posix(): p.read_bytes() for p in self.base.rglob("*") if p.is_file() and p.suffix != ".tmp" and p.parent.name != "backups"}  # noqa: E731
+        before = content()
+        for name in files:
+            with self.subTest(file=name), self.failing(name):
+                action()
+            with self.subTest(file=name):
+                self.assertEqual({k: v for k, v in content().items() if before.get(k) != v}, {})
+                self.assertEqual(set(before) - set(content()), set())
 
     def test_everything_works(self):
         self.assertEqual(self.equip("stash"), 200)
-        self.assertEqual(self.places(), {"gear": ["Entropy Vise"], "loot": ["Cerulean Sombre Gloves of Triumph"], "stash": [], "archive": ["Victory Nails", "Entropy Vise"]})
+        self.assertEqual(self.places(), {"gear": ["Entropy Vise"], "loot": ["Cerulean Sombre Gloves of Triumph"], "stash": ["Victory Nails"], "archive": ["Victory Nails", "Entropy Vise"]})
+        self.assertEqual([p.name for p in self.base.rglob("*.old")], [])
 
     def test_one_file_cannot_be_written(self):
-        before = self.places()
-        self.assertEqual(before, {"gear": ["Victory Nails"], "loot": ["Cerulean Sombre Gloves of Triumph"], "stash": ["Entropy Vise"], "archive": []})
-        old = {p: p.read_bytes() for p in (server.C.gear, server.C.drops, server.C.kept)}
-        for place, files in {"loot": ("gear.txt", "archive", "drops.txt"), "stash": ("gear.txt", "archive", "kept.json")}.items():
-            for name in files:
-                with self.subTest(place=place, name=name), self.failing(name):
-                    self.assertEqual(self.equip(place), 500)
-                    self.assertEqual(self.places(), before)
-                for p, content in old.items():
-                    p.write_bytes(content)
-                server.archive_file().unlink(missing_ok=True)
+        self.assertEqual(self.places(), {"gear": ["Victory Nails"], "loot": ["Cerulean Sombre Gloves of Triumph"], "stash": ["Entropy Vise"], "archive": []})
+        self.unchanged(("gear.txt", "archive", "drops.txt"), lambda: self.assertEqual(self.equip("loot"), 500))
+        self.unchanged(("gear.txt", "archive", "kept.json"), lambda: self.assertEqual(self.equip("stash"), 500))
+
+    def test_no_space_for_the_copies(self):
+        """The old content is copied before. If there is no space for that, the action does not begin."""
+        copy = shutil.copy2
+
+        def fail(a, b):
+            if Path(a).name == "kept.json":
+                Path(b).write_bytes(b"half")
+                raise FULL
+            return copy(a, b)
+        with mock.patch.object(shutil, "copy2", fail):
+            self.unchanged(("",), lambda: self.assertEqual(self.equip("stash"), 500))
 
 
 class Backup(Demo):
