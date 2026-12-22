@@ -132,7 +132,7 @@ class Process:
         self.process = subprocess.Popen([sys.executable, "-X", "utf8", str(WORKER), str(self.folder), *libraries(self.folder)], stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", creationflags=NO_WINDOW, cwd=WORKER.parent)
         threading.Thread(target=self._read, args=(self.process, self.lines), daemon=True).start()
-        threading.Thread(target=lambda p: self.errors.extend(p.stderr), args=(self.process,), daemon=True).start()
+        threading.Thread(target=self._read_errors, args=(self.process, self.errors), daemon=True).start()
         try:
             self.info = self._answer(0, START_S)
         except Refused:
@@ -148,9 +148,15 @@ class Process:
 
     @staticmethod
     def _read(process: subprocess.Popen, lines: queue.Queue) -> None:
-        for line in process.stdout:
-            lines.put(line)
+        with process.stdout:
+            for line in process.stdout:
+                lines.put(line)
         lines.put(None)
+
+    @staticmethod
+    def _read_errors(process: subprocess.Popen, errors: list[str]) -> None:
+        with process.stderr:
+            errors.extend(process.stderr)
 
     def _answer(self, number: int, limit: float) -> dict:
         until = time.monotonic() + limit
