@@ -57,6 +57,7 @@ import next_steps
 import search_builder
 import self_test
 import translation
+import wanted
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC = APP_DIR / "static"
@@ -4088,6 +4089,12 @@ def pob_more() -> tuple[pob_calc.Asked | None, dict | None, dict]:
     return asked, known, {"pob": note, "pending": int(bool(asked and not known))}
 
 
+def pob_choices(asked: pob_calc.Asked, known: dict) -> list[dict]:
+    """The own skills with damage, for “Best for” in the page."""
+    own = {d["name"] for d in pob_calc.own_skills(known["sets"], known["parts"]) if not d["minion"]}
+    return [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if s["name"] in own]
+
+
 def pob_tree(target_key: str | None = None) -> dict:
     """What the next points of the target and the notables nearby would change. Every notable with the whole way to it, some only work together."""
     asked, known, out = pob_more()
@@ -4114,7 +4121,37 @@ def pob_tree(target_key: str | None = None) -> dict:
         if found := [{"way": way, "set": n, "full": full(way), "ignored": ignored(way), "effect": what} for way, n, after in answers if (what := effect(now, after, n))]:
             near.append({"id": k, "target": k in target, "ways": found})
     return {**out, "next": steps, "near": near, "reach": POB_REACH,
-            "skills": [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if any(d["name"] == s["name"] and not d["minion"] for d in pob_calc.own_skills(known["sets"], known["parts"]))]}
+            "skills": pob_choices(asked, known)}
+
+
+def pob_wanted() -> dict:
+    """Which modifiers would help most, for every slot with an item: {"slots", "skills", "level"}. See wanted.py."""
+    asked, known, out = pob_more()
+    if not known or known["problems"]:
+        return out
+    if not gamedata.data().get("pages"):
+        return {**out, "missing": "The game data are not loaded yet. Please try again in a few minutes."}
+    (equip, raw), level = read_gear(), int(read_char().get("level") or 1)
+    now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
+    skills = pob_choices(asked, known)
+    slots, choices = [], ["", "survive", *dict.fromkeys(s["name"] for s in skills)]
+    for slot in (s for s in poeitem.WORN_SLOTS if equip.get(s) and raw.get(s) != poeitem.SAME):
+        item, n = equip[slot], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        mods = wanted.possible(item, level)
+        if not mods:
+            continue
+        base = wanted.bare(raw[slot])
+        before, *after = (CALCULATOR.more(asked, "like", (slot, t)) for t in (base, *(wanted.with_modifier(base, m) for m in mods)))
+        own = pob_effect(before, now, n)
+        missing = sum(x is None for x in (before, *after))
+        out["pending"] += missing
+        if missing or not own:
+            continue
+        mine, taken = wanted.worn(gamedata.enrich(item))
+        rows = [{**{k: m[k] for k in ("kind", "groups", "text")}, "have": mine.get((tuple(m["groups"]), gamedata._template(m["text"])), ""), "taken": bool(taken & set(m["groups"])), "effect": effect, "search": search_builder.template(m["text"])}
+                for m, x in zip(mods, after) if not x.get("unknown") and (effect := pob_effect(before, x, n))]
+        slots.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "class": item["class"], "item": item["name"], "unique": item["rarity"] == "Unique", **wanted.slot(rows, own, choices)})
+    return {**out, "slots": slots, "skills": skills, "level": level}
 
 
 def pob_way(way: list[str], nodes: dict, begin: set) -> tuple[str, ...]:
@@ -5436,6 +5473,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(with_words(r := pob_ignored(), *r.get("gear", []), *r.get("gems", [])))
             if u.path == "/api/pob-calc/node":
                 return self._json(with_words(r := pob_node(q.get("id", [""])[0]), *pob_words(r)))
+            if u.path == "/api/pob-calc/wanted":
+                r = pob_wanted()
+                return self._json(with_words(r, *pob_words(r), *(x for s in r.get("slots", []) for x in (s["item"], *(z for row in s["rows"] for z in f"{row['text']} / {row['have']}".split(" / "))))))
             if u.path == "/api/pob-calc/skills":
                 return self._json(with_words(r := pob_supports(), *pob_words(r)))
             if u.path == "/api/pob-calc":

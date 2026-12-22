@@ -33,7 +33,7 @@ START_S, ANSWER_S, IDLE_S = 60, 10, 600
 SETTLED_S = 8  # after an update has written its last file
 TRY_AGAIN_S = 30  # after it could not be started
 KNOWN_RESULTS = 2000
-MORE = ("nodes", "supports")  # questions of the tree and the skills tab, items come first
+MORE = ("nodes", "supports", "like")  # questions of the tree, the skills tab and what to look for, items come first
 ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
 SLOTS = {ours: theirs for theirs, ours in pob_code.SLOTS.items()}
@@ -461,7 +461,7 @@ class Calculator:
         return known
 
     def more(self, a: Asked, kind: str, what: tuple, urgent: bool = False) -> dict | None:
-        """nodes: passives that are allocated together, “1:2” for one that only counts in weapon set 2, or “-1” for one that is taken away, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua.
+        """like: (slot, text) of an item with the same base as the worn one. nodes: passives that are allocated together, “1:2” for one that only counts in weapon set 2, or “-1” for one that is taken away, answers {"stats", "sets": {weapon set: skills}}. supports: (place of the skill, candidates), see bridge.lua.
         urgent: the player is looking at it right now."""
         k = (a.key, kind, what)
         with self.lock:
@@ -564,7 +564,7 @@ class Calculator:
             return known if what is None else {"refused": True}
         if what[0] in MORE:
             self._load(folder, build(c, gear, enemy))
-            return self._nodes(asked, known, what[1]) if what[0] == "nodes" else self._supports(known, *what[1])
+            return {"nodes": lambda x: self._nodes(asked, known, x), "supports": lambda x: self._supports(known, *x), "like": lambda x: self._like(known, *x)}[what[0]](what[1])
         slot, text = what
         sets, number = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
         if number:  # another weapon can also change the offhand and the set, so it is loaded like a character of its own
@@ -598,6 +598,14 @@ class Calculator:
                 stats, answers = loaded["stats"], {n: self.process.ask("skills", n) for n in known["sets"]}
                 stats_of = {n: self.process.ask("nodes", n, "")["stats"] for n in known["sets"]}
         return {"stats": stats, "stats_of": stats_of, "sets": {n: a["skills"] for n, a in answers.items()}}
+
+    def _like(self, known: dict, slot: str, text: str) -> dict:
+        """The character with an item of the same base in this slot, so nothing else is taken off. {"stats", "stats_of", "sets", "unknown": lines that are not understood}"""
+        number = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in known["sets"] if number in (None, 1, n)}
+        first = next(iter(answers.values()))
+        return {"stats": first["stats"], "stats_of": {n: a["stats"] for n, a in answers.items()}, "sets": {**known["sets"], **{n: a["skills"] for n, a in answers.items()}},
+                "unknown": item_problems(text, first["item"])}
 
     def _supports(self, known: dict, place: int, names: tuple[str, ...]) -> dict:
         n = next((k for k, skills in known["sets"].items() if place <= len(skills) and not skills[place - 1]["off"]), next(iter(known["sets"])))

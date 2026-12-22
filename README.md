@@ -108,6 +108,7 @@ You can do without it and still use **Read from the game log**: one click builds
 | Where | What you get with it |
 |---|---|
 | **Character** | Your damage per hit, also against a boss, and the largest hit of each kind that you survive, now and in the next act |
+| **What to look for** | Which modifiers would help you most, for every slot, and a search string for them |
 | **Loot and kept items** | How an item changes your damage and the largest hits |
 | **Passive tree** | What your next points and any other passive change, strong notables nearby with the best way to them, and which points you could take back |
 | **Skills** | How much damage every support adds, and which ones would add more |

@@ -272,6 +272,18 @@ class PathOfBuilding(Page):
         self.assertEqual(nothing, "")
 
 
+    def test_what_a_modifier_changes_in_a_few_words(self):
+        """The two biggest effects. Damage is one number, or from the smallest to the largest of all skills. The Stun Threshold comes with Life and only stands there alone."""
+        shown = self.run_page("wanted.js", ["wantedShort"], """
+            const pobTotal = s => s.hit, pobSurvive = e => e.defence.reduce((n, d) => n + d.percent, 0) / 5;
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), percentSpan = x => `+${x}%`;
+            const skill = (name, hit) => ({ name, hit, speed: 0, minion: false }), stun = { key: 'stun', percent: 9 }, fire = { percent: 50 };
+            const effects = [{ skills: [skill('A', 10), skill('B', 20)], defence: [], other: [] }, { skills: [], defence: [fire], other: [stun] }, { skills: [], defence: [], other: [stun] },
+              { skills: [skill('A', 5)], defence: [fire], other: [{ key: 'mana', percent: 80 }] }, { skills: [skill('A', 30), skill('B', 0)], defence: [], other: [] }];
+            console.log(JSON.stringify([...effects.map(e => wantedShort(e, '')), wantedShort(effects[0], 'B')]));""")
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Damage +10–20%", "Largest hits +10%", "Stun Threshold +9%", "Mana +80% · Largest hits +10%", "Damage +0–30%", "Damage +20%"])
+
+
 class WordsOfTheGame(Page):
     def test_never_html(self):
         """The words of the game are loaded from poe2db.tw and stand in the page as they are."""

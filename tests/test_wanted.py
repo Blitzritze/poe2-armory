@@ -1,0 +1,135 @@
+"""What to look for: the modifiers that would help most. Run: python -m unittest discover tests"""
+import json
+import sys
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
+import gamedata  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+import wanted  # noqa: E402
+from test_pob_calc import WithApp  # noqa: E402
+
+GLOVES = next(d["text"] for d in json.loads((ROOT / "tests/demo/Briarwen/kept.json").read_text(encoding="utf-8"))["items"] if "Entropy Vise" in d["text"])
+RINGS = [["Virile", 1, 1, ["IncreasedLife"], "+(10-19) to maximum Life"], ["Robust", 1, 40, ["IncreasedLife"], "+(80-99) to maximum Life"], ["Vigorous", 1, 60, ["IncreasedLife"], "+(100-119) to maximum Life"],
+         ["Mixed", 1, 10, ["Mana"], "(5-8)% increased Mana / +(10-13) to maximum Mana"], ["of the Fox", 2, 5, ["FireResistance"], "+(6-10)% to Fire Resistance"]]
+
+
+def effect(hit=0, fire=0, name="Entangle", **other):
+    return {"skills": [{"name": name, "minion": False, "set": 1, "hit": hit, "speed": 0, "over_time": None}],
+            "defence": [{"key": "fire", "before": 100, "after": 100 + fire, "percent": fire}] if fire else [], "other": [{"key": k, "percent": v} for k, v in other.items()]}
+
+
+def row(kind, group, **kw):
+    return {"kind": kind, "groups": [group], "text": group, "effect": effect(**kw)}
+
+
+class Item(unittest.TestCase):
+    def test_only_the_modifiers_are_gone(self):
+        text = wanted.bare(GLOVES)
+        before, after = poeitem.parse(GLOVES), poeitem.parse(text)
+        self.assertEqual([m for m in after["mods"] if m["kind"] in ("prefix", "suffix")], [])
+        self.assertEqual([after[k] for k in ("class", "name", "base", "ilvl", "sockets", "requirements")], [before[k] for k in ("class", "name", "base", "ilvl", "sockets", "requirements")])
+        self.assertNotIn("Armour: ", text, "it was the value with the modifiers")
+        self.assertNotIn("--------\n--------", text)
+
+    def test_quality_implicit_modifiers_and_runes_stay(self):
+        lines = ["Item Class: Rings", "Rarity: Rare", "Test Loop", "Ruby Ring", "--------", "Quality (Life Modifiers): +20% (augmented)", "--------", "Item Level: 80", "--------", "{ Implicit Modifier — Elemental, Fire, Resistance }",
+                 "+25(20-30)% to Fire Resistance", "--------", '{ Prefix Modifier "Virile" (Tier: 1) — Life }', "+100(100-119) to maximum Life", "(a remark of the game)", '{ Desecrated Suffix Modifier "of the Ice" (Tier: 2) — Cold }',
+                 "+36(31-35)% to Cold Resistance", "--------", "Corrupted"]
+        self.assertEqual(wanted.bare("\r\n".join(lines)).split("\n"), [*lines[:11], "--------", "Corrupted"])
+
+    def test_a_unique_becomes_a_rare_one_of_its_base(self):
+        text = wanted.bare("Item Class: Amulets\nRarity: Unique\nSurefooted Sigil\nPearlescent Amulet\n--------\nItem Level: 40\n--------\n{ Unique Modifier — Life }\n+50(40-60) to maximum Life\n--------\nA story.")
+        self.assertIn("Rarity: Rare\nSurefooted Sigil\nPearlescent Amulet", text)
+        self.assertNotIn("maximum Life", text)
+
+    def test_the_middle_of_a_range(self):
+        for text, shown in (("(31-35)% increased Cast Speed", "33% increased Cast Speed"), ("+(38-41) to Spirit", "+40 to Spirit"), ("Regenerate (1.5-2.5) Life per second", "Regenerate 2.0 Life per second"),
+                            ("Adds (1-3) to (5-7) Fire Damage", "Adds 2 to 6 Fire Damage"), ("+2 to Level of all Spell Skills", "+2 to Level of all Spell Skills")):
+            with self.subTest(text):
+                self.assertEqual(wanted.middle(text), shown)
+
+    def test_one_modifier_is_put_on(self):
+        text = wanted.with_modifier(wanted.bare(GLOVES), {"kind": "prefix", "name": "Mixed", "text": RINGS[3][4]})
+        mods = [m for m in poeitem.parse(text)["mods"] if m["kind"] == "prefix"]
+        self.assertEqual((len(mods), mods[0]["name"], mods[0]["lines"]), (1, "Mixed", ["6% increased Mana", "+12 to maximum Mana"]))
+
+
+class Modifiers(unittest.TestCase):
+    def possible(self, level, cls="Rings"):
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Rings": {"normal": RINGS}, "Charms": {"normal": RINGS}}}):
+            return [(m["kind"], m["name"]) for m in wanted.possible({"class": cls}, level)]
+
+    def test_the_best_tier_at_this_level(self):
+        self.assertEqual(self.possible(44), [("prefix", "Robust"), ("prefix", "Mixed"), ("suffix", "of the Fox")])
+        self.assertEqual(self.possible(4), [("prefix", "Virile")])
+        self.assertEqual(self.possible(80)[0], ("prefix", "Vigorous"))
+
+    def test_nothing_for_other_items(self):
+        self.assertEqual((self.possible(44, "Charms"), self.possible(44, "Belts")), ([], []))
+
+
+    def test_what_the_item_has(self):
+        """The same group is not the same modifier: a staff with levels for physical spells has none for all spells, and it cannot get them as well."""
+        mod = lambda text, kind="prefix", groups=("Levels",): {"kind": kind, "lines": [text], "info": groups and {"groups": list(groups)}}  # noqa: E731
+        own, groups = wanted.worn({"mods": [mod("+2 to Level of all Physical Spell Skills"), mod("+5 to Strength", "implicit"), mod("Unknown", groups=None)]})
+        key = lambda text: (("Levels",), gamedata._template(text))  # noqa: E731
+        self.assertEqual(own.get(key("+3 to Level of all Physical Spell Skills")), "+2 to Level of all Physical Spell Skills")
+        self.assertNotIn(key("+2 to Level of all Spell Skills"), own)
+        self.assertEqual(groups, {"Levels"})
+
+
+class Best(unittest.TestCase):
+    def test_what_it_is_worth(self):
+        e = effect(hit=20, fire=10, mana=20)
+        self.assertEqual([round(wanted.value(e, c), 1) for c in ("", "survive", "Entangle", "Other")], [25, 2, 20, 0])
+
+    def test_spirit_is_not_above_everything(self):
+        """It only helps with another persistent skill. In the passive tree it keeps its weight."""
+        self.assertLess(wanted.value(effect(spirit=67)), wanted.value(effect(hit=10)))
+        self.assertGreater(wanted.value(effect(spirit=67)), wanted.LEAST)
+        self.assertGreater(wanted.pob_calc.worth(effect(spirit=67)), 30)
+
+    def test_three_of_each_kind_and_one_of_a_group(self):
+        rows = [row("prefix", g, hit=h) for g, h in (("a", 10), ("a", 9), ("b", 8), ("c", 7), ("d", 6))] + [row("suffix", "e", hit=5), row("suffix", "f", hit=-5)]
+        self.assertEqual(wanted.slot(rows, effect(hit=12), ["", "survive"])["best"], {"": 30.0, "survive": 0})
+
+    def test_only_what_helps(self):
+        s = wanted.slot([row("prefix", "a", hit=.1), row("prefix", "b", fire=10), row("suffix", "c", hit=30)], effect(hit=12), ["", "survive", "Entangle"])
+        self.assertEqual([r["groups"] for r in s["rows"]], [["c"], ["b"]])
+        self.assertEqual(s["own"], {"": 12, "survive": 0, "Entangle": 12})
+
+
+class Answer(WithApp):
+    def ready(self, question):
+        end = time.monotonic() + 10
+        while (r := question())["pending"] and time.monotonic() < end:
+            time.sleep(.01)
+        return r
+
+    def test_every_slot(self):
+        server.pob_action({"action": "on", "on": True})
+        self.finished()
+        page = {"normal": RINGS}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Rings": page, "Belts": page}}), mock.patch.object(gamedata, "enrich", lambda item: {"mods": [{"kind": "prefix", "lines": ["6% increased Mana", "+12 to maximum Mana"], "info": {"groups": ["Mana"]}}]}), \
+                mock.patch.object(server.search_builder, "template", lambda text: None):
+            first = server.pob_wanted()
+            self.assertGreater(first["pending"], 0, "it never waits")
+            r = self.ready(server.pob_wanted)
+        self.assertEqual({s["slot"] for s in r["slots"]}, {s for s, i in server.read_gear()[0].items() if i and i["class"] in ("Rings", "Belts")})
+        self.assertEqual([s["name"] for s in r["skills"]], ["Entangle"])
+        for s in r["slots"]:
+            self.assertEqual(set(s["best"]), {"", "survive", "Entangle"})
+            self.assertEqual([(bool(x["have"]), x["taken"]) for x in s["rows"]], [(x["groups"] == ["Mana"],) * 2 for x in s["rows"]])
+
+    def test_switched_off(self):
+        self.assertEqual(server.pob_wanted(), {"pob": None, "pending": 0})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -836,3 +836,10 @@ html[data-theme="classic"]:not(.overlay) .topbar { display: flex; flex-wrap: wra
 /* Without an AI the page does not show what needs one, see aiState() in ai.js. Until the first answer of the app it counts as none */
 html.no-ai .advisor:has(> .conversation[data-ai]) { grid-template-columns: minmax(0, 760px); justify-content: center; }
 html.no-ai [data-ai], html:not(.no-ai) [data-no-ai] { display: none !important; }
+/* What to look for: a line for every slot, the bar says how good the item is already */
+.want > summary { display: grid; grid-template-columns: 116px minmax(60px, 1fr); gap: 2px 12px; align-items: center; padding: 6px 4px; cursor: pointer; list-style: none; }
+.want + .want { border-top: 1px solid rgba(150, 140, 120, .16); } .want > summary::-webkit-details-marker { display: none; } .want > summary:hover { background: rgba(150, 140, 120, .08); }
+.want-bar { height: 6px; border-radius: 3px; background: rgba(150, 140, 120, .22); overflow: hidden; } .want-bar > i { display: block; height: 100%; background: var(--gold); }
+.want-first { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; font-size: 14px; } .want-effect { text-align: right; max-width: 270px; } .want[open] > summary > .want-first { display: none; }
+.want-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 3px 4px 3px 14px; font-size: 14px; }
+.want-foot .button { flex: none; } .want-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 4px 10px 14px; }

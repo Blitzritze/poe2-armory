@@ -23,6 +23,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
 | `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
 | `_app\pob_calc.py` | Damage numbers, calculated by the installed copy of Path of Building 2 |
+| `_app\wanted.py` | Which modifiers would help most, for every slot |
 | `_app\item_summary.py`, `next_steps.py` | The short answer for an item, what to do next and what stands out |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
