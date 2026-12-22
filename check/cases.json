@@ -96,5 +96,18 @@
     "# Task: check the kept items\nOnly check the kept items against the equipped gear and the stash. Judge every item anew from the comparison above, as if you had not said anything before. Only then look at what you said earlier: if the verdict is another one now, name the number that has changed. If there are numbers of Path of Building 2, name the most important one."
    ]
   ]
+ },
+ "kept-proposal": {
+  "about": "The proposed wording, and nothing has changed since the first verdict",
+  "replace": [
+   [
+    "\\nYour last assessment: \\((\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)\\) ",
+    "\\nWhat you said on \\1, before the gear changed, so its numbers may be out of date: "
+   ],
+   [
+    "# Task: check the kept items\\nOnly check the kept items against the equipped gear and the stash\\.",
+    "# Task: check the kept items\nOnly check the kept items against the equipped gear and the stash. Judge every item anew from the comparison above, as if you had not said anything before. Only then look at what you said earlier: if the verdict is another one now, name the number that has changed. If there are numbers of Path of Building 2, name the most important one."
+   ]
+  ]
  }
 }
