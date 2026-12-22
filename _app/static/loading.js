@@ -31,11 +31,16 @@ function drawLoading() {
 }
 $('#loading-close').addEventListener('click', e => { e.preventDefault(); LOADING.closed = true; $('#loading').hidden = true; });  // it must not fold the list as well
 async function askLoading() {
-  const d = await api('/api/loading').catch(() => ({ running: false, parts: [] }));
+  const d = await api('/api/loading').catch(() => null);
+  LOADING.asking = !!d?.running;
+  if (!d) {  // the app has quit: nobody knows how far it is. With its next update it is asked again
+    LOADING.running = LOADING.seen = false;
+    $('#loading').hidden = true;
+    return;
+  }
   LOADING.running = d.running;
   LOADING.parts = d.parts;
   drawLoading();
-  LOADING.asking = d.running;
   if (d.running) setTimeout(askLoading, 1000);
 }
 window.watchLoading = on => {

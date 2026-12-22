@@ -425,6 +425,19 @@ class Shown(Page):
         end = {"running": False, "parts": [p("Images", "done"), {**p("Calculations", "done"), "note": "Crafting follows."}]}
         self.assertEqual(self.draw([{"running": True, "parts": [p("Images", "working")]}, end])[0][1], ["Everything is loaded", "Crafting follows."])
 
+    def test_the_app_has_quit(self):
+        """Nobody knows how far it is any more, so the bar must not say that everything is loaded. It comes back as soon as the app answers again."""
+        work = {"running": True, "parts": [self.part("Images", "working", 1, 2)]}
+        r = self.run_page("loading.js", [*self.PARTS, "askLoading"], self.WORDS + """
+            const boxes = {}, LOADING = { parts: [], running: false, tabs: null, seen: false, closed: false, asking: true }, out = [];
+            const $ = s => boxes[s] ||= { hidden: s === '#loading', style: { setProperty() {} }, classList: { toggle() {} }, setAttribute() {} }, setTimeout = () => {}, clearTimeout = () => {};
+            const api = async () => { const d = given[out.length]; if (!d) throw new Error('Failed to fetch'); return d; };
+            return (async () => {
+              while (out.length < given.length) { await askLoading(); out.push([$('#loading').hidden ? null : $('#loading-title').textContent, LOADING.asking]); }
+              return out;
+            })();""", [work, None, work])[0]
+        self.assertEqual(r, [["Loading 50%", True], [None, False], ["Loading 50%", True]])
+
     def test_the_tabs_count_as_well(self):
         p = self.part
         work = {"running": True, "parts": [p("Images", "working", 1, 2)], "tabs": p("Tabs", "working", 4, 8)}
