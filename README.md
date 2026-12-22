@@ -201,7 +201,7 @@ For this you need [Python](https://www.python.org/downloads/) 3.12 or newer (tic
 3. Run **`Start Armory.cmd`**. Without the overlay it opens your browser.
 </details>
 
-The setup opens by itself. Only your character is required. To compare items, the app also needs your gear and your character panel. On the first start it downloads item images and game data in the background.
+The setup opens by itself. Only your character is required. To compare items, the app also needs your gear and your character panel. On the first start it downloads the passive tree, item images and game data in the background, a bar at the bottom right shows how far it is.
 
 > [!NOTE]
 > In the build step an AI turns your guide or a short description into rules for your build. Without one, read in the build file of your guide, or choose your weapons and what your damage is based on. You can also skip the step, the item comparison works anyway.

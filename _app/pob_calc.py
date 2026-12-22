@@ -9,6 +9,7 @@ The damage is the one of the skill window of the game: a hit with full Life and 
 """
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import hashlib
 import json
@@ -29,10 +30,11 @@ WORKER = Path(__file__).resolve().parent / "path_of_building" / "worker.py"
 COPIES = Path(__file__).resolve().parent / "path-of-building"  # copies of two libraries, see libraries()
 NEEDED = ("Launch.lua", "manifest.xml", "lua51.dll", "lua-utf8.dll")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+BEHIND = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)  # the game comes first
 START_S, ANSWER_S, IDLE_S = 60, 10, 600
 SETTLED_S = 8  # after an update has written its last file
 TRY_AGAIN_S = 30  # after it could not be started
-KNOWN_RESULTS = 2000
+KNOWN_RESULTS = 8000  # a character with a full stash has about 1500
 MORE = ("nodes", "supports", "like")  # questions of the tree, the skills tab and what to look for, items come first
 ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
@@ -130,7 +132,7 @@ class Process:
     def start(self) -> dict:
         self.lines, self.errors, self.number = queue.Queue(), [], 0
         self.process = subprocess.Popen([sys.executable, "-X", "utf8", str(WORKER), str(self.folder), *libraries(self.folder)], stdin=subprocess.PIPE,
-                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", creationflags=NO_WINDOW, cwd=WORKER.parent)
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", creationflags=NO_WINDOW | BEHIND, cwd=WORKER.parent)
         threading.Thread(target=self._read, args=(self.process, self.lines), daemon=True).start()
         threading.Thread(target=self._read_errors, args=(self.process, self.errors), daemon=True).start()
         try:
@@ -435,6 +437,8 @@ class Calculator:
         self.lock = threading.Condition()
         self.results: dict[tuple, dict] = {}
         self.jobs: dict[tuple, tuple] = {}
+        self.later: set[tuple] = set()  # jobs nobody is waiting for yet
+        self.here = threading.local()
         self.characters: dict[str, dict] = {}
         self.process: Process | None = None
         self.installed, self.loaded, self.thread, self.start_again = None, None, None, False
@@ -471,10 +475,30 @@ class Calculator:
             if not known:
                 for old in [x for x in self.jobs if x[1] in MORE and x[0] != a.key]:  # for a character that has changed in the meantime
                     del self.jobs[old]
+                    self.later.discard(old)
                 self._want(k, (a, (kind, what), None))
                 if urgent:
                     self.jobs = {k: self.jobs.pop(k), **self.jobs}
         return known
+
+    @contextlib.contextmanager
+    def ahead(self):
+        """What this thread asks for in the meantime is only calculated when there is nothing else to do. As soon as somebody else asks for the same it is no longer later."""
+        self.here.ahead = True
+        try:
+            yield
+        finally:
+            self.here.ahead = False
+
+    def full(self, a: Asked) -> bool:
+        """Whether more results of this character would push out its first ones."""
+        with self.lock:
+            return sum(k[0] == a.key for d in (self.results, self.jobs) for k in list(d)) > KNOWN_RESULTS * .75
+
+    def waiting(self) -> int:
+        """How many calculations are still to be done."""
+        with self.lock:
+            return len(self.jobs)
 
     def wait(self, seconds: float) -> None:
         """Until there is a new result, for whoever cannot come back later."""
@@ -482,6 +506,11 @@ class Calculator:
             self.lock.wait(seconds)
 
     def _want(self, k: tuple, job: tuple) -> None:
+        if getattr(self.here, "ahead", False):
+            if k not in self.jobs:
+                self.later.add(k)
+        else:
+            self.later.discard(k)
         self.jobs.setdefault(k, job)
         if not self.thread or not self.thread.is_alive():
             self.thread = threading.Thread(target=self._work, daemon=True)
@@ -491,6 +520,7 @@ class Calculator:
     def stop(self) -> None:
         with self.lock:
             self.jobs.clear()
+            self.later.clear()
             self.results.clear()
             self.characters.clear()
             self.start_again = True
@@ -509,7 +539,7 @@ class Calculator:
                     return
                 if not self.jobs:
                     continue
-                k = next((x for x in self.jobs if x[1] not in MORE), None) or next(iter(self.jobs))
+                k = min(self.jobs, key=lambda x: x[1] is not None and 1 + (x[1] in MORE) + 2 * (x in self.later))  # the character, items, the rest, and then the same for later
                 job, again, self.start_again = self.jobs[k], self.start_again, False
             if again and self.process:
                 self.process.stop()
@@ -524,9 +554,11 @@ class Calculator:
                     result = {"problems": ["Path of Building 2 does not start here. Open it once and check whether it works. The app tries again by itself."], "detail": str(e)[:200],
                               "again": time.monotonic() + TRY_AGAIN_S}
             with self.lock:
+                self.later.discard(k)
                 if self.jobs.pop(k, None) is not None:  # otherwise it was switched off in the meantime
                     if result and "again" in result:  # everything else for this character would fail as well
                         self.jobs = {x: other for x, other in self.jobs.items() if x[0] != k[0]}
+                        self.later &= self.jobs.keys()
                         self.characters[k[0]] = result
                     elif k[1] is None:
                         self.characters[k[0]] = result

@@ -20,6 +20,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\poeitem.py` | Reads item texts and compares items |
 | `_app\game_language.py` | Items from a game that is not in English |
 | `_app\gamedata.py`, `images.py` | Game data and images |
+| `_app\loading.py` | The bar that shows how far the app is with loading. What is loaded ahead is in `preload()` in `server.py` |
 | `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
 | `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
 | `_app\pob_calc.py` | Damage numbers, calculated by the installed copy of Path of Building 2 |
@@ -44,6 +45,7 @@ Names, comments and the texts in the code are English. The translations are in `
 - **Every text is translated.** A change that adds or alters a visible text also updates every file in `_app\static\languages`. This covers the web app, the overlay, the quest tracker and the log. You do not speak all of these languages? Send the pull request anyway and say so, we add the missing ones before the release.
 - **Every change that players notice** gets a line in [CHANGELOG.md](CHANGELOG.md), under **New**, **Changed** or **Fixed**. Write it for players: what is different, not how it was built.
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
+- **No tab loads when it is opened.** Whatever takes longer than a moment belongs in `preload()` in `_app\server.py` or in `preloadTabs()` in `_app\static\loading.js`, with its own part in the bar.
 - **No AI, no trace of it.** Mark buttons and texts that need one with `data-ai`, and what replaces them with `data-no-ai`. In code, `S.ai.off` tells you that none is set up.
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
 - **No prices.** There is no reliable source for them. The chances in the crafting help are estimates of the community, so a note that says so always stands next to them.

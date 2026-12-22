@@ -670,7 +670,7 @@ class App(WithApp):
         """Without it nothing can be calculated, but the class is known: a message about the class would send the player to the wrong place."""
         (self.dir / "tree/compact.json").unlink()
         server.pob_action({"action": "on", "on": True})
-        self.assertEqual(server.pob_status()["problems"], ["The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab."])
+        self.assertEqual(server.pob_status()["problems"], ["The passive tree is not loaded yet. The app downloads it by itself, once it has a connection."])
         server.write_json(server.C.character, {**server.read_char(), "class": ""})
         self.assertEqual(server.pob_status()["problems"], ["The class of your character is not known yet."])
 

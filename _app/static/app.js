@@ -240,11 +240,8 @@ function renderHeader() {
   $('#gear-mode').checked = !!st.gear_mode;
   $('#gear-switch').hidden = !st.gear_mode || !!st._gear_setup;  // only there while it is on: a forgotten one would overwrite your gear with loot
   renderGearMode(st);
-  const bl = S.images || {}, progress = $('#images-progress');
-  progress.hidden = !bl.running || !bl.total;
-  if (!progress.hidden) progress.innerHTML = L`<span>${esc(LS(bl.text))}: ${bl.finished} of ${bl.total}</span><i style="width:${Math.round(100 * bl.finished / bl.total)}%"></i>`;
-  if (imagesLoading && !bl.running) retryImages();
-  imagesLoading = !!bl.running;
+  if (imagesLoading && !S.images?.running) retryImages();
+  imagesLoading = !!S.images?.running;
   aiState(S.ai);
   $('#loot-count').textContent = S.drops_count || '';
   instanceStart = instanceStart || S.instance;
@@ -797,6 +794,7 @@ async function poll(force) {
     if (j.language && j.language !== window.LANGUAGE.key && !isBusy()) { location.reload(); return; } // changed in another window or in the game
     if (j.update?.version !== window.LANGUAGE.version && !document.querySelector('dialog[open]')) { location.reload(); return; } // another version of the app is running
     if (window.setupState) window.setupState(j);
+    window.watchLoading(j.loading);
     const txt = JSON.stringify(j);
     if (force || txt !== stateText) {
       stateText = txt; S = j;
@@ -817,7 +815,7 @@ async function poll(force) {
 }
 const allScripts = new Promise(done => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done(); });  // the other files draw most of the tabs
 Promise.all([loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json'), allScripts])
-  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; setInterval(poll, 2000); poll(true).then(() => renderCharacter(true)); });
+  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; setInterval(poll, 2000); poll(true).then(() => { if (!S) return; renderCharacter(true); window.preloadTabs(); }); });
 {
   const [first, sub] = location.hash.slice(1).split('/'), tab = OLD_TABS[first] || first;
   if (tab === 'setup') window.SETUP_START = +sub || 0;  // #setup/3 opens the setup at step 3

@@ -59,7 +59,8 @@ async function loadTree() {
       await Promise.all(SPRITE_NAMES.concat(['background-' + TREE.class.toLowerCase()]).map(loadSprite));
       $('#tree-loading').hidden = true;
       TREE.ready = true;
-      fitView();
+      TREE.fits = false;
+      showWhole();
     }
     renderTreePage();
     draw();
@@ -757,7 +758,9 @@ addEventListener('paste', e => {
 });
 
 // ---------- Connection to app.js ----------
-window.showTree = () => { loadTree(); setTimeout(draw, 0); };
+// The app loads the tree before the tab is opened, and only then the size of the view is known
+function showWhole() { if (TREE.ready && !TREE.fits && size().w) { TREE.fits = true; fitView(); } }
+window.showTree = () => { showWhole(); loadTree(); setTimeout(draw, 0); };
 async function pollTree() {
   if (TREE.unsaved.size && !TREE.saveTimer) return saveNow();  // the last time it has failed
   if (!TREE.ready || !$('#tab-tree').classList.contains('active') || TREE.unsaved.size || document.hidden) return;

@@ -47,7 +47,7 @@ def data(f: dict) -> list[dict]:
     else:
         mods = point("Game data", True, f"Last checked: {f['data_checked']}.", f"The last attempt failed, the app uses the last loaded data: {f['data_error']}" if f["data_error"] else "")
     nodes = point("Passive tree", True, f"{f['tree']} nodes.") if f["tree"] else \
-        point("Passive tree", None, "Not downloaded yet.", "It is downloaded when you open the Passive Tree tab.")
+        point("Passive tree", None, "Not downloaded yet.", "The app downloads it by itself, once it has a connection.")
     return [mods, nodes]
 
 

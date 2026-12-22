@@ -749,7 +749,7 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 .source-market { color: #7fd1ff; border: 1px solid #2f5a78; border-radius: 9px; padding: 0 7px; font-size: 12.5px; }
 .source-market.too-dear { color: var(--bad); border-color: #7a2f22; }
 
-/* Images: placeholder, small images in lists, portraits, progress */
+/* Images: placeholder, small images in lists, portraits. The bar for everything that is loaded in the background (loading.js) */
 @keyframes image-loading { 0%, 100% { background-color: rgba(150, 140, 120, .06); } 50% { background-color: rgba(150, 140, 120, .2); } }
 .image.loading { border-radius: 6px; animation: image-loading 1.4s ease-in-out .2s infinite; }
 .loot-icon.loading, .loot-icon.missing { width: 78px; height: 78px; }
@@ -764,11 +764,22 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 .setup-portrait { display: flex; gap: 14px; min-height: 132px; margin: 4px 0 14px; }
 .setup-portrait figure { margin: 0; width: 104px; text-align: center; font-size: 13px; color: var(--quiet); }
 .setup-portrait img { width: 104px; height: 104px; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 4px; }
-.images-progress { position: fixed; right: 18px; bottom: 16px; z-index: 40; pointer-events: none; min-width: 190px; padding: 7px 12px 9px; font: 12px/1.3 system-ui, sans-serif;
-  color: #ddd; background: rgba(18, 18, 20, .92); border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; overflow: hidden; }
-.images-progress[hidden] { display: none; }
-.images-progress i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--a, var(--gold)); transition: width .4s; }
-@media (prefers-reduced-motion: reduce) { .image.loading { animation: none; background-color: rgba(150, 140, 120, .12); } }
+.loading-box { position: fixed; right: 18px; bottom: 16px; z-index: 40; width: 250px; max-width: calc(100vw - 36px); font: 12px/1.35 system-ui, sans-serif;
+  color: #ddd; background: #141417; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); overflow: hidden; }
+.loading-box > summary { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 7px 12px 10px; cursor: pointer; list-style: none; }
+.loading-box > summary::-webkit-details-marker { display: none; }
+#loading-title { font-weight: 600; }
+#loading-close { align-self: start; padding: 0 3px; border: 0; background: none; color: #999; font-size: 15px; line-height: 1; cursor: pointer; }
+#loading-close:hover { color: #fff; }
+#loading-now { grid-column: 1 / -1; min-height: 1.35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#loading-bar { position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(var(--a, var(--gold)) 0 0) no-repeat 0 0 / var(--done, 0%) 100% rgba(255, 255, 255, .1); transition: background-size .4s; }
+#loading-parts { padding: 6px 12px 9px; }
+#loading-parts > div { display: flex; justify-content: space-between; gap: 10px; padding: 1.5px 0; }
+#loading-parts > div > :last-child { text-align: right; }
+#loading-parts .loading-waiting { opacity: .55; }
+#loading-parts .loading-done > :last-child { color: var(--good); }
+#loading-parts .loading-failed > :last-child { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .image.loading { animation: none; background-color: rgba(150, 140, 120, .12); } #loading-bar { transition: none; } }
 
 /* Updates (updates.js) */
 #update-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--gold); background: rgba(0, 0, 0, .35); font-size: 14px; }

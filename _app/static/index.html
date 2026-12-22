@@ -70,7 +70,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   </div>
 </header>
 <div id="banner"></div>
-<div id="images-progress" class="images-progress" role="status" hidden></div>
+<details id="loading" class="loading-box" hidden><summary><span id="loading-title"></span><button type="button" id="loading-close" title="Close" aria-label="Close">×</button><span id="loading-now" class="quiet"></span><i id="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"></i></summary><div id="loading-parts"></div></details>
 
 <main>
   <!-- Character: character panel on the left, inventory on the right, build overview below -->
@@ -417,7 +417,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   </div>
 </div>
 <script src="/static/language.js"></script>
-<script>Language.page('header', 'main');</script>
+<script>Language.page('header', '#loading', 'main');</script>
 <script src="/static/dialog.js"></script>
 <script src="/static/fold.js"></script>
 <script src="/static/app.js"></script>
@@ -441,6 +441,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
 <script src="/static/updates.js"></script>
 <script src="/static/theme.js"></script>
 <script src="/static/settings.js"></script>
+<script src="/static/loading.js"></script>
 <script src="/static/overlay.js"></script>
 </body>
 </html>

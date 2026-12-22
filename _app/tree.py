@@ -57,23 +57,23 @@ def image_files(class_: str) -> list[str]:
     return names + [f"background-{class_.lower()}.json", f"background-{class_.lower()}.webp"]
 
 
-def ensure(class_: str = "Druid") -> None:
+def ensure(class_: str = "Druid", progress=lambda i, n: None) -> None:
     """Loads missing files once from GGG's export on GitHub, and everything again when the app wants a newer version of the tree."""
     with _LOCK:
         if outdated():
             if time.monotonic() < _RETRY["at"]:
                 return
             try:
-                _renew(class_)
+                _renew(class_, progress)
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
                 _RETRY["at"] = time.monotonic() + 3600
                 translation.report(f"The new passive tree could not be loaded, the old one stays: {e}")
                 return
-        if not _readable(DIR / "data.json"):
-            _load("data.json", DIR / "data.json")
-        for n in image_files(class_):
-            if not (DIR / "assets" / n).exists():
-                _load("assets/" + n, DIR / "assets" / n)
+        files = [] if _readable(DIR / "data.json") else [("data.json", DIR / "data.json")]
+        files += [("assets/" + n, p) for n in image_files(class_) if not (p := DIR / "assets" / n).exists()]
+        for i, (name, target) in enumerate(files):
+            progress(i, len(files))
+            _load(name, target)
 
 
 def _readable(p: Path) -> bool:
@@ -98,17 +98,19 @@ def outdated() -> bool:
     return (DIR / "compact.json").exists() and (_COMPACT or _stored()).get("version", VERSION) != VERSION
 
 
-def _renew(class_: str) -> None:
+def _renew(class_: str, progress=lambda i, n: None) -> None:
     """Loads all files of the new version next to the old ones and only replaces them when they are complete and can be read."""
     global _COMPACT, _GRAPH
     new = DIR / "new"
     shutil.rmtree(new, ignore_errors=True)
-    old_backgrounds = {p.name for p in (DIR / "assets").glob("background-*")}
+    old_backgrounds, files = {p.name for p in (DIR / "assets").glob("background-*")}, image_files(class_)
+    progress(0, len(files) + 1)
     _load("data.json", new / "data.json")
     compressed = _compress(json.loads((new / "data.json").read_text(encoding="utf-8")))
     if len(compressed["nodes"]) < 2000 or not any(c["ascendancies"] for c in compressed["classes"]):
         raise ValueError(f"incomplete: {len(compressed['nodes'])} nodes")
-    for n in image_files(class_):
+    for i, n in enumerate(files, 1):
+        progress(i, len(files) + 1)
         _load("assets/" + n, new / "assets" / n)
     (DIR / "assets").mkdir(parents=True, exist_ok=True)
     for n in old_backgrounds - set(image_files(class_)):

@@ -41,6 +41,7 @@ import tree
 import tree_log
 import build_file
 import images
+import loading
 import characters
 import deaths
 import pob_calc
@@ -70,6 +71,7 @@ INSTANCE = secrets.token_hex(4)  # changes with every start: this is how the ove
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STATUS = {"logger": False, "stash_mode": False, "vendor_mode": False, "keep_mode": False, "gem_mode": False, "gem_target": None,
           "last": None, "port": None, "area": None, "note": None, "translating": 0}
+LOADING = loading.Loading()
 
 SLOT_HEADERS = {
     "weapon": "weapon", "offhand": "offhand", "helmet": "helmet", "body": "body", "amulet": "amulet",
@@ -1612,6 +1614,7 @@ def set_language_of_game(code: str) -> None:
     language()
     translation.report(f"Language of the game: {'English' if code == 'en' else game_language.LANGUAGES[code]['name']}")
     if code != "en" and STATUS["port"]:  # at the start of the app main() does it
+        LOADING.plan("language")
         threading.Thread(target=prepare_language, daemon=True).start()
 
 
@@ -1756,9 +1759,10 @@ def texts_ready() -> str:
 def prepare_language(pause: float = 0.5) -> None:
     """Loads the dictionary, so that it is there before the first item is copied. Then, one after the other, the texts of the types of items
     you wear and of your recorded gems: you copy these most often, and gems recorded in another language are shown in the current one."""
-    code = language_of_game()
+    code, failed = language_of_game(), False
     if code == "en" or OFFLINE:
-        return
+        return LOADING.done("language")
+    LOADING.step("language")
     try:
         gamedata.areas(load=True)
         _LOG_CACHE["key"] = None
@@ -1768,14 +1772,19 @@ def prepare_language(pause: float = 0.5) -> None:
         skills = read_skills()
         gems = [x["name"] for g in (*skills["skills"], skills["weapon"]) for x in (g, *g.get("supports", [])) if x.get("name") and x.get("text")]
         jobs = [(game_language.load_type, game_language.type_page(it)) for it in read_gear()[0].values() if isinstance(it, dict)]
-        for job, what in dict.fromkeys(jobs + [(game_language.gem_lines, n) for n in gems]):
+        jobs = list(dict.fromkeys(jobs + [(game_language.gem_lines, n) for n in gems]))
+        for i, (job, what) in enumerate(jobs):
+            LOADING.step("language", i, len(jobs))
             if language_of_game() != code or game_language.stored(code) is not d:
                 return
             if what and what not in d.data["pages"] and (what not in d.data["gems"] or what in d.data.get("gems_old", ())):
                 job(d, what)
                 time.sleep(pause)
     except Exception as e:  # noqa: BLE001 - tried again with the first copied item
+        failed = True
         translation.report(f"Language of the game: {e}")
+    finally:
+        LOADING.done("language", failed)
 
 
 def no_downloads(url: str) -> str:
@@ -2152,19 +2161,24 @@ def images_all() -> list[str]:
 
 def load_images() -> None:
     """In the background: create the catalog if it is missing, then download all missing images."""
-    def show(text: str):
-        return lambda i, n: STATUS.update(images={"running": True, "text": text, "finished": i, "total": n})
+    def show(i: int, n: int) -> None:
+        STATUS["images"] = {"running": True}
+        LOADING.step("images", i, n)
+    failed = False
     try:
         if not images.catalog()["items"]:
-            for f in images.load_catalog(show("Image index")):
+            for f in images.load_catalog(lambda i, n: LOADING.step("images", text=f"Page {i} of {n}")):
                 translation.report(f"Image index, page skipped: {f}")
-        e = images.preload(images_all(), show("Images"))
+        e = images.preload(images_all(), show)
+        failed = bool(e["total"]) and e["errors"] == e["total"]
         if e["total"]:
             translation.report(f"Images: {e['loaded']} loaded, {e['missing']} without an image, {e['errors']} to retry later")
     except Exception as e:  # noqa: BLE001 - images are a bonus, they are loaded on display anyway
+        failed = True
         translation.report(f"Images not preloaded: {e}")
     finally:
         STATUS["images"] = {"running": False}
+        LOADING.done("images", failed)
 
 
 # --- Patch notes: version pages of poe2db (with all hotfixes) and the folder "patchnotes" ----------
@@ -2205,6 +2219,7 @@ def check_patch() -> None:
     done = patch_evaluated(read_json(C.patch_json, {}))
     if not done:
         return
+    LOADING.step("patch")
     try:
         versions = [v for v in gamedata.patch_versions(gamedata.fetch("")) if gamedata.patch_order((v, 0)) >= gamedata.patch_order((done[0], 0))]
         found = []
@@ -2215,6 +2230,7 @@ def check_patch() -> None:
         STATUS.pop("patch_error", None)
     except Exception as e:  # noqa: BLE001
         STATUS["patch_error"] = f"poe2db.tw not reachable: {e}"
+        LOADING.done("patch", failed=True)
 
 
 def patch_status() -> dict:
@@ -2347,9 +2363,15 @@ def complete_gear() -> None:
 
 def load_game_data(reason: str) -> None:
     """Loads and checks the data. Changes to your own items also show up in the overlay."""
+    facts = 5  # the rest after the pages counts like this many
+
     def progress(i: int, n: int) -> None:
         STATUS["game_data"] = {"running": True, "text": f"Page {i} of {n}"}
+        LOADING.step("game_data", i, n + facts)
 
+    if reason == "by hand":
+        LOADING.plan("game_data")
+    LOADING.step("game_data")
     STATUS["game_data"] = {"running": True, "text": "starting"}
     before = gamedata.status()
     try:
@@ -2371,12 +2393,15 @@ def load_game_data(reason: str) -> None:
         if own:
             set_notification("game_data", "Game data changed", f"{len(own)} mod(s) on your items have new values. Details in the settings.")
         STATUS["game_data"] = {"running": True, "text": "fixed lists and skills"}
+        LOADING.step("game_data", b["pages"], b["pages"] + facts, "fixed lists and skills")
         check_facts()
         gamedata.load_supports(own_skills())
         translation.report(f"Game data checked ({reason}): {b['pages']} pages, {b['amount']} changes, sample {b['sample'][0]}/{b['sample'][1]}")
         STATUS["game_data"] = {"running": False}
+        LOADING.done("game_data")
     except Exception as e:  # noqa: BLE001 - the old data stays, next attempt in the loop
         STATUS["game_data"] = {"running": False, "error": str(e)[:300]}
+        LOADING.done("game_data", failed=True)
         translation.report(f"Game data not updated ({reason}): {e}")
         # Without a connection the settings say it. If poe2db has changed its pages, the player should know at once, but only once
         if gamedata.status().get("failed") and before.get("checked") and not before.get("failed") and not isinstance(e, OSError):
@@ -2509,14 +2534,21 @@ def game_data_short() -> dict:
             + sum(1 for f in s.get("facts") or [] if f["ok"] is False), **(STATUS.get("game_data") or {"running": False})}
 
 
-def renew_tree() -> None:
-    """After an update of the app that wants a newer passive tree. Without a connection the old one stays in use."""
-    if OFFLINE or not tree.outdated():
+def load_tree() -> None:
+    """The passive tree with the pictures of your class, also a newer one after an update of the app. Without a connection the old one stays in use."""
+    if OFFLINE:
         return
+    failed, show = False, lambda i, n: LOADING.step("tree", i, n)
     try:
-        tree.ensure((tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid"))
+        if not (tree.DIR / "compact.json").exists():
+            tree.ensure(progress=show)  # it knows the classes
+        tree.ensure((tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid"), show)
+        tree_texts(load=True)
     except Exception as e:  # noqa: BLE001 - next attempt in the loop
+        failed = True
         translation.report(f"Passive tree: {e}")
+    finally:
+        LOADING.done("tree", failed)
 
 
 def check_loop() -> None:
@@ -2525,12 +2557,15 @@ def check_loop() -> None:
         if reason := gamedata.is_due(patch_key()):
             load_game_data(reason)
     while True:
-        for job in (lambda: gamedata.monsters(load=True),  # a small file a week, for armour and evasion in per cent
-                    complete_gear, renew_tree, load_images, lambda: C is None or load_missing_supports(), check_patch, game_data):
+        LOADING.plan("tree", "images", "patch", "game_data")
+        for part, job in ((None, lambda: gamedata.monsters(load=True)),  # a small file a week, for armour and evasion in per cent
+                          (None, complete_gear), ("tree", load_tree), ("images", load_images), (None, lambda: C is None or load_missing_supports()), ("patch", check_patch), ("game_data", game_data)):
             try:
                 job()
             except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time, and the others go on
                 translation.problem(e, "check_loop")
+            finally:
+                LOADING.done(part)
         time.sleep(6 * 3600)
 
 
@@ -3987,7 +4022,7 @@ def pob_character(char: dict | None = None) -> dict:
     if not (char.get("sync") or {}).get("life"):
         raise RuntimeError("Read your character panel first. The app compares its values with the ones of Path of Building 2.")
     if char.get("class") and not (tree.DIR / "compact.json").exists():
-        raise RuntimeError("The passive tree is not loaded yet. It is downloaded when you open the Passive Tree tab.")
+        raise RuntimeError("The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.")
     cl, asc = tree.find_class(char["class"]) if char.get("class") else (None, None)
     if not cl:
         raise RuntimeError("The class of your character is not known yet.")
@@ -4622,6 +4657,75 @@ def pob_ready() -> pob_calc.Asked | None:
         return pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError):
         return None
+
+
+def craft_pending(where: str, id_: str) -> int:
+    item, text, slot = craft_item(where, id_)
+    return craft_steps(item, text, slot, where)["pending"] if item else 0
+
+
+def preload_key() -> tuple:
+    """Everything the numbers in the tabs depend on."""
+    asked = pob_ready()
+    files = (C.gear, C.drops, C.kept, C.stash, C.skills, C.tree, C.guide_gems, tree.DIR / "compact.json", gamedata.DIR / "mods.json", gamedata.DIR / "supports.json")
+    char = read_char()
+    return (C.dir, language_of_game(), char.get("class"), char.get("act"), asked.key if asked else None, *(p.stat().st_mtime_ns if p.exists() else 0 for p in files))
+
+
+STUCK_S = 60
+
+
+def preload() -> None:
+    """What the tabs would otherwise only ask for when they are opened: the tree, the quests and all numbers of Path of Building 2. Whatever a tab asks for in the meantime comes first."""
+    LOADING.plan(*(() if OFFLINE else ("tree", "quests")), *(("calculations",) if pob_ready() else ()))
+    try:
+        load_tree()
+        LOADING.step("quests")
+        LOADING.done("quests", failed=not all_quests()["list"])
+        with CALCULATOR.ahead():
+            preload_calculations()
+    finally:
+        for part in ("quests", "calculations"):
+            LOADING.done(part)
+
+
+def preload_calculations() -> None:
+    own, loot, passives, skills, look_for, craft = loading.STEPS
+    LOADING.step("calculations", text=own)
+    while pob_status()["checking"]:
+        CALCULATOR.wait(.5)
+    asked = pob_ready()
+    if not asked or not pob_status()["ok"]:
+        return
+    items = lambda: sum(bool((va.get("pob") or {}).get("pending")) for d in (*drops_with_comparison(), *kept_with_comparison()) for va in (d["comparison"] or {}).get("variants", []))  # noqa: E731
+    jobs = [(loot, items), (passives, lambda: pob_tree()["pending"]), (skills, lambda: pob_supports()["pending"]), (look_for, lambda: pob_wanted()["pending"])]
+    jobs += [(craft, lambda where=where, id_=id_: craft_pending(where, id_)) for where, ids in
+             (("worn", [s["slot"] for s in craft_worn()["slots"]]), ("loot", [d["id"] for d in read_drops()]), ("kept", [d["id"] for d in read_kept()])) for id_ in ids]
+    left = [0 if CALCULATOR.full(asked) else job() for _, job in jobs]  # asks for everything once, so it is known how much it is
+    total = CALCULATOR.waiting()
+    for (text, job), before in zip(jobs, left):
+        moved = time.monotonic()
+        while before and (now_ := job()) and time.monotonic() - moved < STUCK_S:
+            if now_ != before:
+                before, moved = now_, time.monotonic()
+            LOADING.step("calculations", total - CALCULATOR.waiting(), total, text)
+            CALCULATOR.wait(.5)
+            time.sleep(.3)
+
+
+def preload_loop() -> None:
+    """At the start, and again whenever something has changed and nothing else has for a moment."""
+    done = before = None
+    while True:
+        try:
+            key = preload_key()
+            if key != done and (key == before or done is None):
+                done = key  # before it, whatever changes meanwhile counts again
+                preload()
+            before = key
+        except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time
+            translation.problem(e, "preload_loop")
+        time.sleep(5)
 
 
 def undo_pob_code() -> dict:
@@ -5625,13 +5729,15 @@ class Handler(BaseHTTPRequestHandler):
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
-                    "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False},
+                    "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False}, "loading": LOADING.running(),
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off()},
                     "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
+            if u.path == "/api/loading":
+                return self._json(LOADING.shown())
             if u.path == "/api/drops":
                 return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(),
                                    "drops_hash": drops_hash()})
@@ -6610,10 +6716,13 @@ def main():
         translation.report(f"Cleaning up after the update: {e}")
     if not args.offline:
         threading.Thread(target=update_loop, daemon=True).start()
-    if not args.offline and language_of_game() != "en":
+    in_english = language_of_game() == "en"
+    LOADING.plan(*(() if args.offline else ("tree", "images", "quests", "patch", "game_data")), *(() if args.offline or in_english else ("language",)), *(("calculations",) if pob_settings()["on"] else ()))
+    if not args.offline and not in_english:
         threading.Thread(target=prepare_language, daemon=True).start()
     if not args.offline:
         threading.Thread(target=check_loop, daemon=True).start()
+    threading.Thread(target=preload_loop, daemon=True).start()
     try:
         add_quests_from_guide()
     except Exception as e:  # noqa: BLE001 - the start must not fail because of this

@@ -33,6 +33,13 @@ Messages and errors are in `_app\armory.log`. `Start Armory (console).cmd` shows
 
 If an older Armory is still running, the new one closes it. After an update the overlay reloads itself, and the browser asks you to reload the page.
 
+**The app loads everything as soon as it starts**, so that no tab has to load when you open it: the passive tree, images, quests, patch notes, game data and all [damage numbers](#damage-and-the-largest-hits-you-survive). A bar at the bottom right shows how far it is and what it is at. Click it to see every part, × hides it.
+
+- **You can use the app in the meantime.** Whatever you open gets its numbers first.
+- **The damage numbers take the longest**, often a minute if you have many items and skills. They run with low priority, so that the game comes first.
+- **After a change**, for example a new item, a level or a passive, the app calculates again by itself. The bar only comes back if that takes more than a few seconds.
+- **Something could not be loaded?** The bar says what it is. The app goes on with the data it has and tries again by itself.
+
 ## Characters and setup
 
 Each character has its own folder next to `_app`. You switch characters at the top left. If another character that you have set up levels or dies in the game, the app switches by itself, but never while the AI is answering.
@@ -141,7 +148,7 @@ Every modifier is calculated in the best tier an item of your level can have, in
 **Before there are any numbers, the app checks them.** Life, Mana, Energy Shield, Spirit, attributes and resistances have to be the same as in your character panel, and every item and passive has to arrive. If something does not match, the app shows what it is instead of a number. The usual reasons are an old character panel or an attribute that is missing in the passive tree.
 
 - **What it needs:** your gear, your character panel, your passive tree and your skills. An [export code](#path-of-building-2) fills in all of them.
-- **What it does with Path of Building 2:** it reads the program files and calculates in the background, without a window. It never sees your builds and changes nothing. You can keep using and updating the program. It ends by itself after ten minutes without a new item.
+- **What it does with Path of Building 2:** it reads the program files and calculates in the background, without a window. It never sees your builds and changes nothing. You can keep using and updating the program. It ends by itself after ten minutes with nothing new to calculate.
 - **The AI gets the same numbers** when it judges an item, compares your skills with the guide, or answers a question in the Advisor.
 - **Not found?** With the version without an installer, enter its folder.
 - **Your skills need more Spirit than you have:** you have recorded more persistent skills than you can switch on. All of them count, so remove the ones you do not use in the Skills tab.
@@ -393,7 +400,7 @@ The app follows the game log:
 - Quests that give **passive points** can be ticked off by themselves, because the game writes that into its log. Switch it on in the Settings tab. If several are possible, the app asks. The other rewards are not in the log.
 - Some quests let you choose. **★** is what your guide takes. The app finds it in the text of the guide that you pasted in the setup. If the guide says nothing, **Ask AI** prepares the question for the Advisor.
 - Click the reward you have taken. If you only tick the quest, the app assumes the one from your guide.
-- **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw and is loaded the first time you open the tab.
+- **All quests** under each act opens the complete list with main and side quests, their rewards and what to do, in the language of your game. It comes from poe2db.tw.
 
 The **quest tracker** shows the open rewards of your act on top of the game. Drag it by its header, ▾ collapses it, ✓ ticks off a reward and × hides it until the next area with a reward. It never takes the focus from the game. You can switch it off with a right-click on the tray icon or in the settings of the overlay.
 
