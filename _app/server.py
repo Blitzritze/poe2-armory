@@ -1689,7 +1689,7 @@ def keep(text: str, reason: str, found: str = "", vendor: bool = False, id_: str
 def keep_copied(item: dict, text: str) -> str:
     """Keep mode: a copied item goes on the list. If it is there already and you have crafted on it, the entry is updated."""
     text = same_text(text)
-    with LOCK:
+    with LOCK, all_or_nothing(C.kept, C.drops, C.history, archive_file()):
         items = read_kept()
         if any(a["text"] == text for a in items):
             return "already kept"
@@ -1702,7 +1702,7 @@ def keep_copied(item: dict, text: str) -> str:
                 add_to_history(f"{item['name']} updated (in the stash)")
                 return "Kept, updated"
         keep(text, ai_advice(item["name"]), found=moved["time"] if moved else "")
-    add_to_history(f"{item['name']} kept (in the stash)")
+        add_to_history(f"{item['name']} kept (in the stash)")
     return "Kept"
 
 
@@ -1758,7 +1758,7 @@ def gear_mode(on: bool, setup: bool = False, weapon_set: int = 1) -> None:
 
 def wear_copied(item: dict, text: str, slot: str | None = None) -> str:
     """Puts a copied item into its slot, or into the one you have chosen. What was there goes to the archive. Returns what is shown for it."""
-    with LOCK:
+    with LOCK, all_or_nothing(C.gear, C.drops, C.history, archive_file()):
         slot = slot or setup_slot(item)
         if not slot:
             return "already recorded"
@@ -1781,10 +1781,10 @@ def wear_copied(item: dict, text: str, slot: str | None = None) -> str:
         off = [(s, t) for s, t in off if t not in after.values()]
         headers = [(f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in off]
         put_in_archive(headers)
-        STATUS.setdefault("_gear_done", []).append(slot)
         take_from_loot(copied)
         label, old = poeitem.SLOT_LABEL.get(slot, slot), there["name"] if off and there else None
         add_to_history(f"{item['name']} recorded as {label}." if not old else f"{item['name']} recorded as {label}, {old} taken off.")
+        STATUS.setdefault("_gear_done", []).append(slot)
         # With two rings or several charms the app cannot know which one is gone. So it says what it has done, and it can be the other one
         similar = [s for s in (weapon_slots(item, equip) if slot.startswith(("weapon", "offhand")) else [s for s in ("ring1", "ring2", *poeitem.CHARM_SLOTS) if s[:4] == slot[:4] and equip.get(s)]) if s != slot] if old else []
         STATUS["gear_last"] = {"slot": slot, "label": label, "name": item["name"], "old": old, "others": [{"slot": s, "label": poeitem.SLOT_LABEL[s], "name": (equip.get(s) or {}).get("name")} for s in similar]}
@@ -5306,7 +5306,7 @@ class Handler(BaseHTTPRequestHandler):
                         add_to_history(f"{kind} archived: " + ", ".join(names[:8]) + (" …" if len(names) > 8 else ""))
                 return self._json({"ok": True})
             if u == "/api/drops/keep":
-                with LOCK:
+                with LOCK, all_or_nothing(C.kept, C.drops, C.stash, C.history, archive_file()):
                     everything = read_drops()
                     e = next((x for x in everything if x["id"] == d.get("id")), None)
                     if not e:
@@ -5317,10 +5317,10 @@ class Handler(BaseHTTPRequestHandler):
                     keep(text_stash, ai_advice(name), e["time"], e["vendor"], e["id"])
                     put_in_archive([(drop_header(e), e["text"])])  # as if archived: craft recognition still finds it
                     write_drops([x for x in everything if x["id"] != e["id"]])
-                add_to_history(f"{name} kept (in the stash){purchase}")
+                    add_to_history(f"{name} kept (in the stash){purchase}")
                 return self._json({"ok": True})
             if u == "/api/kept":
-                with LOCK, all_or_nothing(C.gear, C.kept, archive_file()):
+                with LOCK, all_or_nothing(C.gear, C.kept, C.history, archive_file()):
                     items = read_kept()
                     a = next((x for x in items if x["id"] == d.get("id")), None)
                     if not a:
@@ -5359,7 +5359,7 @@ class Handler(BaseHTTPRequestHandler):
                     write_drops(everything)
                 return self._json({"ok": True})
             if u == "/api/drops/equip":
-                with LOCK, all_or_nothing(C.gear, C.kept, C.drops, archive_file()):
+                with LOCK, all_or_nothing(C.gear, C.kept, C.drops, C.stash, C.history, archive_file()):
                     everything = read_drops()
                     e = next((x for x in everything if x["id"] == d.get("id")), None)
                     slot = d.get("slot")

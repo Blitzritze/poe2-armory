@@ -87,6 +87,15 @@ class Equip(Demo):
             return self.post("/api/drops/equip", {"id": server.read_drops()[0]["id"], "slot": "gloves", "keep_old": True})
         return self.post("/api/kept", {"id": next(a["id"] for a in server.read_kept() if "Entropy Vise" in a["text"]), "action": "equip", "slot": "gloves", "keep_old": True})
 
+    def keep(self):
+        return self.post("/api/drops/keep", {"id": server.read_drops()[0]["id"]})
+
+    def copy(self, mode, slot=None):
+        """An item is copied in the game while a mode is on."""
+        with mock.patch.multiple(server, show_card=mock.Mock(), beep=mock.Mock()), mock.patch.dict(server.STATUS, {"gear_mode": False, "keep_mode": False, mode: True}):
+            server.take_item(poeitem.parse(GLOVES), GLOVES)
+            return dict(server.STATUS)
+
     def unchanged(self, files, action):
         """Whatever cannot be written: afterwards everything is as it was, and nothing is left over."""
         content = lambda: {p.relative_to(self.base).as_posix(): p.read_bytes() for p in self.base.rglob("*") if p.is_file() and p.suffix != ".tmp" and p.parent.name != "backups"}  # noqa: E731
@@ -105,8 +114,9 @@ class Equip(Demo):
 
     def test_one_file_cannot_be_written(self):
         self.assertEqual(self.places(), {"gear": ["Victory Nails"], "loot": ["Cerulean Sombre Gloves of Triumph"], "stash": ["Entropy Vise"], "archive": []})
-        self.unchanged(("gear.txt", "archive", "drops.txt"), lambda: self.assertEqual(self.equip("loot"), 500))
-        self.unchanged(("gear.txt", "archive", "kept.json"), lambda: self.assertEqual(self.equip("stash"), 500))
+        self.unchanged(("gear.txt", "archive", "drops.txt", "history.md", "kept.json"), lambda: self.assertEqual(self.equip("loot"), 500))
+        self.unchanged(("gear.txt", "archive", "kept.json", "history.md"), lambda: self.assertEqual(self.equip("stash"), 500))
+        self.unchanged(("kept.json", "archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.keep(), 500))
 
     def test_no_space_for_the_copies(self):
         """The old content is copied before. If there is no space for that, the action does not begin."""
@@ -119,6 +129,25 @@ class Equip(Demo):
             return copy(a, b)
         with mock.patch.object(shutil, "copy2", fail):
             self.unchanged(("",), lambda: self.assertEqual(self.equip("stash"), 500))
+
+    def test_the_price_is_not_paid_twice(self):
+        """An item from the market takes its price off the stock, but only when it is equipped or kept."""
+        server.write_drops([])
+        server.new_drop(GLOVES + "\n--------\nNote: ~b/o 2 divine")
+        server.new_drop(OTHER)
+        server.set_stash("Divine Orb", 10)
+        for action in (lambda: self.equip("loot"), self.keep):
+            self.unchanged(("drops.txt", "history.md"), lambda: self.assertEqual(action(), 500))
+        self.assertEqual(self.keep(), 200)
+        self.assertEqual(server.read_stash()["items"]["Divine Orb"]["amount"], 8)
+
+    def test_gear_and_keep_mode(self):
+        """The item you were wearing is only in the app: it is gone if it is neither worn nor in the archive."""
+        self.unchanged(("gear.txt", "archive", "drops.txt", "history.md"), lambda: self.copy("gear_mode"))
+        self.unchanged(("kept.json", "archive", "drops.txt", "history.md"), lambda: self.copy("keep_mode"))
+        with self.failing("history.md"):
+            self.assertEqual(self.copy("gear_mode").get("_gear_done"), [], "it is not recorded")
+        self.assertEqual(self.copy("gear_mode")["gear_last"]["old"], "Victory Nails")
 
 
 class Backup(Demo):
