@@ -27,6 +27,7 @@ ENOUGH = 4  # of a text next to a value: items also have lines that are not in t
 SHORTEST = 5  # shorter pieces are often part of a random name of a rare item
 _VALUE = re.compile(r"\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)|\d+(?:\.\d+)?")
 _SPECIAL = re.compile(r"[.()\[\]{}*?^$|\\]")
+_REPEATED = re.compile(r"\)[*+{]")  # a repeated group: with another repetition inside it can keep the app busy forever
 
 
 # --- What there is ------------------------------------------------------------------------------------
@@ -346,6 +347,9 @@ def read(string: str, words: Words) -> dict:
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
         term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
         no = term.startswith("!")
+        if _REPEATED.search(term):
+            choice["rest"].append(whole)
+            continue
         try:
             rx = re.compile(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), re.I)
         except re.error:

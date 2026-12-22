@@ -1,5 +1,6 @@
 """Search strings by clicking, without an AI. The data are a small part of real ones. Run: python -m unittest discover tests"""
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -124,6 +125,15 @@ class Builder(unittest.TestCase):
         self.assertEqual([m["text"] for m in c["rows"][0]["mods"]], [FIRE, COLD])
         self.assertIn('"!corrupted"', c["rest"])
         self.assertIn('"(broken"', c["rest"])
+
+    def test_a_string_that_would_keep_the_app_busy_forever(self):
+        """A repeated group with a repetition inside. In a process of its own: such an expression cannot be interrupted."""
+        program = ("import sys, test_search_builder as t; from unittest import mock\n"
+                   "with mock.patch.object(t.gamedata, 'data', lambda: t.DATA): print(t.sb.read(sys.argv[1], t.sb.Words()))")
+        for term in (r'"(.*)*x!"', r'"!(\w+\s?)+~"', '"(?:a|b|.*){2,}~"'):
+            r = subprocess.run([sys.executable, "-B", "-c", program, f'{term} "fire res"'], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=10)
+            self.assertIn(f"'rest': {[term]!r}", r.stdout, r.stderr)
+            self.assertIn(FIRE, r.stdout)
 
     def test_another_language(self):
         class German:
