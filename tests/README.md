@@ -9,6 +9,10 @@
 - `test_ai_requests.py`: what the app asks the AI is English in every language of the app, and the answers are read correctly. No real AI is called.
 - `test_copying.py`: what happens to copied items in every mode, copying the same item again, keeping what is taken off.
 - `test_profiles.py`: deleting characters and putting them back.
+- `test_item_text.py`: odd item texts: strange price notes, long gaps, corrupted and enchanted items.
+- `test_data_files.py`: files of the app with a wrong letter or a mark at the start, as an editor may save them.
+- `test_interrupted.py`: a full disk or a file that is open in another program, in the middle of an action.
+- `test_page.py`: single functions of the page, run by Node.js without a browser.
 - `test_languages.py`: the language files, and the note about translations that nobody has proofread. Needs Node.js.
 - `compare`: compares two versions of the app, see below.
 
