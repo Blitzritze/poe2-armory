@@ -36,7 +36,8 @@ def there(text: str) -> dict:
     """How Path of Building 2 describes an item that has arrived completely."""
     i = poeitem.parse(text)
     v = {k: poeitem._num(x) for k, x in i["properties"] if k == "Energy Shield"}
-    return {"base": "x", "lines": {"explicitModLines": [poeitem.clean(x) for m in i["mods"] for x in m["lines"]], "runeModLines": i["runes"]}, "unread": [], "energy_shield": v.get("Energy Shield")}
+    return {"base": "x", "lines": {"explicitModLines": [poeitem.clean(x) for m in i["mods"] for x in m["lines"]], "runeModLines": i["runes"]}, "unread": [], "energy_shield": v.get("Energy Shield"),
+            "grants": bool(i["skills"])}
 
 
 def text_of(node) -> str:
@@ -394,6 +395,36 @@ class Calculating(unittest.TestCase):
         self.assertEqual([x[0] for x in self.process.asked], ["load", "skills", "parts", "ignored", "load", "skills"])
         self.until(lambda: self.c.item(a, "ring2", RING))
         self.assertEqual([x[0] for x in self.process.asked][6:], ["load", "item"], "the old weapon is back before the next item")
+
+    def test_an_item_that_grants_a_skill_is_loaded_too(self):
+        """Path of Building 2 only adds such a skill, for example a herald, when it loads a character. It stays there without the item."""
+        grants = RING.replace("Item Level: 40", "Item Level: 40\n--------\nGrants Skill: Level 12 Herald of Thunder")
+        for name, worn, new, how in (("put on", RING, grants, ["item", "load", "skills"]), ("taken off", grants, RING, ["item", "load", "skills"]), ("neither", RING, STAFF, ["item"])):
+            with self.subTest(name):
+                a = self.asked({"ring1": worn})
+                self.until(lambda: self.c.character(a))
+                self.process.asked.clear()
+                r = self.until(lambda: self.c.item(a, "ring1", new))
+                self.assertEqual(([x[0] for x in self.process.asked], r["skills"][0]["hit"]), (how, 0.0))
+
+    def test_a_passive_that_grants_a_skill_is_loaded_too(self):
+        """If it has no connection to the others, Path of Building 2 leaves it out. Then the answer is the one without the skill."""
+        real, a = self.process.ask, self.asked()
+
+        def ask(p, command, *arguments):
+            r = real(p, command, *arguments)
+            if command == "load":
+                p.nodes = pob_code.passives(pob_code.read(arguments[0])["trees"][0])["nodes"]
+                r["passives"] = [k for k in p.nodes if k != "8"]
+            if command == "skills" and "7" in p.nodes:
+                r["skills"][0]["AverageDamage"] = 300
+            return {**r, "grants": True} if command == "nodes" else r
+        with mock.patch.object(self.process, "ask", ask):
+            for ids, damage in ((("7",), 300), (("8",), 105), (("-12",), 100)):
+                with self.subTest(ids):
+                    self.assertEqual(self.until(lambda ids=ids: self.c.more(a, "nodes", ids))["sets"][1][0]["AverageDamage"], damage)
+            self.until(lambda: self.c.item(a, "ring2", RING))
+        self.assertEqual([x[0] for x in self.process.asked][-2:], ["load", "item"], "the character is as before again")
 
     def test_refused(self):
         for name, change, reason in (("values", {"stats": {**STATS, "Life": 945}}, "Life: 900 in the game, 945 in Path of Building 2"),

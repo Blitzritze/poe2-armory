@@ -564,7 +564,7 @@ class Calculator:
             return known if what is None else {"refused": True}
         if what[0] in MORE:
             self._load(folder, build(c, gear, enemy))
-            return self._nodes(known, what[1]) if what[0] == "nodes" else self._supports(known, *what[1])
+            return self._nodes(asked, known, what[1]) if what[0] == "nodes" else self._supports(known, *what[1])
         slot, text = what
         sets, number = known["sets"], next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
         if number:  # another weapon can also change the offhand and the set, so it is loaded like a character of its own
@@ -575,18 +575,27 @@ class Calculator:
             stats = (known["stats"], answer["stats"]) if number == 1 else ({}, {})
             skills = skill_changes(before, after, number)
         else:
-            self._load(folder, build(c, gear, enemy))
+            worn = self._load(folder, build(c, gear, enemy))["items"].get(SLOTS[slot]) or {}
             answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in sets}
-            item = next(iter(answers.values()))["item"]
-            stats = known["stats"], next(iter(answers.values()))["stats"]
-            skills = skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
+            item, after = next(iter(answers.values()))["item"], next(iter(answers.values()))["stats"]
+            if item.get("grants") or worn.get("grants"):  # a skill comes or goes with it
+                after = self._load(folder, build(c, {**gear, slot: text}, enemy))["stats"]
+                answers = {n: self.process.ask("skills", n) for n in sets}
+            stats, skills = (known["stats"], after), skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
         if bad := item_problems(text, item):
             return {"unknown": bad}
         return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
 
-    def _nodes(self, known: dict, ids: tuple[str, ...]) -> dict:
-        answers = {n: self.process.ask("nodes", n, ",".join(ids)) for n in known["sets"]}
-        return {"stats": next(iter(answers.values()))["stats"], "sets": {n: a["skills"] for n, a in answers.items()}}
+    def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
+        answers, c = {n: self.process.ask("nodes", n, ",".join(ids)) for n in known["sets"]}, asked.character
+        stats = next(iter(answers.values()))["stats"]
+        if any(a.get("grants") for a in answers.values()):  # a skill comes or goes with them
+            nodes = {k: s for k, s in c["tree"]["nodes"].items() if f"-{k}" not in ids} | {k: "main" for k in ids if not k.startswith("-")}
+            c = {**c, "tree": {**c["tree"], "nodes": nodes}}
+            loaded = self._load(asked.folder, build(c, asked.gear, asked.enemy))
+            if not missing_parts(c, loaded):  # it does not take passives without a connection
+                stats, answers = loaded["stats"], {n: self.process.ask("skills", n) for n in known["sets"]}
+        return {"stats": stats, "sets": {n: a["skills"] for n, a in answers.items()}}
 
     def _supports(self, known: dict, place: int, names: tuple[str, ...]) -> dict:
         n = next((k for k, skills in known["sets"].items() if place <= len(skills) and not skills[place - 1]["off"]), next(iter(known["sets"])))

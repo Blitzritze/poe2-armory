@@ -210,7 +210,8 @@ local function describe(item)
 	local weapon = item.weaponData and item.weaponData[1] or {}
 	return { name = item.name, base = item.baseName or "", rarity = item.rarity, quality = item.quality, level = item.requirements and item.requirements.level,
 		runes = item.runes, lines = lines, unread = unread(item), armour = armour.Armour, evasion = armour.Evasion, energy_shield = armour.EnergyShield,
-		physical_min = weapon.PhysicalMin, physical_max = weapon.PhysicalMax, attacks = weapon.AttackRate, crit = weapon.CritChance }
+		physical_min = weapon.PhysicalMin, physical_max = weapon.PhysicalMax, attacks = weapon.AttackRate, crit = weapon.CritChance,
+		grants = item.grantedSkills and item.grantedSkills[1] ~= nil }
 end
 
 local function slots()
@@ -296,7 +297,8 @@ function commands.ignored() return { lines = ignoredLines() } end
 function commands.skills(set) return { skills = skills(tonumber(set)) } end
 function commands.parts(set) return { parts = parts(tonumber(set)) } end
 
--- What the numbers are with another item. slot: as in the sources, for example “Ring 1”
+-- What the numbers are with another item. slot: as in the sources, for example “Ring 1”. grants, here and for passives: something in it brings a skill,
+-- for example a herald. The sources only add such a skill, or take it away, when they load a character
 function commands.item(set, slot, text)
 	if not build.itemsTab.slots[slot] then
 		error("unknown slot " .. tostring(slot), 0)
@@ -319,8 +321,13 @@ function commands.nodes(set, ids)
 		end
 		(sign == "-" and remove or add)[node] = true
 	end
-	local what = { addNodes = add, removeNodes = remove }
-	return { stats = numbers(calculate(tonumber(set), what).player.output, STATS), skills = skills(tonumber(set), what) }
+	local what, grants = { addNodes = add, removeNodes = remove }, false
+	local out = { stats = numbers(calculate(tonumber(set), what).player.output, STATS), skills = skills(tonumber(set), what) }
+	for _, list in ipairs({ add, remove }) do
+		for node in pairs(list) do grants = grants or node.grantedSkills ~= nil and node.grantedSkills[1] ~= nil end
+	end
+	out.grants = grants
+	return out
 end
 
 -- What supports do for a skill: index: its place in the order of the app. Answers {base, without = {one for every own support}, with = {one for every
