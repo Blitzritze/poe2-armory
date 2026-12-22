@@ -17,7 +17,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 LANGUAGES = APP / "static" / "languages"
-INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/answer.html", "static/dialog.js", "static/fold.js", "static/build-file.js", "static/pob-code.js", "static/pob-calc.js", "static/pob-more.js", "static/wanted.js", "static/loot.js", "static/character.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
+INTERFACE = ["static/index.html", "static/tracker.html", "static/card.html", "static/answer.html", "static/dialog.js", "static/fold.js", "static/build-file.js", "static/pob-code.js", "static/pob-calc.js", "static/pob-more.js", "static/wanted.js", "static/craft.js", "static/loot.js", "static/character.js", "static/app.js", "static/tree.js", "static/setup.js", "static/endgame.js",
              "static/campaign.js", "static/death.js", "static/search.js", "static/skills.js", "static/ai.js", "static/updates.js", "static/settings.js", "static/self-test.js", "static/theme.js", "static/overlay.js", "overlay/main.js"]
 PYTHON = ["server.py", "deaths.py", "death_image.py", "poeitem.py", "pob_code.py", "pob_calc.py", "endgame.py", "campaign.py", "quests.py", "tree.py", "build_file.py", "tree_image.py", "gamedata.py", "game_language.py", "updates.py", "images.py", "ai.py", "ai_accounts.py", "characters.py", "next_steps.py", "self_test.py", "search_builder.py", "item_card.py"]
 FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "problem", "addition", "affixes", "topic", "source"}  # dict keys whose values are displayed

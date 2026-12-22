@@ -60,6 +60,7 @@ import search_builder
 import self_test
 import translation
 import wanted
+import crafts
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC = APP_DIR / "static"
@@ -1350,7 +1351,7 @@ def kept_with_comparison() -> list[dict]:
         add_summary(comparison, z)
         new = ai_advice(item["name"]) if item else ""
         current = new if new and new[1:17] > a["time"][:16] else ""
-        out.append({**a, "item": gamedata.enrich(item), "crafting": gamedata.crafting(item, stash),
+        out.append({**a, "item": gamedata.enrich(item), "crafting": crafts.short(crafts.steps(item, stash)),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
                     "comparison": comparison,
                     "verdict": ai_verdict(item["name"], a["time"]) if current else None, "reason_now": current})
@@ -4239,6 +4240,73 @@ def pob_wanted() -> dict:
     return {**out, "slots": slots, "skills": skills, "level": level}
 
 
+def craft_item(where: str, id_: str) -> tuple[dict | None, str, str | None]:
+    """(item, its text, the slot it is for). where: “worn” with the slot as id, “loot” or “kept”."""
+    if where == "worn":
+        equip, raw = read_gear()
+        same = raw.get(id_) == poeitem.SAME  # the weapon of set 1 is also in set 2
+        return (equip.get(id_) if not same else None), raw.get(id_) or "", id_
+    d = next((x for x in (read_drops() if where == "loot" else read_kept()) if x["id"] == id_), None)
+    item = poeitem.parse(d["text"]) if d else None
+    if not item:
+        return None, "", None
+    z = state()
+    comparison = poeitem.compare(item, z["equip"], z["char"])
+    slots = [va["slot"] for va in (comparison or {}).get("variants", []) if not va.get("also")]
+    return item, d["text"], comparison.get("best") if (comparison or {}).get("best") in slots else next(iter(slots), None)
+
+
+def craft_worn() -> dict:
+    """What you wear and what of your stash works on it, without numbers: {"slots": [{"slot", "label", "item", "short"}]}"""
+    (equip, raw), stash = read_gear(), read_stash()["items"]
+    slots = [{"slot": s, "label": poeitem.SLOT_LABEL[s], "item": equip[s]["name"], "short": crafts.short(crafts.steps(equip[s], stash))}
+             for s in poeitem.WORN_SLOTS if equip.get(s) and raw.get(s) != poeitem.SAME]
+    slots = [s for s in slots if s["short"]]
+    return with_words({"slots": slots}, *(x for s in slots for x in (s["item"], *s["short"]["names"])))
+
+
+def craft_advice(where: str, id_: str) -> dict:
+    """The steps of crafts.py for one item, with what every modifier would change for the character: {"steps", "way", "item", "level", "pob", "pending"}"""
+    item, text, slot = craft_item(where, id_)
+    if not item:
+        raise RuntimeError("This item is no longer there.")
+    stash, own = read_stash()["items"], crafts.affixes(item)
+    found = crafts.steps(item, stash)
+    asked, known, out = pob_more()
+    if known and not known["problems"] and slot and (worn_ := read_gear()[0].get(slot)) and poeitem.slot_type(item["class"]) in ("weapon", "offhand") and worn_["class"] != item["class"]:
+        known, out["other_weapon"] = None, True  # another kind of weapon can take the offhand away, and skills that need yours
+    if known and not known["problems"] and slot and found:
+        n = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+        base, now = crafts.loose(text), {k: known.get(k) for k in ("stats", "stats_of", "sets")}
+        before = CALCULATOR.more(asked, "like", (slot, base))
+        out["pending"] += before is None
+
+        def effect(changed: str) -> tuple[dict | None, bool]:
+            """(what it changes, whether the item is then better than the one that is worn)"""
+            after = CALCULATOR.more(asked, "like", (slot, changed))
+            out["pending"] += after is None
+            if not before or not after or set(after.get("unknown") or []) - set(before.get("unknown") or []):  # a line that it does not understand has no number
+                return None, False
+            all_ = pob_effect(now, after, n)
+            return pob_effect(before, after, n), bool(where != "worn" and all_ and wanted.value(all_) >= wanted.LEAST)
+        out["better"] = bool(where != "worn" and before and (all_ := pob_effect(now, before, n)) and wanted.value(all_) >= wanted.LEAST)
+        removed = {k: effect(crafts.without(base, k))[0] for k in sorted({k for s in found for k in s["loses"]})}
+        for s in found:
+            for m in s["mods"]:
+                changed = crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
+                m["effect"], better = effect(changed)
+                m["better"] = better and s["sort"] != "loses"  # the numbers are with everything the item has now, and here something of it goes
+                m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None
+            s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"]), "effect": removed[k], "value": round(wanted.value(removed[k]), 1) if removed[k] else None} for k in s["loses"]]
+    else:
+        for s in found:
+            s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"])} for k in s["loses"]]
+    way = crafts.way(item, stash)
+    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", "")) for z in x.split(" / ")]
+    return with_words({**out, "steps": found, "way": way, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
+                      *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb")
+
+
 def pob_way(way: list[str], nodes: dict, begin: set) -> tuple[str, ...]:
     """The passives of a way for Path of Building 2. Behind a point of one weapon set they only count in this set."""
     n = tree.only_set(way, nodes, begin)
@@ -5320,7 +5388,7 @@ def drops_with_comparison() -> list[dict]:
         pob_for(item, d["text"], comparison, z["equip"], asked)
         add_summary(comparison, z)
         h = craft_origin(d, z["equip"], archive) if item and not market else None
-        out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": gamedata.crafting(item, stash),
+        out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": crafts.short(crafts.steps(item, stash)),
                     "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
                     "comparison": comparison,
                     "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,
@@ -5539,6 +5607,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/death":
                 return self._json(death_shown(death_answer(q.get("time", [None])[0])))
+            if u.path == "/api/craft":
+                return self._json(craft_advice(q["from"][0], q["id"][0]) if q.get("id") and q.get("from") else craft_worn())
             if u.path == "/api/quests":
                 return self._json(all_quests())
             if u.path == "/api/search/options":

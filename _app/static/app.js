@@ -172,20 +172,6 @@ function baseHtml(b) {
   const z = k => L`${esc(G(b[k]))} <span class="quiet">(from level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].map(G).join(', '))})</span>`;
   return L`<div class="var-info">Base: ${z('own')}. For your level there is ${z('best')}.</div>`;
 }
-function craftingHtml(c) {
-  if (!c) return '';
-  const usable = c.essences.filter(e => e.usable), des = c.desecration, kn = des ? des.bones.filter(k => k.usable) : [];
-  const title = [usable.length ? L`${usable.length} essence${usable.length > 1 ? 's' : ''}` : '', c.sockets.length ? L`runes/cores (${c.sockets.length})` : '',
-    kn.length ? L`bones (${kn.length})` : ''].filter(Boolean).join(', ') || L('nothing suitable');
-  return L`<details class="more crafting"><summary>From your stash: ${title}</summary>` +
-    c.essences.map(e => `<div class="delta${e.usable ? '' : ' quiet'}"><span>${iconImg([e.name], 'mini-image')}${esc(G(e.name))} (${fmt(e.amount)})</span><span class="vn">${e.usable ? `${esc(LS(e.kind))}: ${esc(range(G(e.text)))}${e.unsure ? L(' · check in the game') : ''}` : esc(LS(e.reason))}</span></div>`).join('') +
-    (c.sockets.length ? L`<div class="small quiet tiers-divider">For sockets (item has ${c.socket_count}):</div>` : '') +
-    c.sockets.map(s => `<div class="delta"><span>${iconImg([s.name], 'mini-image')}${esc(G(s.name))} (${fmt(s.amount)})</span><span class="vn">${esc(G(s.text))}</span></div>`).join('') +
-    (des ? L`<div class="small quiet tiers-divider">Desecration, 1 of 3 mods at the Well of Souls${kn.length ? ` (${esc(LS(des.affixes))})` : ''}:</div>` +
-      des.bones.map(k => `<div class="delta${k.usable ? '' : ' quiet'}"><span>${iconImg([k.name], 'mini-image')}${esc(G(k.name))} (${fmt(k.amount)})</span><span class="vn">${esc(LS(k.reason) || [L('works'), LS(k.addition)].filter(Boolean).join(' · '))}</span></div>`).join('') +
-      (des.special.length ? L`<details class="more special"><summary>Special mods this can add (${des.special.length})</summary>` +
-        des.special.map(x => `<div class="delta"><span>${esc(LS(x.kind))}</span><span class="vn">${esc(range(G(x.text)))}</span></div>`).join('') + '</details>' : '') : '') + '</details>';
-}
 // A line of an item from a game in another language that is not in the dictionary: shown as it is, with a mark
 function unknownLine(z, show = esc) {
   const known = z.replace(/ \(untranslated\)$/, '');
@@ -412,7 +398,7 @@ function lootCard(d) {
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button>` + moreButton(extra) + '</div>' +
     `<div class="loot-extra" id="${extra}" ${openParts.has(extra) ? '' : 'hidden'}><div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category} · ${wikiLink(wikiName(it))}` +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>' +
-    baseHtml(d.base) + tiersHtml(it) + craftingHtml(d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
+    baseHtml(d.base) + tiersHtml(it) + craftBox('loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div><div class="window comparison">${r}</div></div>`;
 }
 // Items from a game in another language need a moment, when their type is copied for the first time
@@ -454,7 +440,7 @@ function keptRow(a) {
     `<span class="kept-say">${best ? summaryLine(best) : reason ? `<span class="quiet">${L('AI')}: ${esc(shortReason(reason))}</span>` : ''}</span>` +
     `${best ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<div class="kept-open">${reason ? L`<div class="kept-reason small">AI: ${esc(shortReason(reason, 99, 1200))}</div>` : ''}${inside}${others ? `<div class="button-group other-slots">${others}</div>` : ''}` +
-    `${baseHtml(a.base)}${tiersHtml(it)}${craftingHtml(a.crafting)}` +
+    `${baseHtml(a.base)}${tiersHtml(it)}${craftBox('kept', a.id, a.crafting)}` +
     L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;
 }
 function renderKept() {
@@ -815,7 +801,7 @@ async function poll(force) {
     if (force || txt !== stateText) {
       stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
-      tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
+      tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); window.loadCraft(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     if ($('#tab-campaign').classList.contains('active') && window.loadCampaign) {

@@ -1,0 +1,186 @@
+"""What can be made of an item with the stash. Run: python -m unittest discover tests"""
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
+import crafts  # noqa: E402
+import gamedata  # noqa: E402
+import poeitem  # noqa: E402
+import server  # noqa: E402
+from test_pob_calc import WithApp  # noqa: E402
+
+LIFE = [["Hale", 1, 1, ["Life"], "+(10-19) to maximum Life"], ["Healthy", 1, 10, ["Life"], "+(20-29) to maximum Life"], ["Robust", 1, 30, ["Life"], "+(30-39) to maximum Life"]]
+NORMAL = [*LIFE, ["Teal", 1, 5, ["Mana"], "+(20-29) to maximum Mana"], ["Stout", 1, 5, ["Shield"], "+(10-19) to maximum Energy Shield"], ["Spiked", 1, 5, ["Thorns"], "(5-9) Physical Thorns damage"],
+          ["of the Fox", 2, 5, ["Fire"], "+(6-10)% to Fire Resistance"], ["of the Bear", 2, 5, ["Cold"], "+(6-10)% to Cold Resistance"], ["of Light", 2, 5, ["Light"], "(5-9)% increased Light Radius"],
+          ["of Haste", 2, 60, ["Haste"], "(5-9)% increased Movement Speed"]]
+DATA = {"normal": NORMAL, "corrupted": [], "sockets": [["Iron Rune", "16% increased Armour"], ["Body Rune", "+60 to maximum Life"]],
+        "essence": [["Essence of Fire", 2, 1, ["Fire"], "+(21-25)% to Fire Resistance"], ["Essence of the Body", 1, 1, ["Life"], "+(80-99) to maximum Life"],
+                    *(["Essence of the Infinite", 2, 1, [g], "+(9-12) to Strength, Dexterity or Intelligence"] for g in ("Str", "Dex", "Int"))],
+        "perfect": [["Perfect Essence of the Body", 1, 1, ["LifePercent"], "(8-10)% increased maximum Life"], ["Swift Alloy", 2, 1, ["Cast"], "(9-12)% increased Cast Speed"]],
+        "desecrated": [["of Kurgal", 2, 20, ["Special"], "(5-9)% increased Area of Effect"], ["of Ulaman", 2, 65, ["Later"], "(5-9)% increased Duration"]]}
+MODS = {"life": '{ Prefix Modifier "Healthy" (Tier: 2) — Life }\n+25(20-29) to maximum Life', "mana": '{ Prefix Modifier "Teal" (Tier: 1) — Mana }\n+25(20-29) to maximum Mana',
+        "shield": '{ Prefix Modifier "Stout" (Tier: 1) }\n+12(10-19) to maximum Energy Shield', "fire": '{ Suffix Modifier "of the Fox" (Tier: 1) }\n+8(6-10)% to Fire Resistance',
+        "cold": '{ Suffix Modifier "of the Bear" (Tier: 1) }\n+8(6-10)% to Cold Resistance', "light": '{ Suffix Modifier "of Light" (Tier: 1) }\n6(5-9)% increased Light Radius',
+        "locked": '{ Fractured Suffix Modifier "of the Bear" (Tier: 1) }\n+8(6-10)% to Cold Resistance', "bone": '{ Desecrated Suffix Modifier "of Kurgal" (Tier: 1) }\n6(5-9)% increased Area of Effect'}
+
+
+def text(rarity: str, *mods: str, level=34, sockets="", rune="", flags="", kind="Gloves") -> str:
+    parts = [f"Item Class: {kind}\nRarity: {rarity}\nTest Grip\nPlate Gauntlets", "Armour: 50", "Requires: Level 10, 20 Str", *([f"Sockets: {sockets}"] if sockets else []), f"Item Level: {level}",
+             *([f"{rune} (rune)"] if rune else []), *(["\n".join(MODS[m] for m in mods)] if mods else []), *([flags] if flags else [])]
+    return "\n--------\n".join(parts)
+
+
+def stash(*names: str) -> dict:
+    return {n: {"amount": 3} for n in names}
+
+
+class Rules(unittest.TestCase):
+    def setUp(self):
+        for p in (mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": DATA, "Rings": DATA}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Gloves_str": DATA, "Rings": DATA}}, "index": {}})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def steps(self, item: str, *names: str) -> dict[str, dict]:
+        return {s["do"]: s for s in crafts.steps(poeitem.parse(item), stash(*names))}
+
+    def come(self, step: dict) -> set[str]:
+        return {m["name"] for m in step["mods"]}
+
+    def test_only_what_the_rarity_allows(self):
+        orbs = ("Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted Orb", "Chaos Orb", "Orb of Annulment", "Orb of Alchemy", "Essence of Fire", "Swift Alloy", "Gnawed Rib")
+        for item, do in ((text("Normal"), ["transmute", "alchemy"]), (text("Magic", "life"), ["essence", "augment", "regal", "alchemy", "annul"]), (text("Magic", "life", "fire"), ["regal", "alchemy", "annul"]),
+                         (text("Rare", "life", "fire", "cold"), ["exalt", "desecrate", "perfect", "chaos", "annul"]),
+                         (text("Rare", "life", "mana", "shield", "fire", "cold", "light"), ["desecrate", "perfect", "chaos", "annul"])):
+            with self.subTest(item.split("\n")[1], n=item.count("Modifier")):
+                self.assertEqual(sorted(self.steps(item, *orbs)), sorted(do))
+
+    def test_nothing_for_items_that_cannot_be_changed(self):
+        for item in (text("Rare", "life", flags="Corrupted"), text("Rare", "life", flags="Mirrored"), text("Unique", "life"), text("Rare", "life", kind="Life Flasks"), text("Rare", flags="Unidentified")):
+            self.assertEqual(self.steps(item, "Exalted Orb", "Regal Orb", "Iron Rune"), {})
+        self.assertEqual(crafts.steps(None, {}), [])
+        self.assertIsNone(crafts.short([]))
+
+    def test_the_missing_kind_is_certain(self):
+        self.assertEqual(self.steps(text("Magic", "life"), "Orb of Augmentation")["augment"]["kinds"], ["suffix"])
+        s = self.steps(text("Rare", "life", "mana", "shield", "fire"), "Exalted Orb")["exalt"]
+        self.assertEqual((s["sort"], s["kinds"], self.come(s)), ("open", ["suffix"], {"of the Bear", "of Light"}), "no second one of a group, and only up to the item level")
+
+    def test_the_best_tier_for_the_item_level(self):
+        for level, name in ((34, "Robust"), (20, "Healthy")):
+            self.assertIn(name, self.come(self.steps(text("Normal", level=level), "Orb of Transmutation")["transmute"]))
+
+    def test_greater_orbs_need_the_item_level(self):
+        names = ("Exalted Orb", "Greater Exalted Orb", "Perfect Exalted Orb")
+        for level, usable in ((34, 1), (35, 2), (50, 3)):
+            item = text("Rare", "life", level=level)
+            self.assertEqual([o["name"] for o in self.steps(item, *names)["exalt"]["orbs"]], list(names[:usable]))
+            self.assertEqual(crafts.way(poeitem.parse(item), stash(*names))[-1]["has"], 3 * usable)
+
+    def test_essences(self):
+        s = self.steps(text("Magic", "life"), "Essence of the Body", "Essence of the Infinite")
+        self.assertEqual((s["essence"]["orbs"][0]["name"], len(s["essence"]["mods"])), ("Essence of the Infinite", 1), "Life is there already, and the same line is not shown three times")
+        self.assertEqual(s["essence"]["sort"], "sure")
+
+    def test_a_perfect_essence_makes_room_in_its_own_kind(self):
+        full = self.steps(text("Rare", "life", "mana", "shield", "fire"), "Perfect Essence of the Body")["perfect"]
+        self.assertEqual((full["sort"], full["loses"]), ("loses", [0, 1, 2]))
+        self.assertEqual(self.steps(text("Rare", "life", "fire"), "Perfect Essence of the Body")["perfect"]["loses"], [0, 1], "with room it can be any")
+        self.assertEqual(self.steps(text("Rare", "life", "fire", "locked"), "Chaos Orb")["chaos"]["loses"], [0, 1], "a fractured one stays")
+
+    def test_bones(self):
+        s = self.steps(text("Rare", "life"), "Gnawed Rib", "Ancient Rib")["desecrate"]
+        self.assertEqual((s["sort"], [(o["name"], o["least"]) for o in s["orbs"]]), ("open", [("Ancient Rib", 40), ("Gnawed Rib", 0)]))
+        self.assertIn("of Kurgal", self.come(s))
+        self.assertNotIn("of Ulaman", self.come(s), "needs a higher item level")
+        self.assertEqual(self.steps(text("Rare", "life", "mana", "shield", "fire", "cold", "light"), "Gnawed Rib")["desecrate"]["sort"], "loses")
+        self.assertNotIn("desecrate", self.steps(text("Rare", "life", "bone"), "Gnawed Rib"))
+
+    def test_a_castle_material_raises_a_tier(self):
+        s = self.steps(text("Rare", "life", "mana"), "Sanguar Thread", "Sanguar Resin")["upgrade"]
+        self.assertEqual(([o["name"] for o in s["orbs"]], [(m["n"], m["name"], m["old"]) for m in s["mods"]]), (["Sanguar Thread"], [(0, "Robust", "+25(20-29) to maximum Life")]), "Mana has the best tier")
+        self.assertIn("upgrade", self.steps(text("Magic", "life", level=10), "Crimson Leather"), "the old name, and the item level does not limit the tier")
+        for item in (text("Rare", "life", level=36), text("Rare", "life", "locked"), text("Rare", "mana")):
+            self.assertNotIn("upgrade", self.steps(item, "Sanguar Thread"))
+
+    def test_forgemarks_replace_what_you_choose(self):
+        s = self.steps(text("Rare", "life", "fire"), "Scarlet Hide", "Incurable Hide")["forgemark"]
+        self.assertEqual(([o["name"] for o in s["orbs"]], s["loses"], s["choose"], s["mods"]), (["Scarlet Hide"], [0, 1], True, []))
+        self.assertNotIn("forgemark", self.steps(text("Rare", "life", "locked"), "Scarlet Hide"))
+
+    def test_runes_and_sockets(self):
+        s = self.steps(text("Rare", "life", sockets="S"), "Iron Rune", "Body Rune", "Artificer's Orb")
+        self.assertEqual((self.come(s["rune"]), s["rune"]["first"], "socket" in s), ({"Iron Rune", "Body Rune"}, "", False), "gloves have one socket")
+        s = self.steps(text("Rare", "life"), "Iron Rune", "Artificer's Orb")
+        self.assertEqual((s["rune"]["first"], "socket" in s), ("Artificer's Orb", True))
+        self.assertEqual(self.steps(text("Rare", "life"), "Iron Rune"), {}, "no socket and nothing to make one")
+        self.assertEqual(self.steps(text("Rare", "life", sockets="S", rune="+60 to maximum Life"), "Iron Rune"), {}, "the socket is in use")
+
+    def test_omens_only_if_they_change_something(self):
+        omens = ("Omen of Dextral Exaltation", "Omen of Greater Exaltation", "Omen of Sinistral Erasure", "Omen of Whittling")
+        s = self.steps(text("Rare", "life", "fire"), "Exalted Orb", "Chaos Orb", *omens)
+        self.assertEqual([[o["does"] for o in s[k]["omens"]] for k in ("exalt", "chaos")], [["suffix", "two"], ["removes prefix", "removes lowest"]])
+        s = self.steps(text("Rare", "life", "mana", "shield", "fire", "cold"), "Exalted Orb", *omens)
+        self.assertEqual(s["exalt"]["omens"], [], "one suffix is left anyway")
+
+    def test_the_way_to_six(self):
+        def way(item):
+            return [(w["name"], w["need"]) for w in crafts.way(poeitem.parse(item), {})]
+        self.assertEqual(way(text("Normal")), [("Orb of Transmutation", 1), ("Orb of Augmentation", 1), ("Regal Orb", 1), ("Exalted Orb", 3)])
+        self.assertEqual(way(text("Magic", "life", "fire")), [("Regal Orb", 1), ("Exalted Orb", 3)])
+        self.assertEqual(way(text("Rare", "life", "mana", "shield", "fire", "cold", "light")), [])
+
+    def test_the_item_without_a_modifier(self):
+        item = crafts.loose(text("Rare", "life", "fire", "cold", rune="+60 to maximum Life", sockets="S"))
+        self.assertNotIn("Armour: 50", item)
+        mods = lambda t: [m["name"] for m in crafts.affixes(poeitem.parse(t))]  # noqa: E731
+        self.assertEqual([mods(crafts.without(item, n)) for n in (0, 1, 2)], [["of the Fox", "of the Bear"], ["Healthy", "of the Bear"], ["Healthy", "of the Fox"]])
+        self.assertEqual(poeitem.parse(crafts.without(item, 1))["runes"], poeitem.parse(item)["runes"])
+        self.assertEqual(len(poeitem.parse(crafts.with_rune(item, "+10% to Cold Resistance"))["runes"]), 2)
+
+
+class App(WithApp):
+    def test_every_sentence_of_the_page_exists(self):
+        page, rules = ((ROOT / "_app" / f).read_text(encoding="utf-8") for f in ("static/craft.js", "crafts.py"))
+        for do in set(re.findall(r'(?:add|_step)\("(\w+)", ', rules)):
+            self.assertRegex(page, rf"\n  {do}: ", do)
+        for does in {d for _, d in crafts.OMENS.values()}:
+            self.assertRegex(page, rf"'?{does}'?: \(\) =>", does)
+
+    def test_worn_items_and_one_that_is_gone(self):
+        server.set_stash("Exalted Orb", 5, "Stackable Currency")
+        with mock.patch.object(crafts, "steps", lambda item, has: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
+            slots = server.craft_worn()["slots"]
+            self.assertTrue(slots)
+            self.assertEqual(slots[0]["short"], {"names": ["Exalted Orb"], "runes": 0})
+            r = server.craft_advice("worn", slots[0]["slot"])
+            self.assertEqual((r["pob"], r["pending"], [s["do"] for s in r["steps"]]), (None, 0, ["exalt"]))
+        with self.assertRaisesRegex(RuntimeError, "no longer there"):
+            server.craft_advice("loot", "gone")
+        json.dumps(r)
+
+    def test_better_than_yours_only_if_nothing_is_lost(self):
+        mod = lambda: {"kind": "prefix", "name": "Hale", "groups": ["Life"], "text": "+(10-19) to maximum Life", "level": 1}  # noqa: E731
+        equip, raw = server.read_gear()
+        slot = next(s for s in ("gloves", "boots", "helmet", "belt") if equip.get(s))
+        found = [crafts._step(do, sort, [{"name": "Orb", "amount": 1, "least": 0}], mods=[mod()], loses=loses) for do, sort, loses in (("exalt", "open", []), ("chaos", "loses", [0]))]
+        known = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}
+        answers = lambda asked, kind, what: {"unknown": ["odd line"], "with": "Hale" in what[1]}  # noqa: E731
+        worth = lambda before, after, n=None: {"skills": [], "defence": [], "other": [], "is": 9 if after["with"] else -5}  # noqa: E731
+        with mock.patch.object(crafts, "steps", lambda item, has: found), mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), \
+                mock.patch.object(server.CALCULATOR, "more", answers), mock.patch.object(server, "pob_effect", worth), mock.patch.object(server.wanted, "value", lambda e, c="": e["is"]), \
+                mock.patch.object(server, "craft_item", lambda where, id_: (equip[slot], raw[slot], slot)):
+            r = server.craft_advice("kept", "x")
+            self.assertEqual((r["better"], [s["mods"][0]["better"] for s in r["steps"]]), (False, [True, False]))
+            self.assertEqual([m["value"] for m in r["steps"][1]["loses"]], [-5])
+            for s in found:
+                s["loses"] = []
+            self.assertFalse(any(s["mods"][0]["better"] for s in server.craft_advice("worn", slot)["steps"]), "it is the item you wear")
+
+
+if __name__ == "__main__":
+    unittest.main()

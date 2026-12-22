@@ -24,6 +24,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
 | `_app\pob_calc.py` | Damage numbers, calculated by the installed copy of Path of Building 2 |
 | `_app\wanted.py` | Which modifiers would help most, for every slot |
+| `_app\crafts.py` | What can be made of an item with the stash, rules from the texts of the game |
 | `_app\item_summary.py`, `next_steps.py` | The short answer for an item, what to do next and what stands out |
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
 | `_app\deaths.py`, `death_image.py` | What killed you, read from a screenshot of the Death Summary |

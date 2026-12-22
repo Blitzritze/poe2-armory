@@ -844,6 +844,9 @@ html.no-ai [data-ai], html:not(.no-ai) [data-no-ai] { display: none !important; 
 .want-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 3px 4px 3px 14px; font-size: 14px; }
 .want-foot .button { flex: none; } .want-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 4px 10px 14px; }
 /* What killed me: filled is what you have taken, striped what was mitigated */
+.craft-body > .small { margin-top: 6px; } .craft-group h5 { margin: 12px 0 2px; font-size: 13px; color: var(--gold); } .craft-group > summary { margin-top: 10px; } .craft-step { padding: 7px 0 8px; } .craft-step + .craft-step { border-top: 1px solid rgba(150, 140, 120, .16); }
+.craft-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 3px 0 3px 10px; font-size: 14px; } .craft-better { color: var(--good, #57c878); font-size: 12px; white-space: nowrap; } .craft-loses { margin-top: 4px; }
+.craft-worn { padding: 6px 0; } .craft-worn + .craft-worn { border-top: 1px solid rgba(150, 140, 120, .16); }
 .death-row { display: grid; grid-template-columns: 128px minmax(60px, 1fr) 104px; gap: 10px; align-items: center; padding: 3px 0; } .death-row > :last-child { text-align: right; }
 .death-bar { display: flex; height: 10px; border-radius: 3px; background: rgba(150, 140, 120, .16); overflow: hidden; } .death-bar > i { background: currentColor; }
 .death-bar > u { opacity: .5; background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }

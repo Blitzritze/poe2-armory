@@ -150,7 +150,23 @@ Every modifier is calculated in the best tier an item of your level can have, in
 
 `T7/10` means tier 7 of 10, with T1 being the best. A green tier is the highest one possible at this item level. **Mod tiers** under **More** also shows how far the modifier could go, the item level of the next tier, and how many prefixes and suffixes are open.
 
-**From your stash** lists essences and runes you own with their real values for this item type, and why one does not work. It also lists the bones you can use for desecration.
+### Crafting
+
+**From your stash** under an item shows what you can make of it with the currency, essences, bones and runes you own. It works without an AI. In the loot tab it is under **More**, for kept items you open the line, and for what you wear there is **What you can craft with your stash** in the Character tab.
+
+At the top you see what it still takes to get to six modifiers. Below that the steps are in three groups:
+
+- **Certain:** you know the result, for example runes, essences on a magic item, or a castle material that raises a modifier of your choice by one tier.
+- **Random, but nothing is lost:** for example an Exalted Orb on a rare item with room. If only prefixes or only suffixes are open, the app says so.
+- **Random, and you can lose a modifier:** for example a Chaos Orb. It shows which modifiers can go, the worst loss first. A fractured one always stays.
+
+Every step lists the modifiers that can come, with the best tier for the item level. With [Path of Building 2](#damage-and-the-largest-hits-you-survive) the most useful ones for your build are at the top, and **then better than yours** marks the ones that would make a new item better than the one you wear. For another kind of weapon than yours there are no such numbers.
+
+- The app only shows what works on this item. A Greater or Perfect orb is missing if the item level is below the level of the orb, and an essence if the item already has a modifier of this group.
+- Omens you own are listed at the step they change.
+- It does not know how likely a modifier is, so it does not say anything about chances or what an item is worth.
+- Not included: Divine, Vaal, Fracturing and Chance Orbs, fluxes, catalysts and quality. Flasks, charms and jewels have no steps.
+- After crafting, copy the item again. The next steps are then for the new item.
 
 ### Verdicts
 
