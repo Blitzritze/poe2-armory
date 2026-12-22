@@ -130,6 +130,9 @@ class Requests(unittest.TestCase):
                 (f"**Discard:** {loop} unless you need Cold Resistance\n\n### {loop}\n**Keep** for act 4\n- Cold Resistance", {loop: "Keep"}),
                 (f"### {loop}\n- weak\n- **Equip** {crown} instead\n\n**Discard:** everything else", {loop: "Discard", rag: "Discard"}),
                 (f"### {loop}\n**Equip**\n\n**Discard:** everything without sockets", {loop: "Equip", rag: None}),
+                (f"### {crown}\n**Equip**\n\n**Discard:** All others. None has sockets", {crown: "Equip", loop: "Discard", rag: "Discard"}),
+                (f"### {crown}\n**Anlegen**\n\n**Weg:** Alles andere", {crown: "Equip", loop: "Discard", rag: "Discard"}),
+                (f"### {crown}\n**Equip**\n\n**Discard:** Everything without sockets", {crown: "Equip", loop: None}),
                 (f"### {loop}\n### {crown}\n**Equip**\n\n**Discard:** all others", {crown: "Equip", loop: "Discard"})):
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {map_}, {crown}, {loop}, {rag}\n\n{answer}\n")
             for name, verdict in expected.items():

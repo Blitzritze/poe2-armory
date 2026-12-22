@@ -837,7 +837,7 @@ def _above(lines: list[str], n: int) -> tuple[str, str]:
 
 _ONLY_VERDICT = re.compile(rf"\*\*\s*({_WORDS})\s*(?::\s*\*\*|\*\*\s*:)", re.I)  # “**Weg:**”
 # “**Discard:** all seven. None has sockets …”, but not “everything without sockets”
-_FOR_ALL = re.compile(rf"\s*\*\*\s*({_WORDS})\s*:?\s*\*\*:?\s*(?:all|everything|alle|alles)\b(?!\s+(?:with|without|that|which|whose|mit|ohne|was|die)\b)")
+_FOR_ALL = re.compile(rf"\s*\*\*\s*({_WORDS})\s*:?\s*\*\*:?\s*(?:all|everything|alle|alles)\b(?!\s+(?:with|without|that|which|whose|mit|ohne|was|die)\b)", re.I)
 # What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
 # answer. The apostrophe is a “Trübring's”
 _LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$)")
