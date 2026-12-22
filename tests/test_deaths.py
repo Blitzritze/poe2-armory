@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
 import deaths  # noqa: E402
 import server  # noqa: E402
 from test_kept import gloves  # noqa: E402
+from test_page import Page  # noqa: E402
 from test_pob_calc import WithApp  # noqa: E402
 
 try:
@@ -74,6 +75,16 @@ class Numbers(unittest.TestCase):
     def test_a_mixture_has_no_main_kind(self):
         self.assertEqual(deaths.main_kind({"kinds": [{"kind": "fire", "share": .5}, {"kind": "cold", "share": .5}]}), "")
         self.assertEqual(deaths.main_kind(deaths.summary(BARS, [])), "physical")
+
+
+class TheSummaryJustRead(Page):
+    def test_an_older_picture_is_not_the_latest(self):
+        shown = self.run_page("death.js", ["readDeath"], r"""
+            const summaries = { '2026-12-15 16:43:47': 'older', '2026-12-15 18:00:00': 'latest' }, shown = [], $ = () => ({}), L = s => s;
+            const chooseScreenshot = async () => ({ image: 'x' }), api = async () => ({ summary: { time: '2026-12-15 16:43:47' } });
+            const window = { loadDeath: (time = '2026-12-15 18:00:00') => shown.push(summaries[time]) };
+            return readDeath({}).then(() => shown);""", 1)[0]
+        self.assertEqual(shown, ["older"])
 
 
 @unittest.skipUnless(death_image, "needs numpy and Pillow")

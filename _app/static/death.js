@@ -1,10 +1,11 @@
 'use strict';
 // What killed you: read from a screenshot of the window “Death Summary” (deaths.py on the server), and what would have helped.
-//   window.loadDeath()   after the campaign has been drawn. It only asks while the part is open
+//   window.loadDeath()       after the campaign has been drawn. It only asks while the part is open
+//   window.loadDeath(time)   the summary of this time, otherwise it is the latest
 
 const DAMAGE = () => ({ physical: L('Physical'), ...ELEM });
-window.loadDeath = () => {
-  if ($('#death-part').open) pobPoll('death', () => '/api/death', 'tab-campaign', drawDeath);
+window.loadDeath = time => {
+  if ($('#death-part').open) pobPoll('death', () => '/api/death' + (time ? '?time=' + encodeURIComponent(time) : ''), 'tab-campaign', drawDeath);
 };
 function deathHow(s, how) {  // only what the numbers say for sure
   if (!s.damage) return L('<div class="quiet small">The numbers next to the bars could not be read, so only the shares are known.</div>');
@@ -34,16 +35,17 @@ function drawDeath(d) {
   const same = d.main ? d.earlier.filter(x => x === d.main).length : 0;
   $('#death').innerHTML = bars + deathHow(s, d.how) + (d.earlier.length > 1 && same > 1 ? `<div class="quiet small">${L`${kinds[d.main]} was the main damage in ${same} of your last ${d.earlier.length} summaries.`}</div>` : '') + deathHelp(d.help, d);
 }
-$('#death-read').addEventListener('click', async e => {
-  const b = e.currentTarget, picture = await chooseScreenshot(L('It should show the whole window “Death Summary” of the game.'));
+async function readDeath(b) {
+  const picture = await chooseScreenshot(L('It should show the whole window “Death Summary” of the game.'));
   if (!picture) return;
   b.disabled = true;
   $('#death-message').innerHTML = L('<span class="thinking">Reading the picture</span>');
   try {
-    await api('/api/death', picture);
+    const { summary } = await api('/api/death', picture);
     $('#death-message').innerHTML = '';
-    window.loadDeath();
+    window.loadDeath(summary.time);  // a picture you have chosen can be older than the latest one
   } catch (err) { $('#death-message').innerHTML = `<span class="error">${esc(LS(err.message))}</span>`; }
   b.disabled = false;
-});
+}
+$('#death-read').addEventListener('click', e => readDeath(e.currentTarget));
 $('#death-part').addEventListener('toggle', () => window.loadDeath());
