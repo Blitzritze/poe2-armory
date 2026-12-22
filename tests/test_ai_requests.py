@@ -97,6 +97,7 @@ class Requests(unittest.TestCase):
         for title, answer, expected in (
                 (f"Check: {loop}", f"With more Life, {loop} would be worth a **Buy**.\n\n**Discard:** {loop} (no Life)\n\n- **Price:** too much", "Discard"),
                 (f"Check: {loop}", "**Equip** as Ring 2\n- +59 Life", "Equip"),  # it does not even name it
+                (f"Check: {loop}", "**Keep in mind** that it needs 60 Dexterity.\n\n**Equip** at level 40", "Equip"),
                 (f"Check: {crown}", f"### {crown}\n**Equip** instead of {loop}\n- better\n\n**Keep:** {loop} (spare for Act 4)", "Keep"),
                 (f"Check: {crown}", f"### {crown}\n**Equip**, but only together with {loop}\n- better", None),
                 (f"Check: {crown}", f"### {crown}\n**Equip** – better than your helmet:\n- +72 Life\n- {loop} can go then", None),
@@ -338,6 +339,7 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:**\n- Worse than the Murky Loop, Pallid Robe: no", (None, None, None)),
                                ("### Storm Crown\n**Keep**\n\n**Discard:** all the others, none has sockets", ("Keep", "Discard", "Discard")),
                                ("Storm Crown: keep in mind that it needs Dex\n- Discard nothing", (None, None, None)),
+                               ("### Storm Crown\n**Keep in mind:** it needs 60 Dexterity\n- **Equip** it at level 40", ("Equip", None, None)),
                                ("### Storm Crown\n**Equip** (instead of Murky Loop)", ("Equip", None, None)),
                                ("### Item 1: Storm Crown (Helmet)\n**Equip**, but only together with Murky Loop\n- better", ("Equip", None, None)),
                                ("### Storm Crown\n**Discard:** Murky Loop, Pallid Robe", (None, "Discard", "Discard")),

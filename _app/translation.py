@@ -236,12 +236,12 @@ def _verdict_words() -> dict[str, str]:
 
 @functools.cache
 def verdict_group(waystones: bool = False) -> str:
-    """Regex part for all words for verdicts. Never before a hyphen: “**Craft-Hinweis**” is not a verdict. Only the German words may be followed by
-    one, the AI always wrote them that way."""
+    """Regex part for all words for verdicts. Never before a hyphen: “**Craft-Hinweis**” is not a verdict, and neither is “**Keep in mind**”. Only the
+    German words may be followed by one, the AI always wrote them that way."""
     allowed = VERDICTS + (VERDICTS_WAYSTONE if waystones else ())
     german_words = [word(u, "de") for u in allowed]
     others = [w for w, u in _verdict_words().items() if u in allowed and w not in {g.lower() for g in german_words}]
-    return "|".join([rf"{g}\b" for g in german_words] + [rf"{re.escape(w[:1].upper() + w[1:])}(?![\w-])" for w in sorted(others, key=len, reverse=True)])
+    return "|".join([rf"{g}\b" for g in german_words] + [rf"{re.escape(w[:1].upper() + w[1:])}(?![\w-]|\s+in\s+mind\b)" for w in sorted(others, key=len, reverse=True)])
 
 
 def canonical(w: str) -> str:
