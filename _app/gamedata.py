@@ -754,12 +754,15 @@ def bones_for(item: dict, has: dict) -> list[dict]:
     return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and level > GNAWED_UP_TO or n.startswith("Ancient") and level < ANCIENT_FROM)]
 
 
+NO_RUNE = re.compile(r"Upgrades a socketed Rune|When socketed into a Unique ")  # the first one needs a rune in the socket, the other one destroys a unique item
+
+
 def fitting_runes(item: dict | None, stash: dict) -> list[dict]:
-    """The runes in your stash that work in exactly this item: [{"name", "amount", "text"}]"""
+    """The runes in your stash that work in an empty socket of exactly this item: [{"name", "amount", "text"}]"""
     page = page_for(item) if item else None
     if not page or item.get("rarity") not in ("Normal", "Magic", "Rare") or {"Corrupted", "Twice Corrupted", "Mirrored", "Unidentified"} & set(item.get("flags", [])):
         return []
-    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in data()["pages"][page]["sockets"] if (stash.get(n) or {}).get("amount")]
+    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in data()["pages"][page]["sockets"] if (stash.get(n) or {}).get("amount") and not NO_RUNE.match(text)]
 
 
 def effect_text(stash: dict, equip: dict) -> str:

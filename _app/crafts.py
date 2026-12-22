@@ -303,7 +303,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
                 mods=by_modifier(item, tiers, [[sum(c[k] for c in t["after"].values()) / len(everything) for k in (0, 1)] for t in tiers] if known else None))
 
     # --- what is certain
-    runes = [{"kind": "rune", "name": n, "groups": [], "text": text, "level": 0, "amount": has[n]} for n, text in data["sockets"] if n in has]
+    runes = [{"kind": "rune", "groups": [], "level": 0, **r} for r in gamedata.fitting_runes(item, stash)]
     more_sockets = bool(data["sockets"]) and "Artificer's Orb" in has and item["class"] not in NO_ARTIFICER and (item.get("sockets") or 0) < (2 if item["class"] in TWO_SOCKETS else 1)
     if runes and not item["runes"] and (item.get("sockets") or more_sockets):  # equal runes are one line on the item, so with one of them nobody knows whether there is room
         out.append(_step("rune", "sure", [], mods=runes, first="" if item.get("sockets") else "Artificer's Orb"))

@@ -129,6 +129,14 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.steps(text("Rare", "life"), "Iron Rune"), {}, "no socket and nothing to make one")
         self.assertEqual(self.steps(text("Rare", "life", sockets="S", rune="+60 to maximum Life"), "Iron Rune"), {}, "the socket is in use")
 
+    def test_runes_that_do_not_go_into_an_empty_socket(self):
+        odd = {**DATA, "sockets": [*DATA["sockets"], ["Masterwork Rune", "Upgrades a socketed Rune"], ["Aldur's Legacy", "When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power"]]}
+        names = ("Iron Rune", "Masterwork Rune", "Aldur's Legacy")
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": odd}}):
+            item = text("Rare", "life", sockets="S")
+            self.assertEqual(self.come(self.steps(item, *names)["rune"]), {"Iron Rune"})
+            self.assertEqual([r["name"] for r in gamedata.fitting_runes(poeitem.parse(item), stash(*names))], ["Iron Rune"], "also under “What to do next”")
+
     def test_omens_only_if_they_change_something(self):
         omens = ("Omen of Dextral Exaltation", "Omen of Greater Exaltation", "Omen of Sinistral Erasure", "Omen of Whittling")
         s = self.steps(text("Rare", "life", "fire"), "Exalted Orb", "Chaos Orb", *omens)
