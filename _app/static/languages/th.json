@@ -1362,6 +1362,7 @@
     "Calculations": "การคำนวณ",
     "Crafting": "การคราฟต์",
     "Your character": "ตัวละครของคุณ",
+    "Crafting follows when the game is not in front.": "การคราฟต์จะคำนวณต่อเมื่อเกมไม่ได้อยู่ด้านหน้า",
     "The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.": "ยังไม่ได้โหลดตารางพาสซีฟ แอปจะดาวน์โหลดเองเมื่อมีการเชื่อมต่อ",
     "The app downloads it by itself, once it has a connection.": "แอปจะดาวน์โหลดเองเมื่อมีการเชื่อมต่อ",
     "Status": "สถานะ",

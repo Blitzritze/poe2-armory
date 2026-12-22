@@ -20,7 +20,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\poeitem.py` | Reads item texts and compares items |
 | `_app\game_language.py` | Items from a game that is not in English |
 | `_app\gamedata.py`, `images.py` | Game data and images |
-| `_app\loading.py` | The bar that shows how far the app is with loading. What is loaded ahead is in `preload()` in `server.py` |
+| `_app\loading.py` | The bar that shows how far the app is with loading. What is loaded ahead is in `preload()` in `server.py`, the numbers of Path of Building 2 are kept in `_app\path-of-building` until the next start |
 | `_app\tree.py`, `tree_image.py`, `tree_log.py` | Passive tree, reading it from screenshots and from the game log |
 | `_app\build_file.py`, `pob_code.py` | Build files of the game and export codes of Path of Building 2 |
 | `_app\pob_calc.py` | Damage numbers, calculated by the installed copy of Path of Building 2 |

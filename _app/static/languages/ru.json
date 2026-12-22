@@ -1363,6 +1363,7 @@
     "Calculations": "Расчёты",
     "Crafting": "Крафт",
     "Your character": "Твой персонаж",
+    "Crafting follows when the game is not in front.": "Крафт посчитается, когда игра будет не на переднем плане.",
     "The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.": "Дерево пассивок ещё не загружено. Приложение само скачает его, как только появится соединение.",
     "The app downloads it by itself, once it has a connection.": "Приложение само скачает его, как только появится соединение.",
     "Status": "Состояние",

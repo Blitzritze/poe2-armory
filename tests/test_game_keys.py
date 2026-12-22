@@ -193,7 +193,9 @@ class App(unittest.TestCase):
         self.assertEqual(self.get("/api/game-keys")["close"], [], "the page says that they were not found")
 
     def test_off_until_the_overlay_asks(self):
-        self.get("/api/window?key=F2")
+        for pid, known in (("&pid=1234", 1234), ("&pid=x", 0), ("&pid=", 0), ("", 0)):
+            self.get("/api/window?key=F2" + pid)
+            self.assertEqual(server.OVERLAY["pid"], known)
         self.assertEqual(server.OVERLAY["room"], ())
         self.get("/api/window?key=F2&room=inventory,world,format")
         self.assertEqual(server.OVERLAY["room"], ("inventory", "world"))

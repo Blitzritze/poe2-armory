@@ -1362,6 +1362,7 @@
     "Calculations": "計算",
     "Crafting": "クラフト",
     "Your character": "あなたのキャラクター",
+    "Crafting follows when the game is not in front.": "クラフトは、ゲームが手前にないときに続けて計算します。",
     "The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.": "パッシブツリーはまだ読み込まれていません。接続できしだい、アプリが自動でダウンロードします。",
     "The app downloads it by itself, once it has a connection.": "接続できしだい、アプリが自動でダウンロードします。",
     "Status": "状況",

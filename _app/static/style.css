@@ -772,6 +772,7 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 #loading-close { align-self: start; padding: 0 3px; border: 0; background: none; color: #999; font-size: 15px; line-height: 1; cursor: pointer; }
 #loading-close:hover { color: #fff; }
 #loading-now { grid-column: 1 / -1; min-height: 1.35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loading-box.over #loading-now { white-space: normal; }
 #loading-bar { position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(var(--a, var(--gold)) 0 0) no-repeat 0 0 / var(--done, 0%) 100% rgba(255, 255, 255, .1); transition: background-size .4s; }
 #loading-parts { padding: 6px 12px 9px; }
 #loading-parts > div { display: flex; justify-content: space-between; gap: 10px; padding: 1.5px 0; }

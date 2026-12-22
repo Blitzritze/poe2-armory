@@ -1362,6 +1362,7 @@
     "Calculations": "計算",
     "Crafting": "製作",
     "Your character": "你的角色",
+    "Crafting follows when the game is not in front.": "遊戲不在最前面時，會接著計算製作。",
     "The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.": "天賦樹尚未載入。連上網路後，程式會自動下載。",
     "The app downloads it by itself, once it has a connection.": "連上網路後，程式會自動下載。",
     "Status": "狀態",

@@ -31,7 +31,7 @@ class Loading:
             if not self._running():
                 self.parts, self.since, self.runs = {}, time.monotonic(), self.runs + 1
             for i in ids:
-                self.parts[i] = {"state": "waiting", "finished": 0, "total": 0, "text": ""}
+                self.parts[i] = {"state": "waiting", "finished": 0, "total": 0, "text": "", "note": ""}
 
     def step(self, id_: str, finished: int = 0, total: int = 0, text: str = "") -> None:
         """total: 0 as long as nobody knows how much it is. Without a plan() before it nothing is shown."""
@@ -39,11 +39,11 @@ class Loading:
             if (p := self.parts.get(id_)) and p["state"] in OPEN:
                 p.update(state="working", finished=max(0, min(finished, total)), total=total, text=text)
 
-    def done(self, id_: str, failed: bool = False) -> None:
-        """The first one counts: what has failed stays failed."""
+    def done(self, id_: str, failed: bool = False, note: str = "") -> None:
+        """The first one counts: what has failed stays failed. note: what the player should know when everything is over."""
         with self.lock:
             if (p := self.parts.get(id_)) and p["state"] in OPEN:
-                p.update(state="failed" if failed else "done", text="")
+                p.update(state="failed" if failed else "done", text="", note=note)
 
     def _running(self) -> bool:
         return any(p["state"] in OPEN for p in self.parts.values())
@@ -54,7 +54,7 @@ class Loading:
             return self._running() and (self.runs <= 1 or time.monotonic() - self.since >= QUIET_S)
 
     def shown(self) -> dict:
-        """{"running", "parts": [{"id", "name", "weight", "state", "finished", "total", "text"}]} in a fixed order"""
+        """{"running", "parts": [{"id", "name", "weight", "state", "finished", "total", "text", "note"}]} in a fixed order"""
         running = self.running()
         with self.lock:
             return {"running": running, "parts": [{"id": i, "name": name, "weight": weight, **self.parts[i]} for i, name, weight in BAR if i in self.parts]}

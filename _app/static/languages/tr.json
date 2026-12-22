@@ -1363,6 +1363,7 @@
     "Calculations": "Hesaplamalar",
     "Crafting": "Üretim",
     "Your character": "Karakterin",
+    "Crafting follows when the game is not in front.": "Üretim, oyun önde değilken hesaplanır.",
     "The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.": "Pasif ağacı henüz yüklenmedi. Uygulama, bağlantı olunca onu kendiliğinden indirir.",
     "The app downloads it by itself, once it has a connection.": "Uygulama, bağlantı olunca onu kendiliğinden indirir.",
     "Status": "Durum",

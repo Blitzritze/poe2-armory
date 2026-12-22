@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import functools
+import gzip
 import hashlib
 import json
 import os
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import pob_code
@@ -35,6 +38,8 @@ START_S, ANSWER_S, IDLE_S = 60, 10, 600
 SETTLED_S = 8  # after an update has written its last file
 TRY_AGAIN_S = 30  # after it could not be started
 KNOWN_RESULTS = 8000  # a character with a full stash has about 1500
+KEPT_CHARACTERS = 4  # in the file: as it is now and as it was before the last changes, or other profiles
+SAVE_S, SAVE_BUSY_S = 5, 30  # after the last result, and while it goes on calculating
 MORE = ("nodes", "supports", "like")  # questions of the tree, the skills tab and what to look for, items come first
 ENEMY_MATTERS = 2  # percentage points between the change in the skill window and the one against the enemy
 ENEMIES = ("None", "Boss", "Pinnacle")  # as on its configuration page. The level of normal monsters and bosses is the one of the character
@@ -116,7 +121,7 @@ def libraries(folder: Path) -> tuple[str, str]:
             (target / f"{n}.new").write_bytes(content)
             os.replace(target / f"{n}.new", target / n)
     for old in COPIES.iterdir():
-        if old != target:
+        if old != target and old.is_dir():
             shutil.rmtree(old, ignore_errors=True)
     return str(target / names[0]), str(target / "?.dll")
 
@@ -429,8 +434,25 @@ class Asked:
         self.key = hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
+@functools.cache
+def _code() -> str:
+    """Changes with everything here that has a say in the results. What Path of Building 2 has a say in is in the key of the character."""
+    return hashlib.sha256(b"\0".join(p.read_bytes() for p in (Path(__file__), Path(poeitem.__file__), *sorted(WORKER.parent.glob("*.*"))))).hexdigest()
+
+
+def _as_it_was(d: dict) -> dict:
+    """JSON only knows texts as keys, but weapon sets are numbers."""
+    return {k: {int(n): x for n, x in v.items()} if k in ("sets", "stats_of", "parts") else v for k, v in d.items()}
+
+
+def _question(x):
+    """The same for the part of a key that says what was asked: JSON makes lists of it."""
+    return tuple(map(_question, x)) if isinstance(x, list) else x
+
+
 class Calculator:
-    """Answers from what is known already and calculates the rest in the background. on_change is called whenever something new is there."""
+    """Answers from what is known already and calculates the rest in the background. on_change is called whenever something new is there.
+    file: where the results are kept until the next start, None: nowhere."""
 
     def __init__(self, on_change=lambda: None, report=lambda text: None):
         self.on_change, self.report = on_change, report
@@ -442,11 +464,15 @@ class Calculator:
         self.characters: dict[str, dict] = {}
         self.process: Process | None = None
         self.installed, self.loaded, self.thread, self.start_again = None, None, None, False
+        self.file: Path | None = None
+        self.used: dict[str, None] = {}  # characters, the one that was asked for last is at the end
+        self.read, self.unsaved, self.saved, self.forgotten = False, False, 0.0, 0
 
     # Questions of the app: they never wait ----------------------------------------------------------
     def character(self, a: Asked) -> dict | None:
         """{"problems": [...], "version", …} or None while it is still being checked."""
         with self.lock:
+            self._use(a)
             known = self.characters.get(a.key)
             if known and time.monotonic() > known.get("again", float("inf")):
                 known = self.characters.pop(a.key) and None
@@ -457,6 +483,7 @@ class Calculator:
     def item(self, a: Asked, slot: str, text: str, new_gear: dict | None = None) -> dict | None:
         """What the item changes, or None while it is being calculated. new_gear: everything that is worn with it, needed for weapons."""
         with self.lock:
+            self._use(a)
             if (self.characters.get(a.key) or {}).get("problems"):
                 return {"refused": True}
             known = self.results.get((a.key, slot, text))
@@ -469,6 +496,7 @@ class Calculator:
         urgent: the player is looking at it right now."""
         k = (a.key, kind, what)
         with self.lock:
+            self._use(a)
             if (self.characters.get(a.key) or {}).get("problems"):
                 return {"refused": True}
             known = self.results.get(k)
@@ -489,6 +517,13 @@ class Calculator:
             yield
         finally:
             self.here.ahead = False
+
+    def not_now(self) -> None:
+        """Forgets what is only wanted for later and has not been calculated yet."""
+        with self.lock:
+            for k in self.later:
+                self.jobs.pop(k, None)
+            self.later.clear()
 
     def full(self, a: Asked) -> bool:
         """Whether more results of this character would push out its first ones."""
@@ -517,8 +552,21 @@ class Calculator:
             self.thread.start()
         self.lock.notify_all()
 
+    def _use(self, a: Asked) -> None:
+        if not self.read:
+            self.read = True
+            self._open()
+        self.used.pop(a.key, None)
+        self.used[a.key] = None
+
     def stop(self) -> None:
+        """Ends the process and forgets everything, the file as well."""
         with self.lock:
+            if self.file:
+                with contextlib.suppress(OSError):
+                    self.file.unlink(missing_ok=True)
+            self.unsaved, self.forgotten = False, self.forgotten + 1
+            self.used.clear()
             self.jobs.clear()
             self.later.clear()
             self.results.clear()
@@ -527,11 +575,58 @@ class Calculator:
             if self.process and (p := self.process.process):
                 p.kill()  # ends a calculation that is running, the thread closes the rest
 
+    # Until the next start -----------------------------------------------------------------------------
+    def _open(self) -> None:
+        """Whatever cannot be read is calculated again."""
+        if not self.file or not self.file.is_file():
+            return
+        try:
+            d = json.loads(gzip.decompress(self.file.read_bytes()))
+            if d["code"] != _code():
+                return
+            characters, results = {}, {}
+            for key, x in d["characters"].items():
+                characters[key] = _as_it_was(x["character"])
+                results |= {(key, kind, _question(what)): _as_it_was(r) for kind, what, r in x["results"]}
+        except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError, AttributeError):
+            return
+        self.characters, self.results = characters | self.characters, results | self.results
+        self.used = dict.fromkeys(characters) | self.used
+
+    def _save(self) -> None:
+        """Without what went wrong: that is tried again after the next start."""
+        with self.lock:
+            keys = [k for k in self.used if (self.characters.get(k) or {"problems": True})["problems"] == []][-KEPT_CHARACTERS:]
+            known, results, forgotten, self.unsaved, self.saved = {k: self.characters[k] for k in keys}, {k: [] for k in keys}, self.forgotten, False, time.monotonic()
+            for (key, kind, what), r in self.results.items():
+                if key in results and not r.get("problems"):
+                    results[key].append((kind, what, r))
+        # one after the other, so that the page never has to wait for all of it
+        parts = [f"{json.dumps(k)}: {json.dumps({'character': known[k], 'results': results[k]}, ensure_ascii=False)}" for k in keys]
+        data = gzip.compress(f'{{"code": {json.dumps(_code())}, "characters": {{{", ".join(parts)}}}}}'.encode(), 1)
+        new = self.file.with_name(self.file.name + ".new")
+        try:
+            self.file.parent.mkdir(parents=True, exist_ok=True)
+            new.write_bytes(data)
+            with self.lock:
+                if forgotten == self.forgotten:
+                    os.replace(new, self.file)
+                else:  # it was switched off in the meantime
+                    new.unlink()
+        except OSError as e:  # the next start calculates it again
+            self.report(f"Path of Building 2: {type(e).__name__}: {e}")
+
     # The background ---------------------------------------------------------------------------------
     def _work(self) -> None:
         while True:
             with self.lock:
-                if not self.jobs and not self.lock.wait(IDLE_S) and not self.jobs:
+                quiet = not self.jobs and not self.lock.wait(SAVE_S if self.unsaved else IDLE_S) and not self.jobs
+                save = self.unsaved and (quiet or time.monotonic() - self.saved > SAVE_BUSY_S)
+            if save:
+                self._save()
+                continue
+            with self.lock:
+                if quiet and not self.jobs:
                     self.thread = None
                     if self.process:
                         self.process.stop()
@@ -564,12 +659,23 @@ class Calculator:
                         self.characters[k[0]] = result
                     elif result is not None:
                         self.results[k] = result
-                    for d in (self.results, self.characters):
-                        while len(d) > KNOWN_RESULTS:
-                            d.pop(next(iter(d)))
+                    if self.file and not self.unsaved:
+                        self.unsaved, self.saved = True, time.monotonic()
+                    self._make_room(k[0])
                 self.lock.notify_all()
             if k[1] not in MORE:
                 self.on_change()
+
+    def _make_room(self, key: str) -> None:
+        """Characters nobody has asked for in a long time go first, then the first results of this one."""
+        while len(self.results) > KNOWN_RESULTS:
+            old = next((k for k in (*dict.fromkeys(k[0] for k in self.results if k[0] not in self.used), *self.used) if k != key and any(x[0] == k for x in self.results)), None)
+            if old:
+                self.results = {k: r for k, r in self.results.items() if k[0] != old}
+            else:
+                self.results.pop(next(iter(self.results)))
+        while len(self.characters) > KNOWN_RESULTS:
+            self.characters.pop(next(iter(self.characters)))
 
     def _load(self, folder: Path, xml: str) -> dict:
         """Loads a character unless it is there already. Its answer, with the skills in every weapon set, is kept."""

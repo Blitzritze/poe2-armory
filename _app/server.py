@@ -4673,55 +4673,72 @@ def preload_key() -> tuple:
 
 
 STUCK_S = 60
+CRAFTING_LATER = "Crafting follows when the game is not in front."
 
 
-def preload() -> None:
-    """What the tabs would otherwise only ask for when they are opened: the tree, the quests and all numbers of Path of Building 2. Whatever a tab asks for in the meantime comes first."""
+def preload() -> bool:
+    """What the tabs would otherwise only ask for when they are opened: the tree, the quests and all numbers of Path of Building 2. Whatever a tab asks for in the meantime comes first.
+    False: crafting is still to be done. It takes longer than everything else together, so it does not begin while the player is in the game. Who opens it gets it at once."""
+    everything = True
     LOADING.plan(*(() if OFFLINE else ("tree", "quests")), *(("calculations",) if pob_ready() else ()))
     try:
         load_tree()
         LOADING.step("quests")
         LOADING.done("quests", failed=not all_quests()["list"])
         with CALCULATOR.ahead():
-            preload_calculations()
+            everything = preload_calculations()
     finally:
-        for part in ("quests", "calculations"):
-            LOADING.done(part)
+        LOADING.done("quests")
+        LOADING.done("calculations", note="" if everything else CRAFTING_LATER)
+    return everything
 
 
-def preload_calculations() -> None:
+def preload_calculations() -> bool:
     own, loot, passives, skills, look_for, craft = loading.STEPS
     LOADING.step("calculations", text=own)
     while pob_status()["checking"]:
         CALCULATOR.wait(.5)
     asked = pob_ready()
     if not asked or not pob_status()["ok"]:
-        return
+        return True
     items = lambda: sum(bool((va.get("pob") or {}).get("pending")) for d in (*drops_with_comparison(), *kept_with_comparison()) for va in (d["comparison"] or {}).get("variants", []))  # noqa: E731
     jobs = [(loot, items), (passives, lambda: pob_tree()["pending"]), (skills, lambda: pob_supports()["pending"]), (look_for, lambda: pob_wanted()["pending"])]
-    jobs += [(craft, lambda where=where, id_=id_: craft_pending(where, id_)) for where, ids in
-             (("worn", [s["slot"] for s in craft_worn()["slots"]]), ("loot", [d["id"] for d in read_drops()]), ("kept", [d["id"] for d in read_kept()])) for id_ in ids]
+    crafting = [(craft, lambda where=where, id_=id_: craft_pending(where, id_)) for where, ids in
+                (("worn", [s["slot"] for s in craft_worn()["slots"]]), ("loot", [d["id"] for d in read_drops()]), ("kept", [d["id"] for d in read_kept()])) for id_ in ids]
+    put_off = playing() and any(job() for _, job in crafting)
+    if put_off:
+        CALCULATOR.not_now()
+    jobs += [] if put_off else crafting
     left = [0 if CALCULATOR.full(asked) else job() for _, job in jobs]  # asks for everything once, so it is known how much it is
     total = CALCULATOR.waiting()
     for (text, job), before in zip(jobs, left):
         moved = time.monotonic()
         while before and (now_ := job()) and time.monotonic() - moved < STUCK_S:
+            if text == craft and playing():
+                CALCULATOR.not_now()
+                return False
             if now_ != before:
                 before, moved = now_, time.monotonic()
             LOADING.step("calculations", total - CALCULATOR.waiting(), total, text)
             CALCULATOR.wait(.5)
             time.sleep(.3)
+    return not put_off
 
 
 def preload_loop() -> None:
-    """At the start, and again whenever something has changed and nothing else has for a moment."""
+    """At the start, and again whenever something has changed and nothing else has for a moment. What was put off follows as soon as the player has been out of the game for a moment."""
     done = before = None
+    everything, away = True, 0
     while True:
         try:
             key = preload_key()
             if key != done and (key == before or done is None):
                 done = key  # before it, whatever changes meanwhile counts again
-                preload()
+                everything, away = preload(), 0
+            elif not everything and key == done:
+                away = 0 if playing() else away + 1
+                if away > 1:
+                    everything, away = preload(), 0
             before = key
         except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time
             translation.problem(e, "preload_loop")
@@ -5035,6 +5052,12 @@ def foreground() -> dict:
     return {"game": True, "pid": pid.value, "rect": [r.left, r.top, r.right, r.bottom]}
 
 
+def playing() -> bool:
+    """The game is in front, or the overlay on top of it."""
+    front = foreground()
+    return front["game"] or bool(front["pid"]) and front["pid"] == OVERLAY["pid"] and game_window() == "open"
+
+
 def focus_game() -> bool:
     """Gives the keyboard focus back to the game window (overlay closed). Windows only lets the program in front
     change the foreground: so attach briefly to its input thread (the overlay).
@@ -5155,7 +5178,7 @@ UPDATE_CHECK_H = 24
 
 # --- Self-test ---------------------------------------------------------------------------------------
 
-OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False, "room": ()}  # what the overlay says about itself with every look at the window
+OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False, "room": (), "pid": 0}  # what the overlay says about itself with every look at the window
 ROOM = game_keys.Room()
 _KEYS: dict = {"of": None, "found": {}}
 
@@ -5858,7 +5881,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, p.read_bytes(), type_, {"Cache-Control": "max-age=86400"})
             if u.path == "/api/window":
                 if "key" in q:  # the overlay says that it is there
-                    OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20],
+                    OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20], pid=int(q["pid"][0]) if q.get("pid", [""])[0].isdecimal() else 0,
                                    room=tuple(x for x in q.get("room", [""])[0].split(",") if x in game_keys.WINDOWS))
                 front = foreground()
                 OVERLAY["game_seen"] = OVERLAY["game_seen"] or front["game"]
@@ -6662,6 +6685,7 @@ def main():
     ap.add_argument("--releases", help="other address for the list of versions (for tests)")
     ap.add_argument("--game-log", "--spiel-log", dest="game_log", help="path to Path of Exile 2\\logs\\Client.txt (default: found automatically)")
     args = ap.parse_args()
+    CALCULATOR.file = pob_calc.COPIES / "results.json.gz"
     BASE = Path(args.base).resolve() if args.base else (Path(args.folder).resolve().parent if args.folder else APP_DIR.parent)
     characters.rename_settings(BASE)
     watch = not args.no_logger and os.name == "nt"

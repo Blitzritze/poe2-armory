@@ -1362,6 +1362,7 @@
     "Calculations": "계산",
     "Crafting": "제작",
     "Your character": "내 캐릭터",
+    "Crafting follows when the game is not in front.": "제작은 게임이 앞에 있지 않을 때 이어서 계산합니다.",
     "The passive tree is not loaded yet. The app downloads it by itself, once it has a connection.": "패시브 트리를 아직 불러오지 않았습니다. 연결되면 앱이 자동으로 내려받습니다.",
     "The app downloads it by itself, once it has a connection.": "연결되면 앱이 자동으로 내려받습니다.",
     "Status": "상태",

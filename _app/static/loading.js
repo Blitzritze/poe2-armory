@@ -19,14 +19,15 @@ function drawLoading() {
   if (LOADING.closed || !running && !LOADING.seen) return;  // whatever is over at once is not shown at all
   const now = parts.find(p => p.state === 'working') || parts.find(open), failed = parts.filter(p => p.state === 'failed').map(p => LS(p.name)), percent = running ? Math.min(99, loadingPercent(parts)) : 100;
   $('#loading-title').textContent = running ? L`Loading ${percent}%` : failed.length ? L`Not loaded: ${failed.join(', ')}` : L('Everything is loaded');
-  $('#loading-now').textContent = !running ? (failed.length ? L('The app tries again by itself.') : '') : !now ? '' : [LS(now.name), now.text ? LS(now.text) : loadingCount(now)].filter(Boolean).join(': ');
+  $('#loading-now').textContent = !running ? (failed.length ? L('The app tries again by itself.') : parts.filter(p => p.note).map(p => LS(p.note)).join(' ')) : !now ? '' : [LS(now.name), now.text ? LS(now.text) : loadingCount(now)].filter(Boolean).join(': ');
+  box.classList.toggle('over', !running);
   $('#loading-bar').style.setProperty('--done', percent + '%');
   $('#loading-bar').setAttribute('aria-valuenow', percent);
   $('#loading-parts').innerHTML = parts.map(loadingRow).join('');
   box.hidden = false;
   clearTimeout(LOADING.hide);
   LOADING.seen = running;
-  if (!running) LOADING.hide = setTimeout(() => { box.hidden = true; }, failed.length ? 9000 : 3000);
+  if (!running) LOADING.hide = setTimeout(() => { box.hidden = true; }, failed.length || parts.some(p => p.note) ? 9000 : 3000);
 }
 $('#loading-close').addEventListener('click', e => { e.preventDefault(); LOADING.closed = true; $('#loading').hidden = true; });  // it must not fold the list as well
 async function askLoading() {
