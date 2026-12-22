@@ -139,6 +139,15 @@ class Requests(unittest.TestCase):
         server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Cerulean Topaz Ring, Old Rag\n\n### Old Rag\n**Keep**\n\n**Discard:** all others\n")
         self.assertEqual([server.ai_verdict(n) for n in ("Cerulean Topaz Ring", "Topaz Ring", "Old Rag")], ["Discard", None, "Keep"], "the ring with the shorter name was not part of it")
 
+    def test_only_answers_about_the_item(self):
+        """What the AI said about the item you would take off. Answers in which the new one does not appear do not count and cost no time."""
+        others, answer = [f"Pale Coil {i}" for i in range(8)], "### Storm Crown\n**Equip**\n- better\n\n**Keep:** Old Rag (spare for act 4)"
+        later = "".join(f"## 2026-12-18 10:{i:02}:00 · Check: {', '.join(others)}\n\n**Discard:** all eight\n\n" for i in range(20))
+        server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Old Rag\n\n{answer}\n\n{later}")
+        with mock.patch.object(ai, "read_verdicts", wraps=ai.read_verdicts) as read:
+            self.assertEqual(server.replaced_advice("Storm Crown", "Old Rag"), "(2026-12-17 20:18)\n**Keep**: spare for act 4")
+        self.assertEqual(read.call_count, 1)
+
     def test_the_title_has_every_item(self):
         """The app needs all names to see which item a verdict is about, in every language. The page shortens the title."""
         names = ["Storm Crown", "Old Rag", "Pale Coil", "Dusk Grip", "Murky Loop", "Grim Loop"]

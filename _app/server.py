@@ -1121,6 +1121,8 @@ def replaced_advice(new: str, old: str) -> str | None:
     Only the latest answer that judges the new item counts. An older “Keep” for the old item was about something else."""
     for e in reversed(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)):
         header, _, body = e.partition("\n")
+        if not _is_about(header, body, new):
+            continue
         verdicts = ai.read_verdicts(body, [new, old, *(x for x in checked_items(header, new) if x != old)])
         if not verdicts[new]:
             continue
