@@ -17,7 +17,7 @@ _MOD_HDR = re.compile(
     r'^\{\s*(?P<kind>[A-Za-z ]*?(?:Modifier|Enhancement))\s*(?:"(?P<name>[^"]*)")?\s*'
     r"(?:\(Tier:\s*(?P<tier>\d+)\))?\s*(?:\u2014\s*(?P<tags>[^}]*?))?\s*\}$"
 )
-_GAP = re.compile(r"\s{2,}")  # the game never writes two spaces. Hundreds of them would keep the expressions above busy for minutes
+_GAP = re.compile(r"\s{2,}")  # the game only writes two spaces before “— 20% Increased”. Hundreds of them would keep the expressions above busy for minutes
 _FLAG_LINES = {"Fractured Item", "Corrupted", "Twice Corrupted", "Mirrored", "Unidentified", "Sanctified"}
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
