@@ -349,6 +349,28 @@ class Verdicts(unittest.TestCase):
                                ("### Storm Crown\n**Keep:**\n- **Alternatives:** Murky Loop, Pallid Robe", ("Keep", None, None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_all_others_are_not_the_ones_with_an_unclear_verdict(self):
+        """If something is said about an item, but the app cannot read the verdict, it shows none. “Discard” would be wrong for the best find."""
+        names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, verdict in (("The clear winner is **Storm Crown** — put it on immediately.\n\n**Discard:** everything else", None),
+                              ("Top find: Storm Crown (put it on right now).\n\n**Discard:** all others", None),
+                              ("- **Storm Crown** — your best helmet so far\n\n**Discard:** all others", None),
+                              ("| Helmet | Storm Crown | +72 Life | put it on |\n\n**Discard:** all others", None),
+                              ("### Storm Crown\nMore Life than your helmet.\n\n**Discard** all others.", None),
+                              ("### Storm Crown\n**Equip**\n- Murky Loop is weaker here\n\n**Discard** everything else.", "Equip"),
+                              ("**Storm Crown**: **Equip**\n- better than the Murky Loop\n\n**Discard:** all others", "Equip"),
+                              ("Storm Crown is your best find.\n**Discard** everything else.", None)):
+            with self.subTest(text):
+                self.assertEqual(ai.read_verdicts(text, names), dict(zip(names, (verdict, "Discard", "Discard"))))
+        for text, expected in (("### Storm Crown\n**Equip**\n\n---\nMurky Loop is nice, too.\n\n**Discard:** all others", ("Equip", None, "Discard")),
+                               ("**Storm Crown**: **Equip**\n\n**Discard:** all others. Murky Loop is the weakest.", ("Equip", "Discard", "Discard")),
+                               ("- **Equip**\n  - Storm Crown: +72 Life\n- **Discard**\n  - Murky Loop: no Life\n  - Old Rag: weak", (None, None, None)),
+                               ("**Storm Crown**\n**Discard:** all three suffixes are weak", ("Discard", None, None)),
+                               ("Storm Crown gives more Life.\n\n**Discard:** the rest", (None, None, None)),
+                               ("**Storm Crown**\n- +72 Life\n\n**Discard:** the rest", (None, None, None))):
+            with self.subTest(text):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected)
+
     def test_a_remark_below_a_verdict(self):
         """A line that only begins with the name of another item is not part of the list. The first one is a real answer: the app showed the kept ring as “Discard”."""
         names = ["Storm Crown", "Murky Loop"]
