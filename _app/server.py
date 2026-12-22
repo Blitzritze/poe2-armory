@@ -5190,6 +5190,11 @@ def log_text(data: bytes) -> list[str]:
 class Handler(BaseHTTPRequestHandler):
     server_version = "PoE2Armory"
 
+    def end_headers(self):
+        self.send_header("X-Frame-Options", "DENY")  # no web page can show the app in a frame and have you click in it
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        super().end_headers()
+
     def log_message(self, fmt, *args):
         pass
 
