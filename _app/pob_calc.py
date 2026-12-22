@@ -133,8 +133,18 @@ class Process:
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", creationflags=NO_WINDOW, cwd=WORKER.parent)
         threading.Thread(target=self._read, args=(self.process, self.lines), daemon=True).start()
         threading.Thread(target=lambda p: self.errors.extend(p.stderr), args=(self.process,), daemon=True).start()
-        self.info = self._answer(0, START_S)
+        try:
+            self.info = self._answer(0, START_S)
+        except Refused:
+            self.stop()  # it ends by itself then, the next question needs a new one
+            raise
         return self.info
+
+    def alive(self) -> bool:
+        """Somebody can have ended it since the last answer."""
+        if self.process and self.process.poll() is not None:
+            self._close()
+        return bool(self.process)
 
     @staticmethod
     def _read(process: subprocess.Popen, lines: queue.Queue) -> None:
@@ -161,7 +171,7 @@ class Process:
                 return d["ok"]
 
     def ask(self, command: str, *arguments) -> dict:
-        if not self.process:
+        if not self.alive():
             self.start()
         self.number += 1
         try:
@@ -530,7 +540,7 @@ class Calculator:
             if self.process:
                 self.process.stop()
             self.process, self.loaded, self.installed = Process(folder), None, installed
-        if self.loaded and self.loaded[0] == xml and self.process.process:
+        if self.loaded and self.loaded[0] == xml and self.process.alive():
             return self.loaded[1]
         self.loaded = None
         answer = self.process.ask("load", xml)

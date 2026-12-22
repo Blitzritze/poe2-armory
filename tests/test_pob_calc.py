@@ -51,6 +51,9 @@ class Pretended:
     def __init__(self, folder):
         self.folder, self.process, self.info = folder, None, {}
 
+    def alive(self):
+        return bool(self.process)
+
     def ask(self, command, *arguments):
         if not self.process:
             type(self).started += 1
@@ -114,6 +117,50 @@ class Building(unittest.TestCase):
     def test_every_quest_choice_is_known(self):
         choices = {q: {c["key"] for c in cs} for q, cs in server.campaign.CHOICES.items() if q in pob_calc.QUESTS}
         self.assertEqual({k for c in choices.values() for k in c} - set(pob_calc.CHOSEN), set())
+
+
+class Ended(unittest.TestCase):
+    """The process can end at any time. Then the next question starts a new one, and nothing fails for a reason that is already gone."""
+    WORKER = """
+import json, pathlib, sys
+if (pathlib.Path(sys.argv[1]) / "broken").exists():
+    sys.exit(print(json.dumps({"id": 0, "error": "Launch.lua is broken"}), flush=True))
+print(json.dumps({"id": 0, "ok": {"version": "0.27.0"}}), flush=True)
+loaded = None
+for line in sys.stdin:
+    d = json.loads(line)
+    loaded = d["arguments"][0] if d["command"] == "load" else loaded
+    print(json.dumps({"id": d["id"], "ok": {"loaded": loaded}}), flush=True)
+"""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.folder = Path(d.name)
+        (self.folder / "worker.py").write_text(self.WORKER, encoding="utf-8")
+        (self.folder / "manifest.xml").write_text('<PoBVersion><Version number="0.27.0"/></PoBVersion>', encoding="utf-8")
+        p = mock.patch.multiple(pob_calc, WORKER=self.folder / "worker.py", libraries=lambda folder: ("", ""))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_after_a_refused_start(self):
+        p = pob_calc.Process(self.folder)
+        self.addCleanup(p.stop)
+        (self.folder / "broken").touch()
+        for _ in range(2):
+            with self.assertRaisesRegex(pob_calc.Refused, "Launch.lua is broken"):
+                p.ask("load", "x")
+        (self.folder / "broken").unlink()
+        self.assertEqual(p.ask("load", "x"), {"loaded": "x"})
+
+    def test_somebody_has_ended_it(self):
+        c = pob_calc.Calculator(mock.Mock(), mock.Mock())
+        self.assertEqual(c._load(self.folder, "x"), {"loaded": "x"})
+        self.addCleanup(lambda: c.process.stop())
+        c.process.process.kill()
+        c.process.process.wait()
+        self.assertEqual(c._load(self.folder, "x"), {"loaded": "x"})
+        self.assertEqual(c.process.ask("item"), {"loaded": "x"}, "the new one needs the character as well")
 
 
 class Installation(unittest.TestCase):
