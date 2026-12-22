@@ -438,9 +438,9 @@ def step_facts() -> dict:
     gear, help_ = {}, {}
     for slot, it in equip.items():
         if it and slot in poeitem.WORN_SLOTS and not slot.startswith("charm"):
-            fits = [r["name"] for r in (gamedata.crafting(it, stash) or {}).get("sockets", [])] if it["sockets"] and not it["runes"] else []
+            fits = [r["name"] for r in gamedata.fitting_runes(it, stash)] if it["sockets"] and not it["runes"] else []
             low = next((e for e in next_steps.ELEMENT if now[e] < next_steps.RESI_GOAL), None)
-            rune = next((r["name"] for r in (gamedata.crafting(it, stash) or {}).get("sockets", []) if low and f"{next_steps.ELEMENT[low]} Resistance" in r["text"]), None) if fits else None
+            rune = next((r["name"] for r in gamedata.fitting_runes(it, stash) if low and f"{next_steps.ELEMENT[low]} Resistance" in r["text"]), None) if fits else None
             regal = next((n for n in ("Regal Orb", "Greater Regal Orb", "Perfect Regal Orb") if (stash.get(n) or {}).get("amount")), None)
             gear[slot] = {"level": it["requirements"].get("level"), "sockets": it["sockets"] or 0, "runes": len(it["runes"]), "unique": it["rarity"] == "Unique",
                           "fits": shown(rune or fits[0]) if fits else "", "craft": shown(regal) if regal and it["rarity"] == "Magic" and slot in next_steps.NEEDED and "Corrupted" not in it["flags"] else ""}
@@ -1307,18 +1307,18 @@ def write_kept(items: list[dict]) -> None:
     write_json(C.kept, {"items": items})
 
 
-def kept_text(z: dict | None = None) -> str:
-    """For the AI: what is in the stash, why (its own reason from back then) and what the app calculates for equipping it."""
+def kept_text(z: dict | None = None, until: float | None = None) -> str:
+    """For the AI: what is in the stash, why (its own reason from back then) and what the app calculates for equipping it. until: also what crafting would bring, waits so long for the numbers."""
     items = read_kept()
     if not items:
         return "none"
     z = z or state()
-    stash = read_stash()["items"]
     parsed = [poeitem.parse(a["text"]) or {} for a in items]
     blocks, offhands = [], [(x, "also kept") for x in parsed if x and poeitem.slot_type(x["class"]) == "offhand"]
     compared = [poeitem.compare(it, z["equip"], z["char"]) if it else {"category": "?", "notes": [], "variants": []} for it in parsed]
     if not ai.limit_chars():  # there is no room for these numbers in a small context
-        pob_wait([(it, a["text"], v) for a, it, v in zip(items, parsed, compared)], z["equip"])
+        pob_wait([(it, a["text"], v) for a, it, v in zip(items, parsed, compared)], z["equip"], time.monotonic() + POB_WAIT_S)
+    made = craft_texts([(a["id"], it, a["text"], best_slot(v)) for a, it, v in zip(items, parsed, compared) if it], "kept", until)
     for a, it, v in zip(items, parsed, compared):
         new = ai_advice(it.get("name", "")) if it else ""
         reason = new if new and new[1:17] > a["time"][:16] else (a.get("reason") or "")
@@ -1326,7 +1326,7 @@ def kept_text(z: dict | None = None) -> str:
         together = poeitem.pairs(it, z["equip"], z["char"], offhands) if it and poeitem.slot_type(it["class"]) == "weapon" else None  # the pair is listed once, with the weapon
         comparison = poeitem.comparison_text(it, v, together or None) if it else ""
         blocks.append(f"## {it.get('name', '?')} (kept since {a['time'][:16]})\n```\n{a['text']}\n```" +
-                      (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + pob_text(v) + item_data_text(it, stash, z["equip"], int(z["char"].get("level") or 1)) +
+                      (f"\nComparison by the app (if equipped now):\n{comparison}" if comparison else "") + pob_text(v) + item_data_text(it, int(z["char"].get("level") or 1)) + (f"\n{made[a['id']]}" if made.get(a["id"]) else "") +
                       (f"\n{reason}" if reason else ""))
     return "\n\n".join(blocks)
 
@@ -2384,20 +2384,6 @@ def load_game_data(reason: str) -> None:
 
 
 # Game knowledge that is fixed in the code is never changed silently, only checked against the sources and reported.
-RUNES_IN_KNOWLEDGE = [  # values that knowledge.md mentions
-    ("Gloves_str", "Lesser Desert Rune", "+10% to Fire Resistance"), ("Gloves_str", "Lesser Glacial Rune", "+10% to Cold Resistance"),
-    ("Gloves_str", "Lesser Storm Rune", "+10% to Lightning Resistance"), ("Gloves_str", "Storm Rune", "+14% to Lightning Resistance"),
-    ("Gloves_str", "Lesser Body Rune", "+30 to maximum Life"), ("Staves", "Lesser Iron Rune", "25% increased Spell Damage"),
-    ("Staves", "Iron Rune", "40% increased Spell Damage"), ("Staves", "Lesser Essence of Sorcery", "(38-43)% more Spell Damage")]
-
-
-def facts_runes() -> list[str]:
-    pages, out = gamedata.data().get("pages") or {}, []
-    for page, name, expected in RUNES_IN_KNOWLEDGE:
-        actual = [e[-1] for part in ("sockets", "essence") for e in (pages.get(page) or {}).get(part, []) if e[0] == name]
-        if expected not in actual:
-            out.append(f"{name}: in the knowledge base {expected}, according to the data {translation.OR.join(actual) or 'no longer available'}")
-    return out
 
 
 def _facts_page(name: str) -> str:
@@ -2497,8 +2483,7 @@ def facts_tree() -> list[str]:
     return [f"GGG has released version {max(new, key=number)}, the app uses {tree.VERSION}"] if new else []
 
 
-FACTS = [("Runes and essences in the knowledge base", "poe2db.tw", facts_runes),
-         ("Quest rewards", "poe2db.tw", facts_quests), ("Areas", "poe2db.tw", facts_places),
+FACTS = [("Quest rewards", "poe2db.tw", facts_quests), ("Areas", "poe2db.tw", facts_places),
          ("Rules for waystones", "poe2db.tw", facts_waystones), ("Desecration bones", "poe2db.tw", facts_bones),
          ("Passive Tree", "GGG", facts_tree)]
 
@@ -2559,8 +2544,8 @@ SYSTEM_CHECK = (
     "state of the app applies, without you pointing it out. If you are unsure about a game mechanic, say so instead of guessing.\n"
     "Fixed rules, always apply them in the same way (same state = same verdict):\n"
     "1. Numbers only from the app: “Comparison by the app”, character, resistances per act, requirements, flask and charm values, "
-    "weapon DPS, “Other values”, waystone rating, “Mod tiers”, “Essences, runes and bones from the stash”. Do not recalculate or "
-    "estimate anything; if a number is missing, say so. Do not state crafting probabilities, the weights are not known.\n"
+    "weapon DPS, “Other values”, waystone rating, “Mod tiers”, “Crafting with the stash”. Do not recalculate or "
+    "estimate anything; if a number is missing, say so.\n"
     "2. **Equip**: better in the priorities of the build (knowledge) according to the app’s comparison and no WARNING from the app, "
     "or you say explicitly how the warning is resolved (e.g. resistance from a kept item).\n"
     "3. **Keep**: not better now, but foreseeably useful (level requirement, next act, good crafting base, "
@@ -2571,7 +2556,10 @@ SYSTEM_CHECK = (
     "5. If you deviate from a rating by the app (e.g. waystone red/yellow), explain it briefly.\n"
     "6. If a new item takes the place of an equipped one and the player should put the old one into the stash for now (e.g. as a spare for "
     "resistances or requirements, or as a crafting base), write a separate line for it at the end: **Keep:** <name of the old item> (reason). "
-    "Without this line the old item counts as no longer needed."
+    "Without this line the old item counts as no longer needed.\n"
+    "7. Crafting: only recommend steps from “Crafting with the stash” of the item, and follow the crafting tips in the knowledge (what to save for later). Name the chance that a step helps, and "
+    "for a step that can make the item worse this chance as well. The chances are estimates of the community from Early Access, nobody knows whether they are still right: write “about”, say once that they are estimates, "
+    "and never estimate one yourself. If a step has no chance there, say that it is not known."
 )
 
 
@@ -2712,7 +2700,7 @@ def char_text(z: dict) -> str:
     return "\n".join(lines)
 
 
-CONTEXT_PARTS = ("knowledge", "character", "deaths", "maps", "gear", "guide_gear", "skills", "tree", "kept", "stash", "patch", "goals", "history")
+CONTEXT_PARTS = ("knowledge", "character", "deaths", "maps", "gear", "crafts", "guide_gear", "skills", "tree", "kept", "stash", "patch", "goals", "history")
 
 
 # If a local model has too little room, sections are dropped in this order. Knowledge, character, gear
@@ -2753,12 +2741,12 @@ def has_build(char: dict) -> bool:
     return bool((char.get("build") or {}).get("name")) or bool(re.search(r"(?m)^## Build:", read(C.knowledge)))
 
 
-def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) -> str:
-    """Everything the AI has to know about the player. `only` selects sections for specific checks.
+def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85, crafting: bool = False) -> str:
+    """Everything the AI has to know about the player. `only` selects sections for specific checks. `crafting`: with the chances for the equipped gear and the kept items, that takes a moment.
 
     With local models the context may take up at most `share` of the room, the rest is for the question."""
     _, raw = read_gear()
-    stash = read_stash()["items"]
+    stash, until = read_stash()["items"], time.monotonic() + POB_WAIT_S if crafting else None
     stash_txt = ", ".join(f"{n} {v.get('amount')}{' (estimated)' if v.get('estimated') else ''}"
                           for n, v in sorted(stash.items())) or "unknown"
     parts = {
@@ -2774,8 +2762,9 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
         "tree": lambda: ("# Passive tree (maintained in the app)\nThe player keeps the current tree up to date in the app "
                          "(screenshot or clicks), it is the current state. Only ask to read it in again if something "
                          "obviously does not fit.\n" + tree_text(z)),
-        "kept": lambda: "# Kept items (the player has put them into the stash for later)\n" + kept_text(z),
-        "stash": lambda: "# Stash\n" + stash_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.effect_text(stash, z["equip"])),
+        "kept": lambda: "# Kept items (the player has put them into the stash for later)\n" + kept_text(z, until),
+        "crafts": lambda: (lambda x: "# What the stash can do for the equipped gear\n" + x if x else "")(crafts_worn_text(until) if crafting and not ai.limit_chars() else ""),
+        "stash": lambda: "# Stash\n" + stash_txt + (lambda x: f"\n\n{x}" if x else "")(gamedata.effect_text(stash, z["equip"])) + "\n\n" + crafts.RULES,
         "patch": lambda: "# Patch status (relevant changes since 1.0.0)\n" + read(C.patch_md),
         "goals": lambda: "# Open goals of the player\n" + ("\n".join(
             "- " + x["text"] for x in read_goals()["goals"] if not x.get("done")) or "none"),
@@ -2792,7 +2781,7 @@ def context(z: dict, only: tuple[str, ...] = CONTEXT_PARTS, share: float = .85) 
             _SHORT.left_out.append(name)
     if limit and _SHORT.left_out:
         texts["note"] = "# Note by the app\nLeft out here for lack of room: " + ", ".join(_SHORT.left_out) + ". Do not make any statements about these."
-    return "\n\n".join(texts.values())
+    return "\n\n".join(x for x in texts.values() if x)
 
 
 def ai_action(d: dict) -> dict:
@@ -2882,12 +2871,9 @@ def waystone_text(w: dict) -> str:
     return "\n".join(z)
 
 
-def item_data_text(item: dict | None, stash: dict, equip: dict, level: int) -> str:
-    """Mod tiers and matching essences/runes for an item, for the AI. Runes only if the stash section does not mention them already."""
-    runes = bool(item) and (item.get("sockets") or 0) > 0 and item["class"] not in {x["class"] for x in equip.values() if x}
-    parts = [gamedata.base_text(gamedata.better_base(item, level)), gamedata.tiers_text(item),
-             gamedata.crafting_text(item, stash, runes)] if item else []
-    return "".join("\n" + x for x in parts if x)
+def item_data_text(item: dict | None, level: int) -> str:
+    """Mod tiers and better bases for an item, for the AI."""
+    return "".join("\n" + x for x in (gamedata.base_text(gamedata.better_base(item, level)), gamedata.tiers_text(item)) if x) if item else ""
 
 
 def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
@@ -2895,7 +2881,7 @@ def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
     return (
         "# Task\nJudge the following items (drops or vendor items). For every useful item: a heading `### <name>`, below it "
         "only the verdict in bold (**Equip**, **Buy**, **Craft**, **Keep** or **Discard**), then 1–3 short "
-        "bullet points with the reason. For crafting name concrete steps with orbs, runes or essences from the stash. "
+        "bullet points with the reason. For crafting name the concrete steps from “Crafting with the stash”. "
         "Put everything useless at the end into one line **Discard:** with every name and a short reason in brackets (items with sockets or quality: "
         "salvage). Pay special attention to attribute traps and to the resistances in the next act.\n"
         "Items with “(vendor item)” are at a vendor and cost gold: verdict **Buy** (also for crafting) or **Discard**. "
@@ -2928,7 +2914,9 @@ def ai_check(ids: list[str]) -> dict:
     partners = hand([a["text"] for a in read_kept()], "kept item") + hand([d["text"] for d in drops if not d["vendor"] and not market_info(poeitem.parse(d["text"]))], "among these items")
     items = [poeitem.parse(d["text"]) for d in drops]
     compared = [poeitem.compare(it, z["equip"], z["char"], d["vendor"] or bool(market_info(it))) if it else {"category": "?", "notes": [], "variants": []} for d, it in zip(drops, items)]
-    pob_wait([(it, d["text"], v) for d, it, v in zip(drops, items, compared)], z["equip"])
+    until = time.monotonic() + POB_WAIT_S
+    pob_wait([(it, d["text"], v) for d, it, v in zip(drops, items, compared)], z["equip"], until)
+    made = craft_texts([(d["id"], it, d["text"], best_slot(v)) for d, it, v in zip(drops, items, compared) if it], "loot", until)
     for i, (d, item, v) in enumerate(zip(drops, items, compared), 1):
         market = market_info(item)
         where = (f" (market, price {market['display']})" if market else
@@ -2939,7 +2927,7 @@ def ai_check(ids: list[str]) -> dict:
         if market:
             block += "\n" + market_text(market)
             markets.append(item["name"])
-        block += item_data_text(item, z["stash"], z["equip"], int(z["char"].get("level") or 1))
+        block += item_data_text(item, int(z["char"].get("level") or 1)) + (f"\n{made[d['id']]}" if made.get(d["id"]) else "")
         if item and endgame.is_waystone(item):
             block += "\n" + waystone_text(endgame.waystone_check(item, focus()))
         earlier = ai_advice(item["name"]) if item else ""
@@ -3000,12 +2988,12 @@ def ai_kept() -> dict:
         "name the number that has changed. If there are numbers of Path of Building 2, name the most important one. For every item a heading `### <name>`, below it the verdict in bold (**Equip**, **Craft**, "
         "**Keep** = leave it in the stash, or **Discard**) and 1–2 bullet points:\n"
         "- Is it still needed, or is the equipped item better by now?\n"
-        "- Is (more) crafting worth it, and with what exactly from the stash? Follow the crafting rules in the knowledge.\n"
+        "- Is (more) crafting worth it, and with which step from “Crafting with the stash”?\n"
         "- If it beats an equipped item: instead of which one, and what changes (resistances now and in the next act, Life, "
         "attribute requirements)?\n"
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
-    r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch")) + "\n\n" + instruction)
+    r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch"), crafting=True) + "\n\n" + instruction)
     ai_history("Check kept items: " + ", ".join(names), r["answer"])
     return r
 
@@ -3028,7 +3016,7 @@ def ai_overall() -> dict:
           "5. **Next steps:** 1–3 concrete steps, most important first.\n"
           "Be brief. One sentence is enough for sections where nothing needs to be done.\n"
     )
-    r = ask_ai(context(z) + "\n\n" + instruction)
+    r = ask_ai(context(z, crafting=True) + "\n\n" + instruction)
     ai_history("Full check", r["answer"])
     return r
 
@@ -3050,7 +3038,8 @@ def skills_in_question(question: str, z: dict) -> str:
 
 def ai_question(question: str) -> dict:
     z = state()
-    r = ask_ai(context(z) + skills_in_question(question, z) + pob_more_text() + "\n\n# Question of the player\n" + question.strip())
+    more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
+    r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
     ai_history("Question: " + question.strip()[:80], r["answer"])
     return r
 
@@ -4126,11 +4115,10 @@ def pob_for(item: dict | None, text: str, comparison: dict | None, equip: dict, 
 POB_WAIT_S = 12
 
 
-def pob_wait(items: list[tuple[dict | None, str, dict]], equip: dict) -> None:
+def pob_wait(items: list[tuple[dict | None, str, dict]], equip: dict, until: float) -> None:
     """The same for the AI, which cannot be told later: waits a moment for the numbers. [(item, its text, comparison)]"""
     if not (asked := pob_ready()):
         return
-    until = time.monotonic() + POB_WAIT_S
     while True:
         for item, text, comparison in items:
             pob_for(item, text, comparison, equip, asked)
@@ -4251,9 +4239,12 @@ def craft_item(where: str, id_: str) -> tuple[dict | None, str, str | None]:
     if not item:
         return None, "", None
     z = state()
-    comparison = poeitem.compare(item, z["equip"], z["char"])
-    slots = [va["slot"] for va in (comparison or {}).get("variants", []) if not va.get("also")]
-    return item, d["text"], comparison.get("best") if (comparison or {}).get("best") in slots else next(iter(slots), None)
+    return item, d["text"], best_slot(poeitem.compare(item, z["equip"], z["char"]))
+
+
+def best_slot(comparison: dict) -> str | None:
+    slots = [va["slot"] for va in comparison.get("variants", []) if not va.get("also")]
+    return comparison.get("best") if comparison.get("best") in slots else next(iter(slots), None)
 
 
 def craft_worn() -> dict:
@@ -4266,10 +4257,19 @@ def craft_worn() -> dict:
 
 
 def craft_advice(where: str, id_: str) -> dict:
-    """The steps of crafts.py for one item, with what every modifier would change for the character: {"steps", "way", "item", "level", "pob", "pending"}"""
+    """For the page: craft_steps() with the words of the game."""
     item, text, slot = craft_item(where, id_)
     if not item:
         raise RuntimeError("This item is no longer there.")
+    out = craft_steps(item, text, slot, where)
+    found, way = out["steps"], out["way"]
+    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("span", ""), *(t["text"] for t in m.get("tiers") or [])) for z in x.split(" / ")]
+    return with_words({**out, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
+                      *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb")
+
+
+def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
+    """The steps of crafts.py for one item, with what every modifier would change for the character: {"steps", "way", "pob", "pending"}. slot: where it is worn or would be worn."""
     stash, own = read_stash()["items"], crafts.affixes(item)
     found = crafts.steps(item, stash)
     asked, known, out = pob_more()
@@ -4313,10 +4313,90 @@ def craft_advice(where: str, id_: str) -> dict:
     for t in (t for s in found for m in s["mods"] for t in m.get("tiers") or []):  # only for the calculation above
         for k in ("after", "with", "groups", "name", "kind"):
             t.pop(k, None)
-    way = crafts.way(item, stash)
-    texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("span", ""), *(t["text"] for t in m.get("tiers") or [])) for z in x.split(" / ")]
-    return with_words({**out, "steps": found, "way": way, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
-                      *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb")
+    return {**out, "steps": found, "way": crafts.way(item, stash)}
+
+
+OTHER_WORDS = {"es": "Energy Shield", "mana": "Mana", "spirit": "Spirit", "life_regen": "Life regeneration", "mana_regen": "Mana regeneration", "move": "movement speed"}
+
+
+def effect_words(e: dict | None) -> str:
+    """For the AI: the biggest changes of a modifier in a few words. Empty if there is no number."""
+    if not e:
+        return ""
+    damage = sorted(pob_calc.total(s) for s in e["skills"] if "hit" in s)
+    parts = [("damage", max(damage, key=abs) if damage else 0), ("largest hits survived", wanted.value(e, "survive")), *((OTHER_WORDS[o["key"]], o.get("percent") or 0) for o in e["other"] if o["key"] in OTHER_WORDS)]
+    return ", ".join(f"{name} {x:+.0f}%" for name, x in sorted(parts, key=lambda p: -abs(p[1]))[:2] if abs(x) >= crafts.NOTICEABLE)
+
+
+def chance_words(c: list | tuple | None) -> str:
+    if not c:
+        return ""
+    low, high = (round(x * 100) for x in c)
+    return "0%" if not c[1] else "under 1%" if high < 1 else f"{low}%" if low == high else f"{low}-{high}%"
+
+
+CRAFT_MODS, CRAFT_RUNES = 3, 5  # so many modifiers of a step and so many runes the AI gets, each modifier only at the first step
+
+
+def craft_text(a: dict, briefly: bool = False) -> str:
+    """craft_steps() for the AI. briefly: only what works, without modifiers and numbers. Empty if nothing in the stash works on the item."""
+    if not a["steps"]:
+        return ""
+    lines, gone, named, numbers = [], {}, set(), not a["pending"]
+    effect = lambda m: effect_words(m.get("effect")) if numbers else ""  # noqa: E731
+    behind = lambda *words: f" ({', '.join(w for w in words if w)})" if any(words) else ""  # noqa: E731
+    for s in a["steps"]:
+        only = f", only a {s['kinds'][0]} can come" if len(s["kinds"]) == 1 else ""
+        line = f"- {' or '.join(o['name'] + ' (' + str(o['amount']) + 'x)' for o in s['orbs']) or 'Runes'} [{crafts.SORTS[s['sort']]}{only}]" + (f": {crafts.SAYS[s['do']]}" if briefly else "")  # crafts.RULES explain it
+        if s.get("first"):
+            line += f"; it needs a socket first ({s['first']})"
+        lines.append(line)
+        if briefly:
+            continue
+        if odds := s.get("odds"):
+            line += f": helps the build: {chance_words(odds['helps'])}" + (f", makes it worse: {chance_words(odds['worse'])}" if s["sort"] == "loses" else "") + (f", better than the worn one: {chance_words(odds['beats'])}" if odds["beats"][1] else "")
+        if s["sort"] == "sure" or s["do"] == "perfect":  # exactly these
+            best = s["mods"] if s["do"] != "rune" else sorted(s["mods"], key=lambda m: -(m.get("value") or 0))[:CRAFT_RUNES]
+            line += (": " if s["mods"] else "") + "; ".join((m["name"] + " " if m["kind"] == "rune" else f"{m['old']} → " if m.get("old") else "") + m["text"] + behind(effect(m)) for m in best)
+            line += f"; and {len(s['mods']) - len(best)} more runes of the stash" if len(best) < len(s["mods"]) else ""
+        elif s["mods"]:
+            known = numbers and any(m.get("value") is not None for m in s["mods"])
+            help_ = [m for m in s["mods"] if (m.get("value") or 0) >= crafts.NOTICEABLE] if known else s["mods"]
+            best = [m for m in sorted(help_, key=lambda m: -(m.get("value") or 0) if known else -(m.get("chance") or [0])[0]) if (m.get("span") or m["text"]) not in named][:CRAFT_MODS * (1 if known else 2)]
+            named |= {m.get("span") or m["text"] for m in best}
+            line += (f"; {len(help_)} of {len(s['mods'])} possible modifiers help" if known else f"; {len(s['mods'])} modifiers are possible") + (", e.g. " if best else "")
+            line += "; ".join((m.get("span") or m["text"]) + behind(chance_words(m.get("chance")), effect(m)) for m in best)
+        if s.get("unsure"):
+            line += "; check in the game whether the item already has a modifier of this group"
+        for o in s["omens"]:
+            line += f"; with {o['name']} ({o['amount']}x): {o['does'] if o['does'] not in crafts.KINDS else 'only a ' + o['does']}" + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
+        lines[-1] = line
+        gone.update({m["n"]: m for m in s["loses"]})
+    if gone and not briefly:
+        lines.append("- A random loss takes one of these, each equally likely: " + "; ".join(re.sub(r"\([\d.\-]+\)", "", m["text"]) + behind(effect(m)) for m in gone.values()))
+    note = "" if briefly else ", effects are for the best tier" if numbers and a.get("pob") and not a.get("other_weapon") else ", the effect on the build is not known" + (" yet" if a["pending"] else "")
+    return f"Crafting with the stash (calculated by the app{note}):\n" + "\n".join(lines)
+
+
+def craft_texts(items: list[tuple[str, dict, str, str | None]], where: str, until: float | None) -> dict[str, str]:
+    """For the AI: [(key, item, its text, its slot)] → {key: craft_text()}. The numbers come in the background, it waits for them until this time. None, and with small models: without numbers."""
+    if until is None or ai.limit_chars():
+        stash = read_stash()["items"]
+        return {k: craft_text({"steps": crafts.steps(item, stash), "pending": 0}, True) for k, item, *_ in items}
+    found = {k: craft_steps(item, text, slot, where) for k, item, text, slot in items}  # all at once first, so everything is in the queue
+    for k, item, text, slot in items:
+        while found[k]["pending"] and time.monotonic() < until:
+            CALCULATOR.wait(.3)
+            time.sleep(.1)
+            found[k] = craft_steps(item, text, slot, where)
+    return {k: craft_text(a) for k, a in found.items()}
+
+
+def crafts_worn_text(until: float) -> str:
+    """For the AI: what the stash can do for the equipped gear."""
+    equip, raw = read_gear()
+    texts = craft_texts([(s, equip[s], raw[s], s) for s in poeitem.WORN_SLOTS if equip.get(s) and raw.get(s) not in (None, poeitem.SAME)], "worn", until)
+    return "\n\n".join(f"## {poeitem.SLOT_LABEL[s]}: {equip[s]['name']}\n{t}" for s, t in texts.items() if t)
 
 
 def pob_way(way: list[str], nodes: dict, begin: set) -> tuple[str, ...]:

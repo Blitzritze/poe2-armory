@@ -745,82 +745,20 @@ def bone_kind(class_: str) -> str | None:
     return {"Jewels": "Cranium", "Life Flasks": None, "Mana Flasks": None, "Charms": None}.get(class_, "Jawbone")
 
 
-def desecration(item: dict, has: dict, entries: list, groups: set) -> dict | None:
-    """Matching bones from the stash, whether they work, what happens to the affixes and which special mods are possible."""
-    kind, il = bone_kind(item["class"]), item.get("ilvl") or 0
-    names = sorted(n for n in has if kind and n.endswith(" " + kind))
-    if not names:
-        return None
-    already = any("desecrated" in m["flags"] for m in item["mods"])
-    bones = []
-    for n in names:
-        reason = ("only on Rare" if item["rarity"] != "Rare" else "item already has a desecrated mod" if already
-                  else f"only up to item level {GNAWED_UP_TO}" if n.startswith("Gnawed") and il > GNAWED_UP_TO else None)
-        bones.append({"name": n, "amount": has[n], "usable": reason is None, "reason": reason,
-                      "addition": f"mods at least level {ANCIENT_FROM}" if n.startswith("Ancient") else ""})
-    p = item.get("open_affixes") or {}
-    free = ", ".join(f"{p[k]} {v}" for k, v in (("prefix", "prefix"), ("suffix", "suffix")) if p.get(k))
-    possible = any(k["usable"] for k in bones)
-    special = [{"name": e[0], "kind": "Prefix" if e[1] == 1 else "Suffix", "text": e[4]} for e in entries
-               if e[2] <= il and not set(e[3]) & groups] if possible else []
-    return {"bones": bones, "affixes": f"open: {free}" if free else "full: a random mod is removed", "special": special}
+def bones_for(item: dict, has: dict) -> list[dict]:
+    """The bones in the stash that work on this item: [{"name", "amount"}]. An item can only have one desecrated modifier."""
+    kind = bone_kind(item["class"])
+    if not kind or item["rarity"] != "Rare" or any("desecrated" in m["flags"] for m in item["mods"]):
+        return []
+    return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and (item.get("ilvl") or 0) > GNAWED_UP_TO)]
 
 
-def crafting(item: dict | None, stash: dict) -> dict | None:
-    """What your essences and runes from the stash do on exactly this item: {"essences": […], "sockets": […]}."""
+def fitting_runes(item: dict | None, stash: dict) -> list[dict]:
+    """The runes in your stash that work in exactly this item: [{"name", "amount", "text"}]"""
     page = page_for(item) if item else None
-    if not page or item.get("rarity") not in ("Normal", "Magic", "Rare") or \
-            {"Corrupted", "Twice Corrupted", "Mirrored", "Unidentified"} & set(item.get("flags", [])):
-        return None
-    enrich(item)
-    d, has = data()["pages"][page], {n: v.get("amount") or 0 for n, v in stash.items() if (v.get("amount") or 0) > 0}
-    groups = {g for m in item["mods"] for g in ((m.get("info") or {}).get("groups") or [])}
-    unknown = any(m["kind"] in ("prefix", "suffix") and not m.get("info") for m in item["mods"])
-    ess: dict = {}
-    for kind in ("essence", "perfect"):
-        for n, g, lv, fam, text in d[kind]:
-            if n not in has:
-                continue
-            e = ess.setdefault((n, text), {"name": n, "amount": has[n], "kind": "Prefix" if g == 1 else "Suffix", "text": text,
-                                           "perfect": kind == "perfect", "groups": set()})
-            e["groups"] |= set(fam)
-    essences = []
-    for e in ess.values():
-        reason = None
-        if e["groups"] & groups:
-            reason = "already has a mod of the same group"
-        elif e["perfect"]:
-            reason = None if item["rarity"] == "Rare" else "only on Rare"
-        elif item["rarity"] != "Magic":
-            reason = "make it magic with Transmutation first" if item["rarity"] == "Normal" else "only on Magic"
-        essences.append({**{k: e[k] for k in ("name", "amount", "kind", "text")}, "usable": reason is None, "reason": reason,
-                         "unsure": unknown and reason is None})
-    sockets = [{"name": n, "amount": has[n], "text": t} for n, t in d["sockets"] if n in has]
-    essences.sort(key=lambda e: (not e["usable"], e["name"]))
-    des = desecration(item, has, d["desecrated"], groups)
-    return {"essences": essences, "sockets": sockets, "socket_count": item.get("sockets") or 0,
-            "desecration": des} if essences or sockets or des else None
-
-
-def crafting_text(item: dict | None, stash: dict, runes: bool = True) -> str:
-    """For the AI. runes=False if their effect on this item type is already in the stash section."""
-    c = crafting(item, stash)
-    if not c or not (c["essences"] or c["desecration"] or (runes and c["sockets"])):
-        return ""
-    z = [f"  {e['name']} ({e['amount']}x): {e['kind']} {e['text']}" + ("" if e["usable"] else f" – not possible: {e['reason']}")
-         + (" – group of an existing mod unknown, check in the game" if e["unsure"] else "") for e in c["essences"]]
-    if c["sockets"] and runes:
-        z.append(f"  For sockets (the item has {c['socket_count']}):")
-        z += [f"    {s['name']} ({s['amount']}x): {s['text']}" for s in c["sockets"]]
-    des = c["desecration"]
-    if des:
-        possible = any(k["usable"] for k in des["bones"])
-        z.append("  Desecration (choose 1 of 3 mods at the Well of Souls" + (f"; slots: {des['affixes']}" if possible else "") + "):")
-        z += [f"    {k['name']} ({k['amount']}x)" + (f" – not possible: {k['reason']}" if k["reason"] else "") + (f"; {k['addition']}" if k["addition"] else "")
-              for k in des["bones"]]
-        if des["special"]:
-            z.append("    Special mods that can come in addition to the normal ones: " + "; ".join(f"{x['kind']} {x['text']}" for x in des["special"]))
-    return "Essences, runes and bones from the stash on this item (data of the app):\n" + "\n".join(z)
+    if not page or item.get("rarity") not in ("Normal", "Magic", "Rare") or {"Corrupted", "Twice Corrupted", "Mirrored", "Unidentified"} & set(item.get("flags", [])):
+        return []
+    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in data()["pages"][page]["sockets"] if (stash.get(n) or {}).get("amount")]
 
 
 def effect_text(stash: dict, equip: dict) -> str:

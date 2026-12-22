@@ -43,6 +43,29 @@ TWO_SOCKETS = {"Body Armours", "Staves", "Quarterstaves", "Bows", "Crossbows", "
 NO_ARTIFICER = {"Sceptres"}  # the orb names martial weapons, wands, staves and armour
 
 
+# For the AI, always English: what a step does, and the rules behind steps(). Whoever changes a rule there changes it here as well
+SAYS = {
+    "rune": "rune for an empty socket", "socket": "adds a socket for a rune", "essence": "makes it Rare and adds exactly this, keeps the rest", "upgrade": "raises one modifier of your choice by one tier, then the item is fractured",
+    "transmute": "makes it Magic with a random modifier", "augment": "adds a random modifier", "regal": "makes it Rare and adds a random modifier, keeps the rest", "alchemy": "makes it Rare with four random modifiers",
+    "exalt": "adds a random modifier", "desecrate": "adds a modifier, you choose one of three", "perfect": "removes a random modifier and adds exactly this", "forgemark": "replaces a modifier of your choice with a random one, then the item is fractured",
+    "chaos": "removes a random modifier and adds a random one", "annul": "removes a random modifier", "divine": "rolls the values again within their ranges", "fracture": "locks a random modifier for good",
+    "chance": "makes it Unique or destroys it", "vaal": "corrupts it, nobody knows how likely each result is",
+}
+SORTS = {"sure": "certain", "open": "nothing is lost", "loses": "can get worse", "ruin": "can ruin the item"}
+RULES = f"""What the currency does (rules of the app from the texts of the game):
+- Orb of Transmutation: Normal → Magic with 1 modifier. Orb of Augmentation: adds 1 to a Magic item. Magic has at most 1 prefix and 1 suffix, so the missing kind is certain to come.
+- Regal Orb: Magic → Rare, keeps what it has and adds 1. Exalted Orb: adds 1 to a Rare item. Rare has at most {MOST["Rare"]} prefixes and {MOST["Rare"]} suffixes; if one kind is full, the other one is certain to come.
+- Orb of Alchemy: Normal or Magic → Rare with 4 new modifiers, the old ones are lost.
+- Chaos Orb: removes a random modifier and adds a random one. Orb of Annulment: removes a random one. Divine Orb: rolls the values again within their ranges. Fracturing Orb: locks a random modifier for good, needs at least {LEAST_TO_FRACTURE}. A fractured modifier never goes.
+- Greater and Perfect orbs only bring modifiers from level {LEVELS["Exalted Orb"][1]} and {LEVELS["Exalted Orb"][2]} on (Transmutation and Augmentation: {LEVELS["Orb of Transmutation"][1]} and {LEVELS["Orb of Transmutation"][2]}). They do not work on an item with a lower item level.
+- Essences: only on Magic, make it Rare and add their modifier. Perfect essences: only on Rare, remove a random modifier and add theirs. Neither works if the item has a modifier of the same group.
+- Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on.
+- Castle materials at the Reforging Bench, once per item, afterwards it is fractured: {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random one.
+- Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
+- Orb of Chance: Normal → Unique, or the item is destroyed. Vaal Orb: corrupts the item, hardly anything can be changed afterwards, and nobody knows how likely each result is.
+- “Crafting with the stash” at an item lists everything in the stash that works on it now. What is missing there does not work. The app does not check fluxes, catalysts, quality, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
+
+
 def place(class_: str) -> str | None:
     """Which castle material belongs to this type of item. The game counts quivers with the weapons and belts with the armour."""
     if class_ in JEWELLERY:
@@ -305,8 +328,7 @@ def steps(item: dict | None, stash: dict) -> list[dict]:
         kinds = free(MOST["Rare"])
         if kinds:
             come("exalt", "open", "Exalted Orb", kinds)
-        bone = gamedata.desecration(item, has, data["desecrated"], groups)
-        bones = [{"name": b["name"], "amount": b["amount"], "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in (bone or {}).get("bones", []) if b["usable"]]
+        bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)]
         if bones:
             special = [{**_entry(e), "special": True} for e in data["desecrated"] if e[2] <= level and not groups & set(e[3])]
             some = kinds or [*KINDS]

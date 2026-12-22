@@ -248,6 +248,57 @@ class App(WithApp):
             self.assertFalse(any(s["mods"][0]["better"] for s in server.craft_advice("worn", slot)["steps"]), "it is the item you wear")
 
 
+class ForTheAI(WithApp):
+    MODS = [{"kind": "suffix", "name": n, "groups": [n], "text": x, "span": x, "level": 1, "chance": c, "effect": {"skills": [], "defence": [], "other": [{"key": "mana", "percent": v}]}, "value": v}
+            for n, x, c, v in (("a", "+(5-20) to Intelligence", (.09, .09), 10), ("b", "+1 Life per kill", (.3, .3), 0), ("c", "+(5-9) to maximum Mana", (.1, .2), 4))]
+
+    def text(self, briefly=False, **more):
+        orb = lambda n: [{"name": n, "amount": 2, "least": 0}]  # noqa: E731
+        odds = {"helps": (.19, .29), "worse": (0, 0), "beats": (0, .004)}
+        steps = [crafts._step("exalt", "open", orb("Exalted Orb"), kinds=["suffix"], mods=self.MODS, odds=odds, omens=[{"name": "Omen of Greater Exaltation", "amount": 1, "does": "two"}]),
+                 crafts._step("chaos", "loses", orb("Chaos Orb"), kinds=["prefix", "suffix"], mods=self.MODS, odds=odds, loses=[{"n": 0, "text": "+50(35-54) to maximum Mana", "effect": self.MODS[0]["effect"], "value": -5}]),
+                 crafts._step("vaal", "ruin", orb("Vaal Orb"))]
+        return server.craft_text({"steps": steps, "pending": 0, "pob": {"ok": True}, **more}, briefly).split("\n")
+
+    def test_the_steps_in_words(self):
+        self.assertEqual(self.text(), [
+            "Crafting with the stash (calculated by the app, effects are for the best tier):",
+            "- Exalted Orb (2x) [nothing is lost, only a suffix can come]: helps the build: 19-29%, better than the worn one: under 1%; 2 of 3 possible modifiers help, e.g. "
+            "+(5-20) to Intelligence (9%, Mana +10%); +(5-9) to maximum Mana (10-20%, Mana +4%); with Omen of Greater Exaltation (1x): two",
+            "- Chaos Orb (2x) [can get worse]: helps the build: 19-29%, makes it worse: 0%, better than the worn one: under 1%; 2 of 3 possible modifiers help",
+            "- Vaal Orb (2x) [can ruin the item]",
+            "- A random loss takes one of these, each equally likely: +50 to maximum Mana (Mana +10%)"])
+
+    def test_without_numbers(self):
+        """While they are missing nothing is guessed: the most likely modifiers and no effect."""
+        for more, why in (({"pending": 3}, "is not known yet"), ({"pob": None}, "is not known"), ({"other_weapon": True}, "is not known")):
+            self.assertEqual(self.text(**more)[0], f"Crafting with the stash (calculated by the app, the effect on the build {why}):")
+        self.assertIn("3 modifiers are possible, e.g. +1 Life per kill (30%); +(5-9) to maximum Mana (10-20%); +(5-20) to Intelligence (9%)", self.text(pending=3)[1])
+        self.assertEqual(self.text(True)[2], "- Chaos Orb (2x) [can get worse]: removes a random modifier and adds a random one")
+        self.assertEqual(server.craft_text({"steps": [], "pending": 0}), "")
+
+    def test_every_step_has_words(self):
+        rules = (ROOT / "_app" / "crafts.py").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r'(?:add|_step|come)\("(\w+)", ', rules)), set(crafts.SAYS))
+        for orb in crafts.LEVELS:
+            self.assertIn(orb, crafts.RULES)
+
+    def test_what_a_question_contains(self):
+        """The chances only where it can be about crafting, because that takes a moment and makes the question longer."""
+        server.set_stash("Exalted Orb", 5, "Stackable Currency")
+        with mock.patch.object(crafts, "steps", lambda item, has: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
+            z, title = server.state(), "# What the stash can do for the equipped gear"
+            self.assertNotIn(title, server.context(z))
+            full = server.context(z, crafting=True)
+            self.assertIn(title, full)
+            self.assertIn("- Exalted Orb (5x) [nothing is lost]", full)
+            self.assertIn("What the currency does", full)
+            with mock.patch.object(server.ai, "limit_chars", lambda: 20000):
+                self.assertNotIn(title, server.context(z, crafting=True))
+        self.assertIn("“Crafting with the stash”", server.SYSTEM_CHECK)
+        self.assertIn("estimates of the community", server.SYSTEM_CHECK)
+
+
 class Weights(unittest.TestCase):
     def test_they_are_read_with_the_modifiers(self):
         mod = lambda name, chance: {"Name": name, "ModGenerationTypeID": "1", "Level": "1", "ModFamilyList": ["Life"], "str": f"+{len(name)} to maximum Life", "DropChance": chance}  # noqa: E731

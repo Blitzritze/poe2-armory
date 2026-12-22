@@ -300,17 +300,17 @@ def folder_for_name(base: Path, name: str) -> str:
 
 
 @functools.lru_cache(maxsize=1)
-def _knowledge_lines() -> dict[str, int]:
-    """Every line of the templates in every language, also as it was in older versions, and its number. The templates have the same lines in the same order."""
+def _knowledge_lines() -> dict[str, int | None]:
+    """Every line of the templates in every language, also as it was in older versions, and its number. None: the app does not need this rule any more. The templates have the same lines in the same order."""
     lines = {z: i for p in TEMPLATES.glob("knowledge.*.md") for i, z in enumerate(p.read_text(encoding="utf-8").splitlines()) if z}
-    return {**{old: lines[now] for old, now in _read_json(TEMPLATES / "knowledge-old.json", {}).items() if now in lines}, **lines}
+    return {**{old: lines.get(now) for old, now in _read_json(TEMPLATES / "knowledge-old.json", {}).items() if now in lines or not now}, **lines}
 
 
 def knowledge_shown(text: str, code: str | None = None) -> str:
     """knowledge.md with the rules of the app in this or the selected language and in their current version, for example if the profile was created in another language. What the player or the
     AI wrote stays as it is, and so does the file."""
     now, known = knowledge_template(code).read_text(encoding="utf-8").splitlines(), _knowledge_lines()
-    return "\n".join(now[known[z]] if z in known and known[z] < len(now) else z for z in text.replace("\r\n", "\n").split("\n"))
+    return "\n".join(now[known[z]] if known.get(z, len(now)) < len(now) else z for z in text.replace("\r\n", "\n").split("\n") if known.get(z, 0) is not None)
 
 
 def knowledge_general(text: str) -> str:

@@ -46,7 +46,7 @@ Names, comments and the texts in the code are English. The translations are in `
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
 - **No AI, no trace of it.** Mark buttons and texts that need one with `data-ai`, and what replaces them with `data-no-ai`. In code, `S.ai.off` tells you that none is set up.
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
-- **No prices and no crafting odds.** There is no reliable source for them.
+- **No prices.** There is no reliable source for them. The chances in the crafting help are estimates of the community, so a note that says so always stands next to them.
 - **Private stays private.** Nothing from the game's chat may leave the PC.
 - **No extra Python packages** for the app itself. Only reading screenshots of the passive tree and of the Death Summary needs numpy and Pillow.
 - **No game files in the repository.** Each installation downloads images and data itself.
@@ -60,7 +60,8 @@ Items, modifiers, gems, areas and the list of all quests are loaded by each inst
 | **Passive tree**, classes and ascendancies | `VERSION` in `_app\tree.py`. Every installation then loads this version of GGG's export and keeps the old one until everything is there |
 | **Permanent quest rewards** | `_app\templates\quests.json`. Keep the `id` when something changes. For a reward that no longer exists, leave `{"id": "…", "gone": true}`. Characters take over the changes, their ticks stay |
 | **Towns** | `TOWN_ACT` in `_app\campaign.py` |
-| **Crafting rules and mechanics** for the AI | `_app\templates\knowledge.*.md` |
+| **Crafting rules** | `steps()` in `_app\crafts.py`, and `RULES` there for the AI |
+| **Mechanics and crafting tips** for the AI | `_app\templates\knowledge.*.md`. Put the old line into `knowledge-old.json`, with the new English line behind it or an empty text if it is gone. Then existing profiles get the change |
 
 The app compares these with the sources and says in the **Settings** tab under **Version and data** when something no longer matches.
 

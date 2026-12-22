@@ -12,18 +12,11 @@
 - Charm마다 Charm 슬롯이 하나씩 필요하며 최대 6개입니다: 허리띠 1–2개, 그리고 Medallion 퀘스트(액트 2), Notable Hunter's Talisman(트리 또는 목걸이), 사용 중인 무기의 Rune of Liberation, 갑옷의 Idol of Maxarius가 각각 +1. 앱이 직접 셉니다.
 
 ## 제작 규칙 1.0
-- **Transmutation**: 일반 → 마법(속성 1개). **Augmentation**: 마법 아이템에 속성을 추가합니다. 접두어나 접미어가 비어 있으면 빈 쪽이 **반드시** 붙습니다. 마법: 최대 접두어 1개 + 접미어 1개.
-- **Regal**: 마법 → 희귀(무작위 속성 +1). **Exalted**: 희귀에 속성 +1. 접두어가 모두 차 있으면 접미어가 **반드시** 붙습니다(반대도 같음). 희귀: 최대 3 + 3.
-- **Alchemy**: 일반/마법 → 속성 4개의 희귀. 기존 속성은 사라집니다. 아이템 레벨이 높은 베이스에만 쓰세요. 그렇지 않으면 낮은 등급만 나옵니다.
-- **Chaos Orb**: 무작위 속성 하나를 제거하고 하나를 추가합니다. Exalted와 Chaos는 **거래용 화폐**이므로 캠페인에서는 아껴 쓰세요.
+- 화폐로 아이템에 무엇을 할 수 있고 확률이 얼마인지는 앱이 아이템마다 계산합니다. 여기에는 요령만 있습니다.
+- **Alchemy**: 아이템 레벨이 높은 베이스에만 쓰세요. 그렇지 않으면 낮은 등급만 나옵니다.
+- Exalted와 Chaos는 **거래용 화폐**이므로 캠페인에서는 아껴 쓰세요.
 - **Divine, Annulment, Fracturing, Vaal**은 엔드게임까지 남겨 두세요. Vaal은 아이템을 타락시키므로 위험합니다.
-- **에센스**(Lesser/일반/Greater): 마법 아이템을 희귀로 바꾸고 확정 속성을 추가합니다. 같은 그룹의 속성이 이미 있으면 쓸 수 **없습니다**. Perfect 에센스는 희귀 아이템에만 씁니다. 예: Insulation = 화염 저항, Thawing = 냉기, Grounding = 번개, Body = 생명력, Enhancement = 방어 %, Sorcery = Spell Damage(지팡이 38–43% more).
-- **Artificer's Orb**: 무기/지팡이/방어구에 홈을 추가합니다(양손 무기와 갑옷은 2개씩, 투구/장갑/장화는 1개씩). **룬**은 다시 뺄 수 없고 덮어쓰기만 됩니다.
-  - Lesser Desert/Glacial/Storm: 방어구에 화염/냉기/번개 +10%(“Lesser”가 없는 Storm: +14%).
-  - Lesser Body: 방어구에 생명력 +30.
-  - Lesser/일반 Iron: 지팡이에 Spell Damage +25/+40%.
-- **성(城) 재료**(1.0.0c부터 Sanguar Resin = 무기, Sanguar Thread = 방어구/허리띠, Sanguar Oil = 반지/목걸이. 이전에는 Crimson Copper/Leather/Silver): Reforging Bench에서 직접 고른 속성의 등급을 올립니다. **아이템 레벨 35**까지만 가능합니다. 사용 후 아이템은 **fractured** 상태가 되며, **아이템 하나에 성(城) 재료 하나**만 쓸 수 있습니다.
-- **Gnawed Jawbone/Rib/Collarbone**(무기/방어구/장신구와 허리띠): 아이템 레벨 64까지의 희귀 아이템에 Desecration을 적용합니다. **Well of Souls**에서 속성 **3개 중 1개**를 고릅니다. 빈자리가 필요하며, 없으면 무작위 속성 하나가 바뀝니다. 아이템 하나에는 desecrated 속성이 하나만 붙을 수 있습니다.
+- **룬**은 다시 뺄 수 없고 덮어쓰기만 됩니다.
 - 퀄리티: Whetstone은 공격 무기에만 쓰세요. Armourer's Scrap은 엔드게임까지 남겨 두세요. **홈이나 퀄리티**가 있는 아이템은 팔지 말고 **분해**하면 Shard를 얻습니다.
 - 내가 레벨 업할 때마다 상인의 상품이 바뀝니다. 가이드의 상인용 정규식은 검색어에 있습니다.
 

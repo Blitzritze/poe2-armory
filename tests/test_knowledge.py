@@ -30,7 +30,7 @@ class Knowledge(unittest.TestCase):
         for t in TEXTS.values():
             for i, z in enumerate(t.splitlines()):
                 self.assertEqual(where.setdefault(z, i) if z else i, i, z)
-        self.assertEqual(set(OLD.values()) - set(TEXTS["en"].splitlines()), set())
+        self.assertEqual(set(OLD.values()) - {""} - set(TEXTS["en"].splitlines()), set(), "“” is for a rule that the app does not need any more")
         self.assertEqual(set(OLD) & set(where), set())
 
     def test_every_language_into_every_other(self):
@@ -42,7 +42,16 @@ class Knowledge(unittest.TestCase):
     def test_older_rules_are_replaced(self):
         self.language("en")
         for old, now in OLD.items():
-            self.assertEqual(characters.knowledge_shown(f"{old}\r\n- mine\n"), f"{now}\n- mine\n")
+            self.assertEqual(characters.knowledge_shown(f"{old}\r\n- mine\n"), (f"{now}\n" if now else "") + "- mine\n")
+
+    def test_the_app_knows_what_currency_does(self):
+        """These rules are in crafts.py now, a second version in the profile could contradict them. The tips stay, and so does what the player has changed."""
+        self.language("en")
+        gone = [k for k, v in OLD.items() if not v]
+        self.assertEqual(len(gone), len(TEXTS) * 8, "seven lines in every language, one of them in two versions")
+        shown = characters.knowledge_shown("## Crafting rules 1.0\n" + "\n".join(gone) + "\n- **Regal**: my own rule\n")
+        self.assertEqual(shown, "## Crafting rules 1.0\n- **Regal**: my own rule\n")
+        self.assertIn("**trade currency**", TEXTS["en"])
 
     def test_the_ai_gets_the_rules_in_english(self):
         self.language("de")
@@ -66,7 +75,7 @@ class Knowledge(unittest.TestCase):
         self.language("en")
         with tempfile.TemporaryDirectory() as d:
             before = characters.create(Path(d), "Alt", None)
-            now = {v: k for k, v in OLD.items() if "Gürtel" in k}
+            now = {v: k for k, v in OLD.items() if "Gürtel-Slots" in k}
             text = TEXTS["de"].replace("## Build (noch nicht eingerichtet)", "## Build: Dornen")
             for new, old in now.items():
                 text = text.replace(TEXTS["de"].splitlines()[TEXTS["en"].splitlines().index(new)], old)

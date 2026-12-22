@@ -833,7 +833,7 @@ class App(WithApp):
         v = {"category": "gear", "notes": [], "variants": [{"slot": "ring2", "slot_label": "Ring 2"}]}
         self.assertEqual(server.pob_text(v), "")
         server.pob_action({"action": "on", "on": True})
-        server.pob_wait([(item, RING, v)], server.state()["equip"])
+        server.pob_wait([(item, RING, v)], server.state()["equip"], time.monotonic() + 12)
         self.assertIn("- as Ring 2: Entangle: speed +20%; largest fire hit survived 1111 → 1000", server.pob_text(v))
         self.assertIn("Damage as in the skill window of the game, largest hits against normal monsters of the player’s level", server.pob_text(v))
 

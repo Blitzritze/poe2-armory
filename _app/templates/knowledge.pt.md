@@ -12,18 +12,11 @@ Regras gerais; a configuração escreve a seção da build.
 - Cada Charm precisa de um espaço de Charm, no máximo 6: 1 ou 2 do cinto e +1 de cada um destes: a missão Medallion (Ato 2), o Notable Hunter's Talisman (na árvore ou no amuleto), uma Rune of Liberation na arma ativa e um Idol of Maxarius na armadura. O app conta.
 
 ## Regras de craft 1.0
-- **Transmutation**: branco → mágico (1 mod). **Augmentation**: adiciona um mod a um item mágico. Se falta o prefixo ou o sufixo, vem **com certeza** o que falta. Mágico: no máximo 1 prefixo + 1 sufixo.
-- **Regal**: mágico → raro (+1 mod aleatório). **Exalted**: raro +1 mod. Se todos os prefixos estão cheios, vem **com certeza** um sufixo (e vice-versa). Raro: no máximo 3 + 3.
-- **Alchemy**: branco/mágico → raro com 4 mods, os mods antigos se perdem. Só em bases com nível de item alto, senão vêm apenas tiers fracos.
-- **Chaos Orb**: remove um mod aleatório e adiciona outro. Exalted e Chaos são **moedas de trade**, use com moderação na campanha.
+- O que a moeda pode fazer com um item e com que chance, o app calcula para cada item. Aqui ficam só as dicas.
+- **Alchemy**: só em bases com nível de item alto, senão vêm apenas tiers fracos.
+- Exalted e Chaos são **moedas de trade**, use com moderação na campanha.
 - Guarde **Divine, Annulment, Fracturing, Vaal** para o endgame. Vaal corrompe o item e é arriscado.
-- **Essências** (Lesser/normal/Greater): transformam um item mágico em raro e adicionam um mod garantido. **Não** funciona se o item já tem um mod do mesmo grupo. Essências Perfect só em itens raros. Exemplos: Insulation = res. a fogo, Thawing = frio, Grounding = raio, Body = vida, Enhancement = defesas %, Sorcery = Spell Damage (cajado 38–43% more).
-- **Artificer's Orb**: encaixes para arma/cajado/armadura (armas de duas mãos e peitoral 2 cada, elmo/luvas/botas 1 cada). As **runas** não podem ser retiradas, só substituídas.
-  - Lesser Desert/Glacial/Storm: armadura +10% fogo/frio/raio (Storm sem “Lesser”: +14%).
-  - Lesser Body: +30 Vida em armaduras.
-  - Lesser/normal Iron: cajado +25/+40% Spell Damage.
-- **Materiais do castelo** (desde 1.0.0c: Sanguar Resin = arma, Sanguar Thread = armadura/cinto, Sanguar Oil = anel/amuleto; antes, Crimson Copper/Leather/Silver): melhoram o tier de um mod que você escolhe, no Reforging Bench. Só até o **nível de item 35**. Depois o item fica **fractured**, e só dá para usar **um material do castelo por item**.
-- **Gnawed Jawbone/Rib/Collarbone** (arma/armadura/acessórios e cinto): Desecration em itens raros até o nível de item 64. No **Well of Souls** você escolhe **1 de 3** mods. Precisa de um espaço de mod livre, senão um mod aleatório é substituído. Um item só pode ter um mod desecrated.
+- As **runas** não podem ser retiradas, só substituídas.
 - Qualidade: Whetstones só para armas de ataque. Guarde os Armourer's Scraps para o endgame. **Recicle** itens com **encaixes ou qualidade** em vez de vender, isso dá Shards.
 - Os vendedores trocam o estoque quando você sobe de nível. As regex do guia para vendedores estão nas buscas.
 
