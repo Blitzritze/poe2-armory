@@ -3,7 +3,9 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -294,6 +296,20 @@ class Saving(Case):
         self.assertEqual(list(self.tree("target", act)["nodes"]), ["2", "3", "4"], "without a choice it is the target of your act")
         self.assertEqual(answer["import"]["before"], {"nodes": {"2": "set1", "3": "main"}, "attributes": {"3": "dex"}}, "for “Undo” on the page")
 
+    def test_the_target_you_have_chosen(self):
+        """What the page sends arrives in this one and not in the target of your act."""
+        act = str(server.read_char()["act"])
+        other = "6" if act != "6" else "5"
+        for key in (act, other):
+            server.save_tree("target", {"2": "main"}, {}, target_key=key)
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        clicks = {"kind": "target", "target": other, "clicks": {"nodes": {"3": ["set2"]}, "attributes": {"3": ["dex"]}}}
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]):
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree", json.dumps(clicks).encode(), {"X-Token": server.TOKEN}), timeout=10).close()
+        self.assertEqual([(t["nodes"], t["attributes"]) for t in (self.tree("target", k) for k in (act, other))], [({"2": "main"}, {}), ({"2": "main", "3": "set2"}, {"3": "dex"})])
 
     def test_the_tree_from_the_game_log(self):
         """It knows neither weapon sets nor attributes: yours stay. The page needs the tree from before for its “Undo”."""

@@ -40,7 +40,7 @@ class Tree(Page):
         this weapon set or attribute. “window”: the same in another window, “log”: a point the server reads in the game log itself, “rebuild”: it takes this tree from the log, “picture”: these nodes are recognised in a picture of the target after a second, “part”: it only shows
         the nodes below 10, “fails”: this many of the next saves do not arrive, “refuses”: the server refuses them, “unanswered”: this many questions of the page do not arrive,
         “slow”: the next answer takes longer, “poll”: the page asks for news, “gone”: another window has deleted your own target, “target”: a node in the chosen target,
-        “tab”: the tab is opened again, “choose”: another target, “delete”: your own target. → what the server has in the end: current, target 3, target 4, whether the page shows the same, and its message"""
+        “tab”: the tab is opened again, “choose”: another target, “delete”: your own target. → what the server has in the end: current, target 3, target 4 with the final one if it has nodes, whether the page shows the same, and its message"""
         return self.run_page("tree.js", self.PARTS, """
             const [delay, ...list] = given, events = [], real = setImmediate;
             let now = 0, fails = 0, refuses = 0, unanswered = 0, broken = 0, slow = 0;
@@ -50,12 +50,12 @@ class Tree(Page):
               const [k, v] = String(x).split(':');
               if (/^(str|dex|int)$/.test(v)) t.attributes[k] = v; else if (v || !t.nodes[k]) t.nodes[k] = v || 'main'; else { delete t.nodes[k]; delete t.attributes[k]; }
             };
-            const server = { current: tree(1), target: tree(), targets: { 3: tree(1, 2), 4: tree(4), own: tree(1) } };
-            const answer = key => copy({ status: server, target_key: server.targets[key] ? key : '3', target_active: '3', version: 'v', import: { before: tree(), added: [], removed: [], recognised: 0, source: '' } });
+            const server = { current: tree(1), target: tree(), targets: { 3: tree(1, 2), 4: tree(4), own: tree(1) } }, at = (s, k) => k === 'final' ? s.target : s.targets[k];
+            const answer = key => copy({ status: server, target_key: at(server, key) ? key : '3', target_active: '3', version: 'v', import: { before: tree(), added: [], removed: [], recognised: 0, source: '' } });
             const api = (path, d) => new Promise((ok, no) => {
               d = d && copy(d); const longer = slow; slow = 0;
               setTimeout(() => {
-                const t = d?.kind === 'current' ? server.current : server.targets[d?.target], old = copy(d?.rebuild ? server.current : t || {}), kept = k => old.nodes[k] || 'main';
+                const t = d?.kind === 'current' ? server.current : at(server, d?.target), old = copy(d?.rebuild ? server.current : t || {}), kept = k => old.nodes[k] || 'main';
                 let a, error = !d && unanswered > 0 && unanswered-- || path === '/api/tree' && d && fails > 0 && fails-- ? new TypeError('x') : d && path === '/api/tree' && (refuses > 0 && refuses-- || !t) ? new Error('x') : null;
                 if (path === '/api/tree' && d && !error)  // as in save_tree of server.py
                   for (const part of ['nodes', 'attributes']) for (const k in d.clicks[part]) if (d.clicks[part][k].length) t[part][k] = d.clicks[part][k][0]; else delete t[part][k];
@@ -69,7 +69,7 @@ class Tree(Page):
               }, delay / 2 + (d?.found ? 1000 : 0));
             });
             const TREE = { K: {}, version: 'v', ready: true, loading: false, saveTimer: null, unsaved: new Map(), message: '', undo: [], queue: Promise.resolve(), targetChoice: null };
-            const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, $ = () => ({ classList: { contains: () => true } }), document = { hidden: false }, renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
+            const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, button = { classList: { contains: () => true } }, $ = () => button, document = { hidden: false }, renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
             if (!process.listenerCount('unhandledRejection')) process.on('unhandledRejection', () => {});
             loaded(answer());
             for (const [at, what, x, y] of list) events.push({ at, f: () => {
@@ -94,11 +94,11 @@ class Tree(Page):
                 TREE.targetChoice = chosen;
               }
             } });
-            const show = t => Object.keys(t.nodes).map(k => [k, ...(t.nodes[k] === 'main' ? [] : [t.nodes[k]]), ...(t.attributes[k] ? [t.attributes[k]] : [])].join(':')).join('+'), all = s => [show(s.current), show(s.targets[3]), show(s.targets[4])];
+            const show = t => Object.keys(t.nodes).map(k => [k, ...(t.nodes[k] === 'main' ? [] : [t.nodes[k]]), ...(t.attributes[k] ? [t.attributes[k]] : [])].join(':')).join('+'), all = s => [show(s.current), show(s.targets[3]), show(s.targets[4]) + (show(s.target) && ` final ${show(s.target)}`)];
             return new Promise(done => (function next() {
               const e = events.filter(x => x.f).sort((a, b) => a.at - b.at)[0];
               if (!e) return done([...all(server), String(all(TREE.status)) !== String(all(server)) ? `the page: ${all(TREE.status)}` : TREE.unsaved.size ? 'something is not saved' :
-                TREE.info.target_key !== (TREE.targetChoice || '3') ? 'another target' : 'the same', TREE.message]);
+                TREE.info.target_key !== (TREE.targetChoice || '3') ? 'another target' : button.hidden !== !TREE.undo.length ? 'a wrong “Undo” button' : 'the same', TREE.message]);
               const f = e.f; e.f = null; now = e.at; f(); real(() => real(next));
             })());""", *cases)
 
@@ -186,7 +186,8 @@ class Tree(Page):
                   (["1", "1+2+20", "4"], 20, [0, "3", 20], [900, "part", [1, 8]], [3000, "undo", None]),
                   (["1", "1", "4"], 20, [0, "picture", [1, 8, 9]], [990, "3", 2], [1100, "undo", None]),
                   (["1", "1:set2+2:set1:dex+7", "4"], 20, [0, "picture", [1, 8, 9]], [100, "3", "1:set2"], [200, "window", "3", "2:set1"], [300, "window", "3", "2:dex"], [400, "window", "3", 7], [2000, "undo", None]),
-                  (["1", "1+2", "4+6"], 20, [0, "picture", [1, 8, 9]], [100, "choose", "4"], [500, "4", 6], [2000, "undo", None], [2001, "undo", None], [2002, "4", 6]))
+                  (["1", "1+2", "4+6"], 20, [0, "picture", [1, 8, 9]], [100, "choose", "4"], [500, "4", 6], [2000, "undo", None], [2001, "undo", None], [2002, "4", 6]),
+                  (["1", "1+2", "4 final 5"], 20, [0, "choose", "final"], [100, "target", 5], [2000, "picture", [1, 8, 9]], [4000, "undo", None]))
 
     def test_undo_takes_back_your_click_only(self):
         """Not what came in after it: a point of the game log, whether the page knows it already or not."""
