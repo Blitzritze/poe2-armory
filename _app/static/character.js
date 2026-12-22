@@ -47,6 +47,7 @@ function valueTiles(w) {
   const penalty = c.resi_penalty?.[String(n)] ?? -10 * (n - 1), assumed = !(c.resi_penalty_confirmed || []).includes(n);
   const tile = (k, label, value, below = '', cls = '', title = '') => {
     const ref = syncValue(k), changed = ref != null && w[k] !== '' && +ref !== +w[k];
+    if (changed && ['life', 'es', 'mana'].includes(k)) below = L('<span class="small quiet">estimated</span>');
     return `<div class="value-tile${changed ? ' carried-on' : ''}" title="${esc([title, changed ? L`Changed since the sync: ${ref} → ${w[k]} (gear, level or quests)` : ''].filter(Boolean).join(' · '))}"><span class="value-label ${cls}">${label}</span><b>${value}</b>${below}</div>`;
   };
   const shown = v => (v === '' || v == null ? '–' : esc(fmt(v)));

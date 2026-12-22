@@ -999,6 +999,7 @@
     "Version <b>{0}</b> is available.": "La versión <b>{0}</b> está disponible.",
     "See what has changed": "Ver qué ha cambiado",
     "Updated to version {0}": "Actualizado a la versión {0}",
+    "estimated": "estimado",
     "The update was interrupted": "La actualización se interrumpió",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "La versión {0} solo estaba instalada a medias, por ejemplo porque se apagó el PC. Por eso ha vuelto la versión {1}, y puedes iniciar la actualización otra vez. Tus personajes y ajustes no han cambiado.",
     "now as it was on {0}": "ahora como estaba el {0}",

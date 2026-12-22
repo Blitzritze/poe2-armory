@@ -161,6 +161,16 @@ class OlderPanel(unittest.TestCase):
         server.sync_character(self.PANEL)
         self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read again")
 
+    def test_mana_from_intelligence_and_levels(self):
+        self.wear(amulet="")
+        server.sync_character(self.PANEL)
+        mana = lambda: server.state()["calculated"]["mana_estimated"]  # noqa: E731
+        self.assertEqual(mana(), 300)
+        self.wear(amulet=RING.replace("Rings", "Amulets").replace("Sapphire Ring", "Lapis Amulet") + "\n{ Suffix Modifier \"of the Student\" (Tier: 5) }\n+15(13-16) to Intelligence")
+        self.assertEqual(mana(), 330)
+        server.write_json(server.C.character, {**server.read_char(), "level": 42})
+        self.assertEqual(mana(), 338)
+
     def test_gear_that_was_changed_after_the_panel_was_read(self):
         """What counts is what was worn on that day, not what is worn when the update is installed."""
         with self.subTest("put on since then"):

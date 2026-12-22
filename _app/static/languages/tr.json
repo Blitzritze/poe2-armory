@@ -1000,6 +1000,7 @@
     "Version <b>{0}</b> is available.": "Sürüm <b>{0}</b> çıktı.",
     "See what has changed": "Nelerin değiştiğini gör",
     "Updated to version {0}": "Sürüm {0} yüklendi",
+    "estimated": "tahmini",
     "The update was interrupted": "Güncelleme yarıda kesildi",
     "Version {0} was only half installed, for example because the PC was switched off. So version {1} is back, and you can start the update again. Your characters and settings are unchanged.": "Sürüm {0} yalnızca yarısına kadar kuruldu, örneğin bilgisayar kapatıldığı için. Bu yüzden sürüm {1} geri geldi ve güncellemeyi yeniden başlatabilirsin. Karakterlerin ve ayarların değişmedi.",
     "now as it was on {0}": "şimdi {0} tarihindeki haliyle",

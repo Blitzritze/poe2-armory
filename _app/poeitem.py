@@ -575,7 +575,9 @@ def calculate(equip: dict, char: dict) -> dict:
         "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, act + 1),
         "life_estimated": life, "quest": q,
         "es_estimated": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
-        "mana_estimated": carry_on("mana", t.get("mana", 0) - gear_then.get("mana", t.get("mana", 0))),
+        # 2 Mana for every Intelligence and 4 for every level, before increases. Passives with “increased maximum Mana” or Energy Shield make both more: the page says “estimated”
+        "mana_estimated": carry_on("mana", t.get("mana", 0) - gear_then.get("mana", t.get("mana", 0)) + 2 * (attr["int"] - int(sync.get("int") or attr["int"]))
+                                   + 4 * (level - sync.get("level", level))),
         "armour": carry_on("armour", t.get("armour", 0) - gear_then.get("armour", t.get("armour", 0))),  # ratings, only known from an export code
         "evasion": carry_on("evasion", t.get("evasion", 0) - gear_then.get("evasion", t.get("evasion", 0))),
         "spirit_estimated": carry_on("spirit", t.get("spirit", 0) - gear_then.get("spirit", t.get("spirit", 0))
