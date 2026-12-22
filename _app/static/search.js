@@ -142,6 +142,6 @@ async function readSearch(string, s = null) {
     const choice = s?.choice || (await api('/api/search/read', { string, game: s?.game })).choice;
     if (BUILDER) BUILDER.name = s ? LS(s.name) : '';
     await openBuilder(choice, s?.id || '');
-    if (s) { BUILDER.name = LS(s.name); drawResult(); }
+    if (s && BUILDER) { BUILDER.name = LS(s.name); drawResult(); }  // null: the modifiers could not be loaded, the box says why
   } catch (e) { showMessage(e.message); }
 }

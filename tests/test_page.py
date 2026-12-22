@@ -19,12 +19,14 @@ new Function(parts.join('\n') + '\n' + scenario)();
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
-class Tree(unittest.TestCase):
+class Page(unittest.TestCase):
     def run_page(self, file: str, names: list[str], scenario: str):
         r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario], capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+
+class Tree(Page):
     def saved(self, *clicks: list) -> list:
         """What the server gets if these trees are changed right after each other."""
         return self.run_page("tree.js", ["saveSoon", "save"], """
@@ -44,6 +46,17 @@ class Tree(unittest.TestCase):
         """For example “Undo” twice, if the last changes were in the current tree and in a target."""
         self.assertEqual(self.saved(["current", "final"], ["target", "final"]), [["current", None, ["1"]], ["target", "final", ["final"]]])
         self.assertEqual(self.saved(["target", "3"], ["target", "4"], ["current", "4"]), [["target", "3", ["3"]], ["target", "4", ["4"]], ["current", None, ["1"]]])
+
+
+class Search(Page):
+    def test_a_saved_search_without_game_data(self):
+        """The message of the server is enough, not an error of the page on top of it."""
+        shown = self.run_page("search.js", ["openBuilder", "readSearch"], """
+            let BUILDER = null, gameLanguage = 'en';
+            const messages = [], box = { innerHTML: '' }, $ = () => box, L = (x, ...w) => (Array.isArray(x) ? x.join('') : x), LS = x => x, esc = x => x;
+            const showMessage = m => messages.push(m), emptyChoice = () => ({}), drawResult = () => {}, api = async () => { throw new Error('The game data are not loaded yet.'); };
+            readSearch('"life"', { id: 'a', name: 'My search', choice: {} }).then(() => console.log(JSON.stringify([box.innerHTML, messages])));""")
+        self.assertEqual(shown, ['<span class="error">The game data are not loaded yet.</span>', []])
 
 
 if __name__ == "__main__":
