@@ -82,7 +82,7 @@ MARKET_CURRENCY = {
 
 def read_price(note: str) -> dict | None:
     """“~b/o 1 exalted” / “~price 0.5 divine” / “~b/o 1/2 divine” → amount and currency."""
-    m = re.match(r"^~(b/o|price)\s+(\d+(?:[.,]\d+)?)(?:/(\d+))?\s+(.+?)\s*$", (note or "").strip(), re.I)
+    m = re.match(r"^~(b/o|price)\s+(\d{1,9}(?:[.,]\d{1,30})?)(?:/(\d{1,9}))?\s+(.+?)\s*$", (note or "").strip(), re.I)
     if not m or m.group(3) and not int(m.group(3)):  # the seller has written the note: 1/0 is no price
         return None
     amount = _decimal(m.group(2)) / (int(m.group(3)) if m.group(3) else 1)

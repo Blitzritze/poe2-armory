@@ -40,6 +40,12 @@ class PriceNotes(unittest.TestCase):
         item = ring("+10 to Strength", "--------", "Note: ~b/o 1/0 divine")
         self.assertEqual((item["name"], item["price"]), ("Grim Turn", None))
 
+    def test_a_number_without_end_is_no_price(self):
+        """As “Infinity” in the answer of the server it would keep the page from showing the loot."""
+        for note in (f"~b/o {'9' * 400} divine", f"~b/o 1/{'9' * 5000} divine", f"~price {'9' * 400}.5 divine"):
+            self.assertIsNone(poeitem.read_price(note), note[:20])
+        self.assertEqual(poeitem.read_price("~b/o 0.3333333333333333 divine")["quantity"], .333)
+
 
 class LongGaps(unittest.TestCase):
     def test_hundreds_of_spaces_do_not_stop_the_app(self):
