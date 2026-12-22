@@ -7,11 +7,13 @@ What happens on “Update now”:
 3. The new files are put in place. Python and Electron (_programs) are only replaced if their version has changed, next to the old ones.
 4. A small program (this file, as a copy) waits until the app has quit and starts the new version. If it does not answer, the old files come
    back and the old version starts again.
+If the PC is switched off during step 3, the next start puts the old files back, see repair().
 
-Only the standard library, because step 4 runs without the rest of the app.
+Only the standard library, because step 4 and repair() run without the rest of the app.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -34,6 +36,7 @@ PROGRAMS = "_programs"      # Python and Electron of a package, one folder per s
 WORK = "_update"            # download, backup and state, next to _app
 ROOTS = ("_app/", "docs/")  # only there and directly in the main folder does an update write
 SECTIONS = ("Important", "New", "Changed", "Fixed", "Known issues")
+LAST = ("_app/updates.py", "_app/server.py")  # replaced after all others: as long as something is missing, the old server.py starts and can put everything back
 START_S = 90                # so long the new version has time to answer
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -178,13 +181,21 @@ def unpack(archive: Path, folder: Path) -> Path:
     return root
 
 
+def _copy(source: Path, target: Path) -> None:
+    """The copy is really on the disk afterwards, also if the PC is switched off right now."""
+    with open(target, "wb") as f:
+        f.write(source.read_bytes())
+        f.flush()
+        os.fsync(f.fileno())
+
+
 def _put(source: Path, target: Path) -> None:
     """Replaces a file in one step. A virus scanner can hold on to it for a moment."""
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".update")
     for attempt in range(10):
         try:
-            shutil.copyfile(source, tmp)
+            _copy(source, tmp)
             os.replace(tmp, target)
             return
         except PermissionError:
@@ -205,13 +216,44 @@ def _state(base: Path, **kw) -> dict:
         known.update(kw)
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".new")
-        tmp.write_text(json.dumps(known, indent=1), encoding="utf-8")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(json.dumps(known, indent=1))
+            f.flush()
+            os.fsync(f.fileno())
         tmp.replace(p)
     return known
 
 
+@contextlib.contextmanager
+def _alone(base: Path, patience: float = 120):
+    """Only one process changes the files. The lock ends with the process, also if it is killed or the PC is switched off."""
+    (base / WORK).mkdir(exist_ok=True)
+    with open(base / WORK / "lock", "a+b") as f:
+        end = time.monotonic() + patience
+        while True:
+            try:
+                f.seek(0)
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() > end:
+                    raise RuntimeError("Another Armory is changing the files of the app right now.")
+                time.sleep(.2)
+        yield
+
+
 def put_in_place(base: Path, root: Path) -> None:
     """Backup, then the new files. If anything goes wrong, everything is as before."""
+    with _alone(base):
+        _put_in_place(base, root)
+
+
+def _put_in_place(base: Path, root: Path) -> None:
     backup = base / WORK / "backup"
     shutil.rmtree(backup, ignore_errors=True)
     new = json.loads((root / "_app" / MANIFEST).read_text(encoding="utf-8"))
@@ -219,14 +261,14 @@ def put_in_place(base: Path, root: Path) -> None:
         old = json.loads((base / "_app" / MANIFEST).read_text(encoding="utf-8"))["files"]
     except (OSError, ValueError, KeyError):
         old = {}  # started from the code: nothing is deleted
-    files = [*new["files"], f"_app/{MANIFEST}"]
+    files = [*(f for f in new["files"] if f not in LAST), f"_app/{MANIFEST}", *(f for f in LAST if f in new["files"])]
     gone = [f for f in old if f not in new["files"] and allowed(f) and (base / f).is_file()]
     added = [f for f in files if not (base / f).exists()]
     for f in [x for x in files if (base / x).exists()] + gone:
         (backup / f).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(base / f, backup / f)
+        _copy(base / f, backup / f)
     before = current_programs(base)
-    _state(base, step="replacing", **{"from": VERSION, "to": new["version"]}, added=added, programs=before, seen=False)
+    _state(base, step="replacing", **{"from": VERSION, "to": new["version"]}, added=added, gone=gone, programs=before, seen=False)
     try:
         programs = root / PROGRAMS / new["programs"]
         if before and before != new["programs"]:
@@ -235,41 +277,90 @@ def put_in_place(base: Path, root: Path) -> None:
                 raise RuntimeError("The package does not contain the new programs.")
             if programs.is_dir():
                 shutil.rmtree(target, ignore_errors=True)
+                if target.exists():  # the app runs with these programs since an update was interrupted
+                    raise RuntimeError("Some files are in use. Please quit the app, start it again and repeat the update.")
                 shutil.move(programs, target)
-            (base / PROGRAMS / "current.txt").write_text(new["programs"] + "\n", encoding="ascii")
         for f in files:
             _put(root / f, base / f)
+        if before and before != new["programs"]:  # last: until then the old Python starts
+            (base / PROGRAMS / "current.txt").write_text(new["programs"] + "\n", encoding="ascii")
         for f in gone:
             (base / f).unlink(missing_ok=True)
     except (OSError, RuntimeError):
-        restore(base)
+        _restore(base)
         raise
     _state(base, step="replaced")
 
 
 def restore(base: Path) -> None:
     """Puts everything back as it was before the update."""
-    s, backup = _state(base), base / WORK / "backup"
-    for p in sorted(backup.rglob("*")):
-        if p.is_file():
-            _put(p, base / p.relative_to(backup))
+    with _alone(base):
+        _restore(base)
+
+
+def _restore(base: Path, then: str = "restored") -> None:
+    s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
+    first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
+    for p in [p for p in first if p.is_file()] + [p for p in sorted(backup.rglob("*")) if p.is_file() and p not in first]:
+        _put(p, base / p.relative_to(backup))
     for f in s.get("added") or []:
         if allowed(f) and not (backup / f).exists():
             (base / f).unlink(missing_ok=True)
     if s.get("programs"):
         (base / PROGRAMS / "current.txt").write_text(s["programs"] + "\n", encoding="ascii")
-    _state(base, step="restored")
+    _state(base, step=then)
+
+
+def _complete(base: Path, version: str | None) -> bool:
+    """Is every file of this version in its place?"""
+    try:
+        new = json.loads((base / "_app" / MANIFEST).read_text(encoding="utf-8"))
+        return new["version"] == version and current_programs(base) in (None, new["programs"]) and all(sha256(base / f) == h for f, h in new["files"].items())
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def repair(base: Path) -> str | None:
+    """At every start, before the rest of the app is loaded: was the PC switched off while an update replaced the files? Then there is a mixture of two versions.
+    Everything goes back to the old one, and the update is offered again. If only the last step was missing, it is made up for.
+    → “restart”: this process has loaded files that have been replaced. “busy”: another process is at it. Otherwise None."""
+    try:
+        if _state(base).get("step") not in ("replacing", "restoring"):
+            return None
+        loaded = lambda: ([p.read_bytes() if (p := base / f).exists() else None for f in LAST], current_programs(base))  # noqa: E731
+        before = loaded()
+        with _alone(base):
+            s = _state(base)
+            if s.get("step") == "replacing" and _complete(base, s.get("to")):
+                for f in s.get("gone") or []:
+                    if allowed(f):
+                        (base / f).unlink(missing_ok=True)
+                _state(base, step="done")
+            elif s.get("step") in ("replacing", "restoring"):
+                _restore(base, s.get("then", "interrupted") if s["step"] == "restoring" else "interrupted")
+            else:
+                return "busy"  # it was not interrupted, another Armory was just installing it and goes on by itself
+        return "restart" if loaded() != before else None
+    except (OSError, RuntimeError):
+        return None  # the next start tries it again
+
+
+def start_again(base: Path) -> None:
+    """Ends this process and starts the app with the files that are there now."""
+    window = not Path(sys.executable).stem.lower().endswith("w")
+    p = subprocess.Popen([str(python_of(base, window)), "-X", "utf8", "server.py", *sys.argv[1:]], cwd=str(base / "_app"))
+    sys.exit(p.wait() if window else 0)  # the console window belongs to this process
 
 
 def tidy_up(base: Path) -> None:
     """After a successful start: the download and programs that are no longer used."""
-    if kind(base) == "git" or not (base / WORK).is_dir() or _state(base).get("step") not in ("done", "restored"):
+    if kind(base) == "git" or not (base / WORK).is_dir() or _state(base).get("step") not in ("done", "restored", "interrupted"):
         return
     for p in (base / WORK / "new", base / WORK / "download"):
         shutil.rmtree(p, ignore_errors=True)
     if now := current_programs(base):
         for p in (base / PROGRAMS).iterdir():
-            if p.is_dir() and p.name != now:
+            if p.is_dir() and p.name != now and p.resolve() not in Path(sys.executable).resolve().parents:
                 shutil.rmtree(p, ignore_errors=True)
 
 
@@ -342,11 +433,11 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
 
 
 def result(base: Path) -> dict | None:
-    """For the app after a restart: {"ok", "from", "to"} once, then None."""
+    """For the app after a restart: {"ok", "interrupted", "from", "to"} once, then None."""
     s = _state(base)
-    if s.get("step") not in ("done", "restored") or s.get("seen"):
+    if s.get("step") not in ("done", "restored", "interrupted") or s.get("seen"):
         return None
-    return {"ok": s["step"] == "done", "from": s.get("from"), "to": s.get("to")}
+    return {"ok": s["step"] == "done", "interrupted": s["step"] == "interrupted", "from": s.get("from"), "to": s.get("to")}
 
 
 def failed(base: Path) -> str | None:

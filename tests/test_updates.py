@@ -5,10 +5,12 @@ import re
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -167,6 +169,89 @@ class Installing(unittest.TestCase):
                 updates.put_in_place(self.base, root)
         finally:
             updates._put = real
+        self.assertEqual(self.content(), self.before)
+
+    def killed(self, at: int, root: Path) -> bool:
+        """The PC is switched off before the step with this number. False if there are fewer steps."""
+        class Off(BaseException):
+            pass
+        steps = iter(range(10 ** 6))
+
+        def step(real):
+            def run(*a, **k):
+                if next(steps) == at:
+                    raise Off
+                return real(*a, **k)
+            return run
+        with mock.patch.multiple(updates, _put=step(updates._put), _state=step(updates._state), _copy=step(updates._copy)), \
+                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)):
+            try:
+                updates.put_in_place(self.base, root)
+            except Off:
+                return True
+        return False
+
+    def test_switched_off_at_every_step(self):
+        """There is never a mixture of two versions after the next start."""
+        new = {**self.NEW, "_app/updates.py": "new", "_programs/p2/python/python.exe": "2"}
+        fresh, seen, at = self.dir / "fresh", [], 0
+        shutil.copytree(self.base, fresh)
+        while True:
+            shutil.rmtree(self.base)
+            shutil.copytree(fresh, self.base)
+            root = updates.unpack(self.package(new, "p2"), self.base / updates.WORK / "new")
+            if not self.killed(at, root):
+                break
+            before, server = self.content(), (self.base / "_app/server.py").read_text()
+            again = updates.repair(self.base)
+            result, now = updates.result(self.base), {k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}  # tidy_up() removes these
+            if result and result["ok"]:
+                self.assertEqual((server, now["_app/added.py"], now["_app/updates.py"], "_app/gone.py" in now, updates.current_programs(self.base)), ("new", "new", "new", False, "p2"), at)
+                self.assertIsNone(again, "it runs with the right files already")
+            else:
+                self.assertEqual((now, updates.current_programs(self.base)), (self.before, "p1"), at)
+                self.assertEqual(again, "restart" if before.get("_app/server.py") != now["_app/server.py"] or before.get("_app/updates.py") != now.get("_app/updates.py") else None, at)
+                if result:
+                    self.assertTrue(result["interrupted"])
+                    self.assertIsNone(updates.failed(self.base), "the update is offered again")
+            self.assertIsNone(updates.repair(self.base), "only once")
+            seen.append(result and ("done" if result["ok"] else "back"))
+            at += 1
+        self.assertEqual(sorted(set(seen), key=seen.index), [None, "back", "done"], seen)
+
+    def test_switched_off_while_it_goes_back(self):
+        root = updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new")
+        updates.put_in_place(self.base, root)
+        real, count = updates._put, []
+
+        def put(a, b):
+            count.append(b.name)
+            if len(count) == 2:
+                raise SystemExit
+            real(a, b)
+        with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
+            updates.restore(self.base)  # the new version did not start
+        self.assertEqual(count[0], "server.py", "with the old one the next start can go on")
+        updates.repair(self.base)
+        self.assertEqual((self.content(), updates.failed(self.base)), (self.before, "1.1.0"), "this version does not start, so it is not offered again")
+
+    def test_a_second_start_waits_for_the_update(self):
+        updates._state(self.base, step="replacing", to="1.1.0")
+        go, held = threading.Event(), threading.Event()
+
+        def other():
+            with updates._alone(self.base):
+                held.set()
+                go.wait(5)
+                updates._state(self.base, step="replaced")
+        t = threading.Thread(target=other)
+        t.start()
+        held.wait(5)
+        with self.assertRaises(RuntimeError), updates._alone(self.base, patience=.1):
+            pass
+        threading.Timer(.3, go.set).start()
+        self.assertEqual(updates.repair(self.base), "busy")
+        t.join()
         self.assertEqual(self.content(), self.before)
 
     def test_packages_that_are_refused(self):

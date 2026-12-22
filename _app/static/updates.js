@@ -35,6 +35,7 @@ async function updateResult(r) {
   const versions = r.ok ? (await api('/api/changelog').catch(() => ({ versions: [] }))).versions.filter(v => newer(v.version, r.from)) : [];
   await runDialog(r.ok
     ? L`<h3>Updated to version ${esc(r.to)}</h3><div class="changes">${changesHtml(versions)}</div><div class="button-group"><button class="button gold" value="">OK</button></div>`
+    : r.interrupted ? L`<h3>The update was interrupted</h3><p>Version ${esc(r.to)} was only half installed, for example because the PC was switched off. So version ${esc(r.from)} is back, and you can start the update again. Your characters and settings are unchanged.</p><div class="button-group"><button class="button gold" value="">OK</button></div>`
     : L`<h3>The update did not work</h3><p>Version ${esc(r.to)} did not start, so version ${esc(r.from)} is back. Your characters and settings are unchanged.</p><div class="button-group"><button class="button gold" value="">OK</button></div>`,
   d => d.classList.add('wide'));
   api('/api/update', { action: 'seen' }).catch(() => {});

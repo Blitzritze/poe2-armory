@@ -29,6 +29,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import updates
+
+if __name__ == "__main__" and (found := updates.repair(Path(__file__).resolve().parent.parent)):  # before anything else is loaded, it can be of two versions
+    if found == "restart":
+        updates.start_again(Path(__file__).resolve().parent.parent)
+    sys.exit("The app is being updated right now and starts by itself.")
+
 import tree
 import tree_log
 import build_file
@@ -50,7 +57,6 @@ import next_steps
 import search_builder
 import self_test
 import translation
-import updates
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC = APP_DIR / "static"
