@@ -384,6 +384,7 @@ class Verdicts(unittest.TestCase):
                                ("### Storm Crown\n- weaker\n- **Keep** Doom Hold", (None, None)),
                                ("### Storm Crown\n- weaker\n\n**Keep:** Doom Hold (spare for act 4)", (None, None)),
                                ("### Storm Crown\n- +72 Life\n- Old helmet: Discard", (None, None)),
+                               ("### Storm Crown\n- Old helmet: Discard\n- +72 Life", (None, None)),
                                ("### Storm Crown\n- later **Craft** it with a Regal Orb\n\n---\n**Keep:** Storm Crown", ("Keep", None)),
                                ("I would not **Buy** Storm Crown.", (None, None)),
                                ("Storm Crown is your best find.\n**Discard** Murky Loop.", (None, "Discard")),
@@ -414,7 +415,8 @@ class Verdicts(unittest.TestCase):
                      "### Storm Crown\n**Verdict: Equip**\n- +72 Life\n\n### Murky Loop\n**Verdict:** Discard", "### Storm Crown\nEquip – +72 Life\n\n### Murky Loop\nDiscard",
                      "### Storm Crown\n- +72 Life\n- Fire at 75%\n\n**Verdict:** Equip\n\n### Murky Loop\n- no Life\n\nVerdict: Discard", "**Storm Crown** (Helmet) → Equip\n**Murky Loop** (Ring) → Discard",
                      "## Storm Crown\n### Equip\n- +72 Life\n\n## Murky Loop\n### Verdict: Discard\n- no Life", "### Storm Crown\n#### Verdict\nEquip\n#### Reasons\n- +72 Life\n\n### Murky Loop\n#### Verdict\nDiscard",
-                     "**Storm Crown** gives +72 Life, so **Equip** it.\n**Murky Loop** has no Life: **Discard**", "### Storm Crown\n**Equip** your new helmet right away\n\n**Murky Loop** (Ring)\n**Discard:** no Life"):
+                     "**Storm Crown** gives +72 Life, so **Equip** it.\n**Murky Loop** has no Life: **Discard**",
+                     "### Storm Crown\n- Equip – +72 Life\n\n**Murky Loop** has no Life – **Discard**", "### Storm Crown\n- not only more Life → **Equip**\n\n### Murky Loop\nno Life — **Discard**", "### Storm Crown\n**Equip** your new helmet right away\n\n**Murky Loop** (Ring)\n**Discard:** no Life"):
             with self.subTest(text):
                 self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard"))
 
