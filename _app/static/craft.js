@@ -38,6 +38,15 @@ const CRAFT_WORST = {
   chance: () => L('Worst case: the item is gone.'),
   vaal: () => L('Worst case: it is worse than before, and you can hardly repair it.'),
 };
+// The same in a few words, for the line of a folded step. cost: what goes with the modifier that would be missed most
+const CRAFT_RISK = {
+  alchemy: s => s.sort === 'loses' ? L('costs everything it has') : '',
+  forgemark: () => L('costs a modifier of your choice'),
+  fracture: () => L('can lock the wrong modifier'),
+  divine: () => L('values can drop'),
+  chance: () => L('can destroy it'),
+  vaal: () => L('can make it worse for good'),
+};
 const CRAFT_OMEN = {
   prefix: () => L('only a prefix'), suffix: () => L('only a suffix'), two: () => L('two modifiers at once'), 'most prefixes': () => L('as many prefixes as possible'), 'most suffixes': () => L('as many suffixes as possible'),
   'removes prefix': () => L('removes only a prefix'), 'removes suffix': () => L('removes only a suffix'), 'removes lowest': () => L('removes the modifier with the lowest level'),
@@ -64,7 +73,7 @@ function craftRow(m, better) {
 function craftStep(s, d) {
   const numbers = s.mods.some(m => m.effect), sure = s.sort === 'sure' || s.do === 'perfect', texts = JSON.stringify(s.mods.map(m => m.text));
   const same = !sure && s.mods.length && d.steps.slice(0, d.steps.indexOf(s)).find(x => x.sort !== 'sure' && JSON.stringify(x.mods.map(m => m.text)) === texts);
-  if (same) return craftFrame(s, `<div class="small quiet">${L`The same modifiers can come as with ${esc(G(same.orbs[0].name))}.`}</div>`);
+  if (same) return craftFrame(s, d, `<div class="small quiet">${L`The same modifiers can come as with ${esc(G(same.orbs[0].name))}.`}</div>`);
   const rows = numbers ? s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : s.mods, draw = list => list.map(m => craftRow(m, d.better)).join('');
   const useful = numbers && !sure ? rows.filter(m => m.value >= .5) : rows, shown = numbers || sure ? useful.slice(0, CRAFT_ROWS) : [], rest = useful.slice(shown.length);
   // Bad luck belongs to it, so the rest is listed as well. Path of Building does not see every use, for example more rarity, so it is not called useless
@@ -73,15 +82,23 @@ function craftStep(s, d) {
   const count = !numbers || sure || d.pending ? '' : `<div class="small">${useful.length ? L`${rows.length} modifiers can come, ${useful.length} of them help your build noticeably.` : L('Nothing that can come helps your build noticeably.')}</div>`;
   const gross = count && useful.length && s.loses.length ? `<div class="small quiet">${L('What you lose is not deducted from these numbers.')}</div>` : '';
   const secret = ['forgemark', 'vaal'].includes(s.do) ? `<div class="small">${L('The app does not know what can come here.')}</div>` : '';
-  return craftFrame(s, secret + count + gross + draw(shown) +
+  return craftFrame(s, d, secret + count + gross + draw(shown) +
     fold('more', shown.length ? L`${rest.length} more` : L('What can come'), rest) + fold('useless', L`Hardly changes your numbers (${useless.length})`, useless) + fold('unknown', L`Without a number (${unknown.length})`, unknown));
 }
-// What a step does, what can come (inside), what can go and which omens fit
-function craftFrame(s, inside) {
+// One line for a step: what it can bring and what it can cost. The rest is folded: what it does, what can come (inside), what can go and which omens fit
+function craftFrame(s, d, inside) {
   const loses = s.loses.slice().sort((a, b) => (s.choose ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0)));
-  return `<div class="craft-step"><div>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b>`}</div><div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
+  const body = `<div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
     (loses.length ? `<div class="small craft-loses">${s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : L('One of these can go:')} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
-    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}</div>`).join('') + '</div>';
+    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}</div>`).join('');
+  return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}</span>` +
+    `<span class="craft-sum small">${craftSum(s, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
+}
+function craftSum(s, loses) {
+  const known = s.mods.filter(m => m.effect), best = known.slice().sort((a, b) => b.value - a.value)[0], helps = known.filter(m => m.value >= .5).length, random = s.sort !== 'sure' && s.do !== 'perfect';
+  const gain = best?.value >= .5 ? wantedShort(best.effect, '').split(' · ')[0] : '', worst = loses[0];
+  const risk = CRAFT_RISK[s.do]?.(s) || (!loses.length ? '' : worst.effect && worst.value <= -.5 ? L`can cost ${wantedLoss(worst.effect)}` : L('a modifier can go'));
+  return [gain && (s.mods.length > 1 ? L`can bring ${gain}` : gain), random && known.length ? `<span class="quiet">${L`${helps} of ${s.mods.length} help`}</span>` : '', ].filter(Boolean).map(z => `<span>${z}</span>`).join('') + (risk ? `<span class="craft-cost craft-risk">${risk}</span>` : '');
 }
 function craftWorst(s, loses) {
   const say = CRAFT_WORST[s.do] || (s.do === 'desecrate' && s.loses.length ? CRAFT_WORST.chaos : s.sort === 'open' ? CRAFT_WORST.open : null), m = loses[0];
