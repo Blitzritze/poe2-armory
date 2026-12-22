@@ -259,6 +259,18 @@ class PathOfBuilding(Page):
         self.assertEqual(nothing, "")
 
 
+class WordsOfTheGame(Page):
+    def test_never_html(self):
+        """The words of the game are loaded from poe2db.tw and stand in the page as they are."""
+        shown = self.run_page("app.js", ["api"], """
+            globalThis.window = { TOKEN: 'x', dispatchEvent() {} };
+            let gameTexts = 'de', gameLanguage = 'de', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
+            const L = x => x, LS = x => x;
+            globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ in_game: { Quality: 'Qualität<img src=x onerror=alert(1)>', Rings: 'Ringe' } }) });
+            api('/api/state').then(() => console.log(JSON.stringify(IN_GAME)));""")
+        self.assertEqual(shown, {"Quality": "Qualitätimg src=x onerror=alert(1)", "Rings": "Ringe"})
+
+
 class Search(Page):
     def test_a_saved_search_without_game_data(self):
         """The message of the server is enough, not an error of the page on top of it."""

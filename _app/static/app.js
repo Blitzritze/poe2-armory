@@ -35,7 +35,7 @@ async function api(path, data, retry = true) {
     if (gameLanguage !== 'en') api('/api/stash-names').catch(() => {}); // also what is not in the stash yet
     window.dispatchEvent(new Event('gamelanguage'));
   }
-  if (j.in_game) Object.assign(IN_GAME, j.in_game);
+  for (const [k, v] of Object.entries(j.in_game || {})) IN_GAME[k] = typeof v === 'string' ? v.replace(/[<>]/g, '') : v;  // they come from poe2db.tw: texts, never HTML
   if (j.names && !Array.isArray(j.names)) { Object.assign(NAMES, j.names); NAMES_RX = null; }
   return j;
 }
