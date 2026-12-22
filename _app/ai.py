@@ -95,7 +95,7 @@ def _write(d: dict) -> None:
     p = settings_file()
     tmp = p.with_suffix(".new")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(p)
+    translation.patiently(tmp.replace, p)
 
 
 def save_settings(**kw) -> None:
@@ -279,7 +279,7 @@ def set_api_key(a: str, value: str) -> None:
         KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp = KEY_FILE.with_suffix(".new")
         tmp.write_text(json.dumps(d), encoding="utf-8")
-        tmp.replace(KEY_FILE)
+        translation.patiently(tmp.replace, KEY_FILE)
 
 
 # --- Network -------------------------------------------------------------------------------------------------

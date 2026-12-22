@@ -119,7 +119,7 @@ def read(p: Path) -> str:
 def write(p: Path, text: str) -> None:
     tmp = p.with_suffix(p.suffix + ".tmp")
     tmp.write_bytes(text.encode("utf-8"))
-    os.replace(tmp, p)
+    translation.patiently(os.replace, tmp, p)
 
 
 def append(p: Path, text: str, newline: str | None = "") -> None:

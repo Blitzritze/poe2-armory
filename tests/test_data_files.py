@@ -4,6 +4,8 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -125,6 +127,55 @@ class Files(unittest.TestCase):
                 (self.base / "mods.json").write_bytes(content)
                 self.assertEqual(gamedata._read("mods.json", {}), {}, content)
                 self.assertEqual(images._read(self.base / "mods.json", {}), {}, content)
+
+
+class Busy(unittest.TestCase):
+    """Windows refuses to replace a file while somebody reads it."""
+
+    def test_saving_and_reading_at_the_same_time(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file, end, errors, saved = Path(folder) / "x.json", time.time() + 1, [], 0
+            server.write(file, "{}")
+
+            def reader():
+                while time.time() < end:
+                    try:
+                        self.assertTrue(server.read(file))
+                    except Exception as e:  # noqa: BLE001
+                        errors.append(repr(e))
+                    time.sleep(.0005)
+            threads = [threading.Thread(target=reader) for _ in range(2)]
+            for t in threads:
+                t.start()
+            while time.time() < end:
+                server.write(file, "x" * 20000)
+                saved += 1
+            for t in threads:
+                t.join()
+        self.assertEqual(errors, [])
+        self.assertGreater(saved, 5)
+
+    def test_a_file_that_stays_locked(self):
+        locked = mock.Mock(side_effect=PermissionError(13, "in use"))
+        with mock.patch.object(translation, "PATIENCE_S", .02), self.assertRaises(PermissionError):
+            translation.patiently(locked)
+        self.assertGreater(locked.call_count, 1)
+
+
+class Npm(unittest.TestCase):
+    def test_claude_from_npm_gets_all_rules(self):
+        """Windows cuts the arguments of a .cmd at the first line break. The rules were gone after their first line, and so was everything behind them."""
+        rules, asked = "Line one\nLine two", []
+
+        def run(cmd, **k):
+            asked.append((cmd, k["input"]))
+            return mock.Mock(stdout='{"result": "fine"}', stderr="")
+        for exe, as_argument in ((r"C:\npm\claude.CMD", False), (r"C:\bin\claude.exe", True)):
+            with mock.patch.object(ai, "claude_exe", lambda exe=exe: exe), mock.patch.object(ai.subprocess, "run", run):
+                ai._claude("the question", rules, None, 10, Path("."), False)
+            cmd, text = asked[-1]
+            self.assertEqual((rules in cmd, text), (as_argument, "the question" if as_argument else rules + "\n\nthe question"))
+            self.assertEqual([x for x in cmd if "\n" in x], [rules] if as_argument else [])
 
 
 if __name__ == "__main__":

@@ -130,7 +130,7 @@ def _read_json(p: Path, standard):
 def _write_json(p: Path, d) -> None:
     tmp = p.with_suffix(p.suffix + ".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(p)
+    translation.patiently(tmp.replace, p)
 
 
 def knowledge_template(code: str | None = None) -> Path:

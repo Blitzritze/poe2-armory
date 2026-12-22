@@ -15,6 +15,7 @@ import collections
 import functools
 import json
 import re
+import time
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -40,11 +41,24 @@ codecs.register_error("old windows", _old_windows)
 
 
 UTF16 = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+PATIENCE_S = 1.0
+
+
+def patiently(job, *arguments):
+    """Windows refuses to replace a file while somebody reads it, and to open one that is just being replaced. Both only take a moment."""
+    until = time.monotonic() + PATIENCE_S
+    while True:
+        try:
+            return job(*arguments)
+        except PermissionError:
+            if time.monotonic() > until:
+                raise
+            time.sleep(.005)
 
 
 def read_text(p: Path) -> str:
     """A file the player can have changed, whatever their editor makes of it: a mark at the start, UTF-16, or letters in the old encoding of Windows."""
-    raw = p.read_bytes()
+    raw = patiently(p.read_bytes)
     text = raw.decode("utf-16" if raw[:2] in UTF16 else "utf-8-sig", "old windows")
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
