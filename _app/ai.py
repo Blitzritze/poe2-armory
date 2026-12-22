@@ -364,7 +364,11 @@ def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: 
     if image:
         prompt = f"Read the image file {image.relative_to(folder).as_posix()} with the Read tool.\n{prompt}"
     cmd = [claude_exe(), "-p", "--output-format", "json", "--no-session-persistence", "--model", m, "--effort", CLAUDE_EFFORT,
-           "--tools", "Read" if image else "", "--append-system-prompt", system]
+           "--tools", "Read" if image else ""]
+    if cmd[0].lower().endswith((".cmd", ".bat")):  # installed with npm: Windows cuts the arguments of such a file at the first line break
+        prompt = f"{system}\n\n{prompt}"
+    else:
+        cmd += ["--append-system-prompt", system]
     try:
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, cwd=str(folder), env=ai_accounts.environment(), creationflags=NO_WINDOW)
