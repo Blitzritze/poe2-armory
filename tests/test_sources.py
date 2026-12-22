@@ -28,6 +28,13 @@ const show = new Function('L', 'LS', 'esc', 'range', 'shortTime', '$', code.matc
 show(L, x => x, String, x => x, x => x, () => box)(JSON.parse(report));
 console.log(box.innerHTML);
 """
+# Runs the function of the page that shows the state of the game data: what is in the settings, and the sign on the tab
+STATE = r"""
+const fs = require('fs'), [file, state] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8'), box = {};
+const L = (x, ...w) => (Array.isArray(x) ? x.map((s, i) => s + (w[i] ?? '')).join('') : x), $ = n => box[n] ??= {};
+new Function('L', 'LS', 'esc', 'shortTime', '$', 'S', 'loadGameData', 'loadDrops', code.match(/^function renderPatch[^]*?^}/m)[0] + '; renderPatch();')(L, x => x, String, x => x, $, { game_data: JSON.parse(state) }, () => 0, () => 0);
+console.log(box['#settings-new'].textContent + '|' + box['#sd-info'].innerHTML);
+"""
 STRANGE = [b"", b"<html>Log in to the Wi-Fi</html>", b"[]", b"{}", b"null", b'[1, null, "x"]', b'{"a": [1, 2], "b": null}']
 
 
@@ -115,6 +122,18 @@ class Lists(Folder):
             self.load({"AnotherName": self.RUNES})
         self.assertEqual(len(gamedata.data()["pages"]["Page_1"]["sockets"]), 12)
 
+    def test_the_app_says_that_it_uses_old_data(self):
+        """The old data stays in use, and the player sees that, also after a restart, until loading works again."""
+        self.load(self.ONE)
+        loaded = gamedata.status()["checked"]
+        for error in (urllib.error.URLError("no connection"), RuntimeError("Index incomplete (3 pages), old data stays.")):
+            with self.assertRaises(type(error)):
+                gamedata.update("1.0", [], source=mock.Mock(side_effect=error), pause=0)
+            s = gamedata.status()
+            self.assertEqual((s["checked"], s["failed"]["error"], len(gamedata.data()["pages"])), (loaded, str(error), 50))
+        self.load(self.ONE)
+        self.assertNotIn("failed", gamedata.status())
+
     def test_whoever_has_lost_the_runes_gets_them_back(self):
         """1.12.1 did not find them any more and reported each of them as removed."""
         self.load({})
@@ -130,6 +149,24 @@ class Lists(Folder):
         self.assertEqual(self.load(self.SPLIT)["amount"], 0, "they are not new either")
         self.assertIsNone(gamedata.is_due("1.0"), "only once")
         self.assertEqual([(r["amount"], r["first_time"]) for r in gamedata.status()["reports"]], [(1, False), (0, True)])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_the_settings_say_which_data_is_in_use(self):
+        app, uses = Path(gamedata.__file__).parent / "static" / "app.js", "The app uses the last loaded data"
+        failed = {"time": "2026-01-02 09:00:00", "error": "timed out"}
+        for state, sign, there, gone in (
+                ({"checked": OLD}, "", "Up to date", uses),
+                ({"checked": OLD, "failed": failed}, "!", f"{uses} from {OLD}.", "Up to date"),
+                ({"checked": OLD, "failed": failed, "error": "timed out", "warnings": 2}, "!", "2 notes", "Not everything"),
+                ({"checked": OLD, "old_pages": ["Body_Armours_str"]}, "!", f"could not be read: 1. {uses} there", "Up to date"),
+                ({"checked": OLD, "missing_pages": ["Rings"]}, "!", "Their data is missing", uses),
+                ({"failed": failed, "error": "timed out"}, "", "Not downloaded: timed out", uses)):
+            with self.subTest(state=state):
+                r = subprocess.run(["node", "-e", STATE, str(app), json.dumps(state)], capture_output=True, text=True, encoding="utf-8")
+                shown, _, text = r.stdout.partition("|")
+                self.assertEqual(shown, sign, r.stderr)
+                self.assertIn(there, text)
+                self.assertNotIn(gone, text)
 
     def test_a_strange_answer_while_looking_for_updates(self):
         for answer in STRANGE:

@@ -7,10 +7,11 @@ What has changed for players, newest version first. The app shows this text befo
 
 ## 1.13.0 (2026-12-22)
 
-The whole app has been checked from front to back, and this version fixes what turned up.
+**Please install this version.** Without it, runes, Soul Cores and idols are missing from the game data. The whole app has also been checked from front to back, and this version fixes what turned up.
 
 ### Important
 
+- **Runes, Soul Cores and idols are back:** since 22 December, poe2db.tw sorts them into new lists. Older versions no longer find them, report hundreds of them as removed and leave the runes from your stash out of their suggestions. This version reads the new lists and loads the game data again once after the update, which takes about two minutes
 - **Invoker, Warbringer, Gemling Legionnaire and Lich** now have their real names, and the damage numbers work for them. If your ascendancy is missing after the update, choose it once in the setup
 - **Export codes:** import your code once more if one of your items has a value “per second”. Copy items with a catalyst once more in the game
 - **Portuguese game:** copy items with a line “menos” once more
@@ -18,11 +19,11 @@ The whole app has been checked from front to back, and this version fixes what t
 ### Changed
 
 - **Opus 5.6 is the new default for Claude.** In 40 real questions about gear, skills and kept items it made fewer mistakes than Opus 5.5 and answered faster. If you have chosen a model yourself, it stays
+- **You see when the game data is old:** if poe2db.tw cannot be reached or has changed its pages, the app goes on with the data it loaded last. A **!** on the **Settings** tab and a note under **Game data** now say so, with the date of this data
 - **Kept items are judged anew each time:** the AI no longer follows its last answer, and it names the number that has changed if it now sees an item differently
 
 ### Fixed
 
-- **Runes in the game data:** since 22 December, poe2db.tw sorts runes, Soul Cores and idols into new lists. The app no longer found them, reported hundreds of them as removed and left the runes from your stash out of its suggestions. It now reads the new lists and loads the game data again once after the update. If a whole list is missing one day, the app keeps the old data
 - **Damaged files:** if the PC is switched off while the app saves, a data file can become unreadable. The app then started with an empty character. Now it puts the newest backup in its place and tells you
 - **Interrupted updates:** if the PC is switched off while an update is being installed, the next start puts the old version back, and you can start the update again
 - **Nothing gets lost** if a file cannot be saved, for example because the disk is full or another program has it open. This goes for equipping, keeping and selling items and for “Undo”

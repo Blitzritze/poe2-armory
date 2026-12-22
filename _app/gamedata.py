@@ -6,6 +6,7 @@ The game is always right: every copied item text names tier and value range and 
 """
 from __future__ import annotations
 
+import contextlib
 import gzip
 import html
 import itertools
@@ -947,8 +948,13 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         meta.update(format=FORMAT, reader=READER, checked=stamp, pages=len(new), sample=[ok, n], unreadable=errors, conflicts=[], due=False)
         if meta.get("patch") != patch:
             meta.update(patch=patch, patch_since=stamp)
+        meta.pop("failed", None)
         _write("status.json", meta)
         return report
+    except Exception as e:  # the app keeps its data and says so, also after a restart
+        with contextlib.suppress(OSError):
+            set_status(failed={"time": datetime.now().strftime(TIME_FORMAT), "error": str(e)[:300]})
+        raise
     finally:
         _LOCK.release()
 
@@ -979,6 +985,8 @@ def is_due(patch: str) -> str | None:
         return None
     if s.get("due"):
         return "an item from the game does not match the data"
+    if s.get("unreadable"):
+        return "some pages could not be read"
     if s.get("patch_since") and days(s["patch_since"]) < 4:
         return "follow-up check after the patch"
     return "weekly check" if age >= 7 else None

@@ -45,7 +45,7 @@ def data(f: dict) -> list[dict]:
         mods = point("Game data", False, "Not downloaded yet." if not f["data_error"] else f"Not downloaded: {f['data_error']}",
                      "The app was started with --offline." if f["offline"] else "Is poe2db.tw reachable in your browser? The app tries again every six hours and at the start.")
     else:
-        mods = point("Game data", True, f"Last checked: {f['data_checked']}.", f"The last attempt failed: {f['data_error']}" if f["data_error"] else "")
+        mods = point("Game data", True, f"Last checked: {f['data_checked']}.", f"The last attempt failed, the app uses the last loaded data: {f['data_error']}" if f["data_error"] else "")
     nodes = point("Passive tree", True, f"{f['tree']} nodes.") if f["tree"] else \
         point("Passive tree", None, "Not downloaded yet.", "It is downloaded when you open the Passive Tree tab.")
     return [mods, nodes]

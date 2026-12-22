@@ -2222,6 +2222,7 @@ def load_game_data(reason: str) -> None:
         STATUS["game_data"] = {"running": True, "text": f"Page {i} of {n}"}
 
     STATUS["game_data"] = {"running": True, "text": "starting"}
+    before = gamedata.status()
     try:
         sample = [it for _, it in own_items()] + [it for it in (poeitem.parse(a["text"]) for a in archived_drops()) if it]
         found = []
@@ -2248,6 +2249,9 @@ def load_game_data(reason: str) -> None:
     except Exception as e:  # noqa: BLE001 - the old data stays, next attempt in the loop
         STATUS["game_data"] = {"running": False, "error": str(e)[:300]}
         translation.report(f"Game data not updated ({reason}): {e}")
+        # Without a connection the settings say it. If poe2db has changed its pages, the player should know at once, but only once
+        if gamedata.status().get("failed") and before.get("checked") and not before.get("failed") and not isinstance(e, OSError):
+            set_notification("game_data", "Game data not up to date", "poe2db.tw could not be read. The app uses the last loaded data. Details in the settings.")
 
 
 # Game knowledge that is fixed in the code is never changed silently, only checked against the sources and reported.
@@ -2385,7 +2389,9 @@ def check_facts() -> list[dict]:
 
 def game_data_short() -> dict:
     s = gamedata.status()
-    return {"checked": s.get("checked"), "warnings": len(s.get("conflicts") or []) + len(s.get("affected") or [])
+    known = {**(gamedata.data().get("pages") or {}), **(gamedata.data().get("bases") or {})}
+    unread = {old: [p for p in s.get("unreadable") or {} if (p in known) == old] for old in (True, False)}
+    return {"checked": s.get("checked"), "failed": s.get("failed"), "old_pages": unread[True], "missing_pages": unread[False], "warnings": len(s.get("conflicts") or []) + len(s.get("affected") or [])
             + sum(1 for f in s.get("facts") or [] if f["ok"] is False), **(STATUS.get("game_data") or {"running": False})}
 
 
@@ -4792,7 +4798,7 @@ def self_test_facts() -> dict:
     return {"version": updates.VERSION, "kind": updates.kind(BASE), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
             "language": language(), "game_language": "English" if code == "en" else game_language.LANGUAGES[code]["name"], "window": game_window(), "offline": OFFLINE,
             "admin": os.name == "nt" and bool(ctypes.windll.shell32.IsUserAnAdmin()), "log": log, "logger": STATUS["logger"], "last_item": last.get("time") or "",
-            "data_running": bool(running.get("running")), "data_checked": data.get("checked") or "", "data_error": running.get("error") or "", "tree": nodes,
+            "data_running": bool(running.get("running")), "data_checked": data.get("checked") or "", "data_error": running.get("error") or (data.get("failed") or {}).get("error") or "", "tree": nodes,
             "writable": can_write(BASE) and can_write(C.dir) and can_write(APP_DIR),
             "overlay": {**OVERLAY, "installed": overlay_runs or bool(overlay_program()), "running": overlay_runs},
             "ai": {"chosen": chosen, "provider": f"{ai.provider()} {ai.model()}".strip() if chosen else "", "name": ai.display_name() if chosen else "", "missing": ai.not_ready() if chosen else None}}

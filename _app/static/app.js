@@ -704,11 +704,19 @@ function renderPatch() {
     : `<span class="quiet">${p.error ? esc(LS(p.error)) : L('Up to date') + (p.checked ? L` · checked at ${p.checked.slice(11, 16)}` : '')}</span>`;
   $('#patch-evaluate').hidden = !fresh.length;
   const sd = S.game_data || {};
-  $('#settings-new').textContent = fresh.length || sd.warnings ? '!' : '';
+  const pages = [sd.old_pages || [], sd.missing_pages || []], hint = (text, why) => `<div class="note" title="${esc(why)}">${text}</div>`;
+  // Old data stays in use if poe2db cannot be read. The player has to see that, also after a restart
+  const old = [
+    sd.checked && sd.failed ? hint(L`poe2db.tw could not be read. The app uses the last loaded data from ${shortTime(sd.checked)}.`,
+      L`The app tries again every six hours and at the start. Last attempt ${shortTime(sd.failed.time)}: ${LS(sd.failed.error)}`)
+      : sd.checked && sd.error ? hint(L('Not everything could be loaded. The app uses the last loaded data there.'), LS(sd.error)) : '',
+    pages[0].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[0].length}. The app uses the last loaded data there.`, pages[0].join(', ').replace(/_/g, ' ')) : '',
+    pages[1].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[1].length}. Their data is missing for now.`, pages[1].join(', ').replace(/_/g, ' ')) : ''].join('');
+  $('#settings-new').textContent = fresh.length || sd.warnings || old ? '!' : '';
   $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
   $('#sd-info').innerHTML = sd.running ? L`<span class="thinking">Checking: ${esc(LS(sd.text || ''))}</span>`
-    : sd.error ? `<span class="error">${esc(LS(sd.error))}</span>`
-    : sd.warnings ? L`<span class="note">${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</span>`
+    : sd.error && !sd.checked ? `<span class="error">${esc(LS(`Not downloaded: ${sd.error}`))}</span>`
+    : old || sd.warnings ? old + (sd.warnings ? L`<span class="note">${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</span>` : '')
     : sd.checked ? L('<span class="quiet">Up to date, no conflicts with the game</span>') : '';
   $('#sd-check').disabled = !!sd.running;
   if (renderPatch.wasRunning && !sd.running) { loadGameData(); loadDrops(); }

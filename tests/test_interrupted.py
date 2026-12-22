@@ -344,6 +344,26 @@ class Background(Demo):
                     server.check_loop()
                 self.assertEqual({n: j.call_count for n, j in jobs.items()}, dict.fromkeys(jobs, 1), broken)
 
+    def test_old_game_data_is_announced_once(self):
+        """If poe2db has changed its pages, the overlay says so once. Without a connection only the settings say it."""
+        with mock.patch.multiple(server.gamedata, DIR=self.base / "data"), mock.patch.object(server, "own_items", lambda: []), \
+                mock.patch.object(server, "archived_drops", lambda: []):
+            server.gamedata._write("mods.json", {"format": server.gamedata.FORMAT, "pages": {"Rings": {"normal": []}}})
+            server.gamedata.set_status(checked="2026-01-01 10:00:00", unreadable={"Rings": "x", "Belts": "x"})
+            for error, notes in ((OSError("no connection"), 0), (RuntimeError("Index incomplete (3 pages), old data stays."), 0)):
+                with mock.patch.object(server.gamedata, "fetch", mock.Mock(side_effect=error)), mock.patch.object(server, "set_notification") as note:
+                    server.load_game_data("by hand")
+                self.assertEqual(note.call_count, notes, error)
+            server.gamedata.set_status(failed=None)
+            with mock.patch.object(server.gamedata, "fetch", mock.Mock(side_effect=error)), mock.patch.object(server, "set_notification") as note:
+                server.load_game_data("by hand")
+                server.load_game_data("by hand")
+            self.assertEqual([c.args[1] for c in note.call_args_list], ["Game data not up to date"])
+            server.STATUS.pop("game_data")  # like after a restart
+            s = server.game_data_short()
+            self.assertEqual((s["checked"], s["failed"]["error"], s["old_pages"], s["missing_pages"]), ("2026-01-01 10:00:00", str(error), ["Rings"], ["Belts"]))
+            self.assertIn("Index incomplete", server.self_test_facts()["data_error"])
+
     def test_looking_for_updates_goes_on(self):
         with mock.patch.object(server.ai, "_read", mock.Mock(side_effect=PermissionError(13, "in use"))), \
                 mock.patch.object(server.time, "sleep", mock.Mock(side_effect=[None, self.End])), self.assertRaises(self.End):
