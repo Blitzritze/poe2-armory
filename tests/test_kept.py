@@ -131,7 +131,7 @@ class Kept(WithApp):
                     threading.Event().wait(.2)
                     return None
                 return real(z, above)
-            with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)), mock.patch.object(server, "kept_better", look), mock.patch.object(server, "POB_WAIT_S", .25), \
+            with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)), mock.patch.object(server, "kept_better", look), mock.patch.object(server, "KEPT_WAIT_S", .25), \
                     mock.patch.object(server.time, "sleep", lambda s: threading.Event().wait(.5 if threads else .01)), mock.patch.object(server.CALCULATOR, "wait", lambda s: None):
                 server.announce_kept(33)
                 threads[0].join()

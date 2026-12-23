@@ -414,6 +414,7 @@ def kept_better(z: dict, above: int = 0) -> list[dict] | None:
     return None if pending else [x for _, x in sorted(out, key=lambda k: -k[0])]
 
 
+KEPT_WAIT_S = 31  # with NOTE_S 40 seconds. With a full list of loot the numbers of a new level take 20
 _LEVELLED: dict[Path, int] = {}  # for every character with a message about kept items on its way: the level before
 
 
@@ -431,12 +432,12 @@ def announce_kept(before: int) -> None:
             before = _LEVELLED.pop(here, None)
         if before is None:
             return  # the message of an earlier level is about this one as well
-        until = time.monotonic() + POB_WAIT_S
+        until = time.monotonic() + KEPT_WAIT_S
         while C.dir == here and (found := kept_better(state(), before)) is None and time.monotonic() < until:
             CALCULATOR.wait(1)
             with LOCK:
                 if C.dir == here and _LEVELLED.pop(here, None) is not None:  # another level in the meantime: the next look is about it as well, and it gets its time
-                    until = time.monotonic() + NOTE_S + POB_WAIT_S
+                    until = time.monotonic() + NOTE_S + KEPT_WAIT_S
         if found and C.dir == here:
             d = dictionary()
             shown = d.shown(found[0]["name"]) if d else found[0]["name"]
