@@ -443,17 +443,17 @@ class Calculating(unittest.TestCase):
             r = type(p).real(p, command, *arguments)
             if command != "skills":
                 return r
-            spell, fist = r["skills"][0], {**r["skills"][0], "name": "Boneshatter", "off": arguments[0] == armed or not self.fists}
+            spell, fist = r["skills"][0], {**r["skills"][0], "name": "Boneshatter", "off": arguments[0] in sets[:-1] or not self.fists}
             return {"skills": [spell, fist]}
         self.process.real, self.fists = self.process.ask, True
         with mock.patch.object(self.process, "ask", ask):
-            for armed, gear in ((1, {"weapon": STAFF}), (2, {"weapon2": STAFF})):
-                with self.subTest(armed):
-                    known = self.until(lambda gear=gear: self.c.character(self.asked(gear)))
-                    self.assertEqual(list(known["sets"]), [armed, 3 - armed], "everything else stays with the weapons")
+            for hands, sets in (("weapon",), [1, 2]), (("weapon2",), [2, 1]), (("weapon", "weapon3"), [1, 3, 2]), (("weapon3",), [3, 1]):  # the last one is the empty set
+                with self.subTest(hands):
+                    known = self.until(lambda hands=hands: self.c.character(self.asked({h: STAFF for h in hands})))
+                    self.assertEqual((known["problems"], list(known["sets"])), ([], sets), "everything else stays with the weapons")
                     changes = pob_calc.skill_changes(known["sets"], known["sets"])
-                    self.assertEqual({x["name"]: x["set"] for x in changes}, {"Entangle": armed, "Boneshatter": 3 - armed})
-                    self.assertEqual((list(known["parts"]), list(known["stats_of"])), ([armed, 3 - armed],) * 2)
+                    self.assertEqual({x["name"]: x["set"] for x in changes}, {"Entangle": sets[0], "Boneshatter": sets[-1]})
+                    self.assertEqual((list(known["parts"]), list(known["stats_of"])), (sets,) * 2)
             self.fists = False
             self.assertEqual(list(self.until(lambda: self.c.character(self.asked({"weapon": STAFF, "ring1": RING})))["sets"]), [1], "a skill that works with nothing")
 

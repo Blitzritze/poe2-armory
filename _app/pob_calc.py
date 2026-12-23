@@ -782,11 +782,12 @@ class Calculator:
             notes.append(f"Lines of your gear that Path of Building 2 does not count: {'; '.join(lines[:6])}")
         worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]
         out["sets"] = {n: self.process.ask("skills", n)["skills"] for n in worn_sets}
-        if len(worn_sets) == 1 and any(x["off"] for x in out["sets"][worn_sets[0]]):
-            empty = self.process.ask("skills", 3 - worn_sets[0])["skills"]
-            if any(a["off"] and not b["off"] for a, b in zip(out["sets"][worn_sets[0]], empty)):  # a skill for empty hands. Everything else stays with the weapons
-                worn_sets.append(3 - worn_sets[0])
-                out["sets"][worn_sets[1]] = empty
+        off, empty = [all(x["off"] for x in one) for one in zip(*out["sets"].values())], next((n for n in (1, 2) if n not in worn_sets), None)
+        if empty and any(off):
+            skills = self.process.ask("skills", empty)["skills"]
+            if any(nowhere and not x["off"] for nowhere, x in zip(off, skills)):  # a skill for empty hands. Everything else stays with the weapons
+                worn_sets.append(empty)
+                out["sets"][empty] = skills
         out["parts"] = {n: self.process.ask("parts", n)["parts"] for n in worn_sets}
         out["stats_of"] = {n: self.process.ask("nodes", n, "")["stats"] for n in worn_sets} if worn_sets != [1] else {}  # “stats” are those of set 1
         out["ignored"] = self.process.ask("ignored")["lines"] or {}
