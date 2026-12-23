@@ -5,6 +5,26 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.15.0 (2026-12-23)
+
+An introduction for everybody who is new to the app. If you already use it, you find it in the Settings tab under **Version and data**, or the app asks you when you create your next character.
+
+### New
+
+- **Introduction for new players:** when you have created a character, the app offers you a tour, in the browser and in the overlay. It shows the whole app with an example character, so you see everything filled even if your own is brand new. You open everything yourself with a click. You can stop at any time, and start it again whenever you like
+- **New features introduce themselves:** when you switch something on for the first time, for example the AI, Path of Building 2 or Vendor mode, the app explains it briefly. You can switch that off in the Settings tab
+- **Try the messages on top of the game:** the tour shows you the level-up, the card of a copied item, a kept item that you can wear now, the answer of the AI and the quest tracker, also without the game
+
+### Changed
+
+- **First start:** the game data is loaded before the item images, so modifier tiers and the crafting help are there sooner
+
+### Fixed
+
+- **New patches for new players:** if you had never evaluated a patch, the app did not look for new ones, and the newest patch stayed “unknown”. Now it finds them, and **Evaluate with AI** starts with the newest version. In this case the game data is loaded again once
+- **The card after copying an item** often only appeared for the first item after the start of the overlay. Now it appears for every one
+- **Buttons that moved away when you clicked them:** **More** in the Character and Skills tabs and **What the AI knows about you** in the Advisor tab now stay where they are when they open
+
 ## 1.14.6 (2026-12-23)
 
 The game data is loaded again once after this update, and the damage numbers are calculated again.
