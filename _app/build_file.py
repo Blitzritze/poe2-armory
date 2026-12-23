@@ -350,7 +350,7 @@ def combine(parts: list[tuple[int, dict]], level: int) -> dict:
 
     def spans(starts: list[int | None]) -> list[tuple[int, int] | None]:
         """Range of each part: until the next one that has something. None: there is nothing in this file."""
-        return [None if a is None else (0 if a <= 1 else a, next((b - 1 for b in starts[i + 1:] if b is not None), 100)) for i, a in enumerate(starts)]
+        return [None if a is None else (0 if a <= 1 else a, min((b for b in starts[i + 1:] if b is not None), default=101) - 1) for i, a in enumerate(starts)]
     names = [_LEVELS.sub("", b["name"], count=1) if _LEVELS.match(b["name"]) else b["name"] for _, b in parts]
     common = max(os.path.commonprefix(names), os.path.commonprefix([n[::-1] for n in names])[::-1], key=len).strip(" -–·|(")
     out = {**parts[0][1], "name": common if len(common) > 5 else names[0], "skills": [], "gear": [], "tree": None}

@@ -440,6 +440,12 @@ class Import(Case):
         skills = self.stored()[1]["acts"]["final"]["skills"]
         self.assertEqual([(s["skill"], s["levels"]) for s in skills], [("Entangle", [50, 79]), ("Thunderstorm", [80, 100])])
 
+    def test_gems_of_a_part_start_after_the_next_part(self):
+        """Nothing is left of the second part then, and the first one still ends where the third one starts."""
+        part = lambda name, *levels: {"name": name, "skills": [{"skill": name, "supports": [], **({"levels": [*levels]} if levels else {})}], "gear": [], "tree": None}  # noqa: E731
+        b = build_file.combine([(1, part("Entangle")), (40, part("Thunderstorm", 75, 100)), (60, part("Spark"))], 50)
+        self.assertEqual([(s["skill"], s["levels"]) for s in b["skills"]], [("Entangle", [0, 59]), ("Spark", [60, 100])])
+
     def test_no_endgame_gear_in_the_campaign(self):
         """The guide has a tree for act 1 but no gear: what it wants in the endgame does not count yet."""
         server.import_build_files([self.file("Act 1", 2, inventory_slots=[]), self.file("Endgame", 2)], self.ALL)
