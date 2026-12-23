@@ -5,6 +5,17 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.6 (2026-12-23)
+
+### Fixed
+
+- **A shield or focus next to a two-handed weapon:** the app says that it is not possible, no longer offers **Equip** for it and no longer calls such a kept item better. After a click on it, the damage numbers were missing
+- **Search strings without a guide or a build:** 36 of them also found items by the name of a skill. The app now loads the names of the skills at the start
+- **More or fewer modifiers than usual:** the crafting help counts lines such as **+1 Suffix Modifier allowed**, from the rune Serle's Triumph or on rings and amulets such as the Gloam Ring
+- **Orb of Alchemy on an item with a fractured modifier:** this modifier stays, and three new ones come
+- **Divine Orb:** the crafting help also offers it for a normal item if the value of its implicit modifier can change
+- **Runes and idols:** Idol of Silk is no longer there twice for bucklers, and internal names of the game are gone from the texts
+
 ## 1.14.5 (2026-12-23)
 
 ### Changed
