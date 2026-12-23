@@ -804,6 +804,7 @@ async function poll(force) {
       tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); window.loadCraft(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
+    window.introState?.(j.introduction);
     if ($('#tab-campaign').classList.contains('active') && window.loadCampaign) {
       const kp = `${j.status.area}|${j.status.note?.id || ''}|${j.char.level}|${j.drops_hash}`;  // the next steps depend on gear, stash and kept items
       if (kp !== poll.campaign) { poll.campaign = kp; window.loadCampaign(); }

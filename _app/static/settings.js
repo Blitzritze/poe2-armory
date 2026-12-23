@@ -36,6 +36,8 @@ $('#log-settings').addEventListener('change', async e => {
 function drawVersion() {
   $('#version-choice').innerHTML = setRow(`PoE 2 Armory ${esc(window.LANGUAGE.version)}`, L('<button class="button small" data-update="new">What is new</button><button class="button small" data-update="check">Check for updates</button>')) +
     setSwitch('data-update="at-start"', L('Look for updates when the app starts'), $('[data-update="at-start"]')?.checked) +
+    setRow(L('Introduction to the app'), L('<button class="button small" data-intro>Show</button>')) +
+    setSwitch('data-intro-hints', L('Explain a feature when I switch it on for the first time'), true) +
     setRow(L('Does everything work?'), L('<button class="button small" data-self-test title="Checks the game log, copying items, the overlay, the game data and the AI">Self-test</button>')) +
     (window.overlay ? '' : setRow(L('Quit the app'), L('<button class="button small" data-quit>Quit Armory</button>')));
   fillUpdateChoice();

@@ -89,20 +89,20 @@ function reason(t) {
   const x = inGame(t || '').split('\n').map(s => s.trim()).filter(s => s && !/^#/.test(s) && !/^\*\*[^*]{1,20}\*\*[.:]?$/.test(s)).slice(0, 3).join(' ').replace(/\*\*/g, '').replace(/(^| )- /g, '$1');
   return x.length > 260 ? x.slice(0, x.lastIndexOf(' ', 250)) + ' …' : x;
 }
-async function load() {
-  const c = await fetch('/api/card', { cache: 'no-store' }).then(r => r.json());
+async function load(example) {
+  const c = await fetch(`/api/card${example ? '?example=1' : ''}`, { cache: 'no-store' }).then(r => r.json());
   if (c.language_key && c.language_key !== window.LANGUAGE.key) { sessionStorage.setItem('show', '1'); location.reload(); return; }
   if (!c.name) return;
   setDesign();
   names = c.names || {};
-  $card.innerHTML = `<div class="head"><span class="name ${esc(c.rarity)}">${esc(c.name)}</span><span class="base">${esc(c.base)}</span>${c.tag ? `<span class="tag">${esc(LS(c.tag))}</span>` : ''}</div>` +
+  $card.innerHTML = `<div class="head"><span class="name ${esc(c.rarity)}">${esc(c.name)}</span><span class="base">${esc(c.base)}</span>${c.tag || c.example ? `<span class="tag">${c.example ? L('Example') : esc(LS(c.tag))}</span>` : ''}</div>` +
     (c.target ? `<div class="target">${esc(LS(c.target))}</div>` : '') + (c.waystone ? waystone(c.waystone) : c.variants.map(v => variant(v, c.act)).join('')) +
     c.notes.map(t => `<div class="note">${esc(inGame(LS(t)))}</div>`).join('') +
     (c.ai ? `<div class="ai">${c.verdict ? `<span class="verdict">${L('AI')}: ${esc(LS(c.verdict))}</span> ` : ''}${esc(reason(c.ai))}</div>` : '') +
     (!c.ai && !c.target && !c.waystone && !c.variants.length ? L('<div class="quiet">Saved in the loot tab.</div>') : '');
   bridge.ready(c.id, Math.ceil($card.getBoundingClientRect().height) + 12);  // not in requestAnimationFrame: the window is still hidden, and a hidden one gets no frames
 }
-bridge.onShow(() => load().catch(() => {}));
+bridge.onShow(example => load(example).catch(() => {}));
 if (sessionStorage.getItem('show') || !window.itemCard) { sessionStorage.removeItem('show'); load().catch(() => {}); }
 </script>
 </body>

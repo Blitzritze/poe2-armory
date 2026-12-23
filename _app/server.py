@@ -42,6 +42,7 @@ import tree
 import tree_log
 import build_file
 import images
+import introduction
 import loading
 import characters
 import deaths
@@ -317,6 +318,14 @@ def next_point() -> dict | None:
 NOTE_S = 9  # so long the overlay shows a message
 
 
+def level_message(level: int) -> tuple[str, str]:
+    p = next_point()
+    text = (f"New passive point. Next towards the target: {p['shown'][0]}" + (f" ({p['shown'][1]})" if p["shown"][1] else "")
+            if p else "New passive point: set it in the game (P)." if follows("log_tree")
+            else "New passive point: allocate it in the game (P), then add it to the passive tree.")
+    return f"Level {level}", text + " · Vendors have new items (search strings: overlay → Campaign)."
+
+
 def level_reached(level: int, live: bool) -> None:
     with LOCK:
         char = read_char()
@@ -327,11 +336,7 @@ def level_reached(level: int, live: bool) -> None:
         write_json(C.character, char)
     add_to_history(f"Reached level {level} (from the game log)")
     if live:
-        p = next_point()
-        text = (f"New passive point. Next towards the target: {p['shown'][0]}" + (f" ({p['shown'][1]})" if p["shown"][1] else "")
-                if p else "New passive point: set it in the game (P)." if follows("log_tree")
-                else "New passive point: allocate it in the game (P), then add it to the passive tree.")
-        set_notification("level", f"Level {level}", text + " · Vendors have new items (search strings: overlay → Campaign).")
+        set_notification("level", *level_message(level))
         threading.Thread(target=announce_kept, args=(before,), daemon=True).start()
 
 
@@ -442,9 +447,75 @@ def announce_kept(before: int) -> None:
         if found and C.dir == here:
             d = dictionary()
             shown = d.shown(found[0]["name"]) if d else found[0]["name"]
-            set_notification("kept", shown, f"You can wear it now, and it is better than your {found[0]['label']}. You find it under Kept.")
+            set_notification("kept", shown, kept_message(found[0]["label"]))
     except Exception as e:  # noqa: BLE001 - only a hint
         translation.problem(e, "announce_kept")
+
+
+def kept_message(label: str) -> str:
+    return f"You can wear it now, and it is better than your {label}. You find it under Kept."
+
+
+# --- Introduction (introduction.py) ------------------------------------------------------------------
+
+EXAMPLE: dict = {"id": 0, "kind": "", "title": "", "text": ""}  # a message on top of the game that somebody wants to see, the overlay looks for a new id
+
+
+def overlay_runs() -> bool:
+    return OVERLAY["at"] is not None and time.monotonic() - OVERLAY["at"] < 6
+
+
+def active_features() -> set[str]:
+    on = {"ai": not ai.off(), "pob": pob_settings()["on"], "log_tree": follows("log_tree"), "log_quests": follows("log_quests"), "room": bool(OVERLAY["room"]), "overlay": overlay_runs(),
+          "endgame": int(read_char().get("act") or 1) >= 7, "gear": STATUS.get("gear_mode") and not STATUS.get("_gear_setup"),
+          "vendor": STATUS["vendor_mode"], "keep": STATUS["keep_mode"], "stash": STATUS["stash_mode"], "gem": STATUS["gem_mode"]}
+    return {f for f, x in on.items() if x}
+
+
+def begin_introduction() -> None:
+    """At the start. Whoever already has a character does not get the tour after an update."""
+    if "introduction" in ai._read():
+        return
+    known, active = any(p["class"] for p in characters.profiles(BASE)), active_features()
+    if read_json(APP_DIR / "overlay" / "settings.json", {}).get("room"):  # the overlay is not running yet
+        active.add("room")
+    with ai._LOCK:
+        ai._write({**ai._read(), "introduction": introduction.first(known, active)})
+
+
+def introduction_shown() -> dict:
+    stored, char, active = ai._read().get("introduction"), read_char(), active_features()
+    open_quests = any(not q.get("done") and q.get("act") == int(char.get("act") or 1) for q in char.get("quests", []))
+    d = introduction.shown(stored if isinstance(stored, dict) else {}, active, bool(char.get("name") and char.get("class")))
+    return {**d, "examples": introduction.messages(OVERLAY["shows"] if overlay_runs() else (), "ai" in active, open_quests), "key": OVERLAY["key"]}
+
+
+def introduction_action(d: dict) -> dict:
+    if d.get("example"):
+        show_example(str(d["example"]))
+    else:
+        with ai._LOCK:
+            stored = ai._read().get("introduction")
+            ai._write({**ai._read(), "introduction": introduction.after(stored if isinstance(stored, dict) else {}, d)})
+    return introduction_shown()
+
+
+def show_example(kind: str) -> None:
+    """With the texts of the real messages, so that you recognise them later. The overlay marks them as an example."""
+    d = dictionary()
+    ring = d.shown(introduction.RING) if d else introduction.RING
+    texts = {"level": lambda: level_message(int(read_char().get("level") or 1) + 1), "kept": lambda: (ring, kept_message(poeitem.SLOT_LABEL["ring1"])),
+             "ai": lambda: ("The AI has answered", f"Equip: {ring}"), "card": lambda: ("", ""), "tracker": lambda: ("", "")}
+    if kind not in texts:
+        raise RuntimeError("Unknown action.")
+    title, text = texts[kind]()
+    EXAMPLE.update(id=EXAMPLE["id"] + 1, kind=kind, title=title, text=text)
+
+
+def example_card() -> dict:
+    d, card = dictionary(), introduction.CARD
+    word = d.shown if d else lambda t: t
+    return {**card, "base": word(card["base"]), "class": word(card["class"]), "variants": [{**v, "old_name": word(v["old_name"])} for v in card["variants"]]}
 
 
 def step_facts() -> dict:
@@ -5284,7 +5355,7 @@ UPDATE_CHECK_H = 24
 
 # --- Self-test ---------------------------------------------------------------------------------------
 
-OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False, "room": (), "pid": 0}  # what the overlay says about itself with every look at the window
+OVERLAY: dict = {"at": None, "key": "F2", "taken": False, "version": "", "game_seen": False, "room": (), "shows": (), "pid": 0}  # what the overlay says about itself with every look at the window
 ROOM = game_keys.Room()
 _KEYS: dict = {"of": None, "found": {}}
 
@@ -5355,14 +5426,13 @@ def self_test_facts() -> dict:
     except (OSError, ValueError, KeyError):
         nodes = 0
     code = language_of_game()
-    overlay_runs = OVERLAY["at"] is not None and time.monotonic() - OVERLAY["at"] < 6
     chosen = not ai.off()
     return {"version": updates.VERSION, "kind": updates.kind(BASE), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
             "language": language(), "game_language": "English" if code == "en" else game_language.LANGUAGES[code]["name"], "window": game_window(), "offline": OFFLINE,
             "admin": os.name == "nt" and bool(ctypes.windll.shell32.IsUserAnAdmin()), "log": log, "logger": STATUS["logger"], "last_item": last.get("time") or "",
             "data_running": bool(running.get("running")), "data_checked": data.get("checked") or "", "data_error": running.get("error") or (data.get("failed") or {}).get("error") or "", "tree": nodes,
             "writable": can_write(BASE) and can_write(C.dir) and can_write(APP_DIR),
-            "overlay": {**OVERLAY, "installed": overlay_runs or bool(overlay_program()), "running": overlay_runs},
+            "overlay": {**OVERLAY, "installed": overlay_runs() or bool(overlay_program()), "running": overlay_runs()},
             "ai": {"chosen": chosen, "provider": f"{ai.provider()} {ai.model()}".strip() if chosen else "", "name": ai.display_name() if chosen else "", "missing": ai.not_ready() if chosen else None}}
 
 
@@ -5862,7 +5932,7 @@ class Handler(BaseHTTPRequestHandler):
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off()},
-                    "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/loading":
@@ -5988,10 +6058,10 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/window":
                 if "key" in q:  # the overlay says that it is there
                     OVERLAY.update(at=time.monotonic(), key=q["key"][0][:40], taken="taken" in q, version=q.get("electron", [""])[0][:20], pid=int(q["pid"][0]) if q.get("pid", [""])[0].isdecimal() else 0,
-                                   room=tuple(x for x in q.get("room", [""])[0].split(",") if x in game_keys.WINDOWS))
+                                   room=tuple(x for x in q.get("room", [""])[0].split(",") if x in game_keys.WINDOWS), shows=tuple(q.get("shows", [""])[0][:80].split(",")))
                 front = foreground()
                 OVERLAY["game_seen"] = OVERLAY["game_seen"] or front["game"]
-                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"], "answer": ANSWERED, "away": ROOM.away})
+                return self._json({**front, "language": language(), "instance": INSTANCE, "profile": C.dir.name, "note": STATUS.get("note"), "card": CARD["id"], "answer": ANSWERED, "example": EXAMPLE, "away": ROOM.away})
             if u.path == "/api/room":  # answers as soon as something changes, so that the overlay is gone when the window opens
                 return self._json(ROOM.wait(int(q.get("seen", ["-1"])[0]), 10))
             if u.path == "/api/game-keys":
@@ -5999,7 +6069,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"windows": [{"id": i, "keys": [game_keys.key_name(k) for k in keys.get(i, [])]} for i in game_keys.WINDOWS],
                                    "close": [game_keys.key_name(k) for k in keys.get("close", [])]})
             if u.path == "/api/card":
-                return self._json({"id": CARD["id"], "language_key": language_key(), **(CARD["content"] or {})})
+                return self._json({"id": CARD["id"], "language_key": language_key(), **(example_card() if "example" in q else CARD["content"] or {})})
             if u.path == "/api/screenshot":  # the latest one, for the preview
                 return self._json({"screenshot": latest_screenshot()})
             if u.path == "/api/screenshot/image":
@@ -6146,6 +6216,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": focus_game()})
             if u == "/api/setup":
                 return self._json(setup_action(d))
+            if u == "/api/introduction":
+                return self._json(introduction_action(d))
             if u == "/api/profiles":
                 if d.get("action") == "switch":
                     switch_profile(str(d.get("folder") or ""))
@@ -6834,6 +6906,10 @@ def main():
     if not server:
         sys.exit(translation.ls("No free port found."))
 
+    try:
+        begin_introduction()
+    except Exception as e:  # noqa: BLE001 - the start must not fail because of this
+        translation.problem(e, "begin_introduction")
     if watch:
         threading.Thread(target=foreign_loop, daemon=True).start()
         threading.Thread(target=logger_loop, daemon=True).start()

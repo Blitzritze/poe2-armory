@@ -27,6 +27,7 @@ let trackerWin = null, trackerData = null, trackerClosed = false, trackerCount =
 let cardWin = null, cardId = null, cardTimer = null, cardReady = false, cardWaiting = false;
 let answerWin = null, answerOpen = false, answerId = null;
 let autostartOn = false, languageSet = null;
+let exampleId = null, exampleKind = '', exampleUntil = 0;  // a message somebody wants to see in the introduction: it also appears without the game
 let away = false, pinnedAway = false /* a pinned overlay that comes back by itself */, roomSeen = -1, listening = false;
 const startTime = Date.now();
 
@@ -152,10 +153,10 @@ async function tick() {
   if (!win || win.isDestroyed()) return;
   let f = null;
   try {
-    const r = await fetch(baseUrl() + `/api/window?key=${encodeURIComponent(settings.hotkey)}&electron=${process.versions.electron}&pid=${process.pid}${hotkeyError ? '&taken=1' : ''}${settings.room ? `&room=${settings.room_windows.join(',')}` : ''}`, { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(baseUrl() + `/api/window?key=${encodeURIComponent(settings.hotkey)}&electron=${process.versions.electron}&pid=${process.pid}${hotkeyError ? '&taken=1' : ''}&shows=${['messages', ...['card', 'tracker', 'answers'].filter(x => settings[x] !== false)]}${settings.room ? `&room=${settings.room_windows.join(',')}` : ''}`, { signal: AbortSignal.timeout(1500) });
     f = await r.json();
     everConnected = true; lastConnection = Date.now();
-    if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin, answerWin]) if (w && !w.isDestroyed()) w.reload(); cardId = answerId = null; } // app restarted
+    if (f.instance && instance && f.instance !== instance) { loaded = false; for (const w of [trackerWin, cardWin, answerWin]) if (w && !w.isDestroyed()) w.reload(); cardId = answerId = exampleId = null; } // app restarted
     // Another character: a visible page loads itself again, but not while a message is open. A hidden one is made ready here
     else if (f.profile && profile && f.profile !== profile && !win.isVisible()) loaded = false;
     if (f.instance) instance = f.instance;
@@ -192,7 +193,11 @@ async function tick() {
     }
     answerId = f.answer.id;
   }
-  if (!gameInFront || win.isVisible()) hideCard();
+  if (f && f.example) {
+    if (exampleId !== null && f.example.id !== exampleId) showExample(f.example, f.rect);
+    exampleId = f.example.id;
+  }
+  if ((!gameInFront || win.isVisible()) && !example('card')) hideCard();
   updateAnswer(gameInFront || win.isVisible() || !!f && isOwnPid(f.pid));
   if (f && f.rect) gameRect = f.rect;
   if (gameInFront && !gameSeen) { gameSeen = true; trayMenu(); }
@@ -209,7 +214,7 @@ async function tick() {
 
 // Another program is in front: nothing stays on top of it. A pinned overlay comes back with the game
 function leaveScreen() {
-  if (toast && !toast.isDestroyed() && toast.isVisible()) toast.hide();
+  if (toast && !toast.isDestroyed() && toast.isVisible() && !example()) toast.hide();
   if (!win || win.isDestroyed() || !win.isVisible() || Date.now() - shownAt <= 500) return;
   if (settings.pinned) pinnedAway = true;
   win.hide();
@@ -218,6 +223,18 @@ function bringBack() {
   if (!pinnedAway || away || !gameWasInFront) return;
   pinnedAway = false;
   if (settings.pinned && win && !win.isDestroyed() && !win.isVisible()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.webContents.send('ov:shown'); }
+}
+
+// Examples for the introduction, one at a time. They look like the real ones, but they also appear over the browser and over the overlay itself
+const example = kind => Date.now() < exampleUntil && (!kind || kind === exampleKind);
+function showExample(x, rect) {
+  if (toast && !toast.isDestroyed()) toast.hide();
+  exampleKind = ''; hideCard();
+  exampleKind = x.kind; exampleUntil = Date.now() + 9000;
+  if (x.kind === 'card') showCard(true);
+  else if (x.kind === 'tracker') { trackerClosed = false; trackerCount = 3; }  // the next look shows it, with the real quests
+  else showToast({ ...x, example: true }, rect || gameRect || (win.isVisible() ? (b => [b.x, b.y, b.x + b.width, b.y + b.height])(win.getBounds()) : null));
+  if (x.kind === 'ai') appPost('/api/answer/sound', {}).catch(() => {});
 }
 
 // A window of the game has been opened: tracker, card and a pinned overlay go away and come back when it is closed. The app follows the keys for this
@@ -279,17 +296,17 @@ async function updateTracker(gameInFront, f) {
     try { trackerData = await (await fetch(baseUrl() + '/api/tracker', { signal: AbortSignal.timeout(1500) })).json(); } catch { /* later */ }
   }
   const content = trackerData && ((trackerData.here.length + trackerData.rest.length) > 0 || !!trackerData.map);
-  const wanted = settings.tracker !== false && !trackerClosed && gameInFront && content && !away && !(win && win.isVisible());
+  const wanted = content && (example('tracker') || settings.tracker !== false && !trackerClosed && gameInFront && !away && !(win && win.isVisible()));
   if (wanted) {
     if (!trackerWin || trackerWin.isDestroyed()) createTracker(f && f.rect);
-    if (!trackerWin.isVisible()) { trackerWin.setAlwaysOnTop(true, 'screen-saver'); trackerWin.showInactive(); }
+    if (!trackerWin.isVisible()) { trackerWin.setAlwaysOnTop(true, 'screen-saver'); trackerWin.showInactive(); if (example()) trackerWin.moveTop(); }
   } else if (trackerWin && !trackerWin.isDestroyed() && trackerWin.isVisible()) trackerWin.hide();
 }
 ipcMain.on('tr:height', (e, h) => {
   trackerHeight = Math.max(60, Math.min(700, Math.round(h)));
   if (trackerWin && !trackerWin.isDestroyed()) trackerWin.setSize(TRACKER_WIDTH, trackerHeight);
 });
-ipcMain.on('tr:close', () => { trackerClosed = true; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.hide(); });
+ipcMain.on('tr:close', () => { if (example('tracker')) exampleUntil = 0; else trackerClosed = true; if (trackerWin && !trackerWin.isDestroyed()) trackerWin.hide(); });
 ipcMain.handle('ov:tracker', (e, on) => { settings.tracker = !!on; trackerClosed = false; writeSettings(); trayMenu(); return publicSettings(); });
 
 // Short notification on top of the game (level-up, area with an open quest reward). Takes no focus, clicks go through.
@@ -315,18 +332,18 @@ function showToast(h, rect) {
         background:radial-gradient(400px 120px at 0 0,rgba(${rgb},.16),transparent 70%),rgba(14,14,18,.95);box-shadow:0 10px 30px rgba(0,0,0,.5)}
       .k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:${accent}}
       .t{color:#f5f5f7;font-weight:650;margin-bottom:2px}.t::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
-        background:${accent};box-shadow:0 0 8px ${accent};margin-right:8px;vertical-align:1px}`
+        background:${accent};box-shadow:0 0 8px ${accent};margin-right:8px;vertical-align:1px}.e{color:${accent}}`
     : `html,body{margin:0;background:transparent;overflow:hidden;font:14px/1.4 "Segoe UI",sans-serif;color:#e6dccb}
       .k{margin:6px;padding:10px 16px;border-radius:12px;border:1px solid rgba(217,179,106,.45);
         background:linear-gradient(180deg,rgba(24,20,16,.94),rgba(10,9,8,.94));box-shadow:0 8px 24px rgba(0,0,0,.5)}
-      .t{color:#ecd08e;font-weight:650;letter-spacing:.3px;margin-bottom:2px}.t::before{content:"◆ "}`;
+      .t{color:#ecd08e;font-weight:650;letter-spacing:.3px;margin-bottom:2px}.t::before{content:"◆ "}.e{color:#d9b36a}`;
   const letters = LETTERS[Language.code], own = letters ? `html,body{font-family:"Segoe UI Variable Text","Segoe UI",${letters},sans-serif}.t{letter-spacing:0}` : '';
   const html = `<!DOCTYPE html><html${letters ? ` lang="${Language.tag(Language.code)}"` : ''}><head><meta charset="utf-8"><style>${style}${own}
-    .x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style></head><body><div class="k">
-    <div class="t">${escH(LS(h.title))}</div><div class="x">${escH(LS(h.text))}</div></div></body></html>`;
+    .x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.e{float:right;font-size:12px;font-weight:400}</style></head><body><div class="k">
+    ${h.example ? `<span class="e">${escH(L('Example'))}</span>` : ''}<div class="t">${escH(LS(h.title))}</div><div class="x">${escH(LS(h.text))}</div></div></body></html>`;
   const under = cardWin && !cardWin.isDestroyed() && cardWin.isVisible() && settings.card_place === 'top' ? cardWin.getBounds() : null;
   toast.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: under ? under.y + under.height + 4 : b.y + Math.round(b.height * 0.08), width: w, height: height });
-  toast.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => toast.showInactive()).catch(() => {});
+  toast.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => { toast.showInactive(); if (h.example) toast.moveTop(); }).catch(() => {});
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { if (toast && !toast.isDestroyed()) toast.hide(); }, 8000);
 }
@@ -343,7 +360,7 @@ function cardBounds(height) {
   const x = place === 'left' ? b.x + 24 : place === 'right' ? b.x + b.width - CARD_WIDTH - 24 : b.x + Math.round((b.width - CARD_WIDTH) / 2);
   return { x, y: b.y + Math.round(place === 'top' ? b.height * 0.06 : (b.height - h) / 2), width: CARD_WIDTH, height: h };
 }
-function showCard() {
+function showCard(asExample = false) {
   if (!cardWin || cardWin.isDestroyed()) {
     cardReady = false;
     cardWin = new BrowserWindow({ ...cardBounds(200), show: false, frame: false, transparent: true, resizable: false, focusable: false, skipTaskbar: true,
@@ -354,18 +371,19 @@ function showCard() {
     cardWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     cardWin.webContents.on('will-navigate', e => e.preventDefault());
     cardWin.webContents.on('did-start-loading', () => { cardReady = false; });
-    cardWin.webContents.on('did-finish-load', () => { cardReady = true; if (cardWaiting) { cardWaiting = false; cardWin.webContents.send('card:show'); } });
+    cardWin.webContents.on('did-finish-load', () => { cardReady = true; if (cardWaiting) { cardWaiting = false; cardWin.webContents.send('card:show', example('card')); } });
     cardWin.loadURL(baseUrl() + '/static/card.html').catch(() => {});
   }
-  if (cardReady) cardWin.webContents.send('card:show'); else cardWaiting = true;
+  if (cardReady) cardWin.webContents.send('card:show', asExample); else cardWaiting = true;
 }
 function hideCard() { clearTimeout(cardTimer); cardWaiting = false; if (cardWin && !cardWin.isDestroyed() && cardWin.isVisible()) cardWin.hide(); }
 ipcMain.on('card:ready', (e, id, height) => {
-  if (!cardWin || cardWin.isDestroyed() || !height || (win && win.isVisible()) || !gameWasInFront) return;
+  if (!cardWin || cardWin.isDestroyed() || !height || ((win && win.isVisible()) || !gameWasInFront) && !example('card')) return;
   const b = cardBounds(height);
   cardWin.setBounds(b);
   cardWin.setAlwaysOnTop(true, 'screen-saver');
   cardWin.showInactive();
+  if (example()) cardWin.moveTop();
   if (toast && !toast.isDestroyed() && toast.isVisible() && settings.card_place === 'top') toast.setPosition(toast.getBounds().x, b.y + b.height + 4);
   clearTimeout(cardTimer);
   cardTimer = setTimeout(hideCard, Math.min(30, Math.max(3, settings.card_seconds || 8)) * 1000);

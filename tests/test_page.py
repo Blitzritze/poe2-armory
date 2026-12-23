@@ -349,8 +349,8 @@ class Card(Page):
             const requestAnimationFrame = () => {}, bridge = { ready: (...x) => out.push(x) };
             let names, asked;
             const fetch = async u => { asked = u; return { json: async () => ({ id: 7, name: 'Storm Loop', base: '', rarity: 'Rare', variants: [], notes: [] }) }; };
-            return load().then(() => [asked, ...out]);""", 0)
-        self.assertEqual(shown, [["/api/card", [7, 112]]])
+            return load(given).then(() => [asked, ...out]);""", False, True)
+        self.assertEqual(shown, [["/api/card", [7, 112]], ["/api/card?example=1", [7, 112]]])
 
 
 class Titles(Page):
