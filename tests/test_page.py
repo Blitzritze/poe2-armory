@@ -104,6 +104,22 @@ class Calculating(Page):
             })();""", "stays", "another tab")
         self.assertEqual(r, [[[5, 5, 0], 3, 0], [[5, 5, 0], 3, 0, 1, 0]], "asked only while the tab is open, until the numbers are there, and nothing waits after that")
 
+    def test_one_question_per_passive(self):
+        """Every move of the mouse draws the tooltip again. Each time another question was asked, and all of them went on."""
+        r = self.run_page("pob-more.js", ["pobNodeTip", "pobAskNode"], """
+            let pobNodeTimer = 0, pobNodeAsked = null, n = 0;
+            const pobInfo = { ok: true }, TREE = { K: { a: { t: 'notable' }, b: { t: 'notable' } }, hover: null }, pobNodes = new Map(), tip = {}, timers = new Map(), asked = [];
+            const setTimeout = f => { timers.set(++n, f); return n; }, clearTimeout = i => timers.delete(i), $ = () => null, pobNodeText = () => '';
+            const api = async p => { asked.push(p.slice(-1)); return { pending: asked.length < given ? 1 : 0 }; };
+            const move = k => { TREE.hover = k; for (let i = 0; i < 5; i++) pobNodeTip(k); }, later = async () => { const x = [...timers.values()]; timers.clear(); x.forEach(f => f()); await new Promise(r => setImmediate(r)); };
+            return (async () => {
+              move('a'); const first = timers.size; await later(); move('a'); const second = timers.size;
+              move('b'); for (let i = 0; i < 9; i++) await later();
+              const known = [...pobNodes.keys()]; move('b'); await later(); move('a'); await later();
+              return [first, second, asked, known, timers.size];
+            })();""", 4)[0]
+        self.assertEqual(r, [1, 1, ["a", "b", "b", "b", "a"], ["b"], 0], "it stops for a passive the mouse has left, and asks again when it comes back")
+
     def test_what_was_started_in_a_closed_tab(self):
         """All tabs are filled at the start, and a card in a closed tab can be drawn again."""
         r = self.run_page("pob-more.js", ["pobPoll", "pobGoOn"], """

@@ -37,6 +37,7 @@ function pobGoOn(tab) {
 let pobNear = null;
 window.pobTree = () => {
   pobNodes.clear();
+  pobNodeAsked = null;
   if (TREE.way) chooseWay(treeOf('current').nodes[TREE.way.at(-1)] ? null : TREE.way.filter(k => !treeOf('current').nodes[k]));  // something was taken in the meantime
   const target = TREE.targetChoice;
   pobPoll('tree', () => '/api/pob-calc/tree' + (target ? '?target=' + encodeURIComponent(target) : ''), 'tab-tree', d => {
@@ -147,20 +148,25 @@ $('#tree-way').addEventListener('click', e => { if (e.target.closest('[data-way-
 
 // The tooltip of a passive. The numbers are asked for when the mouse rests on it for a moment
 const pobNodes = new Map();
-let pobNodeTimer = 0;
+let pobNodeTimer = 0, pobNodeAsked = null;  // {k}: the passive it asks for. Every move of the mouse draws the tooltip again, and one question at a time is enough
 function pobNodeTip(k) {
   if (!pobInfo?.ok || /start/.test(TREE.K[k].t)) return '';
-  if (!pobNodes.has(k)) {
+  if (!pobNodes.has(k) && pobNodeAsked?.k !== k) {
     clearTimeout(pobNodeTimer);
-    pobNodeTimer = setTimeout(() => pobAskNode(k), 90);
+    const mine = pobNodeAsked = { k };
+    pobNodeTimer = setTimeout(() => pobAskNode(mine), 90);
   }
   return `<div class="tt-divider"></div><div class="tt-pob small">${pobNodeText(k)}</div>`;
 }
-async function pobAskNode(k) {
-  if (TREE.hover !== k) return;
+async function pobAskNode(mine) {
+  const k = mine.k, over = () => { if (pobNodeAsked === mine) pobNodeAsked = null; };
+  if (pobNodeAsked !== mine) return;
+  if (TREE.hover !== k) return over();
   let d;
-  try { d = await api('/api/pob-calc/node?id=' + k); } catch { return; }
-  if (d.pending) { if (TREE.hover === k) setTimeout(() => pobAskNode(k), 150); return; }
+  try { d = await api('/api/pob-calc/node?id=' + k); } catch { return over(); }
+  if (pobNodeAsked !== mine) return;
+  if (d.pending) { setTimeout(() => pobAskNode(mine), 150); return; }
+  over();
   pobNodes.set(k, d);
   const el = $('.tt-pob', tip);
   if (TREE.hover === k && el) { el.innerHTML = pobNodeText(k); hoverWay(k); if (TREE.mouse) treeTipPos(TREE.mouse); }
