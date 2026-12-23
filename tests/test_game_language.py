@@ -10,6 +10,7 @@ import types
 import unittest
 import urllib.error
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -67,6 +68,20 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(self.d.shown("Evasion Rating"), "Ausweichwert")
         self.assertEqual(self.d.shown("Exalted Orb"), "Erhabene Sphäre")
         self.assertEqual(self.d.shown("Something else"), "Something else")
+
+    def test_bases_with_the_same_name(self):
+        """The game has the same name for some bases, in Portuguese for example for Vaal Gloves and Vaal Mitts."""
+        gloves = [["Vaal Gloves", 75, ["int"], {}, []], ["Vaal Mitts", 75, ["str"], {}, []], ["Fine Bracers", 45, ["dex"], {}, []], ["Refined Bracers", 54, ["dex"], {}, []]]
+        names = [["Vaal-Handschuhe", "Vaal Gloves", "ITEM", ""], ["Vaal-Handschuhe", "Vaal Mitts", "ITEM", ""], ["Feine Armschienen", "Refined Bracers", "ITEM", ""], ["Feine Armschienen", "Fine Bracers", "ITEM", ""],
+                 ["Malgaros Kunstfertigkeit", "Maligaro's Virtuosity", "UNIQUE", "Fine Bracers"]]
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "names": names})
+        item = lambda rarity, name, base, needs: f"Gegenstandsklasse: Handschuhe\nSeltenheit: {rarity}\n{name}\n{base}\n--------\nErfordert: {needs}\n--------\nGegenstandsstufe: 80"  # noqa: E731
+        with mock.patch.object(gamedata, "data", lambda: {"bases": {"Gloves": gloves}}):
+            for rarity, name, base, needs, expected in (("Selten", "X Y", "Vaal-Handschuhe", "Stufe 75, 120 Str", "Vaal Mitts"), ("Selten", "X Y", "Vaal-Handschuhe", "Stufe 80, 120 (unmet) Int", "Vaal Gloves"),
+                                                        ("Selten", "X Y", "Feine Armschienen", "Stufe 45, 60 Ges", "Fine Bracers"), ("Selten", "X Y", "Feine Armschienen", "Stufe 50, 60 Ges", "Fine Bracers"),
+                                                        ("Selten", "X Y", "Feine Armschienen", "Stufe 54, 60 Ges", "Refined Bracers"),
+                                                        ("Einzigartig", "Malgaros Kunstfertigkeit", "Feine Armschienen", "Stufe 54, 60 Ges", "Fine Bracers")):
+                self.assertEqual(poeitem.parse(gl.english(item(rarity, name, base, needs), d, None)["text"])["base"], expected, (name, base, needs))
 
     def test_skill_gem(self):
         """A support that brings its own skill: its level has no number, and its tags decide which bonuses count."""
