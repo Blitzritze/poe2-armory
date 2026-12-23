@@ -257,6 +257,17 @@ class ExampleCharacter(Profile):
         self.assertEqual(self.files(), before)
         self.assertNotIn("error", self.ask("/api/introduction", {"place": "loot"}), "only where the tour was stopped is stored")
 
+    def test_the_example_knows_every_patch(self):
+        """It has never evaluated any, so every file with patch notes was listed as new."""
+        notes = self.base / "patchnotes"
+        notes.mkdir()
+        (notes / "1.0.0b.md").write_text("Notes", encoding="utf-8")
+        web = {"found": [("1.0.0c", 5), ("1.0.1", 0)], "live": {"1.0.1": time.time() + 3600}, "time": "2026-12-23 09:05:00"}
+        with mock.patch.object(server, "PATCH_DIR", notes), mock.patch.dict(server.STATUS, patch_web=web):
+            example, own = (self.ask("/api/state", example=x)["patch"] for x in (True, False))
+        self.assertEqual((example["status"], example["latest"], example["new"], example["coming"]["name"]), ("1.0.0c Hotfix 5", "1.0.0c Hotfix 5", [], "1.0.1"))
+        self.assertIn("1.0.0b.md", [n["name"] for n in own["new"]])
+
     def test_there_is_something_to_see_everywhere(self):
         """The page skips nothing in the tour, so every part needs content."""
         z, drops, campaign_ = (self.ask(p) for p in ("/api/state", "/api/drops", "/api/campaign"))

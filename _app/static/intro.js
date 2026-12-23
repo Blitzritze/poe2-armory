@@ -148,7 +148,7 @@ const INTRO_STEPS = {
   set_pob: () => ({ tab: 'settings', target: [introWindow('#pob-settings')], title: 'Path of Building 2', text: L('A free program of the community. If you have it, the app calculates what items, passives and supports change about your damage.') }),
   set_overlay: () => ({ tab: 'settings', target: ['#ov-panel', '#ov-elsewhere'], title: L('Overlay'),
     text: introOverlay() ? L('Its key, how see-through it is, the card after copying, the quest tracker, and whether it makes room for the windows of the game.') : L('Its key, the card after copying and the quest tracker are in the settings of the overlay itself.') }),
-  set_data: () => ({ tab: 'settings', target: [introWindow('#version-choice')], title: L('Version and data'), text: L('Updates, new patches and the game data. If something does not work, the <b>Self-test</b> finds out why. You can also see this tour here again.') }),
+  set_data: () => ({ tab: 'settings', target: [introWindow('#version-choice')], title: L('Version and data'), text: L('Updates, new patches and the game data. When a patch is out, the AI can evaluate it for your build. If something does not work, the <b>Self-test</b> finds out why. You can also see this tour here again.') }),
 
   profiles: () => ({ target: ['.profile-row'], title: L('Your characters'), text: L('Here you switch between your characters or set up a new one. Each has its own gear, tree and stash.') }),
   logger: () => ({ target: ['#logger'], title: L('Is copying switched on?'), text: L('As long as this light is on, the app takes over what you copy with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>. It only looks while the game is in front.') }),

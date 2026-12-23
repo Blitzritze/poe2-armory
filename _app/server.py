@@ -2424,11 +2424,13 @@ def patches_live() -> list[tuple[str, int]]:
 def patch_status() -> dict:
     info = read_json(C.patch_json, {})
     new = []
-    if PATCH_DIR.exists():
+    if PATCH_DIR.exists() and not is_example():
         new += [{"source": "file", "name": f.name} for f in sorted(PATCH_DIR.iterdir())
                 if f.suffix.lower() in (".md", ".txt") and f.name not in info.get("evaluated_files", [])]
     w, done, found = STATUS.get("patch_web") or {}, patch_evaluated(info), patches_live()
     coming = next(((v, h) for v, h in w.get("found", []) if (v, h) not in found), None)
+    if is_example():  # it knows every patch, or it would have a long list of what is new
+        done = found[-1] if found else None
     if done:
         new += [{"source": "web", "name": gamedata.patch_name(v, h, done[1] if v == done[0] else 0), "version": v, "hotfix": h, "after": done[1] if v == done[0] else None}
                 for v, h in found if gamedata.patch_order((v, h)) > gamedata.patch_order(done)]
