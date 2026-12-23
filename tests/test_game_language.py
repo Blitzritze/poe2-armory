@@ -172,6 +172,16 @@ class Dictionary(unittest.TestCase):
         finally:
             gamedata.affix_names = old
 
+    def test_names_of_rare_items_stay_whole(self):
+        """The example of the tour wears “Grim Shroud”, and there is a skill called “Shroud”: the remark about it said “Grim Schleier”."""
+        text = "Dex-Falle: Körperrüstung (Grim Entangle) braucht 31, du hättest nur noch 27. Entangle"
+        self.assertEqual(gl.names_in(text, self.d, None, {"Grim Entangle"}), {"Grim Entangle": "Grim Entangle", "Entangle": "Umschlingung"})
+        worn = {"body": poeitem.parse("Item Class: Body Armours\nRarity: Rare\nGrim Entangle\nRusted Cuirass"), "boots": None}
+        with mock.patch.object(server, "read_gear", lambda: (worn, {})), mock.patch.object(server.translation, "answer_code", lambda: "de"):
+            self.assertEqual(server.names_of_game({"warnings": ["(Grim Entangle)"]}, self.d), {"Grim Entangle": "Grim Entangle"})
+            kept = [{"item": {"name": "Storm Entangle", "rarity": "Rare"}, "ai": "Storm Entangle, Entangle"}]
+            self.assertEqual(server.names_of_game({"kept": kept}, self.d), {"Storm Entangle": "Storm Entangle", "Entangle": "Umschlingung"})
+
     def test_words_for_search_strings(self):
         self.assertIn("Item Class: Rings = Gegenstandsklasse: Ringe", gl.glossary(self.d))
 

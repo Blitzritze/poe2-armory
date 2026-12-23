@@ -412,6 +412,13 @@ class Card(Page):
             return load(given).then(() => [asked, ...out]);""", False, True)
         self.assertEqual(shown, [["/api/card", [7, 112]], ["/api/card?example=1", [7, 112]]])
 
+    def test_whole_names_stay_whole(self):
+        """The invented parts of “Caster's Bone Wand of Havoc” are only known in the language it was copied in, so its base stays as well."""
+        names = {"Bone Wand": "Knochenzauberstab", "Caster's Bone Wand of Havoc": "Caster's Bone Wand of Havoc", "Ring (Tier 1)": "Ring (Stufe 1)"}
+        shown = self.run_page("card.html", ["inGame"], f"const names = given[0] ? {json.dumps(names)} : {{}}; return inGame(given[1]);",
+                              [True, "Caster's Bone Wand of Havoc statt Bone Wand, Ring (Tier 1)"], [True, None], [False, "Bone Wand"])
+        self.assertEqual(shown, ["Caster's Bone Wand of Havoc statt Knochenzauberstab, Ring (Stufe 1)", "", "Bone Wand"])
+
 
 class Busy(Page):
     def test_the_page_only_waits_for_its_own_questions(self):

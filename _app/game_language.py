@@ -997,18 +997,20 @@ def _magic_name(words: list[str], d: Dictionary) -> str | None:
     return None
 
 
-def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[str, str]:
+def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set[str] = frozenset()) -> dict[str, str]:
     """{English name: name in the game} for the names of gems, currency, items and classes like “Bows” in a text of the AI or a remark about an item.
 
     single: only these names of one word count, because “Blink” or “Sacrifice” can also be normal words of an English sentence.
-    None: the text is in another language, then every skill and unique of one word counts."""
+    None: the text is in another language, then every skill and unique of one word counts.
+    rare: invented names of rare items. They stay whole like those of magic items, “Grim Shroud” although there is a skill called “Shroud”."""
     out: dict[str, str] = {}
     for part in {m[0] for m in _CAPITALS.finditer(text.replace("’", "'"))}:
         words, i = part.split(" ") if "\n" not in part else part.split(), 0
         while i < len(words):
-            whole = next((n for n in range(min(9, len(words) - i), 1, -1) if _magic_name(words[i:i + n], d)), 0)
+            whole = next((n for n in range(min(9, len(words) - i), 1, -1) if " ".join(words[i:i + n]) in rare or _magic_name(words[i:i + n], d)), 0)
             if whole:
-                out[" ".join(words[i:i + whole])] = _magic_name(words[i:i + whole], d)
+                name = " ".join(words[i:i + whole])
+                out[name] = name if name in rare else _magic_name(words[i:i + whole], d)
                 i += whole
                 continue
             for n in range(min(8, len(words) - i), 0, -1):

@@ -5935,12 +5935,15 @@ AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist", "no
 
 def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
     texts: list[str] = []
+    rare: set[str] = set()
 
     def walk(x, inside: bool = False) -> None:
         if isinstance(x, str):
             if inside:
                 texts.append(x)
         elif isinstance(x, dict):
+            if x.get("rarity") == "Rare":
+                rare.add(x.get("name"))
             for k, v in x.items():
                 walk(v, inside or k in AI_TEXTS)
         elif isinstance(x, (list, tuple)):
@@ -5954,7 +5957,8 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
     if translation.answer_code() == "en":
         s = read_skills()
         own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
-    return game_language.names_in("\n".join(texts), d, own)
+    rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare"}
+    return game_language.names_in("\n".join(texts), d, own, rare)
 
 
 def file_in(folder: Path, name: str) -> Path | None:
