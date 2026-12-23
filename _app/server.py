@@ -1091,12 +1091,13 @@ _SEARCH_WORDS: dict = {"key": None, "words": None}
 
 
 def search_words(code: str | None = None) -> search_builder.Words:
-    """The words of the game in its language, kept until other texts or other game data are loaded."""
+    """The words of the game in its language, kept until other texts, other game data or the names of the gems are loaded."""
     code = code or language_of_game()
     d = None if code == "en" else game_language.stored(code)
     if code != "en" and not d:
         raise RuntimeError("The texts of the game in your language are not loaded yet. Please try again in a moment.")
-    key = (code, id(d), len(d.data["mods"]) if d else 0, gamedata.data().get("loaded"))
+    gems = gamedata.DIR / "names.json"  # comes with the first build that is read in
+    key = (code, id(d), len(d.data["mods"]) if d else 0, gamedata.data().get("loaded"), gems.stat().st_mtime_ns if gems.exists() else 0)
     if _SEARCH_WORDS["key"] != key:
         _SEARCH_WORDS.update(key=key, words=search_builder.Words(d))
     return _SEARCH_WORDS["words"]

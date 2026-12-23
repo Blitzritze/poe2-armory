@@ -2,6 +2,7 @@
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -229,6 +230,17 @@ class Builder(unittest.TestCase):
         self.assertEqual(s["Faster boots"]["rows"][0]["mods"], [{"text": SPEED, "min": 15}])
         self.assertEqual(s["Guide: Ring"]["rows"][0]["mods"], [{"text": FIRE, "min": None}])
         self.assertEqual(sb.suggestions([], [], [], 35, []), [])
+
+
+class Server(unittest.TestCase):
+    def test_names_of_gems_count_at_once(self):
+        """They come with the first build that is read in, and by then the app has made search strings already."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)), mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(server, "language_of_game", lambda: "en"):
+            before = server.search_words()
+            self.assertNotIn("lightning bolt", before.lines())
+            self.assertIs(server.search_words(), before, "nothing new")
+            gamedata._write("names.json", NAMES)
+            self.assertIn("lightning bolt", server.search_words().lines())
 
 
 class Page(unittest.TestCase):
