@@ -394,7 +394,7 @@ def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
 
 
 def kept_better(z: dict, above: int = 0) -> list[dict] | None:
-    """Kept items that can be worn and are clearly better than what is worn: [{"id", "name", "label"}]. above: only those that needed more than this level.
+    """Kept items that can be worn and are clearly better than what is worn, the best one first: [{"id", "name", "label"}]. above: only those that needed more than this level.
     None as long as Path of Building 2 is still calculating one of them."""
     out, asked, pending, level = [], pob_ready(), False, int(z["char"].get("level") or 1)
     for a in read_kept():
@@ -409,8 +409,8 @@ def kept_better(z: dict, above: int = 0) -> list[dict] | None:
         pending = pending or any((va.get("pob") or {}).get("pending") for va in comparison["variants"])
         best = next(va for va in comparison["variants"] if va["slot"] == comparison["best"])
         if best["summary"]["tone"] in ("better", "mostly_better"):
-            out.append({"id": a["id"], "name": item["name"], "label": best["slot_label"]})
-    return None if pending else out
+            out.append((best["summary"]["score"], {"id": a["id"], "name": item["name"], "label": best["slot_label"]}))
+    return None if pending else [x for _, x in sorted(out, key=lambda k: -k[0])]
 
 
 _LEVELLED: set[Path] = set()  # the characters with a message about kept items on its way

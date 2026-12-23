@@ -41,7 +41,7 @@ class Kept(WithApp):
         self.keep(gloves("Better", 33, 90), gloves("Worse", 33, 5), gloves("Too early", 35, 120), "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb\n--------\nStack Size: 1/20")
         self.assertEqual(self.better(), ["Better"])
         self.level(35)
-        self.assertEqual(self.better(), ["Better", "Too early"])
+        self.assertEqual(self.better(), ["Too early", "Better"])
         self.assertEqual(self.better(above=34), ["Too early"], "only what the last level has made possible")
 
     def test_charms_are_a_matter_of_taste(self):
@@ -92,6 +92,11 @@ class Kept(WithApp):
             self.level(35)
             server.announce_kept(34)
         self.assertEqual(said, ["Better", "Next"], "the next level has its own message")
+
+    def test_the_best_one_first(self):
+        """Only one of them is in the message."""
+        self.keep(gloves("Good", 34, 60), gloves("Best", 34, 120), gloves("Better", 34, 90))
+        self.assertEqual(self.better(), ["Best", "Better", "Good"])
 
     def test_only_for_the_character_with_the_new_level(self):
         """Who changes the character right after a level-up must not get a message about the items of the other one."""
