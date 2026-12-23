@@ -2173,7 +2173,8 @@
       "Checklist before maps, map tracker from the game log, waystone check for your build.": "Checkliste vor den Maps, Map-Tracker aus dem Spiel-Log, Wegstein-Check für deinen Build.",
       "Hover over every equipped item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, including flasks and charms.": "Mit der Maus über jedes getragene Teil und <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> drücken, auch Fläschchen und Phiolen.",
       "Rewards with resistances, life, spirit or charm slots are part of the calculation. Tick off what you already have. With a new character there is nothing to do here.": "Belohnungen mit Resistenzen, Leben, Wille oder Phiolen-Plätzen fließen in die Berechnung ein. Hake ab, was du schon hast. Bei einem neuen Charakter ist hier nichts zu tun.",
-      "Charm slots": "Phiolen-Plätze"
+      "Charm slots": "Phiolen-Plätze",
+      "Spirit": "Wille"
     },
     "server": {
       "Life Flask": "Lebensfläschchen",

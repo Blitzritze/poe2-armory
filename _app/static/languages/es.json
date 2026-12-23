@@ -2211,7 +2211,8 @@
       "Not listed for this skill in the guide ({0})": "No aparece en la guía ({0}) para esta habilidad",
       "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Modo Alijo: los objetos monetarios, runas y esencias copiados van al alijo con su cantidad, no al botín",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copia una gema de habilidad en el panel de habilidades con Ctrl+Alt+C y después sus gemas de asistencia desde tu inventario. La siguiente gema de habilidad empieza un grupo nuevo.",
-      "Charm slots": "Espacios para vial"
+      "Charm slots": "Espacios para vial",
+      "Spirit": "Espíritu"
     },
     "server": {
       "Life Flask": "Frasco de vida",

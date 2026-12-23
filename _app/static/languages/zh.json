@@ -2176,7 +2176,8 @@
       "desecrated": "已褻瀆",
       "Notables": "核心天賦",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "寶石模式：在技能視窗用 Ctrl+Alt+C 複製一顆技能寶石，再從背包複製它的輔助寶石。下一顆技能寶石會開始新的一組。",
-      "Charm slots": "護符欄位"
+      "Charm slots": "護符欄位",
+      "Spirit": "精魂"
     },
     "server": {
       "Life Flask": "生命藥劑",

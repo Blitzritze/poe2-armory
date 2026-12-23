@@ -2204,7 +2204,8 @@
       "According to the guide ({0}) this support belongs here": "Segundo o guia ({0}), esta gema de reforço vai aqui",
       "Not listed for this skill in the guide ({0})": "Não aparece no guia ({0}) para esta habilidade",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copie uma gema de habilidade no painel de habilidades com Ctrl+Alt+C e depois as gemas de reforço dela do seu inventário. A próxima gema de habilidade começa um novo grupo.",
-      "Charm slots": "Espaços de patuá"
+      "Charm slots": "Espaços de patuá",
+      "Spirit": "Espírito"
     },
     "server": {
       "Life Flask": "Frasco de Vida",

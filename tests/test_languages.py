@@ -74,6 +74,14 @@ class Files(unittest.TestCase):
                 key = next(k for k in own["texts"] if k.startswith(start))
                 self.assertIn(word, own["_same_as_game"]["texts"].get(key, own["texts"][key]).lower(), f"{code}: {key[:40]}")
 
+    def test_words_of_the_game_on_the_page_as_well(self):
+        """The same text can come from the server or stand on the page. The word of the game has to be known in both parts."""
+        for f in sorted(translation.FOLDER.glob("*.json")):
+            own = json.loads(f.read_text(encoding="utf-8"))
+            if words := own.get("_same_as_game"):
+                for part, other in (("texts", "server"), ("server", "texts")):
+                    self.assertEqual([k for k in words[other] if k in own[part] and own[part][k] == own[other].get(k) and words[part].get(k) != words[other][k]], [], f"{f.stem}, {part}")
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]

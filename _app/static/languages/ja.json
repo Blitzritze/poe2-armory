@@ -2183,7 +2183,8 @@
       "Notables": "ノータブル",
       "According to the guide ({0}) this support belongs here": "ガイド（{0}）では、このサポートジェムがここに入ります",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "ジェムモード：スキル画面でスキルジェムをCtrl+Alt+Cでコピーし、続けてインベントリにあるそのサポートジェムをコピーします。次のスキルジェムから新しいグループになります。",
-      "Charm slots": "チャームスロット"
+      "Charm slots": "チャームスロット",
+      "Spirit": "スピリット"
     },
     "server": {
       "Life Flask": "ライフフラスコ",

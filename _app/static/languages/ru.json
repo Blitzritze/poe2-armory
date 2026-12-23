@@ -2200,7 +2200,8 @@
       "According to the guide ({0}) this support belongs here": "По гайду ({0}) этот камень поддержки должен быть здесь",
       "Not listed for this skill in the guide ({0})": "В гайде ({0}) его нет у этого умения",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Режим «Камни»: скопируй камень умения в окне умений через Ctrl+Alt+C, затем его камни поддержки из инвентаря. Следующий камень умения начинает новую группу.",
-      "Charm slots": "Ячейки для оберегов"
+      "Charm slots": "Ячейки для оберегов",
+      "Spirit": "Дух"
     },
     "server": {
       "Life Flask": "Флакон жизни",

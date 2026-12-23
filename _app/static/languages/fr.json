@@ -2203,7 +2203,8 @@
       "According to the guide ({0}) this support belongs here": "D’après le guide ({0}), cette gemme de soutien va ici",
       "Not listed for this skill in the guide ({0})": "Absent du guide ({0}) pour cette aptitude",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Mode Gemmes : copie une gemme d’aptitude dans le panneau des aptitudes avec Ctrl+Alt+C, puis ses gemmes de soutien depuis ton inventaire. La gemme d’aptitude suivante commence un nouveau groupe.",
-      "Charm slots": "Emplacements de Charme"
+      "Charm slots": "Emplacements de Charme",
+      "Spirit": "Esprit"
     },
     "server": {
       "Body Armour": "Armure de torse",

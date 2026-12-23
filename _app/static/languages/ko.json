@@ -2188,7 +2188,8 @@
       "Notables": "주요 패시브",
       "According to the guide ({0}) this support belongs here": "가이드({0})에 따르면 이 보조 젬이 여기에 들어갑니다",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "젬 모드: 스킬 창에서 스킬 젬을 Ctrl+Alt+C로 복사한 다음 소지품에 있는 보조 젬을 복사하세요. 다음 스킬 젬부터 새 그룹이 시작됩니다.",
-      "Charm slots": "호신부 슬롯"
+      "Charm slots": "호신부 슬롯",
+      "Spirit": "정신력"
     },
     "server": {
       "Life Flask": "생명력 플라스크",
