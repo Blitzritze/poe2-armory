@@ -7,11 +7,11 @@ import unittest
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
-# Takes these functions, or constants of one line, out of a script of the page and runs a scenario with them
+# Takes these functions, or constants of one line and objects, out of a script of the page and runs a scenario with them
 RUN = r"""
 const fs = require('fs'), [file, names, scenario, cases] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8');
 const parts = JSON.parse(names).map(n => {
-  const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || code.match(new RegExp(`^const ${n} = .*`, 'm'));
+  const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || code.match(new RegExp(`^const ${n} = \\{\\n[^]*?^};`, 'm')) || code.match(new RegExp(`^const ${n} = .*`, 'm'));
   if (!m) throw new Error(`${n} is not in ${file}`);
   return m[0];
 });
@@ -327,6 +327,18 @@ class Chances(Page):
             const fmt = n => String(Math.round(n * 10) / 10);
             console.log(JSON.stringify([null, [0, 0], [1, 1], [.544, .5441], [.0234, .0234], [.0996, .2], [.101, .202], [.0002, .0003], [.9962, .9962], [.996, 1], [.99995, .99996], [.994, .994], [.9999999999999998, 1]].map(craftChance)));""")
         self.assertEqual(shown, ["", "0%", "100%", "54%", "2.3%", "10–20%", "10–20%", "<0.1%", "99.6%", "99.6–100%", "99.9%", "99%", "100%"], "only what is certain is called 100%")
+
+    def test_the_worst_loss_is_only_named_when_it_is_known(self):
+        """There are no numbers without Path of Building 2, while it is calculating and for another kind of weapon. The first modifier of the item was called the worst case then."""
+        shown = self.run_page("craft.js", ["CRAFT_WORST", "craftWorst"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), G = x => x, withRange = x => x, wantedLoss = e => e;
+            const life = { text: 'Life', effect: 'Largest hits -9%', value: -9 }, rarity = { text: 'Rarity', effect: 'none', value: 0 }, bare = m => ({ text: m.text });
+            const say = (step, ...loses) => craftWorst({ do: step, sort: 'loses', loses }, loses).replace(/<[^>]+>/g, '');
+            console.log(JSON.stringify([...['chaos', 'desecrate', 'perfect', 'annul'].map(s => [say(s, life, rarity), say(s, bare(rarity), bare(life)), say(s, life, bare(rarity)), say(s, bare(life))]), say('fracture')]));""")
+        both, one = "Worst case: you lose Life (Largest hits -9%)", "Worst case: you lose Life"
+        for (known, without, some, only), end in zip(shown[:4], (" and get a modifier that does not help you.",) * 2 + (".",) * 2):
+            self.assertEqual((known, without, some, only), (both + end, "", "", one + end))
+        self.assertEqual(shown[4], "Worst case: the wrong modifier stays for good.")
 
 
 class WordsOfTheGame(Page):

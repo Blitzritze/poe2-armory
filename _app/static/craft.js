@@ -25,13 +25,13 @@ const CRAFT_SAYS = {
   chance: () => L('Makes it unique or destroys it'),
   vaal: () => L('Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are'),
 };
-// Bad luck. what: the modifier that would be missed most, with its effect
+// Bad luck. what: the modifier that would be missed most, with its effect. Empty if nobody knows which one that is
 const CRAFT_WORST = {
   open: () => L('Worst case: a modifier that does not help you, and its place is taken.'),
   alchemy: s => s.sort === 'loses' ? L('Worst case: everything it has is gone, and the new modifiers do not help you.') : L('Worst case: four modifiers that do not help you.'),
-  chaos: (s, what) => L`Worst case: you lose ${what} and get a modifier that does not help you.`,
-  perfect: (s, what) => L`Worst case: you lose ${what}.`,
-  annul: (s, what) => L`Worst case: you lose ${what}.`,
+  chaos: (s, what) => what && L`Worst case: you lose ${what} and get a modifier that does not help you.`,
+  perfect: (s, what) => what && L`Worst case: you lose ${what}.`,
+  annul: (s, what) => what && L`Worst case: you lose ${what}.`,
   forgemark: () => L('Worst case: a modifier that does not help you, and it stays for good.'),
   fracture: () => L('Worst case: the wrong modifier stays for good.'),
   divine: () => L('Worst case: every value drops to the lowest of its range.'),
@@ -122,9 +122,10 @@ function craftSum(s, d, loses) {
   return (likely ? `<span class="craft-odds">${likely}</span>` : '') + [gain && (s.mods.length > 1 ? L`can bring ${gain}` : gain), risk && `<span class="craft-risk">${risk}</span>`].filter(Boolean).map(z => `<span>${z}</span>`).join('');
 }
 function craftWorst(s, loses) {
-  const say = CRAFT_WORST[s.do] || (s.do === 'desecrate' && s.loses.length ? CRAFT_WORST.chaos : s.sort === 'open' ? CRAFT_WORST.open : null), m = loses[0];
+  const say = CRAFT_WORST[s.do] || (s.do === 'desecrate' && s.loses.length ? CRAFT_WORST.chaos : s.sort === 'open' ? CRAFT_WORST.open : null), m = loses.length < 2 || loses.every(m => m.effect) ? loses[0] : null;
   const what = m ? `<b>${withRange(m.text.split(' / ').map(G).join(' / '))}</b>${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}` : '';
-  return say ? `<div class="small craft-worst">${say(s, what)}</div>` : '';
+  const text = say?.(s, what);
+  return text ? `<div class="small craft-worst">${text}</div>` : '';
 }
 // What goes with a modifier: the largest loss in a few words
 function wantedLoss(e) {
