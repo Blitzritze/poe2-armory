@@ -82,6 +82,13 @@ class Files(unittest.TestCase):
                 for part, other in (("texts", "server"), ("server", "texts")):
                     self.assertEqual([k for k in words[other] if k in own[part] and own[part][k] == own[other].get(k) and words[part].get(k) != words[other][k]], [], f"{f.stem}, {part}")
 
+    def test_acts_as_in_the_game(self):
+        """The game writes “第 1 章” and “บทที่ 1”."""
+        for code, wrong in {"zh": r"章節 [{\d]", "th": "องก์"}.items():
+            own = translation.catalog(code)
+            found = [t for part in ("texts", "server") for t in [*own[part].values(), *own["_same_as_game"][part].values()] if re.search(wrong, t)]
+            self.assertEqual(found, [], code)
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]
