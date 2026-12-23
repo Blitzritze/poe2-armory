@@ -38,9 +38,9 @@ setDesign();
   .instead b { color: var(--text); font-weight: 600; }
   .sum { margin-left: auto; white-space: nowrap; }
   .good { color: var(--good); } .bad { color: var(--bad); } .quiet { color: var(--quiet); }
-  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 3px; }
-  .row { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
-  .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 3px; }
+  .row { display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
+  .row span:first-child { min-width: 0; overflow-wrap: anywhere; } /* two lines if it is longer than its column, as in French or Russian */
   .row span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
   .resi { display: grid; grid-template-columns: auto auto 1fr; gap: 0 18px; font-variant-numeric: tabular-nums; }
   .warning { color: var(--bad); margin-top: 3px; }

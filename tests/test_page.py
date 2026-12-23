@@ -121,6 +121,11 @@ class Styles(unittest.TestCase):
         self.assertNotIn("nowrap", rule)
         self.assertIn("inline-block", rule)
 
+    def test_a_value_on_the_card_keeps_its_whole_name(self):
+        """“Augmentation des Dégâts des sorts” and in Russian even the Life row ended with “…”. The card has no tooltip that shows the rest."""
+        rule = re.search(r"\.row span:first-child \{([^}]*)\}", (STATIC / "card.html").read_text(encoding="utf-8"))[1]
+        for cut in ("nowrap", "ellipsis", "hidden"):
+            self.assertNotIn(cut, rule)
 
     def test_the_bars_of_a_death_can_be_compared(self):
         """In a narrow window every bar was as wide as its words left room for, so a smaller share could have the longer bar."""
