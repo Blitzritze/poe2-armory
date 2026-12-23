@@ -376,7 +376,7 @@ function waystoneCard(d) {
 // Market offer: the price and whether the stash covers it (calculated by the app, the AI gets the same numbers)
 function marketChip(m) {
   const status = m.has == null ? L('stock unknown') : m.affordable ? L`you have ${fmt(m.has)} · ${m.share}%` : L`you have ${fmt(m.has)}: not enough`;
-  return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.display)}</span>` +
+  return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.name ? m.display.replace(m.name, G(m.name)) : m.display)}</span>` +
     ` <span class="quiet small">(${esc(status)})</span>`;
 }
 function lootCard(d) {

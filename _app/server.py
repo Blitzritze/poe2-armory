@@ -2062,6 +2062,8 @@ def card_content(item: dict, target: str = "", compared: bool = True, vendor: bo
     if d:
         for x in (shown, *shown["variants"]):
             x.update({k: d.shown(x[k]) for k in ("name", "base", "class", "old_name") if x.get(k)})
+        if market and market["name"]:
+            shown["tag"] = shown["tag"].replace(market["name"], d.shown(market["name"]))
         for level in ("red", "yellow") if waystone else ():
             shown["waystone"][level] = [d.local(t) for t in shown["waystone"][level]]
     return shown

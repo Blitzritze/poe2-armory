@@ -555,6 +555,14 @@ class WordsOfTheGame(Page):
             api('/api/state').then(() => console.log(JSON.stringify(IN_GAME)));""")
         self.assertEqual(shown, {"Quality": "Qualitätimg src=x onerror=alert(1)", "Rings": "Ringe"})
 
+    NEEDED = """const WORDS = { 'Exalted Orb': 'Erhabene Sphäre', 'Armour': 'Rüstung', 'Evasion Rating': 'Ausweichwert' }, G = t => WORDS[t] || t, esc = x => x, fmt = x => x;
+        const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), text = h => h.replace(/<[^>]+>/g, '');"""
+
+    def test_the_price_of_an_offer(self):
+        price = {"quantity": 5, "name": "Exalted Orb", "short": "exalted", "display": "5 Exalted Orb", "raw": "~b/o 5 exalted", "has": 2, "affordable": False}
+        shown = self.run_page("app.js", ["marketChip"], self.NEEDED + "return text(marketChip(given));", price, {**price, "name": None, "short": "mark", "display": "5 mark", "has": None, "affordable": None})
+        self.assertEqual(shown, ["Market · 5 Erhabene Sphäre (you have 2: not enough)", "Market · 5 mark (stock unknown)"])
+
 
 class Search(Page):
     def test_a_saved_search_without_game_data(self):

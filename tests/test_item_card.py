@@ -52,9 +52,9 @@ class Card(unittest.TestCase):
 
 
 class Server(unittest.TestCase):
-    def show(self, it: dict, **kw) -> dict:
-        z = {"equip": {}, "char": CHAR, "calculated": {"act": 3}}
-        with mock.patch.multiple(server, state=lambda: z, dictionary=lambda: None, focus=lambda: [], read_stash=lambda: {"items": {"Exalted Orb": {"amount": 2}}}), \
+    def show(self, it: dict, words: dict | None = None, **kw) -> dict:
+        z, d = {"equip": {}, "char": CHAR, "calculated": {"act": 3}}, words and mock.Mock(shown=lambda t: words.get(t, t))
+        with mock.patch.multiple(server, state=lambda: z, dictionary=lambda: d, focus=lambda: [], read_stash=lambda: {"items": {"Exalted Orb": {"amount": 2}}}), \
                 mock.patch.dict(server.CARD, {"id": 4, "content": None}):
             server.show_card(it, **kw)
             return dict(server.CARD)
@@ -68,6 +68,7 @@ class Server(unittest.TestCase):
         it["price"] = {"quantity": 5, "name": "Exalted Orb", "short": "exalted", "kind": "b/o"}
         c = self.show(it)["content"]
         self.assertEqual((c["tag"], c["notes"][0]), ("Market · 5 Exalted Orb", "You have 2 Exalted Orb, that is not enough."))
+        self.assertEqual(self.show(it, {"Exalted Orb": "Erhabene Sphäre"})["content"]["tag"], "Market · 5 Erhabene Sphäre", "as it is called in the game")
 
     def test_modes_only_say_where_it_went(self):
         c = self.show(item("Boots"), target="Gear: Boots", compared=False)["content"]
