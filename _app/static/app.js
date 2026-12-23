@@ -701,7 +701,7 @@ function renderPatch() {
       : sd.checked && sd.error ? hint(L('Not everything could be loaded. The app uses the last loaded data there.'), LS(sd.error)) : '',
     pages[0].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[0].length}. The app uses the last loaded data there.`, pages[0].join(', ').replace(/_/g, ' ')) : '',
     pages[1].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[1].length}. Their data is missing for now.`, pages[1].join(', ').replace(/_/g, ' ')) : ''].join('');
-  $('#settings-new').textContent = fresh.length || sd.warnings || old ? '!' : '';
+  $('#settings-new').textContent = (fresh.length && p.status) || sd.warnings || old ? '!' : '';  // for a new player nothing has happened yet
   $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
   $('#sd-info').innerHTML = sd.running ? L`<span class="thinking">Checking: ${esc(LS(sd.text || ''))}</span>`
     : sd.error && !sd.checked ? `<span class="error">${esc(LS(`Not downloaded: ${sd.error}`))}</span>`

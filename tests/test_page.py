@@ -53,6 +53,15 @@ class Patches(Page):
             return [$('#patch-new').innerHTML.replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '), $('#settings-new').textContent, $('#patch-evaluate').hidden];""", None, {"name": "1.0.1", "time": "2026-12-23 22:00:00"})
         self.assertEqual(shown, [["Up to date · checked at 09:05", "", True], ["Up to date · checked at 09:05 1.0.1 comes on 2026-12-23 22:00:00", "", True]])
 
+    def test_the_sign_is_for_what_has_changed(self):
+        """A new player has not evaluated any patch yet. They can, but nothing new has come out for them."""
+        shown = self.run_page("app.js", ["renderPatch"], """
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, esc = x => x, shortTime = x => x;
+            global.S = { patch: { status: given, latest: '1.0.1', new: [{ source: 'web', name: '1.0.1' }] } };
+            renderPatch();
+            return [$('#settings-new').textContent, $('#patch-evaluate').hidden];""", None, "1.0.0c")
+        self.assertEqual(shown, [["", False], ["!", False]])
+
 
 class Setup(Page):
     def test_nothing_opens_while_the_setup_is_loading(self):

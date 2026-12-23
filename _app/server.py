@@ -2391,21 +2391,20 @@ def patch_evaluated(info: dict) -> tuple[str, int] | None:
 
 
 def check_patch() -> None:
-    """Asks poe2db for newer versions and for new hotfixes of the evaluated one. A version can have its notes there before the game has it, see patches_live()."""
-    done = patch_evaluated(read_json(C.patch_json, {}))
-    if not done:
-        return
+    """Asks poe2db for newer versions and for new hotfixes of the evaluated one, or for the newest version if none has been evaluated yet.
+    A version can have its notes there before the game has it, see patches_live()."""
+    done = patch_evaluated(read_json(C.patch_json, {}) if C else {})
     LOADING.step("patch")
     try:
         versions, live = gamedata.patch_versions(gamedata.fetch("")), {}
-        older = [v for v in versions if gamedata.patch_order((v, 0)) < gamedata.patch_order((done[0], 0))]
+        older = [v for v in versions if gamedata.patch_order((v, 0)) < gamedata.patch_order((done[0], 0))] if done else versions[:-1]
 
         def look(v: str) -> tuple[str, int]:
             time.sleep(gamedata.PAUSE_S)
             text = gamedata.fetch(gamedata.patch_page(v))
             live[v] = gamedata.goes_live(text)
             return v, max((h for h, _ in gamedata.patch_parts(text, v)), default=0)
-        found = [look(v) for v in versions[len(older):] or [done[0]]]
+        found = [look(v) for v in versions[len(older):] or ([done[0]] if done else [])]
         while older and all(at > time.time() for at in live.values()):  # it was evaluated before the game has it
             found.insert(0, look(older.pop()))
         STATUS["patch_web"] = {"found": found, "live": live, "time": now()}
@@ -2434,6 +2433,9 @@ def patch_status() -> dict:
     if done:
         new += [{"source": "web", "name": gamedata.patch_name(v, h, done[1] if v == done[0] else 0), "version": v, "hotfix": h, "after": done[1] if v == done[0] else None}
                 for v, h in found if gamedata.patch_order((v, h)) > gamedata.patch_order(done)]
+    elif found and not is_example():  # nothing has been evaluated so far: only the version the game has, not every one before it
+        v, h = found[-1]
+        new.append({"source": "web", "name": gamedata.patch_name(v, h), "version": v, "hotfix": h, "after": None})
     return {"status": gamedata.patch_name(*done) if done else None, "latest": gamedata.patch_name(*found[-1]) if found else None, "new": new,
             "coming": {"name": gamedata.patch_name(*coming), "time": f"{datetime.fromtimestamp(w['live'][coming[0]]):{_TIME_FORMAT}}"} if coming else None, "checked": w.get("time"), "error": STATUS.get("patch_error")}
 

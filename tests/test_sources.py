@@ -269,6 +269,28 @@ class Patches(Folder):
         s = self.look("1.0.1", 0)
         self.assertEqual((s["latest"], s["new"], s["coming"], self.asked), ("1.0.1", [], None, ["", "Version_1.0.1"]))
 
+    def test_a_new_player_has_not_evaluated_any(self):
+        """The app never looked for patches then, so the newest one was “unknown” for them."""
+        def look():
+            self.asked.clear()
+            server.check_patch()
+            return server.patch_status()
+        s = look()
+        self.assertEqual((s["status"], s["latest"], s["coming"]["name"], server.patch_key()), (None, "1.0.0c Hotfix 5", "1.0.1", "1.0.0c"))
+        self.assertEqual(self.asked, ["", "Version_1.0.1", "Version_1.0.0C"], "no older ones than needed")
+        self.assertEqual([(n["name"], n["after"]) for n in s["new"]], [("1.0.0c Hotfix 5", None)], "the AI can start with it")
+        self.assertIn("Something.", server.patch_notes(s["new"][0]))
+        self.clock = self.LIVE
+        s = look()
+        self.assertEqual((s["latest"], [n["name"] for n in s["new"]], s["coming"], self.asked), ("1.0.1", ["1.0.1"], None, ["", "Version_1.0.1"]))
+
+    def test_without_a_character_or_a_version(self):
+        self.pages[""] = "<p>nothing</p>"
+        for c in (server.C, None):
+            with mock.patch.object(server, "C", c):
+                server.check_patch()
+            self.assertEqual((server.patches_live(), server.STATUS.get("patch_error")), ([], None))
+
     def test_an_evaluated_version_the_start_page_does_not_name(self):
         self.pages[""] = '<a href="/us/Version_1.0.0B">x</a>'
         self.assertEqual((self.look()["latest"], self.asked), ("1.0.0c Hotfix 5", ["", "Version_1.0.0C"]))
