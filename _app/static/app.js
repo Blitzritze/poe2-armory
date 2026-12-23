@@ -179,7 +179,7 @@ function tiersHtml(it) {
 }
 function baseHtml(b) {
   if (!b) return '';
-  const z = k => L`${esc(G(b[k]))} <span class="quiet">(from level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].map(G).join(', '))})</span>`;
+  const z = k => L`${esc(G(b[k]))} <span class="quiet">(from level ${b[k + '_level']}: ${esc([...b[k + '_values'].map(([name, value]) => `${G(name)} ${value}`), ...b[k + '_implicit'].map(G)].join(', '))})</span>`;
   return L`<div class="var-info">Base: ${z('own')}. For your level there is ${z('best')}.</div>`;
 }
 // A line of an item from a game in another language that is not in the dictionary: shown as it is, with a mark

@@ -563,6 +563,12 @@ class WordsOfTheGame(Page):
         shown = self.run_page("app.js", ["marketChip"], self.NEEDED + "return text(marketChip(given));", price, {**price, "name": None, "short": "mark", "display": "5 mark", "has": None, "affordable": None})
         self.assertEqual(shown, ["Market · 5 Erhabene Sphäre (you have 2: not enough)", "Market · 5 mark (stock unknown)"])
 
+    def test_the_values_of_a_base(self):
+        base = {"own": "Rusted Cuirass", "own_level": 1, "own_values": [["Armour", "20"], ["Evasion Rating", "15"]], "own_implicit": [],
+                "best": "Mail Vestments", "best_level": 26, "best_values": [["Armour", "80"], ["Evasion Rating", "70"]], "best_implicit": ["4% increased Movement Speed"]}
+        shown = self.run_page("app.js", ["baseHtml"], self.NEEDED + "return text(baseHtml(given));", base)[0]
+        self.assertEqual(shown, "Base: Rusted Cuirass (from level 1: Rüstung 20, Ausweichwert 15). For your level there is Mail Vestments (from level 26: Rüstung 80, Ausweichwert 70, 4% increased Movement Speed).")
+
 
 class Search(Page):
     def test_a_saved_search_without_game_data(self):

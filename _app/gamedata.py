@@ -579,7 +579,7 @@ def better_base(item: dict | None, level: int) -> dict | None:
     best = max((b for b in entries if b[1] <= level and kind(b) == kind(own)), key=lambda b: (_defence(b[3]), b[1]), default=None)
     if not best or _defence(best[3]) <= _defence(own[3]):
         return None
-    values = lambda b: ", ".join(f"{k} {b[3][k]}" for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3])  # noqa: E731
+    values = lambda b: [[k, b[3][k]] for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3]]  # noqa: E731
     return {"own": own[0], "own_level": own[1], "own_values": values(own), "own_implicit": own[4],
             "best": best[0], "best_level": best[1], "best_values": values(best), "best_implicit": best[4]}
 
@@ -587,7 +587,7 @@ def better_base(item: dict | None, level: int) -> dict | None:
 def base_text(b: dict | None) -> str:
     if not b:
         return ""
-    z = lambda a: f"{b[a]} (from level {b[a + '_level']}: {b[a + '_values']}{'; ' + ', '.join(b[a + '_implicit']) if b[a + '_implicit'] else ''})"  # noqa: E731
+    z = lambda a: f"{b[a]} (from level {b[a + '_level']}: {', '.join(f'{k} {v}' for k, v in b[a + '_values'])}{'; ' + ', '.join(b[a + '_implicit']) if b[a + '_implicit'] else ''})"  # noqa: E731
     return f"Base: {z('own')}. Strongest base of the same kind for your level: {z('best')}."
 
 

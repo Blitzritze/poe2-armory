@@ -148,6 +148,16 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(gl.names_in(text, self.d), {"Entangle": "Umschlingung", "Rapid Casting": "Schnelles Zaubern", "Exalted Orb": "Erhabene Sphäre"})
         self.assertNotIn("Entangle", gl.names_in(text, self.d, set()))
 
+    def test_values_of_a_better_base(self):
+        """“Armour 80, Evasion Rating 70” is no line of an item, so it stayed English."""
+        bases = [["Rusted Cuirass", 1, "str_dex", {"Armour": "20", "Evasion Rating": "15"}, []], ["Mail Vestments", 26, "str_dex", {"Armour": "80", "Evasion Rating": "70"}, []]]
+        with mock.patch.object(gamedata, "data", lambda: {"bases": {"Body_Armours": bases}}):
+            b = gamedata.better_base({"class": "Body Armours", "rarity": "Rare", "name": "Storm Shell", "base": "Rusted Cuirass"}, 30)
+        self.assertEqual(gamedata.base_text(b), "Base: Rusted Cuirass (from level 1: Armour 20, Evasion Rating 15). Strongest base of the same kind for your level: "
+                                                "Mail Vestments (from level 26: Armour 80, Evasion Rating 70).")
+        shown = gl.texts_for({"base": b}, self.d)
+        self.assertEqual([(shown.get(k), v) for k, v in b["best_values"]], [("Rüstung", "80"), ("Ausweichwert", "70")])
+
     def test_item_classes_in_a_text(self):
         """The remark about a weapon that the build does not use starts with its class. It stayed “Bows” in every language."""
         self.assertEqual(gl.names_in("Rings: laut Guide keine Waffe deines Builds.", self.d), {"Rings": "Ringe"})
