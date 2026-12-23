@@ -638,7 +638,7 @@ def skills(code: dict, skill_set: dict | None, names: dict[str, str], weapon: st
             if x.at.get("enabled") == "false" or g.at.get("enabled") == "false":
                 out["off"].append(name)
                 continue
-            if short_id.startswith("SupportGem"):
+            if short_id.startswith("Support"):
                 supports.append(name)
             else:
                 level = number(x.at.get("level"), 1) + number(x.at.get("corruptLevel"))  # a corrupted gem can have a level more or less

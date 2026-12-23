@@ -566,6 +566,15 @@ class BaseValues(unittest.TestCase):
         gamedata.base_values(["Something New"], self.load)
         self.assertEqual(self.asked, 1, "just loaded: not again for every unknown base")
 
+    def test_supports_with_another_kind_of_id(self):
+        """Two support gems of the game have no “Gem” in their id."""
+        self.source["Metadata/Items/Gems/SupportOlrothsConviction"] = {"name": "Olroth's Conviction"}
+        names, _ = gamedata.names(["SupportOlrothsConviction"], self.load)
+        code = pob_code.read(pack(build(skills='<SkillSet id="1"><Skill enabled="true"><Gem gemId="Metadata/Items/Gems/SkillGemEntangle" level="10"/>'
+                                               '<Gem gemId="Metadata/Items/Gems/SupportOlrothsConviction" level="1"/></Skill></SkillSet>')))
+        s = pob_code.skills(code, code["skill_sets"][0], names, None)
+        self.assertEqual(([(x["name"], x["supports"]) for x in s["skills"]], s["unknown"]), ([("Entangle", ["Olroth's Conviction"])], []))
+
     def test_what_charms_do(self):
         entry = lambda name, *effects: (f'<a href="{name.replace(" ", "_")}"><img src="x"></a><a class="x" href="{name.replace(" ", "_")}">{name}</a><div><div class="property">Lasts <span>3</span> Second</div>' +  # noqa: E731
                                         "".join(f"<div class='utilityMod'>{e}</div>" for e in effects) + '<div class="separator"></div><div class="requirements">Requires: Level 12</div>')

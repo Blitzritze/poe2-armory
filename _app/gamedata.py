@@ -43,6 +43,7 @@ NAMES_FORMAT = 2  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
 MONSTERS_URL = "https://repoe-fork.github.io/poe2/default_monster_stats.min.json"
+GEM_ID = re.compile(r"/(?:SkillGem|Support)\w+$")  # two supports have no “Gem” in it: SupportEnervation and SupportOlrothsConviction
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -668,7 +669,7 @@ def _names(missing, source=None) -> dict:
     if age is None or age.days >= GEM_NAMES_DAYS or (d["format"] != NAMES_FORMAT or age.total_seconds() > 3600) and missing(d):
         try:
             everything = json.loads((source or _base_items)())
-            _enough({i for i, x in everything.items() if x.get("name") and re.search(r"/S(?:kill|upport)Gem\w+$", i)}, gems)
+            _enough({i for i, x in everything.items() if x.get("name") and GEM_ID.search(i)}, gems)
         except UNREADABLE as e:
             if not gems:
                 raise RuntimeError(f"The names of the gems could not be loaded: {e}")
@@ -680,7 +681,7 @@ def _names(missing, source=None) -> dict:
             values.setdefault(x["name"], []).append(_base_value(i, x))
         for name, found in values.items():  # a few names are also the ones of old items from the first game. The new ones start with “Four”
             values[name] = [b for b in found if b["id"].rsplit("/", 1)[-1].startswith("Four")] or found
-        d = {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if re.search(r"/S(?:kill|upport)Gem\w+$", i)},
+        d = {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if GEM_ID.search(i)},
              "bases": sorted({x["name"] for x in items.values()}), "values": values}
         _write("names.json", d)
     return d
