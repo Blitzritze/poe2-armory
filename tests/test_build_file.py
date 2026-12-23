@@ -258,7 +258,7 @@ class Gear(Case):
             self.assertEqual((s["item"], s["values"], s.get("note", ""), s.get("optional", [])), (*expected, [])[:4], text)
 
     def test_names_of_the_slots(self):
-        for id_, x, expected in (("Flask1", 0, "Life Flask"), ("Flask1", 1, "Mana Flask"), ("Flask1", 2, "Charm 1"), ("Charm1", 0, "Charm 1"), ("Trinket1", 3, "Charm 2"), ("Weapon2", 0, "Weapon (set 2)"),
+        for id_, x, expected in (("Flask1", 0, "Life Flask"), ("Flask1", 1, "Mana Flask"), ("Flask1", 2, "Charm 1"), ("Charm1", 0, "Charm 1"), ("Trinket1", 3, "Charm 2"), ("Weapon2", 0, "Weapon (set 2)"), ("Weapon3", 0, "Weapon (set 3)"), ("Offhand3", 0, "Offhand (set 3)"),
                                  ("Offhand1", None, "Offhand"), ("Something9", 0, "Something9")):
             self.assertEqual(self.slots({"inventory_id": id_, "slot_x": x, "additional_text": "x"})[0]["slot"], expected)
 

@@ -15,7 +15,8 @@ MAX_SIZE = 2_000_000
 PARTS = ("passives", "skills", "inventory_slots")
 CHARMS = [f"Charm {n}" for n in range(1, 7)]
 # Several names: by slot_x. Charms are in Charm1 (mobalytics), behind the flasks (Path of Building) or in Trinket1 (Maxroll)
-SLOTS = {"Weapon1": ["Weapon"], "Offhand1": ["Offhand"], "Weapon2": ["Weapon (set 2)"], "Offhand2": ["Offhand (set 2)"], "Helm1": ["Helmet"],
+SLOTS = {"Weapon1": ["Weapon"], "Offhand1": ["Offhand"], "Weapon2": ["Weapon (set 2)"], "Offhand2": ["Offhand (set 2)"],
+         "Weapon3": ["Weapon (set 3)"], "Offhand3": ["Offhand (set 3)"], "Helm1": ["Helmet"],
          "BodyArmour1": ["Body Armour"], "Gloves1": ["Gloves"], "Boots1": ["Boots"], "Amulet1": ["Amulet"], "Belt1": ["Belt"], "Ring1": ["Ring 1"],
          "Ring2": ["Ring 2"], "Flask1": ["Life Flask", "Mana Flask", *CHARMS], "Flask2": ["Mana Flask"], "Charm1": CHARMS,
          "Trinket1": ["Charm 1", "Charm 2", *CHARMS]}
