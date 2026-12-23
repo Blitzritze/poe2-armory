@@ -19,6 +19,7 @@ _MOD_HDR = re.compile(
 )
 _GAP = re.compile(r"\s{2,}")  # the game only writes two spaces before “— 20% Increased”. Hundreds of them would keep the expressions above busy for minutes
 _FLAG_LINES = {"Fractured Item", "Corrupted", "Twice Corrupted", "Mirrored", "Unidentified", "Sanctified"}
+_TIERED = re.compile(r"^(Unidentified) \(Tier \d+\)$")  # better drops say how good they are
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
 CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most players have fewer: charm_count()
@@ -199,8 +200,8 @@ def parse(text: str) -> dict | None:
                 item["skills"].append(line.split(":", 1)[1].strip())
             elif line.endswith("(rune)"):
                 item["runes"].append(line[: -len("(rune)")].strip())
-            elif line in _FLAG_LINES:
-                item["flags"].append(line)
+            elif (state := _TIERED.sub(r"\1", line)) in _FLAG_LINES:
+                item["flags"].append(state)
             elif line.startswith("Note:"):
                 item["price"] = read_price(line.split(":", 1)[1])
             elif re.match(r"^[A-Z][A-Za-z ]+: \S", line):

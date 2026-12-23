@@ -11,6 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
+import endgame  # noqa: E402
 import pob_code  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
@@ -65,6 +66,26 @@ class StoredItems(unittest.TestCase):
         for line in ("34(32-37)% more Spell Damage", "+34(32-37)% more Spell Damage"):
             wand = poeitem.parse(RING.replace("Rings", "Wands").replace("Sapphire Ring", "Withered Wand") + "\n{ Prefix Modifier }\n" + line)
             self.assertEqual(poeitem.values(wand).get("spell_more"), 34, line)
+
+
+class Unidentified(unittest.TestCase):
+    def test_with_a_tier(self):
+        """The better ones say how good they are: “Unidentified (Tier 3)”. That is no modifier, and nothing can be crafted on them either."""
+        for line in ("Unidentified", "Unidentified (Tier 3)"):
+            with self.subTest(line):
+                item = ring(line)
+                self.assertEqual((item["flags"], item["other"], poeitem.more_stats(item)), (["Unidentified"], [], {}))
+                waystone = poeitem.parse(f"Item Class: Waystones\nRarity: Rare\nWaystone (Tier 5)\n--------\nItem Level: 70\n--------\n{line}")
+                self.assertEqual(endgame.waystone_check(waystone, [])["mods"], [])
+
+    def test_path_of_building_is_not_asked(self):
+        """It would compare your ring with an empty one."""
+        for line, slots in (("Unidentified (Tier 3)", []), ("+50 to maximum Life", ["ring1", "ring2"])):
+            item, asked = ring(line), []
+            comparison = poeitem.compare(item, {}, {"level": 40, "act": 3, "base_attributes": {}, "quests": []})
+            with mock.patch.object(server.CALCULATOR, "item", lambda of, slot, *_: asked.append(slot)), mock.patch.object(server, "is_example", lambda: False):
+                server.pob_for(item, item["text"], comparison, {}, mock.Mock(gear={}))
+            self.assertEqual(asked, slots, line)
 
 
 class Enhancements(unittest.TestCase):

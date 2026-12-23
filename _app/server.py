@@ -4380,7 +4380,7 @@ def pob_for(item: dict | None, text: str, comparison: dict | None, equip: dict, 
         found = introduction.numbers("items").get(item["name"], {})
         for va in comparison["variants"]:
             va.update({"pob": found[va["slot"]]} if va["slot"] in found else {})
-    if not asked or not item or (comparison or {}).get("category") != "gear" or re.search(r"^Unidentified$", text, re.M):
+    if not asked or not item or (comparison or {}).get("category") != "gear" or "Unidentified" in item["flags"]:
         return
     for va in comparison["variants"]:
         slot = va["slot"]
