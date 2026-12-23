@@ -291,8 +291,15 @@ def _values(text: str) -> list[str]:
     return [_number(x) for x in _VALUE.findall(text)]
 
 
+def _unsigned(text: str) -> list[str]:
+    """The values without their sign: some texts have “+12%” in one language and “12%” in another."""
+    return [x.lstrip("+-") for x in _values(text)]
+
+
 def mod_pairs(local: str, english: str) -> list:
-    """Modifiers of a page of poe2db in two languages. All languages have the same entries in the same place."""
+    """Modifiers of a page of poe2db in two languages. All languages have the same entries in the same place.
+
+    A line of a longer modifier is marked with “part”: it can be a modifier of its own in this language and needs another English text then."""
     def entries(page: str) -> dict:
         m = re.search(r"new ModsView\((\{.*?\})\);", page, re.S)
         return {k: v for k, v in json.loads(m[1]).items() if isinstance(v, list)} if m else {}
@@ -304,7 +311,8 @@ def mod_pairs(local: str, english: str) -> list:
             continue
         for a, b in zip(mine, v):
             if isinstance(b, dict) and b.get("str") and a.get("str"):
-                out.update({tuple(x): 1 for x in _pair(_text_lines(a["str"]), _text_lines(b["str"]))})
+                x, y = _text_lines(a["str"]), _text_lines(b["str"])
+                out.update({(*z, *["part"] * (len(y) > 1)): 1 for z in _pair(x, y)})
     return [list(x) for x in out]
 
 
@@ -315,7 +323,7 @@ def _pair(local: list[str], english: list[str]) -> list:
     if len(local) != len(english):
         return []
     a, b = ([tuple(sorted(_values(z))) for z in side] for side in (local, english))
-    if a == b:
+    if a == b or len(local) == 1 and _unsigned(local[0]) == _unsigned(english[0]):
         pairs = zip(local, english)
     else:
         pairs = [(x, english[b.index(v)]) for x, v in zip(local, a) if v and a.count(v) == b.count(v) == 1]
@@ -558,13 +566,17 @@ class Patterns:
         for source, target, *only in pairs:
             self._add(source, target, None, bool(only))
         # Real lines with numbers show the order of the values: “150 Leben über 4 Sekunden” ↔ “4초 동안 150 생명력 회복”
-        for i, (source, target) in enumerate([*samples, *cards]):
+        for i, (source, target, *part) in enumerate([*samples, *cards]):
             a, b = _values(source), _values(target)
             distinct = len(set(a)) == len(a) and sorted(a) == sorted(b)
             if distinct or a == b and _key(source) not in self.by_key:
                 if i >= len(samples):
                     self.loose.add(_key(source))
-                self._add(_VALUE.sub("#", source), _VALUE.sub("#", target), [a.index(x) for x in b] if distinct else None, False, distinct)
+                self._add(_VALUE.sub("#", source), _VALUE.sub("#", target), [a.index(x) for x in b] if distinct else None, False, distinct and not part)
+            elif a != b and sorted(a) == sorted(b):  # “4 … 4 … 20” ↔ “4 … 20 … 4”: which 4 is which? Only a text with exactly these numbers is the same
+                self._add(source, target, None, False, True)
+            elif a != b and _unsigned(source) == _unsigned(target):  # the sign belongs to the text
+                self._add(*(_VALUE.sub(lambda m: m[0][:m[0][0] in "+-"] + "#", z) for z in (source, target)), None, False, True)
 
     def _add(self, source: str, target: str, order: list | None, one: bool = False, first: bool = False) -> None:
         entries = self.by_key.setdefault(_key(source), [])
@@ -581,7 +593,7 @@ class Patterns:
         entries = self.by_key.get(key, ())
         # In Portuguese only the sign says which text it is: “+#% de dano” is “more”, “-#% de dano” is “less”
         entries = [e for e in entries if False not in _own_signs(e[0], values)] or entries
-        for source, target, order, one in sorted(entries, key=lambda e: not e[3]):  # “1 metre” comes before “# metres”
+        for source, target, order, one in sorted(entries, key=lambda e: (not e[3], e[0].count("#"))):  # “1 metre” comes before “# metres”, a text for exactly these numbers before one for all
             places = _VALUE.findall(source)
             # the numbers of the pattern itself (“pro 25 Stärke”) have to be the same
             if len(places) != len(values) or any("#" not in p and _number(p) != _number(v) for p, v in zip(places, values)):

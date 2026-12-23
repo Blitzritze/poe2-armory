@@ -165,6 +165,32 @@ class Lines(unittest.TestCase):
             self.assertEqual(p.options(text), [expected], text)
         self.assertEqual(gl.Patterns([["#% less Armour", "ㅤ-#% de armadura"]]).options("57% less Armour"), ["ㅤ-57% de armadura"])
 
+    @staticmethod
+    def pages(*mods):
+        """The page of a type of item in two languages: (text in the game, English text)"""
+        return [f"new ModsView({json.dumps({'normal': [{'str': m[i]} for m in mods]}, ensure_ascii=False)});" for i in (0, 1)]
+
+    def test_a_line_is_more_than_a_part_of_another_modifier(self):
+        """In Korean the second line of one modifier is the same as another modifier. In English it is not."""
+        one = ("튕겨낸 피해 방지 +(3—5)%", "Prevent +(3—5)% of Damage from Deflected Hits")
+        two = ("최근 4초 이내 명중을 튕겨내지 않은 경우<br>튕겨낸 피해 방지 +5%", "Prevent +5% of Damage from Deflected Hits if you've<br>Deflected no Hits Recently")
+        for mods in ((one, two), (two, one)):
+            self.assertEqual(gl.Patterns([], gl.mod_pairs(*self.pages(*mods))).options("튕겨낸 피해 방지 +4(3-5)%")[0], "Prevent +4(3-5)% of Damage from Deflected Hits", mods)
+
+    def test_a_sign_in_one_language_only(self):
+        p = gl.Patterns([], gl.mod_pairs(*self.pages(("(12—18)% Chance, einen Gegner zu durchbohren", "+(12—18)% Surpassing chance to Pierce a target"))))
+        self.assertEqual(p.options("14(12-18)% Chance, einen Gegner zu durchbohren"), ["+14(12-18)% Surpassing chance to Pierce a target"])
+
+    def test_the_same_number_twice_in_another_order(self):
+        """Nobody can say which 4 is which, but it is the text of exactly these numbers."""
+        p = gl.Patterns([], gl.mod_pairs(*self.pages(("Gewährt 4 Sekunden lang 4% als Wache, höchstens 20%", "Gain 4% as Guard, up to 20%, for 4 seconds"))))
+        self.assertEqual(p.options("Gewährt 4 Sekunden lang 4% als Wache, höchstens 20%"), ["Gain 4% as Guard, up to 20%, for 4 seconds"])
+        self.assertEqual(p.options("Gewährt 5 Sekunden lang 4% als Wache, höchstens 20%"), [])
+
+    def test_a_text_for_one_number_comes_first(self):
+        p = gl.Patterns([["볼트 #개 추가 장전", "Loads # additional bolts"], ["볼트 1개 추가 장전", "Loads an additional bolt"]])
+        self.assertEqual([p.options(f"볼트 {n}개 추가 장전")[0] for n in (1, 2)], ["Loads an additional bolt", "Loads 2 additional bolts"])
+
     def test_wrong_mark_of_the_source(self):
         """“increased” that is marked as “reduced” there must not turn around."""
         local = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% erhöhter Schaden", "negate": True}]}, ensure_ascii=False)
