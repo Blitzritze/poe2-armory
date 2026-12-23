@@ -5,6 +5,17 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.5 (2026-12-23)
+
+### Changed
+
+- **Catalysts in the crafting help:** for a ring or amulet the app shows what each of your catalysts would make of its modifiers with full quality, and what that changes for your build
+
+### Fixed
+
+- **A second rune:** if an item has a rune and another socket is still empty, the app now offers your runes for it, also in **What to do next**. If the text of the item does not say whether a socket is empty, the app tells you to look in the game
+- **Rings and amulets with quality from catalysts:** Life, resistances and the other values in your character include the quality now. Before, they were a little too low
+
 ## 1.14.4 (2026-12-23)
 
 ### Changed
