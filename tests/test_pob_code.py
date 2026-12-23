@@ -701,6 +701,13 @@ class TakingOver(unittest.TestCase):
         self.assertNotIn(name, gear["weapon"] + gear["weapon2"])
         self.assertEqual(server.archive_file().read_text(encoding="utf-8").count(name), 1)
 
+    def test_two_equal_items(self):
+        """Two rings can have the same text, and both are taken off."""
+        ring = "Item Class: Rings\nRarity: Unique\nBlackheart\nIron Ring\n--------\nItem Level: 10"
+        server.set_slots({"ring1": ring, "ring2": ring})
+        self.take("Briarwen", ["ring1", "ring2"])
+        self.assertEqual(server.archive_file().read_text(encoding="utf-8").count("Blackheart"), 2)
+
     def test_rings_the_other_way_round(self):
         """The same two rings in the other order: the texts of the game stay, and nothing has been taken off."""
         code = pob_code.unpack(CODES["Briarwen"])
