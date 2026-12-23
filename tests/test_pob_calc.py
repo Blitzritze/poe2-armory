@@ -458,7 +458,7 @@ class Calculating(unittest.TestCase):
             self.assertEqual(list(self.until(lambda: self.c.character(self.asked({"weapon": STAFF, "ring1": RING})))["sets"]), [1], "a skill that works with nothing")
 
     def test_weapons_only_in_the_second_set(self):
-        """The numbers of the page are those of the first set. What changes has to be compared with the same set, otherwise the weapons themselves count as a change."""
+        """The panel of the game belongs to the first set. What changes has to be compared with the same set, otherwise the weapons themselves count as a change."""
         def ask(p, command, *arguments):
             r = type(p).real(p, command, *arguments)
             return {**r, "stats": {**r["stats"], "Life": 950, "FireMaximumHitTaken": 2000}} if arguments[:1] == (2,) and "stats" in r else r
@@ -644,6 +644,20 @@ class WithApp(unittest.TestCase):
 
 
 class App(WithApp):
+    def test_the_hits_of_the_set_with_the_weapons(self):
+        """With weapons only in the second set every comparison starts from its numbers, so the page has to show them as well."""
+        real = self.process.ask
+
+        def ask(p, command, *arguments):
+            r = real(p, command, *arguments)
+            return {**r, "stats": {**r["stats"], "FireMaximumHitTaken": 2000}} if command == "nodes" and arguments[0] == 2 else r
+        server.pob_action({"action": "on", "on": True})
+        with mock.patch.object(self.process, "ask", ask):
+            for worn, fire in (({}, 1111), ({"weapon2": STAFF}, 1111), ({"weapon": "", "offhand": ""}, 2000)):
+                server.set_slots(worn)
+                s = self.finished()
+                self.assertEqual((s["problems"], s["hits"]["fire"], s["next_hits"]["fire"]), ([], fire, fire), worn)
+
     def test_another_character_in_the_meantime(self):
         """The page asks all the time. What is kept for the panel is the character that was checked, not the one that is chosen or changed while the answer comes."""
         server.pob_action({"action": "on", "on": True})

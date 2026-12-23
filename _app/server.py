@@ -4119,7 +4119,7 @@ def pob_status() -> dict:
             write_json(here.at_sync, at_sync(asked.character, asked.gear))  # everything is the same as in the panel, so this is the character the panel belongs to
     out |= {**{k: known[k] for k in ("version", "problems", "notes", "same_since", "detail") if k in known}, "ok": not known["problems"], "retry": "again" in known}
     if out["ok"]:
-        out |= {"hits": pob_calc.largest_hits(known["stats"]), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"], known["parts"]),
+        out |= {"hits": pob_calc.largest_hits(pob_calc.stats_of(known)), "next_hits": pob_calc.largest_hits(known["next"]) if known.get("next") else None, "skills": pob_calc.own_skills(known["sets"], known["parts"]),
                 "next_act": int(asked.character.get("act") or 0) + 1}
     return out
 

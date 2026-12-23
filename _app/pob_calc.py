@@ -804,4 +804,6 @@ class Calculator:
         problems += wrong
         if not problems and c.get("next_penalty") is not None:
             out["next"] = self._load(folder, build({**c, "penalty": c["next_penalty"]}, gear, enemy))["stats"]
+            if worn_sets[0] != 1:
+                out["next"] = self.process.ask("nodes", worn_sets[0], "")["stats"]
         return out
