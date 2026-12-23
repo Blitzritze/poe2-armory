@@ -7,8 +7,26 @@ What has changed for players, newest version first. The app shows this text befo
 
 ## 1.14.6 (2026-12-23)
 
+The game data is loaded again once after this update, and the damage numbers are calculated again.
+
+### Changed
+
+- **More currency in the crafting help:** Bloodvials with every modifier they can bring, and for corrupted items the Orbs of Sacrifice and the Architect's Orb
+- **Crafting help for unique items:** runes, sockets, the Divine Orb, the Vaal Orb and the Vaal Cultivation Orb
+- **Ancient bones** are a step of their own, because they cannot bring the weak tiers
+- **Damage numbers for skills from your ascendancy or an item**, for example Moment of Vulnerability, as far as Path of Building 2 knows them. A third weapon set, as with Manifold Master, counts too
+- **What killed me?** compares the hits with the Life you had when you died, and says that one of many hits can still have been much larger
+
 ### Fixed
 
+- **Orb of Alchemy:** the chances are more exact. Every new modifier rules out others for the next one, and the app only estimated that before
+- **Reading a Death Summary:** pale pictures, as from a display with HDR, no longer give wrong shares. If the mouse pointer covers a bar, the app uses the numbers or asks for a new picture. Seconds and hits are only shown if they can be read without doubt
+- **The same Death Summary twice** no longer counts as two deaths
+- **What killed me?** in a narrow window: the bars fit and have the same scale
+- **The loading bar** stays while you read its list, no longer goes back, and says if something has failed. A website that does not answer no longer holds up the start for minutes
+- **After a change of the character** its own numbers come first, not those of the character before
+- **Passive tree:** moving the mouse over the tree no longer asks for the same numbers again and again
+- **Translations:** clearer words in Portuguese and Turkish, and no doubled dots while something is calculated
 - **A shield or focus next to a two-handed weapon:** the app says that it is not possible, no longer offers **Equip** for it and no longer calls such a kept item better. After a click on it, the damage numbers were missing
 - **Search strings without a guide or a build:** 36 of them also found items by the name of a skill. The app now loads the names of the skills at the start
 - **More or fewer modifiers than usual:** the crafting help counts lines such as **+1 Suffix Modifier allowed**, from the rune Serle's Triumph or on rings and amulets such as the Gloam Ring
