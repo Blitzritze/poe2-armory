@@ -2584,6 +2584,14 @@ def load_tree() -> None:
         LOADING.done("tree", failed)
 
 
+def load_skill_names() -> None:
+    """At the start and once a week. Without them a search string can also find an item by the name of the skill it grants: “all l” of “+# to Level of all Lightning Spell Skills” is in “Ball Lightning”."""
+    try:
+        gamedata.names([])
+    except RuntimeError as e:  # no connection, next attempt in the loop
+        translation.report(str(e))
+
+
 def check_loop() -> None:
     """Every 6 hours: missing images, new patch notes, then the game data if needed."""
     def game_data() -> None:
@@ -2592,6 +2600,7 @@ def check_loop() -> None:
     while True:
         LOADING.plan("tree", "images", "patch", "game_data")
         for part, job in ((None, lambda: gamedata.monsters(load=True)),  # a small file a week, for armour and evasion in per cent
+                          (None, load_skill_names),
                           (None, complete_gear), ("tree", load_tree), ("images", load_images), (None, lambda: C is None or load_missing_supports()), ("patch", check_patch), ("game_data", game_data)):
             try:
                 job()

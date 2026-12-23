@@ -121,6 +121,7 @@ class Equip(Demo):
         self.unchanged(("kept.json", "archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.keep(), 500))
         self.unchanged(("archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.post("/api/drops/archive", {"ids": [server.read_drops()[0]["id"]]}), 500))
 
+
     def test_no_space_for_the_copies(self):
         """The old content is copied before. If there is no space for that, the action does not begin."""
         copy = shutil.copy2
@@ -334,7 +335,7 @@ class Background(Demo):
         pass
 
     def test_whatever_fails_the_others_go_on(self):
-        names = ("complete_gear", "load_tree", "load_images", "load_missing_supports", "check_patch", "load_game_data")
+        names = ("complete_gear", "load_tree", "load_images", "load_missing_supports", "check_patch", "load_game_data", "load_skill_names")
         for broken in ("monsters", *names):
             for error in (PermissionError(13, "in use"), AttributeError("'list' object has no attribute 'get'")):
                 jobs = {n: mock.Mock(return_value=None, side_effect=error if n == broken else None) for n in ("monsters", *names)}
@@ -344,6 +345,12 @@ class Background(Demo):
                     server.check_loop()
                 self.assertEqual({n: j.call_count for n, j in jobs.items()}, dict.fromkeys(jobs, 1), broken)
                 self.assertFalse(server.LOADING.running(), "the bar does not wait for it either")
+
+    def test_the_names_of_the_skills(self):
+        """They come at the start and not only with a build, and without a connection it is only a line in the log."""
+        with mock.patch.object(server.gamedata, "names", mock.Mock(side_effect=RuntimeError("no connection"))) as names, mock.patch.object(server.translation, "report") as report:
+            server.load_skill_names()
+        self.assertEqual((names.call_args.args, report.call_args.args), (([],), ("no connection",)))
 
     def test_old_game_data_is_announced_once(self):
         """If poe2db has changed its pages, the overlay says so once. Without a connection only the settings say it."""
