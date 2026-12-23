@@ -146,6 +146,18 @@ class Kept(WithApp):
                 threads[0].join()
             self.assertEqual(said, ["Second"], looks)
 
+    def test_it_waits_for_the_numbers(self):
+        """With a full list of loot the numbers of a new level take 20 seconds here, on a slow computer longer. After 40 the message would no longer fit to what happens in the game."""
+        self.keep(gloves("Better", 35, 90))
+        self.level(35)
+        for ready, told in ((5, 1), (25, 1), (39, 1), (45, 0)):
+            clock, said, real = [0.0], [], server.kept_better
+            wait = lambda s: clock.__setitem__(0, clock[0] + s)  # noqa: B023, E731
+            with self.subTest(ready), mock.patch.object(server, "time", mock.Mock(wraps=server.time, sleep=wait, monotonic=lambda: clock[0])), mock.patch.object(server.CALCULATOR, "wait", wait), \
+                    mock.patch.object(server, "kept_better", lambda z, above=0: real(z, above) if clock[0] >= ready else None), mock.patch.object(server, "set_notification", lambda *x: said.append(x)):  # noqa: B023
+                server.announce_kept(34)
+                self.assertEqual(len(said), told)
+
     def test_the_best_one_first(self):
         """Only one of them is in the message."""
         self.keep(gloves("Good", 34, 60), gloves("Best", 34, 120), gloves("Better", 34, 90))
