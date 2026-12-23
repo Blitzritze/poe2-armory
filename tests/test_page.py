@@ -408,6 +408,23 @@ class Card(Page):
         self.assertEqual(shown, [["/api/card", [7, 112]], ["/api/card?example=1", [7, 112]]])
 
 
+class Busy(Page):
+    def test_the_page_only_waits_for_its_own_questions(self):
+        """The page follows another language as soon as nothing gets lost. “… is calculating” in a tab nobody looks at and the check of the game data held it back, the first one for ever."""
+        shown = self.run_page("app.js", ["api", "isBusy"], """
+            const window = { TOKEN: 't' }, WHOSE = {}, L = x => x, LS = L, aiReady = async () => true, answers = [], out = [], document = { querySelector: s => (s.includes('.thinking') ? {} : null) };
+            let running = 0, gameTexts = 'en', IN_GAME = {}, NAMES = {};
+            const fetch = (path, o) => new Promise(done => answers.push(error => done({ ok: !error, status: 200, json: async () => (error ? { error } : {}) })));
+            const wait = () => new Promise(done => setTimeout(done, 5)), note = () => out.push(isBusy());
+            return (async () => {
+              note(); const state = api('/api/state'); note(); answers.shift()(); await state; note();
+              const ai = api('/api/ai/check', {}); await wait(); note(); answers.shift()(); await ai; note();
+              const refused = api('/api/ai/check', {}).catch(() => {}); await wait(); note(); answers.shift()('no'); await refused; note();
+              return out;
+            })();""", 1)[0]
+        self.assertEqual(shown, [False, False, False, True, False, True, False])
+
+
 class SmallChanges(Page):
     """The server compares with two decimals, the page shows one: 0.2 → 0.18 charges per second was “0.2 → 0.2 -0”, and “-0” was on the list of what gets worse."""
     BEFORE = "const Language = { locale: 'en-GB' }, ELEM = {}, esc = x => x, LS = x => x, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x);"

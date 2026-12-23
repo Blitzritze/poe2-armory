@@ -23,12 +23,14 @@ let INVENTORY = null, LAYOUT = null;
 const TOUR = (() => { try { return JSON.parse(sessionStorage.getItem('armory-tour')); } catch { return null; } })();
 const WHOSE = TOUR ? { 'X-Example': '1' } : {};
 
+let running = 0;  // questions to the AI and everything else whose answer would be lost if the page was loaded again
 async function api(path, data, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
   const opt = data === undefined ? { headers: WHOSE } : {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(data),
   };
-  const r = await fetch(path, opt);
+  if (data !== undefined) running++;
+  const r = await fetch(path, opt).finally(() => { if (data !== undefined) running--; });
   if (r.status === 403 && data !== undefined && retry) {
     // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
@@ -795,8 +797,10 @@ $('#archive-list').addEventListener('click', e => { const b = e.target.closest('
 
 // ---------- Updating ----------
 // Reloading the page would lose something: a dialog or the setup is open, the AI is answering or you are typing
-const isBusy = () => !!document.querySelector('dialog[open], body.setup-open, .thinking') ||
-  (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !!document.activeElement.value);
+function isBusy() {
+  const typing = document.activeElement;
+  return running > 0 || !!document.querySelector('dialog[open], body.setup-open') || (/^(INPUT|TEXTAREA)$/.test(typing?.tagName) && !!typing.value);
+}
 async function poll(force) {
   try {
     const j = await api('/api/state');
