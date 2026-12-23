@@ -356,6 +356,11 @@ class Rules(unittest.TestCase):
                     s = self.steps(item, *orbs)
                     self.assertEqual([o["does"] for o in s["divine"]["omens"]] if "divine" in s else None, does)
 
+    def test_a_divine_orb_for_a_normal_item(self):
+        ring = text("Normal", kind="Rings") + "\n--------\n{ Implicit Modifier — Fire }\n"
+        self.assertEqual(self.steps(ring + "+25(20-30)% to Fire Resistance", "Divine Orb")["divine"]["loses"], [], "“modifiers on an item”: the implicit one is enough")
+        self.assertEqual(self.steps(ring + "+1 to Maximum Endurance Charges", "Divine Orb"), {})
+
     def test_an_orb_of_alchemy_keeps_a_fractured_modifier(self):
         with mock.patch.dict(DATA, weights=[1000] * len(NORMAL)):
             both, only, without = (self.steps(text("Magic", *mods), "Orb of Alchemy")["alchemy"] for mods in (("life", "locked"), ("locked",), ("life", "cold")))
