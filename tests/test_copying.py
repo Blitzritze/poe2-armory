@@ -134,6 +134,18 @@ class Copying(unittest.TestCase):
             server.new_drop = new_drop
         self.assertEqual((self.copy(ITEMS[1]), len(self.loot())), ("Drops", 1))
 
+    def test_an_item_that_cannot_be_saved(self):
+        """On a full disk a copied item was gone, and only the log knew about it."""
+        def full(*_):
+            raise OSError(28, "No space left on device", "drops.txt")
+        old, server.append = (server.append, server.STATUS.get("note")), full
+        try:
+            self.copy(ITEMS[0])
+            note = server.STATUS["note"] or {}
+        finally:
+            server.append, server.STATUS["note"] = old
+        self.assertEqual((self.loot(), note.get("title"), note.get("text")), ([], "Item not saved", "No space left on device"))
+
     def test_keep_mode(self):
         self.copy(ITEMS[0])
         server.STATUS["keep_mode"] = True

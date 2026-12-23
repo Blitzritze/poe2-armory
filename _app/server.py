@@ -2307,6 +2307,8 @@ def take_item(item: dict, text: str) -> None:
             beep()
     except Exception as e:  # noqa: BLE001 - one item must never stop the logger
         translation.report(f"ERROR while saving: {e}")
+        if isinstance(e, OSError):  # the disk is full, or another program holds the file
+            set_notification("language", "Item not saved", e.strerror or str(e))
 
 
 # --- Images (images.py downloads and remembers them) ----------------------------------------------
