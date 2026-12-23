@@ -1512,13 +1512,13 @@ def set_stash(name: str, amount: int, class_: str = "") -> None:
 
 
 def from_enchants(equip: dict) -> dict[str, float]:
-    """What the mods of corruption and other enchantments give."""
-    without = poeitem.total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})
+    """What the mods of corruption and other enchantments give, and what catalysts add (without the tags of a modifier nobody knows that)."""
+    without = poeitem.total({s: it and {**it, "mods": [{**m, "tags": ""} for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})
     return {k: v - without.get(k, 0) for k, v in poeitem.total(equip).items() if isinstance(v, (int, float)) and v != without.get(k, 0)}
 
 
 def with_enchants(char: dict) -> dict:
-    """Until 1.12.1 the app did not know these mods. What they gave when the character panel was read is in the base and comes out of it here,
+    """Until 1.12.1 the app did not know these mods and catalysts. What they gave when the character panel was read is in the base and comes out of it here,
     not in the values themselves: “Undo” of an export code compares them with those of the import."""
     sync = char.get("sync") or {}
     if not sync or sync.get("enchants"):

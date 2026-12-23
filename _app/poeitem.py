@@ -72,6 +72,33 @@ def clean(line: str) -> str:
     return _FLAGS.sub("", _RANGE.sub("", line)).strip()
 
 
+_SHARE = re.compile(r"(\d+)% Increased$")
+_WITH_SHARE = re.compile(r"\d+(?:\.\d+)?")
+
+
+def counted(item: dict) -> list[str]:
+    """All lines of the modifiers as they count. With a catalyst the game writes “— 20% Increased” above a modifier, and the line below it still shows the value without that."""
+    out = []
+    for m in item["mods"]:
+        share = _SHARE.search(m["tags"])
+        out += [stronger(line, int(share[1])) if share else line for line in m["lines"]]
+    return out
+
+
+def stronger(line: str, percent: int) -> str:
+    """The line of a modifier with this share more. Explanations and what the game calls unscalable stay."""
+    if line.startswith("(") or line.endswith("Unscalable Value"):
+        return line
+    return _WITH_SHARE.sub(lambda x: _more(x[0], percent), _RANGE.sub("", line))
+
+
+def _more(number: str, percent: int) -> str:
+    """Cut off, with as many decimals as the game shows: 97 with 19% is 115."""
+    places = len(number.partition(".")[2])
+    whole = int(number.replace(".", "")) * (100 + percent) // 100
+    return str(whole) if not places else f"{whole / 10 ** places:.{places}f}"
+
+
 # Market (trade between players): the copy button of the market appends the price note, e.g. “Note: ~b/o 1 exalted”.
 MARKET_CURRENCY = {
     "transmute": "Orb of Transmutation", "aug": "Orb of Augmentation", "alch": "Orb of Alchemy", "regal": "Regal Orb",
@@ -306,7 +333,7 @@ def values(item: dict | None) -> dict:
                 w["spirit"] = w.get("spirit", 0) + int(_num(val))
     if type_ == "weapon":
         w.update({k: v for k, v in weapon_values(item).items() if v})
-    lines = [l for m in item["mods"] for l in m["lines"]] + item["runes"]
+    lines = counted(item) + item["runes"]
     if not item["mods"]:
         lines += item["other"]  # Ctrl+C without Alt: the mods have no header line
     for raw in lines:
@@ -378,7 +405,7 @@ def more_stats(item: dict | None) -> dict[str, list[float]]:
         return out
     cl, type_ = item["class"], slot_type(item["class"])
     local_def = cl in ARMOUR_CLASSES or type_ == "offhand"
-    lines = [l for m in item["mods"] for l in m["lines"]] + item["runes"]
+    lines = counted(item) + item["runes"]
     if not item["mods"]:
         lines += item["other"]
     for raw in lines:

@@ -108,8 +108,28 @@ class Enhancements(unittest.TestCase):
         self.assertIsNotNone(server.craft_origin(drop, {"amulet": poeitem.parse(old)}, []))
 
 
+class Catalysts(unittest.TestCase):
+    """With a catalyst the game writes the share above a modifier, and below it the value without that. Path of Building 2 counts it like this."""
+    def values(self, line, percent, more="", name="Life"):
+        return poeitem.values(ring(f'{{ Prefix Modifier "Virile" (Tier: 1) — {name}  — {percent}% Increased }}', line, *([more] if more else [])))
+
+    def test_the_share_counts(self):
+        self.assertEqual(self.values("+110(110-119) to maximum Life", 19)["life"], 130)
+        self.assertEqual(self.values("+97(85-99) to maximum Life", 19)["life"], 115)
+        self.assertEqual(self.values("+100 to maximum Life", 20)["life"], 120)
+        self.assertEqual(self.values("+31(30-35)% to Fire Resistance", 20, name="Elemental, Fire, Resistance")["res_fire"], 37)
+        item = ring('{ Suffix Modifier "of Nirvana" (Tier: 3) — Mana  — 20% Increased }', "38(35-39)% increased Mana Regeneration Rate", '{ Prefix Modifier "Virile" (Tier: 1) — Life }', "+100 to maximum Life")
+        self.assertEqual((poeitem.more_stats(item), poeitem.values(item)["life"]), ({"#% increased Mana Regeneration Rate": [45.0]}, 100), "only where the game writes it")
+        self.assertEqual(poeitem.counted(ring("{ Implicit Modifier — Life, 20% Increased }", "3.4(3-4) Life Regeneration per second"))[0], "4.0 Life Regeneration per second", "decimals stay")
+
+    def test_what_does_not_grow(self):
+        item = ring("{ Unique Modifier — Life  — 20% Increased }", "10% of Damage is taken from Mana before Life — Unscalable Value", "(An explanation with 5 metres)")
+        self.assertEqual(poeitem.counted(item), ["10% of Damage is taken from Mana before Life — Unscalable Value", "(An explanation with 5 metres)"])
+
+
 class OlderPanel(unittest.TestCase):
     """Until 1.12.1 the app did not know these mods. Whatever they gave became part of the base when the character panel was read, and must not count twice now."""
+    LIFE = RING.replace("Sapphire", "Ruby").replace("Rings", "Belts") + '\n{ Prefix Modifier "Virile" (Tier: 1) — Life  — 20% Increased }\n+100(100-109) to maximum Life'
     PANEL = {"level": 40, "place_act": 4, "life": 900, "es": 100, "mana": 300, "spirit": 100, "str": 100, "dex": 60, "int": 120,
              "resi_uncapped": {"fire": 40, "cold": 30, "lightning": 20, "chaos": 0}}
     FIRE = RING + "\n{ Corruption Enhancement — Elemental, Fire, Resistance }\n+15(10-20)% to Fire Resistance\n--------\nCorrupted"
@@ -138,7 +158,7 @@ class OlderPanel(unittest.TestCase):
     def read_by_an_older_version(self):
         self.later()
         total = poeitem.total
-        with mock.patch.object(poeitem, "total", lambda equip: total({s: it and {**it, "mods": [m for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})):
+        with mock.patch.object(poeitem, "total", lambda equip: total({s: it and {**it, "mods": [{**m, "tags": ""} for m in it["mods"] if m["kind"] != "enchant"]} for s, it in equip.items()})):
             server.sync_character(self.PANEL)
         char = server.read_char()
         char["sync"].pop("enchants")
@@ -149,15 +169,15 @@ class OlderPanel(unittest.TestCase):
         return c["resi"]["fire"]["uncapped"], c["resi"]["cold"]["uncapped"], c["attributes"]["str"], c["life_estimated"], c["es_estimated"]
 
     def test_nothing_changes_with_the_update(self):
-        self.wear(ring1=self.FIRE, ring2=self.COLD, amulet=self.STRENGTH)
+        self.wear(ring1=self.FIRE, ring2=self.COLD, amulet=self.STRENGTH, belt=self.LIFE)
         server.sync_character(self.PANEL)
         self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read with this version")
         self.read_by_an_older_version()
         worn = server.read_gear()[0]
         self.assertEqual([self.values(), self.values()], [(40, 30, 100, 900, 100)] * 2, "read with an older one")
         self.assertEqual(server.read_gear()[0], worn)
-        self.wear(ring1="", ring2="", amulet="")
-        self.assertEqual(self.values(), (25, 25, 80, 860, 70), "two Life for each Strength")
+        self.wear(ring1="", ring2="", amulet="", belt="")
+        self.assertEqual(self.values(), (25, 25, 80, 740, 70), "two Life for each Strength, and 120 of the belt")
         server.sync_character(self.PANEL)
         self.assertEqual(self.values(), (40, 30, 100, 900, 100), "read again")
 
