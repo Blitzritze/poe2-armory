@@ -130,12 +130,15 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
         before.add(found[i][0])
     else:
         leftover = 0
-    stages, notes, steps, attributes = {}, {}, {}, {}
+    stages, notes, steps, attributes, third = {}, {}, {}, {}, set()
     for k, x in found:
         if K[k]["t"] in ("start", "asc-start"):
             continue
-        ws, text = x.get("weapon_set"), x.get("additional_text") if isinstance(x.get("additional_text"), str) else ""
-        kind = f"set{int(ws)}" if ws in (1, 2) and not K[k].get("a") else "main"  # 1.0 is a 1 as well
+        ws, text = whole(x.get("weapon_set")) if not K[k].get("a") else 0, x.get("additional_text") if isinstance(x.get("additional_text"), str) else ""
+        if ws == 3:  # the app only knows points of two sets
+            third.add(k)
+            continue
+        kind = f"set{ws}" if ws in (1, 2) else "main"
         stages.setdefault(k, []).append([*(levels(x) or [0, 100]), kind])  # some guides have one entry for each part of the campaign
         if K[k]["t"] == "attribute" and attribute(text):
             attributes[k] = attribute(text)
@@ -156,7 +159,7 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
     instilled = sorted(K[k]["n"] for k in loose) if 0 < len(loose) <= 2 < len(nodes) and all(K[k]["t"] == "notable" for k in loose) else []
     if instilled:
         nodes, loose = {k: v for k, v in nodes.items() if k not in loose}, set()
-    return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": [[0, 100, steps]] if steps else [], "notes": notes, "leftover": leftover,
+    return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": [[0, 100, steps]] if steps else [], "notes": notes, "leftover": leftover, "third": len(third - set(stages)),
             "unknown": list(dict.fromkeys(unknown)), "loose": sorted(K[k]["n"] for k in loose), "instilled": instilled,
             "open_attributes": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
 

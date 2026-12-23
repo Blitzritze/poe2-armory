@@ -84,8 +84,13 @@ class Format(Case):
 
     def test_weapon_set_with_a_decimal_point(self):
         """Some programs write every number like that. “set1.0” is no weapon set of the app."""
-        for value, expected in ((1, "set1"), (1.0, "set1"), (2.0, "set2"), (0, "main"), (3, "main"), ("1", "main"), ([1], "main")):
+        for value, expected in ((1, "set1"), (1.0, "set1"), (2.0, "set2"), (0, "main"), ("1", "main"), ([1], "main")):
             self.assertEqual(self.passives({"id": "id2", "weapon_set": value})["nodes"], {"2": expected}, value)
+
+    def test_third_weapon_set(self):
+        """The app only knows points of two sets. They must not become normal ones, a code of Path of Building leaves them out as well."""
+        t = self.passives("id2", {"id": "id3", "weapon_set": 3}, {"id": "id4", "weapon_set": 3}, {"id": "id4", "weapon_set": 1})
+        self.assertEqual((t["nodes"], t["third"]), ({"2": "main", "4": "set1"}, 1))
 
     def test_levels(self):
         for value, expected in (([10, 100], [10, 100]), ([0, 100], None), (12, [12, 100]), ([5], [5, 100]), ([1, 30], [1, 30]), ([31.0, 100.0], [31, 100]), ([31.5, 100], [31, 100]), (float("inf"), None), ("x", None), (None, None)):

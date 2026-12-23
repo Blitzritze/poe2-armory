@@ -3751,6 +3751,8 @@ def read_build_files(chosen: list[dict]) -> list[dict]:
             infos.append(f"Not connected to the start: {', '.join(dict.fromkeys(t['loose'][:12]))} ({len(t['loose'])} in total). The file may be from an older version of the game.")
         if t and t["instilled"]:
             infos.append(f"Left out, because they are not connected to the tree and probably come from an amulet: {', '.join(t['instilled'])}")
+        if t and t["third"]:
+            infos.append(f"The app does not know passive points of a third weapon set. Left out: {t['third']}")
         if not t:
             infos.append("There is no passive tree in this file. Use a screenshot of the guide for it.")
         if t and t["unknown"]:
