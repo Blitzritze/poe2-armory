@@ -157,6 +157,9 @@ end
 -- The damage of a skill: as in the skill window of the game, and against the enemy. what: the change to calculate with
 local function damage(set, i, group, what)
 	local gem, with = group.gemList[1], { mainSocketGroup = i, weaponSet = set }
+	if not gem.gemData and not gem.grantedEffect then
+		return { name = gem.nameSpec or "", minion = false, off = true } -- without a skill the sources calculate the default attack
+	end
 	for k, v in pairs(what or {}) do with[k] = v end
 	local env = calculate(set, with)
 	local skill = env.player.mainSkill

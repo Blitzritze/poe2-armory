@@ -1014,6 +1014,22 @@ class Real(unittest.TestCase):
             finally:
                 p.stop()
 
+    def test_what_the_program_does_not_know(self):
+        """Without a skill it calculates the default attack. That is not the damage of a gem it does not have, also not to compare it."""
+        bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                skills = [{"name": n, "level": 1, "quality": 0, "supports": ["Martial Tempo"]} for n in ("Lightning Arrow", "No Such Skill")]
+                p.ask("load", pob_calc.build({**CHARACTER, "skills": skills}, {"weapon": bow}, "None"))
+                for answer in (p.ask("skills", 1), p.ask("nodes", 1, ""), p.ask("item", 1, "Ring 1", RING)):
+                    known, unknown = answer["skills"]
+                    self.assertGreater(known["AverageDamage"], 0)
+                    self.assertEqual(unknown, {"name": "No Such Skill", "minion": False, "off": True})
+                self.assertNotIn("AverageDamage", p.ask("supports", 1, 2, "Rapid Attacks I")["with"][0])
+            finally:
+                p.stop()
+
     def test_a_skill_for_empty_hands(self):
         """Nothing is in the second set, and that is why the skill works with it."""
         bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
