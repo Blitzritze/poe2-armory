@@ -593,7 +593,12 @@ class Patterns:
         entries = self.by_key.get(key, ())
         # In Portuguese only the sign says which text it is: “+#% de dano” is “more”, “-#% de dano” is “less”
         entries = [e for e in entries if False not in _own_signs(e[0], values)] or entries
-        for source, target, order, one in sorted(entries, key=lambda e: (not e[3], e[0].count("#"))):  # “1 metre” comes before “# metres”, a text for exactly these numbers before one for all
+
+        def rank(e: tuple) -> tuple:
+            """“1 metre” comes before “# metres”, a text for exactly these numbers before one for all. The lists forget signs: “1 to Armour per Strength”."""
+            same = {x for x in _values(f"{e[0]} | {e[1]}") if "#" not in x} <= set(_values(line))
+            return not e[3], e[0].count("#") if same else len(values)
+        for source, target, order, one in sorted(entries, key=rank):
             places = _VALUE.findall(source)
             # the numbers of the pattern itself (“pro 25 Stärke”) have to be the same
             if len(places) != len(values) or any("#" not in p and _number(p) != _number(v) for p, v in zip(places, values)):

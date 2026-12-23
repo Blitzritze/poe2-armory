@@ -206,6 +206,12 @@ class Lines(unittest.TestCase):
         p = gl.Patterns([["볼트 #개 추가 장전", "Loads # additional bolts"], ["볼트 1개 추가 장전", "Loads an additional bolt"]])
         self.assertEqual([p.options(f"볼트 {n}개 추가 장전")[0] for n in (1, 2)], ["Loads an additional bolt", "Loads 2 additional bolts"])
 
+    def test_the_list_without_the_sign_of_the_game(self):
+        """The list has “1 to Armour per Strength”, the item “+1 to Armour per Strength”."""
+        for local, listed in (("+1 zu Rüstung pro Stärke", "1 zu Rüstung pro Stärke"), ("ค่าเกราะ +1 ต่อ Strength", "ค่าเกราะ +1 ต่อ Strength")):
+            p = gl.Patterns([[listed, "1 to Armour per Strength"]], [[local, "+1 to Armour per Strength"]])
+            self.assertEqual(p.options(local)[0], "+1 to Armour per Strength")
+
     def test_wrong_mark_of_the_source(self):
         """“increased” that is marked as “reduced” there must not turn around."""
         local = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% erhöhter Schaden", "negate": True}]}, ensure_ascii=False)
