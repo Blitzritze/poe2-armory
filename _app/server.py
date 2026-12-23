@@ -574,11 +574,15 @@ def death_help(kind: str) -> tuple[dict, dict]:
     resi = z["calculated"]["resi"].get(kind)
     help_: dict = {"kind": kind, "resistance": resi["value"] if resi else None, "mods": [], "kept": []}
     r = pob_wanted()
-    gain = lambda effect: next((d["percent"] or 0 for d in effect["defence"] if d["key"] == kind), 0)  # noqa: E731
+    gain = lambda effect: next((d["percent"] or 0 for d in (effect or {}).get("defence", []) if d["key"] == kind), 0)  # noqa: E731
     mods: dict[str, dict] = {}
+    asked, known, _ = pob_more()
     for s in r.get("slots", []):
-        for row in s["rows"]:
-            if not row["taken"] and (more := gain(row["effect"])) >= 1:
+        # Those numbers are for an item without its other modifiers. More of a resistance helps nothing if the worn items already fill it up, a higher limit only then
+        for row in (x for x in s["rows"] + s["limits"] if not x["taken"] and (gain(x["effect"]) >= 1 or any(wanted.LIMIT.match(g) for g in x["groups"]))):
+            effect = pob_added(s["slot"], row, asked, known)
+            r["pending"] = r.get("pending", 0) + (effect is None)
+            if (more := gain(effect)) >= 1:
                 m = mods.setdefault(row["text"], {"text": row["text"], "slots": [], "percent": 0})
                 m["slots"].append(s["label"])
                 m["percent"] = max(m["percent"], more)
@@ -4273,10 +4277,18 @@ def pob_wanted() -> dict:
         if missing or not own:
             continue
         mine, taken = wanted.worn(gamedata.enrich(item))
-        rows = [{**{k: m[k] for k in ("kind", "groups", "text")}, "have": mine.get((tuple(m["groups"]), gamedata._template(m["text"])), ""), "taken": bool(taken & set(m["groups"])), "effect": effect, "search": search_builder.template(m["text"])}
+        rows = [{**{k: m[k] for k in ("kind", "name", "groups", "text")}, "have": mine.get((tuple(m["groups"]), gamedata._template(m["text"])), ""), "taken": bool(taken & set(m["groups"])), "effect": effect, "search": search_builder.template(m["text"])}
                 for m, x in zip(mods, after) if not x.get("unknown") and (effect := pob_effect(before, x, n))]
         slots.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "class": item["class"], "item": item["name"], "unique": item["rarity"] == "Unique", **wanted.slot(rows, own, choices)})
     return {**out, "slots": slots, "skills": skills, "level": level}
+
+
+def pob_added(slot: str, row: dict, asked, known: dict | None) -> dict | None:
+    """What a modifier of pob_wanted() changes on top of everything that is worn now. None as long as it is not calculated, {} if that is not possible. asked, known: from pob_more()"""
+    if not known or known["problems"] or not asked.gear.get(slot):  # another character by now
+        return {}
+    after = CALCULATOR.more(asked, "like", (slot, wanted.with_modifier(asked.gear[slot], row)))
+    return after and (pob_effect(known, after, next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)) or {})
 
 
 def craft_item(where: str, id_: str) -> tuple[dict | None, str, str | None]:

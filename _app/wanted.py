@@ -17,6 +17,7 @@ SKIPPED = ("Charms", "Life Flasks", "Mana Flasks", "Jewels")  # nothing of it is
 _BLOCK = re.compile(r"^\{ (?:\w+ )*(?:Prefix|Suffix|Unique) Modifier\b")
 _LOCAL = re.compile(r"^(?:Quality \(|Armour: |Evasion Rating: |Energy Shield: |Block Chance: |Physical Damage: |Elemental Damage: |Fire Damage: |Cold Damage: |Lightning Damage: |Chaos Damage: "
                     r"|Critical Hit Chance: |Attacks per Second: |Spirit: |Reload Time: )")
+LIMIT = re.compile(r"^Maximum\w*Resist")  # the group of a modifier: MaximumFireResist, MaximumChaosResistance, MaximumResistances
 _RANGE = re.compile(r"\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)")
 _LINE = "\n--------\n"
 
@@ -95,8 +96,9 @@ def best_together(rows: list[dict], choice: str = "") -> float:
 
 
 def slot(rows: list[dict], own: dict, choices: list[str]) -> dict:
-    """{"rows", "own", "best"}. rows: possible() with "effect". own: what the modifiers of the worn item do. Both numbers for every choice, and only rows that help with one of them."""
+    """{"rows", "own", "best", "limits"}. rows: possible() with "effect". own: what the modifiers of the worn item do. Both numbers for every choice, and only rows that help with one of them.
+    limits: rows with a higher maximum of a resistance that help with none. That can be different next to the other modifiers, if these fill the resistance up."""
     for r in rows:
         r["value"] = {c: round(value(r["effect"], c), 1) for c in choices}
     return {"rows": sorted((r for r in rows if max(r["value"].values()) >= LEAST), key=lambda r: -r["value"][""]), "own": {c: round(value(own, c), 1) for c in choices},
-            "best": {c: round(best_together(rows, c), 1) for c in choices}}
+            "best": {c: round(best_together(rows, c), 1) for c in choices}, "limits": [r for r in rows if max(r["value"].values()) < LEAST and any(LIMIT.match(g) for g in r["groups"])]}

@@ -225,15 +225,15 @@ class App(WithApp):
 
     def test_what_helps(self):
         effect = lambda percent, kind="physical": {"skills": [], "defence": [{"key": kind, "before": 1, "after": 2, "percent": percent}], "other": []}  # noqa: E731
-        row = lambda text, percent, taken=False, kind="physical": {"text": text, "taken": taken, "effect": effect(percent, kind)}  # noqa: E731
-        slots = [{"label": "Gloves", "rows": [row("Life", 8), row("Armour", 5, taken=True), row("Fire", 20, kind="fire")]}, {"label": "Belt", "rows": [row("Life", 9), row("Little", .4)]}]
+        row = lambda text, percent, taken=False, kind="physical": {"text": text, "groups": [text], "taken": taken, "effect": effect(percent, kind)}  # noqa: E731
+        slots = [{"slot": "gloves", "label": "Gloves", "rows": [row("Life", 8), row("Armour", 5, taken=True), row("Fire", 20, kind="fire")], "limits": []}, {"slot": "belt", "label": "Belt", "rows": [row("Life", 9), row("Little", .4)], "limits": []}]
         server.write_kept([{"id": str(i), "text": gloves(n, needs, 50), "time": "2026-12-22 12:00:00", "reason": ""} for i, (n, needs) in enumerate((("Good", 10), ("Too early", 90)))])
 
         def pob(item, text, comparison, equip, asked):
             for va in comparison["variants"]:
                 va["pob"] = effect(11)
         with mock.patch.object(server, "pob_wanted", lambda: {"pob": None, "pending": 0, "slots": slots}), mock.patch.object(server, "pob_ready", lambda: True), mock.patch.object(server, "pob_for", pob), \
-                mock.patch.object(server, "add_summary", lambda c, z: None):
+                mock.patch.object(server, "add_summary", lambda c, z: None), mock.patch.object(server, "pob_added", lambda slot, x, *_: x["effect"]):
             help_, more = server.death_help("physical")
             self.assertEqual(help_["mods"], [{"text": "Life", "slots": ["Gloves", "Belt"], "percent": 9}], "not what the item has already, and nothing tiny")
             self.assertEqual([(k["name"], k["percent"]) for k in help_["kept"]], [("Good", 11)])
@@ -245,6 +245,24 @@ class App(WithApp):
             with mock.patch.object(server, "add_summary", blocked):
                 self.assertEqual(server.death_help("physical")[0]["kept"], [], "it cannot be worn")
             self.assertEqual(server.death_help("fire")[0]["resistance"], server.state()["calculated"]["resi"]["fire"]["value"])
+
+    def test_what_helps_on_top_of_the_worn_items(self):
+        """The numbers of “What to look for” are for an item without its other modifiers. With these the resistance may be full already, and only a higher limit helps. See tests/test_wanted.py as well."""
+        effect = lambda percent: {"skills": [], "defence": [{"key": "fire", "before": 1, "after": 2, "percent": percent}], "other": []}  # noqa: E731
+        added = {"All": effect(0), "Limit": effect(8), "Life": effect(9), "Waiting": None}
+        rows = [{"text": text, "groups": [group], "taken": False, "effect": effect(percent)} for text, group, percent in (("All", "AllResistances", 40), ("Limit", "MaximumFireResist", 0), ("Life", "IncreasedLife", 10), ("Waiting", "Strength", 4))]
+        with mock.patch.object(server, "pob_wanted", lambda: {"pob": None, "pending": 0, "slots": [{"slot": "ring1", "label": "Ring 1", "rows": rows, "limits": []}]}), mock.patch.object(server, "pob_ready", lambda: None), \
+                mock.patch.object(server, "pob_added", lambda slot, x, *_: added[x["text"]], create=True):
+            help_, more = server.death_help("fire")
+        self.assertEqual([(m["text"], m["percent"]) for m in help_["mods"]], [("Life", 9), ("Limit", 8)])
+        self.assertEqual(more["pending"], 1)
+
+    def test_the_page_does_not_wait_for_what_cannot_be_calculated(self):
+        known, row, asked = {"problems": [], "stats": {}, "sets": {}}, {"kind": "prefix", "name": "Healthy", "text": "+(10-19) to maximum Life"}, mock.Mock(gear={"ring1": "Rarity: Normal\nRuby Ring"})
+        for answer, expected in ((None, None), ({"problems": ["Path of Building 2 could not calculate this."]}, {}), ({"refused": True}, {}), ({"stats": {}, "sets": {}}, {"skills": [], "defence": [], "other": []})):
+            with mock.patch.object(server.CALCULATOR, "more", lambda *a: answer):
+                self.assertEqual(server.pob_added("ring1", row, asked, known), expected)
+                self.assertEqual(server.pob_added("belt", row, asked, known), {}, "another character by now, without this item")
 
     def test_without_path_of_building(self):
         r = self.read("2026-12-15 16:44:30")

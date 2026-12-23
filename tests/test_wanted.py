@@ -1,5 +1,6 @@
 """What to look for: the modifiers that would help most. Run: python -m unittest discover tests"""
 import json
+import re
 import sys
 import time
 import unittest
@@ -126,6 +127,29 @@ class Answer(WithApp):
         for s in r["slots"]:
             self.assertEqual(set(s["best"]), {"", "survive", "Entangle"})
             self.assertEqual([(bool(x["have"]), x["taken"]) for x in s["rows"]], [(x["groups"] == ["Mana"],) * 2 for x in s["rows"]])
+
+    def test_a_higher_limit_helps_with_the_rest_of_the_item(self):
+        """The ring itself fills the resistance up. Without its modifiers a higher limit changes nothing, so it is not in the list, but it is the only thing that helps against the next death."""
+        ring = 'Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n{ Suffix Modifier "of the Volcano" (Tier: 1) — Elemental, Fire, Resistance }\n+45(41-45)% to Fire Resistance'
+        page = {"normal": [["of the Fox", 2, 5, ["FireResistance"], "+(6-10)% to Fire Resistance"], ["of the Magma", 2, 5, ["MaximumFireResist"], "+2% to Maximum Fire Resistance"], ["of Rage", 2, 5, ["MaximumRage"], "+2 to Maximum Rage"]]}
+        server.set_slots({"ring1": ring})
+        real = self.process.ask
+
+        def ask(p, command, *arguments):
+            r, text = real(p, command, *arguments), arguments[2] if command == "item" and arguments[1] == "Ring 1" else ring
+            fire, limit = (start + sum(int(x) for x in re.findall(pattern, text)) for start, pattern in ((40, r"\+(\d+)\S*% to Fire"), (75, r"\+(\d+)% to Maximum Fire")))
+            return {**r, "stats": {**p.stats, "FireMaximumHitTaken": 1000 / (1 - min(fire, limit) / 100)}} if "stats" in r else r
+
+        def helps():
+            help_, more = server.death_help("fire")
+            return {**more, "mods": help_["mods"]}
+        with mock.patch.object(self.process, "ask", ask), mock.patch.object(gamedata, "data", lambda: {"pages": {"Rings": page}}), mock.patch.object(gamedata, "enrich", lambda item: {"mods": []}), \
+                mock.patch.object(server.search_builder, "template", lambda text: None):
+            server.pob_action({"action": "on", "on": True})
+            self.finished()
+            self.assertEqual(self.ready(helps)["mods"], [{"text": "+2% to Maximum Fire Resistance", "slots": ["Ring 1"], "percent": 8.7}])
+            one = next(s for s in server.pob_wanted()["slots"] if s["slot"] == "ring1")
+        self.assertEqual([[r["groups"] for r in one[k]] for k in ("rows", "limits")], [[["FireResistance"]], [["MaximumFireResist"]]])
 
     def test_switched_off(self):
         self.assertEqual(server.pob_wanted(), {"pob": None, "pending": 0})
