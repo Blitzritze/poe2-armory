@@ -28,7 +28,7 @@ ATTRIBUTES = {"str": "strength|stärke|force|fuerza|força|сила", "dex": "de
 def load(text: str) -> dict:
     try:
         d = json.loads(text.lstrip("\ufeff")) if len(text) <= MAX_SIZE else None
-    except ValueError:
+    except (ValueError, RecursionError):  # the second one: thousands of brackets inside each other
         d = None
     if not isinstance(d, dict) or not any(isinstance(d.get(k), list) and d[k] for k in PARTS):
         raise RuntimeError("This is not a build file of the game (*.build).")
@@ -133,7 +133,7 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
         stages.setdefault(k, []).append([*(levels(x) or [0, 100]), kind])  # some guides have one entry for each part of the campaign
         if K[k]["t"] == "attribute" and attribute(text):
             attributes[k] = attribute(text)
-        if m := re.search(r"Allocation Step #(\d+)", text):  # Maxroll: the order, with the name of the next node
+        if m := re.search(r"Allocation Step #(\d{1,5})", text):  # Maxroll: the order, with the name of the next node
             steps[k] = int(m[1])
         rows = [r for r in plain(text).split("\n") if not re.match(r"Allocation Step #|- ?Next node:|Option:$|.*\bis recommended$|Allocate \w+$", r.strip())]
         if note := "\n".join(rows).strip():

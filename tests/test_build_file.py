@@ -69,6 +69,13 @@ class Format(Case):
                 build_file.load(text)
         self.assertEqual(build_file.load("\ufeff" + build(passives=["id2"]))["passives"], ["id2"])
 
+    def test_a_file_that_is_meant_to_do_harm(self):
+        """The player reads what is wrong and not a message of Python."""
+        for text in ('{"passives": ' + "[" * 100_000, '{"passives": ' + "[" * 30_000 + "]" * 30_000 + "}", '{"skills":' * 30_000 + "1" + "}" * 30_000):
+            with self.assertRaisesRegex(RuntimeError, "not a build file"):
+                build_file.load(text)
+        self.assertEqual(list(self.passives({"id": "id2", "additional_text": "Allocation Step #" + "9" * 5000})["nodes"]), ["2"])
+
     def test_markup(self):
         self.assertEqual(build_file.plain("<m>{<red>{Buy this}} now\r\n<rgb(1, 2, 3)>{5 < 6}"), "Buy this now\n5 < 6")
 
