@@ -5,6 +5,12 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.3 (2026-12-23)
+
+### Fixed
+
+- **Patches that are not live yet:** the patch notes of 1.0.1 were out before the patch, and the app took it for the version of the game. Now it says when a patch comes. It uses the notes and loads the new game data once the game has it
+
 ## 1.14.2 (2026-12-23)
 
 The new functions of 1.14.0 have been checked with many different characters, items and languages. This version corrects what turned up.
