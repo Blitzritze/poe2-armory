@@ -185,8 +185,8 @@ Keep this table up to date and push it, a new session has to be able to continue
 
 | Part | State | Commits | Notes |
 |---|---|---|---|
-| 0. Baseline and long run | started | | begun 2026-12-23 17:00, five hours before 1.0.1. The folders of the earlier checks do not exist on this machine any more, so every checking program is new |
-| 1. Setup, characters, imports | open | | |
+| 0. Baseline and long run | done, the long run goes on | see the log of this branch | All tests with and without a network, `numbers.py` (0 different), the real Path of Building 2 and the languages are fine. Data of 1.0.0c kept five hours before the patch. The long run began on 2026-12-23 at 17:11 (`check/long_run.py`, results in `.work/long`). The folders of the earlier checks do not exist here any more, so every checking program is new and is in `check/` |
+| 1. Setup, characters, imports | started | | |
 | 2. Items, comparison, card | open | | |
 | 3. Crafting | open | | |
 | 4. Character, weapon sets, damage numbers | open | | |
