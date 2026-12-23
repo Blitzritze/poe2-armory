@@ -375,7 +375,7 @@ function lootCard(d) {
   if (!it) return `<div class="loot-card"><pre>${esc(d.text)}</pre></div>`;
   if (d.waystone) return waystoneCard(d);
   const market = d.market, fromVendor = !market && d.vendor, forSale = fromVendor || !!market, extra = `extra-${d.id}`;
-  const state = [d.verdict ? L`<span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '',
+  const state = [d.example ? `<b>${L('Example')}</b>` : '', d.verdict ? L`<span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '',
     market ? marketChip(market) : '', fromVendor ? L('<span class="source-vendor">Vendor item</span>') : ''].filter(Boolean).join(' · ');
   let r = state ? `<div class="cmp-header">${state}</div>` : '';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
@@ -396,7 +396,7 @@ function lootCard(d) {
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button>` + moreButton(extra) + '</div>' +
     `<div class="loot-extra" id="${extra}" ${openParts.has(extra) ? '' : 'hidden'}><div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category} · ${wikiLink(wikiName(it))}` +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>' +
-    baseHtml(d.base) + tiersHtml(it) + craftBox('loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
+    baseHtml(d.base) + tiersHtml(it) + craftBox(d.example ? 'example' : 'loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div><div class="window comparison">${r}</div></div>`;
 }
 // Items from a game in another language need a moment, when their type is copied for the first time
@@ -409,9 +409,10 @@ function renderLoot() {
   const list = $('#loot-list'), remaining = {};
   $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
   lootInfo();
-  $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
-  $('[data-more="loot-extra"]').toggleAttribute('data-ai', !drops.length);  // without loot only the AI has something to do there
-  list.innerHTML = drops.length ? pobProblem() + drops.slice().reverse().map(lootCard).join('')
+  const example = window.introItem?.('loot');  // while the tour is there (intro.js)
+  $('#all-check').hidden = $('#all-archive').hidden = !drops.length && !example;
+  $('[data-more="loot-extra"]').toggleAttribute('data-ai', !drops.length && !example);  // without loot only the AI has something to do there
+  list.innerHTML = drops.length || example ? pobProblem() + [...drops, example].filter(Boolean).reverse().map(lootCard).join('')
     : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
   // None of the items it is about is left: kept, equipped or archived
   if (checked.length && !$('#ai-all .thinking') && !drops.some(d => checked.includes(d.id))) { checked = []; $('#ai-all').innerHTML = ''; }
@@ -442,8 +443,9 @@ function keptRow(a) {
     L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;
 }
 function renderKept() {
-  $('#kept').hidden = !kept.length;
-  $('#kept-list').innerHTML = kept.slice().reverse().map(keptRow).join('');
+  const all = [...kept, window.introItem?.('kept')].filter(Boolean);
+  $('#kept').hidden = !all.length;
+  $('#kept-list').innerHTML = all.reverse().map(keptRow).join('');
 }
 $('#kept-check').addEventListener('click', e => askAi($('#ai-kept'), '/api/ai/kept', {}, e.target, L('Kept items')));
 $('#kept').addEventListener('click', async e => {

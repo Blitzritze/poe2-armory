@@ -512,6 +512,16 @@ def show_example(kind: str) -> None:
     EXAMPLE.update(id=EXAMPLE["id"] + 1, kind=kind, title=title, text=text)
 
 
+EXAMPLE_STASH = {name: {"amount": n} for name, n in introduction.STASH.items()}
+
+
+def example_item() -> dict:
+    """An item for the loot tab while the tour is there, compared with what you wear like any other. It is in no file."""
+    out = drop_with_comparison({"id": "example", "time": now(), "text": introduction.ITEM, "vendor": False}, state(), EXAMPLE_STASH, [], pob_ready())
+    item = out["item"]
+    return with_words({**out, "example": True}, item["base"], item["class"], *(z for m in item["mods"] for z in m["lines"]), *introduction.STASH)
+
+
 def example_card() -> dict:
     d, card = dictionary(), introduction.CARD
     word = d.shown if d else lambda t: t
@@ -4431,7 +4441,7 @@ def craft_item(where: str, id_: str) -> tuple[dict | None, str, str | None]:
         equip, raw = read_gear()
         same = raw.get(id_) == poeitem.SAME  # the weapon of set 1 is also in set 2
         return (equip.get(id_) if not same else None), raw.get(id_) or "", id_
-    d = next((x for x in (read_drops() if where == "loot" else read_kept()) if x["id"] == id_), None)
+    d = {"text": introduction.ITEM} if where == "example" else next((x for x in (read_drops() if where == "loot" else read_kept()) if x["id"] == id_), None)
     item = poeitem.parse(d["text"]) if d else None
     if not item:
         return None, "", None
@@ -4467,9 +4477,9 @@ def craft_advice(where: str, id_: str) -> dict:
 
 def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     """The steps of crafts.py for one item, with what every modifier would change for the character: {"steps", "way", "pob", "pending"}. slot: where it is worn or would be worn."""
-    stash, own = read_stash()["items"], crafts.affixes(item)
+    stash, own = EXAMPLE_STASH if where == "example" else read_stash()["items"], crafts.affixes(item)
     found = crafts.steps(item, stash)
-    asked, known, out = pob_more()
+    asked, known, out = pob_more() if where != "example" else (None, None, {"pob": None, "pending": 0})  # its numbers would take a minute, for nothing
     if known and not known["problems"] and slot and (worn_ := read_gear()[0].get(slot)) and poeitem.slot_type(item["class"]) in ("weapon", "offhand") and worn_["class"] != item["class"]:
         known, out["other_weapon"] = None, True  # another kind of weapon can take the offhand away, and skills that need yours
     n = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
@@ -5775,21 +5785,22 @@ def add_summary(comparison: dict | None, z: dict) -> None:
 def drops_with_comparison() -> list[dict]:
     z, stash = state(), read_stash()["items"]
     archive, asked = archived_drops(), pob_ready()
-    out = []
-    for d in read_drops():
-        item = poeitem.parse(d["text"])
-        market = market_info(item)
-        comparison = with_replaced(poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)), item) if item else None
-        pob_for(item, d["text"], comparison, z["equip"], asked)
-        add_summary(comparison, z)
-        h = craft_origin(d, z["equip"], archive) if item and not market else None
-        out.append({**d, "item": gamedata.enrich(item), "market": market, "crafting": crafts.short(crafts.steps(item, stash, False)),
-                    "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
-                    "comparison": comparison,
-                    "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,
-                    "verdict": ai_verdict(item["name"], d["time"]) if item else None,
-                    "waystone": endgame.waystone_check(item, focus()) if endgame.is_waystone(item) else None})
-    return out
+    return [drop_with_comparison(d, z, stash, archive, asked) for d in read_drops()]
+
+
+def drop_with_comparison(d: dict, z: dict, stash: dict, archive: list[dict], asked: pob_calc.Asked | None) -> dict:
+    item = poeitem.parse(d["text"])
+    market = market_info(item)
+    comparison = with_replaced(poeitem.compare(item, z["equip"], z["char"], d["vendor"] or bool(market)), item) if item else None
+    pob_for(item, d["text"], comparison, z["equip"], asked)
+    add_summary(comparison, z)
+    h = craft_origin(d, z["equip"], archive) if item and not market else None
+    return {**d, "item": gamedata.enrich(item), "market": market, "crafting": crafts.short(crafts.steps(item, stash, False)),
+            "base": gamedata.better_base(item, int(z["char"].get("level") or 1)),
+            "comparison": comparison,
+            "craft": {k: h[k] for k in ("kind", "name", "time")} if h else None,
+            "verdict": ai_verdict(item["name"], d["time"]) if item else None,
+            "waystone": endgame.waystone_check(item, focus()) if endgame.is_waystone(item) else None}
 
 
 def stash_names() -> list[str]:
@@ -6004,6 +6015,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/death":
                 return self._json(death_shown(death_answer(q.get("time", [None])[0])))
+            if u.path == "/api/introduction/item":
+                return self._json(example_item())
             if u.path == "/api/craft":
                 return self._json(craft_advice(q["from"][0], q["id"][0]) if q.get("id") and q.get("from") else craft_worn())
             if u.path == "/api/quests":

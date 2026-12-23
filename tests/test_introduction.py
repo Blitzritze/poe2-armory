@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
 
@@ -20,6 +21,53 @@ import server  # noqa: E402
 from test_page import STATIC, Page  # noqa: E402
 
 ALWAYS = [f for f in introduction.FEATURES if f not in introduction.OFF_AT_FIRST]
+
+
+CODE_OF_THE_TOUR = (STATIC / "intro.js").read_text(encoding="utf-8")
+
+
+class Tree(HTMLParser):
+    """The elements of a page with what is around them, for the simple selectors of the tour."""
+    EMPTY = ("input", "img", "br", "hr", "meta", "link", "path", "circle", "rect", "source")
+
+    def __init__(self, page):
+        super().__init__()
+        self.all, self.open = [], []
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        e = Element(tag, dict(attrs), self.open[-1] if self.open else None)
+        self.all.append(e)
+        if tag not in self.EMPTY:
+            self.open.append(e)
+
+    def handle_startendtag(self, tag, attrs):
+        self.all.append(Element(tag, dict(attrs), self.open[-1] if self.open else None))
+
+    def handle_endtag(self, tag):
+        while self.open and self.open.pop().tag != tag:
+            pass
+
+
+class Element:
+    def __init__(self, tag, attributes, parent):
+        self.tag, self.attributes, self.parent = tag, attributes, parent
+        self.id, self.classes = attributes.get("id") or "", (attributes.get("class") or "").split()
+        self.tab = self.id[4:] if tag == "section" and self.id.startswith("tab-") else parent.tab if parent else ""
+
+    def up(self):
+        return [] if self.parent is None else [self.parent, *self.parent.up()]
+
+    def fits(self, selector):
+        """The last part of the selector is enough: “#a > .b” is .b."""
+        last = re.split(r"[ >,]+", selector)[-1]
+        if last.isalpha():
+            return self.tag == last and self.parent.fits(selector.split(" > ")[0])
+        if last.startswith("#"):
+            return self.id == last[1:]
+        if m := re.fullmatch(r'\[([\w-]+)="([\w-]+)"\]', last):
+            return self.attributes.get(m[1]) == m[2]
+        return last.startswith(".") and last[1:] in self.classes
 
 
 class Introduction(unittest.TestCase):
@@ -106,6 +154,39 @@ class Introduction(unittest.TestCase):
             server.introduction_action({"seen": "ai"})
             self.assertEqual(ai._read()["introduction"]["seen"], introduction.after(x if isinstance(x, dict) else {}, {"seen": []})["seen"])
 
+    def test_the_place_at_which_the_tour_was_stopped(self):
+        server.begin_introduction()
+        self.assertEqual(server.introduction_shown()["place"], "")
+        for d, place in (({"seen": [], "tour": True, "place": "campaign"}, "campaign"), ({"hints": False}, "campaign"), ({"seen": ["ai"]}, "campaign"), ({"place": ""}, ""), ({"place": "x" * 90}, "x" * 20)):
+            self.assertEqual(server.introduction_action(d)["place"], place, d)
+        self.assertEqual(ai._read()["introduction"]["seen"], ["ai"])
+
+    # --- The example for the loot tab ---
+
+    def test_the_example_item_is_compared_like_any_other(self):
+        before = {p.name: p.read_bytes() for p in (self.base / "A").iterdir() if p.is_file()}
+        server.new_drop(introduction.ITEM)
+        real, d = server.drops_with_comparison()[-1], server.example_item()
+        self.assertEqual({k: v for k, v in d["comparison"].items()}, real["comparison"])
+        self.assertLessEqual(set(real), set(d))
+        self.assertEqual((d["id"], d["example"], d["item"]["base"]), ("example", True, introduction.RING))
+        self.assertEqual([va["slot"] for va in d["comparison"]["variants"]], ["ring1", "ring2"])
+        self.assertEqual(d["item"]["requirements"], {}, "a character of level 1 can wear it, too")
+        server.write_drops([])
+        server.example_item()
+        self.assertEqual({p.name for p in (self.base / "A").iterdir() if p.is_file() and p.name not in before and "example" in p.read_text(encoding="utf-8", errors="replace").lower()}, set(), "it is in no file")
+
+    def test_what_the_example_can_become(self):
+        """With a stash of its own, because a new player has none, and one step in every group."""
+        rings = {"normal": [["Sanguine", 1, 16, ["IncreasedLife"], "+(30-39) to maximum Life"], ["of the Fox", 2, 22, ["Dexterity"], "+(13-16) to Dexterity"], ["Test", 1, 1, ["Test"], "+(1-2) to Test"], ["of Test", 2, 1, ["Test2"], "+(1-2) to Test 2"]]}
+        with mock.patch.object(server.gamedata, "_read", lambda name, default: {"format": server.gamedata.FORMAT, "pages": {"Rings": rings}} if name == "mods.json" else default):
+            item, text, slot = server.craft_item("example", "example")
+            d = server.craft_advice("example", "example")
+        self.assertEqual((item["base"], text), (introduction.RING, introduction.ITEM))
+        self.assertIn(slot, ("ring1", "ring2"))
+        self.assertEqual([(s["do"], s["sort"]) for s in d["steps"]][-3:], [("exalt", "open"), ("chaos", "loses"), ("vaal", "ruin")])
+        self.assertIsNone(d["pob"])
+
     # --- Examples of the messages ---
 
     def overlay(self, *shows, ago=0):
@@ -153,56 +234,108 @@ class Introduction(unittest.TestCase):
 
 
 class Steps(Page):
-    CODE = """
-        const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), $ = () => ({ nextElementSibling: { outerHTML: '' } }), S = { game: { log: true } };
-        INTRO.state = { active: given.active, new: given.new || [], examples: given.examples || [] };
-        const document = { documentElement: { classList: { contains: () => !!given.overlay } } };
+    """The whole script runs, with a page that only knows which tab is open."""
+    CODE = r"""
+        const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), log = [], listeners = {};
+        let open = given.open || 'character';
+        const element = q => ({ textContent: q, outerHTML: '', nextElementSibling: { outerHTML: '' }, closest: () => null, classList: { contains: c => (c === 'active' ? q === '#tab-' + open : false) }, click: () => { open = q.match(/data-tab="(\w+)"/)[1]; log.push('click ' + open); } });
+        const window = {}, document = { documentElement: { classList: { contains: () => !!given.overlay } }, hasFocus: () => given.focus !== false, querySelector: () => given.dialog || null, addEventListener: () => {} };
+        const api = async (path, d) => { log.push(d || path); return INTRO.state; };
+        const page = new Function('L', '$', '$$', 'window', 'document', 'S', 'esc', 'api', 'given', code + `
+            INTRO.state = { active: [], new: [], examples: [], ...given.state };
+            return { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab };`)
+            (L, q => (q === '[data-intro-hints]' ? null : element(q)), () => [], window, document, { game: { log: true } }, x => x, api, given);
+        const { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab } = page;
     """
-    NAMES = ["INTRO", "introHas", "introOverlay", "INTRO_FEATURES", "tourSteps", "introNew", "featureSteps"]
+    ALL = {"active": ["ai", "pob", "log_tree", "log_quests", "overlay", "room", "endgame"], "examples": ["level", "card", "kept", "ai", "tracker"]}
 
     def steps(self, what, *cases):
-        code = (STATIC / "intro.js").read_text(encoding="utf-8")
-        table = re.search(r"^const INTRO_FEATURES = (\{.*?\});", code, re.M | re.S)[1]
-        names = [n for n in self.NAMES if n != "INTRO_FEATURES"]
-        return self.run_page("intro.js", names, f"const INTRO_FEATURES = {table};{self.CODE}return {what};", *cases)
+        return self.run_page("intro.js", [], f"{self.CODE}{what}", *cases)
 
-    def test_the_tour_only_shows_what_is_switched_on(self):
-        few, all_ = self.steps("tourSteps()", {"active": []}, {"active": ["ai", "pob", "overlay", "endgame"], "examples": ["level"], "overlay": True})
-        self.assertEqual(few, ["loot", "character", "campaign", "tree", "skills", "stash", "goals", "modes", "end"])
-        self.assertEqual(all_, ["loot", "character", "pob", "campaign", "endgame", "tree", "skills", "stash", "advisor", "modes", "overlay", "messages", "end"])
+    def function(self, name):
+        """The code of a function or a constant, for the scenarios that replace the rest."""
+        return re.search(rf"^(?:function {name}\(.*?^\}}|const {name} = [^\n]*)", CODE_OF_THE_TOUR, re.M | re.S)[0]
+
+    def test_the_tour_goes_through_every_tab(self):
+        page = (STATIC / "index.html").read_text(encoding="utf-8")
+        tabs = set(re.findall(r'<section id="tab-(\w+)"', page))
+        for state in ({}, self.ALL):
+            chapters, steps, texts = self.steps("INTRO.steps = tourSteps(); return [introChapters(), INTRO.steps, Object.keys(INTRO_TABS)];", {"state": state})[0]
+            self.assertEqual(chapters[-1], "", "what is outside of the tabs comes last")
+            self.assertEqual((set(chapters[:-1]), len(chapters)), (tabs, len(tabs) + 1), "every tab, and none of them twice")
+            self.assertEqual(set(texts), tabs)
+            self.assertEqual(len(steps), len(set(steps)))
+
+    def test_every_part_of_every_tab_is_shown(self):
+        """Something new in a tab needs a step. A step counts for the window it lights up, for what is in it and for what is around it."""
+        lit = re.findall(r"(introWindow\()?'([#.\[][^']+)'", " ".join(re.findall(r"target: \[(.*?)\](?:, title|, open)", CODE_OF_THE_TOUR)))
+        tree = Tree((STATIC / "index.html").read_text(encoding="utf-8"))
+        shown = [next((x for x in e.up() if whole and "window" in x.classes), e) for e in tree.all for whole, q in lit if e.fits(q)]
+        parts = [e for e in tree.all if e.tab and ("window" in e.classes or e.tag == "details") and not any(x.tag == "dialog" for x in e.up())]
+        self.assertGreater(len(parts), 15)
+        missing = [f"{e.tab}: {e.id or e.attributes}" for e in parts if not any(e is s or e in s.up() or s in e.up() for s in shown)]
+        self.assertEqual(missing, [])
+
+    def test_only_what_is_switched_on(self):
+        few, all_ = (set(x) for x in self.steps("return tourSteps();", {"state": {}}, {"state": self.ALL, "overlay": True}))
+        self.assertEqual(all_ - few, {"ask", "pob", "wanted", "checklist", "advisor", "answers", "knows", "overlay", "messages"})
+        self.assertLessEqual(few, all_)
+        texts = self.steps("return tourSteps().filter(s => !['set_ai', 'set_pob', 'end'].includes(s)).map(s => { const x = INTRO_STEPS[s](); return [s, [x.title, x.text, x.extra, ...(x.more || []).filter(Boolean)].join(' ')]; });", {"state": {}})[0]
+        self.assertEqual([s for s, x in texts if re.search(r"\bAI\b|With Path of Building 2", x)], [], "without an AI nothing talks about it")
+
+    def test_you_open_the_tabs_yourself(self):
+        steps = self.steps("return withTabs(tourSteps()).map(s => [s, introTabOf(s)]);", {"state": self.ALL})[0]
+        now = ""
+        for s, tab in steps:
+            self.assertEqual(s.startswith("open:"), bool(tab) and tab != now, s)
+            now = tab or now
+        self.assertEqual(self.steps("return withTabs(featureSteps(given.list));", {"state": self.ALL, "list": ["ai"]}, {"state": self.ALL, "list": ["pob", "log_tree"]}),
+                         [["open:advisor", "advisor", "answered"], ["open:character", "pob", "wanted", "open:tree", "log_tree"]])
+        self.assertEqual(re.findall(r"^.*\bshowTab\(.*$", CODE_OF_THE_TOUR, re.M), [x for x in CODE_OF_THE_TOUR.split("\n") if "only on the way back" in x], "nothing else changes the tab")
+
+    def test_to_the_next_step_and_back(self):
+        go = """
+            const INTRO = { steps: ['welcome', 'open:loot', 'loot', 'kept', 'open:stash', 'stash', 'end'], at: given.at }, introTabOf = s => (s.startsWith('open:') ? s.slice(5) : { loot: 'loot', kept: 'loot', stash: 'stash' }[s] || '');
+            const $ = q => ({ classList: { contains: () => q === '#tab-' + given.open } }), log = [], introEnd = () => log.push('end'), introShow = () => log.push(INTRO.steps[INTRO.at]);
+            introGo(given.at + given.way, given.way); return log;"""
+        cases = [({"at": 0, "way": 1, "open": "character"}, "open:loot"), ({"at": 0, "way": 1, "open": "loot"}, "loot"), ({"at": 3, "way": 1, "open": "loot"}, "open:stash"),
+                 ({"at": 5, "way": -1, "open": "stash"}, "kept"), ({"at": 6, "way": 1, "open": "stash"}, "end")]
+        out = self.run_page("intro.js", ["introGo"], go, *(c for c, _ in cases))
+        self.assertEqual(out, [[x] for _, x in cases], "a tab that is already open needs no click, and on the way back nobody clicks again")
+
+    def test_skipping_a_tab(self):
+        out = self.steps("INTRO.steps = ['start', ...withTabs(tourSteps())]; INTRO.at = INTRO.steps.indexOf(given.from); return INTRO.steps[introNextTab()] || null;",
+                         *({"state": {}, "from": s} for s in ("loot", "craft", "open:campaign", "set_data", "end")))
+        self.assertEqual(out, ["open:character", "open:character", "open:endgame", "profiles", None])
 
     def test_what_belongs_to_the_overlay_waits_for_it(self):
-        new = {"active": [], "new": ["ai", "overlay", "room"]}
-        self.assertEqual(self.steps("introNew()", new, {**new, "overlay": True}), [["ai"], ["ai", "overlay", "room"]])
+        new = {"state": {"new": ["ai", "overlay", "room"]}}
+        self.assertEqual(self.steps("return introNew();", new, {**new, "overlay": True}), [["ai"], ["ai", "overlay", "room"]])
 
     def test_the_steps_of_a_feature(self):
-        for examples, steps in (([], [["advisor"], ["overlay"], ["pob", "log_tree"]]), (["level", "ai"], [["advisor", "answered"], ["overlay", "messages"], ["pob", "log_tree"]])):
-            self.assertEqual(self.steps("featureSteps(given.list)", *({"active": [], "examples": examples, "list": x} for x in (["ai"], ["overlay"], ["pob", "log_tree"]))), steps)
+        for examples, steps in (([], [["advisor"], ["overlay"], ["pob", "wanted", "log_tree"]]), (["level", "ai"], [["advisor", "answered"], ["overlay", "messages"], ["pob", "wanted", "log_tree"]])):
+            self.assertEqual(self.steps("return featureSteps(given.list);", *({"state": {"examples": examples}, "list": x} for x in (["ai"], ["overlay"], ["pob", "log_tree"]))), steps)
 
     def test_only_the_window_somebody_is_working_in(self):
         """The overlay calls itself visible even while it is closed. It must not use up what nobody sees."""
-        code = (STATIC / "intro.js").read_text(encoding="utf-8")
-        body = re.search(r"^window\.introState = (j => \{.*?^\});", code, re.M | re.S)[1]
+        body = re.search(r"^window\.introState = (j => \{.*?^\});", CODE_OF_THE_TOUR, re.M | re.S)[1]
         out = self.run_page("intro.js", ["introHas", "introOverlay", "introNew"], f"""
             const log = [], $ = () => null, INTRO = {{ dialog: null, had: new Set() }}, document = {{ hasFocus: () => given.focus, querySelector: () => given.dialog, documentElement: {{ classList: {{ contains: () => true }} }} }};
-            const introBegin = (steps, tour) => log.push([steps, tour]), introSeen = list => log.push(list), tourSteps = () => ['loot'], featureSteps = list => list;
+            const introBegin = (steps, tour) => log.push([steps, tour]), introSend = d => log.push(d), tourSteps = () => ['loot'], featureSteps = list => list, withTabs = x => x;
             const state = {body};
             state(given.state); state(given.state); return log;""", *({"focus": f, "dialog": d, "state": s} for f, d, s in (
                 (False, None, {"tour": True, "new": [], "active": []}), (False, None, {"tour": False, "new": ["pob"], "active": ["pob"]}), (True, {}, {"tour": False, "new": ["pob"], "active": ["pob"]}),
                 (True, None, {"tour": False, "new": ["pob"], "active": ["pob"]}), (True, None, {"tour": True, "new": [], "active": []}))))
-        self.assertEqual(out[:4], [[], [], [], [["pob"], [["pob"], False]]], "and only once, the answer of the server can be from before")
+        self.assertEqual(out[:4], [[], [], [], [{"seen": ["pob"]}, [["pob"], False]]], "and only once, the answer of the server can be from before")
         self.assertEqual(out[4][0], [["welcome", "loot"], True])
 
     def test_every_feature_and_every_message_has_a_text(self):
-        code = (STATIC / "intro.js").read_text(encoding="utf-8")
-        steps = set(re.findall(r"^  (\w+): \(\) => \(\{", code, re.M))
-        table = dict(re.findall(r"(\w+): \[([^\]]+)\]", re.search(r"const INTRO_FEATURES = \{(.*?)\};", code, re.S)[1]))
-        self.assertEqual(set(table), set(introduction.FEATURES))
-        self.assertLessEqual({s for v in table.values() for s in re.findall(r"'(\w+)'", v)}, steps)
-        self.assertLessEqual(set(re.findall(r"'(\w+)'", re.search(r"function tourSteps\(\) \{(.*?)\n\}", code, re.S)[1])) - {"endgame", "ai", "pob", "overlay"}, steps)
-        for tab in set(re.findall(r"tab: '(\w+)'", code)):
-            self.assertIn(f'<section id="tab-{tab}"', (STATIC / "index.html").read_text(encoding="utf-8"))
-        self.assertEqual(re.findall(r"^  (\w+): \[", re.search(r"const INTRO_MESSAGES = \{(.*?)\n\};", code, re.S)[1], re.M), introduction.messages(("messages", "card", "tracker", "answers"), True, True))
+        features, messages, steps = self.steps("return [INTRO_FEATURES, Object.keys(INTRO_MESSAGES), Object.keys(INTRO_STEPS)];", {})[0]
+        self.assertEqual(set(features), set(introduction.FEATURES))
+        used = {s for x in features.values() for s in x} | {s for state in ({}, self.ALL) for over in (False, True) for s in self.steps("return tourSteps();", {"state": state, "overlay": over})[0]}
+        self.assertEqual(set(steps) - used, {"welcome", "start"}, "no step that never comes")
+        self.assertLessEqual(used, set(steps))
+        self.assertEqual(messages, introduction.messages(("messages", "card", "tracker", "answers"), True, True))
 
 
 class Overlay(Page):
