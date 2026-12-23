@@ -6719,7 +6719,7 @@ def setup_status() -> dict:
         {"id": "quests", "title": "Quest rewards", "required": False, "done": bool(ok.get("quests") or lv <= 2 or quests_n),
          "info": f"{quests_n} done", "why": "Resistance, life and spirit rewards are part of the calculation."},
         {"id": "character_panel", "title": "Character panel", "required": False, "done": bool(a),
-         "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. at level {a.get('level')}" if a else "",
+         "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. {a['time'][11:16]} at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
          "info": f"Current {current_n} points, target {target_n}", "why": "The app shows what is missing according to your guide and which point comes next." if no_ai else
