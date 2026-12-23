@@ -2705,7 +2705,8 @@ def check_loop() -> None:
         LOADING.plan("tree", "images", "patch", "game_data")
         for part, job in ((None, lambda: gamedata.monsters(load=True)),  # a small file a week, for armour and evasion in per cent
                           (None, load_skill_names),
-                          (None, complete_gear), ("tree", load_tree), ("images", load_images), (None, lambda: C is None or load_missing_supports()), ("patch", check_patch), ("game_data", game_data)):
+                          (None, complete_gear), ("tree", load_tree), (None, lambda: C is None or load_missing_supports()), ("patch", check_patch), ("game_data", game_data),
+                          ("images", load_images)):  # last, because the tour waits for the others and an image is also loaded when it is shown
             try:
                 job()
             except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time, and the others go on
