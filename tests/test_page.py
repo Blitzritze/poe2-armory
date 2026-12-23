@@ -468,6 +468,16 @@ class Clicks(Page):
     def handler(self, box: str) -> str:
         return re.search(re.escape(f"$('{box}').addEventListener('click', ") + r"(async e => \{\n.*?^\})\);", (STATIC / "app.js").read_text(encoding="utf-8"), re.S | re.M)[1]
 
+    def test_a_click_that_cannot_be_saved(self):
+        """On a full disk “Keep” and “Archive” did nothing, and nobody said why. Only “Equip” had a message."""
+        actions = {"keep": {"id": "a"}, "archive": {"ids": ["a"]}, "source": {"id": "a", "vendor": True}, "equip": {"id": "a", "slot": "ring1", "keep_old": False}}
+        shown = self.run_page("app.js", [], f"""
+            const [action, refused] = given, out = [], drops = [{{ id: 'a' }}], button = {{ dataset: {{ id: 'a', action, slot: 'ring1', vendor: '1' }} }};
+            const api = async (path, data) => {{ out.push([path, data]); if (refused) throw new Error('No space left on device'); }};
+            const showMessage = m => out.push(m), loadDrops = async () => {{ out.push('list'); }}, poll = () => out.push('state'), askEquip = async () => ({{ keep_old: false }});
+            return ({self.handler('#loot-list')})({{ target: {{ closest: () => button }} }}).then(() => out);""", *([a, refused] for a in actions for refused in (False, True)))
+        self.assertEqual(shown, [x for a, data in actions.items() for x in ([[f"/api/drops/{a}", data], "list", "state"], [[f"/api/drops/{a}", data], "No space left on device"])])
+
     def test_the_question_about_a_kept_item_has_its_name_from_the_game(self):
         shown = self.run_page("app.js", [], f"""
             const out = [], kept = [{{ id: 'a', item: {{ name: 'Sapphire Ring' }} }}], G = t => ({{ 'Sapphire Ring': 'Saphirring' }})[t] || t, L = (x, ...w) => (Array.isArray(x) ? String.raw({{ raw: x }}, ...w) : x);

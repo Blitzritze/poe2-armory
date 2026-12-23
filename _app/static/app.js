@@ -528,16 +528,11 @@ $('#loot-list').addEventListener('click', async e => {
   const d = k && drops.find(x => x.id === k.dataset.id);
   if (!d) return;
   if (k.dataset.action === 'ai') return askAi($('#answer-' + d.id), '/api/ai/check', { ids: [d.id] }, k, G(d.item?.name || ''));
-  if (k.dataset.action === 'source') { await api('/api/drops/source', { id: d.id, vendor: !!k.dataset.vendor }); return loadDrops(); }
-  if (k.dataset.action === 'archive') { await api('/api/drops/archive', { ids: [d.id] }); await loadDrops(); return poll(true); }
-  if (k.dataset.action === 'keep') { await api('/api/drops/keep', { id: d.id }); await loadDrops(); return poll(true); }
-  if (k.dataset.action === 'equip') {
-    const slot = k.dataset.slot;
-    const choice = await askEquip(d, slot);
-    if (!choice) return;
-    try { await api('/api/drops/equip', { id: d.id, slot, ...choice }); } catch (err) { return showMessage(err.message); }
-    await loadDrops(); poll(true);
-  }
+  const slot = k.dataset.slot, choice = k.dataset.action === 'equip' ? await askEquip(d, slot) : {};
+  if (!choice) return;
+  const data = { source: { id: d.id, vendor: !!k.dataset.vendor }, archive: { ids: [d.id] }, keep: { id: d.id }, equip: { id: d.id, slot, ...choice } }[k.dataset.action];
+  try { await api('/api/drops/' + k.dataset.action, data); } catch (err) { return showMessage(err.message); }
+  await loadDrops(); poll(true);
 });
 let checked = [];  // the items the answer above the loot is about
 $('#all-check').addEventListener('click', e => {
@@ -550,7 +545,8 @@ $('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/a
 $('#all-archive').addEventListener('click', async () => {
   const ids = drops.map(d => d.id);  // items copied while the question is open stay
   if (!ids.length || !await askYesNo(L`Move ${ids.length} item${ids.length === 1 ? '' : 's'} to the archive?`, L('Archive', 'button'))) return;
-  await api('/api/drops/archive', { ids }); $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
+  try { await api('/api/drops/archive', { ids }); } catch (e) { return showMessage(e.message); }
+  $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
 });
 
 // ---------- Stash ----------
