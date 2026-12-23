@@ -42,10 +42,15 @@ def plain(text, length: int = 400) -> str:
     return re.sub(r"[ \t]+", " ", re.sub(r"[{}\r]", "", t)).strip()[:length]
 
 
+def whole(x) -> int | None:
+    """The number of a field. Some programs write every number with a point: 31.0."""
+    return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) < 1e6 else None
+
+
 def levels(x: dict) -> list[int] | None:
     """[from, to], None if it always applies. The format also allows a single number: from this level on."""
     v = x.get("level_interval")
-    v = [n for n in (v if isinstance(v, list) else [v]) if isinstance(n, int) and not isinstance(n, bool)][:2]
+    v = [n for n in map(whole, v if isinstance(v, list) else [v]) if n is not None][:2]
     if not v:
         return None
     a, b = v[0], v[1] if len(v) == 2 else 100
@@ -244,7 +249,7 @@ def gear(d: dict, bases: set[str] = frozenset()) -> list[dict]:
     for x in entries(d, "inventory_slots"):
         key = str(x.get("inventory_id"))
         names = SLOTS.get(key, [key[:30]])
-        nr = x.get("slot_x") if isinstance(x.get("slot_x"), int) else 0
+        nr = whole(x.get("slot_x")) or 0
         unique = plain(x.get("unique_name"), 80)
         item, values, optional, note = item_text(plain(x.get("additional_text"), 2500), bases)
         e = {"slot": names[nr] if 0 <= nr < len(names) else f"{names[0]} {nr + 1}"}
