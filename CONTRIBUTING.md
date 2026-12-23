@@ -117,14 +117,20 @@ The changelog is not made from these messages. Commits are for people who read t
 
 ## Publishing a version
 
-Version numbers are `major.feature.patch`. The commits since the last version say which one is next:
+Version numbers are `major.feature.patch`, as in [Semantic Versioning](https://semver.org/). Instead of an API, what counts here is what players have: a new version must still work with their characters, their settings and everything else that is stored. The commits since the last version say which one is next:
 
 - **Patch** (1.2.1): only fixes, no `feat`
 - **Feature** (1.3.0): something new, at least one `feat`. Everything that is stored keeps working
 - **Major** (2.0.0): rare, a breaking change. Players have to do something themselves, something important is gone, or the app changes completely
 
 1. Write what has changed for players into `CHANGELOG.md`, with the date. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
-2. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog. The commit is called `build(release): 1.3.0`.
-3. Push a tag like `v1.2.3`. GitHub runs the tests, builds the package, starts it once and publishes the release.
+2. Run the seven tests that calculate with the real Path of Building 2. GitHub does not have it, so nobody else does. It has to be installed, and they take up to two minutes:
+
+   ```
+   $env:ARMORY_POB = 1; python -m unittest tests.test_pob_calc
+   ```
+
+3. Set `VERSION` in `_app\updates.py`. The tests check that it matches the changelog. The commit is called `build(release): 1.3.0`.
+4. Push a tag like `v1.2.3`. GitHub runs the tests, builds the package, starts it once and publishes the release.
 
 To try a package before: `python _app\tools\package.py build`, then `python _app\tools\try_package.py build`. The versions of Python, its packages and Electron are in `_app\tools\runtime.json` with their checksums. Changing one of them makes the next update bigger, because players then need the whole package.
