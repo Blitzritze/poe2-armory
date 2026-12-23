@@ -2314,7 +2314,7 @@
     "The tiers of the modifiers are added by themselves as soon as the game data are loaded.": "遊戲資料載入後，詞綴階級會自動補上。",
     "Path of Building 2 has only calculated them for the sets that are active there.": "Path of Building 2 只計算了在那裡啟用的組合。",
     "They are for weapon set {0}. Choose set 1 in Path of Building 2, then generate and copy the code again.": "這些是第 {0} 套武器的數值。請在 Path of Building 2 選擇第 1 套，再重新產生並複製代碼。",
-    "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2 中有Flask 或 Charm 處於開啟狀態，因此數值比遊戲中高。請在那裡關閉，再重新產生並複製代碼。",
+    "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2 中有 Flask 或 Charm 處於開啟狀態，因此數值比遊戲中高。請在那裡關閉，再重新產生並複製代碼。",
     "Quest rewards read from Path of Building 2: {0}": "已從 Path of Building 2 讀取任務獎勵：{0}",
     "Character panel read from Path of Building 2: level {0}, {1} Life.": "已從 Path of Building 2 讀取角色視窗：等級 {0}，生命 {1}。",
     "The character panel only fits together with the gear of the code. Missing: {0}": "角色視窗只與代碼中的裝備相符。缺少：{0}",
