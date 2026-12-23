@@ -9,7 +9,7 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
 # Takes these functions, or constants of one line and objects, out of a script of the page and runs a scenario with them
 RUN = r"""
-const fs = require('fs'), [file, names, scenario, cases] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8');
+const fs = require('fs'), [file, names, scenario, cases] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');  // Git gives them other line endings on Windows
 const parts = JSON.parse(names).map(n => {
   const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || code.match(new RegExp(`^const ${n} = \\{\\n[^]*?^};`, 'm')) || code.match(new RegExp(`^const ${n} = .*`, 'm'));
   if (!m) throw new Error(`${n} is not in ${file}`);

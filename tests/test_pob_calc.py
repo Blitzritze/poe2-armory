@@ -1104,7 +1104,10 @@ class Real(unittest.TestCase):
                         c.wait(1)
                     self.assertEqual({x["name"]: x["set"] for x in pob_calc.own_skills(known["sets"], known["parts"])}, {"Boneshatter": 3 - n, "Lightning Arrow": n, "Spark": n})
             finally:
+                running = c.process and c.process.process
                 c.stop()
+                if running:
+                    running.wait(10)  # until then Windows does not delete its files
 
     def test_the_offhand_stays(self):
         """A weapon that is tried out takes the offhand off if it needs both hands. The program does not know that a sceptre needs only one."""
