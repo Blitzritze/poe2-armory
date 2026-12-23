@@ -182,6 +182,16 @@ class Dictionary(unittest.TestCase):
             kept = [{"item": {"name": "Storm Entangle", "rarity": "Rare"}, "ai": "Storm Entangle, Entangle"}]
             self.assertEqual(server.names_of_game({"kept": kept}, self.d), {"Storm Entangle": "Storm Entangle", "Entangle": "Umschlingung"})
 
+    def test_the_name_of_the_last_copied_item(self):
+        """The hint of the light at the top said “Last copied: Sapphire Ring” in a German game."""
+        with mock.patch.dict(server.STATUS, {"last": {"time": "2026-12-23 20:00:00", "name": "Sapphire Ring", "target": "Drops"}}):
+            for d, name in ((self.d, "Saphirring"), (None, "Sapphire Ring")):
+                with mock.patch.object(server, "dictionary", lambda d=d: d):
+                    self.assertEqual(server.shown_status()["last"]["name"], name)
+            self.assertEqual(server.STATUS["last"]["name"], "Sapphire Ring")
+            server.STATUS["last"] = None
+            self.assertIsNone(server.shown_status()["last"])
+
     def test_words_for_search_strings(self):
         self.assertIn("Item Class: Rings = Gegenstandsklasse: Ringe", gl.glossary(self.d))
 

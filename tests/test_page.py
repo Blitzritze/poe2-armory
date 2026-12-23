@@ -464,6 +464,18 @@ class SmallChanges(Page):
         self.assertEqual(shown, ["−0.02", "+0.05", "+0.05", "−142", "−0.1"])
 
 
+class Clicks(Page):
+    def handler(self, box: str) -> str:
+        return re.search(re.escape(f"$('{box}').addEventListener('click', ") + r"(async e => \{\n.*?^\})\);", (STATIC / "app.js").read_text(encoding="utf-8"), re.S | re.M)[1]
+
+    def test_the_question_about_a_kept_item_has_its_name_from_the_game(self):
+        shown = self.run_page("app.js", [], f"""
+            const out = [], kept = [{{ id: 'a', item: {{ name: 'Sapphire Ring' }} }}], G = t => ({{ 'Sapphire Ring': 'Saphirring' }})[t] || t, L = (x, ...w) => (Array.isArray(x) ? String.raw({{ raw: x }}, ...w) : x);
+            const askYesNo = async t => {{ out.push(t); return false; }}, api = async () => out.push('saved');
+            return ({self.handler('#kept')})({{ preventDefault() {{}}, target: {{ closest: () => ({{ dataset: {{ id: 'a', kept: 'remove' }} }}) }} }}).then(() => out);""", 1)[0]
+        self.assertEqual(shown, ["Remove “Saphirring” from the list (sold, salvaged or gone)?"])
+
+
 class OneItem(Page):
     def test_archiving_a_single_item(self):
         """It was “Move all 1 items to the archive?”."""

@@ -460,7 +460,7 @@ $('#kept').addEventListener('click', async e => {
   const a = k && kept.find(x => x.id === k.dataset.id);
   if (!a) return;
   e.preventDefault();  // the button is inside of the line that opens the item
-  if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
+  if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${G(a.item.name)}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
   const choice = k.dataset.kept === 'equip' ? await askEquip(a, k.dataset.slot) : {};
   if (!choice) return;
   try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot, ...choice }); } catch (err) { return showMessage(err.message); }

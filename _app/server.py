@@ -317,6 +317,14 @@ def set_notification(kind: str, title: str, text: str) -> None:
     STATUS["note"] = {"id": old.get("id", 0) + 1, "kind": kind, "title": title, "text": text, "time": now()}
 
 
+def shown_status() -> dict:
+    """STATUS for the page: the item you copied last is called there as in the game."""
+    if is_example():
+        return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note"))}
+    last, d = STATUS["last"], dictionary()
+    return {**STATUS, "last": {**last, "name": d.shown(last["name"])}} if last and d else STATUS
+
+
 def next_point() -> dict | None:
     """Next passive point towards the target tree (next to the current tree)."""
     try:
@@ -6040,7 +6048,7 @@ class Handler(BaseHTTPRequestHandler):
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "weapon_sets": {"possible": poeitem.sets_possible(z["equip"]), "used": poeitem.sets_in_use(z["equip"]),
                                     "same": [s for s, t in read_gear()[1].items() if t == poeitem.SAME]},
-                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": STATUS if not is_example() else {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note"))}, "drops_hash": drops_hash(),
+                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": shown_status(), "drops_hash": drops_hash(),
                     "game": {"log": bool(GAME_LOG) or is_example(), "place": introduction.AREA if is_example() else game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
