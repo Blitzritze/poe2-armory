@@ -27,6 +27,9 @@ OMENS = {  # what an omen does with the next orb: (orb, "prefix" or "suffix" if 
     "Omen of Sinistral Necromancy": ("Desecration", "prefix"), "Omen of Dextral Necromancy": ("Desecration", "suffix"),
     "Omen of Chance": ("Orb of Chance", "not destroyed"), "Omen of the Ancients": ("Orb of Chance", "any unique"), "Omen of Corruption": ("Vaal Orb", "always changes"),
     "Omen of the Blessed": ("Divine Orb", "only implicit"), "Omen of Sanctification": ("Divine Orb", "sanctify"),
+    # The app only says that it does not count them
+    **dict.fromkeys(("Omen of Homogenising Exaltation", "Omen of Catalysing Exaltation"), ("Exalted Orb", "unknown")), "Omen of Homogenising Coronation": ("Regal Orb", "unknown"), "Omen of Light": ("Orb of Annulment", "unknown"),
+    **dict.fromkeys(("Omen of the Sovereign", "Omen of the Liege", "Omen of the Blackblooded", "Omen of Putrefaction", "Omen of Abyssal Echoes"), ("Desecration", "unknown")),
 }
 LEAST_TO_FRACTURE = 4  # modifiers that can be fractured
 NOT_ESTIMATED = 1  # this weight stands in the data if nobody has estimated a modifier yet
@@ -64,7 +67,7 @@ RULES = f"""What the currency does (rules of the app from the texts of the game)
 - Castle materials at the Reforging Bench, once per item, afterwards it is fractured: {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random one.
 - Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
 - Orb of Chance: Normal → Unique, or the item is destroyed. Vaal Orb: corrupts the item, hardly anything can be changed afterwards, and nobody knows how likely each result is.
-- “Crafting with the stash” at an item lists everything in the stash that works on it now. What is missing there does not work. The app does not check fluxes, catalysts, quality, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
+- “Crafting with the stash” at an item lists everything in the stash that works on it now, as far as the app knows. What is missing there does not work or is unknown to the app. The app does not check fluxes, catalysts, quality, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
 
 
 def place(class_: str) -> str | None:

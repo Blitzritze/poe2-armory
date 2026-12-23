@@ -4451,7 +4451,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
         if s.get("unsure"):
             line += "; check in the game whether the item already has a modifier of this group"
         for o in s["omens"]:
-            line += f"; with {o['name']} ({o['amount']}x): {o['does'] if o['does'] not in crafts.KINDS else 'only a ' + o['does']}" + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
+            line += f"; with {o['name']} ({o['amount']}x): {'only a ' + o['does'] if o['does'] in crafts.KINDS else 'the app does not know what it does' if o['does'] == 'unknown' else o['does']}" + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
         lines[-1] = line
         gone.update({m["n"]: m for m in s["loses"]})
     if gone and not briefly:

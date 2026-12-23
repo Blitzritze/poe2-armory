@@ -181,6 +181,16 @@ class Rules(unittest.TestCase):
         self.assertEqual(does(self.steps(text("Rare", "life", "fire"), *crystal), "perfect"), ["removes prefix", "removes suffix"])
         self.assertEqual(does(self.steps(text("Rare", "life", "mana", "shield", "fire"), *crystal), "perfect"), [], "it brings a prefix, so only a prefix can make room")
 
+    def test_omens_the_app_does_not_know(self):
+        """They are named at their step, because they can change everything about it."""
+        s = self.steps(text("Rare", "life", "fire"), "Exalted Orb", "Orb of Annulment", "Preserved Rib", "Omen of Light", "Omen of Homogenising Exaltation", "Omen of Homogenising Coronation", "Omen of Putrefaction")
+        self.assertEqual({k: [(o["name"], o["does"]) for o in x["omens"]] for k, x in s.items() if x["omens"]},
+                         {"exalt": [("Omen of Homogenising Exaltation", "unknown")], "annul": [("Omen of Light", "unknown")], "desecrate": [("Omen of Putrefaction", "unknown")]})
+
+    def test_every_omen_has_words(self):
+        page = re.search(r"^const CRAFT_OMEN = \{(.*?)^\};", (ROOT / "_app" / "static" / "craft.js").read_text(encoding="utf-8"), re.S | re.M)[1]
+        self.assertEqual({does for _, does in crafts.OMENS.values()} - {a or b for a, b in re.findall(r"(?:'([\w ]+)'|\b(\w+)): \(\) =>", page)}, set())
+
     def test_all_tiers_with_their_chances(self):
         life = lambda *orbs: next(m for m in self.steps(text("Rare", "fire", level=40), *orbs)["exalt"]["mods"] if "Life" in m["text"])  # noqa: E731
         m = life("Exalted Orb")
@@ -334,7 +344,7 @@ class ForTheAI(WithApp):
     def text(self, briefly=False, **more):
         orb = lambda n: [{"name": n, "amount": 2, "least": 0}]  # noqa: E731
         odds = {"helps": (.19, .29), "worse": (0, 0), "beats": (0, .004)}
-        steps = [crafts._step("exalt", "open", orb("Exalted Orb"), kinds=["suffix"], mods=self.MODS, odds=odds, omens=[{"name": "Omen of Greater Exaltation", "amount": 1, "does": "two"}]),
+        steps = [crafts._step("exalt", "open", orb("Exalted Orb"), kinds=["suffix"], mods=self.MODS, odds=odds, omens=[{"name": "Omen of Greater Exaltation", "amount": 1, "does": "two"}, {"name": "Omen of Catalysing Exaltation", "amount": 1, "does": "unknown"}]),
                  crafts._step("chaos", "loses", orb("Chaos Orb"), kinds=["prefix", "suffix"], mods=self.MODS, odds=odds, loses=[{"n": 0, "text": "+50(35-54) to maximum Mana", "effect": self.MODS[0]["effect"], "value": -5}]),
                  crafts._step("vaal", "ruin", orb("Vaal Orb"))]
         return server.craft_text({"steps": steps, "pending": 0, "pob": {"ok": True}, **more}, briefly).split("\n")
@@ -343,7 +353,7 @@ class ForTheAI(WithApp):
         self.assertEqual(self.text(), [
             "Crafting with the stash (calculated by the app, effects are for the best tier, chances are estimates of the community from Early Access):",
             "- Exalted Orb (2x) [nothing is lost, only a suffix can come]: helps the build: 19-29%, better than the worn one: under 1%; 2 of 3 possible modifiers help, e.g. "
-            "+(5-20) to Intelligence (9%, Mana +10%); +(5-9) to maximum Mana (10-20%, Mana +4%); with Omen of Greater Exaltation (1x): two",
+            "+(5-20) to Intelligence (9%, Mana +10%); +(5-9) to maximum Mana (10-20%, Mana +4%); with Omen of Greater Exaltation (1x): two; with Omen of Catalysing Exaltation (1x): the app does not know what it does",
             "- Chaos Orb (2x) [can get worse]: helps the build: 19-29%, makes it worse: 0%, better than the worn one: under 1%; 2 of 3 possible modifiers help",
             "- Vaal Orb (2x) [can ruin the item]",
             "- A random loss takes one of these, each equally likely: +50 to maximum Mana (Mana +10%)"])

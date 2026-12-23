@@ -36,7 +36,7 @@ If an older Armory is still running, the new one closes it. After an update the 
 **The app loads everything as soon as it starts**, so that no tab has to load when you open it: the passive tree, images, quests, patch notes, game data and all [damage numbers](#damage-and-the-largest-hits-you-survive). A bar at the bottom right shows how far it is and what it is at. Click it to see every part, × hides it.
 
 - **You can use the app in the meantime.** Whatever you open gets its numbers first.
-- **The damage numbers take the longest**, up to two minutes with many items and skills, depending on your processor. They run with low priority and on one core, so that the game comes first.
+- **The damage numbers take the longest**, up to two minutes with many items and skills, on a slow processor even longer. They run with low priority and on one core, so that the game comes first.
 - **They are kept until the next start.** If nothing has changed since then, all of them are there at once. After an update of the app or of Path of Building 2 they are calculated again.
 - **Crafting waits while you play.** It takes longer than everything else together. While the game is in front, the app only calculates it for an item that you open, and does the rest when you are out of the game.
 - **After a change**, for example a new item, a level or a passive, the app calculates again by itself. The bar only comes back if that takes more than a few seconds.
@@ -186,7 +186,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - After an update from an older version, the chances appear once the app has loaded the game data again.
 
 - The app only shows what works on this item. A Greater or Perfect orb or an Ancient bone is missing if the item level is below its own level, and an essence if the item already has a modifier of this group.
-- Omens you own are listed at the step they change.
+- Omens you own are listed at the step they change. For some of them, such as the Omen of Light, the app does not know yet what they do. It says so, and the chances of the step are without them.
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.
 - Not included: fluxes, catalysts and quality. Flasks, charms and jewels have no steps.

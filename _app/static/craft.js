@@ -51,7 +51,7 @@ const CRAFT_OMEN = {
   prefix: () => L('only a prefix'), suffix: () => L('only a suffix'), two: () => L('two modifiers at once'), 'most prefixes': () => L('as many prefixes as possible'), 'most suffixes': () => L('as many suffixes as possible'),
   'removes prefix': () => L('removes only a prefix'), 'removes suffix': () => L('removes only a suffix'), 'removes lowest': () => L('removes the modifier with the lowest level'),
   'takes two': () => L('removes two modifiers'), 'not destroyed': () => L('the item is not destroyed'), 'any unique': () => L('a random unique item of the same class'), 'always changes': () => L('it always changes something'),
-  'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'),
+  'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'), unknown: () => L('the app does not know what it does, read it in the game'),
 };
 const CRAFT_SORTS = [['sure', () => L('Certain')], ['open', () => L('Random, but nothing is lost')], ['loses', () => L('Random, and it can get worse')], ['ruin', () => L('Can ruin the item')]];
 const CRAFT_ROWS = 5;

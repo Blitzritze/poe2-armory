@@ -96,6 +96,7 @@
     "it always changes something": "항상 무언가 바뀜",
     "only the implicit modifiers change": "고정 속성만 바뀜",
     "it sanctifies the item": "아이템을 축성함",
+    "the app does not know what it does, read it in the game": "앱이 효과를 모르므로 게임에서 확인할 것",
     "Random, and it can get worse": "무작위이며 나빠질 수 있음",
     "Can ruin the item": "아이템을 망칠 수 있음",
     "{0} modifiers can come, {1} of them help your build noticeably.": "나올 수 있는 속성 {0}개 중 {1}개가 빌드에 눈에 띄게 도움이 됩니다.",
