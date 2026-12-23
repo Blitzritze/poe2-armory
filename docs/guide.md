@@ -186,7 +186,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - After an update from an older version, the chances appear once the app has loaded the game data again.
 
 - The app only shows what works on this item. A Greater or Perfect orb or an Ancient bone is missing if the item level is below its own level, and an essence if the item already has a modifier of this group.
-- Omens you own are listed at the step they change. If the app can calculate the chances with the omen, they are next to it. Otherwise, for example with an Omen of Homogenising Exaltation, only the chances without it are there.
+- Omens you own are named below the orb or bone they change. Click the line to see what they do. If the app can calculate the chances with the omen, they are next to it. Otherwise, for example with an Omen of Homogenising Exaltation, only the chances without it are there.
 - **Reforging Bench:** you get it from the quest **Forged in Blood** in Act 1. An item can be reforged once, so mark everything you want to change before that, each modifier with its own material. Sanguar materials raise a modifier by one tier, Forgemarks replace it with a random one, a prefix with a prefix and a suffix with a suffix. Afterwards these modifiers are fractured.
 - A corrupted item only takes a rune in a free socket. For mirrored and sanctified items the app shows no steps.
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.

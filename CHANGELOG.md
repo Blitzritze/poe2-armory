@@ -10,6 +10,7 @@ What has changed for players, newest version first. The app shows this text befo
 ### Changed
 
 - **Crafting knows nine more omens:** the Omens of Light, Putrefaction, Abyssal Echoes, the Sovereign, the Liege and the Blackblooded, both of Homogenising and the one of Catalysing. For the Omens of the Abyssal Lords it lists the modifiers they can bring
+- **Omens you own** already stand in the folded line of the step they change, not only after a click
 - **Forgemarks:** the app lists every modifier that can come, for a prefix only prefixes and for a suffix only suffixes. It also says where the Reforging Bench comes from and that you have to mark everything before you reforge the item
 
 ### Fixed

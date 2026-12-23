@@ -112,10 +112,12 @@ function craftFrame(s, d, inside) {
   const go = s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : each > 1 ? L`One of these can go, each with a chance of about ${craftChance([1 / each, 1 / each])}:` : L('One of these can go:');
   const body = `<div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
     (loses.length ? `<div class="small craft-loses">${go} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
-    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does](o)}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>${craftLord(s, o, d)}`).join('');
-  return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}</span>` +
+    craftWorst(s, loses) + s.omens.map(o => `<div class="small craft-omen">${iconImg([o.name], 'mini-image')}${L`With ${`<b>${esc(G(o.name))}</b>`} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does](o)}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>${craftLord(s, o, d)}`).join('');
+  return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}${craftOmens(s)}</span>` +
     `<span class="craft-sum small">${craftSum(s, d, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
 }
+// The omens that fit, already in the folded line, otherwise nobody looks for them
+const craftOmens = s => s.omens.length ? `<span class="craft-omens small">+ ${s.omens.slice(0, 2).map(o => esc(G(o.name))).join(', ')}${s.omens.length > 2 ? ` +${s.omens.length - 2}` : ''}</span>` : '';
 // The modifiers that an omen can bring, if it is one of an Abyssal Lord
 function craftLord(s, o, d) {
   const his = o.lord ? s.mods.filter(m => m.lord === o.lord).sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : [];
