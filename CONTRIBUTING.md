@@ -49,7 +49,8 @@ Names, comments and the texts in the code are English. The translations are in `
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
 - **No tab loads when it is opened.** Whatever takes longer than a moment belongs in `preload()` in `_app\server.py` or in `preloadTabs()` in `_app\static\loading.js`, with its own part in the bar.
 - **A feature that can be switched on introduces itself.** Add it to `FEATURES` in `_app\introduction.py` and to `active_features()` in `_app\server.py`, and its text to `_app\static\intro.js`. Keep it to one or two sentences.
-- **The tour shows everything.** A new part of a tab needs a step in `INTRO_STEPS` and its place in `tourSteps()`, a test fails otherwise. The app never changes the tab by itself, it asks for the click.
+- **The tour shows everything.** A new part of a tab needs a step in `INTRO_STEPS` and its place in `tourSteps()`, a test fails otherwise. The app never changes the tab or unfolds something by itself: what has to be clicked first belongs into `open` of the step.
+- **What has been clicked stays where it is.** What opens grows downwards or gets a row of its own, so that the button or line does not move away from the mouse.
 - **No AI, no trace of it.** Mark buttons and texts that need one with `data-ai`, and what replaces them with `data-no-ai`. In code, `S.ai.off` tells you that none is set up.
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
 - **No prices.** There is no reliable source for them. The chances in the crafting help are estimates of the community, so a note that says so always stands next to them.

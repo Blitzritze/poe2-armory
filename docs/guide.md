@@ -70,7 +70,7 @@ A new profile takes over only what applies to every character: mechanics, crafti
 
 After the setup of your first character the app offers a tour, in the browser and in the overlay. It explains every part of every tab once, and at the end the switches at the top and the messages on top of the game.
 
-- **You open the tabs yourself.** The app lights up the next tab and waits until you click it.
+- **You open everything yourself.** The app lights up the next tab, or a part that is folded up, and waits until you click it. Then it explains what is inside. What you have opened stays open until you change the tab.
 - **An example in the loot.** A new character has no loot yet, so the tour shows a ring that is compared with your gear, together with what you could craft from it. It is saved nowhere and is gone after the tour.
 - **Skip this tab** goes on with the next one. `Esc` or **×** ends the tour.
 - What is not set up is left out: without an AI or Path of Building 2 the tour does not talk about them, and tells you at the end that you can still switch them on.
