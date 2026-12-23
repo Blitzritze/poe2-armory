@@ -5731,7 +5731,7 @@ class Handler(BaseHTTPRequestHandler):
             quests = char.get("quests") or data.get("quests") or []
             if place := (char.get("sync") or {}).get("place"):
                 quests = [*quests, {"name": "", "area": place}]
-            data = {**data, "names": names_of_game(data, d), "in_game": {**game_language.texts_for({k: data[k] for k in IN_GAME if k in data}, d),
+            data = {**data, "names": names_of_game(data, d), "in_game": {**(data.get("in_game") or {}), **game_language.texts_for({k: data[k] for k in IN_GAME if k in data}, d),
                                                                           **(tree_texts().get("classes") or {} if "char" in data else {}), **_GAME["areas"], **quest_texts(quests)}}
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 

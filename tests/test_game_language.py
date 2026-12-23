@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 import urllib.error
 from pathlib import Path
@@ -345,6 +346,15 @@ class Copying(unittest.TestCase):
             self.assertEqual((q["name"], q["area"], q["reward"]), ("Somebody", "Zikkurat-Lager", "+12 zu Intelligenz"))
         finally:
             gamedata.areas = real
+
+    def test_words_named_for_an_answer_arrive(self):
+        """Other parts of the same answer, such as the skills, bring words of their own. They come on top."""
+        server.set_language_of_game("de")
+        sent = []
+        answer = server.with_words({"slots": [], "skills": [{"name": "Entangle"}]}, "+12 to Intelligence")
+        server.Handler._json(types.SimpleNamespace(_send=lambda code, body, *more: sent.append(json.loads(body))), answer)
+        self.assertEqual(sent[0]["in_game"].get("+12 to Intelligence"), "+12 zu Intelligenz")
+        self.assertIn("Requires", sent[0]["in_game"])
 
     def test_language_changed_in_the_game(self):
         """The game writes its settings file when the player changes the language. The app notices it without a copied item."""
