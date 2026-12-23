@@ -1,8 +1,10 @@
 """Deleting characters: the folder goes to the recycle bin (here to a folder next to it) and comes back from there. Creating new ones."""
+import contextlib
 import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -85,6 +87,23 @@ class Delete(Profiles):
 
 
 class Create(Profiles):
+    def test_the_last_two_from_two_pages(self):
+        """One of them stays."""
+        server.delete_profile("A")
+        move = characters.recycle
+        characters.recycle = lambda folder: (time.sleep(.1), move(folder))  # Windows needs a moment, and the other page asks in the meantime
+
+        def delete(folder):
+            with contextlib.suppress(RuntimeError):
+                server.delete_profile(folder)
+        pages = [threading.Thread(target=delete, args=(folder,)) for folder in "BC"]
+        for t in pages:
+            t.start()
+        for t in pages:
+            t.join()
+        self.assertEqual(len(characters.profiles(self.base)), 1)
+
+
     def setUp(self):
         super().setUp()
         self.classes, server.class_list = server.class_list, lambda: [{"name": "Druid", "ascendancies": ["Oracle"]}]

@@ -6646,15 +6646,15 @@ def switch_profile(folder: str, reason: str = "") -> None:
 
 def delete_profile(folder: str) -> None:
     """Moves the folder of a character to the recycle bin. If it is the active one, the app switches to another one first."""
-    everything = characters.profiles(BASE)
-    p = next((p for p in everything if p["folder"] == folder), None)
-    if not p:
-        raise RuntimeError("Profile not found.")
-    if len(everything) < 2:
-        raise RuntimeError("This is your only character. Create another one first.")
-    if p["active"]:
-        switch_profile(next(x["folder"] for x in everything if not x["active"]))
-    with LOCK:
+    with LOCK:  # another page can delete one at the same time
+        everything = characters.profiles(BASE)
+        p = next((p for p in everything if p["folder"] == folder), None)
+        if not p:
+            raise RuntimeError("Profile not found.")
+        if len(everything) < 2:
+            raise RuntimeError("This is your only character. Create another one first.")
+        if p["active"]:
+            switch_profile(next(x["folder"] for x in everything if not x["active"]))
         characters.delete(BASE, folder)
     translation.report(f"Profile deleted, its folder is in the recycle bin: {p['name']}")
 
