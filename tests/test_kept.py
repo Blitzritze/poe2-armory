@@ -93,6 +93,25 @@ class Kept(WithApp):
             server.announce_kept(34)
         self.assertEqual(said, ["Better", "Next"], "the next level has its own message")
 
+    def test_a_level_during_the_last_look(self):
+        """The message about the one before is not sent yet, but it has not looked at this level any more."""
+        self.keep(gloves("First", 34, 90), gloves("Second", 35, 100))
+        said, real, threads = [], server.kept_better, []
+
+        def look(z, above=0):
+            found = real(z, above)
+            if not threads:  # it is only now that the next level is reached
+                self.level(35)
+                threads.append(threading.Thread(target=server.announce_kept, args=(34,)))
+                threads[0].start()
+                threads[0].join(.3)
+            return found
+        with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)), mock.patch.object(server, "kept_better", look), \
+                mock.patch.object(server.time, "sleep", lambda s: threading.Event().wait(.05)):
+            server.announce_kept(33)
+            threads[0].join()
+        self.assertEqual(sorted(said), ["First", "Second"])
+
     def test_the_best_one_first(self):
         """Only one of them is in the message."""
         self.keep(gloves("Good", 34, 60), gloves("Best", 34, 120), gloves("Better", 34, 90))

@@ -413,21 +413,23 @@ def kept_better(z: dict, above: int = 0) -> list[dict] | None:
     return None if pending else [x for _, x in sorted(out, key=lambda k: -k[0])]
 
 
-_LEVELLED: set[Path] = set()  # the characters with a message about kept items on its way
+_LEVELLED: dict[Path, int] = {}  # for every character with a message about kept items on its way: the level before
 
 
 def announce_kept(before: int) -> None:
     """After a level-up: which kept item can be worn from now on and is better. Comes after the message about the passive point, not instead of it.
     One message for several levels at once, because the overlay only shows the last one, and only while the character with the new level is open."""
     here, found = C.dir, None
-    with LOCK:
-        if here in _LEVELLED:
-            return  # that message is about every level reached until then
-        _LEVELLED.add(here)
     try:
         if not any(before < ((poeitem.parse(a["text"]) or {}).get("requirements") or {}).get("level", 0) for a in read_kept()):
             return
+        with LOCK:
+            _LEVELLED[here] = min(before, _LEVELLED.get(here, before))
         time.sleep(NOTE_S)
+        with LOCK:
+            before = _LEVELLED.pop(here, None)
+        if before is None:
+            return  # the message of an earlier level is about this one as well
         until = time.monotonic() + POB_WAIT_S
         while C.dir == here and (found := kept_better(state(), before)) is None and time.monotonic() < until:
             CALCULATOR.wait(1)
@@ -437,9 +439,6 @@ def announce_kept(before: int) -> None:
             set_notification("kept", shown, f"You can wear it now, and it is better than your {found[0]['label']}. You find it under Kept.")
     except Exception as e:  # noqa: BLE001 - only a hint
         translation.problem(e, "announce_kept")
-    finally:
-        with LOCK:
-            _LEVELLED.discard(here)
 
 
 def step_facts() -> dict:
