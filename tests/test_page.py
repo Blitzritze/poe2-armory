@@ -43,6 +43,15 @@ class Damaged(Page):
         self.assertIn("kept.json: there was no backup", shown[0])
 
 
+class Styles(unittest.TestCase):
+    def test_the_effect_leaves_room_for_the_name(self):
+        """In the smallest window of the app a craft box is 300 pixels wide. A column as wide as its text broke “Greater Mind Rune” into three lines."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        for row in (".craft-row", ".craft-line", ".want-row", ".want-first"):
+            columns = re.search(re.escape(row) + r" \{[^}]*grid-template-columns: ([^;]+);", css)[1]
+            self.assertRegex(columns, r" fit-content\(\d\d%\)$", row)
+
+
 class Calculating(Page):
     def test_it_goes_on_after_another_tab(self):
         """Path of Building 2 can need a minute. Whoever looks at another tab in the meantime must not find “is calculating …” for ever."""
