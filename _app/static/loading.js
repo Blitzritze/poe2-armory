@@ -34,7 +34,7 @@ async function askLoading() {
   const d = await api('/api/loading').catch(() => null);
   LOADING.asking = !!d?.running;
   if (!d) {  // the app has quit: nobody knows how far it is. With its next update it is asked again
-    LOADING.running = LOADING.seen = false;
+    LOADING.running = LOADING.seen = LOADING.closed = false;
     $('#loading').hidden = true;
     return;
   }
