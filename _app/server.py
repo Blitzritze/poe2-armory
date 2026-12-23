@@ -2086,10 +2086,11 @@ def loot_again(text: str) -> str | None:
 
 
 def keep(text: str, reason: str, found: str = "", vendor: bool = False, id_: str | None = None) -> None:
-    """Puts an item on the list of kept items."""
+    """Puts an item on the list of kept items. It is there only once: a new entry replaces the old one, and without a new reason the old one stays."""
     with LOCK:
-        id_ = id_ or hashlib.sha1(f"{now()}\n{text}".encode()).hexdigest()[:12]
-        write_kept([a for a in read_kept() if a["id"] != id_] + [{"id": id_, "time": now(), "found": found or now(), "text": text, "vendor": vendor, "reason": reason}])
+        id_, items = id_ or hashlib.sha1(f"{now()}\n{text}".encode()).hexdigest()[:12], read_kept()
+        reason = reason or next((a.get("reason") or "" for a in items if a["text"] == text), "")
+        write_kept([a for a in items if a["id"] != id_ and a["text"] != text] + [{"id": id_, "time": now(), "found": found or now(), "text": text, "vendor": vendor, "reason": reason}])
 
 
 def keep_copied(item: dict, text: str) -> str:

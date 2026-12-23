@@ -143,6 +143,28 @@ class Copying(unittest.TestCase):
         self.assertEqual((server.STATUS["last"]["target"], len(self.kept())), ("Kept, updated", 2), "crafted on it: the entry is updated")
 
 
+class Kept(unittest.TestCase):
+    """The list of kept items, without the game."""
+
+    def setUp(self):
+        self.old, self.dir = server.C, Path(tempfile.mkdtemp())
+        server.C = server.Paths(self.dir / "B")
+        server.C.dir.mkdir()
+
+    def tearDown(self):
+        server.C = self.old
+        shutil.rmtree(self.dir)
+
+    def test_the_same_item_is_there_once(self):
+        """You copy a kept item again and click “Keep” in the loot, or you put it on and take it off."""
+        server.keep(ITEMS[0], "**Keep**: for Act 4", id_="1")
+        server.keep(ITEMS[2], "", id_="2")
+        server.keep(ITEMS[0], "", id_="3")
+        self.assertEqual([(a["id"], a["reason"]) for a in server.read_kept()], [("2", ""), ("3", "**Keep**: for Act 4")], "the reason stays")
+        server.keep(ITEMS[0], "**Keep**: for Act 5", id_="4")
+        self.assertEqual([a["reason"] for a in server.read_kept()], ["", "**Keep**: for Act 5"])
+
+
 class Replaced(unittest.TestCase):
     """The AI wants to keep what is taken off."""
 
