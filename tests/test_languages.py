@@ -89,6 +89,14 @@ class Files(unittest.TestCase):
             found = [t for part in ("texts", "server") for t in [*own[part].values(), *own["_same_as_game"][part].values()] if re.search(wrong, t)]
             self.assertEqual(found, [], code)
 
+    def test_one_word_for_the_archive(self):
+        """“Items you have archived” had the words for the kept items in Korean and for the stash in Thai."""
+        for code, word in {"ko": "아카이브", "th": "เก็บถาวร"}.items():
+            texts = translation.catalog(code)["texts"]
+            self.assertIn(word, texts["Archive"])
+            for t in ("Items you have archived", next(k for k in texts if k.startswith("<b>Your gear is being overwritten."))):
+                self.assertIn(word, texts[t], code)
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]
