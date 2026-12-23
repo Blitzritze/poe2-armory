@@ -457,6 +457,25 @@ class Calculating(unittest.TestCase):
             self.fists = False
             self.assertEqual(list(self.until(lambda: self.c.character(self.asked({"weapon": STAFF, "ring1": RING})))["sets"]), [1], "a skill that works with nothing")
 
+    def test_weapons_only_in_the_second_set(self):
+        """The numbers of the page are those of the first set. What changes has to be compared with the same set, otherwise the weapons themselves count as a change."""
+        def ask(p, command, *arguments):
+            r = type(p).real(p, command, *arguments)
+            return {**r, "stats": {**r["stats"], "Life": 950, "FireMaximumHitTaken": 2000}} if arguments[:1] == (2,) and "stats" in r else r
+        self.process.real, self.process.item_stats = self.process.ask, STATS
+        grants = RING.replace("Item Level: 40", "Item Level: 40\n--------\nGrants Skill: Level 12 Herald of Thunder")
+        with mock.patch.object(self.process, "ask", ask):
+            a = self.asked({"ring1": RING, "weapon2": STAFF})
+            known = self.until(lambda: self.c.character(a))
+            self.assertEqual((known["problems"], known["stats"]["Life"], known["stats_of"][2]["Life"]), ([], 900, 950))
+            for text in (RING, grants):
+                self.assertEqual(self.until(lambda text=text: self.c.item(a, "ring1", text))["defence"], [], "the same ring again")
+            for what in (("like", ("ring1", RING)), ("like", ("weapon2", STAFF)), ("nodes", ()), ("nodes", ("7",))):
+                after = self.until(lambda what=what: self.c.more(a, *what))
+                for only in (None, 2):
+                    effect = server.pob_effect(known, after, only)
+                    self.assertEqual([d["key"] for d in effect["defence"]], ["physical"] if "7" in what[1] else [], (what, only))
+
     def test_a_passive_that_grants_a_skill_is_loaded_too(self):
         """If it has no connection to the others, Path of Building 2 leaves it out. Then the answer is the one without the skill."""
         real, a = self.process.ask, self.asked()

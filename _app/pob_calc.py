@@ -371,6 +371,11 @@ def skill_changes(before: dict[int, list[dict]], after: dict[int, list[dict]], o
     return out
 
 
+def stats_of(d: dict, number: int | None = None) -> dict:
+    """Life and defences with this weapon set, otherwise with the first one that is used. What is compared has to have the same weapons."""
+    return (d.get("stats_of") or {}).get(number or next(iter(d["sets"]), 1)) or d["stats"]
+
+
 def largest_hits(stats: dict) -> dict[str, int | None]:
     """{kind of damage: the largest hit that is survived with full Life}. None for somebody who is immune."""
     return {k: round(stats[v]) if isinstance(stats.get(v), (int, float)) else None for k, v in HITS.items()}
@@ -719,9 +724,10 @@ class Calculator:
             answers = {n: self.process.ask("item", n, SLOTS[slot], text) for n in sets}
             item, after = next(iter(answers.values()))["item"], next(iter(answers.values()))["stats"]
             if item.get("grants") or worn.get("grants"):  # a skill comes or goes with it
-                after = self._load(folder, build(c, {**gear, slot: text}, enemy))["stats"]
+                after, first = self._load(folder, build(c, {**gear, slot: text}, enemy))["stats"], next(iter(sets))
+                after = after if first == 1 else self.process.ask("nodes", first, "")["stats"]
                 answers = {n: self.process.ask("skills", n) for n in sets}
-            stats, skills = (known["stats"], after), skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
+            stats, skills = (stats_of(known), after), skill_changes(sets, {n: a["skills"] for n, a in answers.items()})
         if bad := item_problems(text, item):
             return {"unknown": bad}
         return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
@@ -729,15 +735,15 @@ class Calculator:
     def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
         there = {n: [k.partition(":")[0] for k in ids if k.partition(":")[2] in ("", str(n))] for n in known["sets"]}
         answers, c = {n: self.process.ask("nodes", n, ",".join(x)) if x else {"stats": known["stats_of"].get(n, known["stats"]), "skills": known["sets"][n]} for n, x in there.items()}, asked.character
-        stats, stats_of = next(iter(answers.values()))["stats"], {n: a["stats"] for n, a in answers.items()}
+        stats, each = next(iter(answers.values()))["stats"], {n: a["stats"] for n, a in answers.items()}
         if any(a.get("grants") for a in answers.values()):  # a skill comes or goes with them
             nodes = {k: s for k, s in c["tree"]["nodes"].items() if f"-{k}" not in ids} | {k: f"set{n}" if n else "main" for k, _, n in (x.partition(":") for x in ids) if not k.startswith("-")}
             c = {**c, "tree": {**c["tree"], "nodes": nodes}}
             loaded = self._load(asked.folder, build(c, asked.gear, asked.enemy))
             if not missing_parts(c, loaded):  # it does not take passives without a connection
                 stats, answers = loaded["stats"], {n: self.process.ask("skills", n) for n in known["sets"]}
-                stats_of = {n: self.process.ask("nodes", n, "")["stats"] for n in known["sets"]}
-        return {"stats": stats, "stats_of": stats_of, "sets": {n: a["skills"] for n, a in answers.items()}}
+                each = {n: self.process.ask("nodes", n, "")["stats"] for n in known["sets"]}
+        return {"stats": stats, "stats_of": each, "sets": {n: a["skills"] for n, a in answers.items()}}
 
     def _like(self, known: dict, slot: str, text: str) -> dict:
         """The character with an item of the same base in this slot, so nothing else is taken off. {"stats", "stats_of", "sets", "unknown": lines that are not understood}"""
@@ -782,7 +788,7 @@ class Calculator:
                 worn_sets.append(3 - worn_sets[0])
                 out["sets"][worn_sets[1]] = empty
         out["parts"] = {n: self.process.ask("parts", n)["parts"] for n in worn_sets}
-        out["stats_of"] = {n: self.process.ask("nodes", n, "")["stats"] for n in worn_sets} if len(worn_sets) > 1 else {}  # for passives that only count in one of them
+        out["stats_of"] = {n: self.process.ask("nodes", n, "")["stats"] for n in worn_sets} if worn_sets != [1] else {}  # “stats” are those of set 1
         out["ignored"] = self.process.ask("ignored")["lines"] or {}
         if lines := list(dict.fromkeys(x for k in c["tree"]["nodes"] for x in out["ignored"].get(k, []))):
             notes.append(f"Lines of your passives that Path of Building 2 does not count: {'; '.join(lines[:8])}")

@@ -4492,7 +4492,7 @@ def pob_effect(before: dict | None, after: dict | None, only: int | None = None)
     if not before or not after or "sets" not in before or "sets" not in after:
         return None
     only = only if only in before["sets"] else None
-    a, b = ((x.get("stats_of") or {}).get(only) or x["stats"] for x in (before, after))
+    a, b = (pob_calc.stats_of(x, only) for x in (before, after))
     return {"skills": pob_calc.skill_changes(before["sets"], after["sets"], only), "defence": pob_calc.defence_changes(a, b), "other": pob_calc.other_changes(a, b)}
 
 
@@ -4589,7 +4589,7 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
 
     def too_few(after: dict) -> list[str]:
         """Attributes that would not be enough for the gear and the gems any more."""
-        return [a for a, label in (("str", "Str"), ("dex", "Dex"), ("int", "Int")) if a in margins and margins[a] >= 0 > margins[a] + after["stats"].get(label, 0) - known["stats"].get(label, 0)]
+        return [a for a, label in (("str", "Str"), ("dex", "Dex"), ("int", "Int")) if a in margins and margins[a] >= 0 > margins[a] + pob_calc.stats_of(after).get(label, 0) - pob_calc.stats_of(known).get(label, 0)]
     loss = {}
     for group in tree.branches(set(nodes) | set(way), begin, removable, need + 2):
         after = ask([], group)
