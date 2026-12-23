@@ -408,6 +408,28 @@ class Card(Page):
         self.assertEqual(shown, [["/api/card", [7, 112]], ["/api/card?example=1", [7, 112]]])
 
 
+class SmallChanges(Page):
+    """The server compares with two decimals, the page shows one: 0.2 → 0.18 charges per second was “0.2 → 0.2 -0”, and “-0” was on the list of what gets worse."""
+    BEFORE = "const Language = { locale: 'en-GB' }, ELEM = {}, esc = x => x, LS = x => x, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x);"
+    CASES = [(.2, .18), (.2, .25), (5, 5.05), (197, 55), (1.25, 1.1), (7, 7)]
+
+    def functions(self, *names):
+        code = (STATIC / "app.js").read_text(encoding="utf-8")
+        return "\n".join([self.BEFORE, *(next(z for z in code.splitlines() if z.startswith(f"const {n} = ")) for n in names)])
+
+    def test_in_the_list_of_all_numbers(self):
+        shown = self.run_page("app.js", ["fmt", "finer", "deltaRow"], self.BEFORE.replace("esc = x => x, ", "") + "return deltaRow('', ...given).replace(/<[^>]+>/g, '');", *self.CASES)
+        self.assertEqual(shown, ["0.2 → 0.18 -0.02", "0.2 → 0.25 +0.05", "5 → 5.05 +0.05", "197 → 55 -142", "1.3 → 1.1 -0.1", "7 → 7 0"])
+
+    def test_in_the_answer(self):
+        shown = self.run_page("loot.js", ["signed", "pointHtml"], self.functions("fmt", "finer") + "return pointHtml({ kind: 'value', label: 'x', before: given[0], after: given[1] }, true);", *self.CASES[:5])
+        self.assertEqual(shown, ["x -0.02", "x +0.05", "x +0.05", "x -142", "x -0.1"])
+
+    def test_on_the_card(self):
+        shown = self.run_page("card.html", ["number", "row"], "window = { LANGUAGE: {} }; esc = x => x; LS = x => x; return row({ label: '', before: given[0], after: given[1] }).replace(/<[^>]+>/g, '');", *self.CASES[:5])
+        self.assertEqual(shown, ["−0.02", "+0.05", "+0.05", "−142", "−0.1"])
+
+
 class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"

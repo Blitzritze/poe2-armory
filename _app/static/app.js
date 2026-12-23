@@ -8,6 +8,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.round(n * 10) / 10).toLocaleString(Language.locale);
+// A change that one decimal would hide gets a second one: 0.2 → 0.18 charges per second
+const finer = (...changes) => (changes.some(c => c && Math.abs(c) < .1) ? n => (Math.round(n * 100) / 100).toLocaleString(Language.locale) : fmt);
 const ELEM = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 const ATTR = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4,
@@ -349,9 +351,9 @@ $('#inventory').addEventListener('click', e => { const b = e.target.closest('[da
 async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept(); }
 const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
-  const d = Math.round((after - before) * 10) / 10, better = lowerIsBetter ? d < 0 : d > 0;
+  const d = after - before, better = lowerIsBetter ? d < 0 : d > 0, show = finer(d);
   const cls = d === 0 ? 'same' : better ? 'plus' : 'minus';
-  return `<div class="delta"><span>${label}</span><span><span class="vn">${fmt(before)}${unit} → ${fmt(after)}${unit}</span> <span class="${cls}">${d > 0 ? '+' : ''}${fmt(d)}${unit}</span></span></div>`;
+  return `<div class="delta"><span>${label}</span><span><span class="vn">${show(before)}${unit} → ${show(after)}${unit}</span> <span class="${cls}">${d > 0 ? '+' : ''}${show(d)}${unit}</span></span></div>`;
 }
 function waystoneCard(d) {
   const it = d.item, w = d.waystone;

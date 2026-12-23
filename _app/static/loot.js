@@ -6,7 +6,7 @@
 //   allNumbers(va, …)  the whole comparison, folded up
 const MOST_POINTS = 4;  // of each kind, the others are in the list of all numbers
 const nextAct = n => (n > 6 ? L('in the endgame') : L`in Act ${n}`);
-const signed = (x, unit = '') => `${x > 0 ? '+' : ''}${fmt(x)}${unit}`;
+const signed = (x, unit = '') => `${x > 0 ? '+' : ''}${finer(x)(x)}${unit}`;
 
 function pointHtml(p, line = false) {  // line: as a part of the sentence
   const value = x => (line ? x : `<b>${x}</b>`);
@@ -21,7 +21,7 @@ function pointHtml(p, line = false) {  // line: as a part of the sentence
     if (!line) return `<span class="e-${p.element}">${e}</span> ${p.before} → <b>${p.after}%</b>`;
     return p.good ? L`${e} rises to ${p.after}% ${nextAct(p.act)}` : L`${e} falls to ${p.after}% ${nextAct(p.act)}`;
   }
-  return `${p.key === 'life_eq' ? L('Life') : esc(LS(p.label))} ${value(signed(Math.round((p.after - p.before) * 10) / 10, p.unit || ''))}`;
+  return `${p.key === 'life_eq' ? L('Life') : esc(LS(p.label))} ${value(signed(p.after - p.before, p.unit || ''))}`;
 }
 function blockedLine(b) {
   if (b.attr === 'place') return esc(LS(b.text));  // a shield next to a two-handed weapon
@@ -60,6 +60,9 @@ function allNumbers(va, key) {
     (next.length ? L`<div class="quiet small">In Act ${act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
     infos.map(i => `<div class="var-info small">${esc(LS(i))}</div>`).join('') + pob +
     (more.length ? L`<details class="more" ${stayOpen(key + ':more')}><summary>More stats (${more.length})</summary>` +
-      more.map(x => `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(fmt).join('–')} → ${x.after.map(fmt).join('–')}</span></div>`).join('') +
+      more.map(x => {
+        const show = finer(...x.after.map((y, i) => y - x.before[i]));
+        return `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(show).join('–')} → ${x.after.map(show).join('–')}</span></div>`;
+      }).join('') +
       L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build.</div></details>') : '') + '</details>';
 }

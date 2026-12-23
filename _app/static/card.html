@@ -60,7 +60,7 @@ setDesign();
 'use strict';
 const $card = document.getElementById('card'), bridge = window.itemCard || { ready() {}, onShow() {} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const number = new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: 1 }), n = x => number.format(x ?? 0);
+const number = digits => new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: digits }), n = x => number(x < .1 ? 2 : 1).format(x);  // a small change would be −0
 const ELEMENT = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 let names = {};
 // Names of items in a text of the server, as they are in the game
