@@ -187,6 +187,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 
 - The app only shows what works on this item. A Greater or Perfect orb or an Ancient bone is missing if the item level is below its own level, and an essence if the item already has a modifier of this group.
 - Omens you own are listed at the step they change. For some of them, such as the Omen of Light, the app does not know yet what they do. It says so, and the chances of the step are without them.
+- A corrupted item only takes a rune in a free socket. For mirrored and sanctified items the app shows no steps.
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.
 - Not included: fluxes, catalysts and quality. Flasks, charms and jewels have no steps.

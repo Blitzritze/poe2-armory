@@ -155,6 +155,19 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.steps(text("Rare", "life"), "Iron Rune"), {}, "no socket and nothing to make one")
         self.assertEqual(self.steps(text("Rare", "life", sockets="S", rune="+60 to maximum Life"), "Iron Rune"), {}, "the socket is in use")
 
+    def test_a_trap_has_two_sockets(self):
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Traps": DATA}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Traps": DATA}}, "index": {}}):
+            self.assertIn("socket", self.steps(text("Rare", "life", kind="Traps", sockets="S"), "Artificer's Orb"))
+            self.assertNotIn("socket", self.steps(text("Rare", "life", kind="Traps", sockets="S S"), "Artificer's Orb"))
+
+    def test_a_corrupted_item_still_takes_a_rune(self):
+        names = ("Iron Rune", "Artificer's Orb", "Chaos Orb", "Vaal Orb", "Exalted Orb")
+        self.assertEqual(set(self.steps(text("Rare", "life", sockets="S", flags="Corrupted"), *names)), {"rune"})
+        self.assertEqual(self.steps(text("Rare", "life", flags="Corrupted"), *names), {}, "no orb makes a socket any more")
+        for flag in ("Mirrored", "Sanctified", "Unidentified"):  # nobody has said it for these
+            self.assertEqual(self.steps(text("Rare", "life", sockets="S", flags=flag), *names), {}, flag)
+            self.assertEqual(gamedata.fitting_runes(poeitem.parse(text("Rare", "life", sockets="S", flags=flag)), stash(*names)), [], flag)
+
     def test_runes_that_do_not_go_into_an_empty_socket(self):
         odd = {**DATA, "sockets": [*DATA["sockets"], ["Masterwork Rune", "Upgrades a socketed Rune"], ["Aldur's Legacy", "When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power"]]}
         names = ("Iron Rune", "Masterwork Rune", "Aldur's Legacy")

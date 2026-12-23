@@ -42,8 +42,9 @@ UPGRADES, UPGRADE_UP_TO = {"weapon": ("Sanguar Resin", "Crimson Copper"), "armou
 # These replace a modifier of your choice by a random one: normal, Greater and Perfect Forgemark
 FORGEMARKS = {"weapon": ("Crimson Iron", "Sanguine Iron", "Sovereign Iron"), "armour": ("Scarlet Hide", "Incurable Hide", "Undying Hide"), "jewellery": ("Vermilion Gold", "Auric Gold", "Eternal Gold")}
 FORGEMARK_LEVELS = (0, 35, 50)
-LOCKED = {"Corrupted", "Twice Corrupted", "Mirrored", "Unidentified", "Sanctified"}
-TWO_SOCKETS = {"Body Armours", "Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
+CORRUPTED = {"Corrupted", "Twice Corrupted"}  # runes still go into a free socket
+LOCKED = {*CORRUPTED, "Mirrored", "Unidentified", "Sanctified"}
+TWO_SOCKETS = {"Body Armours", "Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
 NO_ARTIFICER = {"Sceptres"}  # the orb names martial weapons, wands, staves and armour
 
 
@@ -66,7 +67,7 @@ RULES = f"""What the currency does (rules of the app from the texts of the game)
 - Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level.
 - Castle materials at the Reforging Bench, once per item, afterwards it is fractured: {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random one.
 - Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
-- Orb of Chance: Normal → Unique, or the item is destroyed. Vaal Orb: corrupts the item, hardly anything can be changed afterwards, and nobody knows how likely each result is.
+- Orb of Chance: Normal → Unique, or the item is destroyed. Vaal Orb: corrupts the item, hardly anything can be changed afterwards except runes in its sockets, and nobody knows how likely each result is.
 - “Crafting with the stash” at an item lists everything in the stash that works on it now, as far as the app knows. What is missing there does not work or is unknown to the app. The app does not check fluxes, catalysts, quality, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
 
 
@@ -246,7 +247,8 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     mods: what can come, or exactly what comes with sort “sure” and with an essence. loses: numbers of the prefixes and suffixes that can go.
     what_comes: False leaves out the random modifiers and their chances. That is enough for short() and much faster."""
     page = gamedata.page_for(item) if item else None
-    if not page or item["rarity"] not in ("Normal", "Magic", "Rare") or LOCKED & set(item["flags"]) or item["class"] in wanted.SKIPPED:
+    locked = LOCKED & set(item["flags"]) if item else set()
+    if not page or item["rarity"] not in ("Normal", "Magic", "Rare") or locked - CORRUPTED or item["class"] in wanted.SKIPPED:
         return []
     gamedata.enrich(item)
     has = {n: v["amount"] for n, v in stash.items() if (v.get("amount") or 0) > 0}
@@ -321,9 +323,11 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
 
     # --- what is certain
     runes = [{"kind": "rune", "groups": [], "level": 0, **r} for r in gamedata.fitting_runes(item, stash)]
-    more_sockets = bool(data["sockets"]) and "Artificer's Orb" in has and item["class"] not in NO_ARTIFICER and (item.get("sockets") or 0) < (2 if item["class"] in TWO_SOCKETS else 1)
+    more_sockets = not locked and bool(data["sockets"]) and "Artificer's Orb" in has and item["class"] not in NO_ARTIFICER and (item.get("sockets") or 0) < (2 if item["class"] in TWO_SOCKETS else 1)
     if runes and not item["runes"] and (item.get("sockets") or more_sockets):  # equal runes are one line on the item, so with one of them nobody knows whether there is room
         out.append(_step("rune", "sure", [], mods=runes, first="" if item.get("sockets") else "Artificer's Orb"))
+    if locked:
+        return out
     if more_sockets:
         add("socket", "sure", orbs("Artificer's Orb"))
     if rarity == "Normal":
