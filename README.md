@@ -212,7 +212,7 @@ For this you need [Python](https://www.python.org/downloads/) 3.12 or newer (tic
 
 The setup opens by itself. Only your character is required. To compare items, the app also needs your gear and your character panel. On the first start it downloads the passive tree, item images and game data in the background, a bar at the bottom right shows how far it is.
 
-After the setup a tour shows you the whole app, tab by tab, and the messages it shows on top of the game. You open everything yourself with a click, so you see where it is. You can stop at any time and go on later under **Settings**. If you switch on something else later, the app explains it then.
+As soon as your character is created, the app offers you a tour. It shows the whole app with an example character, tab by tab, and the messages on top of the game. You open everything yourself with a click, so you see where it is. After it you go on with your own character. You can start the tour again at any time under **Settings**. If you switch on something else later, the app explains it then.
 
 > [!NOTE]
 > In the build step an AI turns your guide or a short description into rules for your build. Without one, read in the build file of your guide, or choose your weapons and what your damage is based on. You can also skip the step, the item comparison works anyway.

@@ -68,18 +68,18 @@ A new profile takes over only what applies to every character: mechanics, crafti
 
 ## Introduction
 
-After the setup of your first character the app offers a tour, in the browser and in the overlay. It explains every part of every tab once, and at the end the switches at the top and the messages on top of the game.
+As soon as your first character is created, the app asks whether you would like to see it first, in the browser and in the overlay. Choose **Start the tour**, which is recommended, or set up your character right away. After the tour the setup goes on where it was.
 
+- **It uses an example character.** Your own has no gear, loot or stash yet, so the tour shows Briarwen, a Druid who has all of it. You see every part of every tab filled, also what needs an AI or Path of Building 2. Nothing can be changed in the example, and your own character stays as it is. It is back as soon as the tour is over.
 - **You open everything yourself.** The app lights up the next tab, or a part that is folded up, and waits until you click it. Then it explains what is inside. What you have opened stays open until you change the tab.
-- **An example in the loot.** A new character has no loot yet, so the tour shows a ring that is compared with your gear, together with what you could craft from it. It is saved nowhere and is gone after the tour.
 - **Skip this tab** goes on with the next one. `Esc` or **×** ends the tour.
-- What is not set up is left out: without an AI or Path of Building 2 the tour does not talk about them, and tells you at the end that you can still switch them on.
+- **What is optional** says so. At the end the tour tells you what you can still switch on.
 
-**When you switch on a feature for the first time**, the app explains it in one or two steps. This applies to the AI, Path of Building 2, points and quests from the game log, making room for windows of the game, overwriting gear and the switches at the top. The Endgame tab gets its turn when your character reaches the endgame, unless the tour has already shown it, and the overlay when you open it for the first time.
+**When you switch on a feature for the first time**, the app explains it in one or two steps, with your own character. This applies to the AI, Path of Building 2, points and quests from the game log, making room for windows of the game, overwriting gear and the switches at the top. The Endgame tab gets its turn when your character reaches the endgame, unless the tour has already shown it, and the overlay when you open it for the first time.
 
-**Try the messages:** if the overlay is running, a click shows you what appears on top of the game: the message after a level-up, the card after copying an item, a kept item that you can wear now, an answer of the AI and the quest tracker. The game does not have to run for that. The examples are marked, change nothing about your character and disappear after a few seconds. The app only offers those that are switched on.
+**Try the messages:** if the overlay is running, a click in the tour shows you what appears on top of the game: the message after a level-up, the card after copying an item, a kept item that you can wear now, an answer of the AI and the quest tracker. The game does not have to run for that. The examples are marked, change nothing about your character and disappear after a few seconds. The app only offers those that are switched on.
 
-You find the tour again in the Settings tab under **Version and data**, with **Show** next to **Introduction to the app**. There you choose the tab to begin with, and the app remembers where you stopped. You can also switch off the explanations of new features there. If you already used the app before it had an introduction, the tour does not open by itself.
+You find the tour again in the Settings tab under **Version and data**, with **Show** next to **Introduction to the app**. There you choose the tab to begin with, and the app remembers where you stopped. You can also switch off the explanations of new features there. If you already used the app before it had an introduction, it asks you when you create your next character.
 
 ## Overlay
 
