@@ -5,6 +5,20 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.4 (2026-12-23)
+
+### Changed
+
+- **Crafting knows nine more omens:** the Omens of Light, Putrefaction, Abyssal Echoes, the Sovereign, the Liege and the Blackblooded, both of Homogenising and the one of Catalysing. For the Omens of the Abyssal Lords it lists the modifiers they can bring
+- **Forgemarks:** the app lists every modifier that can come, for a prefix only prefixes and for a suffix only suffixes. It also says where the Reforging Bench comes from and that you have to mark everything before you reforge the item
+
+### Fixed
+
+- **Traps** can have two sockets
+- **Corrupted items:** the app offers runes for a free socket
+- **Omens of Necromancy** are also listed if this side of the item is full. One of its modifiers goes then
+- The remark “There are no chances here” no longer stands above steps that have some
+
 ## 1.14.3 (2026-12-23)
 
 ### Fixed
