@@ -2,6 +2,7 @@
 // What passives and supports would change, calculated by Path of Building 2 (pob_calc.py). The numbers come after the page, a bit at a time.
 //   window.pobTree()     after the sidebar of the passive tree has been drawn
 //   window.pobSkills()   after the skills tab has been drawn
+//   window.pobGoOn(id)   after a tab has been opened, with the id of its section
 
 // Damage of one skill as a single number: more damage per hit and more hits per second together. In percent
 const pobTotal = e => !e ? 0 : e.over_time != null ? e.over_time : ((1 + (e.hit || 0) / 100) * (1 + (e.speed || 0) / 100) - 1) * 100;
@@ -9,12 +10,12 @@ const pobTotal = e => !e ? 0 : e.over_time != null ? e.over_time : ((1 + (e.hit 
 const pobSurvive = p => p.defence.reduce((sum, d) => sum + (d.percent || 0), 0) / 5;
 const pobParts = e => [[e.hit, x => L`Hit ${x}`], [e.over_time, x => L`Damage over time ${x}`], [e.speed, x => L`Speed ${x}`]].filter(([x]) => Math.abs(x || 0) >= .05).map(([x, f]) => f(percentSpan(x))).concat(pobSide(e)).join(' · ');
 
-// Asks again until everything is there, while the tab is open. Answers of an older question are ignored
+// Asks again until everything is there. While another tab is open it stops, pobGoOn() starts it again. Answers of an older question are ignored
 function pobPoll(name, path, tab, show, errors = name === 'swap') {
-  const mine = pobPoll[name] = {};
+  const mine = pobPoll[name] = { tab, stopped: null };
   const ask = async () => {
     if (pobPoll[name] !== mine) return;
-    if (!$('#' + tab).classList.contains('active')) { setTimeout(ask, 900); return; }
+    if (!$('#' + tab).classList.contains('active')) { mine.stopped = ask; return; }
     let d;
     try { d = await api(path()); } catch (e) { if (errors) show({ error: e.message }); return; }
     if (pobPoll[name] !== mine) return;
@@ -22,6 +23,14 @@ function pobPoll(name, path, tab, show, errors = name === 'swap') {
     if (d.pending) setTimeout(ask, 900);
   };
   ask();
+}
+function pobGoOn(tab) {
+  for (const p of Object.values(pobPoll)) {
+    if (p.tab !== tab || !p.stopped) continue;
+    const ask = p.stopped;
+    p.stopped = null;
+    ask();
+  }
 }
 
 // ---------- Passive tree ----------

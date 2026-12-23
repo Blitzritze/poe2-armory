@@ -66,18 +66,43 @@ class Styles(unittest.TestCase):
 
 class Calculating(Page):
     def test_it_goes_on_after_another_tab(self):
-        """Path of Building 2 can need a minute. Whoever looks at another tab in the meantime must not find “is calculating …” for ever."""
-        r = self.run_page("pob-more.js", ["pobPoll"], """
-            const shown = [], timers = [], tab = { classList: { contains: () => tab.active }, active: true }, $ = () => tab, setTimeout = f => timers.push(f);
+        """Path of Building 2 can need a minute. Whoever looks at another tab in the meantime must not find “is calculating …” for ever.
+        And no tab that is closed keeps a timer running: there are more than twenty of them after the start."""
+        r = self.run_page("pob-more.js", ["pobPoll", "pobGoOn"], """
+            const shown = [], timers = [], tabs = { loot: true, tree: false }, $ = id => ({ classList: { contains: () => tabs[id.slice(5)] } }), setTimeout = f => timers.push(f);
             let asked = 0;
             const api = async () => { asked++; return { pending: asked < 3 ? 5 : 0 }; }, wait = () => new Promise(r => setImmediate(r));
+            const open = async t => { for (const x in tabs) tabs[x] = x === t; pobGoOn('tab-' + t); await wait(); }, later = async () => { timers.splice(0).forEach(f => f()); await wait(); };
             return (async () => {
-              pobPoll('craft worn:ring1', () => '/api/craft', 'tab-character', d => shown.push(d.pending));
+              pobPoll('craft loot:1', () => '/api/craft', 'tab-loot', d => shown.push(d.pending));
               await wait();
-              for (const active of given) { tab.active = active; timers.splice(0).forEach(f => f()); await wait(); }
-              return [shown, asked];
-            })();""", [True, True], [False, False, True, True, True])
-        self.assertEqual(r, [[[5, 5, 0], 3], [[5, 5, 0], 3]], "asked only while the tab is open, and until the numbers are there")
+              if (given === 'stays') { await later(); await later(); await later(); return [shown, asked, timers.length]; }
+              await open('tree'); await later(); const away = [asked, timers.length];
+              await later(); await open('loot'); await later(); await later();
+              return [shown, asked, timers.length, ...away];
+            })();""", "stays", "another tab")
+        self.assertEqual(r, [[[5, 5, 0], 3, 0], [[5, 5, 0], 3, 0, 1, 0]], "asked only while the tab is open, until the numbers are there, and nothing waits after that")
+
+    def test_what_was_started_in_a_closed_tab(self):
+        """All tabs are filled at the start, and a card in a closed tab can be drawn again."""
+        r = self.run_page("pob-more.js", ["pobPoll", "pobGoOn"], """
+            const timers = [], asked = [], tab = { open: false }, $ = () => ({ classList: { contains: () => tab.open } }), setTimeout = f => timers.push(f), api = async p => { asked.push(p); return { pending: 0 }; };
+            return (async () => {
+              for (const p of ['old', 'new']) pobPoll('skills', () => p, 'tab-skills', () => {});
+              const before = [asked.length, timers.length];
+              tab.open = true; pobGoOn('tab-skills'); pobGoOn('tab-skills');
+              await new Promise(r => setImmediate(r));
+              return [...before, asked];
+            })();""", 1)[0]
+        self.assertEqual(r, [0, 0, ["new"]], "once, and only the newest question")
+
+    def test_every_tab_goes_on(self):
+        shown = self.run_page("app.js", ["showTab"], """
+            const TABS = ['character', 'loot'], tip = { style: {} }, history = { replaceState() {} }, stashTab = 1, on = {}, out = [];
+            const el = id => ({ id, dataset: {}, classList: { toggle: (c, x) => { on[id] = x; } } }), $$ = s => s === '.tab' ? ['tab-character', 'tab-loot'].map(el) : [];
+            globalThis.window = { pobGoOn: t => out.push([t, on[t]]) };
+            showTab('loot'); showTab('character'); console.log(JSON.stringify(out));""")
+        self.assertEqual(shown, [["tab-loot", True], ["tab-character", True]], "after the tab is open")
 
 
 class Tree(Page):

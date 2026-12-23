@@ -108,6 +108,7 @@ function showTab(t) {
   if (t === 'campaign' && window.loadCampaign) window.loadCampaign();
   if (t === 'character' && window.loadPobCalc) window.loadPobCalc().catch(() => {});
   if (t === 'endgame' && window.loadEndgame) window.loadEndgame();
+  if (window.pobGoOn) window.pobGoOn('tab-' + t);
   history.replaceState(null, '', '#' + t + (t === 'stash' ? '/' + stashTab : ''));
 }
 $$('#tabs button').forEach(b => b.addEventListener('click', e => { showTab(b.dataset.tab); if (e.detail) b.blur(); }));  // after a click with the mouse no frame for the keyboard, it came back every time the overlay was opened
