@@ -299,7 +299,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
     (r"^\+?(\d+)% more Spell Damage$", lambda m, w: _add(w, "spell_more", int(m[1]))),
     (r"^Gain (\d+)% of Damage as Extra (Lightning|Cold|Fire|Chaos|Physical) Damage$",
      lambda m, w: _add(w, "extra_" + m[2].lower(), int(m[1]))),
-    (r"^(\d+)% increased Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]))),
+    (r"^(\d+)% (increased|reduced) Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]) * (1 if m[2] == "increased" else -1))),
     (r"^(\d+)% increased Critical Hit Chance for Spells$", lambda m, w: _add(w, "crit_spell", int(m[1]))),
     (r"^([\d.,]+) Life Regeneration per second$", lambda m, w: _add(w, "regen", _num(m[1]))),
     (r"^(?:Has )?\+?(\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),

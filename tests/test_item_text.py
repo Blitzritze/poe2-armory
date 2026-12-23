@@ -142,6 +142,9 @@ class Lines(unittest.TestCase):
         self.assertEqual(self.changes("Bows", "12% reduced Attack Speed", "+80 to Accuracy Rating", "+1.5% to Critical Hit Chance", "Adds 4 to 9 Fire Damage")[1],
                          {"x% increased Attack Speed (local to the weapon)": [-12], "x to Accuracy Rating (local to the weapon)": [80], "x% to Critical Hit Chance (local to the weapon)": [1.5], "Adds x to x Fire Damage (local to the weapon)": [4, 9]})
 
+    def test_slower_casting_counts_in_the_same_row(self):
+        self.assertEqual(self.changes("Gloves", "10% reduced Cast Speed"), ({"Cast Speed": -10}, {}))
+
 
 class OlderPanel(unittest.TestCase):
     """Until 1.12.1 the app did not know these mods. Whatever they gave became part of the base when the character panel was read, and must not count twice now."""
