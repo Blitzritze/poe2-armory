@@ -36,11 +36,11 @@ If an older Armory is still running, the new one closes it. After an update the 
 **The app loads everything as soon as it starts**, so that no tab has to load when you open it: the passive tree, images, quests, patch notes, game data and all [damage numbers](#damage-and-the-largest-hits-you-survive). A bar at the bottom right shows how far it is and what it is at. Click it to see every part, × hides it.
 
 - **You can use the app in the meantime.** Whatever you open gets its numbers first.
-- **The damage numbers take the longest**, up to two minutes with many items and skills, on a slow processor even longer. They run with low priority and on one core, so that the game comes first.
+- **The damage numbers take the longest**, up to two minutes with many items and skills. With a full stash or on a slow processor it can be several minutes. They run with low priority and on one core, so that the game comes first.
 - **They are kept until the next start.** If nothing has changed since then, all of them are there at once. After an update of the app or of Path of Building 2 they are calculated again.
 - **Crafting waits while you play.** It takes longer than everything else together. While the game is in front, the app only calculates it for an item that you open, and does the rest when you are out of the game.
 - **After a change**, for example a new item, a level or a passive, the app calculates again by itself. The bar only comes back if that takes more than a few seconds.
-- **Something could not be loaded?** The bar says what it is. The app goes on with the data it has and tries again by itself.
+- **Something could not be loaded?** The bar says what it is. The app goes on with the data it has and tries again by itself. A website that does not answer does not hold up the rest.
 
 ## Characters and setup
 

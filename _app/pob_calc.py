@@ -643,7 +643,8 @@ class Calculator:
                     return
                 if not self.jobs:
                     continue
-                k = min(self.jobs, key=lambda x: x[1] is not None and 1 + (x[1] in MORE) + 2 * (x in self.later))  # the character, items, the rest, and then the same for later
+                shown = next(reversed(self.used), None)  # nobody looks at the numbers of the others, but somebody can still wait for them
+                k = min(self.jobs, key=lambda x: (x[0] != shown, x[1] is not None and 1 + (x[1] in MORE) + 2 * (x in self.later)))  # the character, items, the rest, and then the same for later
                 job, again, self.start_again, forgotten = self.jobs[k], self.start_again, False, self.forgotten
             if again and self.process:
                 self.process.stop()

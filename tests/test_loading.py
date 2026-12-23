@@ -92,6 +92,24 @@ class Order(Calculating):
         self.assertLess(order.index("item"), order.index("later1"), "items first, here as well")
         self.assertEqual((len([x for x in order if x.startswith("later")]), self.c.waiting(), self.c.later), (8, 0, set()))
 
+    def test_the_character_you_look_at_comes_first(self):
+        """After a change of the character the loot of the one before can wait."""
+        before, now, order, real = self.asked(), self.asked(level=41), [], self.c._calculate
+        for a in (before, now):
+            self.until(lambda a=a: self.c.character(a))
+
+        def calculate(asked, *x):
+            order.append(asked.key)
+            time.sleep(.01)
+            return real(asked, *x)
+        with mock.patch.object(self.c, "_calculate", calculate):
+            for slot in ("ring2", "amulet", "belt"):
+                self.c.item(before, slot, RING)
+            with self.c.ahead():
+                self.c.item(now, "ring2", RING), self.c.more(now, "nodes", ("1",))
+            self.until(lambda: not self.c.waiting() or None)
+        self.assertEqual((order[:3].count(now.key), order.count(before.key)), (2, 3), "at most the one that has begun comes before them")
+
     def test_only_this_thread(self):
         a = self.asked()
         self.until(lambda: self.c.character(a))
@@ -304,6 +322,13 @@ class Ahead(WithApp):
         self.process.stats = {**self.process.stats, "Life": 1}
         server.preload()
         self.assertEqual((self.x.running(), server.CALCULATOR.waiting()), (False, 0))
+        self.assertEqual(([p["state"] for p in self.x.shown()["parts"]], self.notes()), (["done"], [server.NO_NUMBERS]))
+
+    def test_a_program_that_does_not_start_has_failed(self):
+        self.on()
+        with mock.patch.object(self.process, "ask", mock.Mock(side_effect=OSError("it does not start"))):
+            server.preload()
+        self.assertEqual([p["state"] for p in self.x.shown()["parts"]], ["failed"])
 
     def test_a_number_that_never_comes_does_not_hold_it_up(self):
         self.on()
@@ -315,7 +340,13 @@ class Ahead(WithApp):
         self.on()
         with mock.patch.object(server, "pob_wanted", mock.Mock(side_effect=KeyError("x"))), self.assertRaises(KeyError):
             server.preload()
-        self.assertFalse(self.x.running())
+        self.assertEqual((self.x.running(), [p["state"] for p in self.x.shown()["parts"]]), (False, ["failed"]))
+
+    def test_an_error_before_it_begins(self):
+        """For example a file with a completely different shape. At the start the parts are planned before that."""
+        self.x.plan("quests", "calculations")
+        self.assertEqual(self.loop(KeyError("x")), 0)
+        self.assertEqual({p["id"]: p["state"] for p in self.x.shown()["parts"]}, {"quests": "failed", "calculations": "failed"})
 
     def loop(self, *keys, everything=True, game=()) -> int:
         """How often everything is loaded if these are the keys, one after the other. game: whether it is in front, each time the loop looks."""
@@ -386,15 +417,16 @@ class Start(unittest.TestCase):
 
 
 class Shown(Page):
-    PARTS = ["loadingShare", "loadingPercent", "loadingCount", "loadingRow", "drawLoading"]
+    PARTS = ["loadingShare", "loadingPercent", "loadingBar", "hideLoading", "loadingCount", "loadingRow", "drawLoading"]
     WORDS = "const L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), LS = s => s, esc = s => String(s);"
 
     def draw(self, *cases) -> list:
         """[[{"running", "parts", "tabs", "closed"}, …], …] → what stands there after each step: [title, text] or None if it is hidden"""
         return self.run_page("loading.js", self.PARTS, self.WORDS + """
             const boxes = {}, LOADING = { parts: [], running: false, tabs: null, seen: false, closed: false }, out = [];
-            const $ = s => boxes[s] ||= { hidden: s === '#loading', style: { setProperty() {} }, classList: { toggle() {} }, setAttribute(n, v) { this[n] = v; } }, setTimeout = f => { LOADING.f = f; }, clearTimeout = () => {};
+            const $ = s => boxes[s] ||= { hidden: s === '#loading', matches: () => LOADING.over, style: { setProperty() {} }, classList: { toggle() {} }, setAttribute(n, v) { this[n] = v; } }, setTimeout = f => { LOADING.f = f; }, clearTimeout = () => {};
             for (const step of given) {
+              if (step.open !== undefined) $('#loading').open = step.open;
               if (step === 'later') LOADING.f(); else { Object.assign(LOADING, step); drawLoading(); }
               if (LOADING.closed) $('#loading').hidden = true;
               out.push($('#loading').hidden ? null : [$('#loading-title').textContent, $('#loading-now').textContent]);
@@ -419,6 +451,19 @@ class Shown(Page):
         shown = ["Loading 75%", "Calculations: Crafting"]
         self.assertEqual(self.draw([work, end, "later"], [work, failed], [end], [work, {"closed": True}, end, work], [{**work, "parts": [p("Quests", "waiting")], "tabs": None}]),
                          [[shown, ["Everything is loaded", ""], None], [shown, ["Not loaded: Images", "The app tries again by itself."]], [None], [shown, None, None, shown], [["Loading 0%", "Quests"]]])
+
+    def test_it_never_goes_back(self):
+        """After a change of the character everything is calculated again. Only the next run begins at zero."""
+        p = self.part
+        at = lambda *x: {"running": True, "parts": [p("Images", "done"), p("Calculations", *x)], "tabs": None}  # noqa: E731
+        end = {"running": False, "parts": [p("Images", "done"), p("Calculations", "done")]}
+        r = self.draw([at("working", 6, 10), at("waiting"), at("working", 5, 10), at("working", 9, 10), end, {"running": True, "parts": [p("Images", "working", 1, 10)]}])[0]
+        self.assertEqual([x[0] for x in r], ["Loading 80%", "Loading 80%", "Loading 90%", "Loading 98%", "Everything is loaded", "Loading 10%"])
+
+    def test_it_stays_while_somebody_reads_it(self):
+        work, end = {"running": True, "parts": [self.part("Images", "working")]}, {"running": False, "parts": [self.part("Images", "done")]}
+        r = self.draw([work, {**end, "open": True}, "later", {"open": False}, "later"], [work, {**end, "over": True}, "later", {"over": False}, "later"])
+        self.assertEqual([[x is not None for x in case] for case in r], [[True, True, True, True, False]] * 2)
 
     def test_a_note_at_the_end(self):
         p = self.part

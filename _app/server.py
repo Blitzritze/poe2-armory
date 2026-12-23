@@ -4771,6 +4771,7 @@ def preload_key() -> tuple:
 
 STUCK_S = 60
 CRAFTING_LATER = "Crafting follows when the game is not in front."
+NO_NUMBERS = "There are no damage numbers for this character, the settings say why."
 
 
 def preload() -> bool:
@@ -4783,10 +4784,17 @@ def preload() -> bool:
         LOADING.done("quests", failed=not all_quests()["list"])
         with CALCULATOR.ahead():
             everything = preload_calculations()
+        s = pob_status()
+        LOADING.done("calculations", failed=s["retry"] or s["unfinished"], note=NO_NUMBERS if s["problems"] else "" if everything else CRAFTING_LATER)
     finally:
-        LOADING.done("quests")
-        LOADING.done("calculations", note="" if everything else CRAFTING_LATER)
+        nothing_loaded()
     return everything
+
+
+def nothing_loaded() -> None:
+    """After an error. Without this the bar would wait forever for what was not finished."""
+    LOADING.done("quests", failed=True)
+    LOADING.done("calculations", failed=True)
 
 
 def preload_calculations() -> bool:
@@ -4838,6 +4846,7 @@ def preload_loop() -> None:
             before = key
         except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time
             translation.problem(e, "preload_loop")
+            nothing_loaded()
         time.sleep(5)
 
 
