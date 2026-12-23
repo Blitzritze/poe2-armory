@@ -51,6 +51,12 @@ class Styles(unittest.TestCase):
             columns = re.search(re.escape(row) + r" \{[^}]*grid-template-columns: ([^;]+);", css)[1]
             self.assertRegex(columns, r" fit-content\(\d\d%\)$", row)
 
+    def test_a_long_title_stays_next_to_its_arrow(self):
+        """A step with several bones does not fit into one line. A title as wide as the box went below its arrow."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        left, gap, arrow = (int(re.search(r"\.craft-step > summary" + rule, css)[1]) for rule in (r" > :first-child \{[^}]*max-width: calc\(100% - (\d+)px\)", r" \{[^}]*gap: 0 (\d+)px", r"::before \{[^}]*font-size: (\d+)px"))
+        self.assertGreaterEqual(left, gap + arrow)
+
     def test_a_remark_can_go_into_two_lines(self):
         """“then better than yours” is longer than its column in some languages."""
         rule = re.search(r"\.craft-better \{([^}]*)\}", (STATIC / "style.css").read_text(encoding="utf-8"))[1]
