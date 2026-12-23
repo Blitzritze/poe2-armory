@@ -125,7 +125,7 @@ Version numbers are `major.feature.patch`, as in [Semantic Versioning](https://s
 - **Major** (2.0.0): rare, a breaking change. Players have to do something themselves, something important is gone, or the app changes completely
 
 1. Write what has changed for players into `CHANGELOG.md`, with the date. The app shows this text before it updates, so it should say what players notice and not what changed in the code.
-2. Run the seven tests that calculate with the real Path of Building 2. GitHub does not have it, so nobody else does. It has to be installed, and they take up to two minutes:
+2. Run the tests that calculate with the real Path of Building 2. GitHub does not have it and skips them, so nobody else does. It has to be installed, and they take up to two minutes. None of the class `Real` may be skipped:
 
    ```
    $env:ARMORY_POB = 1; python -m unittest tests.test_pob_calc
