@@ -6900,17 +6900,17 @@ def setup_action(d: dict) -> dict:
             raise RuntimeError("Please choose a class.")
         if asc and asc not in classes.get(cl, []):
             asc = ""
-        others = profile_for_name(name) or (C.dir.name if d.get("new") and read_char().get("name") == name else None)
-        if others:
-            raise RuntimeError(f"There is already a profile for “{name}” (folder “{others}”).")
-        if d.get("new"):
-            not_while_the_ai_is_working()  # before anything is created: an empty profile would be left, and the name taken
-            folder = characters.create(BASE, name, C.dir).name
-            idx = characters.index(BASE)
-            idx["profiles"].append({"folder": folder, "created": now()})
-            characters.write_index(BASE, idx)
-            switch_profile(folder, "newly created")
-        with LOCK:
+        with LOCK:  # also from the check of the name to the new entry in the list: two pages can ask at the same time
+            others = profile_for_name(name) or (C.dir.name if d.get("new") and read_char().get("name") == name else None)
+            if others:
+                raise RuntimeError(f"There is already a profile for “{name}” (folder “{others}”).")
+            if d.get("new"):
+                not_while_the_ai_is_working()  # before anything is created: an empty profile would be left, and the name taken
+                folder = characters.create(BASE, name, C.dir).name
+                idx = characters.index(BASE)
+                idx["profiles"].append({"folder": folder, "created": now()})
+                characters.write_index(BASE, idx)
+                switch_profile(folder, "newly created")
             char = read_char()
             old_name = char.get("name")
             char["name"] = name

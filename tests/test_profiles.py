@@ -2,6 +2,7 @@
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -113,6 +114,25 @@ class Create(Profiles):
             self.assertIn(name, folder)
         for name in ("Conrad", "Auxilia", "Comet", "Nulla"):
             self.assertEqual(characters.folder_for_name(self.base, name), name)
+
+    def test_the_same_one_from_two_pages(self):
+        for name in ("Tamsin", "Corvane", "Wren", "Isolde"):
+            start, answers = threading.Barrier(4), []
+
+            def create(name=name):
+                start.wait()
+                try:
+                    answers.append(self.create(name)["folder"])
+                except Exception as e:  # noqa: BLE001
+                    answers.append(str(e))
+            pages = [threading.Thread(target=create) for _ in range(4)]
+            for t in pages:
+                t.start()
+            for t in pages:
+                t.join()
+            self.assertIn(name, answers)
+            self.assertEqual([p["folder"] for p in characters.profiles(self.base) if p["name"] == name], [name], answers)
+        self.assertEqual(self.folders(), sorted(p["folder"] for p in characters.profiles(self.base)), "every folder is in the list")
 
 
 if __name__ == "__main__":
