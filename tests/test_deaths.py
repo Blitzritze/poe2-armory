@@ -63,6 +63,13 @@ class Numbers(unittest.TestCase):
                 s = deaths.summary(fire, ["TAKEN 411 DAMAGE IN 7.0 SECONDS", "0 PHYSICAL", text, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8"])
                 self.assertEqual((s["damage"], s["seconds"]), (damage, damage and 7))
 
+    def test_the_seconds_are_not_the_damage(self):
+        """Every number is rounded, so a few points more or less still fit. With very little damage the seconds could be it as well. Then no number is better than a wrong one."""
+        for title, fire in (("TAKEN 28 DAMAGE IN 31.0 SECONDS", "28 FIRE"), ("TAKEN 4ll DAMAGE IN 7.0 SECONDS", "4ll FIRE"), ("TAKEN 4ll DAMAGE IN 2.1 SECONDS", "4ll FIRE")):
+            with self.subTest(title):
+                s = deaths.summary([NO_DAMAGE, {"taken": 1, "all": 1}, *[NO_DAMAGE] * 3], [title, "0 PHYSICAL", fire, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8"])
+                self.assertEqual({k: s[k] for k in NOTHING}, NOTHING)
+
     def test_only_the_hits_are_missing(self):
         s = deaths.summary(BARS, [*TEXTS[:6], ""])
         self.assertEqual((s["damage"], s["hits"], deaths.how(s, 1000)), (1109, None, ""))
