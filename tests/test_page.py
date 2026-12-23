@@ -121,6 +121,11 @@ class Styles(unittest.TestCase):
         self.assertNotIn("nowrap", rule)
         self.assertIn("inline-block", rule)
 
+    def test_the_numbers_stay_in_their_box(self):
+        """Each column was at least 300 pixels wide. Next to the item there is less room in a window of 861 to 900 pixels, and the differences stood outside of the box."""
+        columns = re.search(r"\.deltas \{[^}]*grid-template-columns: ([^;]+);", (STATIC / "style.css").read_text(encoding="utf-8"))[1]
+        self.assertRegex(columns, r"minmax\(min\(100%, ")
+
     def test_a_value_on_the_card_keeps_its_whole_name(self):
         """“Augmentation des Dégâts des sorts” and in Russian even the Life row ended with “…”. The card has no tooltip that shows the rest."""
         rule = re.search(r"\.row span:first-child \{([^}]*)\}", (STATIC / "card.html").read_text(encoding="utf-8"))[1]

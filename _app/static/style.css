@@ -263,7 +263,7 @@ main { padding: 26px 22px 50px; }
 .loot-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); } .loot-foot > :last-child { margin-left: auto; }
 .more-button::after { content: " ▾"; } .more-button[aria-expanded="true"]::after { content: " ▴"; }
 .loot-extra:not([hidden]) { display: grid; gap: 6px; padding-top: 12px; }
-.deltas { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(300px, 31%), 1fr)); gap: 1px 26px; }
+.deltas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(300px, 31%)), 1fr)); gap: 1px 26px; }
 .delta { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
 .delta .vn { color: var(--quiet); font-variant-numeric: tabular-nums; }
 .plus { color: var(--good); } .minus { color: var(--bad); } .same { color: var(--quiet); }
