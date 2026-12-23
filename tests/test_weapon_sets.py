@@ -180,6 +180,9 @@ class Sets(unittest.TestCase):
         x = poeitem.other_sets(worn, CHAR)[0]
         self.assertEqual([(m["slot"], m["needs"], m["has"]) for m in x["missing"]], [("weapon2", 80, 50), ("boots", 65, 50)])
         self.assertEqual(poeitem.other_sets({"weapon": item(SWORD)}, CHAR), [])
+        char = {**CHAR, "_gems": [{"name": n, "requirements": {"dex": need}} for n, need in (("Snipe", 60), ("Barrage", 90))]}
+        x = poeitem.other_sets({"weapon": item(SWORD, mod="+20 to Dexterity"), "weapon2": item(BOW)}, char)[0]
+        self.assertEqual([(m["name"], m["needs"], m["has"]) for m in x["missing"]], [("Snipe", 60, 50)])  # Barrage cannot be used in the first set either
 
 
 class Setup(unittest.TestCase):

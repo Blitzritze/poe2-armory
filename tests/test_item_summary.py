@@ -39,6 +39,14 @@ class Summary(unittest.TestCase):
         self.assertEqual(answer(item("Boots"), boots=life)["tone"], "worse")
         self.assertEqual((answer(life, boots=life)["tone"], answer(life, boots=life)["gains"]), ("none", []))
 
+    def test_only_a_gem_that_could_be_used_before(self):
+        char = {**CHAR, "_gems": [{"name": n, "requirements": {"str": need}} for n, need in (("Entangle", 60), ("Attrition", 90), ("Entangle", 80))]}
+        strong = item("Boots", "+20 to Strength")
+        self.assertEqual(answer(item("Boots", "+50 to maximum Life"), char=char)["tone"], "better")  # none of them can be used, before and after
+        v = compared(item("Boots", "+50 to maximum Life"), char=char, boots=strong)["variants"][0]
+        self.assertEqual([(b["name"], b["needs"], b["has"]) for b in v["blocked"]], [("Entangle", 60, 50)])
+        self.assertEqual((v["summary"]["tone"], len(v["warnings"])), ("blocked", 1))
+
     def test_the_heaviest_comes_first(self):
         s = answer(item("Boots", "+100 to maximum Life", "+5 to Dexterity"), boots=item("Boots", "+20% to Fire Resistance", "+3 to Intelligence"))
         self.assertEqual((s["tone"], s["gains"][0]["key"], s["losses"][0]["element"], s["losses"][0]["act"]), ("mixed", "life_eq", "fire", 4))

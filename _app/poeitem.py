@@ -525,14 +525,17 @@ def places(item: dict, equip: dict, every_set: bool = True, planned: list[int] =
     return best, also, [s for s in every if s not in {slot(*x) for x in best + also}]
 
 
+need_of = lambda x: (x["slot"], x["name"], x["attr"], x["needs"])  # noqa: E731 - one requirement. All gems have the same slot
+
+
 def other_sets(equip: dict, char: dict) -> list[dict]:
     """The second and third weapon set: what is different from the first one, and what you would not meet the requirements of."""
     first, out = calculate(equip, char), []
-    fine = {(x["slot"], x["attr"]) for x in first["requirements"] if x["ok"]}
+    fine = {need_of(x) for x in first["requirements"] if x["ok"]}
     for n in sets_in_use(equip)[1:]:
         b = calculate(in_set(equip, n), char)
         missing = [{**x, "slot": WEAPON_SETS[n][x["slot"] == "offhand"] if x["slot"] in ("weapon", "offhand") else x["slot"]}
-                   for x in b["requirements"] if not x["ok"] and (x["slot"] in ("weapon", "offhand") or (x["slot"], x["attr"]) in fine)]
+                   for x in b["requirements"] if not x["ok"] and (x["slot"] in ("weapon", "offhand") or need_of(x) in fine)]
         out.append({"set": n, "attributes": b["attributes"], "resi": b["resi"], "resi_next": b["resi_next"], "life": b["life_estimated"],
                     "spirit": b["spirit_estimated"], "total": b["total"], "missing": missing,
                     "lower": [e for e in ELEMENTS if b["resi"][e]["value"] < first["resi"][e]["value"]]})
@@ -906,7 +909,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
                 resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
                              "uncapped_before": ua, "uncapped_after": ub})
     warn, blocked = [], []  # blocked: the same as data, for the short answer above the comparison
-    old_ok = {(x["slot"], x["attr"]) for x in before["requirements"] if x["ok"]}
+    old_ok = {need_of(x) for x in before["requirements"] if x["ok"]}
     for x in after["requirements"]:
         if x["ok"]:
             continue
@@ -915,7 +918,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
                 warn.append(f"Requires level {x['needs']} (you: {level}).")
             else:
                 warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would only have {x['has']}.")
-        elif (x["slot"], x["attr"]) in old_ok:
+        elif need_of(x) in old_ok:
             warn.append(f"{ATTR_NAME[x['attr']]} trap: {set_label(n, x['slot'])} ({x['name']}) requires "
                         f"{x['needs']}, you would only have {x['has']} left.")
         else:
