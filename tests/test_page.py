@@ -341,6 +341,18 @@ class Overlay(Page):
         self.assertEqual([shown[0], *(x and x["texts"]["Close"][-7:] for x in shown[1:])], ["fr", "fr.json", "de.json"])
 
 
+class Card(Page):
+    def test_it_appears_for_every_item(self):
+        """Its window is hidden until the page has said how high it is. A hidden window draws no frames, so only the first item after the start got a card."""
+        shown = self.run_page("card.html", ["load"], """
+            const window = { LANGUAGE: { key: 'en' } }, setDesign = () => {}, L = x => x, LS = L, esc = L, sessionStorage = {}, out = [], $card = { getBoundingClientRect: () => ({ height: 99.5 }) };
+            const requestAnimationFrame = () => {}, bridge = { ready: (...x) => out.push(x) };
+            let names, asked;
+            const fetch = async u => { asked = u; return { json: async () => ({ id: 7, name: 'Storm Loop', base: '', rarity: 'Rare', variants: [], notes: [] }) }; };
+            return load().then(() => [asked, ...out]);""", 0)
+        self.assertEqual(shown, [["/api/card", [7, 112]]])
+
+
 class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"

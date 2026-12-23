@@ -100,7 +100,7 @@ async function load() {
     c.notes.map(t => `<div class="note">${esc(inGame(LS(t)))}</div>`).join('') +
     (c.ai ? `<div class="ai">${c.verdict ? `<span class="verdict">${L('AI')}: ${esc(LS(c.verdict))}</span> ` : ''}${esc(reason(c.ai))}</div>` : '') +
     (!c.ai && !c.target && !c.waystone && !c.variants.length ? L('<div class="quiet">Saved in the loot tab.</div>') : '');
-  requestAnimationFrame(() => bridge.ready(c.id, Math.ceil($card.getBoundingClientRect().height) + 12));
+  bridge.ready(c.id, Math.ceil($card.getBoundingClientRect().height) + 12);  // not in requestAnimationFrame: the window is still hidden, and a hidden one gets no frames
 }
 bridge.onShow(() => load().catch(() => {}));
 if (sessionStorage.getItem('show') || !window.itemCard) { sessionStorage.removeItem('show'); load().catch(() => {}); }
