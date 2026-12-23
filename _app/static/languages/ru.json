@@ -1519,8 +1519,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>Текущее</b> — твоё, <b>Цель</b> — дерево гайда, а <b>Сравнение</b> показывает оба: золотые у тебя есть, синих не хватает, а оранжевых нет в цели. Нажми на пассивку, чтобы увидеть путь к ней.",
     "Which points come next on the way to the target.": "Какие очки идут следующими на пути к цели.",
     "You also see what every point brings, and strong notables nearby.": "Также видно, что даёт каждое очко, и сильные значимые пассивки поблизости.",
-    "Differences and updates": "Отличия и обновление",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>Отличия</b> перечисляет, чего не хватает и что лишнее. Через <b>Обновить дерево</b> твоё дерево попадает в приложение: из журнала игры, со скриншота или из файла билда.",
     "Your stash": "Твой тайник",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "Включи вверху <b>Режим «Тайник»</b> и копируй в игре свою валюту, руны и сущности. С ними приложение показывает, что можно скрафтить. То, чего у тебя нет, затемнено.",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "Здесь остаётся каждый ответ, в том числе о предметах. <b>⧉</b> открывает ответ в маленьком окне поверх игры, например пока ты крафтишь.",
@@ -1544,7 +1542,14 @@
     "Skip this tab": "Пропустить вкладку",
     "Open {0}": "Открой вкладку {0}",
     "Click on {0} to see it.": "Нажми на вкладку {0}, чтобы увидеть.",
-    "Click on {0}, it is lit up.": "Нажми на вкладку {0}, она подсвечена."
+    "Click on {0}, it is lit up.": "Нажми на вкладку {0}, она подсвечена.",
+    "What can come?": "Что может получиться?",
+    "What you do not have yet, and what is not in the target.": "Чего ещё не хватает и чего нет в цели.",
+    "Click on {0} to open it.": "Нажми на {0}, чтобы открыть.",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "Многое в приложении свёрнуто, чтобы сначала было видно самое важное. Один клик раскрывает, ещё один сворачивает.",
+    "Behind every <b>?</b> there is a short explanation.": "За каждым <b>?</b> скрывается короткое объяснение.",
+    "The modifiers that can come, each with its chance, and below them what can go.": "Моды, которые могут появиться, каждый со своим шансом, а ниже — что можно потерять.",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "Так твоё дерево попадает в приложение: из журнала игры, со скриншота или из файла билда."
   },
   "server": {
     "Texts of your game": "Тексты твоей игры",

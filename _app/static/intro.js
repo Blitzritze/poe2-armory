@@ -1,12 +1,13 @@
 'use strict';
 // The introduction. A tour through the whole app after the first character has been set up, and a short word on a feature that is switched on for
-// the first time. Both leave out what is switched off. The app never changes the tab by itself: it lights up the tab and waits for the click.
+// the first time. Both leave out what is switched off. The app opens nothing by itself, no tab and nothing that is folded up: it lights it up and
+// waits for the click. What has been opened stays open until the tab changes, so that nothing on the page moves without a click.
 // The server knows what has already been there (introduction.py), for browser and overlay together.
 //   introState(j.introduction)   with every state from the server: begins by itself if there is something to show
 //   introTour()                  from the settings: choose where to begin
 //   introItem(where)             the example for the loot tab, only while the tour is there
 
-const INTRO = { dialog: null, steps: [], at: 0, tour: false, timer: null, state: null, item: null, opened: new Map(), had: new Set() };  // had: shown on this page, an answer that was on its way may not know it yet
+const INTRO = { dialog: null, steps: [], at: 0, tour: false, timer: null, state: null, item: null, opened: new Map(), had: new Set(), top: null, goal: null };  // had: shown on this page, an answer that was on its way may not know it yet
 const introHas = f => !!INTRO.state?.active.includes(f);
 const introOverlay = () => document.documentElement.classList.contains('overlay');  // this page is the overlay
 const introKey = () => `<kbd>${esc((INTRO.state?.key || 'F2').replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + '))}</kbd>`;
@@ -31,7 +32,8 @@ const INTRO_TABS = {
   archive: () => L('What has happened so far.'),
   settings: () => L('Here you switch everything on and off.'),
 };
-// target: what is lit up. open: what is folded up and has to be seen, it is closed again afterwards. more: sentences for features that are switched on
+// target: what is lit up. open: what has to be clicked first, one after the other, with a sentence for that if there is one. more: sentences for features that are switched on.
+// maybe: left out if it is not there, because its data is missing
 const INTRO_STEPS = {
   welcome: () => ({ title: L('Welcome to PoE 2 Armory'), text: L('The tour shows you the whole app, tab by tab. You open the tabs yourself. You can stop at any time and go on later in the settings.') }),
   start: () => ({ title: L('Introduction to the app'), text: L('Where do you want to begin? From there it goes on to the end.'),
@@ -45,10 +47,13 @@ const INTRO_STEPS = {
   answer: () => ({ tab: 'loot', target: [EXAMPLE + ' .variant'], title: L('The short answer'),
     text: L('The first line says what the item brings and what it costs, compared with what you wear. Below it are the most important values. If it fits several slots, there is an answer for each.'),
     more: [introHas('pob') && L('With Path of Building 2 you also see how your damage changes.')] }),
-  numbers: () => ({ tab: 'loot', target: [EXAMPLE + ' .all-numbers'], open: [EXAMPLE + ' .all-numbers'], title: L('All numbers'),
+  numbers: () => ({ tab: 'loot', target: [EXAMPLE + ' .all-numbers'],
+    open: [[EXAMPLE + ' .all-numbers', L('Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.')]], title: L('All numbers'),
     text: L('The whole comparison, folded up at first: green is better, red is worse. It also has your resistances now and in the next act.') }),
   craft: () => ({ tab: 'loot', target: [EXAMPLE + ' .crafting'], open: ['#extra-example', EXAMPLE + ' .crafting'], title: L('What can you make of it?'),
-    text: L('Under <b>More</b> the app shows what works on this item with the currency in your stash, from certain to risky. In every step you see what can come and what can go wrong.'),
+    text: L('Under <b>More</b> the app shows what works on this item with the currency in your stash, from certain to risky. In every step you see what can come and what can go wrong.') }),
+  odds: () => ({ tab: 'loot', maybe: true, target: [EXAMPLE + ' .craft-group.loses .craft-step'], open: [EXAMPLE + ' .craft-group.loses .craft-step'], title: L('What can come?'),
+    text: L('The modifiers that can come, each with its chance, and below them what can go.'),
     more: [L('The chances are estimates of the community from Early Access, not numbers of the game.')] }),
   ask: () => ({ tab: 'loot', target: [EXAMPLE + ' [data-action="ai"]'], title: L('Ask the AI'),
     text: L('It gets exactly these numbers, knows your build and gives you a verdict with reasons. That takes a moment, you can keep playing in the meantime.') }),
@@ -85,7 +90,7 @@ const INTRO_STEPS = {
   log_quests: () => ({ tab: 'campaign', target: [introWindow('#quests')], title: L('Quest rewards'),
     text: L('Everything that stays for good: resistances, Spirit, Life and passive points. Tick off what you have, then the app counts it. <b>★</b> is what your guide takes, and <b>All quests</b> opens the complete list of an act.'),
     more: [introHas('log_quests') && L('Quests with passive points are ticked off by themselves. The game does not report other rewards.')] }),
-  death: () => ({ tab: 'campaign', target: ['#death-part'], open: ['#death-part', '#death-help'], title: L('What killed me?'), text: L('Take a screenshot of the Death Summary when you have died. The app reads it and tells you what would have helped.') }),
+  death: () => ({ tab: 'campaign', target: ['#death-part'], open: ['#death-part', ['#death-help', L('Behind every <b>?</b> there is a short explanation.')]], title: L('What killed me?'), text: L('Take a screenshot of the Death Summary when you have died. The app reads it and tells you what would have helped.') }),
   search: () => ({ tab: 'campaign', target: [introWindow('#search-list')], title: L('Search strings'),
     text: L('Copy one and paste it into the search field of a vendor or of your stash in the game, and what you are looking for lights up. With <b>Build a search</b> you put your own together by clicking.') }),
 
@@ -96,16 +101,17 @@ const INTRO_STEPS = {
 
   skills_guide: () => ({ tab: 'skills', target: ['.skills-top'], title: L('Does it match your guide?'), text: L('Here is what is different from your guide in your act: missing skills, missing supports and those that do not belong there.'),
     more: [introHas('ai') && L('With <b>Compare with guide</b> the AI tells you what to change first.')] }),
-  skills: () => ({ tab: 'skills', target: ['#skills-list'], title: L('Your skills'), text: L('One line for every skill, with its level, its supports and the most useful hint. Click it for all suggestions.'),
+  skills: () => ({ tab: 'skills', target: ['#skills-list'], open: ['#skills-list .sk-row'], title: L('Your skills'), text: L('One line for every skill, with its level, its supports and the most useful hint. Click it for all suggestions.'),
     more: [introHas('pob') && L('You also see how much damage every support adds, and which one would add more.')] }),
   record: () => ({ tab: 'skills', target: ['#skills-mode'], title: L('Record your skills'), text: L('Switch on Gem mode and copy a skill gem in the skill panel of the game (G), then its supports. The next skill gem starts a new line.') }),
 
   tree: () => ({ tab: 'tree', target: ['.tree-area'], title: L('Your tree and the one of your guide'),
     text: L('<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.') }),
-  tree_next: () => ({ tab: 'tree', target: ['.tree-sidebar'], title: L('What next?'), text: L('Which points come next on the way to the target.'),
+  tree_next: () => ({ tab: 'tree', target: ['.tree-sidebar'], open: ['#tree-tabs [data-tree-tab="next"]'], title: L('What next?'), text: L('Which points come next on the way to the target.'),
     more: [introHas('pob') && L('You also see what every point brings, and strong notables nearby.')] }),
-  tree_update: () => ({ tab: 'tree', target: ['#tree-tabs'], title: L('Differences and updates'),
-    text: L('<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.'),
+  tree_diff: () => ({ tab: 'tree', target: ['.tree-sidebar'], open: ['#tree-tabs [data-tree-tab="diff"]'], title: L('Differences'), text: L('What you do not have yet, and what is not in the target.') }),
+  tree_update: () => ({ tab: 'tree', target: ['.tree-sidebar'], open: ['#tree-tabs [data-tree-tab="update"]'], title: L('Update tree'),
+    text: L('This is how your tree gets into the app: from the game log, a screenshot or a build file.'),
     more: [introHas('log_tree') && L('Points you set in the game appear here by themselves.')] }),
   log_tree: () => ({ tab: 'tree', target: ['.tree-sidebar'], title: L('Points from the game'),
     text: L('Set a point in the game, and it appears here by itself. If you take points back, the app asks you whether you confirmed that in the game.') }),
@@ -119,7 +125,7 @@ const INTRO_STEPS = {
   answers: () => ({ tab: 'advisor', target: ['#ai-history'], title: L('Earlier answers'), text: L('Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.') }),
   goals: () => ({ tab: 'advisor', target: [introWindow('#goals')], title: L('Goals'), text: L('Write down what you still want to do, and tick it off when it is done.'),
     more: [introHas('ai') && L('The AI gets your goals with every question.')] }),
-  knows: () => ({ tab: 'advisor', target: ['.advisor > details'], title: L('What the AI knows about you'), text: L('The rules for your build and the knowledge about the game that it gets with every question.') }),
+  knows: () => ({ tab: 'advisor', target: ['.advisor > details'], open: ['.advisor > details'], title: L('What the AI knows about you'), text: L('The rules for your build and the knowledge about the game that it gets with every question.') }),
 
   archive: () => ({ tab: 'archive', target: ['.archive'], title: L('History and archive'), text: L('New levels, quests, and every item you have put on, kept or removed. On the left you find the items you have archived, day by day.') }),
 
@@ -172,20 +178,22 @@ const introOff = () => [[!introHas('ai'), L('AI')], [!introHas('pob'), 'Path of 
 
 function tourSteps() {
   const ai = introHas('ai'), pob = introHas('pob');
-  return ['loot', 'tiers', 'answer', 'numbers', 'craft', ai && 'ask', 'decide', 'kept', 'loot_all',
+  return ['loot', 'tiers', 'answer', 'numbers', 'craft', 'odds', ai && 'ask', 'decide', 'kept', 'loot_all',
     'gear', 'character', 'values', pob && 'pob', 'guide_gear', 'gear_gives', pob && 'wanted', 'craft_worn', 'char_more',
-    'camp_head', 'campaign', 'log_quests', 'death', 'search', 'endgame', ai && 'checklist', 'maps', 'waystones', 'skills_guide', 'skills', 'record', 'tree', 'tree_next', 'tree_update', 'stash',
+    'camp_head', 'campaign', 'log_quests', 'death', 'search', 'endgame', ai && 'checklist', 'maps', 'waystones', 'skills_guide', 'skills', 'record', 'tree', 'tree_next', 'tree_diff', 'tree_update', 'stash',
     ai && 'advisor', ai && 'answers', 'goals', ai && 'knows', 'archive', 'look', 'set_ai', 'set_log', 'set_pob', 'set_overlay', 'set_data',
     'profiles', 'logger', 'modes', introOverlay() ? 'overlay' : introHas('overlay') && 'overlay_there', INTRO.state.examples.length > 0 && 'messages', 'end'].filter(Boolean);
 }
 // Only what fits this page: the window of the overlay and its settings are not in the browser
 const introNew = () => (INTRO.state?.new || []).filter(f => !INTRO.had.has(f) && (introOverlay() || !['overlay', 'room'].includes(f)));
 const featureSteps = list => [...new Set(list.flatMap(f => INTRO_FEATURES[f]))].filter(s => INTRO.state.examples.includes({ messages: 'level', answered: 'ai' }[s]) || !['messages', 'answered'].includes(s));
-// Before the first step of every tab comes “open:<tab>”. A step without a tab can be shown anywhere
-const introTabOf = s => (s.startsWith('open:') ? s.slice(5) : INTRO_STEPS[s]().tab || '');
+// Before the first step of every tab comes “open:<tab>”, and before a step with something to open “click:<step>:<which>”. A step without a tab can be shown anywhere
+const introIsClick = s => /^(open|click):/.test(s);
+const introTabOf = s => (s.startsWith('open:') ? s.slice(5) : INTRO_STEPS[s.replace(/^click:|:\d+$/g, '')]().tab || '');
+const introClickOf = s => { const [, id, n] = s.split(':'), step = INTRO_STEPS[id](), [q, hint] = [step.open[n]].flat(); return { step, q, hint, before: step.open.slice(0, n) }; };
 function withTabs(steps) {
   let now = '';
-  return steps.flatMap(s => { const t = introTabOf(s), opens = t && t !== now; now = t || now; return opens ? ['open:' + t, s] : [s]; });
+  return steps.flatMap(s => { const t = introTabOf(s), opens = t && t !== now; now = t || now; return [...(opens ? ['open:' + t] : []), ...(INTRO_STEPS[s]().open || []).map((q, i) => `click:${s}:${i}`), s]; });
 }
 const introChapters = () => [...new Set(INTRO.steps.filter(s => !['welcome', 'start'].includes(s)).map(introTabOf))];
 
@@ -225,14 +233,17 @@ function introBegin(steps, tour) {
   d.className = 'intro';
   d.innerHTML = '<svg aria-hidden="true"><defs><mask id="intro-mask"><rect width="100%" height="100%" fill="#fff"/><g fill="#000"></g></mask></defs><rect width="100%" height="100%" class="intro-dark" mask="url(#intro-mask)"/><g class="intro-ring"></g></svg>' +
     '<button type="button" class="intro-hit" data-intro="open" hidden></button><div class="intro-box window" role="document"></div>';
-  Object.assign(INTRO, { dialog: d, steps, at: 0, tour, item: null, drawn: 'false false' });
+  Object.assign(INTRO, { dialog: d, steps, at: 0, tour, item: null, drawn: 'false false', goal: null, still: false, back: false });
+  for (const k of openParts) if (k.includes('example')) openParts.delete(k);  // from the last time
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); introEnd(); } });  // only ends the introduction, the overlay stays
   d.addEventListener('close', () => INTRO.dialog === d && introEnd());  // it can come late, when the next one is already open
   d.addEventListener('click', introClick);
   document.body.append(d);
   d.showModal();
   addEventListener('resize', introPlace);
-  addEventListener('scroll', introPlace, true);
+  addEventListener('scroll', introMoves, true);
+  addEventListener('scrollend', introStops, true);
+  INTRO.watch = new ResizeObserver(introHold);  // is called before the page is drawn, so nobody sees it move
   INTRO.timer = setInterval(introTick, 250);  // the page draws its parts again now and then, and they load
   if (tour) introLoadItem();
   introShow();
@@ -242,13 +253,16 @@ function introEnd() {
   if (!d) return;
   if (id === 'welcome' && INTRO.state.tour) introTold();
   else if (INTRO.tour && !['welcome', 'start'].includes(id)) introSend({ place: id === 'end' ? '' : introTabOf(id) }).catch(() => {});
-  introFold();
   INTRO.dialog = null;
+  INTRO.opened.clear();  // what is open in this tab stays open, the user has opened it
+  INTRO.watch.disconnect();
   clearInterval(INTRO.timer);
   removeEventListener('resize', introPlace);
-  removeEventListener('scroll', introPlace, true);
+  removeEventListener('scroll', introMoves, true);
+  removeEventListener('scrollend', introStops, true);
   d.close(); d.remove();  // not only when the browser reports that it is closed: in a window in the background that comes late
   introDrawItem();
+  introRoom(false);
 }
 // From now on the tour counts as shown, together with every feature in it. Whoever does not want it does not get them one by one instead
 function introTold() {
@@ -262,75 +276,125 @@ function introClick(e) {
   if (b.dataset.example) { introSend({ example: b.dataset.example }).catch(err => showMessage(err.message)); return; }
   if (b.dataset.intro === 'end') { introEnd(); return; }
   if (['welcome', 'start'].includes(id)) introTold();
-  if (b.dataset.intro === 'open') $(introTab(introTabOf(id))).click();
+  INTRO.still = id.startsWith('click:');
+  if (id.startsWith('open:')) { if (b.dataset.intro === 'open') $(introTab(introTabOf(id))).click(); }
+  else if (b.dataset.intro === 'open') {
+    const { q } = introClickOf(id), line = introOpener(q), was = line.getBoundingClientRect().top;
+    introOpen(q);
+    const moved = introSeen(line) && !line.closest('header') ? line.getBoundingClientRect().top - was : 0;
+    if (Math.abs(moved) > 1) introArea().scrollTop += moved;  // what has been clicked stays under the mouse
+  }
   if ('from' in b.dataset) introGo(INTRO.steps.findIndex((s, i) => i && introTabOf(s) === b.dataset.from), 1);
   else if (b.dataset.intro === 'skip') introGo(introNextTab(), 1);
   else introGo(INTRO.at + (b.dataset.intro === 'back' ? -1 : 1), b.dataset.intro === 'back' ? -1 : 1);
 }
 const introNextTab = () => { const t = introTabOf(INTRO.steps[INTRO.at]), i = INTRO.steps.findIndex((s, k) => k > INTRO.at && introTabOf(s) !== t); return i < 0 ? INTRO.steps.length : i; };
-// To another step. There is nothing to click if the tab is already open, and on the way back nobody has to click again
+// To another step. There is nothing to click if it is already open or not there, and on the way back nobody has to click again
 function introGo(to, way) {
-  const passes = s => s?.startsWith('open:') && (way < 0 || $('#tab-' + introTabOf(s)).classList.contains('active'));
+  const passes = s => {
+    if (!s) return false;
+    if (s.startsWith('open:')) return way < 0 || $('#tab-' + introTabOf(s)).classList.contains('active');
+    if (s.startsWith('click:')) { const { q } = introClickOf(s); return way < 0 || introIsOpen(q) || !introSeen(introOpener(q)); }
+    return !!INTRO_STEPS[s]().maybe && !introAll(INTRO_STEPS[s]().target[0]).length;
+  };
   while (passes(INTRO.steps[to])) to += way;
   if (to >= INTRO.steps.length) return introEnd();
   if (to < 0) return;
-  INTRO.at = to;
+  Object.assign(INTRO, { at: to, back: way < 0 });
   introShow();
 }
 
 function introShow() {
-  const id = INTRO.steps[INTRO.at], opens = id.startsWith('open:'), tab = introTabOf(id), last = INTRO.at === INTRO.steps.length - 1, box = INTRO.dialog.querySelector('.intro-box');
-  introFold();
+  const id = INTRO.steps[INTRO.at], opens = id.startsWith('open:'), clicks = id.startsWith('click:'), waits = opens || clicks, step = clicks ? id.split(':')[1] : id, tab = introTabOf(id), last = INTRO.at === INTRO.steps.length - 1;
+  const box = INTRO.dialog.querySelector('.intro-box'), first = ['welcome', 'start'].includes(id), texts = INTRO.steps.filter(x => !introIsClick(x) && !['welcome', 'start'].includes(x));
   if (tab && !opens && !$('#tab-' + tab).classList.contains('active')) showTab(tab);  // only on the way back
+  introFold();
   introDrawItem();
-  const s = opens ? introOpens(tab) : INTRO_STEPS[id](), more = (s.more || []).filter(Boolean), first = ['welcome', 'start'].includes(id), chapter = INTRO.steps.filter(x => !x.startsWith('open:') && !['welcome', 'start'].includes(x) && introTabOf(x) === tab);
-  Object.assign(INTRO, { target: s.target || [], open: s.open || [], until: Date.now() + 2500, size: '' });
-  const count = !INTRO.tour ? L('New for you') : first ? '' : opens ? esc(introName(tab)) : `${esc(introName(tab))} · ${L`${chapter.indexOf(id) + 1} of ${chapter.length}`}`;
-  const back = INTRO.steps.slice(0, INTRO.at).some(x => !x.startsWith('open:') && !['welcome', 'start'].includes(x));
+  introRoom(true);
+  const s = opens ? introOpens(tab) : clicks ? introClicks(id) : INTRO_STEPS[id](), more = (s.more || []).filter(Boolean), chapter = texts.filter(x => introTabOf(x) === tab);
+  Object.assign(INTRO, { target: s.target || [], open: (s.open || []).map(q => [q].flat()[0]), clicks, until: Date.now() + 2500, size: '' });
+  const count = !INTRO.tour ? L('New for you') : first ? '' : opens ? esc(introName(tab)) : `${esc(introName(tab))} · ${L`${chapter.indexOf(step) + 1} of ${chapter.length}`}`;
+  const back = INTRO.steps.slice(0, INTRO.at).some(x => texts.includes(x));
   const button = (what, text, cls = '') => `<button type="button" class="button ${cls}" data-intro="${what}"${cls === 'gold' ? ' data-first' : ''}>${text}</button>`;
   const buttons = id === 'welcome' ? button('end', L('No, thanks')) + button('next', L('Show me around'), 'gold') : id === 'start' ? '' : opens && !INTRO.tour ? button('end', L('No, thanks')) :
-    (INTRO.tour && tab ? button('skip', L('Skip this tab'), 'intro-skip') : '') + (back ? button('back', L('Back')) : '') + (opens ? '' : button('next', last ? L('Got it') : L('Next'), 'gold'));
+    (INTRO.tour && tab ? button('skip', L('Skip this tab'), 'intro-skip') : '') + (back ? button('back', L('Back')) : '') + (waits ? '' : button('next', last ? L('Got it') : L('Next'), 'gold'));
   box.innerHTML = `${INTRO.tour && !first ? `<div class="intro-bar"><i style="width:${Math.round(100 * INTRO.at / (INTRO.steps.length - 1))}%"></i></div>` : ''}<div class="intro-count small"><span>${count}</span>` +
     `<button type="button" class="intro-x" data-intro="end" title="${esc(L('Close'))}" aria-label="${esc(L('Close'))}">×</button></div><h3 id="intro-title">${s.title}</h3><p>${s.text}</p>${s.extra ? `<div class="intro-list">${s.extra}</div>` : ''}` +
     `${more.map(t => `<p>${t}</p>`).join('')}${buttons ? `<div class="button-group">${buttons}</div>` : ''}`;
   INTRO.dialog.setAttribute('aria-labelledby', 'intro-title');
-  INTRO.dialog.classList.toggle('waits', opens);
+  INTRO.dialog.classList.toggle('waits', waits);
   const hit = INTRO.dialog.querySelector('.intro-hit');
-  hit.hidden = !opens;
-  if (opens) hit.setAttribute('aria-label', introName(tab));
+  hit.hidden = !waits;
+  if (waits) hit.setAttribute('aria-label', s.name);
   if (INTRO.tour && id === 'endgame' && !INTRO.had.has(id)) { INTRO.had.add(id); introSend({ seen: [id] }).catch(() => {}); }  // no need to explain it again when the character gets there
   introUnfold();
-  INTRO.dialog.classList.toggle('glide', !introScroll());  // the light moves on to the next part, unless the page moves
-  setTimeout(() => INTRO.dialog?.classList.remove('glide'), 320);
+  INTRO.watch.disconnect();
+  const page = document.querySelector('.tab.active');
+  if (page) INTRO.watch.observe(page);
+  if (!introScroll()) introGlide();  // the light moves on to the next part, unless the page moves
   introPlace();
-  (opens ? hit : box.querySelector('[data-first], .gold') || box.querySelector('button')).focus({ preventScroll: true });
+  INTRO.top = introTop();
+  (waits ? hit : box.querySelector('[data-first], .gold') || box.querySelector('button')).focus({ preventScroll: true });
 }
 function introOpens(tab) {
-  const name = `<b>${esc(introName(tab))}</b>`, next = INTRO_STEPS[INTRO.steps[INTRO.at + 1]]();
-  return { target: [introTab(tab)], title: INTRO.tour ? L`Open ${name}` : next.title, text: INTRO.tour ? INTRO_TABS[tab]() : L`Click on ${name} to see it.`, more: [INTRO.tour && L`Click on ${name}, it is lit up.`] };
+  const name = `<b>${esc(introName(tab))}</b>`, next = INTRO_STEPS[INTRO.steps.slice(INTRO.at).find(x => !introIsClick(x))]();
+  return { target: [introTab(tab)], name: introName(tab), title: INTRO.tour ? L`Open ${name}` : next.title, text: INTRO.tour ? INTRO_TABS[tab]() : L`Click on ${name} to see it.`, more: [INTRO.tour && L`Click on ${name}, it is lit up.`] };
 }
-// Opens what is folded up, again and again, because lists are drawn anew. Afterwards everything is as it was
+function introClicks(id) {
+  const { step, q, hint, before } = introClickOf(id), name = introLabel(introOpener(q));
+  return { target: [() => introOpener(q)], open: before, name, title: step.title, text: L`Click on ${`<b>${esc(name)}</b>`} to open it.`, more: [hint] };
+}
+
+// What can be opened: a fold, something behind “More” or “?”, or one of several buttons that share a place
+const introSeen = e => !!e?.getClientRects().length;
+const introAll = t => [typeof t === 'function' ? t() : $(t)].flat().filter(introSeen);
+const introIsOpen = q => { const e = $(q); return !!e && (e.tagName === 'DETAILS' ? e.open : e.tagName === 'BUTTON' ? e.classList.contains('active') : !e.hidden); };
+const introOpener = q => { const e = $(q); return !e || e.tagName === 'BUTTON' ? e : e.tagName === 'DETAILS' ? e.querySelector('summary') : $(`[data-more="${e.id}"]`); };
+// What is written on it, without what is only true at the moment: the first text, up to a colon
+function introLabel(e) {
+  const texts = e ? document.createTreeWalker(e, NodeFilter.SHOW_TEXT) : null;
+  while (texts?.nextNode()) { const t = texts.currentNode.data.trim(); if (t) return t.split(/[:：]/)[0].trim(); }
+  return '';
+}
+function introOpen(q) {
+  const e = $(q), one = introOpener(q);
+  if (!introSeen(one)) return;
+  if (!INTRO.opened.has(q)) INTRO.opened.set(q, { tab: one.closest('.tab'), before: e.tagName === 'BUTTON' ? e.parentElement.querySelector('.active') : null });
+  one.click();
+}
+// Lists are drawn anew and may have lost it, and on the way back everything is open at once
 function introUnfold() {
-  for (const q of INTRO.open) {
-    const e = $(q);
-    if (!e || (e.tagName === 'DETAILS' ? e.open : !e.hidden)) continue;
-    INTRO.opened.set(q, true);
-    if (e.tagName === 'DETAILS') e.open = true; else e.hidden = false;
-  }
+  for (const q of INTRO.open) if (!introIsOpen(q) && (INTRO.back || INTRO.opened.has(q))) introOpen(q);
 }
+// It was not there yet when its turn came, because it was still loading: then the click comes now
+function introLate() {
+  const n = INTRO.clicks ? -1 : INTRO.open.findIndex(q => !introIsOpen(q) && introSeen(introOpener(q)));
+  if (n < 0) return false;
+  Object.assign(INTRO, { at: INTRO.steps.indexOf(`click:${INTRO.steps[INTRO.at]}:${n}`), still: false });
+  introShow();
+  return true;
+}
+// Closes it again as soon as the tab is out of sight
 function introFold() {
-  for (const q of INTRO.opened.keys()) { const e = $(q); if (e) { if (e.tagName === 'DETAILS') e.open = false; else e.hidden = true; } }
-  INTRO.opened.clear();
+  for (const [q, { tab, before }] of [...INTRO.opened].reverse()) {
+    if (!tab || tab.classList.contains('active')) continue;
+    const e = $(q);
+    if (before) before.click();
+    else if (e?.tagName === 'DETAILS') e.open = false;
+    else if (e && !e.hidden) introOpener(q)?.click();
+    INTRO.opened.delete(q);
+  }
 }
 function introTick() {
   introUnfold();
+  if (introLate()) return;
   const part = introParts().at(-1), r = part && introRect(part), size = r ? `${Math.round(r.right - r.left)} ${Math.round(r.bottom - r.top)}` : '';
   if (size !== INTRO.size && Date.now() < INTRO.until) introScroll();  // it has just loaded
   INTRO.size = size;
-  introPlace();
+  introHold();
 }
 // Every part is a list of elements that are lit up together, without those that are not visible in this layout
-const introParts = () => INTRO.target.map(t => [typeof t === 'function' ? t() : $(t)].flat().filter(e => e && e.getClientRects().length)).filter(p => p.length);
+const introParts = () => INTRO.target.map(introAll).filter(p => p.length);
 const introRect = part => { const all = part.map(e => e.getBoundingClientRect()), f = (how, side) => Math[how](...all.map(r => r[side])); return { left: f('min', 'left'), top: f('min', 'top'), right: f('max', 'right'), bottom: f('max', 'bottom') }; };
 
 // Where the box fits next to a part: below, beside or above. null: nowhere
@@ -344,23 +408,77 @@ function introBeside(r) {
   return null;
 }
 const introHole = r => ({ l: Math.max(4, r.left - 6), t: Math.max(4, r.top - 6), r: Math.min(innerWidth - 4, r.right + 6), b: Math.min(innerHeight - 4, r.bottom + 6) });
+
+// --- The page moves before a click, never because of it ---
+
+const introArea = () => (introOverlay() ? $('main') : document.scrollingElement);
+// Free space below the page, so that even its last line can get to the top. At the end the page moves back gently
+function introRoom(on) {
+  const page = document.documentElement, area = introArea();
+  clearTimeout(INTRO.leaving);
+  if (on || !page.classList.contains('intro-room')) { page.classList.toggle('intro-room', on); return; }
+  const gone = () => page.classList.remove('intro-room'), to = area.scrollHeight - area.clientHeight - parseFloat(getComputedStyle($('main'), '::after').height);
+  if (INTRO.dialog || !(area.scrollTop > to)) return gone();
+  area.scrollTo({ top: Math.max(0, to), behavior: introCalm() ? 'auto' : 'smooth' });
+  INTRO.leaving = setTimeout(gone, 700);
+}
+const introCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Moves the page if the part is not in view or leaves no room for the box. true: it moves
 function introScroll() {
-  const part = introParts().at(-1);
+  let part = introParts().at(-1);
   if (!part) return false;
-  const area = introOverlay() ? $('main') : document.scrollingElement, head = $('header').getBoundingClientRect(), r = introRect(part), above = part[0].closest('header');  // the header of the classic design moves with the page
+  const area = introArea(), head = $('header').getBoundingClientRect(), above = part[0].closest('header');  // the header of the classic design moves with the page
+  const top = (introOverlay() ? area.getBoundingClientRect().top : getComputedStyle($('header')).position === 'sticky' ? head.bottom : 0) + 14, room = innerHeight - top;
+  let r = introRect(part);
   if (above && (r.top >= 0 || introOverlay())) return false;
-  const top = (introOverlay() ? area.getBoundingClientRect().top : getComputedStyle($('header')).position === 'sticky' ? head.bottom : 0) + 14;
-  if (r.top >= top - 4 && r.bottom <= innerHeight - 4 && introBeside(introHole(r))) return false;
+  if (INTRO.still && r.bottom > top && r.top < (INTRO.clicks ? top + room * .5 : innerHeight - 60)) return false;  // something has just been clicked, so everything stays where it is
+  if (INTRO.clicks) {  // what opens grows downwards. So the whole part it belongs to goes to the top before the click
+    const whole = introAll(introClickOf(INTRO.steps[INTRO.at]).step.target[0]);
+    if (whole.length && r.top - introRect(whole).top < room * .3) r = introRect(whole);
+  }
+  if (r.top >= top - 4 && (INTRO.clicks ? r.top < top + room * .2 : r.bottom <= innerHeight - 4 && introBeside(introHole(r)))) return false;
   const to = above ? 0 : Math.max(0, Math.min(area.scrollHeight - area.clientHeight, area.scrollTop + r.top - top));
   if (Math.abs(to - area.scrollTop) < 2) return false;
-  area.scrollTo({ top: to, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  INTRO.goal = introCalm() ? null : to;
+  INTRO.dialog.classList.remove('glide');
+  area.scrollTo({ top: to, behavior: introCalm() ? 'auto' : 'smooth' });
+  clearTimeout(INTRO.arrives);
+  INTRO.arrives = setTimeout(introStops, 1500);  // for browsers that do not report the end, and if somebody scrolls in between
   return true;
 }
-// Lights up the parts and puts the box next to the last one, at the bottom if there is no room
+const introTop = () => { const part = introParts().at(-1); return part && !part[0].closest('header') ? introRect(part).top : null; };
+function introMoves() {
+  if (!INTRO.dialog) return;
+  INTRO.top = introTop();
+  introPlace();
+}
+function introStops(e) {
+  if (!INTRO.dialog || INTRO.goal === null || (e && Math.abs(introArea().scrollTop - INTRO.goal) > 2)) return;  // the end of another one, for example of the step before
+  clearTimeout(INTRO.arrives);
+  INTRO.goal = null;
+  if (Date.now() < INTRO.until) introScroll();  // something above it may have loaded in the meantime
+  introMoves();
+}
+// Something above the part has got larger or smaller, for example because its numbers have arrived. The part stays where it is
+function introHold() {
+  if (!INTRO.dialog) return;
+  const top = introTop();
+  if (INTRO.goal === null && top !== null) {
+    if (INTRO.top !== null && Math.abs(top - INTRO.top) > 1) introArea().scrollTop += top - INTRO.top;
+    INTRO.top = introTop();
+    introGlide();
+  }
+  introPlace();
+}
+function introGlide() {
+  INTRO.dialog.classList.add('glide');
+  clearTimeout(INTRO.glides);
+  INTRO.glides = setTimeout(() => INTRO.dialog?.classList.remove('glide'), 340);
+}
+// Lights up the parts and puts the box next to the last one, at the bottom if there is no room. While the page moves, the box already goes to where it will be
 function introPlace() {
   if (!INTRO.dialog) return;
-  const box = INTRO.dialog.querySelector('.intro-box'), holes = introParts().map(introRect).map(introHole).filter(r => r.r > r.l && r.b > r.t);
+  const box = INTRO.dialog.querySelector('.intro-box'), rects = introParts().map(introRect), holes = rects.map(introHole).filter(r => r.r > r.l && r.b > r.t);
   for (const g of INTRO.dialog.querySelectorAll('svg g')) {
     while (g.children.length > holes.length) g.lastChild.remove();
     holes.forEach((r, i) => {
@@ -368,10 +486,11 @@ function introPlace() {
       if (e.dataset.at !== at) e.style.cssText = e.dataset.at = at;
     });
   }
-  const r = holes.at(-1), w = box.offsetWidth, h = box.offsetHeight;
+  const way = INTRO.goal === null ? 0 : INTRO.goal - introArea().scrollTop, there = rects.at(-1), r = there && introHole({ ...there, top: there.top - way, bottom: there.bottom - way }), w = box.offsetWidth, h = box.offsetHeight;
   const [x, y] = !r ? [(innerWidth - w) / 2, (innerHeight - h) / 2] : introBeside(r) || [Math.max(12, Math.min(innerWidth - w - 12, (r.l + r.r - w) / 2)), innerHeight - h - 24];
   box.style.left = `${Math.round(x)}px`; box.style.top = `${Math.round(Math.max(8, y))}px`;
-  if (r) INTRO.dialog.querySelector('.intro-hit').style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.r - r.l}px;height:${r.b - r.t}px`;
+  const now = holes.at(-1);
+  if (now) INTRO.dialog.querySelector('.intro-hit').style.cssText = `left:${now.l}px;top:${now.t}px;width:${now.r - now.l}px;height:${now.b - now.t}px`;
 }
 
 document.addEventListener('click', e => { if (e.target.closest('[data-intro=""]')) introTour(); });

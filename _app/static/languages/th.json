@@ -1518,8 +1518,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>ปัจจุบัน</b> คือของคุณ <b>เป้าหมาย</b> คือของไกด์ และ <b>เปรียบเทียบ</b> แสดงทั้งสองอย่าง: สีทองคือที่คุณมี สีฟ้าคือที่ยังขาด และสีส้มคือที่ไม่อยู่ในเป้าหมาย คลิกที่พาสซีฟเพื่อดูเส้นทางไปถึง",
     "Which points come next on the way to the target.": "แต้มถัดไปบนเส้นทางสู่เป้าหมาย",
     "You also see what every point brings, and strong notables nearby.": "คุณยังเห็นว่าแต่ละแต้มให้อะไร และ notable ที่แข็งแกร่งใกล้ ๆ",
-    "Differences and updates": "ส่วนที่ต่างกันและการอัปเดต",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>ส่วนที่ต่างกัน</b> แสดงสิ่งที่ขาดและสิ่งที่เกินมา ใต้ <b>อัปเดตตาราง</b> คุณนำตารางของคุณเข้าแอปได้: จากบันทึกของเกม ภาพหน้าจอ หรือไฟล์บิลด์",
     "Your stash": "คลังของคุณ",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "เปิด <b>โหมดคลัง</b> ด้านบนแล้วคัดลอกเงินตรา Rune และเอสเซนส์ในเกม แอปใช้สิ่งเหล่านี้เพื่อแสดงว่าคุณคราฟต์อะไรได้บ้าง สิ่งที่คุณไม่มีจะมืดลง",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "ทุกคำตอบจะอยู่ที่นี่ รวมถึงคำตอบเรื่องไอเทม <b>⧉</b> เปิดคำตอบในหน้าต่างเล็กบนเกม เช่น ขณะที่คุณคราฟต์",
@@ -1543,7 +1541,14 @@
     "Skip this tab": "ข้ามแท็บนี้",
     "Open {0}": "เปิด {0}",
     "Click on {0} to see it.": "คลิกที่ {0} เพื่อดู",
-    "Click on {0}, it is lit up.": "คลิกที่ {0} ที่สว่างอยู่"
+    "Click on {0}, it is lit up.": "คลิกที่ {0} ที่สว่างอยู่",
+    "What can come?": "อาจได้อะไรบ้าง?",
+    "What you do not have yet, and what is not in the target.": "สิ่งที่คุณยังไม่มี และสิ่งที่ไม่อยู่ในเป้าหมาย",
+    "Click on {0} to open it.": "คลิกที่ {0} เพื่อเปิด",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "หลายส่วนของแอปถูกพับไว้ เพื่อให้คุณเห็นสิ่งสำคัญที่สุดก่อน คลิกหนึ่งครั้งเพื่อเปิด คลิกอีกครั้งเพื่อปิด",
+    "Behind every <b>?</b> there is a short explanation.": "หลังเครื่องหมาย <b>?</b> ทุกอันมีคำอธิบายสั้น ๆ",
+    "The modifiers that can come, each with its chance, and below them what can go.": "ม็อดที่อาจได้ พร้อมโอกาสของแต่ละอัน และด้านล่างคือสิ่งที่อาจเสียไป",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "ตารางของคุณเข้าแอปได้แบบนี้: จากบันทึกของเกม ภาพหน้าจอ หรือไฟล์บิลด์"
   },
   "server": {
     "Texts of your game": "ข้อความของเกม",

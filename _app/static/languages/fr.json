@@ -1519,8 +1519,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>Actuel</b> est le tien, <b>Cible</b> celui de ton guide, et <b>Comparaison</b> montre les deux : tu as les dorés, les bleus manquent, et les orange ne sont pas dans la cible. Clique sur un passif pour voir le chemin jusque-là.",
     "Which points come next on the way to the target.": "Les prochains points sur le chemin de la cible.",
     "You also see what every point brings, and strong notables nearby.": "Tu vois aussi ce que chaque point apporte, et les notables puissants à proximité.",
-    "Differences and updates": "Différences et mise à jour",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>Différences</b> liste ce qui manque et ce qui est en trop. Sous <b>Lire l’arbre</b>, ton arbre entre dans l’application : depuis le journal du jeu, une capture d’écran ou un fichier de build.",
     "Your stash": "Ta réserve",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "Active le <b>Mode Réserve</b> en haut et copie en jeu ta currency, tes runes et tes essences. L’application s’en sert pour te montrer ce que tu peux crafter. Ce que tu n’as pas est assombri.",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "Chaque réponse reste ici, même celles sur les objets. <b>⧉</b> ouvre une réponse dans une petite fenêtre par-dessus le jeu, par exemple pendant que tu craftes.",
@@ -1544,7 +1542,14 @@
     "Skip this tab": "Passer cet onglet",
     "Open {0}": "Ouvre {0}",
     "Click on {0} to see it.": "Clique sur {0} pour le voir.",
-    "Click on {0}, it is lit up.": "Clique sur {0}, l’onglet est éclairé."
+    "Click on {0}, it is lit up.": "Clique sur {0}, l’onglet est éclairé.",
+    "What can come?": "Qu’est-ce qui peut sortir ?",
+    "What you do not have yet, and what is not in the target.": "Ce qui te manque encore, et ce qui est hors de la cible.",
+    "Click on {0} to open it.": "Clique sur {0} pour l’ouvrir.",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "Beaucoup de choses sont repliées dans l’application, pour que tu voies d’abord l’essentiel. Un clic les ouvre, un autre les referme.",
+    "Behind every <b>?</b> there is a short explanation.": "Derrière chaque <b>?</b> se trouve une courte explication.",
+    "The modifiers that can come, each with its chance, and below them what can go.": "Les mods qui peuvent sortir, chacun avec sa chance, et en dessous ce qui peut être perdu.",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "Voici comment ton arbre entre dans l’application : depuis le journal du jeu, une capture d’écran ou un fichier de build."
   },
   "server": {
     "Texts of your game": "Textes de ton jeu",

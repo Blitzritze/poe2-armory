@@ -1518,8 +1518,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>현재</b>는 내 트리, <b>목표</b>는 가이드의 트리이고, <b>비교</b>는 둘 다 보여 줍니다. 금색은 가지고 있는 것, 파란색은 부족한 것, 주황색은 목표에 없는 것입니다. 패시브를 클릭하면 가는 길이 보입니다.",
     "Which points come next on the way to the target.": "목표로 가는 길에서 다음에 찍을 포인트입니다.",
     "You also see what every point brings, and strong notables nearby.": "포인트마다 무엇을 주는지, 가까이에 있는 강한 주요 패시브도 볼 수 있습니다.",
-    "Differences and updates": "차이점과 갱신",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>차이점</b>은 부족한 것과 넘치는 것을 나열합니다. <b>트리 갱신</b>에서 내 트리를 앱에 넣습니다. 게임 로그, 스크린샷, 빌드 파일을 쓸 수 있습니다.",
     "Your stash": "내 보관함",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "위에서 <b>보관함 모드</b>를 켜고 게임에서 화폐, 룬, 에센스를 복사하세요. 앱은 이것으로 무엇을 제작할 수 있는지 보여 줍니다. 없는 것은 어둡게 표시됩니다.",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "아이템에 대한 것까지 모든 답변이 여기에 남습니다. <b>⧉</b>를 누르면 답변이 게임 위의 작은 창으로 열립니다. 예를 들어 제작하는 동안 볼 수 있습니다.",
@@ -1543,7 +1541,14 @@
     "Skip this tab": "이 탭 건너뛰기",
     "Open {0}": "{0} 열기",
     "Click on {0} to see it.": "{0}을(를) 클릭하면 볼 수 있습니다.",
-    "Click on {0}, it is lit up.": "불이 켜진 {0}을(를) 클릭하세요."
+    "Click on {0}, it is lit up.": "불이 켜진 {0}을(를) 클릭하세요.",
+    "What can come?": "무엇이 나올 수 있을까요?",
+    "What you do not have yet, and what is not in the target.": "아직 없는 것과 목표에 없는 것입니다.",
+    "Click on {0} to open it.": "{0}을(를) 클릭해서 여세요.",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "가장 중요한 것이 먼저 보이도록 앱의 많은 부분이 접혀 있습니다. 클릭하면 열리고, 다시 클릭하면 닫힙니다.",
+    "Behind every <b>?</b> there is a short explanation.": "<b>?</b>마다 짧은 설명이 들어 있습니다.",
+    "The modifiers that can come, each with its chance, and below them what can go.": "나올 수 있는 속성과 각각의 확률, 그 아래에는 사라질 수 있는 속성이 있습니다.",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "트리는 이렇게 앱에 넣습니다. 게임 로그, 스크린샷, 빌드 파일을 쓸 수 있습니다."
   },
   "server": {
     "Texts of your game": "게임 텍스트",

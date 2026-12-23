@@ -1518,8 +1518,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>目前</b>是你的，<b>目標</b>是攻略的，<b>比較</b>會同時顯示兩者：金色是你已有的，藍色是還缺的，橘色是不在目標中的。點擊一個天賦可以看到通往它的路徑。",
     "Which points come next on the way to the target.": "通往目標的路上，接下來要點哪些天賦。",
     "You also see what every point brings, and strong notables nearby.": "你還會看到每一點帶來什麼，以及附近強力的核心天賦。",
-    "Differences and updates": "差異和更新",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>差異</b>列出缺少的和多餘的。在<b>更新天賦樹</b>下，把你的天賦樹帶入程式：可以用遊戲記錄、截圖或流派檔案。",
     "Your stash": "你的倉庫",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "在上方開啟<b>倉庫模式</b>，並在遊戲中複製你的通貨、符文和精髓。程式會用它們顯示你可以做哪些工藝。你沒有的會變暗。",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "每個回答都會留在這裡，包括關於物品的。<b>⧉</b> 會在遊戲上方的小視窗中開啟回答，例如在你做工藝的時候。",
@@ -1543,7 +1541,14 @@
     "Skip this tab": "跳過這個分頁",
     "Open {0}": "開啟{0}",
     "Click on {0} to see it.": "點擊{0}就能看到。",
-    "Click on {0}, it is lit up.": "點擊亮起來的{0}。"
+    "Click on {0}, it is lit up.": "點擊亮起來的{0}。",
+    "What can come?": "可能出現什麼？",
+    "What you do not have yet, and what is not in the target.": "你還沒有的，以及不在目標中的。",
+    "Click on {0} to open it.": "點擊{0}來打開。",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "程式裡很多內容是收合的，讓你先看到最重要的東西。點一下展開，再點一下收合。",
+    "Behind every <b>?</b> there is a short explanation.": "每個<b>?</b>後面都有簡短的說明。",
+    "The modifiers that can come, each with its chance, and below them what can go.": "可能出現的詞綴和各自的機率，下面是可能失去的詞綴。",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "你的天賦樹這樣進入程式：可以用遊戲記錄、截圖或流派檔案。"
   },
   "server": {
     "Texts of your game": "遊戲文字",

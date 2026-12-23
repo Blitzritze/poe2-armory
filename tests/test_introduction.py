@@ -243,9 +243,9 @@ class Steps(Page):
         const api = async (path, d) => { log.push(d || path); return INTRO.state; };
         const page = new Function('L', '$', '$$', 'window', 'document', 'S', 'esc', 'api', 'given', code + `
             INTRO.state = { active: [], new: [], examples: [], ...given.state };
-            return { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab };`)
+            return { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab, introIsClick, introClickOf };`)
             (L, q => (q === '[data-intro-hints]' ? null : element(q)), () => [], window, document, { game: { log: true } }, x => x, api, given);
-        const { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab } = page;
+        const { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab, introIsClick, introClickOf } = page;
     """
     ALL = {"active": ["ai", "pob", "log_tree", "log_quests", "overlay", "room", "endgame"], "examples": ["level", "card", "kept", "ai", "tracker"]}
 
@@ -286,16 +286,55 @@ class Steps(Page):
     def test_you_open_the_tabs_yourself(self):
         steps = self.steps("return withTabs(tourSteps()).map(s => [s, introTabOf(s)]);", {"state": self.ALL})[0]
         now = ""
-        for s, tab in steps:
-            self.assertEqual(s.startswith("open:"), bool(tab) and tab != now, s)
+        for (s, tab), (before, _) in zip(steps, [("", "")] + steps):
+            if not (s.startswith("click:") or before.startswith("click:")):
+                self.assertEqual(s.startswith("open:"), bool(tab) and tab != now, s)
             now = tab or now
         self.assertEqual(self.steps("return withTabs(featureSteps(given.list));", {"state": self.ALL, "list": ["ai"]}, {"state": self.ALL, "list": ["pob", "log_tree"]}),
-                         [["open:advisor", "advisor", "answered"], ["open:character", "pob", "wanted", "open:tree", "log_tree"]])
+                         [["open:advisor", "advisor", "answered"], ["open:character", "pob", "click:wanted:0", "wanted", "open:tree", "log_tree"]])
         self.assertEqual(re.findall(r"^.*\bshowTab\(.*$", CODE_OF_THE_TOUR, re.M), [x for x in CODE_OF_THE_TOUR.split("\n") if "only on the way back" in x], "nothing else changes the tab")
+
+    def test_you_open_what_is_folded_up_yourself(self):
+        """Before a step comes a click for everything it needs open, and nothing else is opened, except on the way back."""
+        steps, opens, clicks = self.steps("""const all = withTabs(tourSteps());
+            return [all, Object.fromEntries(tourSteps().map(s => [s, (INTRO_STEPS[s]().open || []).map(q => [q].flat()[0])])), all.filter(s => s.startsWith('click:')).map(s => { const c = introClickOf(s); return [s, c.q, c.before.map(q => [q].flat()[0]), c.step.title]; })];""", {"state": self.ALL})[0]
+        for s, open_ in opens.items():
+            at = steps.index(s)
+            self.assertEqual(steps[at - len(open_):at], [f"click:{s}:{i}" for i in range(len(open_))])
+            self.assertEqual([c[1:3] for c in clicks if c[0].startswith(f"click:{s}:")], [[q, open_[:i]] for i, q in enumerate(open_)])
+        self.assertEqual({s for s, x in opens.items() if x}, {"numbers", "craft", "odds", "loot_all", "guide_gear", "gear_gives", "wanted", "craft_worn", "char_more", "death", "waystones", "skills", "tree_next", "tree_diff", "tree_update", "knows"})
+        self.assertEqual(sorted(re.findall(r"^(.*)\bintroOpen\(q\)", CODE_OF_THE_TOUR, re.M)), ["    ", "  for (const q of INTRO.open) if (!introIsOpen(q) && (INTRO.back || INTRO.opened.has(q))) ", "function "])
+
+    def test_what_can_be_folded_up_in_the_page_is_there(self):
+        page = Tree((STATIC / "index.html").read_text(encoding="utf-8"))
+        for q in re.findall(r"open: \[+'([#.\[][^' ]+)'", CODE_OF_THE_TOUR):
+            if q not in ("#extra-example",):  # drawn by the loot tab
+                self.assertTrue(any(e.fits(q) for e in page.all), q)
+
+    def test_what_loads_late_is_clicked_late(self):
+        go = """
+            const log = [], opened = new Set(given.opened), INTRO = { steps: ['click:wanted:0', 'wanted'], at: 1, open: ['q'], opened, clicks: false, back: given.back }, introShow = () => log.push(INTRO.steps[INTRO.at]);
+            let open = given.open; const introIsOpen = () => open, introOpener = q => q, introSeen = () => given.there, introOpen = q => { log.push('opens'); open = true; };
+            introUnfold(); log.push(introLate()); return log;"""
+        case = lambda **kw: {"opened": [], "back": False, "open": False, "there": True, **kw}
+        out = self.run_page("intro.js", ["introUnfold", "introLate"], go, case(), case(there=False), case(open=True), case(back=True), case(opened=["q"]))
+        self.assertEqual(out, [["click:wanted:0", True], [False], [False], ["opens", False], ["opens", False]], "it only opens by itself on the way back, or if it was open and the page has drawn it anew")
+
+    def test_nothing_to_click_if_it_is_open_or_not_there(self):
+        go = """
+            const introIsClick = s => /^(open|click):/.test(s), introTabOf = () => 'loot', INTRO = { steps: ['more', 'click:craft:0', 'click:craft:1', 'craft', 'click:odds:0', 'odds', 'end'], at: given.at };
+            const INTRO_STEPS = { more: () => ({}), craft: () => ({}), odds: () => ({ maybe: true, target: ['odds'] }), end: () => ({}) }, log = [], introEnd = () => log.push('end'), introShow = () => log.push(INTRO.steps[INTRO.at]), $ = () => null;
+            const introClickOf = s => ({ q: s.slice(6) }), introIsOpen = q => given.open.includes(q), introOpener = q => q, introSeen = q => given.there.includes(q), introAll = t => (given.there.includes(t) ? [t] : []);
+            introGo(given.at + given.way, given.way); return log;"""
+        all_ = ["craft:0", "craft:1", "odds:0", "odds"]
+        cases = [((0, 1, [], all_), "click:craft:0"), ((0, 1, ["craft:0"], all_), "click:craft:1"), ((0, 1, ["craft:0", "craft:1"], all_), "craft"), ((0, 1, [], []), "craft"),
+                 ((3, 1, [], all_), "click:odds:0"), ((3, 1, [], []), "end"), ((5, -1, [], all_), "craft"), ((6, -1, [], []), "craft"), ((3, -1, [], all_), "more")]
+        out = self.run_page("intro.js", ["introGo"], go, *({"at": a, "way": w, "open": o, "there": t} for (a, w, o, t), _ in cases))
+        self.assertEqual(out, [[x] for _, x in cases])
 
     def test_to_the_next_step_and_back(self):
         go = """
-            const INTRO = { steps: ['welcome', 'open:loot', 'loot', 'kept', 'open:stash', 'stash', 'end'], at: given.at }, introTabOf = s => (s.startsWith('open:') ? s.slice(5) : { loot: 'loot', kept: 'loot', stash: 'stash' }[s] || '');
+            const INTRO_STEPS = new Proxy({}, { get: () => () => ({}) }), INTRO = { steps: ['welcome', 'open:loot', 'loot', 'kept', 'open:stash', 'stash', 'end'], at: given.at }, introTabOf = s => (s.startsWith('open:') ? s.slice(5) : { loot: 'loot', kept: 'loot', stash: 'stash' }[s] || '');
             const $ = q => ({ classList: { contains: () => q === '#tab-' + given.open } }), log = [], introEnd = () => log.push('end'), introShow = () => log.push(INTRO.steps[INTRO.at]);
             introGo(given.at + given.way, given.way); return log;"""
         cases = [({"at": 0, "way": 1, "open": "character"}, "open:loot"), ({"at": 0, "way": 1, "open": "loot"}, "loot"), ({"at": 3, "way": 1, "open": "loot"}, "open:stash"),
@@ -305,7 +344,7 @@ class Steps(Page):
 
     def test_skipping_a_tab(self):
         out = self.steps("INTRO.steps = ['start', ...withTabs(tourSteps())]; INTRO.at = INTRO.steps.indexOf(given.from); return INTRO.steps[introNextTab()] || null;",
-                         *({"state": {}, "from": s} for s in ("loot", "craft", "open:campaign", "set_data", "end")))
+                         *({"state": {}, "from": s} for s in ("loot", "click:craft:1", "open:campaign", "set_data", "end")))
         self.assertEqual(out, ["open:character", "open:character", "open:endgame", "profiles", None])
 
     def test_what_belongs_to_the_overlay_waits_for_it(self):

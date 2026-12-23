@@ -860,8 +860,8 @@ html.no-ai [data-ai], html:not(.no-ai) [data-no-ai] { display: none !important; 
 .intro { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden; -webkit-app-region: no-drag; } .intro::backdrop { background: none; }
 .intro svg { fill: none; } .intro > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .intro .intro-dark { fill: rgba(0, 0, 0, .66); } .intro-ring { stroke: var(--gold); stroke-width: 2; }
 .intro-hit { position: absolute; border: 0; border-radius: 10px; background: none; cursor: pointer; } .intro.waits .intro-ring { animation: intro-waits 1.3s ease-in-out infinite; } @keyframes intro-waits { 50% { stroke-width: 6; } }
-.intro.glide svg g rect { transition: x .28s, y .28s, width .28s, height .28s; } .intro.glide .intro-box { transition: left .28s, top .28s; }
-@media (prefers-reduced-motion: reduce) { .intro.glide svg g rect, .intro.glide .intro-box { transition: none; } .intro.waits .intro-ring { animation: none; stroke-width: 4; } }
+.intro.glide svg g rect { transition: x .3s, y .3s, width .3s, height .3s; } .intro-box { transition: left .3s, top .3s; } .intro-room main::after { content: ''; display: block; height: 80vh; }
+@media (prefers-reduced-motion: reduce) { .intro.glide svg g rect, .intro-box { transition: none; } .intro.waits .intro-ring { animation: none; stroke-width: 4; } }
 .intro-box { position: absolute; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 16px); overflow: auto; padding: 16px 18px; margin: 0; }
 .intro-box h3 { margin: 0 0 6px; font-size: 17px; color: var(--gold); } #intro-title b { color: inherit; } .intro-box p { margin: 0 0 10px; font-size: 14.5px; }
 .intro-count { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -6px 0 4px; color: var(--quiet); } .intro-x { padding: 2px 6px; margin-right: -6px; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; } .intro-x:hover { color: var(--gold); }

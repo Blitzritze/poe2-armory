@@ -1519,8 +1519,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>Mevcut</b> senin ağacın, <b>Hedef</b> rehberinki, <b>Karşılaştırma</b> ise ikisini de gösterir: altın renkliler sende var, maviler eksik, turuncular hedefte yok. Oraya giden yolu görmek için bir pasife tıkla.",
     "Which points come next on the way to the target.": "Hedefe giden yolda sıradaki puanlar.",
     "You also see what every point brings, and strong notables nearby.": "Her puanın ne kazandırdığını ve yakındaki güçlü notable’ları da görürsün.",
-    "Differences and updates": "Farklar ve güncelleme",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>Farklar</b>, eksikleri ve fazlalıkları listeler. <b>Ağacı güncelle</b> altında ağacın uygulamaya girer: oyun kaydından, bir ekran görüntüsünden ya da bir build dosyasından.",
     "Your stash": "Depon",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "Yukarıdan <b>Depo modu</b> seçeneğini aç ve oyunda currency, rün ve essence’larını kopyala. Uygulama bunlarla ne craft’layabileceğini gösterir. Sahip olmadıkların karartılmıştır.",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "Eşyalar hakkındakiler dahil her yanıt burada kalır. <b>⧉</b> bir yanıtı oyunun üzerinde küçük bir pencerede açar, örneğin craft yaparken.",
@@ -1544,7 +1542,14 @@
     "Skip this tab": "Bu sekmeyi atla",
     "Open {0}": "Aç: {0}",
     "Click on {0} to see it.": "Görmek için {0} sekmesine tıkla.",
-    "Click on {0}, it is lit up.": "{0} sekmesine tıkla, ışıklı olan o."
+    "Click on {0}, it is lit up.": "{0} sekmesine tıkla, ışıklı olan o.",
+    "What can come?": "Ne çıkabilir?",
+    "What you do not have yet, and what is not in the target.": "Henüz eksik olanlar ve hedefte olmayanlar.",
+    "Click on {0} to open it.": "Açmak için tıkla: {0}",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "Önce en önemli şeyleri gör diye uygulamada birçok şey katlanmış durur. Bir tık açar, bir tık daha kapatır.",
+    "Behind every <b>?</b> there is a short explanation.": "Her <b>?</b> işaretinin arkasında kısa bir açıklama vardır.",
+    "The modifiers that can come, each with its chance, and below them what can go.": "Çıkabilecek modlar, her biri kendi şansıyla, altında da neyin gidebileceği.",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "Ağacın uygulamaya böyle girer: oyun kaydından, bir ekran görüntüsünden ya da bir build dosyasından."
   },
   "server": {
     "Texts of your game": "Oyununun metinleri",

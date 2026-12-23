@@ -1518,8 +1518,6 @@
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>現在</b>は自分のツリー、<b>目標</b>はガイドのツリーで、<b>比較</b>は両方を表示します。金色は取得済み、青は不足、オレンジは目標にないものです。パッシブをクリックすると、そこまでの道が見られます。",
     "Which points come next on the way to the target.": "目標までの道で、次に取るポイントです。",
     "You also see what every point brings, and strong notables nearby.": "各ポイントの効果と、近くにある強いノータブルもわかります。",
-    "Differences and updates": "違いと更新",
-    "<b>Differences</b> lists what is missing and what is too much. Under <b>Update tree</b> your tree gets into the app: from the game log, a screenshot or a build file.": "<b>違い</b>は、足りないものと余分なものの一覧です。<b>ツリーを更新</b>で、自分のツリーをアプリに入れます。ゲームのログ、スクリーンショット、ビルドファイルが使えます。",
     "Your stash": "自分のスタッシュ",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "上の<b>スタッシュモード</b>をオンにして、ゲームでカレンシー、ルーン、エッセンスをコピーします。これをもとに、何をクラフトできるかを表示します。持っていないものは暗く表示されます。",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "アイテムについての回答も含め、すべての回答がここに残ります。<b>⧉</b>で、回答をゲームの上の小さなウィンドウに開けます。クラフト中などに便利です。",
@@ -1543,7 +1541,14 @@
     "Skip this tab": "このタブを飛ばす",
     "Open {0}": "{0}を開く",
     "Click on {0} to see it.": "{0}をクリックすると見られます。",
-    "Click on {0}, it is lit up.": "光っている{0}をクリックしてください。"
+    "Click on {0}, it is lit up.": "光っている{0}をクリックしてください。",
+    "What can come?": "何が付く可能性がある？",
+    "What you do not have yet, and what is not in the target.": "まだ取っていないものと、目標にないものです。",
+    "Click on {0} to open it.": "{0}をクリックして開いてください。",
+    "Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.": "大事なものが先に見えるように、アプリの多くの部分は折りたたまれています。クリックで開き、もう一度クリックで閉じます。",
+    "Behind every <b>?</b> there is a short explanation.": "<b>?</b>には短い説明が入っています。",
+    "The modifiers that can come, each with its chance, and below them what can go.": "付く可能性のあるMODとそれぞれの確率、その下に失う可能性のあるものが表示されます。",
+    "This is how your tree gets into the app: from the game log, a screenshot or a build file.": "自分のツリーはこうしてアプリに入れます。ゲームのログ、スクリーンショット、ビルドファイルが使えます。"
   },
   "server": {
     "Texts of your game": "ゲームのテキスト",
