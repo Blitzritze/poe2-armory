@@ -221,6 +221,14 @@ class Rules(unittest.TestCase):
             self.assertEqual(self.steps(text("Rare", "life", sockets="S", flags=flag), *names), {}, flag)
             self.assertEqual(gamedata.fitting_runes(poeitem.parse(text("Rare", "life", sockets="S", flags=flag)), stash(*names)), [], flag)
 
+    def test_a_rune_with_two_entries_for_the_same_item(self):
+        """A buckler is a shield as well. For one effect the game has no words, so poe2db shows its internal name."""
+        block, parry, slot = "15% increased Block chance", "companions gain onslaught when you parry [1]", "+1 Suffix Modifier allowed / local maximum mods allowed + [1]"
+        with mock.patch.dict(DATA, sockets=[["Idol of Silk", block], ["Idol of Silk", parry], ["Serle's Triumph", slot], ["Unknown", parry]]):
+            runes = self.steps(text("Rare", "life", sockets="S"), "Idol of Silk", "Serle's Triumph", "Unknown")["rune"]["mods"]
+            self.assertEqual([(m["name"], m["text"]) for m in runes], [("Idol of Silk", block), ("Serle's Triumph", "+1 Suffix Modifier allowed"), ("Unknown", parry)])
+            self.assertEqual(gamedata.free_sockets(poeitem.parse(text("Rare", "life", sockets="S S", rune="+1 Suffix Modifier allowed"))), (1, 1), "the game only writes the first line")
+
     def test_runes_that_do_not_go_into_an_empty_socket(self):
         odd = {**DATA, "sockets": [*DATA["sockets"], ["Masterwork Rune", "Upgrades a socketed Rune"], ["Aldur's Legacy", "When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power"]]}
         names = ("Iron Rune", "Masterwork Rune", "Aldur's Legacy")

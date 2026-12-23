@@ -763,6 +763,17 @@ def bones_for(item: dict, has: dict) -> list[dict]:
     return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and level > GNAWED_UP_TO or n.startswith("Ancient") and level < ANCIENT_FROM)]
 
 
+_NO_TEXT = re.compile(r" \[-?\d+\]$")  # the game has no words for this effect, so poe2db shows its internal name: “companions gain onslaught when you parry [1]”
+
+
+def runes_for(page: str) -> dict[str, str]:
+    """{rune: what it does on this kind of item}, in the words of the game. poe2db has two entries for the same one if a buckler is a shield as well."""
+    found: dict[str, list[str]] = {}
+    for n, text in data()["pages"][page]["sockets"]:
+        found.setdefault(n, []).extend(text.split(" / "))
+    return {n: " / ".join(dict.fromkeys([z for z in lines if not _NO_TEXT.search(z)] or lines)) for n, lines in found.items()}
+
+
 def _amounts(lines: list[str]) -> dict[str, tuple[float, ...]]:
     """{line without its numbers: the numbers}"""
     return {_template(z): tuple(float(x) for x in re.findall(r"\d+(?:\.\d+)?", z)) for z in lines}
@@ -783,7 +794,7 @@ def free_sockets(item: dict) -> tuple[int, int]:
     if n < 2 or not item["runes"]:
         return (0, 0) if item["runes"] else (n, n)
     page, there = page_for(item), _amounts(item["runes"])
-    known = [_amounts(text.split(" / ")) for _, text in data()["pages"][page]["sockets"] if not NO_RUNE.match(text)] if page else []
+    known = [_amounts(text.split(" / ")) for text in runes_for(page).values() if not NO_RUNE.match(text)] if page else []
     fits = {str(sorted(r.items())): r for r in known if all(z in there and all(a <= b for a, b in zip(v, there[z])) for z, v in r.items())}.values()
     counts = [k for k in range(1, n + 1) if any(_together(r) == there for r in itertools.combinations_with_replacement(fits, k))]
     if not counts or "effect of Socketed" in item["text"]:  # an unknown rune, or they give more than usual
@@ -799,7 +810,7 @@ def fitting_runes(item: dict | None, stash: dict) -> list[dict]:
     page = page_for(item) if item else None
     if not page or item.get("rarity") not in ("Normal", "Magic", "Rare") or {"Mirrored", "Unidentified", "Sanctified"} & set(item.get("flags", [])):
         return []  # corrupted items still take runes. Nobody has said it for mirrored and sanctified ones
-    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in data()["pages"][page]["sockets"] if (stash.get(n) or {}).get("amount") and not NO_RUNE.match(text)]
+    return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in runes_for(page).items() if (stash.get(n) or {}).get("amount") and not NO_RUNE.match(text)]
 
 
 def effect_text(stash: dict, equip: dict) -> str:
@@ -810,7 +821,7 @@ def effect_text(stash: dict, equip: dict) -> str:
         if not page:
             continue
         for part, kinds in (("sockets", 0), ("essence", 1), ("perfect", 1)):
-            for e in d[page][part]:
+            for e in runes_for(page).items() if part == "sockets" else d[page][part]:
                 if (stash.get(e[0]) or {}).get("amount"):
                     text = e[-1] + (" (prefix)" if kinds and e[1] == 1 else " (suffix)" if kinds else "")
                     places = lines.setdefault(e[0], {}).setdefault(text, [])
