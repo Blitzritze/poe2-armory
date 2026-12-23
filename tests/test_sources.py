@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import game_language as gl  # noqa: E402
 import gamedata  # noqa: E402
+import poeitem  # noqa: E402
 import server  # noqa: E402
 import tree  # noqa: E402
 import updates  # noqa: E402
@@ -46,6 +47,29 @@ def tree_data(first: int = 1) -> dict:
     return {"min_x": 0, "min_y": 0, "max_x": 9, "max_y": 9, "groups": {"1": {"x": 0, "y": 0}}, "nodes": nodes,
             "edges": [{"from": i, "to": i + 1} for i in range(first, first + 2499)],
             "classes": [{"name": "Druid", "ascendancies": [{"id": "Druid1", "name": "Oracle"}]}]}
+
+
+class Contradictions(unittest.TestCase):
+    """The game has its own words for one: “an additional Attack”. The loaded lists do not always have them."""
+    PAGE = {"normal": [["of Roaring", 2, 45, ["Warcries"], "Warcries Empower 1 additional Attacks"], ["of Stockpiling", 2, 40, ["Grenades"], "Grenade Skills have +1 Cooldown Uses"],
+                       ["of Shelling", 2, 55, ["Ammo"], "Loads an additional bolt"], ["of Bursting", 2, 82, ["Ammo"], "Loads 2 additional bolts"], ["of the Fox", 2, 1, ["Dexterity"], "+(5-8) to Dexterity"]]}
+
+    def found(self, name, tier, text):
+        d = {"pages": {"Crossbows": self.PAGE}}
+        item = poeitem.parse(f'Item Class: Crossbows\nRarity: Rare\nTest Bolt\nMakeshift Crossbow\n--------\nItem Level: 82\n--------\n{{ Suffix Modifier "{name}" (Tier: {tier}) }}\n{text}')
+        with mock.patch.object(gamedata, "data", lambda: d), mock.patch.dict(gamedata._CACHE, {"data": d, "index": {}}):
+            info = gamedata.mod_info(item, item["mods"][0], "Crossbows")
+            return [(c["game"], c["data"]) for c in gamedata.conflicts(item)], info and (info["tier"], info["of"]), gamedata.affix_name(item, item["mods"][0], "Crossbows")
+
+    def test_the_words_for_one(self):
+        for name, tier, text, tiers in (("of Roaring", 1, "Warcries Empower an additional Attack", (1, 1)), ("of Stockpiling", 1, "Grenade Skills have +1 Cooldown Use", (1, 1)),
+                                        ("of Shelling", 2, "Loads an additional bolt", (2, 2)), ("of Bursting", 1, "Loads 2 additional bolts", (1, 2))):
+            self.assertEqual(self.found(name, tier, text), ([], tiers, name), text)
+            self.assertEqual(self.found("из другого языка", tier, text), ([], tiers, name), "the name in another language is not in the lists")
+
+    def test_real_ones_are_still_found(self):
+        self.assertEqual(self.found("of the Fox", 1, "+9(9-12) to Dexterity")[0], [("T1 +(9-12) to Dexterity", "T1 +(5-8) to Dexterity")])
+        self.assertEqual(self.found("of Shelling", 1, "Loads an additional bolt")[0], [("T1 Loads an additional bolt", "T2 Loads an additional bolt")])
 
 
 class Folder(unittest.TestCase):

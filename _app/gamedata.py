@@ -257,12 +257,18 @@ _RANGE = re.compile(r"-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)")
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
+def _counted(text: str) -> str:
+    """“an additional Attack” → “1 additional Attack”. The game has its own words for one, the lists only sometimes."""
+    return re.sub(r"\ban additional\b", "1 additional", text)
+
+
 def _numbers(text: str) -> tuple:
-    return tuple(sorted(float(x) for x in _NUMBER.findall(text)))
+    return tuple(sorted(float(x) for x in _NUMBER.findall(_counted(text))))
 
 
 def _template(text: str) -> str:
-    return re.sub(r"[+-]?\(?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?", "#", text)
+    """The text without its numbers, only for comparing: “+1 Cooldown Use” and “+2 Cooldown Uses” are the same modifier."""
+    return re.sub(r"(?<=\w)s\b", "", re.sub(r"[+-]?\(?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?", "#", _counted(text)))
 
 
 def _mod_text(mod: dict) -> str:
