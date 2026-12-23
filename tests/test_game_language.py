@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -436,6 +437,15 @@ class Copying(unittest.TestCase):
             self.assertEqual(server.language_of_game(), "de")
         finally:
             server.GAME_SETTINGS = old
+
+    def test_settings_of_the_game_in_onedrive(self):
+        """Windows often keeps Documents in OneDrive. The build files and screenshots of the game were found there, its settings were not."""
+        documents = self.dir / "OneDrive" / "Documents"
+        program = (f"import contextlib, sys, types; sys.path.insert(0, {str(ROOT / '_app')!r}); registry = sys.modules['winreg'] = types.ModuleType('winreg'); registry.HKEY_CURRENT_USER = 0; "
+                   "registry.OpenKey = lambda *a: contextlib.nullcontext(); registry.QueryValueEx = lambda h, name: (sys.argv[1] if name == 'Personal' else 'elsewhere', 1); "
+                   "import server; print(server.GAME_SETTINGS); print(server.build_folder())")
+        r = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", program, str(documents)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.stdout.splitlines(), [str(documents / "My Games" / "Path of Exile 2" / name) for name in ("poe2_production_Config.ini", "BuildPlanner")], r.stderr)
 
     def test_language_of_the_app(self):
         """Automatic: as in the game, English if the app does not have that language. A language you choose yourself counts more."""

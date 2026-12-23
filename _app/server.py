@@ -1805,7 +1805,22 @@ def character_names() -> list[str]:
     return [p["name"] for p in characters.profiles(BASE) if p.get("name")]
 
 
-GAME_SETTINGS = Path.home() / "Documents" / "My Games" / "Path of Exile 2" / "poe2_production_Config.ini"
+def _windows_folder(key: str, default: Path) -> Path:
+    """Where Windows really keeps a folder: Pictures and Documents are often in OneDrive."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as h:
+            return Path(os.path.expandvars(winreg.QueryValueEx(h, key)[0]))
+    except (ImportError, OSError):
+        return default
+
+
+def game_folder() -> Path:
+    """The folder of the game in Documents: settings, build files, screenshots."""
+    return _windows_folder("Personal", Path.home() / "Documents") / "My Games" / "Path of Exile 2"
+
+
+GAME_SETTINGS = game_folder() / "poe2_production_Config.ini"
 
 
 def read_game_settings() -> None:
@@ -3286,22 +3301,11 @@ def ai_question(question: str) -> dict:
 IMAGE_MAX = 25 * 1024 * 1024
 
 
-def _windows_folder(key: str, default: Path) -> Path:
-    """Where Windows really keeps a folder: Pictures is often in OneDrive."""
-    try:
-        import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as h:
-            return Path(os.path.expandvars(winreg.QueryValueEx(h, key)[0]))
-    except (ImportError, OSError):
-        return default
-
-
 def screenshot_folders() -> list[Path]:
     """Screenshots of Windows (Win+Shift+S) and of the game (F8)."""
     pictures = _windows_folder("My Pictures", Path.home() / "Pictures")
-    documents = _windows_folder("Personal", Path.home() / "Documents")
     return [_windows_folder("{B7BEDE81-DF94-4682-A7D8-57A52620B86F}", pictures / "Screenshots"), pictures / "Screenshots",
-            pictures / "Path of Exile 2", documents / "My Games" / "Path of Exile 2" / "Screenshots"]
+            pictures / "Path of Exile 2", game_folder() / "Screenshots"]
 
 
 def screenshot_id(p: Path) -> str:
@@ -3699,7 +3703,7 @@ BUILD_PARTS = ("tree", "skills", "gear")
 
 
 def build_folder() -> Path:
-    return _windows_folder("Personal", Path.home() / "Documents") / "My Games" / "Path of Exile 2" / "BuildPlanner"
+    return game_folder() / "BuildPlanner"
 
 
 def build_files() -> dict:
