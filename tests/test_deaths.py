@@ -90,9 +90,9 @@ class TheSummaryJustRead(Page):
 
 @unittest.skipUnless(death_image, "needs numpy and Pillow")
 class Picture(unittest.TestCase):
-    def window(self, width: int, bars: list[dict], size=(1200, 800), at=(300, 200)):
+    def window(self, width: int, bars: list[dict], size=(1200, 800), at=(300, 200), empty=(14, 14, 14)):
         """Five bars with frames as in the game, drawn by this test."""
-        picture = Image.new("RGB", size, (14, 14, 14))
+        picture = Image.new("RGB", size, empty)
         d = ImageDraw.Draw(picture)
         x, h = at[0], round(width * death_image.HEIGHT)
         for i, b in enumerate(bars):
@@ -105,9 +105,9 @@ class Picture(unittest.TestCase):
         return picture
 
     def test_the_bars(self):
-        for width in (250, 336, 500, 670):
-            with self.subTest(width):
-                found, _ = death_image.recognise(self.window(width, BARS, at=(300, 60)))
+        for width, empty in ((w, e) for w in (250, 336, 500, 670) for e in ((14, 14, 14), (0, 0, 0))):  # with a high contrast the empty part is really black
+            with self.subTest(width=width, empty=empty):
+                found, _ = death_image.recognise(self.window(width, BARS, at=(300, 60), empty=empty))
                 for bar, there in zip(found, BARS):
                     self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)

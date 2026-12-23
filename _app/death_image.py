@@ -94,10 +94,10 @@ def fill(A: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, float]:
     first = round(.006 * w) + 1  # behind the frame
     start = slice(first, first + round(.02 * w) + 2)
     edge, rows = bright[:, :first + 1].min(axis=1), bright[:, start].max(axis=1)
-    rows[edge > np.maximum(BLACK, .6 * rows)] = 0  # a row of the frame, because the one of a bar begins with a black line
-    if not rows.any():
+    bar = edge <= np.maximum(BLACK, .6 * rows)  # the others are rows of the frame, because the one of a bar begins with a black line
+    if not bar.any():
         raise ValueError(NOT_SHOWN)
-    bright = bright[rows >= .8 * rows.max()]  # in a small picture the black line above or below the bar can be among them
+    bright = bright[bar & (rows >= .8 * rows[bar].max())]  # in a small picture the black line above or below the bar can be among them
     middle, lowest = bright.mean(axis=0), bright.min(axis=0)
     end = len(middle) - first
     top = float(middle[start].max())
