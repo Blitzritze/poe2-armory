@@ -76,12 +76,23 @@ class Rules(unittest.TestCase):
             self.assertEqual(crafts.short(names), crafts.short(whole))
             self.assertEqual(server.craft_text({"steps": names, "pending": 0}, True), server.craft_text({"steps": whole, "pending": 0}, True))
 
-    def test_an_orb_of_alchemy_is_played_once(self):
+    def test_an_orb_of_alchemy_is_calculated_once(self):
         """The page asks again and again while Path of Building 2 calculates."""
         crafts._play.cache_clear()
         first, again = (self.steps(text("Magic", life, level=33), "Orb of Alchemy") for life in ("life", "mana"))
         self.assertEqual(first["alchemy"]["mods"], again["alchemy"]["mods"])
-        self.assertEqual((crafts._play.cache_info().misses, crafts._play.cache_info().hits), (1, 1))
+        self.assertEqual((crafts._drawn.cache_info().misses, crafts._drawn.cache_info().hits), (1, 1))
+
+    def test_an_orb_of_alchemy_exactly(self):
+        """Three prefixes with the weights 2, 1 and 1 and one suffix with 1, two are drawn and only one prefix has room."""
+        tiers = (("prefix", frozenset("A"), 200), ("prefix", frozenset("B"), 100), ("prefix", frozenset("C"), 100), ("suffix", frozenset("D"), 100))
+        found = crafts._drawn(tiers, 100, (("prefix", 1), ("suffix", 1)), 2)
+        for (low, high), wanted in zip(found, (.5, .25, .25, 1)):  # the suffix always comes, first or second
+            self.assertAlmostEqual(low, wanted)
+            self.assertAlmostEqual(high, wanted)
+        same = crafts._drawn((("prefix", frozenset("A"), 200), ("prefix", frozenset("AB"), 100), ("prefix", frozenset("B"), 100)), 100, (("prefix", 3),), 2)
+        for (low, _), wanted in zip(same, (.5 + .25, .25, .25 + .5)):  # the middle one rules out both others, and is ruled out by them
+            self.assertAlmostEqual(low, wanted)
 
     def test_the_missing_kind_is_certain(self):
         self.assertEqual(self.steps(text("Magic", "life"), "Orb of Augmentation")["augment"]["kinds"], ["suffix"])

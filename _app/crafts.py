@@ -178,27 +178,49 @@ def chances(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
 
 
 def chances_of_four(tiers: list[dict], top: int, room: dict[str, int], new: int) -> list[tuple[float, float]] | None:
-    """The same for an Orb of Alchemy: how likely each tier is among the new ones. One group only comes once and a kind only as often as there is room, so this is played through."""
-    return None if chances(tiers, top) is None else _play(tuple((t["kind"], frozenset(t["groups"]), t["weight"]) for t in tiers), top, tuple(room.items()), new)
+    """The same for an Orb of Alchemy: how likely each tier is among the new ones. One group only comes once and a kind only as often as there is room."""
+    return None if chances(tiers, top) is None else _drawn(tuple((t["kind"], frozenset(t["groups"]), t["weight"]) for t in tiers), top, tuple(room.items()), new)
 
 
 @functools.lru_cache(maxsize=32)  # it takes a moment, and the page asks again and again while it waits for the numbers
-def _play(tiers: tuple[tuple[str, frozenset, int], ...], top: int, places: tuple[tuple[str, int], ...], new: int) -> list[tuple[float, float]]:
+def _drawn(tiers: tuple[tuple[str, frozenset, int], ...], top: int, places: tuple[tuple[str, int], ...], new: int) -> list[tuple[float, float]]:
+    """One draw after the other, for everything that can be there already: {what has been drawn, as bits: [how likely, what can no longer come, the weight of the rest]}"""
     seen, room = [], dict(places)
     for unknown in (0, top):
-        weights = list(itertools.accumulate(w if w > NOT_ESTIMATED else unknown for _, _, w in tiers))
-        if not weights[-1]:
+        same: dict[tuple, list] = {}
+        for n, (kind, groups, w) in enumerate(tiers):
+            if weight := w if w > NOT_ESTIMATED else unknown:
+                same.setdefault((kind, groups), []).append((n, weight))
+        if not same:
             continue
-        dice, hits = random.Random(1), [0] * len(tiers)  # always the same dice: the same item has the same numbers
-        for _ in range(ROUNDS):
-            got: list[int] = []
-            for n in dice.choices(range(len(tiers)), cum_weights=weights, k=40):
-                if sum(tiers[k][0] == tiers[n][0] for k in got) < room[tiers[n][0]] and not any(tiers[k][1] & tiers[n][1] for k in got):
-                    got.append(n)
-                    hits[n] += 1
-                    if len(got) == new:
-                        break
-        seen.append([h / ROUNDS for h in hits])
+        weights, bits = [sum(w for _, w in x) for x in same.values()], range(len(same))
+        kinds = {k: sum(1 << b for b, (kind, _) in zip(bits, same) if kind == k) for k in room}
+        out = [1 << b | sum(1 << c for c, (_, other) in zip(bits, same) if other & groups) for b, (_, groups) in zip(bits, same)]  # what one of them rules out
+        weigh = lambda x: sum(weights[b] for b in bits if x >> b & 1)  # noqa: B023, E731
+        full = sum(kinds[k] for k in room if room[k] < 1)
+        states, got = {0: [1.0, full, weigh(~full)]}, [0.0] * len(weights)
+        for left in range(new - 1, -1, -1):
+            after: dict[int, list] = {}
+            for there, (likely, gone, rest) in states.items():
+                for b in bits:
+                    if gone >> b & 1:
+                        continue
+                    now, then = likely * weights[b] / rest, there | 1 << b
+                    got[b] += now
+                    if not left:
+                        continue
+                    if then in after:
+                        after[then][0] += now
+                    else:
+                        kind = next(k for k in room if kinds[k] >> b & 1)
+                        more = gone | out[b] | (kinds[kind] if bin(then & kinds[kind]).count("1") >= room[kind] else 0)
+                        after[then] = [now, more, rest - weigh(more & ~gone)]
+            states = {k: x for k, x in after.items() if x[2] > 0}
+        chance = [0.0] * len(tiers)
+        for likely, whole, entries in zip(got, weights, same.values()):
+            for n, w in entries:
+                chance[n] = likely * w / whole
+        seen.append(chance)
     return [(min(x), max(x)) for x in zip(*seen)]
 
 
