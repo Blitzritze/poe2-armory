@@ -1077,7 +1077,7 @@
     "level {0} to {1}": "уровни {0}–{1}",
     "Which build files do you want to read?": "Какие файлы билда загрузить?",
     "Many guides offer a file for the build planner of the game (*.build). It contains the passive tree, the gems and hints for your gear. No AI is needed.": "У многих гайдов есть файл для планировщика билдов игры (*.build). В нём дерево пассивок, камни и подсказки по экипировке. ИИ для этого не нужен.",
-    "Drop the files here or choose them. Files in <b>Documents\\My Games\\Path of Exile 2\\BuildPlanner</b> show up by themselves.": "Перетащи файлы сюда или выбери их. Файлы из <b>Documents\\My Games\\Path of Exile 2\\BuildPlanner</b> появляются сами.",
+    "Drop the files here or choose them. Files in <b>Documents\\My Games\\Path of Exile 2\\BuildPlanner</b> show up by themselves.": "Перетащи файлы сюда или выбери их. Файлы из <b>Документы\\My Games\\Path of Exile 2\\BuildPlanner</b> появляются сами.",
     "Last import: {0}, {1}": "Последний импорт: {0}, {1}",
     "{0} files": "файлов: {0}",
     "Continue": "Далее",
