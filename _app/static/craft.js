@@ -7,7 +7,7 @@ const CRAFTS = new Map();  // the last answers, so a card that is drawn again do
 const craftOne = s => s.kinds.length > 1 ? L('Adds a random modifier') : s.kinds[0] === 'prefix' ? L('Adds a random prefix') : L('Adds a random suffix');
 const craftBench = () => L`You get the Reforging Bench from the quest “${esc(G('Forged in Blood'))}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards`;
 const CRAFT_SAYS = {
-  rune: s => s.first ? L`For a socket, which you can make with an ${esc(G(s.first))}` : L('For the empty socket'),
+  rune: s => s.first ? L`For a socket, which you can make with an ${esc(G(s.first))}` : s.maybe ? L('The text of the item does not say whether a socket is still empty, so look in the game') : L('For the empty socket'),
   socket: () => L('Adds a socket for a rune'),
   essence: s => s.mods.length > 1 ? L('Makes it rare and adds one of these. What it has stays') : L('Makes it rare and adds exactly this. What it has stays'),
   upgrade: () => `${L('Raises a modifier of your choice by one tier at the Reforging Bench.')} ${craftBench()}`,
@@ -41,6 +41,7 @@ const CRAFT_WORST = {
 };
 // The same in a few words, for the line of a folded step. cost: what goes with the modifier that would be missed most
 const CRAFT_RISK = {
+  rune: s => s.maybe ? L('only if a socket is empty') : '',
   alchemy: s => s.sort === 'loses' ? L('costs everything it has') : '',
   forgemark: () => L('costs a modifier of your choice'),
   fracture: () => L('can lock the wrong modifier'),
@@ -68,6 +69,10 @@ function craftBox(from, id, short) {
   return `<details class="more crafting" data-craft="${esc(key)}" ${stayOpen('craft-' + key)}><summary>${L`From your stash: ${first}`}</summary><div class="craft-body">${CRAFTS.has(key) ? craftHtml(CRAFTS.get(key)) : ''}</div></details>`;
 }
 const craftText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
+const craftNow = m => {  // “what it is now → what comes”, line by line
+  const old = m.old.split(' / '), text = m.text.split(' / ');
+  return old.length === text.length ? text.map((z, i) => `<span class="quiet">${withRange(G(old[i]))} →</span> ${craftText(z)}`).join('<br>') : craftText(m.text);
+};
 const craftOrb = o => `${iconImg([o.name], 'mini-image')}<b>${esc(G(o.name))}</b> <span class="quiet">(${fmt(o.amount)}${o.least ? ', ' + L`tiers from level ${o.least}` : ''})</span>`;
 
 // How likely something is, from “at least” to “at most”. Both differ if nobody has estimated some of the modifiers yet. Only what is certain is called 100%
@@ -78,7 +83,7 @@ function craftChance(c) {
 }
 function craftRow(m, better) {
   const say = m.effect ? wantedShort(m.effect, '') : '';
-  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? `<span class="quiet">${withRange(G(m.old))} →</span> ` : ''}${craftText(m.text)}${craftBetter(m, better)}</span><span class="want-effect small">${say}</span></div>`;
+  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? craftNow(m) : craftText(m.text)}${craftBetter(m, better)}</span><span class="want-effect small">${say}</span></div>`;
 }
 const craftBetter = (m, better) => m.better && !better ? ` <span class="craft-better">${L('then better than yours')}</span>` : '';
 // A modifier that can come, with all its tiers inside: how likely, what, and what it changes

@@ -41,6 +41,8 @@
     "Adds a random modifier": "Rastgele bir özellik ekler",
     "For a socket, which you can make with an {0}": "{0} ile açabileceğin bir soket için",
     "For the empty socket": "Boş soket için",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "Eşya metni boş soket kalıp kalmadığını söylemiyor, bu yüzden oyunda bak",
+    "only if a socket is empty": "yalnızca boş bir soket varsa",
     "Adds a socket for a rune": "Rün için bir soket ekler",
     "Makes it rare and adds one of these. What it has stays": "Nadir yapar ve bunlardan birini ekler. Üzerindekiler kalır",
     "Makes it rare and adds exactly this. What it has stays": "Nadir yapar ve tam olarak bunu ekler. Üzerindekiler kalır",

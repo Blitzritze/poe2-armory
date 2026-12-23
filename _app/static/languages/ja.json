@@ -40,6 +40,8 @@
     "Adds a random modifier": "ランダムなモッドを1個追加します",
     "For a socket, which you can make with an {0}": "{0}で作れるソケット用",
     "For the empty socket": "空のソケット用",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "空のソケットが残っているかはアイテムのテキストからは分からないので、ゲーム内で確認してください",
+    "only if a socket is empty": "空のソケットがある場合のみ",
     "Adds a socket for a rune": "ルーン用のソケットを追加します",
     "Makes it rare and adds one of these. What it has stays": "レアにして、このうち1個を追加します。今あるモッドは残ります",
     "Makes it rare and adds exactly this. What it has stays": "レアにして、必ずこれを追加します。今あるモッドは残ります",

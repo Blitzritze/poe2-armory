@@ -41,6 +41,8 @@
     "Adds a random modifier": "Добавляет случайный мод",
     "For a socket, which you can make with an {0}": "Для гнезда, которое можно сделать с помощью {0}",
     "For the empty socket": "Для пустого гнезда",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "По тексту предмета не видно, осталось ли пустое гнездо, поэтому посмотри в игре",
+    "only if a socket is empty": "только если есть пустое гнездо",
     "Adds a socket for a rune": "Добавляет гнездо для руны",
     "Makes it rare and adds one of these. What it has stays": "Делает редким и добавляет один из этих модов. Что есть, остаётся",
     "Makes it rare and adds exactly this. What it has stays": "Делает редким и добавляет именно это. Что есть, остаётся",

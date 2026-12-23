@@ -41,6 +41,8 @@
     "Adds a random modifier": "Ajoute un mod au hasard",
     "For a socket, which you can make with an {0}": "Pour une châsse que tu peux créer avec {0}",
     "For the empty socket": "Pour la châsse vide",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "Le texte de l’objet ne dit pas s’il reste une châsse vide, regarde donc dans le jeu",
+    "only if a socket is empty": "seulement si une châsse est vide",
     "Adds a socket for a rune": "Ajoute une châsse pour une rune",
     "Makes it rare and adds one of these. What it has stays": "Le rend rare et ajoute l’un de ceux-ci. Ce qu’il a reste",
     "Makes it rare and adds exactly this. What it has stays": "Le rend rare et ajoute exactement ceci. Ce qu’il a reste",

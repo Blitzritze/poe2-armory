@@ -40,6 +40,8 @@
     "Adds a random modifier": "隨機增加一條詞綴",
     "For a socket, which you can make with an {0}": "用於插槽，可以用 {0} 製作插槽",
     "For the empty socket": "用於空插槽",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "物品文字沒有說明是否還有空插槽，請在遊戲中查看",
+    "only if a socket is empty": "僅在有空插槽時",
     "Adds a socket for a rune": "增加一個符文插槽",
     "Makes it rare and adds one of these. What it has stays": "變為稀有並增加其中一條。原有詞綴保留",
     "Makes it rare and adds exactly this. What it has stays": "變為稀有並必定增加這一條。原有詞綴保留",

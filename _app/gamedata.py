@@ -763,6 +763,34 @@ def bones_for(item: dict, has: dict) -> list[dict]:
     return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and level > GNAWED_UP_TO or n.startswith("Ancient") and level < ANCIENT_FROM)]
 
 
+def _amounts(lines: list[str]) -> dict[str, tuple[float, ...]]:
+    """{line without its numbers: the numbers}"""
+    return {_template(z): tuple(float(x) for x in re.findall(r"\d+(?:\.\d+)?", z)) for z in lines}
+
+
+def _together(runes: tuple[dict, ...]) -> dict[str, tuple[float, ...]]:
+    """What several runes give: the game adds up equal lines."""
+    out: dict[str, tuple[float, ...]] = {}
+    for z, new in (x for r in runes for x in r.items()):
+        out[z] = tuple(round(a + b, 3) for a, b in zip(out[z], new)) if z in out else new
+    return out
+
+
+def free_sockets(item: dict) -> tuple[int, int]:
+    """How many sockets are empty: (at least, at most). The text of an item has the number of all sockets and what its runes give together, but not how many runes there are.
+    They have fixed values, so it mostly follows from them: +24% to Lightning Resistance are two, 10% and 14%. But +60 to maximum Life can be one or two."""
+    n = item.get("sockets") or 0
+    if n < 2 or not item["runes"]:
+        return (0, 0) if item["runes"] else (n, n)
+    page, there = page_for(item), _amounts(item["runes"])
+    known = [_amounts(text.split(" / ")) for _, text in data()["pages"][page]["sockets"] if not NO_RUNE.match(text)] if page else []
+    fits = {str(sorted(r.items())): r for r in known if all(z in there and all(a <= b for a, b in zip(v, there[z])) for z, v in r.items())}.values()
+    counts = [k for k in range(1, n + 1) if any(_together(r) == there for r in itertools.combinations_with_replacement(fits, k))]
+    if not counts or "effect of Socketed" in item["text"]:  # an unknown rune, or they give more than usual
+        return 0, n - 1
+    return n - counts[-1], n - counts[0]
+
+
 NO_RUNE = re.compile(r"Upgrades a socketed Rune|When socketed into a Unique ")  # the first one needs a rune in the socket, the other one destroys a unique item
 
 

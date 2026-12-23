@@ -41,6 +41,8 @@
     "Adds a random modifier": "Adiciona um mod aleatório",
     "For a socket, which you can make with an {0}": "Para um encaixe que você pode fazer com {0}",
     "For the empty socket": "Para o encaixe vazio",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "O texto do item não diz se ainda há um encaixe vazio, então olhe no jogo",
+    "only if a socket is empty": "só se houver um encaixe vazio",
     "Adds a socket for a rune": "Adiciona um encaixe para uma runa",
     "Makes it rare and adds one of these. What it has stays": "Deixa raro e adiciona um destes. O que ele tem fica",
     "Makes it rare and adds exactly this. What it has stays": "Deixa raro e adiciona exatamente isto. O que ele tem fica",

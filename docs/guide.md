@@ -191,6 +191,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - A corrupted item only takes a rune in a free socket. For mirrored and sanctified items the app shows no steps.
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.
+- **Empty sockets:** the text of an item says how many sockets it has, but not how many runes are in them. The app works it out from the values of the runes. Sometimes one strong rune and two weak ones give the same, then it says **only if a socket is empty**, and you have to look in the game.
 - Not included: fluxes, catalysts and quality. Flasks, charms and jewels have no steps.
 - After crafting, copy the item again. The next steps are then for the new item.
 

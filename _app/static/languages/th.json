@@ -40,6 +40,8 @@
     "Adds a random modifier": "เพิ่มม็อดแบบสุ่ม",
     "For a socket, which you can make with an {0}": "สำหรับรูที่ทำได้ด้วย {0}",
     "For the empty socket": "สำหรับรูที่ว่าง",
+    "The text of the item does not say whether a socket is still empty, so look in the game": "ข้อความของไอเทมไม่ได้บอกว่ายังมีรูว่างอยู่หรือไม่ ให้ดูในเกม",
+    "only if a socket is empty": "เฉพาะเมื่อมีรูว่าง",
     "Adds a socket for a rune": "เพิ่มรูสำหรับรูน",
     "Makes it rare and adds one of these. What it has stays": "ทำให้เป็นแรร์และเพิ่มหนึ่งในนี้ ของเดิมยังอยู่",
     "Makes it rare and adds exactly this. What it has stays": "ทำให้เป็นแรร์และเพิ่มอันนี้แน่นอน ของเดิมยังอยู่",

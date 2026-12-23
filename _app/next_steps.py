@@ -57,9 +57,9 @@ def gear(f: dict) -> list[dict]:
         elif slot in ARMOUR and behind >= OLD_ARMOUR and not it["unique"]:
             out.append(step(f"old-{slot}", 34 + min(8, (behind - OLD_ARMOUR) * .5), f"{f['label'][slot]}: from level {it['level']}, you are level {f['level']}",
                             "Newer bases have much more defence.", "campaign"))
-        if it["sockets"] and not it["runes"]:
+        if it["empty"]:
             rune = it["fits"]
-            out.append(step(f"socket-{slot}", 64 if rune else 48, f"{f['label'][slot]}: an empty socket" if it["sockets"] == 1 else f"{f['label'][slot]}: {it['sockets']} empty sockets",
+            out.append(step(f"socket-{slot}", 64 if rune else 48, f"{f['label'][slot]}: an empty socket" if it["empty"] == 1 else f"{f['label'][slot]}: {it['empty']} empty sockets",
                             f"From your stash: {rune}." if rune else "Any rune is better than none.", "stash"))
         if it["craft"]:
             out.append(step(f"craft-{slot}", 50, f"{f['label'][slot]}: only magic", f"{it['craft']} from your stash makes it rare.", "stash"))

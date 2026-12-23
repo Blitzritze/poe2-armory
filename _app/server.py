@@ -456,11 +456,11 @@ def step_facts() -> dict:
     gear, help_ = {}, {}
     for slot, it in equip.items():
         if it and slot in poeitem.WORN_SLOTS and not slot.startswith("charm"):
-            fits = [r["name"] for r in gamedata.fitting_runes(it, stash)] if it["sockets"] and not it["runes"] else []
+            fits = [r["name"] for r in gamedata.fitting_runes(it, stash)] if (empty := gamedata.free_sockets(it)[0]) else []
             low = next((e for e in next_steps.ELEMENT if now[e] < next_steps.RESI_GOAL), None)
             rune = next((r["name"] for r in gamedata.fitting_runes(it, stash) if low and f"{next_steps.ELEMENT[low]} Resistance" in r["text"]), None) if fits else None
             regal = next((n for n in ("Regal Orb", "Greater Regal Orb", "Perfect Regal Orb") if (stash.get(n) or {}).get("amount")), None)
-            gear[slot] = {"level": it["requirements"].get("level"), "sockets": it["sockets"] or 0, "runes": len(it["runes"]), "unique": it["rarity"] == "Unique",
+            gear[slot] = {"level": it["requirements"].get("level"), "empty": empty, "unique": it["rarity"] == "Unique",
                           "fits": shown(rune or fits[0]) if fits else "", "craft": shown(regal) if regal and it["rarity"] == "Magic" and slot in next_steps.NEEDED and "Corrupted" not in it["flags"] else ""}
     for e in next_steps.ELEMENT:
         if min(now[e], then[e]) >= next_steps.RESI_GOAL:
@@ -2789,9 +2789,10 @@ def gear_short(z: dict) -> str:
     out = []
     for s, it in z["equip"].items():
         if it:
+            least, most = gamedata.free_sockets(it)
             mods = [re.sub(r"\([\d.\-]+\)", "", x) for m in it["mods"] for x in m["lines"] if not x.startswith("(")]
             out.append(f"- {poeitem.SLOT_LABEL.get(s, s)}: {it['name']} ({it['base'] or it['class']}, item level {it['ilvl'] or '?'}"
-                       f"{', sockets: ' + str(it['sockets']) if it['sockets'] else ''}): " + "; ".join(mods + [r + " (rune)" for r in it["runes"]]))
+                       f"{', sockets: ' + str(it['sockets']) if it['sockets'] else ''}{f' ({least} empty)' if least else ' (perhaps one empty)' if most else ''}): " + "; ".join(mods + [r + " (rune)" for r in it["runes"]]))
     return "\n".join(out)
 
 
@@ -4445,6 +4446,8 @@ def craft_text(a: dict, briefly: bool = False) -> str:
         line = f"- {' or '.join(o['name'] + ' (' + str(o['amount']) + 'x)' for o in s['orbs']) or 'Runes'} [{crafts.SORTS[s['sort']]}{only}]" + (f": {crafts.SAYS[s['do']]}" if briefly else "")  # crafts.RULES explain it
         if s.get("first"):
             line += f"; it needs a socket first ({s['first']})"
+        if s.get("maybe"):
+            line += "; only if a socket is still empty, the text of the item does not say it"
         lines.append(line)
         if briefly:
             continue
@@ -4452,7 +4455,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
             line += f": helps the build: {chance_words(odds['helps'])}" + (f", makes it worse: {chance_words(odds['worse'])}" if s["sort"] == "loses" else "") + (f", better than the worn one: {chance_words(odds['beats'])}" if odds["beats"][1] else "")
         if s["sort"] == "sure" or s["do"] == "perfect":  # exactly these
             best = s["mods"] if s["do"] != "rune" else sorted(s["mods"], key=lambda m: -(m.get("value") or 0))[:CRAFT_RUNES]
-            line += (": " if s["mods"] else "") + "; ".join((m["name"] + " " if m["kind"] == "rune" else f"{m['old']} → " if m.get("old") else "") + m["text"] + behind(effect(m)) for m in best)
+            line += (": " if s["mods"] else "") + "; ".join((m["name"] + " " if m["kind"] == "rune" else "") + (f"{m['old']} → " if m.get("old") else "") + m["text"] + behind(effect(m)) for m in best)
             line += f"; and {len(s['mods']) - len(best)} more runes of the stash" if len(best) < len(s["mods"]) else ""
         elif s["mods"]:
             known = numbers and any(m.get("value") is not None for m in s["mods"])

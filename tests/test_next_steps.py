@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import next_steps  # noqa: E402
 import poeitem  # noqa: E402
 
-GOOD = {"level": 40, "sockets": 1, "runes": 1, "unique": False, "fits": "", "craft": ""}
+GOOD = {"level": 40, "empty": 0, "unique": False, "fits": "", "craft": ""}
 
 
 def facts(**kw) -> dict:
@@ -56,7 +56,7 @@ class Steps(unittest.TestCase):
         self.assertEqual(self.ids(gear=gear(body={"level": 24}, boots={"level": 10, "unique": True})), ["old-body"])
 
     def test_sockets_and_magic_items(self):
-        s = next_steps.find(facts(gear=gear(helmet={"runes": 0, "fits": "Desert Rune"}, boots={"runes": 0, "sockets": 2}, gloves={"craft": "Regal Orb"})))
+        s = next_steps.find(facts(gear=gear(helmet={"empty": 1, "fits": "Desert Rune"}, boots={"empty": 2}, gloves={"craft": "Regal Orb"})))
         self.assertEqual([(x["title"], x["reason"]) for x in s], [("Helmet: an empty socket", "From your stash: Desert Rune."), ("Gloves: only magic", "Regal Orb from your stash makes it rare."),
                                                                  ("Boots: 2 empty sockets", "Any rune is better than none.")])
 

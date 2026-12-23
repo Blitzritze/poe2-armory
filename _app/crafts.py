@@ -336,8 +336,9 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     # --- what is certain
     runes = [{"kind": "rune", "groups": [], "level": 0, **r} for r in gamedata.fitting_runes(item, stash)]
     more_sockets = not locked and bool(data["sockets"]) and "Artificer's Orb" in has and item["class"] not in NO_ARTIFICER and (item.get("sockets") or 0) < (2 if item["class"] in TWO_SOCKETS else 1)
-    if runes and not item["runes"] and (item.get("sockets") or more_sockets):  # equal runes are one line on the item, so with one of them nobody knows whether there is room
-        out.append(_step("rune", "sure", [], mods=runes, first="" if item.get("sockets") else "Artificer's Orb"))
+    least, most = gamedata.free_sockets(item)
+    if runes and (most or more_sockets):
+        out.append(_step("rune", "sure", [], mods=runes, first="" if most else "Artificer's Orb", maybe=most > 0 == least))
     if locked:
         return out
     if more_sockets:

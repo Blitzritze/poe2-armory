@@ -161,6 +161,26 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.steps(text("Rare", "life"), "Iron Rune"), {}, "no socket and nothing to make one")
         self.assertEqual(self.steps(text("Rare", "life", sockets="S", rune="+60 to maximum Life"), "Iron Rune"), {}, "the socket is in use")
 
+    def test_a_socket_next_to_a_rune(self):
+        """The text has the sum of the runes. If it can only be one of them, the second socket is empty."""
+        page = {**DATA, "sockets": [["Iron Rune", "+60 to maximum Life"], ["Lesser Iron Rune", "+30 to maximum Life"], ["Storm Rune", "+14% to Lightning Resistance"], ["Lesser Storm Rune", "+10% to Lightning Resistance"],
+                                    ["Twin Rune", "+5 to Strength / +10% to Lightning Resistance"], ["Odd Rune", "Upgrades a socketed Rune"]]}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Staves": page}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Staves": page}}, "index": {}}):
+            def free(sockets, *runes, flags=""):
+                return gamedata.free_sockets(poeitem.parse(text("Rare", "life", kind="Staves", sockets=sockets, rune=" (rune)\n".join(runes), flags=flags)))
+            self.assertEqual([free(""), free("S"), free("S S")], [(0, 0), (1, 1), (2, 2)])
+            self.assertEqual([free("S", "+60 to maximum Life"), free("S", "+5 to nothing")], [(0, 0), (0, 0)], "one socket and a rune in it")
+            self.assertEqual(free("S S", "+14% to Lightning Resistance"), (1, 1))
+            self.assertEqual([free("S S", "+24% to Lightning Resistance"), free("S S", "+90 to maximum Life"), free("S S", "+30 to maximum Life", "+10% to Lightning Resistance")], [(0, 0)] * 3)
+            self.assertEqual([free("S S", "+60 to maximum Life"), free("S S S", "+60 to maximum Life")], [(0, 1), (1, 2)], "one rune, or two weak ones")
+            self.assertEqual([free("S S", "+5 to Strength", "+10% to Lightning Resistance"), free("S S", "+5 to Strength", "+24% to Lightning Resistance")], [(1, 1), (0, 0)], "a rune with two lines")
+            self.assertEqual([free("S S", "+77 to maximum Life"), free("S S", "+14% to Lightning Resistance", flags="65% increased effect of Socketed Runes")], [(0, 1)] * 2, "nobody knows this rune, or its values are higher")
+            step = lambda rune: {k: v for k, v in self.steps(text("Rare", "life", kind="Staves", sockets="S S", rune=rune), "Iron Rune")["rune"].items() if k in ("first", "maybe")}  # noqa: E731
+            self.assertEqual([step("+14% to Lightning Resistance"), step("+60 to maximum Life")], [{"first": "", "maybe": False}, {"first": "", "maybe": True}])
+            self.assertNotIn("rune", self.steps(text("Rare", "life", kind="Staves", sockets="S S", rune="+24% to Lightning Resistance"), "Iron Rune"))
+            full = self.steps(text("Rare", "life", kind="Staves", sockets="S", rune="+60 to maximum Life"), "Iron Rune", "Artificer's Orb")["rune"]
+            self.assertEqual((full["first"], full["maybe"]), ("Artificer's Orb", False), "a second socket can still be made")
+
     def test_a_trap_has_two_sockets(self):
         with mock.patch.object(gamedata, "data", lambda: {"pages": {"Traps": DATA}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Traps": DATA}}, "index": {}}):
             self.assertIn("socket", self.steps(text("Rare", "life", kind="Traps", sockets="S"), "Artificer's Orb"))
