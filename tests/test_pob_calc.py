@@ -437,6 +437,26 @@ class Calculating(unittest.TestCase):
                 r = self.until(lambda: self.c.item(a, "ring1", new))
                 self.assertEqual(([x[0] for x in self.process.asked], r["skills"][0]["hit"]), (how, 0.0))
 
+    def test_a_skill_for_empty_hands(self):
+        """It is off in the set with the weapons. The other one is empty, but that is the one it is used with. Nobody needs it for anything else."""
+        def ask(p, command, *arguments):
+            r = type(p).real(p, command, *arguments)
+            if command != "skills":
+                return r
+            spell, fist = r["skills"][0], {**r["skills"][0], "name": "Boneshatter", "off": arguments[0] == armed or not self.fists}
+            return {"skills": [spell, fist]}
+        self.process.real, self.fists = self.process.ask, True
+        with mock.patch.object(self.process, "ask", ask):
+            for armed, gear in ((1, {"weapon": STAFF}), (2, {"weapon2": STAFF})):
+                with self.subTest(armed):
+                    known = self.until(lambda gear=gear: self.c.character(self.asked(gear)))
+                    self.assertEqual(list(known["sets"]), [armed, 3 - armed], "everything else stays with the weapons")
+                    changes = pob_calc.skill_changes(known["sets"], known["sets"])
+                    self.assertEqual({x["name"]: x["set"] for x in changes}, {"Entangle": armed, "Boneshatter": 3 - armed})
+                    self.assertEqual((list(known["parts"]), list(known["stats_of"])), ([armed, 3 - armed],) * 2)
+            self.fists = False
+            self.assertEqual(list(self.until(lambda: self.c.character(self.asked({"weapon": STAFF, "ring1": RING})))["sets"]), [1], "a skill that works with nothing")
+
     def test_a_passive_that_grants_a_skill_is_loaded_too(self):
         """If it has no connection to the others, Path of Building 2 leaves it out. Then the answer is the one without the skill."""
         real, a = self.process.ask, self.asked()
@@ -957,6 +977,40 @@ class Real(unittest.TestCase):
                 self.assertEqual(*found)
             finally:
                 p.stop()
+
+    def test_a_skill_is_off_in_the_set_without_its_weapon(self):
+        """The program would calculate it with the weapons of the other set, and passives of this set would seem to help it."""
+        bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
+        arrow, both = ({"name": n, "level": 1, "quality": 0, "supports": []} for n in ("Lightning Arrow", "Herald of Ice"))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                for skills in ([both, arrow], [arrow, both]):
+                    p.ask("load", pob_calc.build({**CHARACTER, "skills": skills}, {"weapon": WAND, "offhand": MANA, "weapon2": bow}, "None"))
+                    for ask in (("skills",), ("nodes", "")):
+                        off = [{x["name"]: x["off"] for x in p.ask(ask[0], n, *ask[1:])["skills"]}["Lightning Arrow"] for n in (1, 2)]
+                        self.assertEqual(off, [True, False], ask)
+                    parts = [sum(x.get("AverageDamage") or 0 for x in p.ask("parts", n)["parts"] if x["name"] == "Lightning Arrow") for n in (1, 2)]
+                    self.assertEqual([x > 0 for x in parts], [False, True])
+            finally:
+                p.stop()
+
+    def test_a_skill_for_empty_hands(self):
+        """Nothing is in the second set, and that is why the skill works with it."""
+        bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
+        gloves = "Item Class: Gloves\nRarity: Unique\nFacebreaker\nStocky Mitts\n--------\nItem Level: 60\n--------\nCan Attack as though using a One Handed Mace while both of your hand slots are empty"
+        skills = [{"name": n, "level": 1, "quality": 0, "supports": []} for n in ("Boneshatter", "Lightning Arrow", "Spark")]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            c = pob_calc.Calculator()
+            try:
+                for n, slot in ((1, "weapon"), (2, "weapon2")):
+                    a = pob_calc.Asked(pob_calc.find(), {**CHARACTER, "skills": skills}, {slot: bow, "gloves": gloves}, "None")
+                    end = time.monotonic() + 60
+                    while not (known := c.character(a)) and time.monotonic() < end:
+                        c.wait(1)
+                    self.assertEqual({x["name"]: x["set"] for x in pob_calc.own_skills(known["sets"], known["parts"])}, {"Boneshatter": 3 - n, "Lightning Arrow": n, "Spark": n})
+            finally:
+                c.stop()
 
     def test_the_offhand_stays(self):
         """A weapon that is tried out takes the offhand off if it needs both hands. The program does not know that a sceptre needs only one."""

@@ -147,7 +147,7 @@ local function calculate(set, what, gem, part, shown)
 	return env
 end
 
--- Life and defences. The weapon set is named, because otherwise the sources take the one of the first skill if that only works with the other weapons
+-- Life and defences. The weapon set is always named, because otherwise the sources take the other one for a skill that only works with those weapons
 local function stats(set, what)
 	local with = { weaponSet = set }
 	for k, v in pairs(what or {}) do with[k] = v end
@@ -156,7 +156,7 @@ end
 
 -- The damage of a skill: as in the skill window of the game, and against the enemy. what: the change to calculate with
 local function damage(set, i, group, what)
-	local gem, with = group.gemList[1], { mainSocketGroup = i }
+	local gem, with = group.gemList[1], { mainSocketGroup = i, weaponSet = set }
 	for k, v in pairs(what or {}) do with[k] = v end
 	local env = calculate(set, with)
 	local skill = env.player.mainSkill
@@ -187,7 +187,8 @@ local function parts(set)
 		local effect = gem and gem.gemData and gem.gemData.grantedEffect
 		if not group.source and effect then
 			for n, part in ipairs(effect.statSets or {}) do
-				local output, enemy = calculate(set, { mainSocketGroup = i }, gem, n, true).player.output, calculate(set, { mainSocketGroup = i }, gem, n).player.output
+				local with = { mainSocketGroup = i, weaponSet = set }
+				local output, enemy = calculate(set, with, gem, n, true).player.output, calculate(set, with, gem, n).player.output
 				local d = numbers(output.Minion or output, DAMAGE)
 				d.EnemyDamage = numbers(enemy.Minion or enemy, DAMAGE).AverageDamage
 				d.name, d.part, d.minion = gem.nameSpec or "", #effect.statSets > 1 and tostring(part.label or n) or "", output.Minion ~= nil
