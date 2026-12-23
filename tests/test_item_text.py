@@ -134,6 +134,11 @@ class Lines(unittest.TestCase):
         v = poeitem.compare(item, {}, {"level": 40, "act": 3, "base_attributes": {"str": 50, "dex": 50, "int": 50}, "quests": []})["variants"][0]
         return {d["label"]: d["after"] for d in v["deltas"]}, {m["label"]: m["after"] for m in v["more"]}
 
+    def test_every_extra_damage(self):
+        """A perfect essence gives a weapon Physical Damage, an Abyssal bone gives a staff Chaos Damage."""
+        for e in ("Fire", "Cold", "Lightning", "Chaos", "Physical"):
+            self.assertEqual(self.changes("Quarterstaves", f"Gain 33% of Damage as Extra {e} Damage"), ({f"Extra {e}": 33}, {}))
+
     def test_local_only_if_it_is_the_whole_line(self):
         self.assertEqual(self.changes("Gloves", "25% increased Armour", "Break 40% increased Armour"), ({}, {"Break x% increased Armour": [40]}))
         allies, hindered = "Allies in your Presence have 14% increased Attack Speed", "Enemies Hindered by you take 6% increased Physical Damage"
