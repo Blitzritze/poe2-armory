@@ -461,6 +461,10 @@ class Calculating(unittest.TestCase):
         """The panel of the game belongs to the first set. What changes has to be compared with the same set, otherwise the weapons themselves count as a change."""
         def ask(p, command, *arguments):
             r = type(p).real(p, command, *arguments)
+            if command == "load":
+                r["passives"] = [*r["passives"], "8"]
+            if command == "nodes" and arguments[1] == "8":  # it grants a skill, so the character is loaded with it
+                r["grants"] = True
             return {**r, "stats": {**r["stats"], "Life": 950, "FireMaximumHitTaken": 2000}} if arguments[:1] == (2,) and "stats" in r else r
         self.process.real, self.process.item_stats = self.process.ask, STATS
         grants = RING.replace("Item Level: 40", "Item Level: 40\n--------\nGrants Skill: Level 12 Herald of Thunder")
@@ -470,7 +474,7 @@ class Calculating(unittest.TestCase):
             self.assertEqual((known["problems"], known["stats"]["Life"], known["stats_of"][2]["Life"]), ([], 900, 950))
             for text in (RING, grants):
                 self.assertEqual(self.until(lambda text=text: self.c.item(a, "ring1", text))["defence"], [], "the same ring again")
-            for what in (("like", ("ring1", RING)), ("like", ("weapon2", STAFF)), ("nodes", ()), ("nodes", ("7",))):
+            for what in (("like", ("ring1", RING)), ("like", ("weapon2", STAFF)), ("nodes", ()), ("nodes", ("7",)), ("nodes", ("8",))):
                 after = self.until(lambda what=what: self.c.more(a, *what))
                 for only in (None, 2):
                     effect = server.pob_effect(known, after, only)
@@ -909,6 +913,18 @@ class App(WithApp):
                 server.pob_swap(["a", "nonsense"])
             self.assertIn("123 passive points including the ones from quests", server.tree.summary(server.tree.read(server.C.tree), "Druid"))
             self.assertNotIn("123", server.tree.summary(server.tree.read(server.C.tree), "Druid", limits=False), "a small model has no room for it")
+            server.set_slots({"weapon2": STAFF})
+            server.set_slots({"weapon": "", "offhand": ""})
+            server.write_json(server.C.character, {**server.read_char(), "level": 5})
+            margin, real = min(x["margin"] for x in server.state()["calculated"]["requirements"] if x["attr"] == "str"), self.process.ask
+
+            def ask(p, command, *arguments):  # the weapons bring Strength, and so does every passive
+                r = real(p, command, *arguments)
+                return {**r, "stats": {**r["stats"], "Str": 1000 - lost * arguments[1].count("-")}} if command == "nodes" and arguments[0] == 2 else r
+            for lost, possible in ((margin // 2, True), (margin, False)):
+                with mock.patch.object(self.process, "ask", ask):
+                    server.CALCULATOR.stop()
+                    self.assertEqual(bool(self.all(lambda: server.pob_swap(["c", "d"])).get("remove")), possible, f"two passives with {lost} Strength each, {margin} more than needed")
 
     def test_words_of_the_game(self):
         """The page gets the names as the game writes them, wherever they are in an answer."""
