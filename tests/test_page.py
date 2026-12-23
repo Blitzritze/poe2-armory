@@ -102,6 +102,14 @@ class Styles(unittest.TestCase):
         css = (STATIC / "style.css").read_text(encoding="utf-8")
         self.assertRegex(css, r"@media \(max-width: 480px\) \{ \.death-row \{[^}]*\} \.death-bar \{ grid-area: 2 / 1 / auto / -1; \} \}")
 
+    def test_the_buttons_of_an_import_stay_in_view(self):
+        """In a low window the list kept its share of the height, and “Read in” was below the edge, where no mouse could reach it."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        rule = re.search(r"\.ask-build \.window \{([^}]*)\}", css)[1]
+        self.assertRegex(rule, r"max-height: calc\(100vh - \d+px\); display: flex; flex-direction: column")
+        for part in (".build-cards", ".pob-content"):  # only what can be scrolled gives way
+            self.assertIn("overflow-y: auto", re.search(re.escape(part) + r" \{([^}]*)\}", css)[1], part)
+
 
 class Calculating(Page):
     def test_a_range_below_zero(self):

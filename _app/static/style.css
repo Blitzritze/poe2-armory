@@ -664,7 +664,7 @@ html.overlay #design-button { display: none; }
 .build-drop { padding: 18px; text-align: center; border: 1px dashed var(--bronze); border-radius: 6px; margin-bottom: 10px; }
 .build-last { margin: 0 0 14px; }
 .ask-build { max-width: none; }
-.ask-build .window { width: min(720px, 90vw); }
+.ask-build .window { width: min(720px, 90vw); max-height: calc(100vh - 38px); display: flex; flex-direction: column; }  /* in a low window the list gives way, so that the buttons stay in view */
 .build-cards { display: grid; gap: 10px; max-height: min(58vh, 640px); overflow-y: auto; padding-right: 6px; }
 .build-card { padding: 10px 12px; border: 1px solid #ffffff1c; border-radius: 6px; background: #0000002e; }
 .build-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
