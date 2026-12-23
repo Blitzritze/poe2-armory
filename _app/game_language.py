@@ -235,7 +235,7 @@ def read_names(local: str) -> list:
 
 
 def _plain(part: str) -> str:
-    return squeeze(html.unescape(re.sub(r"<[^>]+>", "", part)))
+    return squeeze(without_markup(html.unescape(re.sub(r"<[^>]+>", "", without_markup(part)))))
 
 
 def _text_lines(part: str) -> list[str]:

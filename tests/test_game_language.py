@@ -212,6 +212,16 @@ class Lines(unittest.TestCase):
             p = gl.Patterns([[listed, "1 to Armour per Strength"]], [[local, "+1 to Armour per Strength"]])
             self.assertEqual(p.options(local)[0], "+1 to Armour per Strength")
 
+    def test_pages_with_marks_of_the_game(self):
+        """The Thai pages still have marks such as “<size:37>{…}”, written as they are or as “&lt;…&gt;”. The size is no value of the line."""
+        page = lambda name, tags, time: f'<div class="newItemPopup x"><p>{name}</p><p>{tags}</p><p>{time}: 0.90 sec</p>'  # noqa: E731
+        local, english = (gl.gem_box(x)[0] for x in (page("&lt;size:37&gt;{พายุฟ้าผ่า}", "พื้นที่, สายฟ้า", "<size:38>{เวลาร่าย}"), page("Thunderstorm", "AoE, Lightning", "Cast Time")))
+        self.assertEqual(local, ["พายุฟ้าผ่า", "พื้นที่, สายฟ้า", "เวลาร่าย: 0.90 sec"])
+        self.assertEqual([x[1] for x in gl._pair(local, english)], english)
+        card = '<a class="whiteitem x" href="Ashen_Staff">Ashen Staff</a><div>ให้สกิล: <size:37>{ลูกพลังไฟ}</div>'
+        self.assertEqual(gl.read_cards(card)["Ashen_Staff"], ["Ashen Staff", "ให้สกิล: ลูกพลังไฟ"])
+        self.assertEqual(gl.read_places('<a href="/th/Blood_Sacrifice">&lt;size:37&gt;{สังเวยโลหิต}</a>', '<a href="/us/Blood_Sacrifice">Blood Sacrifice</a>'), {"Blood Sacrifice": "สังเวยโลหิต"})
+
     def test_wrong_mark_of_the_source(self):
         """“increased” that is marked as “reduced” there must not turn around."""
         local = json.dumps({"ref": "#% increased Damage", "matchers": [{"string": "#% erhöhter Schaden", "negate": True}]}, ensure_ascii=False)
