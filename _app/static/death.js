@@ -1,10 +1,12 @@
 'use strict';
 // What killed you: read from a screenshot of the window “Death Summary” (deaths.py on the server), and what would have helped.
 //   window.loadDeath()       after the campaign has been drawn. It only asks while the part is open
-//   window.loadDeath(time)   the summary of this time, otherwise it is the latest
+//   window.loadDeath(time)   the summary of this time. It stays until the next picture is read, otherwise it is the latest
 
+let DEATH_TIME;
 const DAMAGE = () => ({ physical: L('Physical'), ...ELEM });
-window.loadDeath = time => {
+window.loadDeath = (time = DEATH_TIME) => {
+  DEATH_TIME = time;
   if ($('#death-part').open) pobPoll('death', () => '/api/death' + (time ? '?time=' + encodeURIComponent(time) : ''), 'tab-campaign', drawDeath);
 };
 function deathHow(s, how) {  // only what the numbers say for sure

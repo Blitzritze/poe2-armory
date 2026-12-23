@@ -14,7 +14,7 @@ sys.path[:0] = [str(ROOT / "_app"), str(ROOT / "tests")]
 import deaths  # noqa: E402
 import server  # noqa: E402
 from test_kept import gloves  # noqa: E402
-from test_page import Page  # noqa: E402
+from test_page import STATIC, Page  # noqa: E402
 from test_pob_calc import WithApp  # noqa: E402
 
 try:
@@ -90,6 +90,20 @@ class TheSummaryJustRead(Page):
             const window = { loadDeath: (time = '2026-12-15 18:00:00') => shown.push(summaries[time]) };
             return readDeath({}).then(() => shown);""", 1)[0]
         self.assertEqual(shown, ["older"])
+
+    def test_it_stays_when_the_page_is_drawn_again(self):
+        """That happens with every change, for example as soon as the numbers for this summary are there."""
+        asked = self.run_page("death.js", [], """
+            const code = require('fs').readFileSync(given, 'utf8'), asked = [], window = {}, part = { open: true, addEventListener(name, f) { this.toggle = f; } };
+            new Function('window', '$', 'pobPoll', 'L', 'ELEM', code)(window, s => (s === '#death-part' ? part : { addEventListener() {} }), (_, url) => asked.push(decodeURIComponent(url())), s => s, {});
+            window.loadDeath();
+            window.loadDeath('2026-12-15 10:00');
+            window.loadDeath();
+            part.toggle();
+            window.loadDeath('2026-12-15 18:00');
+            window.loadDeath();
+            return asked;""", str(STATIC / "death.js"))[0]
+        self.assertEqual(asked, ["/api/death", *["/api/death?time=2026-12-15 10:00"] * 3, *["/api/death?time=2026-12-15 18:00"] * 2])
 
 
 @unittest.skipUnless(death_image, "needs numpy and Pillow")
