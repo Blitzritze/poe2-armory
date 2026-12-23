@@ -40,7 +40,12 @@ Nobody can answer questions while you work. Decide yourself, write down what you
 
 **Downloads:** the app loads game data from poe2db.tw. Load them once and keep them. No loops over their pages. If a website refuses programs, leave it alone.
 
-**The game has a new version, 1.0.1, since the evening of 2026-12-23.** Part of the data on poe2db.tw can be new, part of it old. Write down at the beginning which version the loaded data has. A difference that only comes from the new version is no mistake of the app, but whether the app copes with it is part of features 3 and 12.
+**The game gets a new version while you work:** 1.0.1 comes on 2026-12-23 at 22:00 German time, its notes are on poe2db.tw already. Do not wait for it, use it. Nobody has ever watched the app during a real patch.
+
+- **Before:** load the data at once and keep them as `.work/data-1.0.0c`, game data and passive tree. If 1.0.1 is out already when you begin, say so in the table and leave this comparison out. All checks use one fixed copy of the data, so nothing changes in the middle of a feature.
+- **During:** the app of the long run is online and looks for patches every six hours. Write down what it shows and does: the announcement, the new version, loading the data again, what is still missing on the pages, the message if something contradicts the game.
+- **After:** poe2db.tw often needs a few days. Look once a day whether the data are there, then load them once as `.work/data-1.0.1` and compare both. The features that come after that use the new copy. For those that are finished, check again what depends on data that have changed.
+- A difference that only comes from the new version is no mistake of the app. That the app does not cope with it is one.
 
 ## Tools
 
@@ -74,7 +79,7 @@ New files in `check/` need `git add -f`, the main folder is ignored by default. 
 ### 0. Baseline
 Push once at the very beginning, for example the table below with this part as started. If that fails, say so at once and stop, the player may still be awake. Then all tests, once more without a network, the check of the languages, `numbers.py`, and the test with the real Path of Building 2. If a number is different, find out why before anything else.
 
-Start the **long run** now and let it go on next to everything else, on a copy of 1.15.0: the demo character with the numbers on, two open pages, every few minutes copied items, changes of gear, level-ups and deaths through log lines, a change of character, undo, the tour. Memory, threads, processes, open files, size of the data files and time for an answer every minute. At least 24 hours, it was never longer than 3 hours 20 before.
+Keep the data of the game as they are now, see above. Start the **long run** now and let it go on next to everything else, on a copy of 1.15.0: the demo character with the numbers on, two open pages, every few minutes copied items, changes of gear, level-ups and deaths through log lines, a change of character, undo, the tour. This one app may use the network, so that it sees the patch. Memory, threads, processes, open files, size of the data files and time for an answer every minute. At least 24 hours, it was never longer than 3 hours 20 before.
 
 ### 1. Setup, characters, imports
 - The setup in every order, with every step left out, stopped and gone on with, as the first character and as another one. Its window with the tour comes once, and never for somebody who has answered.
@@ -91,7 +96,7 @@ Start the **long run** now and let it go on next to everything else, on a copy o
 - Which steps are possible: independent reading of the texts of the currency for at least 10,000 random items. New since the last check and never checked by a second program: the nine omens, Forgemarks, free sockets next to a rune, catalysts, Bloodvials, Orbs of Sacrifice, the Architect's Orb, ancient bones, unique items, `+1 Suffix Modifier allowed`, corrupted items.
 - What can come and how likely: against your own simulation, with the weights, tiers, groups and levels of the data. What it changes: against the finished item in the real Path of Building 2.
 - The note about the chances: visible wherever a chance is, in both designs, all languages, narrow windows, the overlay and the questions to the AI.
-- The game data themselves: is every page read completely? Compare the numbers of modifiers, bases, essences, runes and omens with the pages. Does the app cope with 1.0.1, and with pages that change their form?
+- The game data themselves: is every page read completely? Compare the numbers of modifiers, bases, essences, runes and omens with the pages. Compare the data before and after 1.0.1: does the app show everything that is new, and does it cope with pages that change their form?
 
 ### 4. Character, weapon sets, damage numbers
 - Totals, attributes, resistances with the penalty of every act, requirements, charm slots, what stands out, the values that are only estimated, reading the panel.
