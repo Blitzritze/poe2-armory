@@ -2030,7 +2030,7 @@
     "Could not check for a running Armory: {0}": "Não foi possível verificar se já há um Armory aberto: {0}",
     "An older Armory was still running (process {0}) and has been stopped. You can close its old console window.": "Um Armory antigo ainda estava aberto (processo {0}) e foi encerrado. Você pode fechar a janela de console dele.",
     "PoE 2 Armory is running: {0}": "O PoE 2 Armory está rodando: {0}",
-    "Character folder: {0}": "Pasta de personagens: {0}",
+    "Character folder: {0}": "Pasta do personagem: {0}",
     "Press Ctrl+Alt+C in the game and items show up in the loot tab. To quit: tray icon → “Quit Armory”.": "Aperte Ctrl+Alt+C no jogo e os itens aparecem na aba Loot. Para sair: ícone da bandeja → “Fechar o Armory”.",
     "Quest rewards from the guide not added: {0}": "Recompensas de missão do guia não adicionadas: {0}",
     "Quest rewards added from the guide: now {0} entries.": "Recompensas de missão do guia adicionadas: agora {0} entradas.",

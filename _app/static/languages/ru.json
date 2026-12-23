@@ -2030,7 +2030,7 @@
     "Could not check for a running Armory: {0}": "Не удалось проверить, запущен ли уже Armory: {0}",
     "An older Armory was still running (process {0}) and has been stopped. You can close its old console window.": "Ещё работал старый Armory (процесс {0}), он остановлен. Его старое окно консоли можно закрыть.",
     "PoE 2 Armory is running: {0}": "PoE 2 Armory запущен: {0}",
-    "Character folder: {0}": "Папка персонажей: {0}",
+    "Character folder: {0}": "Папка персонажа: {0}",
     "Press Ctrl+Alt+C in the game and items show up in the loot tab. To quit: tray icon → “Quit Armory”.": "Нажми Ctrl+Alt+C в игре, и предметы появятся на вкладке «Добыча». Выход: значок в области уведомлений → «Закрыть Armory».",
     "Quest rewards from the guide not added: {0}": "Награды за задания из гайда не добавлены: {0}",
     "Quest rewards added from the guide: now {0} entries.": "Добавлены награды за задания из гайда: теперь записей: {0}.",
