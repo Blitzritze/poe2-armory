@@ -45,11 +45,14 @@ function drawWanted() {
   box.innerHTML = L`<div class="near-choice"><select id="wanted-choice" title="Best for" aria-label="Best for"><option value="">Everything</option>${d.skills.map(s => `<option value="${esc(s.name)}" ${s.name === c ? 'selected' : ''}>${L`Damage: ${esc(gameWord(s.name))}`}</option>`).join('')}
       <option value="survive" ${c === 'survive' ? 'selected' : ''}>Largest hits you survive</option></select></div>` +
     slots.map(s => {
-      const rows = s.rows.filter(r => r.value[c] >= .5).sort((a, b) => b.value[c] - a.value[c]), first = rows.find(r => !r.taken), part = Math.max(0, Math.min(100, Math.round(s.own[c] / s.best[c] * 100)));
-      return `<details class="want" ${stayOpen('want-' + s.slot)}><summary><b>${esc(LS(s.label))}</b><span class="want-bar" title="${esc(L`Your item gives ${part}% of what the best modifiers together would give at level ${d.level}.`)}"><i style="width:${part}%"></i></span>` +
-        `<span class="want-first">${first ? `<span>${wantedText(first.text)}</span><span class="want-effect small">${wantedShort(first.effect, c)}</span>` : `<span class="quiet">${L('You have the best ones')}</span>`}</span></summary>` +
-        rows.slice(0, 6).map(r => `<div class="want-row${r.have ? ' have' : ''}"><span>${r.have ? `<span class="plus" title="${esc(L`On your item: ${r.have.split(' / ').map(G).join(' / ')}`)}">✓</span> ` : ''}${wantedText(r.text)}</span><span class="want-effect small">${wantedShort(r.effect, c)}</span></div>`).join('') +
-        `<div class="want-foot"><span class="quiet small">${L`You wear: ${esc(G(s.item))}`}${s.unique ? '. ' + L('Some of what a unique item does may not be counted') : ''}</span>${rows.some(r => r.search) ? `<button class="button small" data-want-search="${s.slot}">${L('Search string')}</button>` : ''}</div></details>`;
+      const rows = s.rows.filter(r => r.value[c] >= .5).sort((a, b) => b.value[c] - a.value[c]), first = s.first[c] && { ...s.rows[s.first[c].row], ...s.first[c] }, part = Math.max(0, Math.min(100, Math.round(s.own[c] / s.best[c] * 100)));
+      const list = rows.slice(0, 6);
+      if (first && !list.some(r => r.text === first.text)) list.push(s.rows[first.row]);
+      return `<details class="want${first && first.text === list[0].text ? ' want-same' : ''}" ${stayOpen('want-' + s.slot)}><summary><b>${esc(LS(s.label))}</b><span class="want-bar" title="${esc(L`Your item gives ${part}% of what the best modifiers together would give at level ${d.level}.`)}"><i style="width:${part}%"></i></span>` +
+        `<span class="want-first">${first ? `<span>${wantedText(first.text)}</span><span class="want-effect small">${wantedShort(first.effect, c)}</span>` : `<span class="quiet">${rows.some(r => !r.taken) ? L('Nothing else would help noticeably') : L('You have the best ones')}</span>`}</span></summary>` +
+        `<div class="want-intro quiet small">${L`If you replace ${esc(G(s.item))}, these would help most:`}</div>` +
+        list.map(r => `<div class="want-row${r.have ? ' have' : ''}"><span>${r.have ? `<span class="plus" title="${esc(L`On your item: ${r.have.split(' / ').map(G).join(' / ')}`)}">✓</span> ` : ''}${wantedText(r.text)}</span><span class="want-effect small">${wantedShort(r.effect, c)}</span></div>`).join('') +
+        `<div class="want-foot"><span class="quiet small">${s.unique ? L('Some of what a unique item does may not be counted') : ''}</span>${rows.some(r => r.search) ? `<button class="button small" data-want-search="${s.slot}">${L('Search string')}</button>` : ''}</div></details>`;
     }).join('') + waiting + pobNote();
 }
 $('#wanted').addEventListener('change', e => {
@@ -62,7 +65,8 @@ $('#wanted').addEventListener('click', e => {
   const b = e.target.closest('[data-want-search]');
   if (!b) return;
   const s = WANTED.slots.find(x => x.slot === b.dataset.wantSearch), c = wantedChoice();
-  const texts = [...new Set(s.rows.filter(r => r.search && r.value[c] >= .5).sort((x, y) => y.value[c] - x.value[c]).map(r => r.search))].slice(0, 4);
+  const first = s.first[c] && s.rows[s.first[c].row], rows = s.rows.filter(r => r.value[c] >= .5).sort((x, y) => y.value[c] - x.value[c]);
+  const texts = [...new Set([first, ...rows].map(r => r?.search).filter(Boolean))].slice(0, 4);
   showTab('campaign');
   if (BUILDER) BUILDER.name = LS(s.label);
   openBuilder({ classes: [s.class], rarities: ['Magic', 'Rare'], rows: [{ mods: texts.map(text => ({ text, min: null })), not: false }] });

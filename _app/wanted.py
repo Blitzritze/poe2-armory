@@ -2,7 +2,7 @@
 """What to look for: which modifiers would help this character most, slot by slot.
 
 Every modifier that can drop at the level of the character is put on the item that is worn, but without its other modifiers, and Path of Building 2 calculates what that changes.
-So all of them are compared under the same conditions, including those the item already has. How likely a modifier is, is not known and not said."""
+So all of them are compared under the same conditions, including those the item already has. What is missing most is calculated again on top of everything that is worn. How likely a modifier is, is not known and not said."""
 from __future__ import annotations
 
 import re
@@ -93,6 +93,23 @@ def best_together(rows: list[dict], choice: str = "") -> float:
                 used |= set(r["groups"])
                 total, n = total + r["value"][choice], n + 1
     return total
+
+
+def missing_most(rows: list[dict], choice: str, on_top) -> tuple[dict | None, bool]:
+    """The modifier that would help most on top of everything that is worn now: ({"row": its number, "effect"} or None, False as long as it is not known).
+
+    rows: of slot(). Their values are for the item without its own modifiers. With these a resistance can be full already, and more of it brings nothing.
+    on_top(number of a row): what it changes then, None as long as that is not calculated"""
+    best, most = None, 0.0
+    for n in sorted((n for n, r in enumerate(rows) if not r["taken"] and r["value"][choice] >= LEAST), key=lambda n: -rows[n]["value"][choice]):
+        if rows[n]["value"][choice] <= most:  # hardly any modifier does more next to others than alone
+            break
+        effect = on_top(n)
+        if effect is None:
+            return None, False
+        if effect and (worth := round(value(effect, choice), 1)) >= LEAST and worth > most:
+            best, most = {"row": n, "effect": effect}, worth
+    return best, True
 
 
 def slot(rows: list[dict], own: dict, choices: list[str]) -> dict:

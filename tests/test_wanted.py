@@ -106,6 +106,36 @@ class Best(unittest.TestCase):
         self.assertEqual(s["own"], {"": 12, "survive": 0, "Entangle": 12})
 
 
+class MissingMost(unittest.TestCase):
+    def first(self, on_top, choice="", taken=()):
+        """Rows a, b, c … with these values alone. on_top: what they do on top of the worn items."""
+        rows, asked = [{**row("prefix", g, hit=h), "taken": g in taken} for g, h in (("a", 30), ("b", 20), ("c", 10), ("d", .2))], []
+        wanted.slot(rows, effect(), ["", "survive"])
+
+        def answer(n):
+            asked.append(rows[n]["groups"][0])
+            return on_top[asked[-1]]
+        found, known = wanted.missing_most(rows, choice, answer)
+        return found and (rows[found["row"]]["groups"][0], found["effect"]), known, "".join(asked)
+
+    def test_what_is_full_already_is_left_out(self):
+        self.assertEqual(self.first({"a": effect(hit=0), "b": effect(hit=18), "c": effect(hit=9)}), (("b", effect(hit=18)), True, "ab"), "c cannot be more, so nobody asks")
+        self.assertEqual(self.first({"a": effect(hit=4), "b": effect(hit=6), "c": effect(hit=9)})[0][0], "c", "a little is still missing, but something else helps more")
+        self.assertEqual(self.first({"a": {}, "b": effect(hit=20)})[0][0], "b", "it cannot be calculated")
+
+    def test_not_what_the_item_has(self):
+        self.assertEqual(self.first({"b": effect(hit=20)}, taken="a")[0][0], "b")
+        self.assertEqual(self.first({}, taken="abc"), (None, True, ""))
+
+    def test_nothing_helps(self):
+        self.assertEqual(self.first(dict.fromkeys("abc", effect(hit=.1))), (None, True, "abc"))
+        self.assertEqual(self.first({}, "survive"), (None, True, ""))
+
+    def test_as_long_as_it_calculates(self):
+        self.assertEqual(self.first({"a": None}), (None, False, "a"))
+        self.assertEqual(self.first({"a": effect(hit=1), "b": None}), (None, False, "ab"), "never one that is replaced a moment later")
+
+
 class Answer(WithApp):
     def ready(self, question):
         end = time.monotonic() + 10
@@ -127,6 +157,8 @@ class Answer(WithApp):
         for s in r["slots"]:
             self.assertEqual(set(s["best"]), {"", "survive", "Entangle"})
             self.assertEqual([(bool(x["have"]), x["taken"]) for x in s["rows"]], [(x["groups"] == ["Mana"],) * 2 for x in s["rows"]])
+            self.assertEqual(set(s["first"]), {"", "survive", "Entangle"})
+            self.assertFalse(any(s["rows"][f["row"]]["taken"] for f in s["first"].values() if f))
 
     def test_a_higher_limit_helps_with_the_rest_of_the_item(self):
         """The ring itself fills the resistance up. Without its modifiers a higher limit changes nothing, so it is not in the list, but it is the only thing that helps against the next death."""
@@ -150,6 +182,7 @@ class Answer(WithApp):
             self.assertEqual(self.ready(helps)["mods"], [{"text": "+2% to Maximum Fire Resistance", "slots": ["Ring 1"], "percent": 8.7}])
             one = next(s for s in server.pob_wanted()["slots"] if s["slot"] == "ring1")
         self.assertEqual([[r["groups"] for r in one[k]] for k in ("rows", "limits")], [[["FireResistance"]], [["MaximumFireResist"]]])
+        self.assertEqual((one["rows"][0]["value"]["survive"], one["first"]["survive"]), (3.1, None), "the resistance is full, so it is not what is missing")
 
     def test_switched_off(self):
         self.assertEqual(server.pob_wanted(), {"pob": None, "pending": 0})

@@ -10,6 +10,7 @@ import argparse
 import base64
 import ctypes
 import ctypes.wintypes as wt
+import functools
 import hashlib
 import json
 import os
@@ -4289,7 +4290,13 @@ def pob_wanted() -> dict:
         mine, taken = wanted.worn(gamedata.enrich(item))
         rows = [{**{k: m[k] for k in ("kind", "name", "groups", "text")}, "have": mine.get((tuple(m["groups"]), gamedata._template(m["text"])), ""), "taken": bool(taken & set(m["groups"])), "effect": effect, "search": search_builder.template(m["text"])}
                 for m, x in zip(mods, after) if not x.get("unknown") and (effect := pob_effect(before, x, n))]
-        slots.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "class": item["class"], "item": item["name"], "unique": item["rarity"] == "Unique", **wanted.slot(rows, own, choices)})
+        found = wanted.slot(rows, own, choices)
+        on_top = functools.cache(lambda k: pob_added(slot, found["rows"][k], asked, known))  # the same modifier is often the first one for several choices
+        first = {c: wanted.missing_most(found["rows"], c, on_top) for c in choices}
+        if not all(done for _, done in first.values()):
+            out["pending"] += sum(not done for _, done in first.values())
+            continue
+        slots.append({"slot": slot, "label": poeitem.SLOT_LABEL[slot], "class": item["class"], "item": item["name"], "unique": item["rarity"] == "Unique", **found, "first": {c: f for c, (f, _) in first.items()}})
     return {**out, "slots": slots, "skills": skills, "level": level}
 
 

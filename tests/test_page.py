@@ -347,6 +347,21 @@ class PathOfBuilding(Page):
         self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Damage +10–20%", "Largest hits +10%", "Stun Threshold +9%", "Mana +80% · Largest hits +10%", "Damage +0–30%", "Damage +20%"])
 
 
+    def test_what_is_missing_most(self):
+        """The line of a slot is about everything you wear, the list below it about a new item. If both begin with the same modifier, it stands there once."""
+        shown = self.run_page("wanted.js", ["drawWanted"], r"""
+            const box = {}, $ = () => box, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, G = x => x, esc = x => x, stayOpen = () => '', pobNote = () => '', gameWord = G;
+            const wantedChoice = () => '', wantedText = G, wantedShort = e => e, row = (text, value, taken) => ({ text, value: { '': value }, effect: 'list', taken });
+            const rows = [row('Fire', 9), row('Life', 8, true), row('A', 7), row('B', 6), row('C', 5), row('D', 4), row('Cast Speed', 3)];
+            return [0, 6, null].map(n => {
+              global.WANTED = { pob: { problems: [] }, skills: [], level: 40, slots: [{ slot: 'ring1', label: 'Ring 1', item: 'Loop', rows, own: { '': 5 }, best: { '': 20 }, first: { '': n === null ? null : { row: n, effect: 'on top' } } }] };
+              drawWanted();
+              const html = box.innerHTML, texts = [...html.matchAll(/<div class="want-row[^>]*><span>(.*?)<\/span><span/g)].map(m => m[1]);
+              return [/class="want want-same"/.test(html), html.match(/class="want-first">(.*?)<\/summary>/s)[1].replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '), texts.length, texts.at(-1)];
+            });""", 1)[0]
+        self.assertEqual(shown, [[True, "Fire on top", 6, "D"], [False, "Cast Speed on top", 7, "Cast Speed"], [False, "Nothing else would help noticeably", 6, "D"]])
+
+
 class Chances(Page):
     def test_from_at_least_to_at_most(self):
         shown = self.run_page("craft.js", ["craftChance"], """
