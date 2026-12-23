@@ -1223,7 +1223,7 @@
     "All quests ({0} of {1})": "Todas as missões ({0} de {1})",
     "Everything that stays for good. ★ is what your guide takes. The overlay notifies you when you enter an area with an open reward. Tick off what is done.": "Tudo o que fica com você para sempre. ★ é o que o seu guia pega. O overlay avisa quando você entra em uma área com uma recompensa pendente. Marque o que já foi feito.",
     "+{0} new, −{1} removed.": "+{0} novos, −{1} removidos.",
-    "<b>Current tree:</b> in the Passive Tree tab click “Read from the game log”. The game has written down every point you set. If the log does not go back far enough, take a screenshot of your tree (<kbd>P</kbd>) and click “Screenshot → Current”.": "<b>Árvore atual:</b> na aba Árvore de passivas, clique em “Ler do log do jogo”. O jogo anotou cada ponto que você colocou. Se o log não voltar o suficiente, tire um print da sua árvore (<kbd>P</kbd>) e clique em “Print → Atual”.",
+    "<b>Current tree:</b> in the Passive Tree tab click “Read from the game log”. The game has written down every point you set. If the log does not go back far enough, take a screenshot of your tree (<kbd>P</kbd>) and click “Screenshot → Current”.": "<b>Árvore atual:</b> na aba Árvore de passivas, clique em “Ler do log do jogo”. O jogo anotou cada ponto que você colocou. Se o log não voltar o suficiente, tire um print da sua árvore (<kbd>P</kbd>) e clique em “Captura → Atual”.",
     "<b>Did you confirm this in the game?</b>": "<b>Você confirmou isso no jogo?</b>",
     "<b>From which quest did you get {0} passive points?</b>": "<b>Qual missão deu a você {0} pontos de passiva?</b>",
     "<b>Which attribute did you choose?</b>": "<b>Qual atributo você escolheu?</b>",
