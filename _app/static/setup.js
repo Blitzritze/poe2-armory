@@ -102,10 +102,10 @@ async function loadSetup() {
 }
 async function openSetup(step = 0, fresh = false) {
   SETUP.new = fresh; SETUP.pob = null;
-  try { await loadSetup(); } catch (e) { showMessage(e.message); return; }
+  document.body.classList.add('setup-open');  // at once, so that no introduction of a feature opens in the meantime
+  try { await loadSetup(); } catch (e) { document.body.classList.remove('setup-open'); showMessage(e.message); return; }
   if (SETUP.st.new) SETUP.new = false; // empty profile (first use): fill in this one
   $('#setup').hidden = false;
-  document.body.classList.add('setup-open');
   setupGo(step);
 }
 async function closeSetup(later) {

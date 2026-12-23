@@ -54,6 +54,19 @@ class Patches(Page):
         self.assertEqual(shown, [["Up to date · checked at 09:05", "", True], ["Up to date · checked at 09:05 1.0.1 comes on 2026-12-23 22:00:00", "", True]])
 
 
+class Setup(Page):
+    def test_nothing_opens_while_the_setup_is_loading(self):
+        """The page looks for new features right after it has started the setup. Their introduction came first, and then the window with the tour did not open."""
+        shown = self.run_page("setup.js", ["openSetup"], """
+            const open = new Set(), out = [], SETUP = { st: {} }, showMessage = () => {}, setupGo = () => {}, $ = () => ({});
+            const document = { body: { classList: { add: c => open.add(c), remove: c => open.delete(c) } } };
+            const loadSetup = async () => { if (given) throw new Error('no answer'); };
+            const done = openSetup(4);
+            out.push(open.has('setup-open'));
+            return done.then(() => [...out, open.has('setup-open')]);""", False, True)
+        self.assertEqual(shown, [[True, True], [True, False]], "and it does not stay locked if the setup cannot be read")
+
+
 class Styles(unittest.TestCase):
     def test_the_effect_leaves_room_for_the_name(self):
         """In the smallest window of the app a craft box is 300 pixels wide. A column as wide as its text broke “Greater Mind Rune” into three lines."""
