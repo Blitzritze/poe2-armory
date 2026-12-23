@@ -6782,13 +6782,13 @@ def setup_slot(item: dict) -> str | None:
     if type_ == "flask":
         return "flask2" if "Mana" in cl else "flask1"
     if type_ in ("weapon", "offhand"):
-        every = weapon_slots(item, equip)
+        every = weapon_slots(item, equip) or [poeitem.WEAPON_SETS[STATUS.get("gear_set") or 1][type_ == "offhand"]]  # a shield next to the old staff: the new weapon is copied next
         empty = next((s for s in every if not equip.get(s)), None)
         alike = next((s for s in every if equip.get(s) and equip[s]["class"] == cl and s not in done), None)
         if not STATUS.get("_gear_setup"):  # the button in the Character tab: a new weapon is worn instead of the old one, also if it is of another kind
-            return alike or next((s for s in every if equip.get(s) and s not in done), None) or empty or (every or [type_])[0]
+            return alike or next((s for s in every if equip.get(s) and s not in done), None) or empty or every[0]
         recorded = ((read_char().get("setup") or {}).get("confirmed") or {}).get("gear")  # afterwards a copied weapon is a better one, not one for the next set
-        return (alike or empty if recorded else empty or alike) or (every or [type_])[0]
+        return (alike or empty if recorded else empty or alike) or every[0]
     return type_
 
 

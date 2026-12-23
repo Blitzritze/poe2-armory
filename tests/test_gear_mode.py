@@ -105,6 +105,14 @@ class GearMode(unittest.TestCase):
         self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("New Mace", "Second"))
         self.assertEqual(self.copy(item("Grip", "Gloves", "Mitts")), "Gear: Gloves", "everything else is worn in both sets")
 
+    def test_a_shield_before_the_new_weapon(self):
+        """Set 2 still has the old staff. Its new focus must not replace the shield of set 1."""
+        server.set_slots({"weapon": item("Old Wand", "Wands", "Withered Wand"), "offhand": item("Good Shield", "Shields", "Tower Shield"), "weapon2": item("Old Staff", "Staves", "Ashen Staff")})
+        server.gear_mode(True, weapon_set=2)
+        self.assertEqual(self.copy(item("New Focus", "Foci", "Twig Focus")), "Gear: Offhand (set 2)")
+        self.copy(item("New Wand", "Wands", "Withered Wand"))
+        self.assertEqual({k: v for k, v in self.worn().items() if "ring" not in k}, {"weapon": "Old Wand", "offhand": "Good Shield", "weapon2": "New Wand", "offhand2": "New Focus"})
+
     def test_one_weapon_in_both_sets(self):
         staff = item("Staff", "Staves", "Ashen Staff")
         self.copy(staff)
