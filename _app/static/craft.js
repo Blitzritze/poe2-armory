@@ -5,11 +5,12 @@
 
 const CRAFTS = new Map();  // the last answers, so a card that is drawn again does not jump
 const craftOne = s => s.kinds.length > 1 ? L('Adds a random modifier') : s.kinds[0] === 'prefix' ? L('Adds a random prefix') : L('Adds a random suffix');
+const craftBench = () => L`You get the Reforging Bench from the quest “${esc(G('Forged in Blood'))}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards`;
 const CRAFT_SAYS = {
   rune: s => s.first ? L`For a socket, which you can make with an ${esc(G(s.first))}` : L('For the empty socket'),
   socket: () => L('Adds a socket for a rune'),
   essence: s => s.mods.length > 1 ? L('Makes it rare and adds one of these. What it has stays') : L('Makes it rare and adds exactly this. What it has stays'),
-  upgrade: () => L('Raises one modifier of your choice by one tier at the Reforging Bench. This works once, then the item is fractured'),
+  upgrade: () => `${L('Raises a modifier of your choice by one tier at the Reforging Bench.')} ${craftBench()}`,
   transmute: () => L('Makes it magic with a random modifier'),
   augment: craftOne,
   regal: () => L('Makes it rare and adds a random modifier. What it has stays'),
@@ -17,7 +18,7 @@ const CRAFT_SAYS = {
   exalt: craftOne,
   desecrate: s => s.sort === 'loses' ? L('Removes a random modifier. For it you choose one of three at the Well of Souls') : L('Adds a modifier, you choose one of three at the Well of Souls'),
   perfect: () => L('Removes a random modifier and adds exactly this'),
-  forgemark: () => L('Replaces a modifier of your choice with a random one at the Reforging Bench. Then the item is fractured'),
+  forgemark: () => `${L('Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.')} ${craftBench()}`,
   chaos: () => L('Removes a random modifier and adds a random one. The one that goes can come back with another tier'),
   annul: () => L('Removes a random modifier'),
   divine: () => L('Rolls the values of its modifiers again, within their ranges. They can get lower'),
@@ -51,7 +52,11 @@ const CRAFT_OMEN = {
   prefix: () => L('only a prefix'), suffix: () => L('only a suffix'), two: () => L('two modifiers at once'), 'most prefixes': () => L('as many prefixes as possible'), 'most suffixes': () => L('as many suffixes as possible'),
   'removes prefix': () => L('removes only a prefix'), 'removes suffix': () => L('removes only a suffix'), 'removes lowest': () => L('removes the modifier with the lowest level'),
   'takes two': () => L('removes two modifiers'), 'not destroyed': () => L('the item is not destroyed'), 'any unique': () => L('a random unique item of the same class'), 'always changes': () => L('it always changes something'),
-  'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'), unknown: () => L('the app does not know what it does, read it in the game'),
+  'only implicit': () => L('only the implicit modifiers change'), sanctify: () => L('it sanctifies the item'),
+  'removes desecrated': () => L('removes only the desecrated modifier'), 'same type': () => L('the new modifier has the same type as one the item already has'),
+  'uses quality': () => L('uses up the catalyst quality, and modifiers of its type get more likely'), 'choose again': () => L('you can have the three drawn again once'),
+  'replaces all': () => L('replaces every modifier with up to six unrevealed ones and corrupts the item'), lord: o => L`a modifier of ${o.lord} is certain`,
+  'replaces prefix': () => L('a random prefix goes, and you choose a new one for it'), 'replaces suffix': () => L('a random suffix goes, and you choose a new one for it'),
 };
 const CRAFT_SORTS = [['sure', () => L('Certain')], ['open', () => L('Random, but nothing is lost')], ['loses', () => L('Random, and it can get worse')], ['ruin', () => L('Can ruin the item')]];
 const CRAFT_ROWS = 5;
@@ -89,13 +94,13 @@ function craftMod(m, s, d) {
     m.tiers.map(x => `<div class="craft-line craft-tier${quiet(x)}">${cells(x, tier(x) + craftText(x.text) + craftBetter(x, d.better), x.effect ? wantedShort(x.effect, '') : '')}</div>`).join('') + '</details>';
 }
 function craftStep(s, d) {
-  if (!s.mods.some(m => m.tiers)) return craftFrame(s, d, (['forgemark'].includes(s.do) ? `<div class="small">${L('The app does not know what can come here.')}</div>` : '') + craftList(s, d, 'more', s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), m => craftRow(m, d.better)));
+  if (!s.mods.some(m => m.tiers)) return craftFrame(s, d, craftList(s, d, 'more', s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), m => craftRow(m, d.better)));
   const numbers = s.mods.some(m => m.effect), helps = m => (m.tiers || [m]).some(x => x.value >= .5), likely = m => m.chance ? m.chance[1] : 0;
   const draw = m => craftMod(m.tiers ? m : { ...m, span: m.text, tiers: [m] }, s, d), rows = s.mods.slice().sort((a, b) => likely(b) - likely(a) || (b.value ?? -1) - (a.value ?? -1));
   const useful = numbers ? rows.filter(helps) : rows, useless = numbers ? rows.filter(m => !helps(m)) : [];  // bad luck belongs to it, so the rest is listed as well
   const count = !numbers || d.pending ? '' : `<div class="small">${useful.length ? L`${rows.length} modifiers can come, ${useful.length} of them help your build noticeably.` : L('Nothing that can come helps your build noticeably.')}</div>`;
   const gross = numbers && useful.length && s.loses.length ? `<div class="small quiet">${L('What you lose is not deducted from these numbers.')}</div>` : '';
-  const why = s.do === 'desecrate' ? L('There are no chances here, because it is not known how the three are drawn.') : s.do === 'alchemy' && rows.some(m => m.chance) ? L('The chances say how likely a modifier is among the four.') : '';
+  const why = s.do === 'desecrate' ? L('There are no chances here, because it is not known how the three are drawn.') : s.do === 'forgemark' ? L('There are no chances here, because it is not known how likely each one is.') : s.do === 'alchemy' && rows.some(m => m.chance) ? L('The chances say how likely a modifier is among the four.') : '';
   return craftFrame(s, d, count + gross + (why ? `<div class="small quiet">${why}</div>` : '') + craftList(s, d, 'more', useful, draw) +  // Path of Building does not see every use, for example more rarity, so it is not called useless
     (useless.length ? craftFold(s, d, 'useless', L`Hardly changes your numbers (${useless.length})`, useless.map(draw).join('')) : ''));
 }
@@ -107,9 +112,14 @@ function craftFrame(s, d, inside) {
   const go = s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : each > 1 ? L`One of these can go, each with a chance of about ${craftChance([1 / each, 1 / each])}:` : L('One of these can go:');
   const body = `<div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
     (loses.length ? `<div class="small craft-loses">${go} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
-    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does]()}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>`).join('');
+    craftWorst(s, loses) + s.omens.map(o => `<div class="small quiet">${L`With ${esc(G(o.name))} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does](o)}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>${craftLord(s, o, d)}`).join('');
   return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}</span>` +
     `<span class="craft-sum small">${craftSum(s, d, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
+}
+// The modifiers that an omen can bring, if it is one of an Abyssal Lord
+function craftLord(s, o, d) {
+  const his = o.lord ? s.mods.filter(m => m.lord === o.lord).sort((a, b) => (b.value ?? -1) - (a.value ?? -1)) : [];
+  return his.length ? craftFold(s, d, `omen-${o.lord}`, L`Modifiers of ${o.lord} (${his.length})`, his.map(m => craftRow(m, d.better)).join('')) : '';
 }
 // “helps: 31%, worse: 0%”
 const craftOdds = (o, d) => [o.helps[1] || !o.worse[1] ? L`helps: ${`<b><span class="plus">${craftChance(o.helps)}</span></b>`}` : '', o.worse[1] ? L`gets worse: ${`<b><span class="minus">${craftChance(o.worse)}</span></b>`}` : '',
@@ -150,7 +160,7 @@ function craftHtml(d) {
     (numbers ? pobNote() : '');
 }
 function craftSource(d) {
-  const all = d.steps.flatMap(s => s.mods).filter(m => m.tiers), draws = all.filter(m => m.chance);
+  const all = d.steps.filter(s => !['desecrate', 'forgemark'].includes(s.do)).flatMap(s => s.mods).filter(m => m.tiers), draws = all.filter(m => m.chance);
   if (!all.length) return '';
   if (!draws.length) return L('There are no chances here, because nobody has estimated these modifiers yet or the game data is from an older version of the app.');
   return L('The chances are estimates of the community from poe2db.tw, not numbers of the game. They were measured in Early Access, and nobody can say whether they are still right.') + (draws.some(m => m.tiers.some(x => !x.estimated)) ? ' ' + L('Nobody has estimated the modifiers with “?” yet, which is why there are ranges.') : '');

@@ -17,6 +17,7 @@ KINDS = ("prefix", "suffix")
 MOST = {"Magic": 1, "Rare": wanted.MOST_AFFIXES}  # prefixes and suffixes each
 # Minimum Modifier Level of the normal, the Greater and the Perfect one. The game does not allow them on items below this level
 LEVELS = {"Orb of Transmutation": (0, 44, 70), "Orb of Augmentation": (0, 44, 70), "Regal Orb": (0, 35, 50), "Exalted Orb": (0, 35, 50), "Chaos Orb": (0, 35, 50)}
+LORDS = {"Omen of the Sovereign": "Ulaman", "Omen of the Liege": "Amanamu", "Omen of the Blackblooded": "Kurgal"}  # whose modifiers they bring, only on weapons and jewellery
 OMENS = {  # what an omen does with the next orb: (orb, "prefix" or "suffix" if only this kind, otherwise what else)
     "Omen of Sinistral Alchemy": ("Orb of Alchemy", "most prefixes"), "Omen of Dextral Alchemy": ("Orb of Alchemy", "most suffixes"),
     "Omen of Sinistral Coronation": ("Regal Orb", "prefix"), "Omen of Dextral Coronation": ("Regal Orb", "suffix"),
@@ -27,9 +28,13 @@ OMENS = {  # what an omen does with the next orb: (orb, "prefix" or "suffix" if 
     "Omen of Sinistral Necromancy": ("Desecration", "prefix"), "Omen of Dextral Necromancy": ("Desecration", "suffix"),
     "Omen of Chance": ("Orb of Chance", "not destroyed"), "Omen of the Ancients": ("Orb of Chance", "any unique"), "Omen of Corruption": ("Vaal Orb", "always changes"),
     "Omen of the Blessed": ("Divine Orb", "only implicit"), "Omen of Sanctification": ("Divine Orb", "sanctify"),
-    # The app only says that it does not count them
-    **dict.fromkeys(("Omen of Homogenising Exaltation", "Omen of Catalysing Exaltation"), ("Exalted Orb", "unknown")), "Omen of Homogenising Coronation": ("Regal Orb", "unknown"), "Omen of Light": ("Orb of Annulment", "unknown"),
-    **dict.fromkeys(("Omen of the Sovereign", "Omen of the Liege", "Omen of the Blackblooded", "Omen of Putrefaction", "Omen of Abyssal Echoes"), ("Desecration", "unknown")),
+    "Omen of Light": ("Orb of Annulment", "removes desecrated"), "Omen of Homogenising Coronation": ("Regal Orb", "same type"), "Omen of Homogenising Exaltation": ("Exalted Orb", "same type"),
+    "Omen of Catalysing Exaltation": ("Exalted Orb", "uses quality"), "Omen of Abyssal Echoes": ("Desecration", "choose again"), "Omen of Putrefaction": ("Desecration", "replaces all"),
+    **dict.fromkeys(LORDS, ("Desecration", "lord")),
+}
+OMEN_SAYS = {  # for the AI, where the word above is not enough
+    "same type": "the new modifier has the same type as one the item already has", "uses quality": "uses up the catalyst quality, and modifiers of its type get more likely", "choose again": "the three can be drawn again once",
+    "replaces all": "replaces every modifier with up to six unrevealed ones and corrupts the item", "replaces prefix": "removes a random prefix and adds a prefix", "replaces suffix": "removes a random suffix and adds a suffix",
 }
 LEAST_TO_FRACTURE = 4  # modifiers that can be fractured
 NOT_ESTIMATED = 1  # this weight stands in the data if nobody has estimated a modifier yet
@@ -42,6 +47,7 @@ UPGRADES, UPGRADE_UP_TO = {"weapon": ("Sanguar Resin", "Crimson Copper"), "armou
 # These replace a modifier of your choice by a random one: normal, Greater and Perfect Forgemark
 FORGEMARKS = {"weapon": ("Crimson Iron", "Sanguine Iron", "Sovereign Iron"), "armour": ("Scarlet Hide", "Incurable Hide", "Undying Hide"), "jewellery": ("Vermilion Gold", "Auric Gold", "Eternal Gold")}
 FORGEMARK_LEVELS = (0, 35, 50)
+BENCH = "Forged in Blood"  # the quest that gives the Reforging Bench
 CORRUPTED = {"Corrupted", "Twice Corrupted"}  # runes still go into a free socket
 LOCKED = {*CORRUPTED, "Mirrored", "Unidentified", "Sanctified"}
 TWO_SOCKETS = {"Body Armours", "Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
@@ -50,9 +56,9 @@ NO_ARTIFICER = {"Sceptres"}  # the orb names martial weapons, wands, staves and 
 
 # For the AI, always English: what a step does, and the rules behind steps(). Whoever changes a rule there changes it here as well
 SAYS = {
-    "rune": "rune for an empty socket", "socket": "adds a socket for a rune", "essence": "makes it Rare and adds exactly this, keeps the rest", "upgrade": "raises one modifier of your choice by one tier, then the item is fractured",
+    "rune": "rune for an empty socket", "socket": "adds a socket for a rune", "essence": "makes it Rare and adds exactly this, keeps the rest", "upgrade": "raises a modifier of your choice by one tier, then the item is fractured",
     "transmute": "makes it Magic with a random modifier", "augment": "adds a random modifier", "regal": "makes it Rare and adds a random modifier, keeps the rest", "alchemy": "makes it Rare with four random modifiers",
-    "exalt": "adds a random modifier", "desecrate": "adds a modifier, you choose one of three", "perfect": "removes a random modifier and adds exactly this", "forgemark": "replaces a modifier of your choice with a random one, then the item is fractured",
+    "exalt": "adds a random modifier", "desecrate": "adds a modifier, you choose one of three", "perfect": "removes a random modifier and adds exactly this", "forgemark": "replaces a modifier of your choice with a random one of the same kind, then the item is fractured",
     "chaos": "removes a random modifier and adds a random one", "annul": "removes a random modifier", "divine": "rolls the values again within their ranges", "fracture": "locks a random modifier for good",
     "chance": "makes it Unique or destroys it", "vaal": "corrupts it, nobody knows how likely each result is",
 }
@@ -64,8 +70,8 @@ RULES = f"""What the currency does (rules of the app from the texts of the game)
 - Chaos Orb: removes a random modifier and adds a random one. Orb of Annulment: removes a random one. Divine Orb: rolls the values again within their ranges. Fracturing Orb: locks a random modifier for good, needs at least {LEAST_TO_FRACTURE}. A fractured modifier never goes.
 - Greater and Perfect orbs only bring modifiers from level {LEVELS["Exalted Orb"][1]} and {LEVELS["Exalted Orb"][2]} on (Transmutation and Augmentation: {LEVELS["Orb of Transmutation"][1]} and {LEVELS["Orb of Transmutation"][2]}). They do not work on an item with a lower item level.
 - Essences: only on Magic, make it Rare and add their modifier. Perfect essences: only on Rare, remove a random modifier and add theirs. Neither works if the item has a modifier of the same group.
-- Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level.
-- Castle materials at the Reforging Bench, once per item, afterwards it is fractured: {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random one.
+- Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. If an omen asks for a prefix and only suffixes have room, a prefix goes, and the other way round. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level.
+- Castle materials at the Reforging Bench (quest “{BENCH}” in Act 1): {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random normal one, a prefix with a prefix and a suffix with a suffix. Each material marks one modifier. The item can be reforged once, so all of them have to be marked before that, then these modifiers are fractured.
 - Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
 - Orb of Chance: Normal → Unique, or the item is destroyed. Vaal Orb: corrupts the item, hardly anything can be changed afterwards except runes in its sockets, and nobody knows how likely each result is.
 - “Crafting with the stash” at an item lists everything in the stash that works on it now, as far as the app knows. What is missing there does not work or is unknown to the app. The app does not check fluxes, catalysts, quality, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
@@ -206,6 +212,11 @@ def outcome(step: dict, lost: dict[int, float], only: list[int] | None = None, o
     return {"helps": share(lambda e: e[2] >= NOTICEABLE), "worse": share(lambda e: e[2] <= -NOTICEABLE), "beats": share(lambda e: e[3])}
 
 
+def _lord(name: str) -> str | None:
+    """“Kurgal's”, “of Kurgal” → “Kurgal”: whose modifier it is"""
+    return next((x for x in LORDS.values() if x in name), None)
+
+
 def _entry(e: list) -> dict:
     return {"kind": "prefix" if e[1] == 1 else "suffix", "name": e[0], "groups": e[3], "text": e[4], "level": e[2]}
 
@@ -271,7 +282,8 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     def omens(orb: str, kinds: list[str], gone: list[int] = everything) -> list[dict]:
         """Those that change something: “only a suffix” does not, if nothing else has room or can go. gone: numbers of the prefixes and suffixes that can go."""
         levels = {_level(item, own[n]) or -1 - n for n in gone}  # one that is not known counts as another level
-        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "two": sum(MOST["Rare"] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1,
+        bone = sum("desecrated" in own[n]["flags"] for n in gone)
+        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "removes desecrated": 0 < bone < len(gone), "same type": bool(own), "uses quality": bool(re.search(r"(?m)^Quality \(", item["text"])), "two": sum(MOST["Rare"] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1,
                    **dict.fromkeys(("removes prefix", "removes suffix"), len({own[n]["kind"] for n in gone}) > 1)}
         return [{"name": n, "amount": has[n], "does": does} for n, (o, does) in OMENS.items() if o == orb and n in has and changes.get(does, True)]
 
@@ -299,14 +311,14 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
                     t["with"][omen["name"]] = c
             add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, (chances_of_four if do == "alchemy" else chances)(tiers, top)), omens=fits, **more)
 
-    def after_one(least: int, special: list[dict] | tuple = ()) -> list[dict]:
+    def after_one(least: int, special: list[dict] | tuple = (), swapped: bool = False) -> list[dict]:
         """What can come if one of the own modifiers goes first. Its place is free then, and its group as well, so it can come back with another tier: "n" is its number.
-        "after": {the one that goes: the chance}. special: what can come besides the pool, without chances."""
+        "after": {the one that goes: the chance}. special: what can come besides the pool, without chances. swapped: a prefix comes for a prefix, and a suffix for a suffix."""
         found: dict[tuple, dict] = {}
         for n in everything:
             rest = [m for k, m in enumerate(own) if k != n]
             kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
-            room = [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]]
+            room = [own[n]["kind"]] if swapped else [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]]
             tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + draw(room, kept, least)
             for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
                 again = {"n": n} if its & set(t["groups"]) else {}
@@ -360,12 +372,19 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
             come("exalt", "open", "Exalted Orb", kinds)
         bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)]
         if bones:
-            special, least = [{**_entry(e), "special": True, "weight": None} for e in data["desecrated"] if e[2] <= level], min(b["least"] for b in bones)
+            special, least = [{**_entry(e), "special": True, "lord": _lord(e[0]), "weight": None} for e in data["desecrated"] if e[2] <= level], min(b["least"] for b in bones)
             if kinds:
                 tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + draw(kinds, groups, least)
             else:
                 tiers = after_one(least, special)
-            add("desecrate", "open" if kinds else "loses", bones, kinds=kinds or [*KINDS], loses=[] if kinds else everything, omens=omens("Desecration", kinds or [*KINDS]),
+            fits = omens("Desecration", kinds or [*KINDS])
+            fits = [{**o, "lord": LORDS[o["name"]]} if o["does"] == "lord" else o for o in fits
+                    if o["does"] != "lord" or where in ("weapon", "jewellery") and item["class"] != "Quivers" and any(t.get("lord") == LORDS[o["name"]] for t in tiers)]
+            if not kinds and len({own[n]["kind"] for n in everything}) < 2:  # everything of the other kind is fractured and stays
+                fits = [o for o in fits if o["does"] not in KINDS]
+            if len(kinds) == 1 and any(own[n]["kind"] not in kinds for n in everything):  # the omen for the full side makes room there
+                fits += [{"name": n, "amount": has[n], "does": f"replaces {does}"} for n, (o, does) in OMENS.items() if o == "Desecration" and does in KINDS and does not in kinds and n in has]
+            add("desecrate", "open" if kinds else "loses", bones, kinds=kinds or [*KINDS], loses=[] if kinds else everything, omens=fits,
                 mods=[{k: v for k, v in t.items() if k not in ("weight", "after")} for t in tiers if t.get("special")] + by_modifier(item, [t for t in tiers if not t.get("special")]))
 
         # --- a modifier can be lost
@@ -375,8 +394,8 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
             if gone := [n for n in everything if not full or own[n]["kind"] in full]:
                 add("perfect", "loses", orbs(name), mods=mods, loses=gone, omens=omens("Essence", [*KINDS], gone), unsure=unknown)
         if where and not fractured and everything:
-            found = [{"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level]
-            add("forgemark", "loses", found, loses=everything, choose=True)
+            for o in ({"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level):
+                add("forgemark", "loses", [o], loses=everything, choose=True, mods=by_modifier(item, after_one(o["least"], swapped=True)))
         if everything:
             swap()
         if not fractured and sum("desecrated" not in m["flags"] for m in own) >= LEAST_TO_FRACTURE:

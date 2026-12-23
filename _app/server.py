@@ -4358,7 +4358,7 @@ def craft_advice(where: str, id_: str) -> dict:
     found, way = out["steps"], out["way"]
     texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("span", ""), *(t["text"] for t in m.get("tiers") or [])) for z in x.split(" / ")]
     return with_words({**out, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
-                      *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb")
+                      *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb", crafts.BENCH)
 
 
 def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
@@ -4399,7 +4399,7 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
             if not out["pending"] and before:
                 s["odds"] = crafts.outcome(s, lost)
                 for o in s["omens"]:
-                    gone = [n for n in s["loses"] if f"removes {own[n]['kind']}" == o["does"]]
+                    gone = [n for n in s["loses"] if o["does"] == f"removes {own[n]['kind']}" or o["does"] == "removes desecrated" and "desecrated" in own[n]["flags"]]
                     o["odds"] = crafts.outcome(s, lost, omen=o["name"]) if o["does"] in crafts.KINDS else crafts.outcome(s, lost, gone) if gone else None
             s["loses"] = [{"n": k, "text": " / ".join(own[k]["lines"]), "effect": removed[k], "value": round(wanted.value(removed[k]), 1) if removed[k] else None} for k in s["loses"]]
     else:
@@ -4464,7 +4464,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
         if s.get("unsure"):
             line += "; check in the game whether the item already has a modifier of this group"
         for o in s["omens"]:
-            line += f"; with {o['name']} ({o['amount']}x): {'only a ' + o['does'] if o['does'] in crafts.KINDS else 'the app does not know what it does' if o['does'] == 'unknown' else o['does']}" + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
+            line += f"; with {o['name']} ({o['amount']}x): {'only a ' + o['does'] if o['does'] in crafts.KINDS else 'a modifier of ' + o['lord'] + ' is certain' if o['does'] == 'lord' else crafts.OMEN_SAYS.get(o['does'], o['does'])}" + (f", helps {chance_words(o['odds']['helps'])}" if o.get("odds") else "")
         lines[-1] = line
         gone.update({m["n"]: m for m in s["loses"]})
     if gone and not briefly:

@@ -143,9 +143,15 @@ class Rules(unittest.TestCase):
             self.assertNotIn("upgrade", self.steps(item, "Sanguar Thread"))
 
     def test_forgemarks_replace_what_you_choose(self):
+        """A normal modifier of the same kind comes, also if the other kind has room."""
         s = self.steps(text("Rare", "life", "fire"), "Scarlet Hide", "Incurable Hide")["forgemark"]
-        self.assertEqual(([o["name"] for o in s["orbs"]], s["loses"], s["choose"], s["mods"]), (["Scarlet Hide"], [0, 1], True, []))
+        self.assertEqual(([o["name"] for o in s["orbs"]], s["loses"], s["choose"], s.get("odds")), (["Scarlet Hide"], [0, 1], True, None), "Incurable Hide needs item level 35")
+        self.assertEqual({(m["name"], m.get("n")) for m in s["mods"]}, {("Robust", 0), ("Teal", None), ("Stout", None), ("Spiked", None), ("of the Fox", 1), ("of the Bear", None), ("of Light", None)})
+        self.assertTrue(all(m["chance"] is None for m in s["mods"]), "nobody has published how they are drawn")
+        self.assertEqual({m["kind"] for m in self.steps(text("Rare", "life"), "Scarlet Hide")["forgemark"]["mods"]}, {"prefix"})
         self.assertNotIn("forgemark", self.steps(text("Rare", "life", "locked"), "Scarlet Hide"))
+        both = [s for s in crafts.steps(poeitem.parse(text("Rare", "life", level=60)), stash("Scarlet Hide", "Incurable Hide")) if s["do"] == "forgemark"]
+        self.assertEqual([(s["orbs"][0]["name"], [t["level"] for m in s["mods"] if m["name"] == "Robust" for t in m["tiers"]]) for s in both], [("Scarlet Hide", [30, 10, 1]), ("Incurable Hide", [30])], "the best tier is never excluded")
 
     def test_runes_and_sockets(self):
         s = self.steps(text("Rare", "life", sockets="S"), "Iron Rune", "Body Rune", "Artificer's Orb")
@@ -194,15 +200,39 @@ class Rules(unittest.TestCase):
         self.assertEqual(does(self.steps(text("Rare", "life", "fire"), *crystal), "perfect"), ["removes prefix", "removes suffix"])
         self.assertEqual(does(self.steps(text("Rare", "life", "mana", "shield", "fire"), *crystal), "perfect"), [], "it brings a prefix, so only a prefix can make room")
 
-    def test_omens_the_app_does_not_know(self):
-        """They are named at their step, because they can change everything about it."""
-        s = self.steps(text("Rare", "life", "fire"), "Exalted Orb", "Orb of Annulment", "Preserved Rib", "Omen of Light", "Omen of Homogenising Exaltation", "Omen of Homogenising Coronation", "Omen of Putrefaction")
-        self.assertEqual({k: [(o["name"], o["does"]) for o in x["omens"]] for k, x in s.items() if x["omens"]},
-                         {"exalt": [("Omen of Homogenising Exaltation", "unknown")], "annul": [("Omen of Light", "unknown")], "desecrate": [("Omen of Putrefaction", "unknown")]})
+    def test_omens_that_follow_the_item(self):
+        """Of the same type as an existing modifier, with the quality of a catalyst, only the desecrated one."""
+        does = lambda s: {k: [o["does"] for o in x["omens"]] for k, x in s.items() if x["omens"]}  # noqa: E731
+        names = ("Exalted Orb", "Orb of Annulment", "Omen of Light", "Omen of Homogenising Exaltation", "Omen of Catalysing Exaltation", "Omen of Homogenising Coronation")
+        self.assertEqual(does(self.steps(text("Rare", "life", "fire"), *names)), {"exalt": ["same type"]})
+        self.assertEqual(does(self.steps(text("Rare", "life", "bone"), *names)), {"exalt": ["same type"], "annul": ["removes desecrated"]})
+        self.assertEqual(does(self.steps(text("Rare", "bone"), *names)), {"exalt": ["same type"]}, "nothing else can go")
+        ring = text("Rare", "life", kind="Rings").replace("Armour: 50", "Quality (Life Modifiers): +20% (augmented)")
+        self.assertEqual(does(self.steps(ring, *names)), {"exalt": ["same type", "uses quality"]})
+        self.assertEqual(does(self.steps(text("Magic", "life"), "Regal Orb", *names)), {"regal": ["same type"]})
+
+    def test_omens_at_the_well_of_souls(self):
+        names = ("Preserved Rib", "Preserved Collarbone", "Omen of the Sovereign", "Omen of the Blackblooded", "Omen of Putrefaction", "Omen of Abyssal Echoes")
+        omens = lambda item: [(o["does"], o.get("lord")) for o in self.steps(item, *names)["desecrate"]["omens"]]  # noqa: E731
+        self.assertEqual(omens(text("Rare", "life")), [("choose again", None), ("replaces all", None)], "the lords only care about weapons and jewellery")
+        self.assertEqual(omens(text("Rare", "life", kind="Rings")), [("choose again", None), ("replaces all", None), ("lord", "Kurgal")], "Ulaman has nothing for this item level")
+        self.assertEqual(omens(text("Rare", "life", kind="Rings", level=65))[2:], [("lord", "Ulaman"), ("lord", "Kurgal")])
+        s = self.steps(text("Rare", "life", kind="Rings"), *names)["desecrate"]
+        self.assertEqual([m["name"] for m in s["mods"] if m.get("lord") == "Kurgal"], ["of Kurgal"])
+
+    def test_an_omen_for_a_side_without_room(self):
+        """One of this side goes then, although the other side has room."""
+        names = ("Preserved Rib", "Omen of Sinistral Necromancy", "Omen of Dextral Necromancy")
+        omens = lambda *mods: [o["does"] for o in self.steps(text("Rare", *mods), *names)["desecrate"]["omens"]]  # noqa: E731
+        self.assertEqual(omens("life", "fire"), ["prefix", "suffix"])
+        self.assertEqual(omens("life", "mana", "shield", "fire"), ["replaces prefix"], "a suffix comes anyway")
+        self.assertEqual(omens("life", "fire", "cold", "light"), ["replaces suffix"])
+        self.assertEqual(omens("life", "mana", "shield", "fire", "cold", "light"), ["prefix", "suffix"])
 
     def test_every_omen_has_words(self):
         page = re.search(r"^const CRAFT_OMEN = \{(.*?)^\};", (ROOT / "_app" / "static" / "craft.js").read_text(encoding="utf-8"), re.S | re.M)[1]
-        self.assertEqual({does for _, does in crafts.OMENS.values()} - {a or b for a, b in re.findall(r"(?:'([\w ]+)'|\b(\w+)): \(\) =>", page)}, set())
+        words = {a or b for a, b in re.findall(r"(?:'([\w ]+)'|\b(\w+)): (?:\(\)|o) =>", page)}
+        self.assertEqual({does for _, does in crafts.OMENS.values()} | {"replaces prefix", "replaces suffix"} | {*crafts.OMEN_SAYS}, words)
 
     def test_all_tiers_with_their_chances(self):
         life = lambda *orbs: next(m for m in self.steps(text("Rare", "fire", level=40), *orbs)["exalt"]["mods"] if "Life" in m["text"])  # noqa: E731
@@ -304,7 +334,7 @@ class App(WithApp):
         for do in set(re.findall(r'(?:add|_step)\("(\w+)", ', rules)):
             self.assertRegex(page, rf"\n  {do}: ", do)
         for does in {d for _, d in crafts.OMENS.values()}:
-            self.assertRegex(page, rf"'?{does}'?: \(\) =>", does)
+            self.assertRegex(page, rf"'?{does}'?: (?:\(\)|o) =>", does)
 
     def test_worn_items_and_one_that_is_gone(self):
         server.set_stash("Exalted Orb", 5, "Stackable Currency")
@@ -357,7 +387,7 @@ class ForTheAI(WithApp):
     def text(self, briefly=False, **more):
         orb = lambda n: [{"name": n, "amount": 2, "least": 0}]  # noqa: E731
         odds = {"helps": (.19, .29), "worse": (0, 0), "beats": (0, .004)}
-        steps = [crafts._step("exalt", "open", orb("Exalted Orb"), kinds=["suffix"], mods=self.MODS, odds=odds, omens=[{"name": "Omen of Greater Exaltation", "amount": 1, "does": "two"}, {"name": "Omen of Catalysing Exaltation", "amount": 1, "does": "unknown"}]),
+        steps = [crafts._step("exalt", "open", orb("Exalted Orb"), kinds=["suffix"], mods=self.MODS, odds=odds, omens=[{"name": "Omen of Greater Exaltation", "amount": 1, "does": "two"}, {"name": "Omen of Catalysing Exaltation", "amount": 1, "does": "uses quality"}]),
                  crafts._step("chaos", "loses", orb("Chaos Orb"), kinds=["prefix", "suffix"], mods=self.MODS, odds=odds, loses=[{"n": 0, "text": "+50(35-54) to maximum Mana", "effect": self.MODS[0]["effect"], "value": -5}]),
                  crafts._step("vaal", "ruin", orb("Vaal Orb"))]
         return server.craft_text({"steps": steps, "pending": 0, "pob": {"ok": True}, **more}, briefly).split("\n")
@@ -366,7 +396,7 @@ class ForTheAI(WithApp):
         self.assertEqual(self.text(), [
             "Crafting with the stash (calculated by the app, effects are for the best tier, chances are estimates of the community from Early Access):",
             "- Exalted Orb (2x) [nothing is lost, only a suffix can come]: helps the build: 19-29%, better than the worn one: under 1%; 2 of 3 possible modifiers help, e.g. "
-            "+(5-20) to Intelligence (9%, Mana +10%); +(5-9) to maximum Mana (10-20%, Mana +4%); with Omen of Greater Exaltation (1x): two; with Omen of Catalysing Exaltation (1x): the app does not know what it does",
+            "+(5-20) to Intelligence (9%, Mana +10%); +(5-9) to maximum Mana (10-20%, Mana +4%); with Omen of Greater Exaltation (1x): two; with Omen of Catalysing Exaltation (1x): uses up the catalyst quality, and modifiers of its type get more likely",
             "- Chaos Orb (2x) [can get worse]: helps the build: 19-29%, makes it worse: 0%, better than the worn one: under 1%; 2 of 3 possible modifiers help",
             "- Vaal Orb (2x) [can ruin the item]",
             "- A random loss takes one of these, each equally likely: +50 to maximum Mana (Mana +10%)"])
