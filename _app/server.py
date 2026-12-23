@@ -500,21 +500,29 @@ def steps() -> dict:
         return {"steps": [], "later": 0}
 
 
-def remember_death(stamp: str, area: str | None) -> None:
+def life_now() -> int:
+    """Life and Energy Shield of the character as they are now, 0 if they are not known."""
+    c = state()["calculated"]
+    return round((c.get("life_estimated") or 0) + (c.get("es_estimated") or 0))
+
+
+def remember_death(stamp: str, area: str | None, live: bool = False) -> None:
+    """live: it has just happened. Otherwise nobody knows how much Life the character had."""
     with LOCK:
         d = read_json(C.deaths, {"deaths": []})
         if any(t["time"] == stamp for t in d["deaths"]):
             return
         char = read_char()
-        d["deaths"].append({"time": stamp, "area": area, "level": char.get("level"), "act": char.get("act")})
+        d["deaths"].append({"time": stamp, "area": area, "level": char.get("level"), "act": char.get("act"), **({"pool": life_now()} if live else {})})
         write_json(C.deaths, d)
 
 
 def deaths_text() -> str:
     from collections import Counter
     d = read_json(C.deaths, {"deaths": []}) if C.deaths.exists() else {"deaths": []}
+    offer = "The player has not read in a Death Summary of the game yet. It shows what killed them, and the app can read it from a screenshot: Campaign tab, “What killed me?”."
     if not d["deaths"] and not d.get("summaries"):
-        return "None recorded."
+        return "None recorded. " + offer
     out = ""
     if known := d["deaths"]:
         places = Counter(t["area"] or "?" for t in known)
@@ -522,6 +530,8 @@ def deaths_text() -> str:
         out = (f"{len(known)} deaths since {known[0]['time'][:10]}. By area: " + ", ".join(f"{o} ×{n}" for o, n in places.most_common(6)) + f". Latest: {last}.")
     if read := d.get("summaries"):
         out += "\nWhat the Death Summary of the game showed:\n" + "\n".join(f"- {x['time'][5:16]} {x['area'] or '?'} (Level {x['level']}): {deaths.line(x)}" for x in read[-5:])
+    else:
+        out += "\n" + offer
     return out.strip()
 
 
@@ -531,9 +541,9 @@ DEATHS_KEPT = 30
 
 def read_death(d: dict) -> dict:
     """Reads the window “Death Summary” from the chosen screenshot. The picture itself is not kept."""
-    here, char, b = C, read_char(), state()["calculated"]  # reading takes a few seconds, by then another character can be chosen
+    here, char, pool = C, read_char(), life_now()  # reading takes a few seconds, by then another character can be chosen
     shot = None if d.get("image") else find_screenshot(d.get("screenshot"))
-    taken = datetime.now()
+    now = taken = datetime.now()
     if at := shot.stat().st_mtime if shot else d["time"] / 1000 if d.get("name") and isinstance(d.get("time"), (int, float)) else 0:  # a pasted picture has no time
         taken = min(taken, datetime.fromtimestamp(max(at, 0)))
     with tempfile.TemporaryDirectory() as folder:
@@ -550,24 +560,30 @@ def read_death(d: dict) -> dict:
         found = deaths.summary(result["bars"], deaths.read_texts(Path(folder), NO_WINDOW))
     with LOCK:
         all_ = read_json(here.deaths, {"deaths": []})
-        near = [t for t in all_["deaths"] if timedelta(0) <= taken - datetime.strptime(t["time"], _TIME_FORMAT) <= timedelta(minutes=DEATH_MIN)]
+        minutes = timedelta(minutes=DEATH_MIN)
+        same = next((x for x in all_.get("summaries", []) if x.get("picture") and x["picture"] == result.get("picture")), None)
+        near = [t for t in all_["deaths"] if timedelta(0) <= taken - datetime.strptime(t["time"], _TIME_FORMAT) <= minutes]
         of = near[-1] if near else {"time": f"{taken:{_TIME_FORMAT}}", "area": None, "level": char.get("level"), "act": char.get("act")}
-        entry = {**{k: of.get(k) for k in ("time", "area", "level", "act")}, "pool": (b.get("life_estimated") or 0) + (b.get("es_estimated") or 0), **found}
-        others = [x for x in all_.get("summaries", []) if x["time"] != entry["time"]]
+        if same and not at:  # pasted once more, so its time says nothing
+            of = same
+        if of.get("pool") is None:  # Life as it is now only says something about a death that has just happened
+            of = {**of, "pool": pool if now - datetime.strptime(of["time"], _TIME_FORMAT) <= minutes else 0}
+        entry = {**{k: of.get(k) for k in ("time", "area", "level", "act", "pool")}, "picture": result.get("picture"), **found}
+        others = [x for x in all_.get("summaries", []) if x["time"] != entry["time"] and x is not same]
         all_["summaries"] = sorted([*others, entry], key=lambda x: x["time"])[-DEATHS_KEPT:]
         write_json(here.deaths, all_)
     return death_answer(entry["time"])
 
 
 def death_answer(time_: str | None = None) -> dict:
-    """The death summary of this time, without one the latest, with what would have helped: {"summary", "main", "how", "help", "earlier", "pob", "pending"}"""
+    """The death summary of this time, without one the latest, with what would have helped: {"summary", "latest", "main", "how", "help", "earlier", "pob", "pending"}"""
     read = (read_json(C.deaths, {"deaths": []}) if C.deaths.exists() else {}).get("summaries") or []
     one = next((x for x in read if x["time"] == time_), read[-1] if read else None)
     if not one:
         return {"summary": None, "pending": 0}
     main = deaths.main_kind(one)
     help_, out = death_help(main or one["kinds"][0]["kind"])
-    return {**out, "summary": one, "main": main, "how": deaths.how(one, one.get("pool") or 0), "help": help_, "earlier": [deaths.main_kind(x) for x in read[-10:]]}
+    return {**out, "summary": one, "latest": read[-1]["time"], "main": main, "how": deaths.how(one, one.get("pool") or 0), "help": help_, "earlier": [deaths.main_kind(x) for x in read[-10:]]}
 
 
 def death_help(kind: str) -> tuple[dict, dict]:
@@ -776,7 +792,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 except RuntimeError as e:
                     translation.report(f"Profile switch postponed: {e}")
         if name and msg == f": {name} has been slain.":
-            remember_death(stamp, place)
+            remember_death(stamp, place, live)
             map_death_or_item("death", stamp=stamp)
             continue
         generated = re.match(r'Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?', msg)
@@ -4759,7 +4775,6 @@ CRAFTING_LATER = "Crafting follows when the game is not in front."
 def preload() -> bool:
     """What the tabs would otherwise only ask for when they are opened: the tree, the quests and all numbers of Path of Building 2. Whatever a tab asks for in the meantime comes first.
     False: crafting is still to be done. It takes longer than everything else together, so it does not begin while the player is in the game. Who opens it gets it at once."""
-    everything = True
     LOADING.plan(*(() if OFFLINE else ("tree", "quests")), *(("calculations",) if pob_ready() else ()))
     try:
         load_tree()

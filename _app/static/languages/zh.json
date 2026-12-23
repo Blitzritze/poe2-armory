@@ -163,8 +163,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "死亡後，點擊「Resurrect at Checkpoint」旁的小圖表。在復活<b>之前</b>按 Win+Shift+S 並選取整個視窗，然後在這裡點擊「讀取 Death Summary」。圖片只留在這台電腦上，不會保存，也不需要 AI。",
     "The numbers next to the bars could not be read, so only the shares are known.": "無法讀取長條旁的數字，因此只知道比例。",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "{1} 秒內受到 <b>{0}</b> 傷害，{2} 次擊中。",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "{1} 秒內受到 <b>{0}</b> 傷害，1 次擊中。",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "一次大型擊中：相當於你生命與能量護盾的 {0}%。",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "大型擊中：平均 {0}，相當於你生命與能量護盾的 {1}%。",
     "<b>{0}</b> damage.": "<b>{0}</b> 傷害。",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "連續多次擊中：平均 {0}，相當於你生命與能量護盾的 {1}%。",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "連續多次擊中：平均 {0}，相當於你生命與能量護盾的 {1}%。不過其中一次仍可能大得多。",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "少數大型擊中：平均 {0}，相當於你生命與能量護盾的 {1}%。",
     "Your resistance is {0}% now": "你目前的抗性為 {0}%",
     "{0}% missing": "還差 {0}%",
@@ -2161,7 +2164,9 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "無法載入物品基底。有連上網路嗎？",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "這件武器有一個詞綴會強化其他詞綴，代碼沒有寫明遊戲會顯示什麼數值。請在遊戲中複製這件物品。",
     "The app does not know passive points of a third weapon set. Left out: {0}": "程式不處理第三組武器的天賦點。已略過：{0}",
-    "{0} could not be restored: {1}": "無法還原 {0=}：{1}"
+    "{0} could not be restored: {1}": "無法還原 {0=}：{1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "有東西遮住了其中一條長條，例如滑鼠游標。請移開後重新截圖。",
+    "There are no damage numbers for this character, the settings say why.": "這個角色沒有傷害數值，原因寫在設定中。"
   },
   "_same_as_game": {
     "texts": {

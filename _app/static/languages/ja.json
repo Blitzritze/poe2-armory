@@ -163,8 +163,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "死亡したら「Resurrect at Checkpoint」の横にある小さなグラフをクリックします。復活する<b>前に</b>Win+Shift+Sを押してウィンドウ全体を選択し、ここで「Death Summaryを読み込む」をクリックします。画像はこのPCの外に出ず、保存もされません。AIも不要です。",
     "The numbers next to the bars could not be read, so only the shares are known.": "バーの横の数値を読み取れなかったため、割合だけが分かります。",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "{1}秒間に<b>{0}</b>ダメージ、{2}ヒット。",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "{1}秒間に<b>{0}</b>ダメージ、1ヒット。",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "大きなヒット1回：ライフとエナジーシールドの{0}%です。",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "大きなヒット：平均{0}、ライフとエナジーシールドの{1}%です。",
     "<b>{0}</b> damage.": "<b>{0}</b>ダメージ。",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "連続した多数のヒット：平均{0}、ライフとエナジーシールドの{1}%です。",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "連続した多数のヒット：平均{0}、ライフとエナジーシールドの{1}%です。それでも、そのうち1回はずっと大きかった可能性があります。",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "少数の大きなヒット：平均{0}、ライフとエナジーシールドの{1}%です。",
     "Your resistance is {0}% now": "現在の耐性は{0}%",
     "{0}% missing": "{0}%不足",
@@ -2161,7 +2164,9 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "アイテムベースを読み込めませんでした。インターネットに接続していますか？",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "この武器のMODの1つがほかのMODを強化しますが、そのときのゲームの表示がコードに書かれていません。ゲーム内でこのアイテムをコピーしてください。",
     "The app does not know passive points of a third weapon set. Left out: {0}": "3つ目の武器セットのパッシブポイントはアプリで扱えません。省いた数：{0}",
-    "{0} could not be restored: {1}": "{0=}を元に戻せませんでした：{1}"
+    "{0} could not be restored: {1}": "{0=}を元に戻せませんでした：{1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "マウスカーソルなどがバーの1つを隠しています。どけてからもう一度撮ってください。",
+    "There are no damage numbers for this character, the settings say why.": "このキャラクターのダメージの数値はありません。理由は設定に書いてあります。"
   },
   "_same_as_game": {
     "texts": {

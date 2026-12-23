@@ -420,15 +420,15 @@ The **quest tracker** shows the open rewards of your act on top of the game. Dra
 The game shows a **Death Summary** when you have died. The app reads it from a screenshot and tells you what would have helped.
 
 1. Click the small chart next to **Resurrect at Checkpoint**, before you resurrect.
-2. Press `Win+Shift+S` and select the whole window. All five bars have to be visible.
+2. Press `Win+Shift+S` and select the whole window. All five bars have to be visible, without the mouse pointer on them.
 3. Open **What killed me?** in the Campaign tab, click **Read Death Summary** and choose the picture.
 
 - **The bars** show the share of every kind of damage, and how much of it was mitigated. That is the striped part.
-- **Many small hits or few big ones:** the app compares the average hit with your Life and Energy Shield. If neither is clear, it only shows the numbers.
+- **Many small hits or few big ones:** the app compares the average hit with the Life and Energy Shield you had when you died. If neither is clear, or if it does not know them because the death was before the app was running, it only shows the numbers. One of many hits can still have been much larger, the game does not tell.
 - **What helps against it** names a resistance below 75%. With [Path of Building 2](#damage-and-the-largest-hits-you-survive) it also lists the kept items and the modifiers that let you survive a larger hit of this kind. They are for your character as it is now.
 - **When and where** comes from the game log, if it has a death in the 30 minutes before the picture.
 
-This works without an AI. The bars are measured, and Windows reads the numbers next to them, all on your PC. A number that does not fit its bar is not used, then you only see the shares. The picture is not kept. The AI knows the result if you ask it something later.
+This works without an AI. The bars are measured, and Windows reads the numbers next to them, all on your PC. A number that does not fit its bar is not used, then you only see the shares. Seconds and hits have no bar, so they are read twice and only shown if both are the same. If something covers a bar and the numbers cannot replace it, the app asks for a new picture. The picture is not kept. The AI knows the result if you ask it something later.
 
 ### Search strings
 

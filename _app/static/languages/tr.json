@@ -164,8 +164,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "Öldüğünde “Resurrect at Checkpoint” yanındaki küçük grafiğe tıkla. Dirilmeden <b>önce</b> Win+Shift+S tuşlarına bas ve pencerenin tamamını seç. Sonra burada “Death Summary oku”ya tıkla. Resim bu bilgisayarda kalır ve saklanmaz, yapay zekâ da gerekmez.",
     "The numbers next to the bars could not be read, so only the shares are known.": "Çubukların yanındaki sayılar okunamadı, bu yüzden yalnızca oranlar biliniyor.",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "{1} saniyede <b>{0}</b> hasar, {2} vuruş.",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "{1} saniyede <b>{0}</b> hasar, 1 vuruş.",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "Tek bir büyük vuruş: bu canının ve enerji kalkanının %{0} kadarı.",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "Büyük vuruşlar: ortalama {0}, bu canının ve enerji kalkanının %{1} kadarı.",
     "<b>{0}</b> damage.": "<b>{0}</b> hasar.",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "Art arda çok sayıda vuruş: ortalama {0}, bu canının ve enerji kalkanının %{1} kadarı.",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "Art arda çok sayıda vuruş: ortalama {0}, bu canının ve enerji kalkanının %{1} kadarı. Yine de biri çok daha büyük olmuş olabilir.",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "Az sayıda büyük vuruş: ortalama {0}, bu canının ve enerji kalkanının %{1} kadarı.",
     "Your resistance is {0}% now": "Direncin şu anda %{0}",
     "{0}% missing": "%{0} eksik",
@@ -2162,6 +2165,8 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "Eşya temelleri yüklenemedi. İnternet bağlantısı var mı?",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Bu silahın bir modu diğerlerini güçlendiriyor ve kod, oyunun o zaman ne gösterdiğini söylemiyor. Bu eşyayı oyunda kopyala.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "Uygulama üçüncü bir silah setinin pasif puanlarını bilmiyor. Alınmayan: {0}",
-    "{0} could not be restored: {1}": "{0=} geri yüklenemedi: {1}"
+    "{0} could not be restored: {1}": "{0=} geri yüklenemedi: {1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "Bir şey çubuklardan birini örtüyor, örneğin fare imleci. Resmi onsuz yeniden çek.",
+    "There are no damage numbers for this character, the settings say why.": "Bu karakter için hasar sayıları yok, nedeni ayarlarda yazıyor."
   }
 }

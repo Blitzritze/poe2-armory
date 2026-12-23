@@ -5,9 +5,10 @@
 
 There are five bars below each other, for physical, fire, cold, lightning and chaos damage. The filled part is the damage that was taken, the hatched part what was mitigated.
 They are found by their frames, so neither the language nor the size of the game matters. The numbers are cut out for the text recognition of Windows, see deaths.py.
-Prints {"bars": [{"taken", "all"}, …]}, both as a part of the width, or {"error"}."""
+Prints {"bars": [{"taken", "all", "covered"}, …], "picture"}, the first two as a part of the width, or {"error"}. covered: something lies on this bar."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -24,6 +25,7 @@ GAP = 2            # pixels
 LEAST_LINES = 6    # of the ten upper and lower edges
 NOT_SHOWN = "The picture does not show the window “Death Summary” of the game. All five bars have to be visible."
 BLACK = 35         # the thin line between a frame and its bar has about 5, other pictures with five similar lines more than 60
+OTHER = .35        # so far away from the colour of its line a pixel does not belong to it, as a part of how bright the line is. Its own spots reach .32
 
 
 def gold(A: np.ndarray) -> np.ndarray:
@@ -86,11 +88,30 @@ def framed(A: np.ndarray, row: list[tuple[int, int, int, int]]) -> bool:
     return float(np.median(dark)) <= BLACK
 
 
-def fill(A: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, float]:
-    """(filled, filled and hatched) as a part of the width. The hatched part has dark stripes, the empty one is almost black."""
+def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> bool:
+    """Whether something lies on a bar, for example the mouse pointer. It interrupts the frame, whose lines have the same colour everywhere, or hides it. G: gold(A)"""
+    x0, y0, x1, y1 = box
+    w = x1 - x0
+    seen, reach, end = False, round(.004 * w), 2 + round(.02 * w)  # reach: as in five()
+    for y, up, down in ((y0, reach + 1, reach), (y1, reach, reach + 1)):  # hardly into the bar, it has nearly the same colour
+        rows = [n for n in range(max(0, y - up), min(len(A), y + down + 1)) if min(G[n, x0 + 2:x0 + 2 + end].mean(), G[n, x1 - 1 - end:x1 - 1].mean(), G[n, x0:x1 + 1].mean()) >= .5]
+        if not rows:  # in a small picture one of the two can be missing
+            continue
+        at = max(rows, key=lambda n: G[n, x0:x1 + 1].mean())
+        seen, line = True, A[at, x0 + 1:x1].astype(int)
+        own = np.median(line, axis=0)
+        other, wide = abs(line - own).max(axis=1) > max(30, OTHER * own.max()), max(8, round(.02 * w))
+        if np.convolve(other, np.ones(wide), "valid").max() >= .75 * wide:
+            return True
+    return not seen and w >= 300
+
+
+def fill(A: np.ndarray, box: tuple[int, int, int, int], black: float = 0) -> tuple[float, float, bool]:
+    """(filled, filled and hatched) as a part of the width, and whether it is filled again behind the end, so something lies on it. The hatched part has dark stripes, the empty one is
+    almost black. black: how bright black is in this picture."""
     x0, y0, x1, y1 = box
     h, w = y1 - y0, x1 - x0
-    bright = A[y0 + round(.35 * h):y1 - round(.25 * h), x0:x1 + 1].max(axis=2).astype(float)
+    bright = A[y0 + round(.35 * h):y1 - round(.25 * h), x0:x1 + 1].max(axis=2).astype(float) - black
     first = round(.006 * w) + 1  # behind the frame
     start = slice(first, first + round(.02 * w) + 2)
     edge, rows = bright[:, :first + 1].min(axis=1), bright[:, start].max(axis=1)
@@ -102,7 +123,7 @@ def fill(A: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, float]:
     end = len(middle) - first
     top = float(middle[start].max())
     if top < 60:
-        return 0.0, 0.0
+        return 0.0, 0.0, False
     full = lowest[start] > .72 * top
     begin = first + int(np.argmax(full if full.any() else middle[start] > 60))  # the first pixel is often only half in the bar
     n = begin
@@ -111,30 +132,37 @@ def fill(A: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, float]:
     m, wide = n, max(3, round(.02 * w))  # wider than a stripe
     while m < end and middle[m:m + wide].max() > max(26, .22 * top):
         m += 1
-    return (n - begin) / (end - begin), (m - begin) / (end - begin)
+    stripes = np.flatnonzero(np.r_[True, lowest[n:m] <= .72 * top, True])
+    return (n - begin) / (end - begin), (m - begin) / (end - begin), bool(np.diff(stripes).max() > 2 * wide)
 
 
 def recognise(picture: Image.Image) -> tuple[list[dict], list[tuple[int, int, int, int]]]:
     A = np.asarray(picture.convert("RGB"))
-    row = five(lines(gold(A), LEAST_WIDTH))
+    G = gold(A)
+    row = five(lines(G, LEAST_WIDTH))
     if not row or not framed(A, row):
         raise ValueError(NOT_SHOWN)
-    return [dict(zip(("taken", "all"), (round(x, 4) for x in fill(A, b)))) for b in row], row
+    whole = A[row[0][1]:row[-1][3] + 1, row[0][0]:row[0][2] + 1].max(axis=2)
+    black = max(0.0, float(np.percentile(whole, 1)) - 5)  # a picture of a display with HDR can be washed out
+    found = [fill(A, b, black) for b in row]
+    return [{"taken": round(taken, 4), "all": round(all_, 4), "covered": again or covered(A, G, b)} for b, (taken, all_, again) in zip(row, found)], row
 
 
 def number_parts(picture: Image.Image, row: list[tuple[int, int, int, int]]) -> list[Image.Image]:
-    """What to read: the line below the title, the five names with their numbers, the hits. Places as parts of the width of a bar."""
+    """What to read: the line below the title, the five names with their numbers, the hits. Then the first and the last one again, prepared in another way: nothing else says whether
+    the seconds and the hits were read correctly. Places as parts of the width of a bar."""
     x0, y0, x1, _ = row[0]
     w = x1 - x0
     at = lambda a, b, c, d: (max(0, round(x0 + a * w)), max(0, round(b)), min(picture.width, round(x0 + c * w)), min(picture.height, round(d)))  # noqa: E731
     places = [at(-.25, y0 - .42 * w, 2.4, y0 - .30 * w), *(at(0, b[1] - .105 * w, 1.02, b[1] - .008 * w) for b in row), at(1.55, y0 - .125 * w, 2.38, y0 + .05 * w)]
     out = []
-    for p in places:
+    for i, p in enumerate((*places, places[0], places[-1])):
         if p[2] - p[0] < 10 or p[3] - p[1] < 6:
             out.append(Image.new("L", (40, 40), 255))
             continue
-        grey = ImageOps.invert(ImageOps.autocontrast(picture.crop(p).convert("L"), cutoff=(30, 0)))
-        k = max(1.0, 1010 / w)
+        again = i >= len(places)
+        grey = ImageOps.invert(ImageOps.autocontrast(picture.crop(p).convert("L"), cutoff=(60, 2) if again else (30, 0)))
+        k = max(1.0, (1400 if again else 1010) / w)
         out.append(ImageOps.expand(grey.resize((round(grey.width * k), round(grey.height * k)), Image.LANCZOS), 30, 255))
     return out
 
@@ -148,7 +176,7 @@ def main() -> dict:
         return {"error": str(e)}
     for i, part in enumerate(number_parts(picture, row)):
         part.save(Path(sys.argv[2]) / f"{i}.png")
-    return {"bars": bars, "width": row[0][2] - row[0][0]}
+    return {"bars": bars, "width": row[0][2] - row[0][0], "picture": hashlib.sha256(repr(picture.size).encode() + picture.tobytes()).hexdigest()[:32]}
 
 
 if __name__ == "__main__":

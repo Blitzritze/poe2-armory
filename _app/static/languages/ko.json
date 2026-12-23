@@ -163,8 +163,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "죽은 뒤 “Resurrect at Checkpoint” 옆의 작은 그래프를 클릭하세요. 부활하기 <b>전에</b> Win+Shift+S를 눌러 창 전체를 선택하세요. 그런 다음 여기서 “Death Summary 읽기”를 클릭하세요. 이미지는 이 PC에만 있고 저장되지 않으며, AI도 필요 없습니다.",
     "The numbers next to the bars could not be read, so only the shares are known.": "막대 옆의 숫자를 읽을 수 없어 비율만 알 수 있습니다.",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "{1}초 동안 피해 <b>{0}</b>, 타격 {2}회.",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "{1}초 동안 피해 <b>{0}</b>, 타격 1회.",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "한 번의 큰 타격: 생명력과 에너지 보호막의 {0}%입니다.",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "큰 타격: 평균 {0}, 생명력과 에너지 보호막의 {1}%입니다.",
     "<b>{0}</b> damage.": "피해 <b>{0}</b>.",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "연속으로 많은 타격: 평균 {0}, 생명력과 에너지 보호막의 {1}%입니다.",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "연속으로 많은 타격: 평균 {0}, 생명력과 에너지 보호막의 {1}%입니다. 그래도 그중 하나는 훨씬 컸을 수 있습니다.",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "적은 수의 큰 타격: 평균 {0}, 생명력과 에너지 보호막의 {1}%입니다.",
     "Your resistance is {0}% now": "현재 저항 {0}%",
     "{0}% missing": "{0}% 부족",
@@ -2161,7 +2164,9 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "아이템 베이스를 불러오지 못했습니다. 인터넷에 연결되어 있나요?",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "이 무기의 속성 하나가 다른 속성을 강화하는데, 그때 게임에 표시되는 수치가 코드에 없습니다. 게임에서 이 아이템을 복사하세요.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "앱은 세 번째 무기 세트의 패시브 포인트를 다루지 않습니다. 제외한 개수: {0}",
-    "{0} could not be restored: {1}": "{0=}을(를) 복원하지 못했습니다: {1}"
+    "{0} could not be restored: {1}": "{0=}을(를) 복원하지 못했습니다: {1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "마우스 커서 같은 것이 막대 하나를 가리고 있습니다. 치우고 다시 찍어 주세요.",
+    "There are no damage numbers for this character, the settings say why.": "이 캐릭터의 피해 수치가 없습니다. 이유는 설정에 나와 있습니다."
   },
   "_same_as_game": {
     "texts": {

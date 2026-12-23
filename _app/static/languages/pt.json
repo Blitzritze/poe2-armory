@@ -164,8 +164,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "Quando morrer, clique no pequeno gráfico ao lado de “Resurrect at Checkpoint”. Pressione Win+Shift+S e selecione a janela inteira <b>antes</b> de ressuscitar. Depois clique aqui em “Ler Death Summary”. A imagem fica neste PC e não é guardada, e não precisa de IA.",
     "The numbers next to the bars could not be read, so only the shares are known.": "Não foi possível ler os números ao lado das barras, então só as proporções são conhecidas.",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "<b>{0}</b> de dano em {1} segundos, {2} golpes.",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "<b>{0}</b> de dano em {1} segundos, 1 golpe.",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "Um único golpe grande: ou seja, {0}% da sua vida e do seu escudo de energia.",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "Golpes grandes: em média {0}, ou seja, {1}% da sua vida e do seu escudo de energia.",
     "<b>{0}</b> damage.": "<b>{0}</b> de dano.",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "Muitos golpes em sequência: em média {0}, ou seja, {1}% da sua vida e do seu escudo de energia.",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "Muitos golpes em sequência: em média {0}, ou seja, {1}% da sua vida e do seu escudo de energia. Mesmo assim, um deles pode ter sido bem maior.",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "Poucos golpes grandes: em média {0}, ou seja, {1}% da sua vida e do seu escudo de energia.",
     "Your resistance is {0}% now": "Sua resistência agora é {0}%",
     "{0}% missing": "faltam {0}%",
@@ -2162,7 +2165,9 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "Não foi possível carregar as bases dos itens. Há conexão com a internet?",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Um mod desta arma reforça outros, e o código não diz o que o jogo mostra então. Copie este item no jogo.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "O app não conhece pontos de passiva de um terceiro conjunto de armas. Deixados de fora: {0}",
-    "{0} could not be restored: {1}": "Não foi possível restaurar {0=}: {1}"
+    "{0} could not be restored: {1}": "Não foi possível restaurar {0=}: {1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "Algo cobre uma das barras, por exemplo o cursor do mouse. Tire a imagem de novo sem ele.",
+    "There are no damage numbers for this character, the settings say why.": "Não há números de dano para este personagem, as configurações dizem por quê."
   },
   "_same_as_game": {
     "texts": {

@@ -163,8 +163,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "เมื่อตายแล้ว ให้คลิกกราฟเล็ก ๆ ข้าง “Resurrect at Checkpoint” กด Win+Shift+S แล้วเลือกทั้งหน้าต่าง<b>ก่อน</b>ฟื้นคืนชีพ จากนั้นคลิก “อ่าน Death Summary” ที่นี่ ภาพจะอยู่ในพีซีเครื่องนี้เท่านั้นและไม่ถูกเก็บไว้ และไม่ต้องใช้ AI",
     "The numbers next to the bars could not be read, so only the shares are known.": "อ่านตัวเลขข้างแถบไม่ได้ จึงรู้เพียงสัดส่วน",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "ความเสียหาย <b>{0}</b> ใน {1} วินาที {2} ฮิต",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "ความเสียหาย <b>{0}</b> ใน {1} วินาที 1 ฮิต",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "ฮิตใหญ่ครั้งเดียว: คิดเป็น {0}% ของพลังชีวิตและโล่พลังงาน",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "ฮิตใหญ่: เฉลี่ย {0} คิดเป็น {1}% ของพลังชีวิตและโล่พลังงาน",
     "<b>{0}</b> damage.": "ความเสียหาย <b>{0}</b>",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "โดนหลายฮิตติดกัน: เฉลี่ย {0} คิดเป็น {1}% ของพลังชีวิตและโล่พลังงาน",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "โดนหลายฮิตติดกัน: เฉลี่ย {0} คิดเป็น {1}% ของพลังชีวิตและโล่พลังงาน แต่หนึ่งในนั้นอาจแรงกว่ามากก็ได้",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "ฮิตใหญ่ไม่กี่ครั้ง: เฉลี่ย {0} คิดเป็น {1}% ของพลังชีวิตและโล่พลังงาน",
     "Your resistance is {0}% now": "ค่าต้านทานของคุณตอนนี้คือ {0}%",
     "{0}% missing": "ขาดอีก {0}%",
@@ -2161,7 +2164,9 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "โหลดเบสของไอเทมไม่ได้ เชื่อมต่ออินเทอร์เน็ตอยู่ไหม?",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "ม็อดหนึ่งของอาวุธนี้ทำให้ม็อดอื่นแรงขึ้น และโค้ดไม่ได้บอกว่าเกมจะแสดงค่าเท่าไร ให้คัดลอกไอเทมนี้ในเกม",
     "The app does not know passive points of a third weapon set. Left out: {0}": "แอปไม่รู้จักแต้มพาสซีฟของชุดอาวุธที่สาม ข้ามไป: {0}",
-    "{0} could not be restored: {1}": "กู้คืน {0=} ไม่ได้: {1}"
+    "{0} could not be restored: {1}": "กู้คืน {0=} ไม่ได้: {1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "มีบางอย่างบังแถบหนึ่งอยู่ เช่น เคอร์เซอร์เมาส์ ถ่ายภาพใหม่โดยไม่มีมัน",
+    "There are no damage numbers for this character, the settings say why.": "ไม่มีตัวเลขความเสียหายสำหรับตัวละครนี้ ดูเหตุผลได้ในการตั้งค่า"
   },
   "_same_as_game": {
     "texts": {

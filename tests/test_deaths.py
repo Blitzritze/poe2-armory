@@ -25,6 +25,7 @@ except ImportError:
 
 BARS = [{"taken": .85, "all": 1}, {"taken": .0375, "all": .15}, *({"taken": 0, "all": 0} for _ in range(3))]
 TEXTS = ["TAKEN 1,109 DAMAGE IN 5.3 SECONDS", "1062 PHYSICAL", "47 FIRE", "O COLD", "O LIGHTNING", "0 CHAOS", "HITS TAKEN: 11"]
+TEXTS += [TEXTS[0], TEXTS[6]]  # read twice
 NOTHING = {"damage": None, "seconds": None, "hits": None}
 NO_DAMAGE = {"taken": 0, "all": 0}
 
@@ -60,7 +61,7 @@ class Numbers(unittest.TestCase):
                 self.assertEqual({k: s[k] for k in NOTHING}, NOTHING)
         for text, damage in (("411 FIRE", 411), ("4ll FIRE", None)):
             with self.subTest(text, seconds="7.0"):
-                s = deaths.summary(fire, ["TAKEN 411 DAMAGE IN 7.0 SECONDS", "0 PHYSICAL", text, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8"])
+                s = deaths.summary(fire, ["TAKEN 411 DAMAGE IN 7.0 SECONDS", "0 PHYSICAL", text, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8", "TAKEN 411 DAMAGE IN 7.0 SECONDS", "HITS TAKEN: 8"])
                 self.assertEqual((s["damage"], s["seconds"]), (damage, damage and 7))
 
     def test_the_seconds_are_not_the_damage(self):
@@ -71,8 +72,27 @@ class Numbers(unittest.TestCase):
                 self.assertEqual({k: s[k] for k in NOTHING}, NOTHING)
 
     def test_only_the_hits_are_missing(self):
-        s = deaths.summary(BARS, [*TEXTS[:6], ""])
+        s = deaths.summary(BARS, [*TEXTS[:6], "", TEXTS[7], ""])
         self.assertEqual((s["damage"], s["hits"], deaths.how(s, 1000)), (1109, None, ""))
+
+    def test_seconds_and_hits_need_two_equal_readings(self):
+        """No bar shows whether they are right."""
+        for n, text, found in ((7, "TAKEN 1,109 DAMAGE IN 5.8 SECONDS", (None, 11)), (7, "1109 5.3", (5.3, 11)), (7, "", (None, 11)), (8, "HITS TAKEN: 17", (5.3, None)), (8, "11", (5.3, 11)), (8, "1 1", (5.3, None))):
+            with self.subTest(text):
+                s = deaths.summary(BARS, [text if i == n else t for i, t in enumerate(TEXTS)])
+                self.assertEqual((s["damage"], s["seconds"], s["hits"]), (1109, *found))
+
+    def test_something_lies_on_a_bar(self):
+        """Then only the numbers can say how long it is, and nobody knows what was mitigated."""
+        hidden = [{**BARS[0], "taken": .3, "covered": True}, *BARS[1:]]
+        s = deaths.summary(hidden, TEXTS)
+        self.assertEqual([(k["kind"], k["share"], k["mitigated"]) for k in s["kinds"]], [("physical", .958, None), ("fire", .042, .75)])
+        self.assertEqual(deaths.line(s), "1109 damage in 5.3 seconds, 11 hits: 96% physical, 4% fire (75% of it mitigated)")
+        alone = [{"taken": .4, "all": .4, "covered": True}, *[NO_DAMAGE] * 4]
+        self.assertEqual(deaths.summary(alone, ["TAKEN 900 DAMAGE IN 5.3 SECONDS", "900 PHYSICAL", *TEXTS[3:4], "0 COLD", "0 LIGHTNING", "0 CHAOS", *TEXTS[6:]])["damage"], 900)
+        for texts in ([], ["", *TEXTS[1:]], [TEXTS[0], "PHYSICAL", *TEXTS[2:]], [TEXTS[0], "1062 PHYSICAL", "470 FIRE", *TEXTS[3:]]):
+            with self.subTest(texts), self.assertRaisesRegex(ValueError, "covers one of the bars"):
+                deaths.summary(hidden, texts)
 
     def test_empty_bars(self):
         with self.assertRaises(ValueError):
@@ -113,20 +133,35 @@ class TheSummaryJustRead(Page):
         self.assertEqual(asked, ["/api/death", *["/api/death?time=2026-12-15 10:00"] * 3, *["/api/death?time=2026-12-15 18:00"] * 2])
 
 
+    def test_a_newer_one_from_another_window(self):
+        """The chosen one stays until there is a newer death."""
+        r = self.run_page("death.js", ["drawDeath"], """
+            const asked = [], window = { loadDeath: (...x) => asked.push(x.length) }, boxes = {}, $ = s => boxes[s] ||= {}, L = s => (Array.isArray(s) ? s.join('') : s), DAMAGE = () => ({}), LS = s => s, G = s => s;
+            const shortTime = s => s, fmt = s => s, deathHow = () => '', deathHelp = () => '';
+            let DEATH_TIME = 'b', DEATH_LATEST = 'c';
+            const out = [];
+            for (const latest of given) {
+              drawDeath({ summary: { time: DEATH_TIME || latest, kinds: [{ kind: 'fire', share: 1, mitigated: null }], level: 1 }, latest, earlier: [] });
+              out.push([DEATH_TIME || null, asked.length]);
+            }
+            return out;""", ["c", "c", "d", "d"])[0]
+        self.assertEqual(r, [["b", 0], ["b", 0], [None, 1], [None, 1]])
+
+
 @unittest.skipUnless(death_image, "needs numpy and Pillow")
 class Picture(unittest.TestCase):
     def window(self, width: int, bars: list[dict], size=(1200, 800), at=(300, 200), empty=(14, 14, 14)):
-        """Five bars with frames as in the game, drawn by this test."""
+        """Five bars with frames as in the game, drawn by this test. width: from one side of the frame to the other."""
         picture = Image.new("RGB", size, empty)
         d = ImageDraw.Draw(picture)
-        x, h = at[0], round(width * death_image.HEIGHT)
+        x, h, inside = at[0], round(width * death_image.HEIGHT), width - 5
         for i, b in enumerate(bars):
             y = round(at[1] + i * width * death_image.STEP)
-            for k in range(round(width * b["all"])):
-                for j in range(h):
-                    d.point((x + k, y + j), (126, 116, 88) if k < width * b["taken"] or (k + j) % 8 < 4 else (40, 36, 28))
-            d.rectangle((x - 3, y - 3, x + width + 2, y + h + 2), outline=(142, 125, 78))
-            d.rectangle((x - 2, y - 2, x + width + 1, y + h + 1), outline=(3, 3, 3), width=2)
+            d.rectangle((x, y, x + width, y + h), outline=(142, 125, 78))
+            d.rectangle((x + 1, y + 1, x + width - 1, y + h - 1), outline=(3, 3, 3), width=2)
+            for k in range(round(inside * b["all"])):
+                for j in range(h - 5):
+                    d.point((x + 3 + k, y + 3 + j), (126, 116, 88) if k < inside * b["taken"] or (k + j) % 8 < 4 else (40, 36, 28))
         return picture
 
     def test_the_bars(self):
@@ -171,12 +206,37 @@ class Picture(unittest.TestCase):
         with self.assertRaises(ValueError):
             death_image.recognise(picture)
 
+    def test_a_washed_out_picture(self):
+        """As from a display with HDR: black is a dark grey."""
+        for black in (0, 12, 20, 28):
+            picture = self.window(336, BARS).point([round(black + v * (1 - black / 255)) for v in range(256)] * 3)
+            with self.subTest(black=black):
+                for bar, there in zip(death_image.recognise(picture)[0], BARS):
+                    self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
+                    self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
+
+    def test_the_mouse_pointer_on_a_bar(self):
+        clean = self.window(336, BARS, at=(300, 200))
+        self.assertFalse(any(b["covered"] for b in death_image.recognise(clean)[0]))
+        for n, x, y in ((0, 400, 190), (0, 560, 205), (1, 320, 285), (3, 500, 440), (4, 310, 535)):
+            for colour, edge in (((200, 168, 104), (40, 30, 15)), ((60, 50, 40), (200, 180, 140)), ((240, 240, 240), (0, 0, 0))):
+                picture = clean.copy()
+                ImageDraw.Draw(picture).polygon([(x, y), (x + 25, y + 20), (x + 16, y + 21), (x + 27, y + 36), (x + 20, y + 38), (x + 11, y + 25), (x, y + 32)], fill=colour, outline=edge)
+                with self.subTest(n=n, x=x, colour=colour):
+                    try:
+                        found = death_image.recognise(picture)[0]
+                    except ValueError:  # too much of the frame is hidden, that is an answer as well
+                        self.assertEqual((n, colour), (0, (240, 240, 240)))
+                        continue
+                    self.assertEqual([b["covered"] for b in found], [i == n for i in range(5)])
+
     def test_as_a_program(self):
         with tempfile.TemporaryDirectory() as d:
             self.window(336, BARS).save(Path(d) / "picture.png")
             r = subprocess.run([sys.executable, str(ROOT / "_app/death_image.py"), str(Path(d) / "picture.png"), d], capture_output=True, text=True)
             self.assertEqual(len(json.loads(r.stdout)["bars"]), 5, r.stderr)
-            self.assertEqual({p.name for p in Path(d).glob("?.png")}, {f"{i}.png" for i in range(7)})
+            self.assertEqual({p.name for p in Path(d).glob("?.png")}, {f"{i}.png" for i in range(9)})
+            self.assertEqual(len(json.loads(r.stdout)["picture"]), 32)
 
 
 class App(WithApp):
@@ -204,6 +264,36 @@ class App(WithApp):
         self.assertEqual(server.death_answer()["summary"]["time"], "2026-12-15 18:00:00", "the latest")
         self.assertEqual(len(server.read_json(server.C.deaths, {})["deaths"]), 1, "no death is counted twice")
 
+    def pasted(self, now: str):
+        """A picture from the clipboard has no time."""
+        with mock.patch.object(server, "datetime", mock.Mock(wraps=datetime, now=lambda: datetime.strptime(now, server._TIME_FORMAT))):
+            return server.read_death({"image": "data:image/png;base64,AAAA"})["summary"]
+
+    def test_the_same_picture_again(self):
+        self.result["picture"] = "one"
+        first = self.pasted("2026-12-16 12:00:00")
+        self.assertEqual(self.pasted("2026-12-16 15:00:00"), first, "nobody has died a second time")
+        server.write_json(server.C.deaths, {**server.read_json(server.C.deaths, {}), "deaths": [{"time": "2026-12-16 15:59:00", "area": "X", "level": 40, "act": 3}]})
+        self.assertEqual(self.pasted("2026-12-16 16:00:00"), first, "also not after another death")
+        self.assertEqual(self.read("2026-12-15 16:00:00")["summary"]["time"], "2026-12-15 16:00:00", "a file says when it was")
+        self.assertEqual(len(server.read_json(server.C.deaths, {})["summaries"]), 1)
+        self.result["picture"] = "two"
+        self.assertEqual(self.pasted("2026-12-16 16:00:00")["area"], "X")
+        self.assertEqual(len(server.read_json(server.C.deaths, {})["summaries"]), 2)
+
+    def test_life_at_the_time_of_the_death(self):
+        with mock.patch.object(server, "life_now", lambda: 700):
+            server.remember_death("2026-12-16 12:00:00", "X", True)
+            server.remember_death("2026-12-16 10:00:00", "X")  # read from the log later
+        with mock.patch.object(server, "life_now", lambda: 1500):  # some levels later
+            self.assertEqual([self.read(t)["summary"]["pool"] for t in ("2026-12-16 12:01:00", "2026-12-16 10:01:00", "2026-12-01 10:00:00")], [700, 0, 0])
+            self.assertEqual(self.pasted("2026-12-20 10:00:00")["pool"], 1500, "just now")
+            self.assertEqual(self.read("2026-12-01 10:00:00")["how"], "", "nobody knows how large the hits were for you")
+
+    def test_the_page_knows_the_latest(self):
+        self.read("2026-12-15 18:00:00")
+        self.assertEqual(self.read("2026-12-15 16:40:00")["latest"], "2026-12-15 18:00:00")
+
     def test_another_character_in_the_meantime(self):
         """Reading takes a few seconds. The summary belongs to the character who was played when the picture was chosen."""
         a, b = server.C, server.Paths(self.dir / "B")
@@ -220,8 +310,9 @@ class App(WithApp):
         self.assertEqual([x["level"] for x in server.read_json(a.deaths, {})["summaries"]], [40])
 
     def test_the_ai_knows_it(self):
-        self.assertNotIn("Death Summary", server.deaths_text())
+        self.assertIn("has not read in a Death Summary", server.deaths_text())
         self.read("2026-12-15 16:44:30")
+        self.assertNotIn("has not read in", server.deaths_text())
         self.assertIn("- 12-15 16:43 Jungle Ruins (Level 39): 1109 damage in 5.3 seconds, 11 hits: 96% physical", server.deaths_text())
 
     def test_another_picture(self):

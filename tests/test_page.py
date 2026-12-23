@@ -75,6 +75,12 @@ class Styles(unittest.TestCase):
         self.assertIn("inline-block", rule)
 
 
+    def test_the_bars_of_a_death_can_be_compared(self):
+        """In a narrow window every bar was as wide as its words left room for, so a smaller share could have the longer bar."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"@media \(max-width: 480px\) \{ \.death-row \{[^}]*\} \.death-bar \{ grid-area: 2 / 1 / auto / -1; \} \}")
+
+
 class Calculating(Page):
     def test_a_range_below_zero(self):
         shown = self.run_page("app.js", ["range"], "return range(given);", "(-25--15)% to all", "+(5-8) to Strength", "(1.5-2.5)%", "-1 Prefix")

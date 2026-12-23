@@ -164,8 +164,11 @@
     "When you have died, click the small chart next to “Resurrect at Checkpoint”. Press Win+Shift+S and select the whole window, <b>before</b> you resurrect. Then click “Read Death Summary” here. The picture stays on this PC and is not kept, and no AI is needed.": "После смерти нажми на маленькую диаграмму рядом с «Resurrect at Checkpoint». Нажми Win+Shift+S и выдели всё окно <b>до</b> воскрешения. Затем нажми здесь «Прочитать Death Summary». Картинка остаётся на этом ПК и не сохраняется, ИИ не нужен.",
     "The numbers next to the bars could not be read, so only the shares are known.": "Числа рядом с полосами прочитать не удалось, поэтому известны только доли.",
     "<b>{0}</b> damage in {1} seconds, {2} hits.": "<b>{0}</b> урона за {1} с, ударов: {2}.",
+    "<b>{0}</b> damage in {1} seconds, 1 hit.": "<b>{0}</b> урона за {1} с, ударов: 1.",
+    "One big hit: that is {0}% of your Life and Energy Shield.": "Один сильный удар: это {0}% твоего здоровья и энергощита.",
+    "Big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "Сильные удары: в среднем {0}, это {1}% твоего здоровья и энергощита.",
     "<b>{0}</b> damage.": "<b>{0}</b> урона.",
-    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield.": "Много ударов подряд: в среднем {0}, это {1}% твоего здоровья и энергощита.",
+    "Many hits one after the other: on average {0}, that is {1}% of your Life and Energy Shield. One of them can still have been much larger.": "Много ударов подряд: в среднем {0}, это {1}% твоего здоровья и энергощита. Один из них всё равно мог быть намного сильнее.",
     "Few big hits: on average {0}, that is {1}% of your Life and Energy Shield.": "Мало сильных ударов: в среднем {0}, это {1}% твоего здоровья и энергощита.",
     "Your resistance is {0}% now": "Твоё сопротивление сейчас {0}%",
     "{0}% missing": "не хватает {0}%",
@@ -2162,7 +2165,9 @@
     "The item bases could not be loaded. Is there a connection to the internet?": "Не удалось загрузить базы предметов. Есть ли подключение к интернету?",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Один из модов этого оружия усиливает другие, и в коде не сказано, что тогда показывает игра. Скопируй этот предмет в игре.",
     "The app does not know passive points of a third weapon set. Left out: {0}": "Очки пассивок третьего набора оружия приложение не знает. Пропущено: {0}",
-    "{0} could not be restored: {1}": "Не удалось восстановить {0=}: {1}"
+    "{0} could not be restored: {1}": "Не удалось восстановить {0=}: {1}",
+    "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "Что-то закрывает одну из полос, например курсор мыши. Сделай снимок ещё раз без него.",
+    "There are no damage numbers for this character, the settings say why.": "Для этого персонажа нет чисел урона, причина указана в настройках."
   },
   "_same_as_game": {
     "texts": {
