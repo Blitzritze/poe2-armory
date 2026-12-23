@@ -602,6 +602,8 @@
     "New: {0}": "新的：{0}",
     "(file)": "（檔案）",
     "Up to date": "已是最新",
+    "{0} comes on {1}": "{0} 將於 {1} 推出",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "改版說明已經公開。遊戲更新後，程式才會使用它並載入新的遊戲資料。",
     "· checked at {0}": "· {0} 檢查",
     "not loaded yet": "尚未載入",
     "Checking: {0}": "正在檢查：{0}",

@@ -603,6 +603,8 @@
     "New: {0}": "Nouveau : {0}",
     "(file)": "(fichier)",
     "Up to date": "À jour",
+    "{0} comes on {1}": "{0} arrive le {1}",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "Ses notes de patch sont déjà publiées. L’app les utilise et charge les nouvelles données dès que le jeu a le patch.",
     "· checked at {0}": "· vérifié à {0}",
     "not loaded yet": "pas encore chargé",
     "Checking: {0}": "Vérification : {0}",

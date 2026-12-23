@@ -2236,22 +2236,34 @@ def patch_evaluated(info: dict) -> tuple[str, int] | None:
 
 
 def check_patch() -> None:
-    """Asks poe2db for newer versions and for new hotfixes of the evaluated one."""
+    """Asks poe2db for newer versions and for new hotfixes of the evaluated one. A version can have its notes there before the game has it, see patches_live()."""
     done = patch_evaluated(read_json(C.patch_json, {}))
     if not done:
         return
     LOADING.step("patch")
     try:
-        versions = [v for v in gamedata.patch_versions(gamedata.fetch("")) if gamedata.patch_order((v, 0)) >= gamedata.patch_order((done[0], 0))]
-        found = []
-        for v in versions or [done[0]]:
+        versions, live = gamedata.patch_versions(gamedata.fetch("")), {}
+        older = [v for v in versions if gamedata.patch_order((v, 0)) < gamedata.patch_order((done[0], 0))]
+
+        def look(v: str) -> tuple[str, int]:
             time.sleep(gamedata.PAUSE_S)
-            found.append((v, max((h for h, _ in gamedata.patch_parts(gamedata.fetch(gamedata.patch_page(v)), v)), default=0)))
-        STATUS["patch_web"] = {"found": found, "time": now()}
+            text = gamedata.fetch(gamedata.patch_page(v))
+            live[v] = gamedata.goes_live(text)
+            return v, max((h for h, _ in gamedata.patch_parts(text, v)), default=0)
+        found = [look(v) for v in versions[len(older):] or [done[0]]]
+        while older and all(at > time.time() for at in live.values()):  # it was evaluated before the game has it
+            found.insert(0, look(older.pop()))
+        STATUS["patch_web"] = {"found": found, "live": live, "time": now()}
         STATUS.pop("patch_error", None)
     except Exception as e:  # noqa: BLE001
         STATUS["patch_error"] = f"poe2db.tw not reachable: {e}"
         LOADING.done("patch", failed=True)
+
+
+def patches_live() -> list[tuple[str, int]]:
+    """The versions on poe2db the game has by now, oldest first: [(version, hotfix)]"""
+    w = STATUS.get("patch_web") or {}
+    return [(v, h) for v, h in w.get("found", []) if w.get("live", {}).get(v, 0) <= time.time()]
 
 
 def patch_status() -> dict:
@@ -2260,13 +2272,13 @@ def patch_status() -> dict:
     if PATCH_DIR.exists():
         new += [{"source": "file", "name": f.name} for f in sorted(PATCH_DIR.iterdir())
                 if f.suffix.lower() in (".md", ".txt") and f.name not in info.get("evaluated_files", [])]
-    w, done = STATUS.get("patch_web") or {}, patch_evaluated(info)
-    found = w.get("found", [])
+    w, done, found = STATUS.get("patch_web") or {}, patch_evaluated(info), patches_live()
+    coming = next(((v, h) for v, h in w.get("found", []) if (v, h) not in found), None)
     if done:
         new += [{"source": "web", "name": gamedata.patch_name(v, h, done[1] if v == done[0] else 0), "version": v, "hotfix": h, "after": done[1] if v == done[0] else None}
                 for v, h in found if gamedata.patch_order((v, h)) > gamedata.patch_order(done)]
     return {"status": gamedata.patch_name(*done) if done else None, "latest": gamedata.patch_name(*found[-1]) if found else None, "new": new,
-            "checked": w.get("time"), "error": STATUS.get("patch_error")}
+            "coming": {"name": gamedata.patch_name(*coming), "time": f"{datetime.fromtimestamp(w['live'][coming[0]]):{_TIME_FORMAT}}"} if coming else None, "checked": w.get("time"), "error": STATUS.get("patch_error")}
 
 
 def patch_notes(n: dict) -> str:
@@ -2334,7 +2346,7 @@ OFFLINE = False  # --offline: no automatic downloads
 
 def patch_key() -> str:
     """How to recognise a new patch. Hotfixes do not count: they hardly ever change items, and all pages would be loaded again."""
-    found = (STATUS.get("patch_web") or {}).get("found")
+    found = patches_live()
     return found[-1][0] if found else gamedata.status().get("patch") or ""
 
 

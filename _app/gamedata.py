@@ -183,6 +183,15 @@ def patch_parts(text: str, version: str) -> list[tuple[int, str]]:
     return [(h, "\n".join(rows)) for h, rows in out]
 
 
+def goes_live(text: str) -> int:
+    """When the patch of a version page comes, in seconds since 1970. 0 if nobody says so, then it is there.
+
+    Its notes can be out before it. poe2db then counts down between the heading and the notes."""
+    above = re.search(r"<h1\b[^>]*>.*?</h1>(.*?)(?:<h[1-6]\b|$)", text, re.S)
+    at = re.search(r'\bdata-countdown="(\d{10})"', above[1]) if above else None
+    return int(at[1]) if at else 0
+
+
 # --- Storage ------------------------------------------------------------------------------------
 
 def _read(name: str, default):

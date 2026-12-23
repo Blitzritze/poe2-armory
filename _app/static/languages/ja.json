@@ -602,6 +602,8 @@
     "New: {0}": "新着：{0}",
     "(file)": "（ファイル）",
     "Up to date": "最新です",
+    "{0} comes on {1}": "{0} は {1} に配信予定",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "パッチノートはすでに公開されています。ゲームにパッチが適用されると、アプリはそれを使用し、新しいゲームデータを読み込みます。",
     "· checked at {0}": "・{0}に確認",
     "not loaded yet": "未読み込み",
     "Checking: {0}": "確認中：{0}",

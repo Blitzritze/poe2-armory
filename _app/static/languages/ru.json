@@ -603,6 +603,8 @@
     "New: {0}": "Новое: {0}",
     "(file)": "(файл)",
     "Up to date": "Всё актуально",
+    "{0} comes on {1}": "{0} выйдет {1}",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "Описание патча уже опубликовано. Приложение учтёт его и загрузит новые данные, когда патч появится в игре.",
     "· checked at {0}": "· проверено в {0}",
     "not loaded yet": "ещё не загружено",
     "Checking: {0}": "Проверка: {0}",

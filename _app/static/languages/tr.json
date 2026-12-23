@@ -603,6 +603,8 @@
     "New: {0}": "Yeni: {0}",
     "(file)": "(dosya)",
     "Up to date": "Güncel",
+    "{0} comes on {1}": "{0} yayın zamanı: {1}",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "Yama notları şimdiden yayımlandı. Uygulama, yama oyuna geldiğinde bunları kullanır ve yeni oyun verilerini yükler.",
     "· checked at {0}": "· kontrol: {0}",
     "not loaded yet": "henüz yüklenmedi",
     "Checking: {0}": "Kontrol ediliyor: {0}",

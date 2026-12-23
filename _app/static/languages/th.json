@@ -602,6 +602,8 @@
     "New: {0}": "ใหม่: {0}",
     "(file)": "(ไฟล์)",
     "Up to date": "เป็นปัจจุบันแล้ว",
+    "{0} comes on {1}": "{0} จะมาในวันที่ {1}",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "แพตช์โน้ตเผยแพร่แล้ว แอปจะใช้และโหลดข้อมูลเกมใหม่เมื่อเกมได้รับแพตช์",
     "· checked at {0}": "· ตรวจเมื่อ {0}",
     "not loaded yet": "ยังไม่ได้โหลด",
     "Checking: {0}": "กำลังตรวจ: {0}",

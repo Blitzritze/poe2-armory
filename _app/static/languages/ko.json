@@ -602,6 +602,8 @@
     "New: {0}": "신규: {0}",
     "(file)": "(파일)",
     "Up to date": "최신 상태",
+    "{0} comes on {1}": "{0} 적용 예정: {1}",
+    "Its patch notes are out already. The app uses them and loads the new game data when the game has the patch.": "패치 노트는 이미 공개되었습니다. 게임에 패치가 적용되면 앱이 이를 사용하고 새 게임 데이터를 불러옵니다.",
     "· checked at {0}": "· {0} 확인",
     "not loaded yet": "아직 불러오지 않음",
     "Checking: {0}": "확인 중: {0}",

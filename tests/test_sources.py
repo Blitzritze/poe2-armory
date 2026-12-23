@@ -213,6 +213,67 @@ class Lists(Folder):
 updates_look = updates.look
 
 
+class Patches(Folder):
+    """The notes of a patch can be on poe2db before the game has it. On 2026-12-23 those of 1.0.1 were there 13 hours early, and the app took it for the version of the game."""
+    LIVE = 1798059600
+
+    def setUp(self):
+        super().setUp()
+        c = server.Paths(self.dir / "A")
+        c.dir.mkdir()
+        self.pages = {"": '<a href="/us/Version_1.0.1">x</a><a href="Version_1.0.0C">x</a><a href="/us/Version_1.0.0B">x</a>', "Version_1.0.0B": self.page("1.0.0b"),
+                      "Version_1.0.0C": self.page("1.0.0c") + "<h2>1.0.0c Hotfix 5</h2><li>Fixed.</li>", "Version_1.0.1": self.page("1.0.1", f'<div>Tomorrow! <span data-countdown="{self.LIVE}" data-format="day">12h</span></div>')}
+        self.asked, self.clock = [], self.LIVE - 3600
+
+        def fetch(page):
+            self.asked.append(page)
+            return self.pages[page]
+        for target, name, value in ((server, "C", c), (server, "PATCH_DIR", self.dir / "none"), (gamedata, "DIR", self.dir), (gamedata, "PAUSE_S", 0), (gamedata, "fetch", fetch), (server.time, "time", lambda: self.clock)):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.dict(server.STATUS)
+        p.start()
+        self.addCleanup(p.stop)
+
+    @staticmethod
+    def page(version, above="", below=""):
+        return f'<span data-countdown="1999999999"></span><h1>{version} Patch Notes</h1>{above}<h2>New</h2><li>Something.</li>{below}'
+
+    def look(self, evaluated="1.0.0c", hotfix=5):
+        server.write_json(server.C.patch_json, {"status": evaluated, "hotfix": hotfix})
+        self.asked.clear()
+        server.check_patch()
+        return server.patch_status()
+
+    def test_only_a_countdown_above_the_notes_counts(self):
+        self.assertEqual([gamedata.goes_live(self.pages[p]) for p in ("Version_1.0.0C", "Version_1.0.1")], [0, self.LIVE])
+        self.assertEqual([gamedata.goes_live(x) for x in ("", "<h1>1.0.1</h1>", self.page("1.0.1", below='<b data-countdown="1999999999">'), self.page("1.0.1", '<b data-countdown="soon">'))], [0] * 4)
+
+    def test_before_and_after(self):
+        s = self.look()
+        at = server.datetime.fromtimestamp(self.LIVE).strftime("%Y-%m-%d %H:%M:%S")
+        self.assertEqual((s["latest"], s["new"], s["coming"], server.patch_key()), ("1.0.0c Hotfix 5", [], {"name": "1.0.1", "time": at}, "1.0.0c"))
+        with self.assertRaisesRegex(RuntimeError, "No new patch notes"):
+            server.evaluate_patch()
+        self.clock = self.LIVE  # nobody has to look again
+        s = server.patch_status()
+        self.assertEqual((s["latest"], [n["name"] for n in s["new"]], s["coming"], server.patch_key()), ("1.0.1", ["1.0.1"], None, "1.0.1"))
+
+    def test_evaluated_too_early(self):
+        """1.14.2 did that. The newest patch is still the one the game has."""
+        s = self.look("1.0.1", 0)
+        self.assertEqual((s["status"], s["latest"], s["new"], s["coming"]["name"], server.patch_key()), ("1.0.1", "1.0.0c Hotfix 5", [], "1.0.1", "1.0.0c"))
+        self.assertEqual(self.asked, ["", "Version_1.0.1", "Version_1.0.0C"], "no older ones than needed")
+        self.clock = self.LIVE
+        s = self.look("1.0.1", 0)
+        self.assertEqual((s["latest"], s["new"], s["coming"], self.asked), ("1.0.1", [], None, ["", "Version_1.0.1"]))
+
+    def test_an_evaluated_version_the_start_page_does_not_name(self):
+        self.pages[""] = '<a href="/us/Version_1.0.0B">x</a>'
+        self.assertEqual((self.look()["latest"], self.asked), ("1.0.0c Hotfix 5", ["", "Version_1.0.0C"]))
+
+
 class Tree(Folder):
     def setUp(self):
         super().setUp()

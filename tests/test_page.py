@@ -43,6 +43,17 @@ class Damaged(Page):
         self.assertIn("kept.json: there was no backup", shown[0])
 
 
+class Patches(Page):
+    def test_a_patch_that_is_not_there_yet(self):
+        """It is no reason for the sign on the tab, and there is nothing to evaluate."""
+        shown = self.run_page("app.js", ["renderPatch"], """
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, esc = x => x, shortTime = x => x;
+            global.S = { patch: { status: '1.0.0c', latest: '1.0.0c', new: [], checked: '2026-12-23 09:05:00', coming: given } };
+            renderPatch();
+            return [$('#patch-new').innerHTML.replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '), $('#settings-new').textContent, $('#patch-evaluate').hidden];""", None, {"name": "1.0.1", "time": "2026-12-23 22:00:00"})
+        self.assertEqual(shown, [["Up to date · checked at 09:05", "", True], ["Up to date · checked at 09:05 1.0.1 comes on 2026-12-23 22:00:00", "", True]])
+
+
 class Styles(unittest.TestCase):
     def test_the_effect_leaves_room_for_the_name(self):
         """In the smallest window of the app a craft box is 300 pixels wide. A column as wide as its text broke “Greater Mind Rune” into three lines."""
