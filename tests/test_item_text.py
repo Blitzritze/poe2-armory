@@ -127,6 +127,22 @@ class Catalysts(unittest.TestCase):
         self.assertEqual(poeitem.counted(item), ["10% of Damage is taken from Mana before Life — Unscalable Value", "(An explanation with 5 metres)"])
 
 
+class Lines(unittest.TestCase):
+    """Which values of a comparison a line belongs to."""
+    def changes(self, cls, *lines, values=""):
+        item = poeitem.parse(f"Item Class: {cls}\nRarity: Rare\nX\nBase\n--------\n{values}Requires: Level 5\n--------\nItem Level: 80\n--------\n" + "\n".join(lines))
+        v = poeitem.compare(item, {}, {"level": 40, "act": 3, "base_attributes": {"str": 50, "dex": 50, "int": 50}, "quests": []})["variants"][0]
+        return {d["label"]: d["after"] for d in v["deltas"]}, {m["label"]: m["after"] for m in v["more"]}
+
+    def test_local_only_if_it_is_the_whole_line(self):
+        self.assertEqual(self.changes("Gloves", "25% increased Armour", "Break 40% increased Armour"), ({}, {"Break x% increased Armour": [40]}))
+        allies, hindered = "Allies in your Presence have 14% increased Attack Speed", "Enemies Hindered by you take 6% increased Physical Damage"
+        self.assertEqual(self.changes("Sceptres", allies, "14% increased Attack Speed")[1], {"Allies in your Presence have x% increased Attack Speed": [14], "x% increased Attack Speed (local to the weapon)": [14]})
+        self.assertEqual(self.changes("Wands", hindered)[1], {"Enemies Hindered by you take x% increased Physical Damage": [6]})
+        self.assertEqual(self.changes("Bows", "12% reduced Attack Speed", "+80 to Accuracy Rating", "+1.5% to Critical Hit Chance", "Adds 4 to 9 Fire Damage")[1],
+                         {"x% increased Attack Speed (local to the weapon)": [-12], "x to Accuracy Rating (local to the weapon)": [80], "x% to Critical Hit Chance (local to the weapon)": [1.5], "Adds x to x Fire Damage (local to the weapon)": [4, 9]})
+
+
 class OlderPanel(unittest.TestCase):
     """Until 1.12.1 the app did not know these mods. Whatever they gave became part of the base when the character panel was read, and must not count twice now."""
     LIFE = RING.replace("Sapphire", "Ruby").replace("Rings", "Belts") + '\n{ Prefix Modifier "Virile" (Tier: 1) — Life  — 20% Increased }\n+100(100-109) to maximum Life'
