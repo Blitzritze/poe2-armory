@@ -18,6 +18,7 @@ import urllib.request
 from collections import deque
 from pathlib import Path
 
+import network
 import translation
 
 VERSION = "1.0.0"  # a newer tree comes with an update of the app: raise this, then every installation loads it and keeps the old one until it is there
@@ -42,7 +43,7 @@ def _load(rel: str, target: Path) -> None:
     if OFFLINE:
         raise OSError("not loaded yet, and the app was started with --offline")
     req = urllib.request.Request(SOURCE + rel, headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with network.urlopen(req, timeout=30) as r:
         data = r.read()
     if rel.endswith(".webp") and data[:4] != b"RIFF" or rel.endswith(".json") and not isinstance(json.loads(data), dict):
         raise ValueError(f"{rel}: not the expected file")  # for example the login page of a Wi-Fi

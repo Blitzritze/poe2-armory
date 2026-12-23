@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import network
 import translation
 
 DIR = Path(__file__).resolve().parent / "icons"
@@ -172,12 +173,12 @@ OFFLINE = False  # --offline
 def _get(url: str, timeout: int = 20) -> bytes:
     if OFFLINE:
         raise OSError("offline")
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+    with network.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
         return r.read(8_000_000)
 
 
 def _text(url: str) -> str:
-    return _get(url, 45).decode("utf-8", "replace")
+    return _get(url).decode("utf-8", "replace")
 
 
 def _download(url: str, file: str) -> str:

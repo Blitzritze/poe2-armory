@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import gamedata
+import network
 import poeitem
 
 EE2_URL = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/"
@@ -151,7 +152,7 @@ def is_unknown_language(text: str | None) -> bool:
 # --- Reading the sources -------------------------------------------------------------------------
 
 def _fetch(url: str) -> str:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=gamedata.UA), timeout=45) as r:
+    with network.urlopen(urllib.request.Request(url, headers=gamedata.UA), timeout=20) as r:
         raw = r.read()
         text = (gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw).decode("utf-8", "replace")
     if url.startswith(DB_URL) and not url.endswith(".json") and "poe2db.tw" not in text:

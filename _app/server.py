@@ -57,6 +57,7 @@ import game_keys
 import game_language
 import item_card
 import item_summary
+import network
 import next_steps
 import search_builder
 import self_test
@@ -2556,7 +2557,7 @@ def facts_bones() -> list[str]:
 def facts_tree() -> list[str]:
     import urllib.request
     url = "https://api.github.com/repos/grindinggear/poe2-skilltree-export/tags"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=WIKI_UA), timeout=15) as r:
+    with network.urlopen(urllib.request.Request(url, headers=WIKI_UA), timeout=15) as r:
         names = [x["name"] for x in json.loads(r.read())]
     number = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))  # noqa: E731
     new = [n for n in names if re.fullmatch(r"\d+(\.\d+)+", n) and number(n) > number(tree.VERSION)]

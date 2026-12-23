@@ -20,6 +20,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import network
 import poeitem
 import translation
 
@@ -52,7 +53,7 @@ _CACHE: dict = {"key": None, "data": None, "index": {}}
 # --- Loading and reading pages -------------------------------------------------------------------
 
 def fetch(page: str) -> str:
-    with urllib.request.urlopen(urllib.request.Request(BASE_URL + page, headers=UA), timeout=45) as r:
+    with network.urlopen(urllib.request.Request(BASE_URL + page, headers=UA), timeout=20) as r:
         raw = r.read()
         if r.headers.get("Content-Encoding") == "gzip":
             raw = gzip.decompress(raw)
@@ -754,7 +755,7 @@ def charm_effects(source=None) -> dict[str, list[str]]:
 
 
 def _base_items(url: str = GEM_NAMES_URL) -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=45) as r:
+    with network.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
         raw = r.read()
         return gzip.decompress(raw) if r.headers.get("Content-Encoding") == "gzip" else raw
 
