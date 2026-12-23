@@ -356,6 +356,32 @@ class Rules(unittest.TestCase):
                     s = self.steps(item, *orbs)
                     self.assertEqual([o["does"] for o in s["divine"]["omens"]] if "divine" in s else None, does)
 
+    def test_an_orb_of_alchemy_keeps_a_fractured_modifier(self):
+        with mock.patch.dict(DATA, weights=[1000] * len(NORMAL)):
+            both, only, without = (self.steps(text("Magic", *mods), "Orb of Alchemy")["alchemy"] for mods in (("life", "locked"), ("locked",), ("life", "cold")))
+            for step, sort, loses, stays, new in ((both, "loses", [0], True, 3), (only, "open", [], True, 3), (without, "loses", [0, 1], False, 4)):
+                self.assertEqual((step["sort"], step["loses"], step["stays"]), (sort, loses, stays))
+                self.assertAlmostEqual(sum(m["chance"][0] for m in step["mods"]), new, delta=.01)
+                self.assertEqual("of the Bear" in self.come(step), not stays, "it is there already")
+
+    def test_a_line_that_changes_how_many_modifiers_fit(self):
+        """Serle's Triumph gives “+1 Suffix Modifier allowed”, and some rings and amulets have such a line themselves."""
+        three = ("fire", "cold", "light")
+        kinds = lambda item, *orbs: {do: s["kinds"] for do, s in self.steps(item, *orbs).items()}  # noqa: E731
+        self.assertEqual(kinds(text("Rare", "life", *three), "Exalted Orb"), {"exalt": ["prefix"]})
+        self.assertEqual(kinds(text("Rare", "life", *three, sockets="S", rune="+1 Suffix Modifier allowed"), "Exalted Orb"), {"exalt": ["prefix", "suffix"]})
+        self.assertEqual(kinds(text("Rare", "life", "mana", "shield", *three, sockets="S", rune="+1 Suffix Modifier allowed"), "Exalted Orb"), {"exalt": ["suffix"]}, "a seventh one")
+        ring = lambda rarity, line, *mods: text(rarity, *mods, kind="Rings").replace("Item Level: 34", f"Item Level: 34\n--------\n{{ Implicit Modifier }}\n{line}")  # noqa: E731
+        less, none, more = "-1 Prefix Modifier allowed", "-1 Prefix Modifier allowed\n-1 Suffix Modifier allowed", "+2 Prefix Modifiers allowed\n-2 Suffix Modifiers allowed"
+        orbs = ("Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted Orb")
+        self.assertEqual(kinds(ring("Normal", less), *orbs), {"transmute": ["suffix"]})
+        self.assertEqual(kinds(ring("Normal", none), *orbs), {})
+        self.assertEqual(kinds(ring("Rare", less, "life", "mana"), *orbs), {"exalt": ["suffix"]})
+        self.assertEqual(kinds(ring("Magic", more, "life"), *orbs), {"augment": ["prefix"], "regal": ["prefix", "suffix"]})
+        for line, n in ((less, 5), (none, 4), (more, 6), ("+1 Suffix Modifier allowed", 7), ("+10 to Strength", 6)):
+            self.assertEqual(crafts.places(poeitem.parse(ring("Rare", line, "life"))), n, line)
+        self.assertEqual(gamedata.enrich(poeitem.parse(ring("Rare", less, "life", "fire")))["open_affixes"], {"prefix": 1, "suffix": 2}, "also at the tiers and for the AI")
+
     def test_what_can_ruin_an_item(self):
         orbs = ("Vaal Orb", "Orb of Chance", "Divine Orb", "Fracturing Orb")
         sorts = lambda item: {k: s["sort"] for k, s in self.steps(item, *orbs).items()}  # noqa: E731
@@ -373,6 +399,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(way(text("Normal")), [("Orb of Transmutation", 1), ("Orb of Augmentation", 1), ("Regal Orb", 1), ("Exalted Orb", 3)])
         self.assertEqual(way(text("Magic", "life", "fire")), [("Regal Orb", 1), ("Exalted Orb", 3)])
         self.assertEqual(way(text("Rare", "life", "mana", "shield", "fire", "cold", "light")), [])
+        self.assertEqual(way(text("Magic", "life")), [("Orb of Augmentation", 1), ("Regal Orb", 1), ("Exalted Orb", 3)])
+        self.assertEqual(way(text("Rare", "life", "mana", "shield", "fire", "cold", "light", sockets="S", rune="+1 Suffix Modifier allowed")), [("Exalted Orb", 1)])
+        five = text("Normal", kind="Rings") + "\n--------\n{ Implicit Modifier }\n-1 Prefix Modifier allowed"
+        self.assertEqual(way(five), [("Orb of Transmutation", 1), ("Regal Orb", 1), ("Exalted Orb", 3)], "one while it is magic, five in the end")
 
     def test_the_item_without_a_modifier(self):
         item = crafts.loose(text("Rare", "life", "fire", "cold", rune="+60 to maximum Life", sockets="S"))

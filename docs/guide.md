@@ -166,11 +166,11 @@ Every modifier is calculated in the best tier an item of your level can have, in
 
 **From your stash** under an item shows what you can make of it with the currency, essences, bones, runes and catalysts you own. It works without an AI. In the loot tab it is under **More**, for kept items you open the line, and for what you wear there is **What you can craft with your stash** in the Character tab.
 
-At the top you see what it still takes to get to six modifiers. Below that the steps are in four groups:
+At the top you see what it still takes until the item has all modifiers it can have. That is six on most rare items, unless a line such as **+1 Suffix Modifier allowed** changes it. Below that the steps are in four groups:
 
 - **Certain:** you know the result, for example runes, essences on a magic item, or a castle material that raises a modifier of your choice by one tier.
 - **Random, but nothing is lost:** for example an Exalted Orb on a rare item with room. If only prefixes or only suffixes are open, the app says so.
-- **Random, and it can get worse:** for example a Chaos Orb. It shows which modifiers can go, the worst loss first. A fractured one always stays. Divine and Fracturing Orbs are here as well.
+- **Random, and it can get worse:** for example a Chaos Orb. It shows which modifiers can go, the worst loss first. A fractured one always stays. That is also true for an Orb of Alchemy: it then brings three new modifiers instead of four. Divine and Fracturing Orbs are here as well.
 - **Can ruin the item:** the Vaal Orb, and the Orb of Chance on a normal item. Afterwards the item can be gone, or hardly anything on it can be changed.
 
 Each step is one line: how likely it helps your build or makes the item worse, what it can bring and what it can cost. For an item you do not wear it also says how likely it becomes better than yours. Click the line to see the details. There every random step also names the **worst case**, for example which modifier you would miss most.

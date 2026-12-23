@@ -16,7 +16,6 @@ import poeitem
 import wanted
 
 KINDS = ("prefix", "suffix")
-MOST = {"Magic": 1, "Rare": wanted.MOST_AFFIXES}  # prefixes and suffixes each
 # Minimum Modifier Level of the normal, the Greater and the Perfect one. The game does not allow them on items below this level
 LEVELS = {"Orb of Transmutation": (0, 44, 70), "Orb of Augmentation": (0, 44, 70), "Regal Orb": (0, 35, 50), "Exalted Orb": (0, 35, 50), "Chaos Orb": (0, 35, 50)}
 LORDS = {"Omen of the Sovereign": "Ulaman", "Omen of the Liege": "Amanamu", "Omen of the Blackblooded": "Kurgal"}  # whose modifiers they bring, only on weapons and jewellery
@@ -64,7 +63,7 @@ NO_ARTIFICER = {"Sceptres"}  # the orb names martial weapons, wands, staves and 
 # For the AI, always English: what a step does, and the rules behind steps(). Whoever changes a rule there changes it here as well
 SAYS = {
     "rune": "rune for an empty socket", "quality": "makes the modifiers of one type stronger", "socket": "adds a socket for a rune", "essence": "makes it Rare and adds exactly this, keeps the rest", "upgrade": "raises a modifier of your choice by one tier, then the item is fractured",
-    "transmute": "makes it Magic with a random modifier", "augment": "adds a random modifier", "regal": "makes it Rare and adds a random modifier, keeps the rest", "alchemy": "makes it Rare with four random modifiers",
+    "transmute": "makes it Magic with a random modifier", "augment": "adds a random modifier", "regal": "makes it Rare and adds a random modifier, keeps the rest", "alchemy": "makes it Rare with four random modifiers, only a fractured one stays",
     "exalt": "adds a random modifier", "desecrate": "adds a modifier, you choose one of three", "perfect": "removes a random modifier and adds exactly this", "forgemark": "replaces a modifier of your choice with a random one of the same kind, then the item is fractured",
     "chaos": "removes a random modifier and adds a random one", "annul": "removes a random modifier", "divine": "rolls the values again within their ranges", "fracture": "locks a random modifier for good",
     "chance": "makes it Unique or destroys it", "vaal": "corrupts it, nobody knows how likely each result is",
@@ -72,8 +71,8 @@ SAYS = {
 SORTS = {"sure": "certain", "open": "nothing is lost", "loses": "can get worse", "ruin": "can ruin the item"}
 RULES = f"""What the currency does (rules of the app from the texts of the game):
 - Orb of Transmutation: Normal → Magic with 1 modifier. Orb of Augmentation: adds 1 to a Magic item. Magic has at most 1 prefix and 1 suffix, so the missing kind is certain to come.
-- Regal Orb: Magic → Rare, keeps what it has and adds 1. Exalted Orb: adds 1 to a Rare item. Rare has at most {MOST["Rare"]} prefixes and {MOST["Rare"]} suffixes; if one kind is full, the other one is certain to come.
-- Orb of Alchemy: Normal or Magic → Rare with 4 new modifiers, the old ones are lost.
+- Regal Orb: Magic → Rare, keeps what it has and adds 1. Exalted Orb: adds 1 to a Rare item. Rare has at most {wanted.MOST_AFFIXES} prefixes and {wanted.MOST_AFFIXES} suffixes, unless a line of the item changes that (“+1 Suffix Modifier allowed”); if one kind is full, the other one is certain to come.
+- Orb of Alchemy: Normal or Magic → Rare with 4 new modifiers, the old ones are lost. Only a fractured one stays and is one of the 4.
 - Chaos Orb: removes a random modifier and adds a random one. Orb of Annulment: removes a random one. Divine Orb: rolls the values again within their ranges. Fracturing Orb: locks a random modifier for good, needs at least {LEAST_TO_FRACTURE}. A fractured modifier never goes.
 - Greater and Perfect orbs only bring modifiers from level {LEVELS["Exalted Orb"][1]} and {LEVELS["Exalted Orb"][2]} on (Transmutation and Augmentation: {LEVELS["Orb of Transmutation"][1]} and {LEVELS["Orb of Transmutation"][2]}). They do not work on an item with a lower item level.
 - Essences: only on Magic, make it Rare and add their modifier. Perfect essences: only on Rare, remove a random modifier and add theirs. Neither works if the item has a modifier of the same group.
@@ -178,14 +177,14 @@ def chances(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
     return [(t["weight"] / all_, t["weight"] / known) if t["weight"] > NOT_ESTIMATED else (0, top / (known + top)) for t in tiers]
 
 
-def chances_of_four(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
-    """The same for an Orb of Alchemy: how likely each tier is among the four. One group only comes once and one kind three times, so this is played through."""
-    return None if chances(tiers, top) is None else _play(tuple((t["kind"], frozenset(t["groups"]), t["weight"]) for t in tiers), top)
+def chances_of_four(tiers: list[dict], top: int, room: dict[str, int], new: int) -> list[tuple[float, float]] | None:
+    """The same for an Orb of Alchemy: how likely each tier is among the new ones. One group only comes once and a kind only as often as there is room, so this is played through."""
+    return None if chances(tiers, top) is None else _play(tuple((t["kind"], frozenset(t["groups"]), t["weight"]) for t in tiers), top, tuple(room.items()), new)
 
 
 @functools.lru_cache(maxsize=32)  # it takes a moment, and the page asks again and again while it waits for the numbers
-def _play(tiers: tuple[tuple[str, frozenset, int], ...], top: int) -> list[tuple[float, float]]:
-    seen = []
+def _play(tiers: tuple[tuple[str, frozenset, int], ...], top: int, places: tuple[tuple[str, int], ...], new: int) -> list[tuple[float, float]]:
+    seen, room = [], dict(places)
     for unknown in (0, top):
         weights = list(itertools.accumulate(w if w > NOT_ESTIMATED else unknown for _, _, w in tiers))
         if not weights[-1]:
@@ -194,10 +193,10 @@ def _play(tiers: tuple[tuple[str, frozenset, int], ...], top: int) -> list[tuple
         for _ in range(ROUNDS):
             got: list[int] = []
             for n in dice.choices(range(len(tiers)), cum_weights=weights, k=40):
-                if sum(tiers[k][0] == tiers[n][0] for k in got) < MOST["Rare"] and not any(tiers[k][1] & tiers[n][1] for k in got):
+                if sum(tiers[k][0] == tiers[n][0] for k in got) < room[tiers[n][0]] and not any(tiers[k][1] & tiers[n][1] for k in got):
                     got.append(n)
                     hits[n] += 1
-                    if len(got) == 4:
+                    if len(got) == new:
                         break
         seen.append([h / ROUNDS for h in hits])
     return [(min(x), max(x)) for x in zip(*seen)]
@@ -305,7 +304,8 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     count = {k: sum(m["kind"] == k for m in own) for k in KINDS}
     unnamed = rarity != "Normal" and item.get("open_affixes") is None  # copied without Alt: prefixes and suffixes are not known
     groups = {g for m in own for g in ((m.get("info") or {}).get("groups") or [])}
-    free = lambda most: [k for k in KINDS if count[k] < most]  # noqa: E731
+    limit = {r: gamedata.most_affixes(item, r) for r in ("Magic", "Rare")}
+    free = lambda r: [k for k in KINDS if count[k] < limit[r][k]]  # noqa: E731
     everything, fractured = [n for n, m in enumerate(own) if "fractured" not in m["flags"]], any("fractured" in m["flags"] for m in own) or "Fractured Item" in item["flags"]
     out: list[dict] = []
     top = heaviest(item)
@@ -321,7 +321,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         """Those that change something: “only a suffix” does not, if nothing else has room or can go. gone: numbers of the prefixes and suffixes that can go."""
         levels = {_level(item, own[n]) or -1 - n for n in gone}  # one that is not known counts as another level
         bone = sum("desecrated" in own[n]["flags"] for n in gone)
-        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "removes desecrated": 0 < bone < len(gone), "same type": bool(own), "uses quality": bool(re.search(r"(?m)^Quality \(", item["text"])), "two": sum(MOST["Rare"] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1,
+        changes = {**dict.fromkeys(KINDS, len(kinds) > 1), "removes desecrated": 0 < bone < len(gone), "same type": bool(own), "uses quality": bool(re.search(r"(?m)^Quality \(", item["text"])), "two": sum(limit["Rare"][k] - count[k] for k in kinds) > 1, "takes two": len(gone) > 1, "removes lowest": len(levels) > 1,
                    **dict.fromkeys(("removes prefix", "removes suffix"), len({own[n]["kind"] for n in gone}) > 1)}
         return [{"name": n, "amount": has[n], "does": does} for n, (o, does) in OMENS.items() if o == orb and n in has and changes.get(does, True)]
 
@@ -337,8 +337,10 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         if found:
             out.append(_step(do, sort, found, **more))
 
-    def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, **more) -> None:
+    def come(do: str, sort: str, orb: str, kinds: list[str], taken: set | None = None, likely=chances, **more) -> None:
         """A step that adds random modifiers, one for each orb: a greater one has other chances."""
+        if not kinds:  # some amulets have no place for one as long as they are magic
+            return
         for o in orbs(orb, LEVELS.get(orb, (0,))):
             tiers, fits = draw(kinds, groups if taken is None else taken, o["least"]), omens(orb, kinds)
             for t in tiers:
@@ -347,7 +349,14 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
                 some = [t for t in tiers if t["kind"] == omen["does"]]
                 for t, c in zip(some, chances(some, top) or []):
                     t["with"][omen["name"]] = c
-            add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, (chances_of_four if do == "alchemy" else chances)(tiers, top)), omens=fits, **more)
+            add(do, sort, [o], kinds=kinds, mods=by_modifier(item, tiers, likely(tiers, top)), omens=fits, **more)
+
+    def alchemy() -> None:
+        """Four modifiers. A fractured one is locked, so it stays and is one of them."""
+        stay = [m for m in own if "fractured" in m["flags"]]
+        room = {k: n - sum(m["kind"] == k for m in stay) for k, n in limit["Rare"].items()}
+        come("alchemy", "loses" if everything else "open", "Orb of Alchemy", [k for k in KINDS if room[k] > 0], {g for m in stay for g in ((m.get("info") or {}).get("groups") or [])},
+             lambda tiers, top: chances_of_four(tiers, top, room, 4 - len(stay)), loses=everything, stays=bool(stay))
 
     def after_one(least: int, special: list[dict] | tuple = (), swapped: bool = False) -> list[dict]:
         """What can come if one of the own modifiers goes first. Its place is free then, and its group as well, so it can come back with another tier: "n" is its number.
@@ -356,7 +365,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         for n in everything:
             rest = [m for k, m in enumerate(own) if k != n]
             kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
-            room = [own[n]["kind"]] if swapped else [k for k in KINDS if sum(m["kind"] == k for m in rest) < MOST["Rare"]]
+            room = [own[n]["kind"]] if swapped else [k for k in KINDS if sum(m["kind"] == k for m in rest) < limit["Rare"][k]]
             tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + draw(room, kept, least)
             for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
                 again = {"n": n} if its & set(t["groups"]) else {}
@@ -400,15 +409,14 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
 
     # --- random, nothing is lost
     if rarity == "Normal":
-        come("transmute", "open", "Orb of Transmutation", [*KINDS])
-        come("alchemy", "open", "Orb of Alchemy", [*KINDS])
+        come("transmute", "open", "Orb of Transmutation", free("Magic"))
+        alchemy()
     if rarity == "Magic":
-        if kinds := free(MOST["Magic"]):
-            come("augment", "open", "Orb of Augmentation", kinds)
-        come("regal", "open", "Regal Orb", [*KINDS])
-        come("alchemy", "loses", "Orb of Alchemy", [*KINDS], set(), loses=everything)
+        come("augment", "open", "Orb of Augmentation", free("Magic"))
+        come("regal", "open", "Regal Orb", free("Rare"))
+        alchemy()
     if rarity == "Rare":
-        kinds = free(MOST["Rare"])
+        kinds = free("Rare")
         if kinds:
             come("exalt", "open", "Exalted Orb", kinds)
         bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)]
@@ -431,7 +439,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         # --- a modifier can be lost
         for name, mods in given("perfect").items():
             its_kinds = {_entry(e)["kind"] for e in data["perfect"] if e[0] == name and not groups & set(e[3])}  # the Essence of the Abyss can be both
-            full = {k for k in KINDS if count[k] >= MOST["Rare"] and its_kinds == {k}}  # then only one of the same kind can make room
+            full = {k for k in KINDS if count[k] >= limit["Rare"][k] and its_kinds == {k}}  # then only one of the same kind can make room
             if gone := [n for n in everything if not full or own[n]["kind"] in full]:
                 add("perfect", "loses", orbs(name), mods=mods, loses=gone, omens=omens("Essence", [*KINDS], gone), unsure=unknown)
         if where and not fractured and everything:
@@ -455,17 +463,22 @@ def short(found: list[dict]) -> dict | None:
     return {"names": names, **{k: sum(len(s["mods"]) for s in found if s["do"] == do) for k, do in (("runes", "rune"), ("catalysts", "quality"))}} if found else None
 
 
+def places(item: dict, rarity: str = "Rare") -> int:
+    """How many prefixes and suffixes fit on the item: mostly six on a rare one."""
+    return sum(gamedata.most_affixes(item, rarity).values())
+
+
 def way(item: dict, stash: dict) -> list[dict]:
-    """What it takes from here to six modifiers without losing one: [{"name", "need", "has"}]"""
+    """What it takes from here until every place for a modifier is taken, without losing one: [{"name", "need", "has"}]"""
     gamedata.enrich(item)
     if item["rarity"] not in ("Normal", "Magic", "Rare") or LOCKED & set(item["flags"]) or item["class"] in wanted.SKIPPED or item["rarity"] != "Normal" and item.get("open_affixes") is None:
         return []
-    n = len(affixes(item))
-    need = {"Orb of Transmutation": 1, "Orb of Augmentation": 1, "Regal Orb": 1, "Exalted Orb": 3}
-    if item["rarity"] != "Normal":
-        need["Orb of Transmutation"] = 0
-        need["Orb of Augmentation"] = max(0, 2 - n) if item["rarity"] == "Magic" else 0
-    if item["rarity"] == "Rare":
-        need.update({"Regal Orb": 0, "Exalted Orb": max(0, 2 * MOST["Rare"] - n)})
+    normal, magic, rare = item["rarity"] == "Normal", places(item, "Magic"), places(item, "Rare")
+    if normal and not magic:  # a few amulets have no place for a modifier as long as they are magic
+        return []
+    n = 1 if normal else len(affixes(item))  # an Orb of Transmutation brings the first one
+    need = {"Orb of Transmutation": int(normal), "Orb of Augmentation": 0, "Regal Orb": 0, "Exalted Orb": max(0, rare - n)}
+    if item["rarity"] != "Rare":
+        need.update({"Orb of Augmentation": max(0, magic - n), "Regal Orb": 1, "Exalted Orb": max(0, rare - max(n, magic) - 1)})
     usable = lambda o: [x for x, low in zip((o, f"Greater {o}", f"Perfect {o}"), LEVELS[o]) if low <= (item.get("ilvl") or 0)]  # noqa: E731
     return [{"name": o, "need": k, "has": sum((stash.get(x) or {}).get("amount") or 0 for x in usable(o))} for o, k in need.items() if k]

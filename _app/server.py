@@ -4424,7 +4424,7 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     for t in (t for s in found for m in s["mods"] for t in m.get("tiers") or []):  # only for the calculation above
         for k in ("after", "with", "groups", "name", "kind"):
             t.pop(k, None)
-    return {**out, "steps": found, "way": crafts.way(item, stash)}
+    return {**out, "steps": found, "way": crafts.way(item, stash), "places": crafts.places(item)}
 
 
 OTHER_WORDS = {"es": "Energy Shield", "mana": "Mana", "spirit": "Spirit", "life_regen": "Life regeneration", "mana_regen": "Mana regeneration", "move": "movement speed"}

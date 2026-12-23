@@ -15,7 +15,7 @@ const CRAFT_SAYS = {
   transmute: () => L('Makes it magic with a random modifier'),
   augment: craftOne,
   regal: () => L('Makes it rare and adds a random modifier. What it has stays'),
-  alchemy: s => s.sort === 'loses' ? L('Makes it rare with four new modifiers. What it has is lost') : L('Makes it rare with four random modifiers'),
+  alchemy: s => s.stays ? L('Makes it rare with four modifiers. The fractured one stays, the others are new') : s.sort === 'loses' ? L('Makes it rare with four new modifiers. What it has is lost') : L('Makes it rare with four random modifiers'),
   exalt: craftOne,
   desecrate: s => s.sort === 'loses' ? L('Removes a random modifier. For it you choose one of three at the Well of Souls') : L('Adds a modifier, you choose one of three at the Well of Souls'),
   perfect: () => L('Removes a random modifier and adds exactly this'),
@@ -30,7 +30,7 @@ const CRAFT_SAYS = {
 // Bad luck. what: the modifier that would be missed most, with its effect. Empty if nobody knows which one that is
 const CRAFT_WORST = {
   open: () => L('Worst case: a modifier that does not help you, and its place is taken.'),
-  alchemy: s => s.sort === 'loses' ? L('Worst case: everything it has is gone, and the new modifiers do not help you.') : L('Worst case: four modifiers that do not help you.'),
+  alchemy: s => s.stays ? L('Worst case: only the fractured modifier stays, and the new ones do not help you.') : s.sort === 'loses' ? L('Worst case: everything it has is gone, and the new modifiers do not help you.') : L('Worst case: four modifiers that do not help you.'),
   chaos: (s, what) => what && L`Worst case: you lose ${what} and get a modifier that does not help you.`,
   perfect: (s, what) => what && L`Worst case: you lose ${what}.`,
   annul: (s, what) => what && L`Worst case: you lose ${what}.`,
@@ -43,7 +43,7 @@ const CRAFT_WORST = {
 // The same in a few words, for the line of a folded step. cost: what goes with the modifier that would be missed most
 const CRAFT_RISK = {
   rune: s => s.maybe ? L('only if a socket is empty') : '',
-  alchemy: s => s.sort === 'loses' ? L('costs everything it has') : '',
+  alchemy: s => s.sort !== 'loses' ? '' : s.stays ? L('costs everything except the fractured modifier') : L('costs everything it has'),
   forgemark: () => L('costs a modifier of your choice'),
   fracture: () => L('can lock the wrong modifier'),
   divine: () => L('values can drop'),
@@ -106,7 +106,7 @@ function craftStep(s, d) {
   const useful = numbers ? rows.filter(helps) : rows, useless = numbers ? rows.filter(m => !helps(m)) : [];  // bad luck belongs to it, so the rest is listed as well
   const count = !numbers || d.pending ? '' : `<div class="small">${useful.length ? L`${rows.length} modifiers can come, ${useful.length} of them help your build noticeably.` : L('Nothing that can come helps your build noticeably.')}</div>`;
   const gross = numbers && useful.length && s.loses.length ? `<div class="small quiet">${L('What you lose is not deducted from these numbers.')}</div>` : '';
-  const why = s.do === 'desecrate' ? L('There are no chances here, because it is not known how the three are drawn.') : s.do === 'forgemark' ? L('There are no chances here, because it is not known how likely each one is.') : s.do === 'alchemy' && rows.some(m => m.chance) ? L('The chances say how likely a modifier is among the four.') : '';
+  const why = s.do === 'desecrate' ? L('There are no chances here, because it is not known how the three are drawn.') : s.do === 'forgemark' ? L('There are no chances here, because it is not known how likely each one is.') : s.do === 'alchemy' && rows.some(m => m.chance) ? L('The chances say how likely a modifier is among the new ones.') : '';
   return craftFrame(s, d, count + gross + (why ? `<div class="small quiet">${why}</div>` : '') + craftList(s, d, 'more', useful, draw) +  // Path of Building does not see every use, for example more rarity, so it is not called useless
     (useless.length ? craftFold(s, d, 'useless', L`Hardly changes your numbers (${useless.length})`, useless.map(draw).join('')) : ''));
 }
@@ -155,7 +155,7 @@ function wantedLoss(e) {
 function craftHtml(d) {
   if (d.error) return infoBox([esc(LS(d.error))]);
   const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : '';
-  const way = d.way.length ? `<div class="small quiet">${L`To six modifiers: ${d.way.map(w => `${w.need}× ${esc(G(w.name))} <span class="${w.has < w.need ? 'minus' : ''}">(${L`you have ${fmt(w.has)}`})</span>`).join(' → ')}`}</div>` : '';
+  const way = d.way.length ? `<div class="small quiet">${L`To ${d.places} modifiers: ${d.way.map(w => `${w.need}× ${esc(G(w.name))} <span class="${w.has < w.need ? 'minus' : ''}">(${L`you have ${fmt(w.has)}`})</span>`).join(' → ')}`}</div>` : '';
   const numbers = d.steps.some(s => s.mods.some(m => m.effect));
   const source = craftSource(d);
   return way + (source ? `<div class="small craft-source">${source}</div>` : '') + CRAFT_SORTS.map(([sort, title]) => {

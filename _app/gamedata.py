@@ -452,13 +452,20 @@ def with_tiers(text: str) -> str:
     return "\n".join(result)
 
 
+def most_affixes(item: dict, rarity: str) -> dict[str, int]:
+    """How many prefixes and suffixes the item can have with this rarity. Some rings and amulets and a rune change it: “+1 Suffix Modifier allowed”."""
+    each = {"Magic": 1, "Rare": 2 if item.get("class") == "Jewels" else 3}.get(rarity, 0)
+    out = {"prefix": each, "suffix": each}
+    for n, kind in re.findall(r"(?m)^([+-]\d+) (Prefix|Suffix) Modifiers? allowed\b", item.get("text") or ""):
+        out[kind.lower()] += int(n)
+    return {k: min(max(n, 0), 2 * each) for k, n in out.items()}
+
+
 def open_affixes(item: dict) -> dict | None:
     """Open prefixes and suffixes (only for identified magic and rare items with names of mods)."""
-    limit = {"Magic": 1, "Rare": 2 if item.get("class") == "Jewels" else 3}.get(item.get("rarity"))
-    if not limit or "Unidentified" in item.get("flags", []) or not any(m.get("name") for m in item["mods"]):
+    if item.get("rarity") not in ("Magic", "Rare") or "Unidentified" in item.get("flags", []) or not any(m.get("name") for m in item["mods"]):
         return None
-    p, s = (sum(1 for m in item["mods"] if m["kind"] == a) for a in ("prefix", "suffix"))
-    return {"prefix": max(0, limit - p), "suffix": max(0, limit - s)}
+    return {k: max(0, most - sum(m["kind"] == k for m in item["mods"])) for k, most in most_affixes(item, item["rarity"]).items()}
 
 
 def enrich(item: dict | None) -> dict | None:
