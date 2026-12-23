@@ -739,6 +739,15 @@ class TakingOver(unittest.TestCase):
         with mock.patch.object(server, "write_json", locked), self.assertRaises(PermissionError):
             server.undo_pob_code()
         self.assertEqual(self.files(), now)
+        with mock.patch.object(server, "add_to_history", mock.Mock(side_effect=OSError("full"))):  # the last thing that is written
+            with self.assertRaises(OSError):
+                server.undo_pob_code()
+            self.assertEqual(self.files(), now)
+            server.C.before_code.unlink()
+            now = self.files()
+            with self.assertRaises(OSError):
+                self.take("Briarwen", "all")
+            self.assertEqual(self.files(), now)
 
     def test_new_character(self):
         for p in (server.C.gear, server.C.skills, server.C.character):

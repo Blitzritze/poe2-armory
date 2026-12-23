@@ -3810,7 +3810,7 @@ def check_build_files(chosen: list[dict]) -> dict:
 def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
     """Stores the files as target trees, guide gems and guide gear. The previous state is kept for “Undo”."""
     builds = [b for b in read_build_files(chosen) if b["target"] != "skip"]  # may load the names of the gems
-    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build):
+    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build, C.history):
         plan, give_way = build_plan(builds)
         status, gems, gear = tree.read(C.tree), read_guide_gem_file(), read_json(C.guide_gear, {"acts": {}})
         before, after = {p: {} for p in BUILD_PARTS}, {p: {} for p in BUILD_PARTS}
@@ -3849,7 +3849,7 @@ def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
             raise RuntimeError("There is nothing to read in.")
         write_json(C.before_build, {"time": now(), "files": [b["name"] for b in builds], "before": before, "after": after})
         _write_guide(status, gems, gear, after)
-    add_to_history(f"Build files read in: {', '.join(b['name'] for b in builds)}")
+        add_to_history(f"Build files read in: {', '.join(b['name'] for b in builds)}")
     return {**build_files(), "text": build_file.as_text(builds), "link": next((b["link"] for b in builds if b["link"]), "")}
 
 
@@ -3861,7 +3861,7 @@ def _write_guide(status: dict, gems: dict, gear: dict, changed: dict) -> None:
 
 def undo_build_files() -> dict:
     """Puts back what the last import replaced. Whatever you have changed since then stays."""
-    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build):
+    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build, C.history):
         last = read_json(C.before_build, {})
         if not last:
             raise RuntimeError("There is nothing to undo.")
@@ -3885,7 +3885,7 @@ def undo_build_files() -> dict:
                     d[k] = old
         _write_guide(status, gems, gear, undone)
         C.before_build.unlink(missing_ok=True)
-    add_to_history(f"Build files undone: {', '.join(last['files'])}")
+        add_to_history(f"Build files undone: {', '.join(last['files'])}")
     return {**build_files(), "kept": list(dict.fromkeys(kept))}
 
 
@@ -4078,23 +4078,23 @@ def worn_text(raw: dict, slot: str) -> str:
 def import_pob_code(d: dict) -> dict:
     """Takes over the chosen parts: {"slots": [slots], "skills", "passives", "quests", "values", "who": yes or no}. The previous state is kept for “Undo”."""
     r = read_pob_code(d)  # may load the names of the gems and the passive tree
-    with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, archive_file()):
+    with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, C.history, archive_file()):
         done = _import_pob_code(r, d.get("parts") or {})
+        for kind, n in done.items():
+            if kind == "gear":
+                add_to_history(f"Items read from Path of Building 2: {n}")
+            elif kind == "skills":
+                add_to_history(f"Skills read from Path of Building 2: {n}")
+            elif kind == "who":
+                add_to_history("Level and class read from Path of Building 2.")
+            elif kind == "quests":
+                add_to_history(f"Quest rewards read from Path of Building 2: {n}")
+            elif kind == "values":
+                add_to_history(f"Character panel read from Path of Building 2: level {r['values']['level']}, {r['values']['life']} Life.")
     if "skills" in done:
         load_missing_supports()
     if "values" in done:
         remember_sync()
-    for kind, n in done.items():
-        if kind == "gear":
-            add_to_history(f"Items read from Path of Building 2: {n}")
-        elif kind == "skills":
-            add_to_history(f"Skills read from Path of Building 2: {n}")
-        elif kind == "who":
-            add_to_history("Level and class read from Path of Building 2.")
-        elif kind == "quests":
-            add_to_history(f"Quest rewards read from Path of Building 2: {n}")
-        elif kind == "values":
-            add_to_history(f"Character panel read from Path of Building 2: level {r['values']['level']}, {r['values']['life']} Life.")
     return {**pob_last(), "done": list(done)}
 
 
@@ -5032,10 +5032,10 @@ def undo_pob_code() -> dict:
         if not last:
             raise RuntimeError("There is nothing to undo.")
         file = C.archive / Path((last["before"].get("archive") or ["-"])[0]).name
-        with all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, file):
+        with all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, C.history, file):
             kept = _undo_pob_code(last["before"], last["after"], file)
             C.before_code.unlink(missing_ok=True)
-    add_to_history("Path of Building 2: the last import is undone.")
+            add_to_history("Path of Building 2: the last import is undone.")
     return {**pob_last(), "kept": list(dict.fromkeys(kept))}
 
 

@@ -151,12 +151,12 @@ class Passives(Case):
 
     def test_attributes_in_the_text(self):
         for text, expected in (("Allocate Strength", "str"), ("<m>{<blue>{Intelligence +5 is recommended}}", "int"), ("Attribut: Geschick", "dex"), ("Strength or Dexterity", None),
+                               (f"<rgb({'9' * 5000}, 1, 1)>{{Attribute}} is recommended", None),
                                ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}", "str"),
                                ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}", None)):
             t = self.passives("id2", {"id": "id3", "additional_text": text})
             self.assertEqual(t["attributes"], {"3": expected} if expected else {}, text)
         self.assertEqual((t["steps"], t["notes"], t["open_attributes"]), ([[0, 100, {"3": 2}]], {}, 1))
-                               (f"<rgb({'9' * 5000}, 1, 1)>{{Attribute}} is recommended", None),
 
     def test_one_file_for_the_whole_campaign(self):
         """The same node has one entry for each part of the campaign, later in a weapon set."""
@@ -417,11 +417,13 @@ class Import(Case):
             if p == server.C.guide_gear:
                 raise OSError(28, "No space left on device")
             write(p, d)
+        no_history = mock.Mock(side_effect=OSError(28, "No space left on device"))
         for action in (lambda: server.import_build_files([self.file("Act 1", 2, 3), self.file("Act 2", 3)], self.ALL), server.undo_build_files):
-            before = self.stored(), server.read_json(server.C.before_build, None)
-            with mock.patch.object(server, "write_json", full), self.assertRaises(OSError):
-                action()
-            self.assertEqual((self.stored(), server.read_json(server.C.before_build, None)), before)
+            for name, function in (("write_json", full), ("add_to_history", no_history)):
+                before = self.stored(), server.read_json(server.C.before_build, None)
+                with mock.patch.object(server, name, function), self.assertRaises(OSError):
+                    action()
+                self.assertEqual((self.stored(), server.read_json(server.C.before_build, None)), before, name)
         self.assertEqual(server.undo_build_files()["kept"], [])
 
     def test_only_some_parts(self):
