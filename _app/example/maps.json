@@ -1,0 +1,57 @@
+{
+ "runs": [
+  {
+   "id": "MapBackwash",
+   "seed": "8",
+   "name": "Backwash",
+   "level": 65,
+   "start": "2026-12-17 21:05:10",
+   "end": "2026-12-17 21:12:55",
+   "seconds": 455,
+   "deaths": 0,
+   "items": [
+    "Grim Locket"
+   ]
+  },
+  {
+   "id": "MapSavanna",
+   "seed": "8",
+   "name": "Savannah",
+   "level": 65,
+   "start": "2026-12-18 12:31:02",
+   "end": "2026-12-18 12:38:40",
+   "seconds": 458,
+   "deaths": 1,
+   "items": []
+  },
+  {
+   "id": "MapHiddenGrotto",
+   "seed": "13",
+   "name": "Hidden Grotto",
+   "level": 66,
+   "start": "2026-12-18 12:44:19",
+   "end": "2026-12-18 12:50:41",
+   "seconds": 382,
+   "deaths": 0,
+   "items": [
+    "Stout Spined Bracers"
+   ]
+  },
+  {
+   "id": "MapBloomingField",
+   "seed": "14",
+   "name": "Blooming Field",
+   "level": 66,
+   "start": "2026-12-18 14:02:00",
+   "end": "2026-12-18 14:02:00",
+   "seconds": 0,
+   "deaths": 0,
+   "items": [
+    "Storm Loop"
+   ]
+  }
+ ],
+ "active": true,
+ "inside_since": "2026-12-18 14:02:00",
+ "log_until": "2026-12-18 14:02:00"
+}

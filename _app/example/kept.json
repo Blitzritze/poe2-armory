@@ -1,0 +1,28 @@
+{
+ "items": [
+  {
+   "id": "1489a26b3e51",
+   "time": "2026-12-17 14:22:38",
+   "found": "2026-12-17 12:30:23",
+   "text": "Item Class: Gloves\nRarity: Rare\nEntropy Vise\nGoldcast Cuffs\n--------\nArmour: 57 (augmented)\nEnergy Shield: 18 (augmented)\n--------\nRequires: Level 33, 24 Str, 24 Int\n--------\nSockets: S \n--------\nItem Level: 38\n--------\n{ Prefix Modifier \"Smoking\" (Tier: 7) — Damage, Elemental, Fire, Attack }\nAdds 8(6-8) to 11(10-13) Fire damage to Attacks\n{ Prefix Modifier \"Infixed\" (Tier: 7) — Armour, Energy Shield }\n17(15-26)% increased Armour and Energy Shield\n{ Prefix Modifier \"Stout\" (Tier: 5) — Life }\n+65(60-79) to maximum Life\n{ Suffix Modifier \"of Menace\" (Tier: 5) — Critical }\n13(10-14)% increased Critical Hit Chance",
+   "vendor": null,
+   "reason": ""
+  },
+  {
+   "id": "e54cdcf07f7a",
+   "time": "2026-12-17 14:22:38",
+   "found": "2026-12-17 14:16:03",
+   "text": "Item Class: Rings\nRarity: Rare\nBlight Grip\nSapphire Ring\n--------\nRequires: Level 20\n--------\nItem Level: 38\n--------\n{ Implicit Modifier — Elemental, Cold, Resistance }\n+25(20-30)% to Cold Resistance\n--------\n{ Prefix Modifier \"Sanguine\" (Tier: 6) — Life }\n+38(30-39) to maximum Life\n{ Prefix Modifier \"Fleet\" (Tier: 6) — Evasion }\n+72(52-79) to Evasion Rating\n{ Suffix Modifier \"of the Bear\" (Tier: 6) — Attribute }\n+13(13-16) to Strength",
+   "vendor": null,
+   "reason": ""
+  },
+  {
+   "id": "be98a575acb8",
+   "time": "2026-12-17 19:43:46",
+   "found": "2026-12-17 19:40:47",
+   "text": "Item Class: Charms\nRarity: Unique\nValako's Roar\nTopaz Charm\n--------\nLasts 4 Seconds\nConsumes 20 of 40 Charges on use\nCurrently has 0 Charges\n+25% to Lightning Resistance\n--------\nRequires: Level 5\n--------\nItem Level: 39\n--------\n{ Implicit Modifier }\nUsed when you take Lightning damage from a Hit\n--------\n{ Unique Modifier }\n33(30-40)% increased Charges gained\n{ Unique Modifier — Charm }\nGrants a Frenzy Charge on use — Unscalable Value\n--------\nThe sea swells, the sky thunders; two ships tilt at odds.\nFlashes of light show only swinging axes... and a grin.\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.",
+   "vendor": null,
+   "reason": ""
+  }
+ ]
+}

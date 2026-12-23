@@ -1,0 +1,60 @@
+===== 2026-12-18 13:12:40 =====
+Item Class: Waystones
+Rarity: Rare
+Dread Passage
+Waystone (Tier 5)
+--------
+Waystone Tier: 5
+Item Rarity: +22% (augmented)
+Monster Pack Size: +12% (augmented)
+Waystone Drop Chance: +85% (augmented)
+--------
+Item Level: 69
+--------
+{ Prefix Modifier "Armoured" (Tier: 1) }
+Monsters are Armoured
+{ Prefix Modifier "Chilling" (Tier: 2) }
+Monsters deal 24% of Damage as Extra Cold
+{ Suffix Modifier "of Smothering" (Tier: 1) }
+Players have 40% less Recovery Rate of Life and Energy Shield
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+
+===== 2026-12-18 13:41:22 · Vendor =====
+Item Class: Boots
+Rarity: Magic
+Stallion's Studded Boots of the Storm
+--------
+Evasion Rating: 102
+--------
+Requires: Level 28, 46 Dex
+--------
+Sockets: S 
+--------
+Item Level: 40
+--------
+{ Prefix Modifier "Stallion's" (Tier: 4) — Speed }
+20% increased Movement Speed
+{ Suffix Modifier "of the Storm" (Tier: 6) — Elemental, Lightning, Resistance }
++18(16-20)% to Lightning Resistance
+
+===== 2026-12-18 13:58:07 =====
+Item Class: Rings
+Rarity: Rare
+Storm Loop
+Sapphire Ring
+--------
+Requires: Level 30
+--------
+Item Level: 38
+--------
+{ Implicit Modifier — Elemental, Cold, Resistance }
++26(20-30)% to Cold Resistance
+--------
+{ Prefix Modifier "Robust" (Tier: 3) — Life }
++88(80-99) to maximum Life
+{ Suffix Modifier "of the Thunderhead" (Tier: 5) — Elemental, Lightning, Resistance }
++23(21-25)% to Lightning Resistance
+{ Suffix Modifier "of the Drake" (Tier: 6) — Elemental, Fire, Resistance }
++18(16-20)% to Fire Resistance
+

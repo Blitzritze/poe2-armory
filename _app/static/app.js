@@ -16,10 +16,14 @@ const TWO_HANDED = ['Staves', 'Quarterstaves', 'Bows', 'Crossbows', 'Talismans',
 let S = null, stateText = '', dropsHash = null, drops = [], kept = [], instanceStart = null;
 let INVENTORY = null, LAYOUT = null;
 
+// While the tour is there (intro.js), this page shows an example character. Every request says so, the rest of the app goes on with the real one
+const TOUR = (() => { try { return JSON.parse(sessionStorage.getItem('armory-tour')); } catch { return null; } })();
+const WHOSE = TOUR ? { 'X-Example': '1' } : {};
+
 async function api(path, data, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
-  const opt = data === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN }, body: JSON.stringify(data),
+  const opt = data === undefined ? { headers: WHOSE } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(data),
   };
   const r = await fetch(path, opt);
   if (r.status === 403 && data !== undefined && retry) {
@@ -53,7 +57,7 @@ const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
 // Words of the character panel are English like in an English game. If game and app have the same language, they are in that language
 const panelWord = t => (!window.LANGUAGE.key.endsWith('+game') ? t : L(t) !== t ? L(t) : LS(t));
 const gameWord = t => (G(t) === t ? panelWord(t) : G(t)); // any word that stands in the game as well: always as it is there
-const loadJson = p => fetch(p).then(r => r.json());
+const loadJson = p => fetch(p, { headers: WHOSE }).then(r => r.json());
 
 // ---------- Markdown (small, enough for the answers of the AI) ----------
 function inline(t) {
@@ -375,7 +379,7 @@ function lootCard(d) {
   if (!it) return `<div class="loot-card"><pre>${esc(d.text)}</pre></div>`;
   if (d.waystone) return waystoneCard(d);
   const market = d.market, fromVendor = !market && d.vendor, forSale = fromVendor || !!market, extra = `extra-${d.id}`;
-  const state = [d.example ? `<b>${L('Example')}</b>` : '', d.verdict ? L`<span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '',
+  const state = [d.verdict ? L`<span class="verdict u-${d.verdict.toLowerCase()}" title="Last AI verdict on this item">AI: ${esc(LS(d.verdict))}</span>` : '',
     market ? marketChip(market) : '', fromVendor ? L('<span class="source-vendor">Vendor item</span>') : ''].filter(Boolean).join(' · ');
   let r = state ? `<div class="cmp-header">${state}</div>` : '';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
@@ -396,7 +400,7 @@ function lootCard(d) {
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button>` + moreButton(extra) + '</div>' +
     `<div class="loot-extra" id="${extra}" ${openParts.has(extra) ? '' : 'hidden'}><div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category} · ${wikiLink(wikiName(it))}` +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>' +
-    baseHtml(d.base) + tiersHtml(it) + craftBox(d.example ? 'example' : 'loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
+    baseHtml(d.base) + tiersHtml(it) + craftBox('loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div><div class="window comparison">${r}</div></div>`;
 }
 // Items from a game in another language need a moment, when their type is copied for the first time
@@ -409,10 +413,9 @@ function renderLoot() {
   const list = $('#loot-list'), remaining = {};
   $$('.ai-answer[id^="answer-"]', list).forEach(el => { if (el.innerHTML) remaining[el.id] = el.innerHTML; });
   lootInfo();
-  const example = window.introItem?.('loot');  // while the tour is there (intro.js)
-  $('#all-check').hidden = $('#all-archive').hidden = !drops.length && !example;
-  $('[data-more="loot-extra"]').toggleAttribute('data-ai', !drops.length && !example);  // without loot only the AI has something to do there
-  list.innerHTML = drops.length || example ? pobProblem() + [...drops, example].filter(Boolean).reverse().map(lootCard).join('')
+  $('#all-check').hidden = $('#all-archive').hidden = !drops.length;
+  $('[data-more="loot-extra"]').toggleAttribute('data-ai', !drops.length);  // without loot only the AI has something to do there
+  list.innerHTML = drops.length ? pobProblem() + drops.slice().reverse().map(lootCard).join('')
     : L`<div class="empty-note${kept.length ? ' small-empty' : ''}">No new loot. Press Ctrl+Alt+C on an item in the game and it shows up here right away.</div>`;
   // None of the items it is about is left: kept, equipped or archived
   if (checked.length && !$('#ai-all .thinking') && !drops.some(d => checked.includes(d.id))) { checked = []; $('#ai-all').innerHTML = ''; }
@@ -443,9 +446,8 @@ function keptRow(a) {
     L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;
 }
 function renderKept() {
-  const all = [...kept, window.introItem?.('kept')].filter(Boolean);
-  $('#kept').hidden = !all.length;
-  $('#kept-list').innerHTML = all.reverse().map(keptRow).join('');
+  $('#kept').hidden = !kept.length;
+  $('#kept-list').innerHTML = kept.slice().reverse().map(keptRow).join('');
 }
 $('#kept-check').addEventListener('click', e => askAi($('#ai-kept'), '/api/ai/kept', {}, e.target, L('Kept items')));
 $('#kept').addEventListener('click', async e => {
@@ -820,7 +822,7 @@ async function poll(force) {
 }
 const allScripts = new Promise(done => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', done); else done(); });  // the other files draw most of the tabs
 Promise.all([loadJson('/static/layout/inventory.json'), loadJson('/static/layout/stash.json'), allScripts])
-  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; setInterval(poll, 2000); poll(true).then(() => { if (!S) return; renderCharacter(true); window.preloadTabs(); }); });
+  .then(([i, l]) => { INVENTORY = i; LAYOUT = l; setInterval(poll, 2000); poll(true).then(() => { if (!S) return; renderCharacter(true); window.preloadTabs().then(() => window.introReady?.()); }); });
 {
   const [first, sub] = location.hash.slice(1).split('/'), tab = OLD_TABS[first] || first;
   if (tab === 'setup') window.SETUP_START = +sub || 0;  // #setup/3 opens the setup at step 3

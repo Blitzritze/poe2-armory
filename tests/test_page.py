@@ -436,6 +436,7 @@ class WordsOfTheGame(Page):
         """The words of the game are loaded from poe2db.tw and stand in the page as they are."""
         shown = self.run_page("app.js", ["api"], """
             globalThis.window = { TOKEN: 'x', dispatchEvent() {} };
+            const WHOSE = {};
             let gameTexts = 'de', gameLanguage = 'de', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
             const L = x => x, LS = x => x;
             globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ in_game: { Quality: 'Qualität<img src=x onerror=alert(1)>', Rings: 'Ringe' } }) });

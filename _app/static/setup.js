@@ -49,13 +49,14 @@ window.setupState = j => {
   k.hidden = !(e.total && e.done < e.total);
   k.textContent = L`Setup ${e.done}/${e.total}`;
   k.classList.toggle('gold', !!e.open);
-  if (!SETUP.autoShown) {
+  if (TOUR) k.hidden = true;  // the setup goes on after the tour
+  else if (!SETUP.autoShown) {
     SETUP.autoShown = true;
     const remembered = sessionStorage.getItem('setup-step') ?? window.SETUP_START ?? null;
     if (remembered !== null) {
       const code = sessionStorage.getItem('setup-pob');  // the character of this code has just been created
       sessionStorage.removeItem('setup-step'); sessionStorage.removeItem('setup-pob');
-      openSetup(+remembered).then(() => code && setupFromCode(code));
+      openSetup(+remembered).then(() => code && setupFromCode(code)).then(setupOffer);
     }
     else if (e.open && !e.later) openSetup(0);
   }
@@ -382,6 +383,8 @@ function setupClassChoice() {
   sel.innerHTML = L('<option value="">none yet</option>') + (k?.ascendancies || []).map(a => `<option value="${esc(a)}" ${a === value ? 'selected' : ''}>${esc(G(a))}</option>`).join('');
   setupPortrait();
 }
+// The character is there: the first time, the app asks whether somebody would like to see it now. After the tour the setup goes on where it was
+const setupOffer = () => (setupStep('character')?.done ? window.introOffer(() => sessionStorage.setItem('setup-step', SETUP.step)) : null);
 function setupPortrait() {
   const box = $('#setup-portrait');
   if (box) box.innerHTML = [$('#setup-class')?.value, $('#setup-asc')?.value].filter(Boolean)
@@ -438,7 +441,8 @@ $('#setup').addEventListener('click', async e => {
         if (code) try { sessionStorage.setItem('setup-pob', code); } catch { /* too large: the code has to be pasted once more */ }
         sessionStorage.setItem('setup-step', SETUP_STEPS.indexOf(S.ai.missing && !S.ai.declined ? 'ai' : 'build')); location.reload(); return;
       }
-      return code ? setupFromCode(code) : setupGo(SETUP.step + 1);
+      await (code ? setupFromCode(code) : setupGo(SETUP.step + 1));
+      return setupOffer();
     }
     if (a === 'pob-start') {
       if (SETUP.new || SETUP.st.new) {  // first the character, then what is in the code

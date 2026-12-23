@@ -1,0 +1,45 @@
+{
+ "deaths": [
+  {
+   "time": "2026-12-16 21:14:09",
+   "area": "Sandswept Marsh",
+   "level": 38,
+   "act": 3,
+   "pool": 902
+  },
+  {
+   "time": "2026-12-17 20:43:47",
+   "area": "Jungle Ruins",
+   "level": 39,
+   "act": 3,
+   "pool": 958
+  }
+ ],
+ "summaries": [
+  {
+   "time": "2026-12-17 20:43:47",
+   "area": "Jungle Ruins",
+   "level": 39,
+   "act": 3,
+   "pool": 958,
+   "picture": null,
+   "kinds": [
+    {
+     "kind": "lightning",
+     "share": 0.722,
+     "mitigated": 0.62,
+     "damage": 812
+    },
+    {
+     "kind": "physical",
+     "share": 0.278,
+     "mitigated": 0.06,
+     "damage": 312
+    }
+   ],
+   "damage": 1124,
+   "seconds": 1.8,
+   "hits": 2
+  }
+ ]
+}

@@ -1,18 +1,23 @@
 'use strict';
-// The introduction. A tour through the whole app after the first character has been set up, and a short word on a feature that is switched on for
-// the first time. Both leave out what is switched off. The app opens nothing by itself, no tab and nothing that is folded up: it lights it up and
-// waits for the click. What has been opened stays open until the tab changes, so that nothing on the page moves without a click.
+// The introduction. A tour through the whole app, offered after the first character has been created, and a short word on a feature that is switched
+// on for the first time. The app opens nothing by itself, no tab and nothing that is folded up: it lights it up and waits for the click. What has
+// been opened stays open until the tab changes, so that nothing on the page moves without a click.
+// The tour shows an example character, so that there is something to see everywhere. For that the page is loaded again at its start and at its end,
+// with “armory-tour” in the storage of this window: {from: 'settings' or '', back: where the page was, at: the step}. See TOUR in app.js.
 // The server knows what has already been there (introduction.py), for browser and overlay together.
 //   introState(j.introduction)   with every state from the server: begins by itself if there is something to show
+//   introOffer(before)           after a character has been created, only once: asks whether somebody wants the tour. before() is called if it begins
 //   introTour()                  from the settings: choose where to begin
-//   introItem(where)             the example for the loot tab, only while the tour is there
+//   introReady()                 the page has loaded everything
 
-const INTRO = { dialog: null, steps: [], at: 0, tour: false, timer: null, state: null, item: null, opened: new Map(), had: new Set(), top: null, goal: null };  // had: shown on this page, an answer that was on its way may not know it yet
+const INTRO = { dialog: null, steps: [], at: 0, tour: false, timer: null, state: null, over: false, opened: new Map(), had: new Set(), top: null, goal: null };  // had: shown on this page, an answer that was on its way may not know it yet
 const introHas = f => !!INTRO.state?.active.includes(f);
+const introShows = f => !!TOUR || introHas(f);  // the example has an AI and Path of Building 2, whether you use them or not
+const introLater = f => TOUR && !introHas(f) && L('This is optional. You can set it up at any time in the settings.');
 const introOverlay = () => document.documentElement.classList.contains('overlay');  // this page is the overlay
 const introKey = () => `<kbd>${esc((INTRO.state?.key || 'F2').replace('Control', L('Ctrl')).replace('Shift', L('Shift')).replace(/\+/g, ' + '))}</kbd>`;
 const introTab = t => `#tabs [data-tab="${t}"]`;
-const introName = t => (t ? $(`${introTab(t)} .lbl${t === 'advisor' ? (introHas('ai') ? '[data-ai]' : '[data-no-ai]') : ''}`).textContent : L('Outside of the tabs'));
+const introName = t => (t ? $(`${introTab(t)} .lbl${t === 'advisor' ? (introShows('ai') ? '[data-ai]' : '[data-no-ai]') : ''}`).textContent : L('Outside of the tabs'));
 const introWindow = id => () => $(id)?.closest('.window') || $(id);
 const introMode = id => () => $(id)?.closest('.mode');
 const introRow = (left, [name, what], right = '') => `<div class="intro-row">${left}<span><b>${name}</b><span class="quiet small">${what}</span></span>${right}</div>`;
@@ -28,42 +33,49 @@ const INTRO_TABS = {
   skills: () => L('Your skill gems with their supports.'),
   tree: () => L('Your passives next to the tree of your guide.'),
   stash: () => L('Your currency, runes and essences.'),
-  advisor: () => (introHas('ai') ? L('Your questions to the AI, and your goals.') : L('What you still want to do.')),
+  advisor: () => L('Your questions to the AI, and your goals.'),
   archive: () => L('What has happened so far.'),
   settings: () => L('Here you switch everything on and off.'),
 };
 // target: what is lit up. open: what has to be clicked first, one after the other, with a sentence for that if there is one. more: sentences for features that are switched on.
 // maybe: left out if it is not there, because its data is missing
 const INTRO_STEPS = {
-  welcome: () => ({ title: L('Welcome to PoE 2 Armory'), text: L('The tour shows you the whole app, tab by tab. You open the tabs yourself. You can stop at any time and go on later in the settings.') }),
-  start: () => ({ title: L('Introduction to the app'), text: L('Where do you want to begin? From there it goes on to the end.'),
+  example: () => ({ target: ['.profile-row'], title: L`This is ${`<b>${esc(S.char.name)}</b>`}`, text: L('The tour shows you this example character, so that you see everything once. Your own character is back as soon as the tour is over.'),
+    more: [L('You open the tabs yourself. You can stop at any time and go on later in the settings.')] }),
+  start: () => ({ title: L('Introduction to the app'), text: L('Where do you want to begin? From there it goes on to the end. You see an example character, yours is back after the tour.'),
     extra: `<div class="intro-from">${introChapters().map(t => `<button type="button" class="button small${t === (INTRO.state.place || INTRO.steps[1].slice(5)) ? ' gold' : ''}" data-from="${t}">${esc(introName(t))}</button>`).join('')}</div>`,
     more: [INTRO.state.place && L`Last time you stopped at <b>${esc(introName(INTRO.state.place))}</b>.`] }),
 
   loot: () => ({ tab: 'loot', target: [EXAMPLE], title: L('Copy an item in the game'),
-    text: L('Point at an item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, and it appears here. This ring is only an example. It is gone after the tour.') }),
+    text: L('Point at an item and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, and it appears here. The newest one is at the top.') }),
   tiers: () => ({ tab: 'loot', target: [EXAMPLE + ' .tt'], title: L('How good are its modifiers?'),
-    text: L('<b>P</b> is a prefix, <b>S</b> a suffix. <b>T6/8</b> means tier 6 of 8, and T1 is the best. Green is the best an item of this level can have.') }),
+    text: L('<b>P</b> is a prefix, <b>S</b> a suffix. <b>T6/8</b> means tier 6 of 8, and T1 is the best.'),
+    more: [L('Green is the best an item of this level can have. This ring has two of them, only its last suffix could be better.')] }),
   answer: () => ({ tab: 'loot', target: [EXAMPLE + ' .variant'], title: L('The short answer'),
     text: L('The first line says what the item brings and what it costs, compared with what you wear. Below it are the most important values. If it fits several slots, there is an answer for each.'),
-    more: [introHas('pob') && L('With Path of Building 2 you also see how your damage changes.')] }),
+    more: [L('With Path of Building 2 you also see how your damage changes.')] }),
   numbers: () => ({ tab: 'loot', target: [EXAMPLE + ' .all-numbers'],
     open: [[EXAMPLE + ' .all-numbers', L('Much of the app is folded up, so that you see the most important things first. A click opens it, another one closes it.')]], title: L('All numbers'),
     text: L('The whole comparison, folded up at first: green is better, red is worse. It also has your resistances now and in the next act.') }),
-  craft: () => ({ tab: 'loot', target: [EXAMPLE + ' .crafting'], open: ['#extra-example', EXAMPLE + ' .crafting'], title: L('What can you make of it?'),
+  craft: () => ({ tab: 'loot', target: [EXAMPLE + ' .crafting'], open: [EXAMPLE + ' .loot-extra', EXAMPLE + ' .crafting'], title: L('What can you make of it?'),
     text: L('Under <b>More</b> the app shows what works on this item with the currency in your stash, from certain to risky. In every step you see what can come and what can go wrong.') }),
   odds: () => ({ tab: 'loot', maybe: true, target: [EXAMPLE + ' .craft-group.loses .craft-step'], open: [EXAMPLE + ' .craft-group.loses .craft-step'], title: L('What can come?'),
     text: L('The modifiers that can come, each with its chance, and below them what can go.'),
     more: [L('The chances are estimates of the community from Early Access, not numbers of the game.')] }),
   ask: () => ({ tab: 'loot', target: [EXAMPLE + ' [data-action="ai"]'], title: L('Ask the AI'),
-    text: L('It gets exactly these numbers, knows your build and gives you a verdict with reasons. That takes a moment, you can keep playing in the meantime.') }),
+    text: L('It gets exactly these numbers, knows your build and gives you a verdict with reasons. That takes a moment, you can keep playing in the meantime.'),
+    more: [L('Its verdict then stands above the comparison, here it is <b>Equip</b>.'), introLater('ai')] }),
   decide: () => ({ tab: 'loot', target: [EXAMPLE + ' .loot-foot'], title: L('What happens to the item?'),
     extra: [[L('Equip', 'button'), L('you have put it on in the game')], [L('Keep'), L('it is in your stash for later')], [L('Archive', 'button'), L('you do not need it')]].map(x => introRow('', x)).join(''),
     text: L('Tell the app what you do with it in the game:') }),
+  warned: () => ({ tab: 'loot', target: [EXAMPLE + ' ~ .loot-card .comparison'], title: L('When something does not fit'),
+    text: L('These boots need more Dexterity than the character has, so the app warns you. It also tells you if another item would stop working.'),
+    more: [L('They are from a vendor. Then you decide whether you have bought them.')] }),
+  waystone: () => ({ tab: 'loot', target: [EXAMPLE + ' ~ .loot-card ~ .loot-card .comparison'], title: L('Waystones too'), text: L('For a waystone you see at once whether its modifiers are dangerous for your build.') }),
   kept: () => ({ tab: 'loot', target: ['#kept'], title: L('Kept items'), text: L('Your items for later. The app tells you as soon as you can wear one of them and it is better than your gear.') }),
 
   loot_all: () => ({ tab: 'loot', target: ['#tab-loot > .window-bar'], open: ['#loot-extra'], title: L('Everything at once'), text: L('With <b>Archive all</b> under <b>More</b> you clear the loot when you are done with it.'),
-    more: [introHas('ai') && L('<b>Check all with AI</b> gives you a verdict on all new items together.')] }),
+    more: [L('<b>Check all with AI</b> gives you a verdict on all new items together.')] }),
 
   gear: () => ({ tab: 'character', target: [() => $$('#inventory, #charm-slots')], title: L('What you wear'), text: L('Point at an item to see it. <b>I</b> and <b>II</b> switch between your weapon sets. As soon as you equip something in the loot, it is here.'),
     more: [L('The app works out your charm slots by itself. If that is wrong, set them below.')] }),
@@ -74,7 +86,7 @@ const INTRO_STEPS = {
     more: [L('If something is different in the game, correct it with <b>Update values</b>.')] }),
   pob: () => ({ tab: 'character', target: ['.pob-window'], title: L('Damage and the largest hits'),
     text: L('Here you see your damage and the largest hits you survive. Items, skills and passives also show what they change about that.'),
-    more: [L('These numbers are calculations, not facts.')] }),
+    more: [L('These numbers are calculations, not facts.'), introLater('pob')] }),
   guide_gear: () => ({ tab: 'character', target: ['#guide-gear-part'], open: ['#guide-gear-part'], title: L('Gear according to the guide'), text: L('What your guide recommends for your act. The app reads it from the build file of the guide.') }),
   gear_gives: () => ({ tab: 'character', target: ['[data-open="build"]'], open: ['[data-open="build"]'], title: L('What your gear gives'),
     text: L('What all your items give together, and which requirements are the tightest. So you know what you can take off without losing the use of something else.') }),
@@ -83,7 +95,7 @@ const INTRO_STEPS = {
     text: L('The crafting help for everything you wear: every item that you could improve with your currency, runes or essences, and how.'),
     more: [L('For that the app has to know your stash. More about it in the Stash tab.')] }),
   char_more: () => ({ tab: 'character', target: ['.char-head'], open: ['#char-extra'], title: L('Level, act and what is under “More”'), text: L('Level and act come from the game log by themselves. Under <b>More</b> there is:'),
-    extra: [introHas('ai') && [L('Read screenshot'), L('the AI enters your values for you')], ['Path of Building 2', L('takes over your whole character from an export code')], [L('Overwrite gear'), L('every item you copy replaces the one you wear')]].filter(Boolean).map(x => introRow('', x)).join('') }),
+    extra: [[L('Read screenshot'), L('the AI enters your values for you')], ['Path of Building 2', L('takes over your whole character from an export code')], [L('Overwrite gear'), L('every item you copy replaces the one you wear')]].map(x => introRow('', x)).join('') }),
 
   camp_head: () => ({ tab: 'campaign', target: ['#camp-head'], title: L('Where you are'), text: L('Area, act, level and deaths come from the game log. If there is a reward in your area that you do not have yet, it is here too.') }),
   campaign: () => ({ tab: 'campaign', target: [introWindow('#camp-now')], title: L('What to do next'), text: L('What helps you most at the moment, each with its reason. <b>Later</b> hides a step for a while.') }),
@@ -100,15 +112,15 @@ const INTRO_STEPS = {
   waystones: () => ({ tab: 'endgame', target: [introWindow('#eg-rules')], open: ['[data-open="eg-rules"]'], title: L('Waystones'), text: L('Copy a waystone, and the app tells you whether it is dangerous for your build. The list shows what it looks for: red is dangerous, yellow needs care.') }),
 
   skills_guide: () => ({ tab: 'skills', target: ['.skills-top'], title: L('Does it match your guide?'), text: L('Here is what is different from your guide in your act: missing skills, missing supports and those that do not belong there.'),
-    more: [introHas('ai') && L('With <b>Compare with guide</b> the AI tells you what to change first.')] }),
-  skills: () => ({ tab: 'skills', target: ['#skills-list'], open: ['#skills-list .sk-row'], title: L('Your skills'), text: L('One line for every skill, with its level, its supports and the most useful hint. Click it for all suggestions.'),
-    more: [introHas('pob') && L('You also see how much damage every support adds, and which one would add more.')] }),
+    more: [L('With <b>Compare with guide</b> the AI tells you what to change first.')] }),
+  skills: () => ({ tab: 'skills', target: ['#skills-list'], open: ['#skills-list .sk-row ~ .sk-row'], title: L('Your skills'), text: L('One line for every skill, with its level, its supports and the most useful hint. Click it for all suggestions.'),
+    more: [L('You also see how much damage every support adds, and which one would add more.')] }),
   record: () => ({ tab: 'skills', target: ['#skills-mode'], title: L('Record your skills'), text: L('Switch on Gem mode and copy a skill gem in the skill panel of the game (G), then its supports. The next skill gem starts a new line.') }),
 
   tree: () => ({ tab: 'tree', target: ['.tree-area'], title: L('Your tree and the one of your guide'),
     text: L('<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.') }),
   tree_next: () => ({ tab: 'tree', target: ['.tree-sidebar'], open: ['#tree-tabs [data-tree-tab="next"]'], title: L('What next?'), text: L('Which points come next on the way to the target.'),
-    more: [introHas('pob') && L('You also see what every point brings, and strong notables nearby.')] }),
+    more: [L('You also see what every point brings, and strong notables nearby.')] }),
   tree_diff: () => ({ tab: 'tree', target: ['.tree-sidebar'], open: ['#tree-tabs [data-tree-tab="diff"]'], title: L('Differences'), text: L('What you do not have yet, and what is not in the target.') }),
   tree_update: () => ({ tab: 'tree', target: ['.tree-sidebar'], open: ['#tree-tabs [data-tree-tab="update"]'], title: L('Update tree'),
     text: L('This is how your tree gets into the app: from the game log, a screenshot or a build file.'),
@@ -121,10 +133,10 @@ const INTRO_STEPS = {
 
   advisor: () => ({ tab: 'advisor', target: ['.question-box'], title: L('Ask the AI'),
     text: L('It knows your gear, your passives, your guide and your goals. An answer takes a moment, you can keep playing in the meantime.'),
-    more: [!INTRO.tour && L('You also find <b>Ask AI</b> at every item in the loot.')] }),
+    more: [INTRO.tour ? introLater('ai') : L('You also find <b>Ask AI</b> at every item in the loot.')] }),
   answers: () => ({ tab: 'advisor', target: ['#ai-history'], title: L('Earlier answers'), text: L('Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.') }),
   goals: () => ({ tab: 'advisor', target: [introWindow('#goals')], title: L('Goals'), text: L('Write down what you still want to do, and tick it off when it is done.'),
-    more: [introHas('ai') && L('The AI gets your goals with every question.')] }),
+    more: [L('The AI gets your goals with every question.')] }),
   knows: () => ({ tab: 'advisor', target: ['.advisor > details'], open: ['.advisor > details'], title: L('What the AI knows about you'), text: L('The rules for your build and the knowledge about the game that it gets with every question.') }),
 
   archive: () => ({ tab: 'archive', target: ['.archive'], title: L('History and archive'), text: L('New levels, quests, and every item you have put on, kept or removed. On the left you find the items you have archived, day by day.') }),
@@ -177,11 +189,10 @@ const introOff = () => [[!introHas('ai'), L('AI')], [!introHas('pob'), 'Path of 
   [S.game?.log && !introHas('log_quests'), L('Tick off quests with passive points by itself')]].filter(([x]) => x).map(([, name]) => `<b>${name}</b>`);
 
 function tourSteps() {
-  const ai = introHas('ai'), pob = introHas('pob');
-  return ['loot', 'tiers', 'answer', 'numbers', 'craft', 'odds', ai && 'ask', 'decide', 'kept', 'loot_all',
-    'gear', 'character', 'values', pob && 'pob', 'guide_gear', 'gear_gives', pob && 'wanted', 'craft_worn', 'char_more',
-    'camp_head', 'campaign', 'log_quests', 'death', 'search', 'endgame', ai && 'checklist', 'maps', 'waystones', 'skills_guide', 'skills', 'record', 'tree', 'tree_next', 'tree_diff', 'tree_update', 'stash',
-    ai && 'advisor', ai && 'answers', 'goals', ai && 'knows', 'archive', 'look', 'set_ai', 'set_log', 'set_pob', 'set_overlay', 'set_data',
+  return ['loot', 'tiers', 'answer', 'numbers', 'craft', 'odds', 'ask', 'decide', 'warned', 'waystone', 'kept', 'loot_all',
+    'gear', 'character', 'values', 'pob', 'guide_gear', 'gear_gives', 'wanted', 'craft_worn', 'char_more',
+    'camp_head', 'campaign', 'log_quests', 'death', 'search', 'endgame', 'checklist', 'maps', 'waystones', 'skills_guide', 'skills', 'record', 'tree', 'tree_next', 'tree_diff', 'tree_update', 'stash',
+    'advisor', 'answers', 'goals', 'knows', 'archive', 'look', 'set_ai', 'set_log', 'set_pob', 'set_overlay', 'set_data',
     'profiles', 'logger', 'modes', introOverlay() ? 'overlay' : introHas('overlay') && 'overlay_there', INTRO.state.examples.length > 0 && 'messages', 'end'].filter(Boolean);
 }
 // Only what fits this page: the window of the overlay and its settings are not in the browser
@@ -195,20 +206,16 @@ function withTabs(steps) {
   let now = '';
   return steps.flatMap(s => { const t = introTabOf(s), opens = t && t !== now; now = t || now; return [...(opens ? ['open:' + t] : []), ...(INTRO_STEPS[s]().open || []).map((q, i) => `click:${s}:${i}`), s]; });
 }
-const introChapters = () => [...new Set(INTRO.steps.filter(s => !['welcome', 'start'].includes(s)).map(introTabOf))];
+const INTRO_FIRST = ['example', 'start'];  // before the first tab
+const introChapters = () => [...new Set(INTRO.steps.filter(s => !INTRO_FIRST.includes(s)).map(introTabOf))];
 
 window.introState = j => {
   if (!j) return;
   INTRO.state = j;
   const hints = $('[data-intro-hints]');
   if (hints && hints !== document.activeElement) hints.checked = j.hints;
-  if (INTRO.dialog) {
-    if (INTRO.steps[INTRO.at] === 'welcome' && !j.tour) introEnd();  // answered in the other window
-    else if (INTRO.item?.comparison?.variants.some(v => v.pob?.pending)) introLoadItem();
-    return;
-  }
-  if (!document.hasFocus() || document.querySelector('dialog[open], body.setup-open')) return;  // only in the window somebody is working in, browser and overlay can both be open
-  if (j.tour && !INTRO.had.has('tour')) introBegin(['welcome', ...withTabs(tourSteps())], true);
+  if (INTRO.dialog || TOUR || !document.hasFocus() || document.querySelector('dialog[open], body.setup-open')) return;  // only in the window somebody is working in, browser and overlay can both be open
+  if (j.tour) window.introOffer();
   else if (introNew().length) {
     const list = introNew();
     list.forEach(f => INTRO.had.add(f));
@@ -217,24 +224,69 @@ window.introState = j => {
   }
 };
 const introSend = d => api('/api/introduction', d).then(j => { INTRO.state = j; });
-window.introTour = () => introBegin(['start', ...withTabs(tourSteps())], true);
-window.introItem = where => (INTRO.dialog && INTRO.tour && (where === 'loot' ? introTabOf(INTRO.steps[INTRO.at]) === 'loot' : INTRO.steps[INTRO.at] === 'kept') ? INTRO.item : null);
-const introLoadItem = () => api('/api/introduction/item').then(d => { INTRO.item = d; introDrawItem(true); }).catch(() => {});  // without it the steps still have their texts
-function introDrawItem(fresh = false) {
-  const now = `${!!introItem('loot')} ${!!introItem('kept')}`;
-  if (!fresh && now === INTRO.drawn) return;
-  INTRO.drawn = now;
-  renderLoot(); renderKept();
+window.introTour = (from = 'settings') => {
+  sessionStorage.setItem('armory-tour', JSON.stringify({ from, back: location.hash }));
+  history.replaceState(null, '', location.pathname + location.search + '#character');
+  location.reload();
+};
+window.introOffer = async before => {
+  if (!INTRO.state?.offer || INTRO.had.has('tour') || document.querySelector('dialog[open]')) return;
+  INTRO.had.add('tour');
+  const setup = !!before;
+  const answer = await runDialog(L`<h3>Would you like to see the app first?</h3><p>The tour shows you everything once, with an example character. Then you set up your own.</p>` +
+    `<div class="intro-choice"><button class="button gold" value="tour">${L('Start the tour')}<span class="small">${L('Recommended')}</span></button><button class="button" value="own">${setup ? L('Set up my character') : L('Not now')}</button></div>` +
+    L`<p class="quiet small">You can start the tour again at any time, in the settings under <b>Version and data</b>.</p>`, d => { d.dataset.stay = ''; });
+  await introTold();
+  if (answer !== 'tour') return;
+  before?.();
+  introTour('');
+};
+
+// The page of the tour. Until everything is there it only says so, because nobody should click anything in the meantime
+if (TOUR) {
+  const wait = document.createElement('dialog');
+  wait.className = 'ask';
+  wait.innerHTML = `<div class="window"><h3>${L('One moment …')}</h3><p id="intro-wait"></p><progress max="100"></progress><div class="button-group"><button type="button" class="button" value="go" hidden>${L('Start anyway')}</button><button type="button" class="button" value="end">${L('Not now')}</button></div></div>`;
+  let here = false, go = false;
+  const begin = () => {
+    if (!here || !go || INTRO.dialog || !INTRO.state) return;
+    wait.remove();
+    const steps = [TOUR.from ? 'start' : 'example', ...withTabs(tourSteps())];
+    introBegin(steps, true, Math.max(0, steps.indexOf(TOUR.at)));
+  };
+  const look = async () => {
+    if (go) return;
+    const d = await api('/api/loading').catch(() => null), open = d ? d.parts.filter(p => ['tree', 'game_data'].includes(p.id) && ['waiting', 'working'].includes(p.state)) : [];
+    if (d?.running && open.length) {  // without them the example is only half there
+      $('#intro-wait').textContent = L('The app is loading the passive tree and the data of the game. The tour begins by itself.');
+      wait.querySelector('progress').value = loadingPercent(open.map(p => ({ ...p, weight: 1 })));
+      wait.querySelector('[value="go"]').hidden = false;
+      INTRO.waited = true;
+      setTimeout(look, 1000);
+    } else if (INTRO.waited) location.reload();  // so that every part of the page has the new data
+    else { go = true; begin(); }
+  };
+  wait.addEventListener('click', e => { const v = e.target.closest('button')?.value; if (v === 'go') { go = true; begin(); } else if (v === 'end') introLeave(); });
+  wait.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); introLeave(); } });
+  document.body.append(wait);
+  wait.showModal();
+  window.introReady = () => { here = true; begin(); };
+  look();
+}
+// Back to the own character
+function introLeave() {
+  sessionStorage.removeItem('armory-tour');
+  history.replaceState(null, '', location.pathname + location.search + (TOUR.back || '#character'));
+  location.reload();
 }
 
-function introBegin(steps, tour) {
+function introBegin(steps, tour, at = 0) {
   if (!steps.length) return;
   const d = document.createElement('dialog');
   d.className = 'intro';
   d.innerHTML = '<svg aria-hidden="true"><defs><mask id="intro-mask"><rect width="100%" height="100%" fill="#fff"/><g fill="#000"></g></mask></defs><rect width="100%" height="100%" class="intro-dark" mask="url(#intro-mask)"/><g class="intro-ring"></g></svg>' +
     '<button type="button" class="intro-hit" data-intro="open" hidden></button><div class="intro-box window" role="document"></div>';
-  Object.assign(INTRO, { dialog: d, steps, at: 0, tour, item: null, drawn: 'false false', goal: null, still: false, back: false });
-  for (const k of openParts) if (k.includes('example')) openParts.delete(k);  // from the last time
+  Object.assign(INTRO, { dialog: d, steps, at, tour, goal: null, still: false, back: at > 0 });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); introEnd(); } });  // only ends the introduction, the overlay stays
   d.addEventListener('close', () => INTRO.dialog === d && introEnd());  // it can come late, when the next one is already open
   d.addEventListener('click', introClick);
@@ -245,14 +297,17 @@ function introBegin(steps, tour) {
   addEventListener('scrollend', introStops, true);
   INTRO.watch = new ResizeObserver(introHold);  // is called before the page is drawn, so nobody sees it move
   INTRO.timer = setInterval(introTick, 250);  // the page draws its parts again now and then, and they load
-  if (tour) introLoadItem();
   introShow();
 }
 function introEnd() {
   const d = INTRO.dialog, id = INTRO.steps[INTRO.at];
-  if (!d) return;
-  if (id === 'welcome' && INTRO.state.tour) introTold();
-  else if (INTRO.tour && !['welcome', 'start'].includes(id)) introSend({ place: id === 'end' ? '' : introTabOf(id) }).catch(() => {});
+  if (!d || INTRO.over) return;
+  if (INTRO.tour) {  // the dialog stays until the page is loaded again
+    INTRO.over = true;
+    const told = INTRO_FIRST.includes(id) ? null : introSend({ place: id === 'end' ? '' : introTabOf(id) }).catch(() => {});
+    Promise.race([told, new Promise(done => setTimeout(done, 1500))]).then(introLeave);
+    return;
+  }
   INTRO.dialog = null;
   INTRO.opened.clear();  // what is open in this tab stays open, the user has opened it
   INTRO.watch.disconnect();
@@ -261,21 +316,21 @@ function introEnd() {
   removeEventListener('scroll', introMoves, true);
   removeEventListener('scrollend', introStops, true);
   d.close(); d.remove();  // not only when the browser reports that it is closed: in a window in the background that comes late
-  introDrawItem();
   introRoom(false);
 }
 // From now on the tour counts as shown, together with every feature in it. Whoever does not want it does not get them one by one instead
 function introTold() {
   const list = INTRO.state.active.filter(f => ['ai', 'pob', 'log_tree', 'log_quests', 'endgame', ...(introOverlay() ? ['overlay', 'room'] : [])].includes(f));
   INTRO.had = new Set(['tour', ...list]);
-  introSend({ seen: list, tour: true }).catch(() => {});
+  return introSend({ seen: list, tour: true }).catch(() => {});
 }
 function introClick(e) {
   const b = e.target.closest('button'), id = INTRO.steps[INTRO.at];
+  if (INTRO.over) return;
   if (!b) { if (!INTRO.tour && INTRO.steps.length === 1 && !e.target.closest('.intro-box')) introEnd(); return; }
   if (b.dataset.example) { introSend({ example: b.dataset.example }).catch(err => showMessage(err.message)); return; }
   if (b.dataset.intro === 'end') { introEnd(); return; }
-  if (['welcome', 'start'].includes(id)) introTold();
+  if (INTRO_FIRST.includes(id)) introTold();
   INTRO.still = id.startsWith('click:');
   if (id.startsWith('open:')) { if (b.dataset.intro === 'open') $(introTab(introTabOf(id))).click(); }
   else if (b.dataset.intro === 'open') {
@@ -306,17 +361,17 @@ function introGo(to, way) {
 
 function introShow() {
   const id = INTRO.steps[INTRO.at], opens = id.startsWith('open:'), clicks = id.startsWith('click:'), waits = opens || clicks, step = clicks ? id.split(':')[1] : id, tab = introTabOf(id), last = INTRO.at === INTRO.steps.length - 1;
-  const box = INTRO.dialog.querySelector('.intro-box'), first = ['welcome', 'start'].includes(id), texts = INTRO.steps.filter(x => !introIsClick(x) && !['welcome', 'start'].includes(x));
+  const box = INTRO.dialog.querySelector('.intro-box'), first = INTRO_FIRST.includes(id), texts = INTRO.steps.filter(x => !introIsClick(x) && !INTRO_FIRST.includes(x));
   if (tab && !opens && !$('#tab-' + tab).classList.contains('active')) showTab(tab);  // only on the way back
   introFold();
-  introDrawItem();
+  if (INTRO.tour) sessionStorage.setItem('armory-tour', JSON.stringify({ ...TOUR, at: id }));  // if the page is loaded again, it goes on here
   introRoom(true);
   const s = opens ? introOpens(tab) : clicks ? introClicks(id) : INTRO_STEPS[id](), more = (s.more || []).filter(Boolean), chapter = texts.filter(x => introTabOf(x) === tab);
   Object.assign(INTRO, { target: s.target || [], open: (s.open || []).map(q => [q].flat()[0]), clicks, until: Date.now() + 2500, size: '' });
   const count = !INTRO.tour ? L('New for you') : first ? '' : opens ? esc(introName(tab)) : `${esc(introName(tab))} · ${L`${chapter.indexOf(step) + 1} of ${chapter.length}`}`;
   const back = INTRO.steps.slice(0, INTRO.at).some(x => texts.includes(x));
   const button = (what, text, cls = '') => `<button type="button" class="button ${cls}" data-intro="${what}"${cls === 'gold' ? ' data-first' : ''}>${text}</button>`;
-  const buttons = id === 'welcome' ? button('end', L('No, thanks')) + button('next', L('Show me around'), 'gold') : id === 'start' ? '' : opens && !INTRO.tour ? button('end', L('No, thanks')) :
+  const buttons = id === 'start' ? '' : opens && !INTRO.tour ? button('end', L('No, thanks')) :
     (INTRO.tour && tab ? button('skip', L('Skip this tab'), 'intro-skip') : '') + (back ? button('back', L('Back')) : '') + (waits ? '' : button('next', last ? L('Got it') : L('Next'), 'gold'));
   box.innerHTML = `${INTRO.tour && !first ? `<div class="intro-bar"><i style="width:${Math.round(100 * INTRO.at / (INTRO.steps.length - 1))}%"></i></div>` : ''}<div class="intro-count small"><span>${count}</span>` +
     `<button type="button" class="intro-x" data-intro="end" title="${esc(L('Close'))}" aria-label="${esc(L('Close'))}">×</button></div><h3 id="intro-title">${s.title}</h3><p>${s.text}</p>${s.extra ? `<div class="intro-list">${s.extra}</div>` : ''}` +

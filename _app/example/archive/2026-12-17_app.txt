@@ -1,0 +1,32 @@
+===== 2026-12-17 11:02:15 =====
+Item Class: Amulets
+Rarity: Rare
+Grim Locket
+Stellar Amulet
+--------
+Requires: Level 25
+--------
+Item Level: 31
+--------
+{ Implicit Modifier — Attribute }
++6(5-7) to all Attributes
+--------
+{ Prefix Modifier "Teal" (Tier: 10) — Mana }
++41(35-54) to maximum Mana
+{ Suffix Modifier "of the Bear" (Tier: 6) — Attribute }
++15(13-16) to Strength
+
+===== 2026-12-17 16:20:51 =====
+Item Class: Gloves
+Rarity: Magic
+Stout Spined Bracers
+--------
+Evasion Rating: 79
+--------
+Requires: Level 33, 53 Dex
+--------
+Item Level: 36
+--------
+{ Prefix Modifier "Stout" (Tier: 5) — Life }
++64(60-79) to maximum Life
+

@@ -1,0 +1,52 @@
+{
+ "acts": {
+  "3": {
+   "skills": [
+    {
+     "skill": "Entangle",
+     "supports": [
+      "Zenith II",
+      "Accelerated Growth",
+      "Rapid Casting I"
+     ]
+    },
+    {
+     "skill": "Thrashing Vines",
+     "supports": [
+      "Accelerated Growth",
+      "Concentrated Area",
+      "Rapid Casting I"
+     ]
+    },
+    {
+     "skill": "Ravenous Swarm",
+     "supports": [
+      "Armour Demolisher II",
+      "Feeding Frenzy I"
+     ]
+    },
+    {
+     "skill": "Attrition",
+     "supports": []
+    },
+    {
+     "skill": "Thunderstorm",
+     "supports": [
+      "Magnified Area I",
+      "Rapid Casting I"
+     ]
+    },
+    {
+     "skill": "Vulnerability",
+     "supports": [
+      "Efficiency I",
+      "Prolonged Duration II"
+     ]
+    }
+   ],
+   "notes": "",
+   "source": "Build file Plant Oracle",
+   "status": "2026-12-17 18:14:29"
+  }
+ }
+}

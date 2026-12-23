@@ -23,7 +23,8 @@ PYTHON = ["server.py", "deaths.py", "death_image.py", "poeitem.py", "pob_code.py
 FIELDS = {"error", "tip", "why", "info", "note", "plan", "title", "reason", "problem", "addition", "affixes", "topic", "source"}  # dict keys whose values are displayed
 LISTS = {"warn", "infos", "problems", "notes"}
 CALLS = {"set_notification", "step", "point", "idea", "_fc_delta", "add_to_history", "ai_history", "word", "w", "ls", "report"}
-CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2, "MODEL_KINDS": None, "BAR": 1, "STEPS": None}  # column with the displayed text
+CONSTANTS = {"SLOT_LABEL": None, "SHORTEN_ORDER": None, "DELTA_KEYS": 1, "WAYSTONE_RULES": 2, "FACTS": 0, "RECOMMENDED": 2, "MODEL_KINDS": None, "BAR": 1, "STEPS": None,
+             "GOALS": 0, "CHECKLIST": None, "SEARCHES": 1, "QUESTION": None, "ANSWERS": 1, "KEPT": None, "BUILD": None}  # column with the displayed text
 # Built from parts in the code; the language file contains the finished versions
 COMPOSED = {"{0}{1} equipped as {2}{3}{4}", "{0} kept (in the stash){1}", "Passive tree ({0}) {1}", "Waystone{0}: {1}", "{0} · {1} · Level {2}",
             "Ollama: {0}", "Profile: {0}{1}", "{0} per use", "{0} per second", "Block", "Inventory", "Notable", "Keystone", "fractured", "Unique", "saved: {0}{1}", "Check: {0}{1}", "Check kept items: {0}{1}"}

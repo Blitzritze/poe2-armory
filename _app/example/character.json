@@ -1,0 +1,135 @@
+{
+ "name": "Briarwen",
+ "class": "Druid / Oracle (Plant Oracle)",
+ "level": 40,
+ "act": 3,
+ "base_attributes": {
+  "str": 31,
+  "dex": 27,
+  "int": 36
+ },
+ "other_resi": {
+  "fire": 0,
+  "cold": 0,
+  "lightning": 0,
+  "chaos": 0
+ },
+ "relevant_weapons": [
+  "Staves",
+  "Wands",
+  "Foci"
+ ],
+ "charm_slots_extra": 1,
+ "resi_penalty": {
+  "1": 0,
+  "2": -10,
+  "3": -20,
+  "4": -30,
+  "5": -40,
+  "6": -50,
+  "7": -60
+ },
+ "resi_penalty_confirmed": [
+  2,
+  3
+ ],
+ "sync": {
+  "time": "2026-12-17 20:18:35",
+  "place_act": 3,
+  "level": 40,
+  "life": 890,
+  "es": 86,
+  "mana": 367,
+  "spirit": 30,
+  "life_from_gear": 312,
+  "gear_at_sync": {
+   "life_eq": 312,
+   "es": 86,
+   "mana": 65,
+   "spirit": 0
+  },
+  "quest_at_sync": {
+   "life": 20,
+   "spirit": 30
+  },
+  "str": 59,
+  "dex": 42,
+  "int": 56,
+  "resi_uncapped": {
+   "fire": 83,
+   "cold": 80,
+   "lightning": 85,
+   "chaos": 0
+  },
+  "place": "Ziggurat Encampment",
+  "armour_pct": 8,
+  "evasion_pct": 16,
+  "block_pct": 0
+ },
+ "build": {
+  "name": "Plant Oracle Druid",
+  "focus": [
+   "spells",
+   "crit",
+   "physical",
+   "lightning",
+   "ailments",
+   "curses"
+  ],
+  "keywords": [
+   "Druid",
+   "Oracle",
+   "Entangle",
+   "Thunderstorm",
+   "Thrashing Vines",
+   "Plant",
+   "Overgrowth",
+   "Wildsurge",
+   "Forced Outcome",
+   "The Lesser Harm",
+   "Fateful",
+   "Unseen Path",
+   "Cast on Critical",
+   "Volcano",
+   "Ravenous Swarm",
+   "Bonestorm",
+   "Contagion",
+   "Attrition",
+   "Rapid Casting",
+   "Unleash",
+   "Brutality",
+   "Heft",
+   "Physical Mastery",
+   "Accelerated Growth",
+   "Controlled Destruction",
+   "Magnified Area",
+   "Screamcatcher",
+   "Sigil of Power",
+   "Spell",
+   "Shock"
+  ],
+  "link": "",
+  "status": "2026-12-17 23:21:32",
+  "unsure": []
+ },
+ "quests_done": [
+  "beira",
+  "the-crowbell",
+  "king",
+  "una-s-hut",
+  "candlemass",
+  "kabala-constrictor-queen",
+  "medallion",
+  "final-letter",
+  "sisters",
+  "trial-1",
+  "mighty-silverfist",
+  "venom-draught",
+  "blackjaw",
+  "trial-2"
+ ],
+ "mode": {
+  "trade": true,
+  "hardcore": false
+ }
+}

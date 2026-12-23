@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import ctypes
 import ctypes.wintypes as wt
 import functools
@@ -90,9 +91,14 @@ ARCHIVE_OLD = "before the app"  # subfolder of the archive for notes from the ti
 HEADER_FOR_SLOT = {slot: header + ":" for header, slot in SLOT_HEADERS.items()}  # new blocks get the header that the reader knows
 
 C = None  # paths of the character folder, see main()
+ASKED = threading.local()  # example: the paths of the example character, as long as this thread answers for the tour
 
 
 class Paths:
+    def __getattribute__(self, name: str):
+        """The tour shows another character. Only its own requests see it, everything else goes on with the real one: the game log, copied items, the other window."""
+        return object.__getattribute__(getattr(ASKED, "example", None) or self, name)
+
     def __init__(self, folder: Path):
         self.dir = folder.resolve()
         self.gear = self.dir / "gear.txt"
@@ -120,6 +126,20 @@ class Paths:
         self.ai = self.dir / "ai-history.md"
         self.archive = self.dir / "archive"
         self.images = self.dir / "images"
+
+
+@contextlib.contextmanager
+def as_character(paths: Paths | None):
+    """Everything in here is about this character. None: the real one, also while the tour is answered."""
+    before, ASKED.example = getattr(ASKED, "example", None), paths
+    try:
+        yield
+    finally:
+        ASKED.example = before
+
+
+def is_example() -> bool:
+    return getattr(ASKED, "example", None) is not None
 
 
 # --- Files ---------------------------------------------------------------------------------
@@ -483,11 +503,30 @@ def begin_introduction() -> None:
         ai._write({**ai._read(), "introduction": introduction.first(known, active)})
 
 
+_EXAMPLE: dict = {"of": None, "at": 0.0, "paths": None}
+EXAMPLE_S = 6 * 3600  # so long its times look as if it had just played
+
+
+def example_character() -> Paths:
+    """The example character of the tour, in a folder for temporary files."""
+    with LOCK, as_character(None):
+        old = _EXAMPLE["paths"]
+        if not old or _EXAMPLE["of"] != language_key() or time.monotonic() - _EXAMPLE["at"] > EXAMPLE_S or not old.character.exists():
+            base = Path(tempfile.gettempdir()) / f"poe2-armory-example-{STATUS['port']}"
+            shutil.rmtree(base, ignore_errors=True)
+            _EXAMPLE.update(of=language_key(), at=time.monotonic(), paths=Paths(introduction.build(base)))
+        return _EXAMPLE["paths"]
+
+
+def area_now() -> str | None:
+    return introduction.AREA if is_example() else STATUS.get("area")
+
+
 def introduction_shown() -> dict:
-    stored, char, active = ai._read().get("introduction"), read_char(), active_features()
-    open_quests = any(not q.get("done") and q.get("act") == int(char.get("act") or 1) for q in char.get("quests", []))
+    with as_character(None):
+        stored, char, active = ai._read().get("introduction"), read_char(), active_features()
     d = introduction.shown(stored if isinstance(stored, dict) else {}, active, bool(char.get("name") and char.get("class")))
-    return {**d, "examples": introduction.messages(OVERLAY["shows"] if overlay_runs() else (), "ai" in active, open_quests), "key": OVERLAY["key"]}
+    return {**d, "examples": introduction.messages(OVERLAY["shows"] if overlay_runs() else ()), "key": OVERLAY["key"]}
 
 
 def introduction_action(d: dict) -> dict:
@@ -508,24 +547,29 @@ def show_example(kind: str) -> None:
              "ai": lambda: ("The AI has answered", f"Equip: {ring}"), "card": lambda: ("", ""), "tracker": lambda: ("", "")}
     if kind not in texts:
         raise RuntimeError("Unknown action.")
-    title, text = texts[kind]()
+    with as_character(example_character()):
+        title, text = texts[kind]()
     EXAMPLE.update(id=EXAMPLE["id"] + 1, kind=kind, title=title, text=text)
-
-
-EXAMPLE_STASH = {name: {"amount": n} for name, n in introduction.STASH.items()}
-
-
-def example_item() -> dict:
-    """An item for the loot tab while the tour is there, compared with what you wear like any other. It is in no file."""
-    out = drop_with_comparison({"id": "example", "time": now(), "text": introduction.ITEM, "vendor": False}, state(), EXAMPLE_STASH, [], pob_ready())
-    item = out["item"]
-    return with_words({**out, "example": True}, item["base"], item["class"], *(z for m in item["mods"] for z in m["lines"]), *introduction.STASH)
+    _EXAMPLE["tracker_until"] = time.monotonic() + 10 if kind == "tracker" else 0
 
 
 def example_card() -> dict:
-    d, card = dictionary(), introduction.CARD
-    word = d.shown if d else lambda t: t
-    return {**card, "base": word(card["base"]), "class": word(card["class"]), "variants": [{**v, "old_name": word(v["old_name"])} for v in card["variants"]]}
+    """The card on top of the game for the newest item of the example character."""
+    with as_character(example_character()):
+        return {**card_content(poeitem.parse(read_drops()[-1]["text"])), "example": True}
+
+
+def tracker_answer() -> dict:
+    """Quest tracker on top of the game: open rewards of the act, the current area first."""
+    char, area = read_char(), area_now()
+    act = int(char.get("act") or 1)
+    remaining = [{**q, **({"options": [c["reward"] for c in campaign.CHOICES[q["id"]]]} if q["id"] in campaign.CHOICES and not q.get("guide") else {})}
+                 for q in char.get("quests", []) if not q.get("done") and q.get("act") == act]
+    m = None if is_example() else map_current()  # it is in the campaign at the moment, its maps are for the endgame tab
+    return {"language": language_key(), "area": place_in_game(area or "") or None, "act": act, "example": is_example(),
+            "here": [quest_in_game(q) for q in remaining if q.get("area") == area],
+            "rest": [quest_in_game(q) for q in remaining if q.get("area") != area],
+            "map": {k: place_in_game(m[k]) if k == "name" else m[k] for k in ("name", "level", "seconds_now", "inside", "deaths")} | {"items": len(m["items"])} if m else None}
 
 
 def step_facts() -> dict:
@@ -1803,17 +1847,19 @@ def charm_passives() -> tuple[dict[str, int], list[str]]:
 
 _CHARM_NODES: dict = {}
 poeitem.charm_passives = charm_passives
-_ALLOCATED: dict = {"of": None, "names": frozenset()}
+_ALLOCATED: dict[Path, tuple[int, frozenset]] = {}  # for every tree: when it was saved, and its notables
 
 
 def allocated_names() -> frozenset:
     """Names of the allocated notables and keystones. Some of them change which weapons you can use."""
     try:
-        of = (C.tree, C.tree.stat().st_mtime_ns)
-        if _ALLOCATED["of"] != of and (tree.DIR / "compact.json").exists():
+        path = C.tree
+        saved, (of, names) = path.stat().st_mtime_ns, _ALLOCATED.get(path, (None, frozenset()))
+        if of != saved and (tree.DIR / "compact.json").exists():
             nodes = tree.compact()["nodes"]
-            _ALLOCATED.update(of=of, names=frozenset(nodes[k]["n"] for k in tree.read(C.tree)["current"]["nodes"] if nodes[k]["t"] in ("notable", "keystone")))
-        return _ALLOCATED["names"] if _ALLOCATED["of"] == of else frozenset()
+            names = frozenset(nodes[k]["n"] for k in tree.read(path)["current"]["nodes"] if nodes[k]["t"] in ("notable", "keystone"))
+            _ALLOCATED[path] = saved, names
+        return names if _ALLOCATED.get(path, (None,))[0] == saved else frozenset()
     except (OSError, ValueError, KeyError, AttributeError):  # no tree read in yet
         return frozenset()
 
@@ -1983,24 +2029,27 @@ def answered(r: dict, card: bool = False) -> dict:
 def show_card(item: dict, target: str = "", compared: bool = True, vendor: bool = False, answer: str = "") -> None:
     """Makes the card for the overlay. It never gets in the way of saving an item."""
     try:
-        d, shown = dictionary(), None
-        market, z = market_info(item), state()
-        waystone = endgame.waystone_check(item, focus()) if compared and endgame.is_waystone(item) else None
-        v = poeitem.compare(item, z["equip"], z["char"], vendor or bool(market)) if compared and not waystone else None
-        tag = f"Market · {market['display']}" if market else "Vendor item" if vendor else ""
-        shown = item_card.content(item, v, z["calculated"]["act"], focus=focus(), tag=tag, target=target, waystone=waystone)
-        if market and market["affordable"] is False:
-            shown["notes"] = [f"You have {market['has']:g} {market['name']}, that is not enough.", *shown["notes"]]
-        if answer:
-            shown.update(ai=answer, verdict=ai_verdict(item["name"]))
-        if d:
-            for x in (shown, *shown["variants"]):
-                x.update({k: d.shown(x[k]) for k in ("name", "base", "class", "old_name") if x.get(k)})
-            for level in ("red", "yellow") if waystone else ():
-                shown["waystone"][level] = [d.local(t) for t in shown["waystone"][level]]
-        CARD.update(id=CARD["id"] + 1, content=shown)
+        CARD.update(content=card_content(item, target, compared, vendor, answer), id=CARD["id"] + 1)
     except Exception as e:  # noqa: BLE001 - only a display
         translation.report(f"Card on top of the game: {e}")
+
+
+def card_content(item: dict, target: str = "", compared: bool = True, vendor: bool = False, answer: str = "") -> dict:
+    d, market, z = dictionary(), market_info(item), state()
+    waystone = endgame.waystone_check(item, focus()) if compared and endgame.is_waystone(item) else None
+    v = poeitem.compare(item, z["equip"], z["char"], vendor or bool(market)) if compared and not waystone else None
+    tag = f"Market · {market['display']}" if market else "Vendor item" if vendor else ""
+    shown = item_card.content(item, v, z["calculated"]["act"], focus=focus(), tag=tag, target=target, waystone=waystone)
+    if market and market["affordable"] is False:
+        shown["notes"] = [f"You have {market['has']:g} {market['name']}, that is not enough.", *shown["notes"]]
+    if answer:
+        shown.update(ai=answer, verdict=ai_verdict(item["name"]))
+    if d:
+        for x in (shown, *shown["variants"]):
+            x.update({k: d.shown(x[k]) for k in ("name", "base", "class", "old_name") if x.get(k)})
+        for level in ("red", "yellow") if waystone else ():
+            shown["waystone"][level] = [d.local(t) for t in shown["waystone"][level]]
+    return shown
 
 
 COPY_AGAIN_S = 1.0
@@ -2281,7 +2330,9 @@ def images_all() -> list[str]:
             for v in x:
                 run(v)
     run(read_json(STATIC / "layout" / "stash.json", {}))
-    return images_own() + portraits + [n for _, n in campaign.QUEST_IMAGES] + [campaign.BOOK] + stash
+    with as_character(example_character()):
+        example = images_own()
+    return images_own() + example + portraits + [n for _, n in campaign.QUEST_IMAGES] + [campaign.BOOK] + stash
 
 
 def load_images() -> None:
@@ -4232,7 +4283,29 @@ def remember_sync() -> None:
     write_json(C.at_sync, at_sync(c, pob_gear()))
 
 
+def recorded(f):
+    """For the example character Path of Building 2 has already calculated everything (tools/example.py), so that nobody needs it to see the tour."""
+    @functools.wraps(f)
+    def answer(*args):
+        if not is_example():
+            return f(*args)
+        return {"pob": pob_note(), "pending": 0, **introduction.numbers(f.__name__)}
+    return answer
+
+
+NOTE = ("ok", "checking", "version", "enemy", "problems")
+
+
 def pob_status() -> dict:
+    """The numbers for the page. app: what the settings show, also while the tour is there."""
+    if is_example():
+        with as_character(None):
+            real = pob_status()
+        return {**real, "problems": [], "notes": [], "checking": False, "same_since": None, "unfinished": False, "retry": False, "on": True, "found": "Path of Building 2", **introduction.numbers("pob_status"), "app": real}
+    return pob_real()
+
+
+def pob_real() -> dict:
     """For the page: is it there, is it on, can its numbers be believed for this character?"""
     s, here = pob_settings(), C
     folder = pob_calc.find(s["folder"])
@@ -4264,7 +4337,7 @@ def pob_status() -> dict:
 def pob_note() -> dict | None:
     """For the loot. None if it is switched off or Path of Building 2 is not there."""
     s = pob_status()
-    return {k: s[k] for k in ("ok", "checking", "version", "enemy", "problems")} if s["on"] and s["found"] else None
+    return {k: s[k] for k in NOTE} if s["on"] and s["found"] else None
 
 
 def pob_action(d: dict) -> dict:
@@ -4290,6 +4363,10 @@ def pob_action(d: dict) -> dict:
 
 def pob_for(item: dict | None, text: str, comparison: dict | None, equip: dict, asked: pob_calc.Asked | None) -> None:
     """Adds to every slot of a comparison what Path of Building 2 calculates for it: "pob" with the changes, or {"pending": True}."""
+    if is_example() and item and comparison:
+        found = introduction.numbers("items").get(item["name"], {})
+        for va in comparison["variants"]:
+            va.update({"pob": found[va["slot"]]} if va["slot"] in found else {})
     if not asked or not item or (comparison or {}).get("category") != "gear" or re.search(r"^Unidentified$", text, re.M):
         return
     for va in comparison["variants"]:
@@ -4351,6 +4428,8 @@ _FULL = re.compile(r"\b(?:when|while|if)\b.*\b(?:Full|High) (?:Life|Mana)", re.I
 
 def pob_more() -> tuple[pob_calc.Asked | None, dict | None, dict]:
     """(what to ask for, the checked character, the answer so far) for the tree and the skills tab. Without a character the answer says why there are no numbers."""
+    if is_example():
+        return None, None, {"pob": None, "pending": 0}
     note = pob_note()
     asked = pob_ready() if note and not note["problems"] else None
     known = CALCULATOR.character(asked) if asked else None
@@ -4363,6 +4442,7 @@ def pob_choices(asked: pob_calc.Asked, known: dict) -> list[dict]:
     return [{"name": s["name"], "supports": len(s["supports"])} for s in asked.character["skills"] if s["name"] in own]
 
 
+@recorded
 def pob_tree(target_key: str | None = None) -> dict:
     """What the next points of the target and the notables nearby would change. Every notable with the whole way to it, some only work together."""
     asked, known, out = pob_more()
@@ -4392,6 +4472,7 @@ def pob_tree(target_key: str | None = None) -> dict:
             "skills": pob_choices(asked, known)}
 
 
+@recorded
 def pob_wanted() -> dict:
     """Which modifiers would help most, for every slot with an item: {"slots", "skills", "level"}. See wanted.py."""
     asked, known, out = pob_more()
@@ -4442,7 +4523,7 @@ def craft_item(where: str, id_: str) -> tuple[dict | None, str, str | None]:
         equip, raw = read_gear()
         same = raw.get(id_) == poeitem.SAME  # the weapon of set 1 is also in set 2
         return (equip.get(id_) if not same else None), raw.get(id_) or "", id_
-    d = {"text": introduction.ITEM} if where == "example" else next((x for x in (read_drops() if where == "loot" else read_kept()) if x["id"] == id_), None)
+    d = next((x for x in (read_drops() if where == "loot" else read_kept()) if x["id"] == id_), None)
     item = poeitem.parse(d["text"]) if d else None
     if not item:
         return None, "", None
@@ -4478,9 +4559,9 @@ def craft_advice(where: str, id_: str) -> dict:
 
 def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     """The steps of crafts.py for one item, with what every modifier would change for the character: {"steps", "way", "pob", "pending"}. slot: where it is worn or would be worn."""
-    stash, own = EXAMPLE_STASH if where == "example" else read_stash()["items"], crafts.affixes(item)
+    stash, own = read_stash()["items"], crafts.affixes(item)
     found = crafts.steps(item, stash)
-    asked, known, out = pob_more() if where != "example" else (None, None, {"pob": None, "pending": 0})  # its numbers would take a minute, for nothing
+    asked, known, out = pob_more()
     if known and not known["problems"] and slot and (worn_ := read_gear()[0].get(slot)) and poeitem.slot_type(item["class"]) in ("weapon", "offhand") and worn_["class"] != item["class"]:
         known, out["other_weapon"] = None, True  # another kind of weapon can take the offhand away, and skills that need yours
     n = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
@@ -4775,6 +4856,7 @@ def pob_ignored() -> dict:
     return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
 
 
+@recorded
 def pob_supports() -> dict:
     """What every support does for its skill, and what others would do: the ones the game recommends and the ones of the guide."""
     asked, known, out = pob_more()
@@ -4831,7 +4913,10 @@ def pob_more_text(tree_too: bool = True) -> str:
 
 
 def pob_ready() -> pob_calc.Asked | None:
-    """The same as pob_asked(), but whatever is missing is no reason to stop: the comparison also works without it."""
+    """The same as pob_asked(), but whatever is missing is no reason to stop: the comparison also works without it. For the example there are only the
+    recorded numbers, also if you use Path of Building 2 yourself."""
+    if is_example():
+        return None
     try:
         return pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError):
@@ -5922,6 +6007,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         try:
+            tour = self.headers.get("X-Example") or "example" in q or u.path == "/api/tracker" and time.monotonic() < _EXAMPLE.get("tracker_until", 0)
+            ASKED.example = example_character() if tour else None
             if u.path == "/":
                 return self._file(STATIC / "index.html")
             if u.path.startswith("/static/"):
@@ -5935,15 +6022,17 @@ class Handler(BaseHTTPRequestHandler):
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "weapon_sets": {"possible": poeitem.sets_possible(z["equip"]), "used": poeitem.sets_in_use(z["equip"]),
                                     "same": [s for s, t in read_gear()[1].items() if t == poeitem.SAME]},
-                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": STATUS, "drops_hash": drops_hash(),
-                    "game": {"log": bool(GAME_LOG), "place": game_log_place()},
+                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": STATUS if not is_example() else {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note"))}, "drops_hash": drops_hash(),
+                    "game": {"log": bool(GAME_LOG) or is_example(), "place": introduction.AREA if is_example() else game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
-                    "profile": C.dir.name, "profiles": characters.profiles(BASE), "setup": setup_short(),
+                    "profile": C.dir.name, "profiles": characters.profiles(BASE) if not is_example() else [{"folder": C.dir.name, "active": True, **{k: z["char"].get(k) for k in ("name", "class", "level")}}],
+                    "setup": setup_short(),
                     "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False}, "loading": LOADING.running(),
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
-                           "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off()},
+                           "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),
+                           **({"missing": None, "off": False, "declined": False} if is_example() else {})},  # the tour shows everything, also what is not set up yet
                     "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
@@ -5993,16 +6082,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(skills_answer())
             if u.path == "/api/autostart":
                 return self._json({"on": AUTOSTART_LNK.exists()})
-            if u.path == "/api/tracker":  # quest tracker on top of the game: open rewards of the act, the current area first
-                char = read_char()
-                act, area = int(char.get("act") or 1), STATUS.get("area")
-                remaining = [{**q, **({"options": [c["reward"] for c in campaign.CHOICES[q["id"]]]} if q["id"] in campaign.CHOICES and not q.get("guide") else {})}
-                             for q in char.get("quests", []) if not q.get("done") and q.get("act") == act]
-                m = map_current()
-                return self._json({"language": language_key(), "area": place_in_game(area or "") or None, "act": act,
-                                   "here": [quest_in_game(q) for q in remaining if q.get("area") == area],
-                                   "rest": [quest_in_game(q) for q in remaining if q.get("area") != area],
-                                   "map": {k: place_in_game(m[k]) if k == "name" else m[k] for k in ("name", "level", "seconds_now", "inside", "deaths")} | {"items": len(m["items"])} if m else None})
+            if u.path == "/api/tracker":
+                return self._json(tracker_answer())
             if u.path == "/api/endgame":
                 return self._json(endgame_answer())
             if u.path == "/api/setup":
@@ -6011,13 +6092,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"profiles": characters.profiles(BASE), "active": C.dir.name})
             if u.path == "/api/campaign":
                 deaths = read_json(C.deaths, {"deaths": []})["deaths"] if C.deaths.exists() else []
-                return self._json({"area": STATUS.get("area"), "next_point": next_point(), **steps(),
-                                   "note": STATUS.get("note"), "log": bool(GAME_LOG),
+                return self._json({"area": area_now(), "next_point": next_point(), **steps(),
+                                   "note": None if is_example() else STATUS.get("note"), "log": bool(GAME_LOG) or is_example(),
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
             if u.path == "/api/death":
                 return self._json(death_shown(death_answer(q.get("time", [None])[0])))
-            if u.path == "/api/introduction/item":
-                return self._json(example_item())
             if u.path == "/api/craft":
                 return self._json(craft_advice(q["from"][0], q["id"][0]) if q.get("id") and q.get("from") else craft_worn())
             if u.path == "/api/quests":
@@ -6105,7 +6184,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length") or 0)
             d = json.loads(self.rfile.read(length) or b"{}")
-            u = urlparse(self.path).path
+            u, ASKED.example = urlparse(self.path).path, None
+            if self.headers.get("X-Example") and u not in ("/api/introduction", "/api/game-focus"):
+                raise RuntimeError("This is the example of the introduction. Nothing can be changed here.")
             if u == "/api/drops/archive":
                 with LOCK, all_or_nothing(C.drops, C.history, archive_file()):
                     everything = read_drops()

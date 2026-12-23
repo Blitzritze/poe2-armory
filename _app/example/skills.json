@@ -1,0 +1,97 @@
+{
+ "skills": [
+  {
+   "id": "be9b8ae6",
+   "name": "Entangle",
+   "text": "Item Class: Skill Gems\nRarity: Gem\nEntangle\n--------\nSpell, AoE, Sustained, Physical, Duration, Repeatable, Plant\nLevel: 10\nQuality: +10% (augmented)\nCost: 32 Mana\nCast Time: 0.90s\nCritical Hit Chance: 10.00%\n--------\nRequires: Level 36, 37 Str, 37 Int\n--------\nSockets: G G G \n--------\nConjures a rootbound fissure that crawls forward, damaging enemies in its path. While the fissure persists, vines lash out from it and attach to nearby enemies, damaging and Slowing them.\n--------\nFissures\n--------\nDeals 28 to 42 Physical Damage\nFissure length is 8 metres\nAttaches Vines to enemies within 1.5 metres\nLimit 6 Fissures\nFissure duration is 8 seconds\nAttaches a Vine every 0.1 seconds\nOvergrown fissures expire 25% slower\n--------\nVines\n--------\nDeals 7 to 10 Physical Damage\nVines can stretch to a 2 metre length before breaking\nEach attached Vine Slows enemy by 15%\nVines remain attached for up to 1 second\nCan attach up to 3 Vines to each enemy\nOvergrown fissures can attach up to 3 additional Vines\n--------\nSkills can be managed in the Skills Panel.",
+   "recorded": "2026-12-17 15:18:19",
+   "supports": [
+    {
+     "name": "Zenith II",
+     "text": "Item Class: Support Gems\nRarity: Gem\nZenith II\n--------\nSupport, Spell\nCategory: Zenith\n--------\nSupport Requirements: +5 Int\n--------\nSupports Spell Skills. Supported Skills have increased Mana cost Efficiency and deal more damage while you are above 90% of your maximum Mana. Cannot Support Skills used by Minions.\n--------\nSupported Skills have 25% increased Mana Cost Efficiency\nSupported Spells deal 30% more Damage while you are above 90% of your Maximum Mana\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:20"
+    },
+    {
+     "name": "Accelerated Growth",
+     "text": "Item Class: Support Gems\nRarity: Gem\nAccelerated Growth\n--------\nSupport, Spell, Attack, Trigger, AoE, Physical, Plant\nCategory: Accelerated Growth\n--------\nSupport Requirements: +5 Int\n--------\nSupports Plant Skills, causing them to Trigger an explosive blooming flower when they Overgrow.\n--------\nSupport\n--------\nPlants from Supported Skills Trigger the Matching Accelerated Growth skill when Overgrowing\n--------\nAccelerated Growth ( )\n--------\nLevel: Copies parent gem level\nCast Time: Instant\nCritical Hit Chance: 10.00%\n--------\nSpawn a verdant flower that grows and explodes.\n--------\nDeals (3-150) to (5-225) Physical Damage\nExplosion radius is 1.8 metres\nExplosion occurs after 1.2 seconds\n--------\nAccelerated Growth ( )\n--------\nAccelerated Growth ( )\n--------\nLevel: Copies parent gem level\nAttack Damage: (30-146)%\n--------\nSpawn a verdant flower that grows and explodes for Attack damage.\n--------\nExplosion radius is 1.8 metres\nExplosion occurs after 1.2 seconds\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:22"
+    },
+    {
+     "name": "Rapid Casting I",
+     "text": "Item Class: Support Gems\nRarity: Gem\nRapid Casting I\n--------\nSupport, Spell\nCategory: Rapid Casting\n--------\nSupport Requirements: +5 Int\n--------\nSupports Spells, causing them to cast faster.\n--------\nSupported Skills have 15% increased Cast Speed\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:23"
+    }
+   ]
+  },
+  {
+   "id": "5262335b",
+   "name": "Thrashing Vines",
+   "text": "Item Class: Skill Gems\nRarity: Gem\nThrashing Vines\n--------\nSpell, AoE, Sustained, Physical, Duration, Plant\nLevel: 12 (augmented)\n10 Levels from Gem\n+2 Levels from Global Modifiers (augmented)\nCost: 65 Mana\nCast Time: 1.00s\nCritical Hit Chance: 10.00%\n--------\nRequires: Level 36, 37 Str, 37 Int\n--------\nSockets: G G G \n--------\nSpur the growth of huge vines, which emerge randomly within the target area. The vines crash to the ground then retreat, targeting nearby enemies if possible.\n--------\nDeals 53 to 79 Physical Damage\nOvergrown vines deal 50% more damage\nVine length is 2.5 metres\nVine growth area radius is 4 metres\nOvergrown vines are 50% larger\nVines grow for 8 second duration\nTime between vine growths is 50% of this Skill's Cast Time\nVines grow facing nearby targets, no more than once per\n0.5 seconds for each target\nModifiers to Cast Speed also apply to per-target vine facing interval\nLimit 1 vine growth area\n--------\nSkills can be managed in the Skills Panel.",
+   "recorded": "2026-12-17 23:57:07",
+   "supports": [
+    {
+     "name": "Concentrated Area",
+     "text": "Item Class: Support Gems\nRarity: Gem\nConcentrated Area\n--------\nSupport, AoE\nCategory: Concentrated Area\n--------\nSupport Requirements: +5 Int\n--------\nSupports any Skill with an area of effect, causing that area to be smaller but any area damage it deals to be higher.\n--------\nSupported Skills deal 30% more Area Damage\nSupported Skills have 50% less Area of Effect\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:26"
+    },
+    {
+     "name": "Accelerated Growth",
+     "text": "Item Class: Support Gems\nRarity: Gem\nAccelerated Growth\n--------\nSupport, Spell, Attack, Trigger, AoE, Physical, Plant\nCategory: Accelerated Growth\n--------\nSupport Requirements: +5 Int\n--------\nSupports Plant Skills, causing them to Trigger an explosive blooming flower when they Overgrow.\n--------\nSupport\n--------\nPlants from Supported Skills Trigger the Matching Accelerated Growth skill when Overgrowing\n--------\nAccelerated Growth ( )\n--------\nLevel: Copies parent gem level\nCast Time: Instant\nCritical Hit Chance: 10.00%\n--------\nSpawn a verdant flower that grows and explodes.\n--------\nDeals (3-150) to (5-225) Physical Damage\nExplosion radius is 1.8 metres\nExplosion occurs after 1.2 seconds\n--------\nAccelerated Growth ( )\n--------\nAccelerated Growth ( )\n--------\nLevel: Copies parent gem level\nAttack Damage: (30-146)%\n--------\nSpawn a verdant flower that grows and explodes for Attack damage.\n--------\nExplosion radius is 1.8 metres\nExplosion occurs after 1.2 seconds\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:27"
+    },
+    {
+     "name": "Rapid Casting I",
+     "text": "Item Class: Support Gems\nRarity: Gem\nRapid Casting I\n--------\nSupport, Spell\nCategory: Rapid Casting\n--------\nSupport Requirements: +5 Int\n--------\nSupports Spells, causing them to cast faster.\n--------\nSupported Skills have 15% increased Cast Speed\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:28"
+    }
+   ]
+  },
+  {
+   "id": "e92667c7",
+   "name": "Thunderstorm",
+   "text": "Item Class: Skill Gems\nRarity: Gem\nThunderstorm\n--------\nSpell, AoE, Sustained, Lightning, Duration, Storm\nLevel: 9\nCost: 39 Mana\nCast Time: 0.90s\nCritical Hit Chance: 9.00%\n--------\nRequires: Level 31, 32 Str, 32 Int\n--------\nSockets: G G \n--------\nConjure a thunderstorm which causes lightning strikes and torrential rain in an area. Enemies in the area are Drenched, causing them to become Shocked or Frozen more easily. Plants in the area become Overgrown.\n--------\nDeals 1 to 35 Lightning Damage\nStorm radius is 2.3 metres\nImpact radius is 0.8 metres\nStorm duration is 12 seconds\nHits one target every 0.35 seconds\nCan Hit each enemy only once every 0.5 seconds\nCannot Drench enemies above level 47\nDrenched lingers on targets for a 2 second duration\nLimit 1 Thunderstorm\n--------\nSkills can be managed in the Skills Panel.",
+   "recorded": "2026-12-17 15:18:35",
+   "supports": [
+    {
+     "name": "Shock",
+     "text": "Item Class: Support Gems\nRarity: Gem\nShock\n--------\nSupport, Lightning\nCategory: Shock\nCost Multiplier: 120%\n--------\nSupport Requirements: +5 Dex\n--------\nSupports any Skill that Hits, making it more likely to Shock.\n--------\nSupported Skills have 100% more chance to Shock\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:38"
+    },
+    {
+     "name": "Magnified Area I",
+     "text": "Item Class: Support Gems\nRarity: Gem\nMagnified Area I\n--------\nSupport, AoE\nCategory: Increased Area of Effect\nCost Multiplier: 130%\n--------\nSupport Requirements: +5 Int\n--------\nSupports any Skill with an area of effect, making it larger.\n--------\nSupported Skills have 35% increased Area of Effect\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:39"
+    }
+   ]
+  },
+  {
+   "id": "6b656942",
+   "name": "Ravenous Swarm",
+   "text": "Item Class: Skill Gems\nRarity: Gem\nRavenous Swarm\n--------\nBuff, Minion, Persistent, Physical, Chaos, Duration\nLevel: 6\nReservation: 30 Spirit\n--------\nRequires: Level 18, 35 Int\n--------\nSockets: G G \n--------\nWhile active and enemies are present, swarms of insects emerge from your body to pursue nearby enemies. The swarms are untargetable Minions that Attack enemies poisoning them and Breaking their Armour.\n--------\nSwarms Attack enemies within 4 metre radius of you\nSpawn a new Swarm once every 0.5 seconds\nModifiers to Cooldown Recovery Rate also apply to\nSwarm spawning frequency\nSummons 3 Swarms\n--------\nSkills can be managed in the Skills Panel.",
+   "recorded": "2026-12-17 15:18:54",
+   "supports": [
+    {
+     "name": "Armour Demolisher II",
+     "text": "Item Class: Support Gems\nRarity: Gem\nArmour Demolisher II\n--------\nSupport\nCategory: Armour Demolisher\n--------\nSupport Requirements: +5 Str\n--------\nSupports any Skill that Hits, causing Armour Break it inflicts to be stronger.\n--------\nSupported Skills Break 70% more Armour\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:56"
+    },
+    {
+     "name": "Feeding Frenzy I",
+     "text": "Item Class: Support Gems\nRarity: Gem\nFeeding Frenzy I\n--------\nSupport, Minion\nCategory: Feeding Frenzy\n--------\nSupport Requirements: +5 Int\n--------\nSupports Skills which create damageable Minions, making those Minions both deal and take more damage.\n--------\nMinions from Supported Skills deal 30% more Damage\nMinions from Supported Skills take 20% more Damage\n--------\nPlace into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.",
+     "recorded": "2026-12-17 15:18:57"
+    }
+   ]
+  },
+  {
+   "id": "17f7faf9",
+   "name": "Attrition",
+   "text": "Item Class: Skill Gems\nRarity: Gem\nAttrition\n--------\nBuff, Persistent\nLevel: 6\nReservation: 30 Spirit\n--------\nRequires: Level 18, 20 Str, 20 Dex\n--------\nSockets: G G \n--------\nWhile active, causes you to deal more Hit damage to Rare and Unique enemies the longer you've been fighting them, and gain Culling Strike against them once you've been fighting them for long enough.\n--------\nYou have Culling Strike against Rare and Unique enemies that have been in your Presence for a total of at least 38 seconds\nYou deal 1% more Hit damage to Rare and Unique enemies for every 2 seconds they have ever been in your Presence, up to 45%\n--------\nSkills can be managed in the Skills Panel.",
+   "recorded": "2026-12-17 15:19:02",
+   "supports": []
+  }
+ ],
+ "weapon": {
+  "supports": []
+ },
+ "changed": "2026-12-17 23:57:07"
+}

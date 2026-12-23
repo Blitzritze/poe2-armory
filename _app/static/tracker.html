@@ -21,11 +21,12 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign();
   .header { -webkit-app-region: drag; display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 12px; cursor: move;
     background: linear-gradient(rgba(217, 179, 106, .10), rgba(217, 179, 106, 0)); border-bottom: 1px solid rgba(255, 255, 255, .07); }
   .title { flex: 1; color: #ecd08e; font-weight: 650; font-size: 11.5px; letter-spacing: 1.2px; text-transform: uppercase; }
-  .title span { color: #9a8f7c; font-weight: 500; letter-spacing: .3px; text-transform: none; }
+  .title span { color: #9a8f7c; font-weight: 500; letter-spacing: .3px; text-transform: none; white-space: nowrap; }
   .header button { -webkit-app-region: no-drag; width: 22px; height: 22px; border-radius: 6px; border: 0; cursor: pointer;
     background: transparent; color: #b5aa96; font-size: 14px; line-height: 1; }
   .header button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
   #close:hover { background: rgba(196, 64, 48, .6); }
+  .title .tag { margin-left: 6px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 99px; font-size: 10px; }
   .list { padding: 6px 10px 8px; }
   .group { margin: 4px 0 2px; font-size: 11px; color: #9a8f7c; text-transform: uppercase; letter-spacing: .8px; }
   .group.here { color: #ecd08e; }
@@ -108,6 +109,7 @@ function render() {
   const quests = data.here.length + data.rest.length > 0;
   document.getElementById('title').innerHTML = quests || !data.map
     ? L`Quest rewards <span>· Act ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : L('Map');
+  if (data.example) document.getElementById('title').insertAdjacentHTML('beforeend', `<span class="tag">${L('Example')}</span>`);  // the introduction shows its own quests
   let h = '';
   if (data.map) {
     const m = data.map;
@@ -133,7 +135,7 @@ async function load() {
 }
 document.getElementById('list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-id]');
-  if (!cb) return;
+  if (!cb || data.example) return;  // it would tick off a real quest
   await post('/api/character', { quests: { [cb.dataset.id]: cb.checked } });
   load();
 });

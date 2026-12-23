@@ -81,7 +81,7 @@ window.addEventListener('gamelanguage', () => { if (TREE.ready) loadTreeTexts().
 async function loadSprite(n) {
   const [meta, image] = await Promise.all([
     loadJson('/api/tree/file?name=' + n + '.json&v=' + TREE.version),
-    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = failed; i.src = '/api/tree/file?name=' + n + '.webp&v=' + TREE.version; }),
+    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = failed; i.src = '/api/tree/file?name=' + n + '.webp&v=' + TREE.version + (TOUR ? '&example=1' : ''); }),
   ]);
   TREE.img[n] = image;
   for (const [k, v] of Object.entries(meta.frames)) TREE.fr[k] = { ...v.frame, image: n };

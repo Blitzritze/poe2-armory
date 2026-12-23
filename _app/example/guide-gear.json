@@ -1,0 +1,46 @@
+{
+ "acts": {
+  "3": {
+   "slots": [
+    {
+     "slot": "Weapon",
+     "item": "Staff",
+     "values": [
+      "Levels of physical spells, or of all spells",
+      "Spell Damage",
+      "Cast Speed"
+     ]
+    },
+    {
+     "slot": "Amulet",
+     "item": "Amulet",
+     "values": [
+      "Levels of spells",
+      "Life",
+      "Cast Speed"
+     ]
+    },
+    {
+     "slot": "Body Armour",
+     "item": "Body Armour",
+     "values": [
+      "Life",
+      "Fire, Cold and Lightning Resistance"
+     ]
+    },
+    {
+     "slot": "Boots",
+     "item": "Boots",
+     "values": [
+      "Movement Speed",
+      "Life",
+      "Resistances"
+     ]
+    }
+   ],
+   "notes": "",
+   "source": "Build file Plant Oracle",
+   "status": "2026-12-17 18:47:49"
+  }
+ }
+}

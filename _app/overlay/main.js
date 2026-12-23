@@ -232,7 +232,7 @@ function showExample(x, rect) {
   exampleKind = ''; hideCard();
   exampleKind = x.kind; exampleUntil = Date.now() + 9000;
   if (x.kind === 'card') showCard(true);
-  else if (x.kind === 'tracker') { trackerClosed = false; trackerCount = 3; }  // the next look shows it, with the real quests
+  else if (x.kind === 'tracker') { trackerClosed = false; trackerCount = 3; }  // the next look shows it, with the quests of the example
   else showToast({ ...x, example: true }, rect || gameRect || (win.isVisible() ? (b => [b.x, b.y, b.x + b.width, b.y + b.height])(win.getBounds()) : null));
   if (x.kind === 'ai') appPost('/api/answer/sound', {}).catch(() => {});
 }

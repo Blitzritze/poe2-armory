@@ -1,11 +1,14 @@
 """The introduction: who gets the tour, what is explained when it is switched on, and the examples of the messages. Run: python -m unittest discover tests"""
+import http.client
 import json
 import re
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
@@ -70,7 +73,7 @@ class Element:
         return last.startswith(".") and last[1:] in self.classes
 
 
-class Introduction(unittest.TestCase):
+class Profile(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.base)
@@ -80,10 +83,13 @@ class Introduction(unittest.TestCase):
         overlay = {**server.OVERLAY, "at": None, "room": (), "shows": ()}
         for p in (mock.patch.object(server, "BASE", self.base), mock.patch.object(server, "C", server.Paths(self.base / "A")), mock.patch.object(server, "APP_DIR", self.base / "_app"),
                   mock.patch.object(ai, "settings_file", lambda: self.base / "armory-settings.json"), mock.patch.object(ai_accounts, "missing", lambda a, fresh=False: self.ai),
-                  mock.patch.dict(server.OVERLAY, overlay), mock.patch.dict(server.EXAMPLE), mock.patch.dict(server.STATUS), mock.patch.object(server, "dictionary", lambda: None)):
+                  mock.patch.dict(server.OVERLAY, overlay), mock.patch.dict(server.EXAMPLE), mock.patch.dict(server.STATUS), mock.patch.object(server, "dictionary", lambda: None),
+                  mock.patch.dict(server._EXAMPLE, of=None, paths=None, tracker_until=0), mock.patch.object(tempfile, "gettempdir", lambda: str(self.base))):
             p.start()
             self.addCleanup(p.stop)
 
+
+class Introduction(Profile):
     def char(self, **kw):
         server.write_json(server.C.character, {**server.read_char(), **kw})
 
@@ -161,31 +167,17 @@ class Introduction(unittest.TestCase):
             self.assertEqual(server.introduction_action(d)["place"], place, d)
         self.assertEqual(ai._read()["introduction"]["seen"], ["ai"])
 
-    # --- The example for the loot tab ---
-
-    def test_the_example_item_is_compared_like_any_other(self):
-        before = {p.name: p.read_bytes() for p in (self.base / "A").iterdir() if p.is_file()}
-        server.new_drop(introduction.ITEM)
-        real, d = server.drops_with_comparison()[-1], server.example_item()
-        self.assertEqual({k: v for k, v in d["comparison"].items()}, real["comparison"])
-        self.assertLessEqual(set(real), set(d))
-        self.assertEqual((d["id"], d["example"], d["item"]["base"]), ("example", True, introduction.RING))
-        self.assertEqual([va["slot"] for va in d["comparison"]["variants"]], ["ring1", "ring2"])
-        self.assertEqual(d["item"]["requirements"], {}, "a character of level 1 can wear it, too")
-        server.write_drops([])
-        server.example_item()
-        self.assertEqual({p.name for p in (self.base / "A").iterdir() if p.is_file() and p.name not in before and "example" in p.read_text(encoding="utf-8", errors="replace").lower()}, set(), "it is in no file")
-
-    def test_what_the_example_can_become(self):
-        """With a stash of its own, because a new player has none, and one step in every group."""
-        rings = {"normal": [["Sanguine", 1, 16, ["IncreasedLife"], "+(30-39) to maximum Life"], ["of the Fox", 2, 22, ["Dexterity"], "+(13-16) to Dexterity"], ["Test", 1, 1, ["Test"], "+(1-2) to Test"], ["of Test", 2, 1, ["Test2"], "+(1-2) to Test 2"]]}
-        with mock.patch.object(server.gamedata, "_read", lambda name, default: {"format": server.gamedata.FORMAT, "pages": {"Rings": rings}} if name == "mods.json" else default):
-            item, text, slot = server.craft_item("example", "example")
-            d = server.craft_advice("example", "example")
-        self.assertEqual((item["base"], text), (introduction.RING, introduction.ITEM))
-        self.assertIn(slot, ("ring1", "ring2"))
-        self.assertEqual([(s["do"], s["sort"]) for s in d["steps"]][-3:], [("exalt", "open"), ("chaos", "loses"), ("vaal", "ruin")])
-        self.assertIsNone(d["pob"])
+    def test_the_window_after_creating_a_character_comes_once(self):
+        """Also for somebody who already plays with the app, but only with the next character and not after an update."""
+        for known in (False, True):
+            self.settings(introduction=introduction.first(known, set()))
+            self.assertEqual((self.shown()[0], server.introduction_shown()["offer"]), (not known, True))
+            server.introduction_action({"seen": ["ai"], "hints": True})
+            self.assertTrue(server.introduction_shown()["offer"], "nobody has answered yet")
+            server.introduction_action({"seen": [], "tour": True})
+            for d in ({"hints": False}, {"place": "loot"}):
+                server.introduction_action(d)
+                self.assertEqual((self.shown()[0], server.introduction_shown()["offer"]), (False, False))
 
     # --- Examples of the messages ---
 
@@ -196,14 +188,11 @@ class Introduction(unittest.TestCase):
     def test_only_messages_that_can_appear(self):
         everything = ("messages", "card", "tracker", "answers")
         self.assertEqual(server.introduction_shown()["examples"], [], "without the overlay nothing appears on top of the game")
-        self.assertEqual(self.overlay(*everything), ["level", "card", "kept", "tracker"], "no AI")
-        self.ai = None
-        self.assertEqual(self.overlay(*everything), ["level", "card", "kept", "ai", "tracker"])
+        self.char(quests=[])
+        self.assertEqual(self.overlay(*everything), ["level", "card", "kept", "ai", "tracker"], "they are about the example character")
         self.assertEqual(self.overlay("messages"), ["level", "kept"], "the others are switched off")
         self.assertEqual(self.overlay(*everything, ago=30), [], "the overlay is gone")
         self.assertEqual(self.overlay(""), [], "an overlay from before this version")
-        self.char(quests=[])
-        self.assertNotIn("tracker", self.overlay(*everything))
 
     def test_the_examples_have_the_texts_of_the_real_messages(self):
         self.char(level=12)
@@ -214,23 +203,140 @@ class Introduction(unittest.TestCase):
                 if kind == "level":
                     title, text = server.EXAMPLE["title"], server.EXAMPLE["text"]
                     self.assertEqual(server.read_char()["level"], 12, "it is only an example")
-                    server.level_reached(13, True)
+                    with server.as_character(server.example_character()):
+                        server.level_reached(41, True)
                     self.assertEqual((server.STATUS["note"]["title"], server.STATUS["note"]["text"]), (title, text))
         with self.assertRaises(RuntimeError):
             server.introduction_action({"example": "nonsense"})
+
+
+class ExampleCharacter(Profile):
+    """What the tour shows. It must have something to see everywhere, and must never touch the character of the user."""
+    def setUp(self):
+        super().setUp()
+        server.write_json(server.C.character, {"name": "Test", "class": "Druid", "level": 1, "act": 1, "quests": []})
+        for name in ("drops.txt", "kept.json", "stash.json", "skills.json", "goals.json", "maps.json"):
+            (self.base / "A" / name).unlink(missing_ok=True)
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        self.port = web.server_address[1]
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        for p in (mock.patch.dict(server.STATUS, port=self.port), mock.patch.object(server, "TOKEN", "token")):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def ask(self, path, data=None, example=True):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        self.addCleanup(c.close)
+        headers = {"X-Token": "token", "Content-Type": "application/json", **({"X-Example": "1"} if example else {})}
+        c.request("GET" if data is None else "POST", path, None if data is None else json.dumps(data), headers)
+        return json.loads(c.getresponse().read())
+
+    def files(self):
+        return {p.relative_to(self.base).as_posix(): p.read_bytes() for folder in (self.base / "A", self.base / "_app") for p in folder.rglob("*") if p.is_file()}
+
+    PAGES = ("/api/state", "/api/drops", "/api/craft", "/api/campaign", "/api/tracker", "/api/endgame", "/api/notes", "/api/archive", "/api/skills", "/api/tree",
+             "/api/pob-calc", "/api/pob-calc/tree", "/api/pob-calc/skills", "/api/pob-calc/wanted")
+
+    def test_your_own_character_stays_as_it_is(self):
+        self.ask("/api/state", example=False)
+        before = self.files()
+        for path in self.PAGES:
+            self.assertNotIn("error", self.ask(path), path)
+        example, own = self.ask("/api/state"), self.ask("/api/state", example=False)
+        self.assertEqual((example["char"]["name"], own["char"]["name"]), (introduction.NAME, "Test"))
+        self.assertEqual([p["name"] for p in example["profiles"]], [introduction.NAME], "your own are not in the example")
+        self.assertEqual(self.ask("/api/drops", example=False)["drops"], [])
+        self.assertEqual(self.files(), before)
+
+    def test_nothing_can_be_changed_in_the_example(self):
+        before = self.files()
+        for path, d in (("/api/character", {"level": 50}), ("/api/drops/action", {"action": "equip"}), ("/api/profiles", {"new": "X"}), ("/api/stash", {}), ("/api/ai/question", {"question": "x"}), ("/api/settings", {})):
+            self.assertIn("example", self.ask(path, d)["error"], path)
+        self.assertEqual(self.files(), before)
+        self.assertNotIn("error", self.ask("/api/introduction", {"place": "loot"}), "only where the tour was stopped is stored")
+
+    def test_there_is_something_to_see_everywhere(self):
+        """The page skips nothing in the tour, so every part needs content."""
+        z, drops, campaign_ = (self.ask(p) for p in ("/api/state", "/api/drops", "/api/campaign"))
+        self.assertEqual({k for k in poeitem.WORN_SLOTS if not z["equip"].get(k)} & {"weapon", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"}, set())
+        self.assertGreaterEqual(len(drops["kept"]), 3)
+        self.assertTrue(campaign_["steps"])
+        maps, notes, skills = self.ask("/api/endgame"), self.ask("/api/notes"), self.ask("/api/skills")
+        self.assertTrue(maps["checklist"] and maps["maps"]["current"] and maps["maps"]["runs"], maps)
+        self.assertTrue(notes["goals"])
+        self.assertEqual(len(re.findall("^## ", notes["ai"], re.M)), len(introduction.ANSWERS))
+        self.assertGreater(sum(bool(s["supports"]) for s in skills["groups"]), 3)
+        quests = [q for q in z["char"]["quests"] if q["act"] == z["char"]["act"]]
+        self.assertTrue(any(q["done"] for q in quests) and any(not q["done"] and q.get("area") == introduction.AREA for q in quests))
+        self.assertTrue(any(q.get("guide") for q in quests), "the star of the guide")
+
+    def test_the_loot(self):
+        """The newest item has what the tour explains: modifiers that could not be better at this level, and one that could."""
+        boots, waystone, ring = (d for d in sorted(self.ask("/api/drops")["drops"], key=lambda d: bool(d["waystone"]) + 2 * (d["item"]["name"] == introduction.RING)))
+        self.assertEqual((ring["item"]["name"], ring["verdict"], [v["slot"] for v in ring["comparison"]["variants"]]), (introduction.RING, "Equip", ["ring1", "ring2"]))
+        self.assertEqual(boots["vendor"], True)
+        self.assertGreater(boots["item"]["requirements"]["dex"], self.ask("/api/state")["char"]["sync"]["dex"], "the character cannot wear them")
+        self.assertEqual(waystone["waystone"]["verdict"], "dangerous")
+        self.assertEqual(self.ask("/api/drops")["drops"][-1]["item"]["name"], introduction.RING, "the newest one is at the top")
+
+    def test_the_numbers_of_path_of_building(self):
+        """They are recorded, nothing is calculated, also if you use Path of Building 2. tools/example.py has to run again if the example changes."""
+        p = mock.patch.object(server, "pob_asked", side_effect=AssertionError("it is calculated"))
+        p.start()
+        self.addCleanup(p.stop)
+        for path in ("/api/pob-calc", "/api/pob-calc/tree", "/api/pob-calc/skills", "/api/pob-calc/wanted"):
+            d = self.ask(path)
+            note = d.get("pob", d)
+            self.assertEqual((note["ok"], note["problems"], note["checking"], d.get("pending", 0)), (True, [], False, 0), path)
+        self.assertTrue(self.ask("/api/pob-calc/wanted")["slots"])
+        self.assertTrue(self.ask("/api/pob-calc/tree")["near"])
+        numbers = introduction.numbers("items")
+        for d in self.ask("/api/drops")["drops"]:
+            if not d["waystone"]:
+                self.assertEqual(numbers[d["item"]["name"]], {v["slot"]: v["pob"] for v in d["comparison"]["variants"]}, d["item"]["name"])
+        skills = {s["name"] for s in json.loads((introduction.EXAMPLE / "skills.json").read_text(encoding="utf-8"))["skills"]}
+        self.assertLessEqual({s["name"] for s in introduction.numbers("pob_wanted")["skills"]}, skills)
+
+    def test_it_has_always_just_played(self):
+        now = datetime(2027, 3, 5, 9, 30)
+        folder = introduction.build(self.base / "later", now)
+        texts = {p.name: p.read_text(encoding="utf-8") for p in folder.rglob("*") if p.is_file()}
+        self.assertEqual([n for n, t in texts.items() if "2026-12-" in t], [])
+        times = sorted(x for t in texts.values() for x in re.findall(r"\b2027-\d\d-\d\d \d\d:\d\d", t))
+        self.assertLessEqual(times[-1], now.strftime("%Y-%m-%d %H:%M"), "nothing is in the future")
+        self.assertGreaterEqual(times[-1], "2027-03-05 09:00")
+        self.assertEqual([p.name for p in (folder / "archive").iterdir()], ["2027-03-04_app.txt"])
+
+    def test_every_language(self):
+        """What is written about the example is translated, also the lines of the history, which are in the words of the app."""
+        prose = [t for t, _ in introduction.GOALS] + [x for row in introduction.CHECKLIST for x in row] + [x for _, row in introduction.SEARCHES for x in row] + [introduction.QUESTION, *introduction.KEPT.values(), *introduction.BUILD]
+        prose += [t for _, texts, _, _ in introduction.ANSWERS for t in texts] + [t for _, t in introduction.HISTORY]
+        for file in sorted((STATIC / "languages").glob("*.json")):
+            with mock.patch.object(server.translation, "code", lambda key=file.stem: key):
+                folder = introduction.build(self.base / file.stem)
+                texts = "\n".join(json.dumps(json.loads(p.read_text(encoding="utf-8")), ensure_ascii=False) if p.suffix == ".json" else p.read_text(encoding="utf-8") for p in folder.glob("*.*"))
+                self.assertEqual([t for t in prose if t in texts], [], file.stem)
+                self.assertIn("**Equip**", (folder / "ai-history.md").read_text(encoding="utf-8"), "the app reads this word")
+
+    def test_only_the_loopback_page_of_the_tour_gets_it(self):
+        self.assertEqual(self.ask("/api/tracker", example=False)["example"], False)
+        self.ask("/api/introduction", {"example": "tracker"})
+        shown = self.ask("/api/tracker", example=False)
+        self.assertEqual((shown["example"], bool(shown["here"])), (True, True), "the overlay asks without knowing about the tour")
+        with mock.patch.dict(server._EXAMPLE, tracker_until=0):
+            self.assertEqual(self.ask("/api/tracker", example=False)["example"], False)
 
     def test_the_example_card_fits_the_real_one(self):
         item = poeitem.parse("Item Class: Rings\nRarity: Rare\nTest Loop\nSapphire Ring\n--------\nRequires: Level 20\n--------\nItem Level: 40\n--------\n+35 to maximum Life\n+25% to Cold Resistance\n")
         with mock.patch.dict(server.CARD):
             server.show_card(item)
             real = server.CARD["content"]
-        card, one = server.example_card(), introduction.CARD["variants"][0]
+        card = self.ask("/api/card?example=1", example=False)
         self.assertLessEqual(set(real), set(card))
-        self.assertLessEqual(set(real["variants"][0]), set(one))
-        labels = {label for _, label, _ in poeitem.DELTA_KEYS}
-        self.assertLessEqual({r["label"] for r in one["rows"]}, labels)
-        good = [r["good"] for r in one["rows"]] + [r["now"][1] > r["now"][0] for r in one["resi"]]
-        self.assertEqual((one["better"], one["worse"]), (sum(good), len(good) - sum(good)))
+        self.assertEqual((card["name"], card["example"], len(card["variants"])), (introduction.RING, True, 2))
+        self.assertNotIn("Test Loop", json.dumps(self.ask("/api/card?example=1", example=False)))
 
 
 class Steps(Page):
@@ -238,13 +344,15 @@ class Steps(Page):
     CODE = r"""
         const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), log = [], listeners = {};
         let open = given.open || 'character';
+        const TOUR = given.tour ? { from: '' } : null;
         const element = q => ({ textContent: q, outerHTML: '', nextElementSibling: { outerHTML: '' }, closest: () => null, classList: { contains: c => (c === 'active' ? q === '#tab-' + open : false) }, click: () => { open = q.match(/data-tab="(\w+)"/)[1]; log.push('click ' + open); } });
-        const window = {}, document = { documentElement: { classList: { contains: () => !!given.overlay } }, hasFocus: () => given.focus !== false, querySelector: () => given.dialog || null, addEventListener: () => {} };
-        const api = async (path, d) => { log.push(d || path); return INTRO.state; };
-        const page = new Function('L', '$', '$$', 'window', 'document', 'S', 'esc', 'api', 'given', code + `
+        const window = {}, document = { documentElement: { classList: { contains: () => !!given.overlay } }, hasFocus: () => given.focus !== false, querySelector: () => given.dialog || null, addEventListener: () => {},
+            createElement: () => ({ addEventListener: () => {}, showModal: () => {}, remove: () => {} }), body: { append: () => {} } };
+        const api = async (path, d) => { if (path === '/api/loading') return { parts: [], running: false }; log.push(d || path); return INTRO.state; };
+        const page = new Function('L', '$', '$$', 'window', 'document', 'S', 'esc', 'api', 'given', 'TOUR', code + `
             INTRO.state = { active: [], new: [], examples: [], ...given.state };
             return { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab, introIsClick, introClickOf };`)
-            (L, q => (q === '[data-intro-hints]' ? null : element(q)), () => [], window, document, { game: { log: true } }, x => x, api, given);
+            (L, q => (q === '[data-intro-hints]' ? null : element(q)), () => [], window, document, { game: { log: true }, char: { name: 'Briarwen' } }, x => x, api, given, TOUR);
         const { INTRO, INTRO_STEPS, INTRO_TABS, INTRO_FEATURES, INTRO_MESSAGES, tourSteps, withTabs, featureSteps, introNew, introTabOf, introChapters, introNextTab, introIsClick, introClickOf } = page;
     """
     ALL = {"active": ["ai", "pob", "log_tree", "log_quests", "overlay", "room", "endgame"], "examples": ["level", "card", "kept", "ai", "tracker"]}
@@ -260,7 +368,7 @@ class Steps(Page):
         page = (STATIC / "index.html").read_text(encoding="utf-8")
         tabs = set(re.findall(r'<section id="tab-(\w+)"', page))
         for state in ({}, self.ALL):
-            chapters, steps, texts = self.steps("INTRO.steps = tourSteps(); return [introChapters(), INTRO.steps, Object.keys(INTRO_TABS)];", {"state": state})[0]
+            chapters, steps, texts = self.steps("INTRO.steps = tourSteps(); return [introChapters(), INTRO.steps, Object.keys(INTRO_TABS)];", {"state": state, "tour": True})[0]
             self.assertEqual(chapters[-1], "", "what is outside of the tabs comes last")
             self.assertEqual((set(chapters[:-1]), len(chapters)), (tabs, len(tabs) + 1), "every tab, and none of them twice")
             self.assertEqual(set(texts), tabs)
@@ -276,15 +384,17 @@ class Steps(Page):
         missing = [f"{e.tab}: {e.id or e.attributes}" for e in parts if not any(e is s or e in s.up() or s in e.up() for s in shown)]
         self.assertEqual(missing, [])
 
-    def test_only_what_is_switched_on(self):
-        few, all_ = (set(x) for x in self.steps("return tourSteps();", {"state": {}}, {"state": self.ALL, "overlay": True}))
-        self.assertEqual(all_ - few, {"ask", "pob", "wanted", "checklist", "advisor", "answers", "knows", "overlay", "messages"})
+    def test_everything_is_shown_and_what_is_optional_says_so(self):
+        """The example has an AI and Path of Building 2. Whoever does not have them sees what they are for, and that nobody needs them."""
+        few, all_ = (set(x) for x in self.steps("return tourSteps();", {"state": {}, "tour": True}, {"state": self.ALL, "overlay": True, "tour": True}))
+        self.assertEqual(all_ - few, {"overlay", "messages"}, "only what is on top of the game needs the overlay")
         self.assertLessEqual(few, all_)
-        texts = self.steps("return tourSteps().filter(s => !['set_ai', 'set_pob', 'end'].includes(s)).map(s => { const x = INTRO_STEPS[s](); return [s, [x.title, x.text, x.extra, ...(x.more || []).filter(Boolean)].join(' ')]; });", {"state": {}})[0]
-        self.assertEqual([s for s, x in texts if re.search(r"\bAI\b|With Path of Building 2", x)], [], "without an AI nothing talks about it")
+        optional = "INTRO.tour = !!given.tour; return Object.keys(INTRO_STEPS).filter(s => !['start', 'answered', 'messages'].includes(s) && (INTRO_STEPS[s]().more || []).some(x => x && x.startsWith('This is optional.')));"
+        out = self.steps(optional, {"state": {}, "tour": True}, {"state": {"active": ["pob"]}, "tour": True}, {"state": self.ALL, "tour": True}, {"state": {}})
+        self.assertEqual(out, [["ask", "pob", "advisor"], ["ask", "advisor"], [], []])
 
     def test_you_open_the_tabs_yourself(self):
-        steps = self.steps("return withTabs(tourSteps()).map(s => [s, introTabOf(s)]);", {"state": self.ALL})[0]
+        steps = self.steps("return withTabs(tourSteps()).map(s => [s, introTabOf(s)]);", {"state": self.ALL, "tour": True})[0]
         now = ""
         for (s, tab), (before, _) in zip(steps, [("", "")] + steps):
             if not (s.startswith("click:") or before.startswith("click:")):
@@ -297,7 +407,7 @@ class Steps(Page):
     def test_you_open_what_is_folded_up_yourself(self):
         """Before a step comes a click for everything it needs open, and nothing else is opened, except on the way back."""
         steps, opens, clicks = self.steps("""const all = withTabs(tourSteps());
-            return [all, Object.fromEntries(tourSteps().map(s => [s, (INTRO_STEPS[s]().open || []).map(q => [q].flat()[0])])), all.filter(s => s.startsWith('click:')).map(s => { const c = introClickOf(s); return [s, c.q, c.before.map(q => [q].flat()[0]), c.step.title]; })];""", {"state": self.ALL})[0]
+            return [all, Object.fromEntries(tourSteps().map(s => [s, (INTRO_STEPS[s]().open || []).map(q => [q].flat()[0])])), all.filter(s => s.startsWith('click:')).map(s => { const c = introClickOf(s); return [s, c.q, c.before.map(q => [q].flat()[0]), c.step.title]; })];""", {"state": self.ALL, "tour": True})[0]
         for s, open_ in opens.items():
             at = steps.index(s)
             self.assertEqual(steps[at - len(open_):at], [f"click:{s}:{i}" for i in range(len(open_))])
@@ -308,8 +418,7 @@ class Steps(Page):
     def test_what_can_be_folded_up_in_the_page_is_there(self):
         page = Tree((STATIC / "index.html").read_text(encoding="utf-8"))
         for q in re.findall(r"open: \[+'([#.\[][^' ]+)'", CODE_OF_THE_TOUR):
-            if q not in ("#extra-example",):  # drawn by the loot tab
-                self.assertTrue(any(e.fits(q) for e in page.all), q)
+            self.assertTrue(any(e.fits(q) for e in page.all), q)
 
     def test_what_loads_late_is_clicked_late(self):
         go = """
@@ -344,7 +453,7 @@ class Steps(Page):
 
     def test_skipping_a_tab(self):
         out = self.steps("INTRO.steps = ['start', ...withTabs(tourSteps())]; INTRO.at = INTRO.steps.indexOf(given.from); return INTRO.steps[introNextTab()] || null;",
-                         *({"state": {}, "from": s} for s in ("loot", "click:craft:1", "open:campaign", "set_data", "end")))
+                         *({"state": {}, "tour": True, "from": s} for s in ("loot", "click:craft:1", "open:campaign", "set_data", "end")))
         self.assertEqual(out, ["open:character", "open:character", "open:endgame", "profiles", None])
 
     def test_what_belongs_to_the_overlay_waits_for_it(self):
@@ -356,25 +465,38 @@ class Steps(Page):
             self.assertEqual(self.steps("return featureSteps(given.list);", *({"state": {"examples": examples}, "list": x} for x in (["ai"], ["overlay"], ["pob", "log_tree"]))), steps)
 
     def test_only_the_window_somebody_is_working_in(self):
-        """The overlay calls itself visible even while it is closed. It must not use up what nobody sees."""
+        """The overlay calls itself visible even while it is closed. It must not use up what nobody sees. In the tour nothing begins by itself."""
         body = re.search(r"^window\.introState = (j => \{.*?^\});", CODE_OF_THE_TOUR, re.M | re.S)[1]
         out = self.run_page("intro.js", ["introHas", "introOverlay", "introNew"], f"""
-            const log = [], $ = () => null, INTRO = {{ dialog: null, had: new Set() }}, document = {{ hasFocus: () => given.focus, querySelector: () => given.dialog, documentElement: {{ classList: {{ contains: () => true }} }} }};
-            const introBegin = (steps, tour) => log.push([steps, tour]), introSend = d => log.push(d), tourSteps = () => ['loot'], featureSteps = list => list, withTabs = x => x;
+            const log = [], $ = () => null, TOUR = given.in_tour, window = {{ introOffer: () => log.push('offer') }}, INTRO = {{ dialog: null, had: new Set() }}, document = {{ hasFocus: () => given.focus, querySelector: () => given.dialog, documentElement: {{ classList: {{ contains: () => true }} }} }};
+            const introBegin = (steps, tour) => log.push([steps, tour]), introSend = d => log.push(d), featureSteps = list => list, withTabs = x => x;
             const state = {body};
-            state(given.state); state(given.state); return log;""", *({"focus": f, "dialog": d, "state": s} for f, d, s in (
-                (False, None, {"tour": True, "new": [], "active": []}), (False, None, {"tour": False, "new": ["pob"], "active": ["pob"]}), (True, {}, {"tour": False, "new": ["pob"], "active": ["pob"]}),
-                (True, None, {"tour": False, "new": ["pob"], "active": ["pob"]}), (True, None, {"tour": True, "new": [], "active": []}))))
-        self.assertEqual(out[:4], [[], [], [], [{"seen": ["pob"]}, [["pob"], False]]], "and only once, the answer of the server can be from before")
-        self.assertEqual(out[4][0], [["welcome", "loot"], True])
+            state(given.state); state(given.state); return log;""", *({"focus": f, "dialog": d, "state": s, "in_tour": t} for f, d, s, t in (
+                (False, None, {"tour": True, "new": [], "active": []}, None), (False, None, {"tour": False, "new": ["pob"], "active": ["pob"]}, None), (True, {}, {"tour": False, "new": ["pob"], "active": ["pob"]}, None),
+                (True, None, {"tour": True, "new": ["pob"], "active": ["pob"]}, {"from": ""}), (True, None, {"tour": False, "new": ["pob"], "active": ["pob"]}, None), (True, None, {"tour": True, "new": [], "active": []}, None))))
+        self.assertEqual(out[:5], [[], [], [], [], [{"seen": ["pob"]}, [["pob"], False]]], "and only once, the answer of the server can be from before")
+        self.assertEqual(out[5][0], "offer")
+
+    def test_the_window_after_creating_a_character(self):
+        """It comes once, says which of the two is recommended and where the tour is found later. The setup goes on after it, whatever has been chosen."""
+        body = re.search(r"^window\.introOffer = (async before => \{.*?^\});", CODE_OF_THE_TOUR, re.M | re.S)[1]
+        out = self.run_page("intro.js", [], f"""
+            const log = [], INTRO = {{ had: new Set(), state: {{ offer: given.offer }} }}, document = {{ querySelector: () => null }};
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({{ raw: x }}, ...w) : x), introTold = async () => log.push('told'), introTour = from => log.push(['tour', from]);
+            const runDialog = async html => {{ log.push([...html.matchAll(/<button class="([^"]*)" value="(\\w+)">([^<]*)/g)].map(m => m.slice(1)), html.includes('Recommended') && html.includes('in the settings under')); return given.answer; }};
+            const offer = {body}, before = given.setup ? () => log.push('setup later') : undefined;
+            return (async () => {{ await offer(before); await offer(before); return log; }})();""",
+            *({"offer": o, "answer": a, "setup": s} for o, a, s in ((False, "tour", True), (True, "tour", True), (True, "own", True), (True, None, False))))
+        asked = lambda second: [[["button gold", "tour", "Start the tour"], ["button", "own", second]], True, "told"]  # noqa: E731
+        self.assertEqual(out, [[], [*asked("Set up my character"), "setup later", ["tour", ""]], asked("Set up my character"), asked("Not now")])
 
     def test_every_feature_and_every_message_has_a_text(self):
         features, messages, steps = self.steps("return [INTRO_FEATURES, Object.keys(INTRO_MESSAGES), Object.keys(INTRO_STEPS)];", {})[0]
         self.assertEqual(set(features), set(introduction.FEATURES))
-        used = {s for x in features.values() for s in x} | {s for state in ({}, self.ALL) for over in (False, True) for s in self.steps("return tourSteps();", {"state": state, "overlay": over})[0]}
-        self.assertEqual(set(steps) - used, {"welcome", "start"}, "no step that never comes")
+        used = {s for x in features.values() for s in x} | {s for state in ({}, self.ALL) for over in (False, True) for s in self.steps("return tourSteps();", {"state": state, "overlay": over, "tour": True})[0]}
+        self.assertEqual(set(steps) - used, {"example", "start"}, "no step that never comes")
         self.assertLessEqual(used, set(steps))
-        self.assertEqual(messages, introduction.messages(("messages", "card", "tracker", "answers"), True, True))
+        self.assertEqual(messages, introduction.messages(("messages", "card", "tracker", "answers")))
 
 
 class Overlay(Page):
