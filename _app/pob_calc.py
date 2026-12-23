@@ -718,6 +718,8 @@ class Calculator:
             after = {number: self.process.ask("skills", number)["skills"]}
             before = {number: sets.get(number) or known["empty"]}
             stats = (known["stats"], answer["stats"]) if number == 1 else ({}, {})
+            if number == next(iter(sets)) != 1:  # the first set is empty, so Life and defences are those of this one
+                stats = stats_of(known), self.process.ask("nodes", number, "")["stats"]
             skills = skill_changes(before, after, number)
         else:
             worn = self._load(folder, build(c, gear, enemy))["items"].get(SLOTS[slot]) or {}

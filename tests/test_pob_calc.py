@@ -480,6 +480,22 @@ class Calculating(unittest.TestCase):
                     effect = server.pob_effect(known, after, only)
                     self.assertEqual([d["key"] for d in effect["defence"]], ["physical"] if "7" in what[1] else [], (what, only))
 
+    def test_an_item_for_the_second_set_if_it_is_the_only_one(self):
+        """What it does for the largest hits, as for a character with the same weapons in the first set. With weapons in both sets the hits are those of the first one."""
+        better, real = STAFF.replace("30(26-34)%", "34(26-34)%"), self.process.ask
+
+        def ask(p, command, *arguments):
+            if command == "load":
+                p.better = "34(26-34)%" in arguments[0]
+            r = real(p, command, *arguments)
+            return {**r, "stats": {**r["stats"], "Life": 950, "PhysicalMaximumHitTaken": 1100 if p.better else 1050}} if command == "nodes" and arguments[0] == 2 else r
+        with mock.patch.object(self.process, "ask", ask):
+            for worn, text, change in (({"weapon2": STAFF}, better, [("physical", 4.8)]), ({"weapon2": STAFF}, STAFF, []), ({"weapon": STAFF, "weapon2": STAFF}, better, [])):
+                a = self.asked({"ring1": RING, **worn})
+                self.assertEqual(self.until(lambda a=a: self.c.character(a))["problems"], [])
+                r = self.until(lambda a=a, text=text, worn=worn: self.c.item(a, "weapon2", text, {"ring1": RING, **worn, "weapon2": text}))
+                self.assertEqual([(d["key"], d["percent"]) for d in r["defence"]], change, (list(worn), text == better))
+
     def test_a_passive_that_grants_a_skill_is_loaded_too(self):
         """If it has no connection to the others, Path of Building 2 leaves it out. Then the answer is the one without the skill."""
         real, a = self.process.ask, self.asked()
