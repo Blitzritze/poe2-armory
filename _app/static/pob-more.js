@@ -26,7 +26,7 @@ function pobPoll(name, path, tab, show, errors = name === 'swap') {
 }
 function pobGoOn(tab) {
   for (const p of Object.values(pobPoll)) {
-    if (p.tab !== tab || !p.stopped) continue;
+    if (p?.tab !== tab || !p.stopped) continue;  // null: a question that was closed
     const ask = p.stopped;
     p.stopped = null;
     ask();

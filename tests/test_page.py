@@ -90,6 +90,7 @@ class Calculating(Page):
             return (async () => {
               for (const p of ['old', 'new']) pobPoll('skills', () => p, 'tab-skills', () => {});
               const before = [asked.length, timers.length];
+              pobPoll.swap = null;  // a way in the passive tree was closed
               tab.open = true; pobGoOn('tab-skills'); pobGoOn('tab-skills');
               await new Promise(r => setImmediate(r));
               return [...before, asked];
