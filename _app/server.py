@@ -433,6 +433,9 @@ def announce_kept(before: int) -> None:
         until = time.monotonic() + POB_WAIT_S
         while C.dir == here and (found := kept_better(state(), before)) is None and time.monotonic() < until:
             CALCULATOR.wait(1)
+            with LOCK:
+                if C.dir == here and _LEVELLED.pop(here, None) is not None:  # another level in the meantime: the next look is about it as well, and it gets its time
+                    until = time.monotonic() + NOTE_S + POB_WAIT_S
         if found and C.dir == here:
             d = dictionary()
             shown = d.shown(found[0]["name"]) if d else found[0]["name"]

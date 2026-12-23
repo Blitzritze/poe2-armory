@@ -112,6 +112,31 @@ class Kept(WithApp):
             threads[0].join()
         self.assertEqual(sorted(said), ["First", "Second"])
 
+    def test_a_level_while_the_numbers_are_missing(self):
+        """The look after it is about both levels. So nothing is said twice, and nothing is lost if the time was nearly over."""
+        for long in (False, True):
+            self.level(34)
+            self.keep(gloves("First", 34, 60), gloves("Second", 35, 100))
+            said, real, looks, threads = [], server.kept_better, [], []
+
+            def look(z, above=0):
+                looks.append(above)
+                if len(looks) == 1:  # the next level is reached while Path of Building 2 is busy
+                    self.level(35)
+                    threads.append(threading.Thread(target=server.announce_kept, args=(34,)))
+                    threads[0].start()
+                    threads[0].join(.1)
+                    return None
+                if long and len(looks) == 2:  # now the time for the first level is over
+                    threading.Event().wait(.2)
+                    return None
+                return real(z, above)
+            with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)), mock.patch.object(server, "kept_better", look), mock.patch.object(server, "POB_WAIT_S", .25), \
+                    mock.patch.object(server.time, "sleep", lambda s: threading.Event().wait(.5 if threads else .01)), mock.patch.object(server.CALCULATOR, "wait", lambda s: None):
+                server.announce_kept(33)
+                threads[0].join()
+            self.assertEqual(said, ["Second"], looks)
+
     def test_the_best_one_first(self):
         """Only one of them is in the message."""
         self.keep(gloves("Good", 34, 60), gloves("Best", 34, 120), gloves("Better", 34, 90))
