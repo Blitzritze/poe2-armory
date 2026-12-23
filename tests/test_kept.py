@@ -1,6 +1,7 @@
 """Kept items that can be worn after a level-up. Run: python -m unittest discover tests"""
 import shutil
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -74,17 +75,23 @@ class Kept(WithApp):
         server.announce_kept(33)
         self.assertIsNone(server.STATUS["note"])
 
-    def test_each_item_once(self):
-        """Several levels at once: each of them starts a message of its own, and all of them would find the same item."""
-        self.keep(gloves("Better", 34, 90), gloves("Also better", 34, 80))
-        said = []
-        with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)):
-            for before in (31, 32, 33):
-                server.announce_kept(before)
-            self.assertEqual(said, ["Better", "Also better"])
-            self.keep(gloves("Better", 34, 90))
-            server.announce_kept(33)
-        self.assertEqual(said, ["Better", "Also better"], "it was named before")
+    def test_several_levels_at_once(self):
+        """Each of them starts a thread of its own. The overlay only shows the last message, so the first one could not be read."""
+        self.keep(gloves("Better", 33, 90), gloves("Also better", 34, 80))
+        said, wake = [], threading.Event()
+        with mock.patch.object(server, "set_notification", lambda kind, title, text: said.append(title)), mock.patch.object(server.time, "sleep", lambda s: wake.wait(5)):
+            threads = [threading.Thread(target=server.announce_kept, args=(before,)) for before in (31, 32, 33)]
+            for t in threads:
+                t.start()
+            threads[-1].join(.3)
+            wake.set()
+            for t in threads:
+                t.join()
+            self.assertEqual(said, ["Better"])
+            self.keep(gloves("Next", 35, 90))
+            self.level(35)
+            server.announce_kept(34)
+        self.assertEqual(said, ["Better", "Next"], "the next level has its own message")
 
     def test_only_for_the_character_with_the_new_level(self):
         """Who changes the character right after a level-up must not get a message about the items of the other one."""
