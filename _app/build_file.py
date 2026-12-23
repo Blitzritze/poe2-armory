@@ -72,7 +72,7 @@ def entries(d: dict, key: str) -> list[dict]:
 def attribute(text: str) -> str | None:
     """Attribute that the text of an attribute node recommends: “Allocate Strength” (Path of Building), “<red>{Strength +5 is recommended}” (GGG).
     Maxroll only writes “Attribute is recommended”, the colour says which one: red, green or blue as everywhere in the game."""
-    if m := re.search(r"<rgb\((\d+),\s*(\d+),\s*(\d+)\)>\{Attribute\}\s*is recommended", text):
+    if m := re.search(r"<rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)>\{Attribute\}\s*is recommended", text):
         colour = [int(x) for x in m.groups()]
         return ("str", "dex", "int")[colour.index(max(colour))]
     found = [a for a, words in ATTRIBUTES.items() if re.search(rf"\b(?:{words})\b", plain(text), re.I)]

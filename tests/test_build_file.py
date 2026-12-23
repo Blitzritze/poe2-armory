@@ -151,6 +151,7 @@ class Passives(Case):
             t = self.passives("id2", {"id": "id3", "additional_text": text})
             self.assertEqual(t["attributes"], {"3": expected} if expected else {}, text)
         self.assertEqual((t["steps"], t["notes"], t["open_attributes"]), ([[0, 100, {"3": 2}]], {}, 1))
+                               (f"<rgb({'9' * 5000}, 1, 1)>{{Attribute}} is recommended", None),
 
     def test_one_file_for_the_whole_campaign(self):
         """The same node has one entry for each part of the campaign, later in a weapon set."""
