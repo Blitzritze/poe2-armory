@@ -4,6 +4,7 @@ Everything the app can do, tab by tab. For installation see the [README](../READ
 
 - [Starting and quitting](#starting-and-quitting)
 - [Characters and setup](#characters-and-setup)
+- [Introduction](#introduction)
 - [Overlay](#overlay)
 - [Loot](#loot)
 - [Character](#character)
@@ -64,6 +65,16 @@ Each character has its own folder next to `_app`. You switch characters at the t
 A new profile takes over only what applies to every character: mechanics, crafting rules, your preferences and the patch status without its build section.
 
 **Delete a character …** at the end of the list moves the folder of a character to the recycle bin. If you put it back from there, the character is in the list again.
+
+## Introduction
+
+After the setup of your first character the app offers a short tour, in the browser and in the overlay. It goes through the tabs and the switches at the top, one step at a time, and only shows what is switched on: without an AI or Path of Building 2 it leaves those out, and tells you at the end that you can still switch them on. `Esc` or **Skip** ends it at any time.
+
+**When you switch on a feature for the first time**, the app explains it in one or two steps. This applies to the AI, Path of Building 2, points and quests from the game log, making room for windows of the game, overwriting gear and the switches at the top. The Endgame tab gets its turn when your character reaches the endgame, the overlay when you open it for the first time.
+
+**Try the messages:** if the overlay is running, a click shows you what appears on top of the game: the message after a level-up, the card after copying an item, a kept item that you can wear now, an answer of the AI and the quest tracker. The game does not have to run for that. The examples are marked, change nothing about your character and disappear after a few seconds. The app only offers those that are switched on.
+
+You find the tour again in the Settings tab under **Version and data**, with **Show** next to **Introduction to the app**. There you can also switch off the explanations of new features. If you already used the app before it had an introduction, the tour does not open by itself.
 
 ## Overlay
 

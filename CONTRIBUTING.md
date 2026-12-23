@@ -31,6 +31,7 @@ Never post the game's `Client.txt`. It contains the chat of other players.
 | `_app\campaign.py`, `endgame.py` | Campaign and endgame |
 | `_app\deaths.py`, `death_image.py` | What killed you, read from a screenshot of the Death Summary |
 | `_app\ai.py`, `ai_accounts.py` | AI providers |
+| `_app\introduction.py`, `static\intro.js` | The tour for new players, the explanation of a feature that is switched on for the first time, and the examples of the messages |
 | `_app\translation.py` | Languages on the server |
 | `_app\static` | Interface in plain HTML, CSS and JavaScript, no build step |
 | `_app\game_keys.py` | The keys that open a window in the game, so that the overlay makes room |
@@ -47,6 +48,7 @@ Names, comments and the texts in the code are English. The translations are in `
 - **Every change that players notice** gets a line in [CHANGELOG.md](CHANGELOG.md), under **New**, **Changed** or **Fixed**. Write it for players: what is different, not how it was built.
 - **The app calculates, the AI judges.** Numbers belong in the code, not in a prompt.
 - **No tab loads when it is opened.** Whatever takes longer than a moment belongs in `preload()` in `_app\server.py` or in `preloadTabs()` in `_app\static\loading.js`, with its own part in the bar.
+- **A feature that can be switched on introduces itself.** Add it to `FEATURES` in `_app\introduction.py` and to `active_features()` in `_app\server.py`, and its text to `_app\static\intro.js`. Keep it to one or two sentences.
 - **No AI, no trace of it.** Mark buttons and texts that need one with `data-ai`, and what replaces them with `data-no-ai`. In code, `S.ai.off` tells you that none is set up.
 - **The [rules of Grinding Gear Games](https://www.pathofexile.com/developer/docs#policy) come first.** No automatic key presses, no reading of memory, no changes to the files of the game. The clipboard is read once per copy and only while the game is in front. Their notice stays visible in the app, in exactly their wording and never translated.
 - **No prices.** There is no reliable source for them. The chances in the crafting help are estimates of the community, so a note that says so always stands next to them.
