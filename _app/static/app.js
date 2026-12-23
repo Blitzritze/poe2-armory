@@ -10,7 +10,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmt = n => (Math.round(n * 10) / 10).toLocaleString(Language.locale);
 const ELEM = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 const ATTR = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
-const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4 };
+const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4,
+  'the hideaway': 5, 'all that remains': 6, 'the ziggurat refuge': 7 };  // as in TOWN_ACT in campaign.py
 const TWO_HANDED = ['Staves', 'Quarterstaves', 'Bows', 'Crossbows', 'Talismans', 'Two Hand Maces', 'Two Hand Swords', 'Two Hand Axes'];
 
 let S = null, stateText = '', dropsHash = null, drops = [], kept = [], instanceStart = null;

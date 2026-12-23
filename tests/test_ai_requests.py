@@ -70,6 +70,16 @@ class Requests(unittest.TestCase):
                 "gems": lambda: server.read_guide_gems(3, dict(picture)), "gear": lambda: server.read_guide_gear(3, dict(picture)), "suitability test": instruction,
                 "build": lambda: server.setup_build("A guide. " * 40, "Entangle druid with a staff", "")}
 
+    def test_the_town_tells_the_act(self):
+        """The resistances on the panel already have the penalty of this act, and the app can still have an older one stored."""
+        (question, _), = self.ask("en", self.everything()["panel"])
+        page = (ROOT / "_app/static/app.js").read_text(encoding="utf-8")
+        for town, act in server.campaign.TOWN_ACT.items():
+            self.assertIn(f"{town} = {act}", question)
+            self.assertRegex(page, rf"const PLACE_ACT = [^;]*'{town.lower()}': {act}\b")
+            server.change_character({"act": 1})
+            self.assertEqual(server.sync_character({"place": town, "str": 60, "dex": 50, "int": 70})["sync"]["place_act"], act, town)
+
     def test_only_english(self):
         for name, what in self.everything().items():
             for code, english in (("en", False), ("de", False), ("de", True)):

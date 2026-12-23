@@ -3358,8 +3358,8 @@ def ai_screenshot(picture: dict) -> dict:
         '"spirit": 0, "str": 0, "dex": 0, "int": 0, "armour_pct": 0, "evasion_pct": 0, "block_pct": 0, '
         '"resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, '
         '"resi_uncapped": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}}\n'
-        "resi_uncapped is the value in brackets. Act from the place: Clearfell Encampment = 1, The Ardura Caravan = 2, "
-        "Ziggurat Encampment = 3, Kingsmarch = 4, otherwise null. If it is not a character panel, set "
+        f"resi_uncapped is the value in brackets. Act from the place: {', '.join(f'{town} = {act}' for town, act in campaign.TOWN_ACT.items())}, "
+        "otherwise null. If it is not a character panel, set "
         "is_character_panel to false."
     )
     if language_of_game() != "en":
@@ -5740,8 +5740,7 @@ def stop_old_instances(port: int) -> list[int]:
 
 # --- Sync with the character panel -------------------------------------------------------------
 
-PLACE_ACT = {"clearfell encampment": 1, "the ardura caravan": 2, "ardura caravan": 2, "ziggurat encampment": 3,
-             "kingsmarch": 4}
+PLACE_ACT = {**{town.lower(): act for town, act in campaign.TOWN_ACT.items()}, "ardura caravan": 2}
 
 
 def change_character(d: dict) -> None:
