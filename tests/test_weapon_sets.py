@@ -169,6 +169,22 @@ class Sets(unittest.TestCase):
             r = {x["attr"]: x["needs"] for x in poeitem.calculate({"weapon": item(MACE2, needs="Level 20, 30 Str")}, CHAR)["requirements"]}
         self.assertEqual(r, {"level": 20, "str": 90})
 
+    def test_passives_that_lift_requirements(self):
+        """“Ignore Attribute Requirements to equip Gloves” and “Attribute Requirements of Gems can be satisfied by your highest Attribute”"""
+        char = {**CHAR, "base_attributes": {"str": 50, "dex": 90, "int": 50}, "_gems": [{"name": "Entangle", "requirements": {"level": 10, "int": 80}}]}
+        gloves = item("Gloves", needs="Level 41, 80 Str")
+        missing = lambda *names: self.missing(names, {"gloves": gloves}, char)  # noqa: E731
+        self.assertEqual(missing(), {("gloves", "level"), ("gloves", "str"), ("gem", "int")})
+        self.assertEqual(missing("Way of the Stonefist"), {("gloves", "level"), ("gem", "int")})
+        self.assertEqual(missing("Adaptive Capability"), {("gloves", "level"), ("gloves", "str")})
+        with mock.patch.object(poeitem, "allocated", lambda: {"Way of the Stonefist"}):
+            self.assertEqual(poeitem.compare(item("Gloves", needs="Level 20, 80 Str"), {}, char)["variants"][0]["warnings"], [])
+            self.assertEqual(len(poeitem.compare(item("Boots", needs="Level 20, 80 Str"), {}, char)["variants"][0]["warnings"]), 1)
+
+    def missing(self, names, equip: dict, char: dict) -> set:
+        with mock.patch.object(poeitem, "allocated", lambda: set(names)):
+            return {(x["slot"], x["attr"]) for x in poeitem.calculate(equip, char)["requirements"] if not x["ok"]}
+
     def test_two_weapons_count_as_their_average(self):
         one, two = item(SWORD, damage="10-20"), item(SWORD, damage="30-40")
         self.assertEqual([poeitem.total({"weapon": a, "offhand": b})["dps"] for a, b in ((one, None), (one, two), (one, item("Targes")))], [15, 25, 15])

@@ -585,17 +585,21 @@ def calculate(equip: dict, char: dict) -> dict:
         if not it:
             continue
         heavy = "Giant's Blood" in allocated() and slot_type(it["class"]) == "weapon" and it["class"] not in CASTER
+        lifted = slot == "gloves" and "Way of the Stonefist" in allocated()  # “Ignore Attribute Requirements to equip Gloves”
         for a, need in it.get("requirements", {}).items():
+            if lifted and a != "level":
+                continue
             have = level if a == "level" else attr.get(a, 0)
             need = need * 3 if heavy and a != "level" else need
             reqs.append({"slot": slot, "name": it["name"], "attr": a, "needs": need, "has": have,
                          "ok": have >= need, "margin": have - need})
     # Skill gems have attribute requirements as well (passed on by the server as char["_gems"]).
     # Their level requirement grows with the gem and is always met in the game, so only attributes.
+    highest = "Adaptive Capability" in allocated()  # “Attribute Requirements of Gems can be satisfied by your highest Attribute”
     for g in char.get("_gems", []):
         for a, need in g.get("requirements", {}).items():
             if a in ATTRS:
-                have = attr.get(a, 0)
+                have = max(attr.values()) if highest else attr.get(a, 0)
                 reqs.append({"slot": "gem", "name": g["name"], "attr": a, "needs": need, "has": have,
                              "ok": have >= need, "margin": have - need})
     act = int(char.get("act", 1))
