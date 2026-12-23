@@ -6544,7 +6544,7 @@ class Handler(BaseHTTPRequestHandler):
                 c = d.get("clicks") or {}
                 return self._json(save_tree(str(d.get("kind")), c.get("nodes") or {}, c.get("attributes") or {}, target_key=d.get("target"), clicks=True))
             if u == "/api/tree/targets":  # own targets: new (empty or as a copy), rename, delete, set the final target
-                with LOCK:
+                with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.history):
                     status = tree.read(C.tree)
                     key, action = d.get("key"), d.get("action")
                     name = str(d.get("name") or "").strip()[:40]

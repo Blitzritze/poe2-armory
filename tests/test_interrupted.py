@@ -118,6 +118,18 @@ class Equip(Demo):
         self.assertEqual(self.places(), {"gear": ["Victory Nails"], "loot": ["Cerulean Sombre Gloves of Triumph"], "stash": ["Entropy Vise"], "archive": []})
         self.unchanged(("gear.txt", "archive", "drops.txt", "history.md", "kept.json"), lambda: self.assertEqual(self.equip("loot"), 500))
         self.unchanged(("gear.txt", "archive", "kept.json", "history.md"), lambda: self.assertEqual(self.equip("stash"), 500))
+
+    def test_own_target_is_deleted(self):
+        """With its gems and its gear, or not at all."""
+        status = server.tree.read(server.C.tree)
+        status["targets"]["e-1"] = {"name": "Cheap", "nodes": {}, "attributes": {}}
+        server.write_json(server.C.tree, {**status, "final_target": "e-1"})
+        for f in (server.C.guide_gems, server.C.guide_gear):
+            server.write_json(f, {"acts": {"e-1": {"skills": [], "slots": []}}})
+        delete = lambda: self.post("/api/tree/targets", {"action": "delete", "key": "e-1"})  # noqa: E731
+        self.unchanged(("history.md", "guide-gems.json", "guide-gear.json", "passive-tree.json"), lambda: self.assertEqual(delete(), 500))
+        self.assertEqual(delete(), 200)
+        self.assertEqual(([server.read_json(f, {})["acts"] for f in (server.C.guide_gems, server.C.guide_gear)], server.tree.read(server.C.tree)["final_target"]), ([{}, {}], "final"))
         self.unchanged(("kept.json", "archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.keep(), 500))
         self.unchanged(("archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.post("/api/drops/archive", {"ids": [server.read_drops()[0]["id"]]}), 500))
 
