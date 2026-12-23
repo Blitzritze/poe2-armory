@@ -156,11 +156,18 @@ def write(p: Path, text: str) -> None:
 
 
 def append(p: Path, text: str, newline: str | None = "") -> None:
-    """Adds something at the end. A file that an editor has saved as UTF-16 becomes UTF-8 first, otherwise nobody could read the rest."""
+    """Adds something at the end. A file that an editor has saved as UTF-16 becomes UTF-8 first, otherwise nobody could read the rest.
+    If its last line is not complete, the new text gets a line of its own: otherwise it would belong to the entry before. If the disk is full, nothing half stays behind."""
     if p.exists() and p.read_bytes()[:2] in translation.UTF16:
         write(p, read(p))
-    with open(p, "a", encoding="utf-8", newline=newline) as f:
-        f.write(text)
+    old = p.read_bytes() if p.exists() else b""
+    try:
+        with open(p, "a", encoding="utf-8", newline=newline) as f:
+            f.write("\n" * (old[-1:] not in (b"", b"\n")) + text)
+    except OSError:
+        if p.exists():
+            os.truncate(p, len(old))
+        raise
 
 
 def read_json(p: Path, default):
