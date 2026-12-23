@@ -504,17 +504,17 @@ def begin_introduction() -> None:
 
 
 _EXAMPLE: dict = {"of": None, "at": 0.0, "paths": None}
+EXAMPLE_DIR = APP_DIR / "example-profile"  # made again after every start
 EXAMPLE_S = 6 * 3600  # so long its times look as if it had just played
 
 
 def example_character() -> Paths:
-    """The example character of the tour, in a folder for temporary files."""
+    """The example character of the tour, in a folder of its own next to the program."""
     with LOCK, as_character(None):
         old = _EXAMPLE["paths"]
         if not old or _EXAMPLE["of"] != language_key() or time.monotonic() - _EXAMPLE["at"] > EXAMPLE_S or not old.character.exists():
-            base = Path(tempfile.gettempdir()) / f"poe2-armory-example-{STATUS['port']}"
-            shutil.rmtree(base, ignore_errors=True)
-            _EXAMPLE.update(of=language_key(), at=time.monotonic(), paths=Paths(introduction.build(base)))
+            shutil.rmtree(EXAMPLE_DIR, ignore_errors=True)
+            _EXAMPLE.update(of=language_key(), at=time.monotonic(), paths=Paths(introduction.build(EXAMPLE_DIR)))
         return _EXAMPLE["paths"]
 
 

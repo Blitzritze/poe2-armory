@@ -3,7 +3,7 @@
 The page draws it (static/intro.js). What has already been shown is in the settings of the app, because browser and overlay are two pages.
 
 The tour shows an example character, so that there is something to see everywhere, also for somebody who has just begun. It is in the folder “example”
-and what is written about it is here, because it is translated. build() makes a profile of it like any other, in a folder for temporary files."""
+and what is written about it is here, because it is translated. build() makes a profile of it like any other, in _app/example-profile."""
 from __future__ import annotations
 
 import json

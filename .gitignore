@@ -22,6 +22,9 @@
 /_app/game-data/
 /_app/path-of-building/
 
+# The example character of the tour, made from _app/example
+/_app/example-profile/
+
 # Local
 /_app/OVERLAY-VORPLAN.md
 /_app/.venv/
