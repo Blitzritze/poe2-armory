@@ -282,7 +282,7 @@ def target_keys(*names: str) -> list[str] | None:
     the campaign. None if it does not say anything."""
     act, until = r"(?:act[eo]?s?|akte?|atos?|акты?)", "-|–|to|bis|à|a|hasta|até|по"
     for n in names:
-        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(?:&|\+|,|/|and|und|et|y|e|и|({until}))\s*(?:{act}\s*)?([1-6])(?![^\W_]))?(?!\d|\.\d)", n, re.I):
+        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(?:&|\+|,|/|and|und|et|y|e|и|({until}))\s*(?:{act}\s*)?([1-6])(?!\d|[\s-]*h(?:and(?:ed)?)?(?![^\W_])))?(?!\d|\.\d)", n, re.I):
             a, b = int(m[1]), int(m[3] or m[1])
             return [str(k) for k in (range(a, b + 1) if m[2] else sorted({a, b}))]
         if re.search(r"\b(?:end[ -]?game|maps|mapping|final)\b", n, re.I):
