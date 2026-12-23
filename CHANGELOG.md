@@ -5,6 +5,32 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.14.2 (2026-12-23)
+
+The new functions of 1.14.0 have been checked with many different characters, items and languages. This version corrects what turned up.
+
+### Important
+
+- **Search strings:** if you have saved one from the app in the game, please make it again and copy the new one. Some of them missed items or found wrong ones, in every language
+
+### Changed
+
+- **What to look for:** the first line of a slot is now about everything you wear, so it no longer recommends resistances that are already full. The list below it shows what a new item there should have
+- **Life regeneration** now counts by how much of your Life it fills up. Before, it was often at the top only because you had little of it
+
+### Fixed
+
+- **Two weapon sets:** Life, defences and skills are calculated with the right set, also if you only have weapons in the second one. A sceptre is compared together with its focus or shield
+- **Many items in the loot** no longer slow the app down, and Path of Building 2 needs less memory in the background
+- **Crafting:** Ancient bones, Masterwork Runes, Perfect Essences, Divine Orbs and several omens are only offered where they work, and nothing is missing any more for an item that is full. Only what is certain is called 100%. If the app does not know what an omen does, it says so
+- **What killed me?** Screenshots are read more reliably, and “What helps against it” no longer recommends resistances that are full
+- **After a level-up** the message names the best kept item you can wear now, and only once. It also comes when the damage numbers take a little longer
+- **Damage numbers:** skills that Path of Building 2 does not know no longer show the numbers of the default attack. The numbers stay when you change the character or switch them off and on again
+- **Passive tree and guide:** if you change the character while a screenshot is being read, it no longer ends up in the other character. The app tells you to try again
+- “Path of Building 2 is calculating …” no longer stays in a craft box after you have looked at another tab
+- The loading bar goes away when the app is closed, and comes back when something is loaded again
+- New texts use the words of your game in every language, and craft boxes are easier to read in a small window
+
 ## 1.14.1 (2026-12-22)
 
 ### Fixed
