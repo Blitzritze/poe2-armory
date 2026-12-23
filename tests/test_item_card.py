@@ -36,6 +36,8 @@ class Card(unittest.TestCase):
         new = item("Wands", "40% increased Spell Damage", "10% increased Cast Speed")
         labels = lambda focus: [r["label"] for r in card(new, focus)["variants"][0]["rows"]]  # noqa: E731
         self.assertEqual((len(labels(["spells"])), len(labels([])), labels(["attacks"])), (2, 2, []))
+        new = item("Bows", "Gain 20% of Damage as Extra Fire Damage", "Gain 15% of Damage as Extra Chaos Damage")
+        self.assertEqual(labels(["attacks"]), ["Extra Fire", "Extra Chaos"], "of all damage, also of attacks")
 
     def test_warnings_and_both_rings(self):
         c = card(item("Rings"), ring1=item("Rings", "+30 to Dexterity"), boots=poeitem.parse(

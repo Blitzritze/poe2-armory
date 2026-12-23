@@ -102,6 +102,10 @@ class Summary(unittest.TestCase):
         self.assertEqual((tone(ring, "attacks"), tone(ring, "spells"), tone(ring)), ("none", "better", "better"))
         staff = poeitem.parse("Item Class: Quarterstaves\nRarity: Rare\nX\nWrapped Quarterstaff\n--------\nPhysical Damage: 10-20\nCritical Hit Chance: 10.00%\nAttacks per Second: 1.40\n--------\nItem Level: 30\n")
         self.assertEqual((tone(staff, "attacks"), tone(staff, "spells"), tone(staff)), ("better", "none", "better"))
+        extra = item("Quarterstaves", "Gain 33% of Damage as Extra Physical Damage")  # of all damage, also of attacks
+        self.assertEqual((tone(extra, "attacks"), tone(extra, "spells"), tone(extra)), ("better",) * 3)
+        self.assertEqual(answer(extra, {"skills": [skill("Slam", hit=20)], "defence": []})["gains"][0]["kind"], "damage")
+        self.assertEqual(len(answer(extra, {"skills": [skill("Slam", hit=20)], "defence": []})["gains"]), 1, "it is part of the calculated damage")
 
     def test_the_best_ring_and_never_one_that_cannot_be_worn(self):
         good, bad = item("Rings", "+80 to maximum Life", name="Good"), item("Rings", "+3 to Dexterity", name="Bad")
