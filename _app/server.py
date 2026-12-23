@@ -4381,10 +4381,8 @@ def effect_words(e: dict | None) -> str:
 def chance_words(c: list | tuple | None) -> str:
     if not c:
         return ""
-    low, high = (round(x * 100) for x in c)
-    if low == 100 and c[0] < 1 - 1e-9:  # only what is certain is called 100%
-        return "over 99%"
-    return "0%" if not c[1] else "under 1%" if high < 1 else f"{low}%" if low == high else f"{low}-{high}%"
+    low, high = (100 if x > 1 - 1e-9 else min(99, round(x * 100)) for x in c)  # only what is certain is called 100%
+    return "0%" if not c[1] else "under 1%" if high < 1 else "over 99%" if low < 100 and c[0] >= .995 else f"{low}%" if low == high else f"{low}-{high}%"
 
 
 CRAFT_MODS, CRAFT_RUNES = 3, 5  # so many modifiers of a step and so many runes the AI gets, each modifier only at the first step

@@ -352,8 +352,8 @@ class ForTheAI(WithApp):
             self.assertNotIn(said, "".join(self.text()))
 
     def test_only_a_certain_chance_is_called_100_percent(self):
-        shown = {c: server.chance_words(c) for c in ((1, 1), (.9999999999999998, 1), (.996, .996), (.996, 1), (.99, 1), (.004, .004), (0, 0))}
-        self.assertEqual(list(shown.values()), ["100%", "100%", "over 99%", "over 99%", "99-100%", "under 1%", "0%"])
+        shown = {c: server.chance_words(c) for c in ((1, 1), (.9999999999999998, 1), (.996, .996), (.996, 1), (.99, 1), (.5, .996), (.004, .004), (0, 0))}
+        self.assertEqual(list(shown.values()), ["100%", "100%", "over 99%", "over 99%", "99-100%", "50-99%", "under 1%", "0%"])
 
     def test_every_step_has_words(self):
         rules = (ROOT / "_app" / "crafts.py").read_text(encoding="utf-8")
