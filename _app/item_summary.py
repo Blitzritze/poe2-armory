@@ -18,7 +18,7 @@ RELATIVE = {"evasion": 6, "armour": 6, "mana": 4, "regen": 3, "dps": 100, "aps":
 
 def _delta(d: dict, pool: float) -> float:
     change = abs(d["after"] - d["before"])
-    if d["key"] in ("life_eq", "es"):
+    if d["key"] in ("life_eq", "es", "ward"):
         return change / max(pool, 1) * 100
     if d["key"] in FIXED:
         return change * FIXED[d["key"]]

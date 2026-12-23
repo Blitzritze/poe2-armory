@@ -51,6 +51,12 @@ class Summary(unittest.TestCase):
         s = answer(item("Boots", "+100 to maximum Life", "+5 to Dexterity"), boots=item("Boots", "+20% to Fire Resistance", "+3 to Intelligence"))
         self.assertEqual((s["tone"], s["gains"][0]["key"], s["losses"][0]["element"], s["losses"][0]["act"]), ("mixed", "life_eq", "fire", 4))
 
+    def test_runic_ward_weighs_like_energy_shield(self):
+        """Path of Building 2 adds both to what a hit has to get through."""
+        s = answer(item("Rings", "+100 to maximum Runic Ward"), ring1=item("Rings", "+30 to maximum Energy Shield"), ring2=item("Rings"))
+        self.assertEqual((s["tone"], s["gains"][0]["key"], s["gains"][0]["label"], s["losses"][0]["key"]), ("mixed", "ward", "Runic Ward", "es"))
+        self.assertEqual(answer(item("Rings", "+200 to maximum Runic Ward"), ring1=item("Rings", "+30 to maximum Energy Shield"), ring2=item("Rings"))["tone"], "mostly_better")
+
     def test_one_sided(self):
         old = item("Boots", "+90 to maximum Life", "+30% to Cold Resistance")
         self.assertEqual(answer(item("Boots", "+10 to Dexterity"), boots=old)["tone"], "mostly_worse")

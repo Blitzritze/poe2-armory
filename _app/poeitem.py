@@ -307,6 +307,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
 # On armour these mods are local and already part of the base value; only elsewhere they count globally.
 _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [
     (r"^([+-]?\d+) to maximum Energy Shield$", "es"),
+    (r"^([+-]?\d+) to maximum Runic Ward$", "ward"),
     (r"^([+-]?\d+) to Evasion Rating$", "evasion"),
     (r"^([+-]?\d+) to Armour$", "armour"),
 ]]
@@ -324,7 +325,7 @@ def values(item: dict | None) -> dict:
     local = cl in ARMOUR_CLASSES or type_ == "offhand"
     if local:
         for label, val in item["properties"]:
-            key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es"}.get(label)
+            key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es", "Runic Ward": "ward"}.get(label)
             if key:
                 w[key] = int(_num(val))
     if cl == "Sceptres":
@@ -382,8 +383,8 @@ def weapon_values(item: dict) -> dict:
 # --- More stats: every mod line that is not a fixed stat, added up by its pattern ---------------------
 _NUMBER_RX = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 # The whole line: “Break #% increased Armour” or “Allies in your Presence have #% increased Attack Speed” are not local
-_LOCAL_ARMOUR = re.compile(r"#% increased (Armour|Evasion Rating|Energy Shield|Armour and Evasion|Armour and Energy Shield|"
-                           r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)|# to (maximum Energy Shield|Evasion Rating|Armour)")
+_LOCAL_ARMOUR = re.compile(r"#% increased (Armour|Evasion Rating|Energy Shield|Runic Ward|Armour and Evasion|Armour and Energy Shield|"
+                           r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)|# to (maximum Energy Shield|maximum Runic Ward|Evasion Rating|Armour)")
 _LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus)|"
                            r"#% to Critical (Hit Chance|Damage Bonus)|# to Accuracy Rating")
 
@@ -627,7 +628,7 @@ def calculate(equip: dict, char: dict) -> dict:
 
 
 DELTA_KEYS = [
-    ("life_eq", "Life (incl. 2× Str)", ""), ("es", "Energy Shield", ""), ("evasion", "Evasion", ""),
+    ("life_eq", "Life (incl. 2× Str)", ""), ("es", "Energy Shield", ""), ("ward", "Runic Ward", ""), ("evasion", "Evasion", ""),
     ("armour", "Armour", ""), ("mana", "Mana", ""), ("spirit", "Spirit", ""), ("ms", "Movement Speed", "%"),
     ("lvl_all", "+Level all Spells", ""), ("lvl_phys", "+Level Physical Spells", ""),
     ("spell_more", "More Spell Damage", "%"), ("spell_inc", "Increased Spell Damage", "%"),

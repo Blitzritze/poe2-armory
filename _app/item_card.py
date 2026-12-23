@@ -8,7 +8,7 @@ import poeitem
 PARTS = {"dps_phys", "dps_ele", "dps_chaos"}  # already in the total
 SPELLS = {"lvl_all", "lvl_phys", "spell_more", "spell_inc", "cast_speed", "crit_spell"}
 EXTRA = {"extra_lightning", "extra_cold", "extra_fire", "extra_chaos", "extra_physical"}  # of all damage, also of attacks
-FIRST = ["dps", "life_eq", "es", "ms", "spirit", "armour", "evasion"]  # these come first, the others as in the comparison
+FIRST = ["dps", "life_eq", "es", "ward", "ms", "spirit", "armour", "evasion"]  # these come first, the others as in the comparison
 
 
 def variant(va: dict, act: int, attacks_only: bool = False, most: int = 8) -> dict:
