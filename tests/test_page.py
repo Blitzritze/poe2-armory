@@ -91,6 +91,15 @@ class Panel(Page):
             return [d.act, d.place_act, d.place ?? null, d.use_image, d.resi_uncapped.fire];""", {}, {"source": "Screenshot", "place": "The Hideaway", "placeAct": 5})
         self.assertEqual(shown, [[1, 1, None, False, 7], [1, 5, "The Hideaway", True, 7]])
 
+    def test_a_screenshot_that_was_not_applied(self):
+        """Whoever leaves the step gets the fields as they were. Values entered after that by hand do not belong to the place of the screenshot."""
+        shown = self.run_page("setup.js", ["setupGo", "setupPanel"], """
+            const SETUP_STEPS = ['quests', 'character_panel', 'tree'], SETUP = { step: 1, st: { character: { act: 1 } }, source: 'Screenshot', place: 'The Hideaway', placeAct: 5 };
+            const renderSetup = () => {}, $ = () => ({}), panel = () => { const d = setupPanel(() => 7); return [d.place_act, d.place ?? null, d.use_image]; };
+            const before = panel();
+            return setupGo(0).then(() => setupGo(1)).then(() => [before, panel()]);""", 1)[0]
+        self.assertEqual(shown, [[5, "The Hideaway", True], [1, None, False]])
+
 
 class Styles(unittest.TestCase):
     def test_the_effect_leaves_room_for_the_name(self):

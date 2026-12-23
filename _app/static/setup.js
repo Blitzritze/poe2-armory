@@ -119,7 +119,7 @@ async function closeSetup(later) {
 }
 async function setupGo(i) {
   const before = SETUP_STEPS[SETUP.step];
-  SETUP.step = Math.max(0, Math.min(SETUP_STEPS.length - 1, i));
+  Object.assign(SETUP, { step: Math.max(0, Math.min(SETUP_STEPS.length - 1, i)), source: null, place: null, placeAct: null });  // the values of a screenshot are gone with their fields
   const id = SETUP_STEPS[SETUP.step];
   // Gear mode only on its own step: copied items then go straight to the gear
   const wanted = id === 'gear' && !SETUP.new;
@@ -519,7 +519,6 @@ $('#setup').addEventListener('click', async e => {
       if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
       b.disabled = true;
       await api('/api/sync', d);
-      Object.assign(SETUP, { source: null, place: null, placeAct: null });
       await loadSetup();
       return setupGo(SETUP.step + 1);
     }
