@@ -998,7 +998,7 @@ def _magic_name(words: list[str], d: Dictionary) -> str | None:
 
 
 def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[str, str]:
-    """{English name: name in the game} for the names of gems, currency and items in a text of the AI.
+    """{English name: name in the game} for the names of gems, currency, items and classes like “Bows” in a text of the AI or a remark about an item.
 
     single: only these names of one word count, because “Blink” or “Sacrifice” can also be normal words of an English sentence.
     None: the text is in another language, then every skill and unique of one word counts."""
@@ -1016,7 +1016,7 @@ def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[s
                 if n == 1 and single is not None and name not in single:
                     continue
                 local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM")) \
-                    or n > 1 and (d.passives.get(name) or d.place(name))
+                    or n > 1 and (d.passives.get(name) or d.place(name)) or poeitem.slot_type(name) != "other" and d.local_classes.get(name)
                 if not local and (first := d.local_name(name + " I", ("GEM",))):  # “Rapid Casting” for all its tiers
                     local = first.removesuffix(" I")
                 if local:

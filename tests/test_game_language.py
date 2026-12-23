@@ -148,6 +148,11 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(gl.names_in(text, self.d), {"Entangle": "Umschlingung", "Rapid Casting": "Schnelles Zaubern", "Exalted Orb": "Erhabene Sphäre"})
         self.assertNotIn("Entangle", gl.names_in(text, self.d, set()))
 
+    def test_item_classes_in_a_text(self):
+        """The remark about a weapon that the build does not use starts with its class. It stayed “Bows” in every language."""
+        self.assertEqual(gl.names_in("Rings: laut Guide keine Waffe deines Builds.", self.d), {"Rings": "Ringe"})
+        self.assertEqual(gl.names_in("Rings are not for your build.", self.d, set()), {}, "a normal word of an English sentence")
+
     def test_names_of_magic_items_stay_whole(self):
         """“Caster's Bone Wand of Havoc”: not only the part in the middle is replaced."""
         old, gamedata.affix_names = gamedata.affix_names, lambda: ({"Humming", "Sapphire"}, {"of Speed"})
