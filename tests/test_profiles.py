@@ -1,4 +1,4 @@
-"""Deleting characters: the folder goes to the recycle bin (here to a folder next to it) and comes back from there."""
+"""Deleting characters: the folder goes to the recycle bin (here to a folder next to it) and comes back from there. Creating new ones."""
 import shutil
 import sys
 import tempfile
@@ -12,7 +12,7 @@ import characters  # noqa: E402
 import server  # noqa: E402
 
 
-class Delete(unittest.TestCase):
+class Profiles(unittest.TestCase):
     def setUp(self):
         self.old = (server.BASE, server.C, characters.recycle, dict(server.STATUS))
         self.base, self.bin = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
@@ -32,6 +32,8 @@ class Delete(unittest.TestCase):
     def list(self):
         return "".join(p["folder"].lower() if not p["active"] else p["folder"] for p in characters.profiles(self.base))
 
+
+class Delete(Profiles):
     def test_another_character(self):
         server.delete_profile("B")
         self.assertEqual((self.list(), (self.bin / "B" / "character.json").exists(), (self.base / "B").exists()), ("Ac", True, False))
@@ -79,6 +81,30 @@ class Delete(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             server.delete_profile("B")
         self.assertEqual(self.list(), "Abc", "the character stays in the list if the folder is still there")
+
+
+class Create(Profiles):
+    def setUp(self):
+        super().setUp()
+        self.classes, server.class_list = server.class_list, lambda: [{"name": "Druid", "ascendancies": ["Oracle"]}]
+
+    def tearDown(self):
+        server.class_list = self.classes
+        super().tearDown()
+
+    def create(self, name="Tamsin"):
+        return server.setup_action({"action": "character", "new": True, "name": name, "class": "Druid", "ascendancy": "", "level": 3, "act": 1})
+
+    def folders(self):
+        return sorted(p.name for p in self.base.iterdir() if p.is_dir())
+
+    def test_names_of_devices(self):
+        for name in ("Con", "AUX", "nul", "Prn", "COM1", "lpt9", "con.txt"):
+            folder = characters.folder_for_name(self.base, name)
+            self.assertNotRegex(folder, r"(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)", "Windows cannot create a folder with this name")
+            self.assertIn(name, folder)
+        for name in ("Conrad", "Auxilia", "Comet", "Nulla"):
+            self.assertEqual(characters.folder_for_name(self.base, name), name)
 
 
 if __name__ == "__main__":

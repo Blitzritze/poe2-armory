@@ -20,6 +20,7 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 INDEX_NAME = "armory-profiles.json"
 SETTINGS = "armory-settings.json"
 RESERVED = {"_app", "_tools", "docs", "patchnotes", "archiv", "archive"}
+DEVICES = re.compile(r"(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³])(?:\..*)?", re.I)  # Windows keeps these names for devices, but a character can be called Con
 # Until December 2026 the files had German names. Existing profiles are moved once at the start (rename_files).
 OLD_NAMES = {"ausruestung.txt": "gear.txt", "verlauf.md": "history.md", "ziele.json": "goals.json", "patch-stand.md": "patch-status.md",
              "patch-stand.json": "patch-status.json", "wissen.md": "knowledge.md", "lager.json": "stash.json",
@@ -293,6 +294,7 @@ def profiles(base: Path) -> list[dict]:
 
 def folder_for_name(base: Path, name: str) -> str:
     raw = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name).strip().rstrip(".") or translation.word("Character")
+    raw = f"_{raw}" if DEVICES.fullmatch(raw) else raw
     candidate, n = raw, 2
     while candidate.lower() in {g.lower() for g in RESERVED} or (base / candidate).exists():
         candidate, n = f"{raw} {n}", n + 1
