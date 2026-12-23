@@ -185,7 +185,7 @@ Keep this table up to date and push it, a new session has to be able to continue
 
 | Part | State | Commits | Notes |
 |---|---|---|---|
-| 0. Baseline and long run | open | | |
+| 0. Baseline and long run | started | | begun 2026-12-23 17:00, five hours before 1.0.1. The folders of the earlier checks do not exist on this machine any more, so every checking program is new |
 | 1. Setup, characters, imports | open | | |
 | 2. Items, comparison, card | open | | |
 | 3. Crafting | open | | |
