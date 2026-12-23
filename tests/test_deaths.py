@@ -58,6 +58,10 @@ class Numbers(unittest.TestCase):
             with self.subTest(text):
                 s = deaths.summary(fire, ["TAKEN 413 DAMAGE IN 7.2 SECONDS", "0 PHYSICAL", text, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8"])
                 self.assertEqual({k: s[k] for k in NOTHING}, NOTHING)
+        for text, damage in (("411 FIRE", 411), ("4ll FIRE", None)):
+            with self.subTest(text, seconds="7.0"):
+                s = deaths.summary(fire, ["TAKEN 411 DAMAGE IN 7.0 SECONDS", "0 PHYSICAL", text, "0 COLD", "0 LIGHTNING", "0 CHAOS", "HITS TAKEN: 8"])
+                self.assertEqual((s["damage"], s["seconds"]), (damage, damage and 7))
 
     def test_only_the_hits_are_missing(self):
         s = deaths.summary(BARS, [*TEXTS[:6], ""])

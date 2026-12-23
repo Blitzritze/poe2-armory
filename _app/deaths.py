@@ -67,7 +67,8 @@ def summary(bars: list[dict], texts: list[str]) -> dict:
     most = max((a for a in amounts if a is not None), default=0)
     fits = bool(texts) and most > 0 and None not in amounts and all(abs(a / most - t / longest) <= OFF for a, t in zip(amounts, taken))
     head = numbers(texts[0]) if texts else []
-    damage = next((int(n) for n in head if n.is_integer() and abs(n - sum(amounts)) <= len(KINDS)), None) if fits else None  # every number is rounded
+    most = max(head, default=0)  # the damage, the seconds are the smaller number
+    damage = int(most) if fits and most.is_integer() and abs(most - sum(amounts)) <= len(KINDS) else None  # every number is rounded
     fits = damage is not None
     total = sum(amounts) if fits else sum(taken)
     rows = [{"kind": k, "share": round((a if fits else t) / total, 3), "mitigated": round(1 - b["taken"] / b["all"], 2) if b["all"] else 0, "damage": int(a) if fits else None}
