@@ -1353,7 +1353,7 @@
     "Stop overwriting": "Остановить перезапись",
     "<b>Your gear is being overwritten.</b> Every item you copy in the game (Ctrl+Alt+C) replaces the one in its slot. The old one goes to the archive.": "<b>Твоя экипировка перезаписывается.</b> Каждый предмет, скопированный в игре (Ctrl+Alt+C), заменяет предмет в его слоте. Старый отправляется в архив.",
     "Replaces {0}": "Заменяет: {0}",
-    "{0} instead": "Лучше {0}",
+    "{0} instead": "Вместо этого {0}",
     "<b>These quests are not in the code.</b> Tick them off in the Campaign tab if you have done them: {0}": "<b>Этих заданий нет в коде.</b> Отметь их на вкладке «Кампания», если они выполнены: {0}",
     "Skill gems": "Skill Gems",
     "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Считывает твои показатели, экипировку, скиллы и дерево пассивок из кода экспорта Path of Building 2, без ИИ",

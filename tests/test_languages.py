@@ -97,6 +97,12 @@ class Files(unittest.TestCase):
             for t in ("Items you have archived", next(k for k in texts if k.startswith("<b>Your gear is being overwritten."))):
                 self.assertIn(word, texts[t], code)
 
+    def test_another_slot_is_not_a_better_one(self):
+        """The button “Ring 2 instead” said “Mejor Anillo 2” and “Лучше Кольцо 2”, and in the comparison the same word stands for “Better:”."""
+        for p in FILES:
+            texts = translation.catalog(p.stem)["texts"]
+            self.assertNotIn(texts["Better:"].strip(" :：").lower(), texts["{0} instead"].lower(), p.stem)
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]
