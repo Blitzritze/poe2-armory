@@ -97,6 +97,11 @@ class Format(Case):
                                ("Act 1 - Leveling Guide", ["1"]), ("Acte 2", ["2"]), ("Акт 3", ["3"]), ("Impact 3 times", None), ("Act 12", None), ("Deadeye", None)):
             self.assertEqual(build_file.target_keys(name), expected, name)
 
+    def test_several_acts_in_other_languages(self):
+        for name, expected in (("Actes 1 et 2", "12"), ("Actos 1 y 2", "12"), ("Atos 5 e 6", "56"), ("Акты 1 и 2", "12"), ("Actes 1 à 3", "123"), ("Actos 2 a 4", "234"), ("Atos 1 até 3", "123"),
+                               ("Act 1 - Druide y Entangle", "1"), ("Act 1 - 2H Mace", "1")):
+            self.assertEqual(build_file.target_keys(name), list(expected), name)
+
 
     def suggest(self, *files):
         """files: (name, tree or None, level range of the tree)"""

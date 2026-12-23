@@ -279,11 +279,11 @@ def current(slots: list[dict], level: int) -> list[dict]:
 def target_keys(*names: str) -> list[str] | None:
     """What the name of the build or the file says: “Acts 5 & 6” → ["5", "6"], “Akt 1–2” → ["1", "2"], ["final"] for the endgame, all acts for
     the campaign. None if it does not say anything."""
-    act = r"(?:act[eo]?s?|akte?|atos?|акты?)"
+    act, until = r"(?:act[eo]?s?|akte?|atos?|акты?)", "-|–|to|bis|à|a|hasta|até|по"
     for n in names:
-        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(&|\+|,|/|and|und|-|–|to|bis)\s*(?:{act}\s*)?([1-6]))?(?!\d|\.\d)", n, re.I):
+        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(?:&|\+|,|/|and|und|et|y|e|и|({until}))\s*(?:{act}\s*)?([1-6])(?![^\W_]))?(?!\d|\.\d)", n, re.I):
             a, b = int(m[1]), int(m[3] or m[1])
-            return [str(k) for k in (range(a, b + 1) if m[2] in ("-", "–", "to", "bis") else sorted({a, b}))]
+            return [str(k) for k in (range(a, b + 1) if m[2] else sorted({a, b}))]
         if re.search(r"\b(?:end[ -]?game|maps|mapping|final)\b", n, re.I):
             return ["final"]
         if re.search(r"\b(?:campaign|level+ing|kampagne|campagne|campaña|campanha)\b", n, re.I):
