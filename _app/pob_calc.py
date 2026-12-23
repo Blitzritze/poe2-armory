@@ -786,7 +786,7 @@ class Calculator:
             notes.append(f"Lines of your gear that Path of Building 2 does not count: {'; '.join(lines[:6])}")
         worn_sets = [n for n, pair in poeitem.WEAPON_SETS.items() if any(s in texts for s in pair)] or [1]
         out["sets"] = {n: self.process.ask("skills", n)["skills"] for n in worn_sets}
-        off, empty = [all(x["off"] for x in one) for one in zip(*out["sets"].values())], next((n for n in (1, 2) if n not in worn_sets), None)
+        off, empty = [all(x["off"] for x in one) for one in zip(*out["sets"].values())], next((n for n in range(1, (answer.get("sets") or 2) + 1) if n not in worn_sets), None)  # the third one comes with a passive
         if empty and any(off):
             skills = self.process.ask("skills", empty)["skills"]
             if any(nowhere and not x["off"] for nowhere, x in zip(off, skills)):  # a skill for empty hands. Everything else stays with the weapons

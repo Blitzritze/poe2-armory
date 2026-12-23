@@ -1117,6 +1117,47 @@ class Real(unittest.TestCase):
                 if running:
                     running.wait(10)  # until then Windows does not delete its files
 
+    def test_a_third_weapon_set(self):
+        """Manifold Master: the empty hands are a set of their own, next to the two with weapons."""
+        bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
+        gloves = "Item Class: Gloves\nRarity: Unique\nFacebreaker\nStocky Mitts\n--------\nItem Level: 60\n--------\nCan Attack as though using a One Handed Mace while both of your hand slots are empty"
+        character = {**CHARACTER, "class": {"number": 3, "name": "Duelist"}, "ascendancy": {"id": "Duelist1", "name": "Master at Arms"}, "skills": [{"name": n, "level": 1, "quality": 0, "supports": []} for n in ("Boneshatter", "Spark")]}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            c = pob_calc.Calculator()
+            try:
+                for nodes, found in (([], {"Spark": 1}), (["34463", "50042"], {"Spark": 1, "Boneshatter": 3})):
+                    a = pob_calc.Asked(pob_calc.find(), {**character, "tree": {"version": "1_0", "nodes": dict.fromkeys(nodes, "main"), "attributes": {}}}, {"weapon": bow, "weapon2": bow, "gloves": gloves}, "None")
+                    end = time.monotonic() + 60
+                    while not (known := c.character(a)) and time.monotonic() < end:
+                        c.wait(1)
+                    self.assertEqual({x["name"]: x["set"] for x in pob_calc.own_skills(known["sets"], known["parts"])}, found)
+            finally:
+                running = c.process and c.process.process
+                c.stop()
+                if running:
+                    running.wait(10)
+
+    def test_a_skill_of_a_passive_or_an_item(self):
+        """The program does not know it as a gem, but it adds the skill itself. The supports are those of the player."""
+        wand = "Item Class: Wands\nRarity: Normal\nBone Wand\n--------\nItem Level: 5\n--------\nGrants Skill: Level %d Bone Blast"
+        oracle = {**CHARACTER, "tree": {"version": "1_0", "nodes": dict.fromkeys(["56505", "4197"], "main"), "attributes": {}}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+
+            def damage(name, level, weapon, *supports, character=oracle):
+                skills = [{"name": n, "level": x, "quality": 0, "supports": list(s)} for n, x, s in (("Spark", 5, ()), (name, level, supports), ("No Such Skill", 1, ()))]
+                r = p.ask("load", pob_calc.build({**character, "skills": skills}, {"weapon": weapon}, "None"))
+                self.assertEqual([g["gems"][0]["known"] for g in r["groups"] if g["gems"][0]["name"] == "No Such Skill"], [False])
+                return sum(x.get("AverageDamage") or 0 for x in p.ask("skills", 1)["skills"] if x["name"] == name and not x["off"])
+            try:
+                self.assertGreater(damage("Moment of Vulnerability", 7, STAFF), 0)
+                self.assertGreater(damage("Moment of Vulnerability", 7, STAFF, "Controlled Destruction"), damage("Moment of Vulnerability", 7, STAFF))
+                self.assertEqual(damage("Moment of Vulnerability", 7, STAFF, character=CHARACTER), 0, "without the passive")
+                self.assertGreater(damage("Bone Blast", 1, wand % 1), 0)
+                self.assertEqual(damage("Bone Blast", 5, wand % 5), 0, "it only knows a lower level of it")
+            finally:
+                p.stop()
+
     def test_the_offhand_stays(self):
         """A weapon that is tried out takes the offhand off if it needs both hands. The program does not know that a sceptre needs only one."""
         sceptre = "Item Class: Sceptres\nRarity: Normal\nShrine Sceptre\n--------\nSpirit: 100\n--------\nItem Level: 5\n--------\nGrants Skill: Level 1 Impurity"

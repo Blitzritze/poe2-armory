@@ -154,6 +154,31 @@ local function stats(set, what)
 	return numbers(calculate(set, with).player.output, STATS)
 end
 
+-- The skills in the order of the app: {place in the list of the sources, group}. What a passive or an item grants is no gem for them, so ours stays unknown,
+-- and they add a group of their own for it. That one has the numbers, and gets the supports of ours. The skill of an item only counts with the level the item
+-- says: for a few the sources do not know the higher ones
+local own = {}
+local function findOwn()
+	local list = build.skillsTab.socketGroupList
+	own = {}
+	for i, group in ipairs(list) do
+		local gem = group.gemList[1]
+		if not group.source and gem then
+			own[#own + 1] = { i, group }
+			for k, other in ipairs(not gem.gemData and not gem.grantedEffect and list or {}) do
+				local granted = other.gemList[1]
+				if granted and (other.sourceNode or other.sourceItem and granted.level == granted.sourceLevel) and (granted.nameSpec == gem.nameSpec or granted.gemData and granted.gemData.name == gem.nameSpec) then
+					for n = 2, #group.gemList do other.gemList[n] = group.gemList[n] end
+					build.skillsTab:ProcessSocketGroup(other)
+					own[#own], group.armoryKnown = { k, other }, true
+					build.buildFlag = true
+					break
+				end
+			end
+		end
+	end
+end
+
 -- The damage of a skill: as in the skill window of the game, and against the enemy. what: the change to calculate with
 local function damage(set, i, group, what)
 	local gem, with = group.gemList[1], { mainSocketGroup = i, weaponSet = set }
@@ -174,10 +199,8 @@ end
 -- The damage of every skill the app has handed over, with this weapon set.
 local function skills(set, what)
 	local out = {}
-	for i, group in ipairs(build.skillsTab.socketGroupList) do
-		if not group.source and group.gemList[1] then
-			out[#out + 1] = damage(set, i, group, what)
-		end
+	for n, x in ipairs(own) do
+		out[n] = damage(set, x[1], x[2], what)
 	end
 	return out
 end
@@ -185,10 +208,10 @@ end
 -- Every part of every skill, as the tabs in the skill window of the game
 local function parts(set)
 	local out = {}
-	for i, group in ipairs(build.skillsTab.socketGroupList) do
-		local gem = group.gemList[1]
-		local effect = gem and gem.gemData and gem.gemData.grantedEffect
-		if not group.source and effect then
+	for _, x in ipairs(own) do
+		local i, gem = x[1], x[2].gemList[1]
+		local effect = gem.gemData and gem.gemData.grantedEffect
+		if effect then
 			for n, part in ipairs(effect.statSets or {}) do
 				local with = { mainSocketGroup = i, weaponSet = set }
 				local output, enemy = calculate(set, with, gem, n, true).player.output, calculate(set, with, gem, n).player.output
@@ -245,7 +268,7 @@ local function groups()
 	for i, group in ipairs(build.skillsTab.socketGroupList) do
 		local gems = {}
 		for k, gem in ipairs(group.gemList) do
-			gems[k] = { name = gem.nameSpec, known = gem.gemData ~= nil or gem.grantedEffect ~= nil, level = gem.level, problem = gem.errMsg and plain(gem.errMsg) }
+			gems[k] = { name = gem.nameSpec, known = gem.gemData ~= nil or gem.grantedEffect ~= nil or k == 1 and group.armoryKnown or false, level = gem.level, problem = gem.errMsg and plain(gem.errMsg) }
 		end
 		out[i] = { gems = gems, source = group.source, label = group.displayLabel and plain(group.displayLabel), main = i == build.mainSocketGroup }
 	end
@@ -303,11 +326,14 @@ function commands.load(xml)
 	reword()
 	build.buildFlag = true
 	frame()
+	findOwn()
+	if build.buildFlag then frame() end
 	ready = true
 	local passives = {}
 	for id in pairs(build.spec.allocNodes) do passives[#passives + 1] = tostring(id) end
 	return { stats = stats(1), items = slots(), groups = groups(), class = build.spec.curClassName,
-		ascendancy = build.spec.curAscendClassName, level = build.characterLevel, passives = passives }
+		ascendancy = build.spec.curAscendClassName, level = build.characterLevel, passives = passives,
+		sets = build.itemsTab.GetWeaponSetCount and build.itemsTab:GetWeaponSetCount() or 2 }
 end
 
 function commands.ignored() return { lines = ignoredLines() } end
@@ -350,11 +376,11 @@ end
 -- What supports do for a skill: index: its place in the order of the app. Answers {base, without = {one for every own support}, with = {one for every
 -- candidate}}. A candidate is “name” for one more, or “2:name” to put it in the place of the second own support. The group is the same afterwards
 function commands.supports(set, index, ...)
-	local i, tab = tonumber(index), build.skillsTab
-	local group = tab.socketGroupList[i]
-	if not group or group.source then
+	local tab, x = build.skillsTab, own[tonumber(index)]
+	if not x then
 		error("unknown skill", 0)
 	end
+	local i, group = x[1], x[2]
 	local own, out = group.gemList, { without = {}, with = {} }
 	local function try(list)
 		group.gemList = list
