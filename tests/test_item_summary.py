@@ -124,6 +124,21 @@ class Summary(unittest.TestCase):
         s = answer(charm("Topaz Charm", "+25% to Lightning Resistance"), charm1=charm("Antidote Charm", "Grants Immunity to Poison"))
         self.assertEqual((s["tone"], s["effect"], s["effect_before"]), ("effect", "+25% to Lightning Resistance", "Grants Immunity to Poison"))
 
+    def test_a_flask_for_an_empty_slot(self):
+        """Its duration and its charges cost nothing if there was no flask before."""
+        flask = lambda recovers, more="": poeitem.parse(f"Item Class: Life Flasks\nRarity: Normal\nColossal Life Flask\n--------\n{recovers}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 30\n{more}")  # noqa: E731
+        s = answer(flask("Recovers 450 Life over 4 Seconds"))
+        self.assertEqual((s["tone"], s["losses"], [p["key"] for p in s["gains"]]), ("better", [], ["quantity", "per_s", "uses", "max"]))
+        charm = poeitem.parse("Item Class: Charms\nRarity: Normal\nRuby Charm\n--------\nLasts 4 Seconds\nConsumes 20 of 40 Charges on use\n+25% to Fire Resistance\n--------\nItem Level: 30\n")
+        self.assertEqual((answer(charm)["tone"], answer(charm)["losses"]), ("better", []))
+        slow, fast = flask("Recovers 450 Life over 4 Seconds"), flask("Recovers 450 Life over 2 Seconds")
+        self.assertEqual([p["key"] for p in answer(slow, flask1=fast)["losses"]], ["per_s", "duration"], "with one it counts")
+
+    def test_what_the_app_cannot_read_is_no_zero(self):
+        flask = lambda recovers: poeitem.parse(f"Item Class: Life Flasks\nRarity: Normal\nColossal Life Flask\n--------\n{recovers}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 30\n")  # noqa: E731
+        known, unknown = flask("Recovers 450 Life over 4 Seconds"), flask("Recovers 450 Life in a way nobody has seen yet")
+        self.assertEqual((compared(unknown, flask1=known)["variants"][0]["deltas"], compared(known, flask1=unknown)["variants"][0]["deltas"]), ([], []))
+
     def test_nothing_to_compare(self):
         for c in (None, {"category": "other", "notes": [], "variants": []}):
             item_summary.add(c, 3, POOL)

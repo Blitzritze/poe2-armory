@@ -732,12 +732,11 @@ def charm_values(item: dict) -> dict:
 
 
 def _fc_delta(deltas: list, key: str, label: str, a, b, unit: str = "", lower_is_better: bool = False) -> None:
-    if a is None and b is None:
+    """a is 0 for an empty slot. None is a value the app cannot read."""
+    if a is None or b is None or round(b - a, 2) == 0 or lower_is_better and not a:  # an empty slot has no charges and no duration that could get worse
         return
-    a, b = a or 0, b or 0
-    if round(b - a, 2) != 0:
-        deltas.append({"key": key, "label": label, "before": a, "after": b, "delta": round(b - a, 2),
-                       "unit": unit, "lower_is_better": lower_is_better})
+    deltas.append({"key": key, "label": label, "before": a, "after": b, "delta": round(b - a, 2),
+                   "unit": unit, "lower_is_better": lower_is_better})
 
 
 def _fc_compare_mods(new: list[str], old: list[str]) -> list[str]:
@@ -763,15 +762,15 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
     a = old or {}
     deltas, warn, infos = [], [], []
     resource = "Mana" if new["kind"] == "mana" else "Life"
-    _fc_delta(deltas, "quantity", f"{resource} per use", a.get("quantity"), new["quantity"])
-    _fc_delta(deltas, "duration", "Duration", a.get("duration"), new["duration"], " s", lower_is_better=True)
-    _fc_delta(deltas, "per_s", f"{resource} per second", a.get("per_s"), new["per_s"])
-    _fc_delta(deltas, "instant", "Recovered instantly", a.get("instant"), new["instant"], "%")
-    _fc_delta(deltas, "cost", "Charges per use", a.get("cost"), new["cost"], lower_is_better=True)
-    _fc_delta(deltas, "max", "Max. charges", a.get("max"), new["max"])
-    _fc_delta(deltas, "uses", "Uses (full flask)", a.get("uses"), new["uses"])
-    _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s"), new["charges_per_s"])
-    _fc_delta(deltas, "quality", "Quality", a.get("quality"), new["quality"], "%")
+    _fc_delta(deltas, "quantity", f"{resource} per use", a.get("quantity", 0), new["quantity"])
+    _fc_delta(deltas, "duration", "Duration", a.get("duration", 0), new["duration"], " s", lower_is_better=True)
+    _fc_delta(deltas, "per_s", f"{resource} per second", a.get("per_s", 0), new["per_s"])
+    _fc_delta(deltas, "instant", "Recovered instantly", a.get("instant", 0), new["instant"], "%")
+    _fc_delta(deltas, "cost", "Charges per use", a.get("cost", 0), new["cost"], lower_is_better=True)
+    _fc_delta(deltas, "max", "Max. charges", a.get("max", 0), new["max"])
+    _fc_delta(deltas, "uses", "Uses (full flask)", a.get("uses", 0), new["uses"])
+    _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s", 0), new["charges_per_s"])
+    _fc_delta(deltas, "quality", "Quality", a.get("quality", 0), new["quality"], "%")
     warn += [f"Drawback: {z}" for z in new["drawbacks"]]
     infos += [f"Drawback no longer applies: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
     infos += _fc_compare_mods(new["mods"], a.get("mods", []))
@@ -816,11 +815,11 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
         old = charm_values(old_item) if old_item else None
         a = old or {}
         deltas, warn, infos = [], [], []
-        _fc_delta(deltas, "duration", "Duration", a.get("duration"), new["duration"], " s")
-        _fc_delta(deltas, "cost", "Charges per use", a.get("cost"), new["cost"], lower_is_better=True)
-        _fc_delta(deltas, "max", "Max. charges", a.get("max"), new["max"])
-        _fc_delta(deltas, "uses", "Uses (full)", a.get("uses"), new["uses"])
-        _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s"), new["charges_per_s"])
+        _fc_delta(deltas, "duration", "Duration", a.get("duration", 0), new["duration"], " s")
+        _fc_delta(deltas, "cost", "Charges per use", a.get("cost", 0), new["cost"], lower_is_better=True)
+        _fc_delta(deltas, "max", "Max. charges", a.get("max", 0), new["max"])
+        _fc_delta(deltas, "uses", "Uses (full)", a.get("uses", 0), new["uses"])
+        _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s", 0), new["charges_per_s"])
         if old and a.get("type") != new["type"]:
             infos.append(f"Different charm: {a.get('type')} → {new['type']} (different effect, values only partly comparable)")
             infos.append(f"New effect: {'; '.join(new['effect']) or '–'} · so far: {'; '.join(a.get('effect', [])) or '–'}")
