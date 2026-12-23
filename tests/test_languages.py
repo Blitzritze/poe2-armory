@@ -64,10 +64,10 @@ class Files(unittest.TestCase):
         german = translation.catalog("de")
         for part in ("texts", "server"):
             for key, text in german[part].items():
-                if re.search(r"\b(rare|magic|unique|fractured|sanctified|corrupted|Reforging Bench|Well of Souls)\b", text, re.I):
+                if re.search(r"\b(rare|magic|unique|fractured|sanctified|corrupted|desecrated|Reforging Bench|Well of Souls)\b", text, re.I):
                     self.assertIn(key, german["_same_as_game"][part], text)
                     self.assertNotEqual(german["_same_as_game"][part][key], text)
-        for code, words in {"de": {"Corrupts it.": "verderb", "it sanctifies": "heilig"}, "zh": {"Corrupts it.": "汙染"},
+        for code, words in {"de": {"Corrupts it.": "verderb", "it sanctifies": "heilig", "desecrated": "entweiht"}, "zh": {"Corrupts it.": "汙染"},
                             "th": {"Corrupts it.": "มลทิน", "it sanctifies": "พิสุทธิ์", "only the implicit": "แฝง"}}.items():
             own = translation.catalog(code)
             for start, word in words.items():
