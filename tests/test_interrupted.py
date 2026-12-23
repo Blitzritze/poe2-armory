@@ -121,6 +121,17 @@ class Equip(Demo):
         self.unchanged(("kept.json", "archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.keep(), 500))
         self.unchanged(("archive", "drops.txt", "history.md"), lambda: self.assertEqual(self.post("/api/drops/archive", {"ids": [server.read_drops()[0]["id"]]}), 500))
 
+    def test_no_shield_next_to_a_two_handed_weapon(self):
+        """The page does not offer it, but it can still show the item from before the new weapon."""
+        shield = "Item Class: Targes\nRarity: Rare\nTest Wall\nHardwood Targe\n--------\nItem Level: 30"
+        server.set_slots({"weapon": "Item Class: Staves\nRarity: Rare\nTest Pole\nAshen Staff\n--------\nItem Level: 30", "offhand": ""})
+        server.write_drops([])
+        server.new_drop(shield)
+        id_, before = server.read_drops()[0]["id"], server.read_gear()[1]
+        self.assertEqual(self.post("/api/drops/equip", {"id": id_, "slot": "offhand"}), 400)
+        self.assertEqual((server.read_gear()[1], len(server.read_drops())), (before, 1))
+        server.set_slots({"weapon": "Item Class: Wands\nRarity: Rare\nTest Twig\nWithered Wand\n--------\nItem Level: 30"})
+        self.assertEqual(self.post("/api/drops/equip", {"id": id_, "slot": "offhand"}), 200)
 
     def test_no_space_for_the_copies(self):
         """The old content is copied before. If there is no space for that, the action does not begin."""

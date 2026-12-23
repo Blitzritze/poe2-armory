@@ -91,6 +91,25 @@ class Sets(unittest.TestCase):
         v = poeitem.compare(item(SWORD), worn, {**CHAR, "relevant_weapons": ["Wands", "Staves"]})
         self.assertFalse([x for x in v["variants"] if x.get("also")])
 
+    def test_no_shield_next_to_a_two_handed_weapon(self):
+        """The game does not allow it, and Path of Building 2 has no numbers for it."""
+        staff, wand, bow = item("Staves"), item("Wands"), item(BOW)
+        for new, worn, impossible in (("Targes", staff, True), ("Foci", staff, True), ("Quivers", staff, True), ("Targes", bow, True), ("Quivers", bow, False), ("Targes", wand, False), ("Targes", None, False)):
+            worn = {"weapon": worn} if worn else {}
+            v = poeitem.compare(item(new), worn, CHAR)
+            with self.subTest(new, **worn):
+                self.assertEqual([bool(x.get("impossible")) for x in v["variants"]], [impossible])
+                self.assertEqual(bool(poeitem.no_place(item(new), worn, 1, "offhand")), impossible)
+                self.assertEqual("Equip" in ai.allowed_verdicts(poeitem.comparison_text(item(new), v)), not impossible, "neither does the AI")
+                said = [*v["notes"], *(w for x in v["variants"] for w in x["warnings"])]
+                self.assertEqual(sum("two-handed" in w or "with a bow" in w for w in said), int(impossible or new == "Quivers"), "it is said once")
+        self.assertEqual(poeitem.compare(item("Targes"), {"weapon": staff}, CHAR)["other_slots"], ["offhand2"], "in the other weapon set it is possible")
+        self.assertEqual(poeitem.no_place(staff, {"weapon": wand}, 1, "weapon"), "")
+        together = poeitem.pairs(item("Targes"), {"weapon": staff}, CHAR, [(wand, "kept item")])
+        self.assertIn("Equip", ai.allowed_verdicts(poeitem.comparison_text(item("Targes"), poeitem.compare(item("Targes"), {"weapon": staff}, CHAR), together)), "with a wand it is possible")
+        page = (Path(poeitem.__file__).parent / "static/app.js").read_text(encoding="utf-8")
+        self.assertEqual(page.count("va.impossible") + page.count("best.impossible"), 3, "no button in the loot and at the kept items")
+
     def test_a_pair_instead_of_a_two_handed_weapon(self):
         char, staff = {**CHAR, "relevant_weapons": ["Staves", "Wands"]}, {"weapon": item("Staves", "Old Staff", mod="+30% to Fire Resistance")}
         wand, shield = item("Wands", "New Wand", mod="+10% to Fire Resistance"), item("Crest Shields", "Kept Shield", mod="+50 to maximum Life")

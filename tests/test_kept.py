@@ -44,6 +44,15 @@ class Kept(WithApp):
         self.assertEqual(self.better(), ["Too early", "Better"])
         self.assertEqual(self.better(above=34), ["Too early"], "only what the last level has made possible")
 
+    def test_no_shield_next_to_a_two_handed_weapon(self):
+        shield = "Item Class: Crest Shields\nRarity: Rare\nTest Wall\nHardwood Crest\n--------\nRequires: Level 5\n--------\nItem Level: 30\n--------\n+90 to maximum Life\n+17% to Chaos Resistance"
+        self.keep(shield)
+        weapon = lambda cls: server.set_slots({"weapon": f"Item Class: {cls}\nRarity: Normal\nTest Pole\n--------\nItem Level: 5", "offhand": "", "weapon2": "", "offhand2": ""})  # noqa: E731
+        for cls, found in (("Staves", False), ("Wands", True)):
+            weapon(cls)
+            z = server.state()
+            self.assertEqual((self.better(), bool(server.best_kept(z, "chaos", z["calculated"]["act"]))), (["Test Wall"] if found else [], found), cls)
+
     def test_charms_are_a_matter_of_taste(self):
         self.keep(next(a["text"] for a in server.read_json(ROOT / "tests/demo/Briarwen/kept.json", {})["items"] if "Item Class: Charms" in a["text"]))
         self.level(90)

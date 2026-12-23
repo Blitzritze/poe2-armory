@@ -372,7 +372,7 @@ def resi_warning() -> str:
         for a in read_kept():
             it = poeitem.parse(a["text"])
             v = poeitem.compare(it, z["equip"], z["char"]) if it else None
-            for va in (v or {}).get("variants", []):
+            for va in (x for x in (v or {}).get("variants", []) if not x.get("impossible")):
                 for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                     if r["act"] == b["act"] and r["element"] == e and r["after"] - r["before"] > (best or (0, 0, ""))[0]:
                         best = (r["after"] - r["before"], va["slot_label"], it["name"])
@@ -387,7 +387,7 @@ def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
     """The kept item that helps this resistance most: (by how much, slot, name)."""
     best = None
     for it in filter(None, (poeitem.parse(a["text"]) for a in read_kept())):
-        for va in poeitem.compare(it, z["equip"], z["char"])["variants"]:
+        for va in (x for x in poeitem.compare(it, z["equip"], z["char"])["variants"] if not x.get("impossible")):
             for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                 if r["act"] == act and r["element"] == element and r["after"] - r["before"] > (best or (0,))[0]:
                     best = (r["after"] - r["before"], va["slot_label"], it["name"])
@@ -1454,6 +1454,12 @@ def set_slots(texts: dict[str, str]) -> dict[str, str | None]:
         lines.extend(content)
     write(C.gear, nl.join(lines).rstrip() + nl)
     return {slot: old if game_language.code_of(old) else None for slot, old in replaced.items()}
+
+
+def no_place(item: dict | None, slot: str) -> str:
+    """Why the game does not let you wear the item there. The page does not offer it, but it can be older than your new weapon."""
+    n, hand = next(((n, h) for n, pair in poeitem.WEAPON_SETS.items() for h, s in zip(("weapon", "offhand"), pair) if s == slot), (0, ""))
+    return poeitem.no_place(item, read_gear()[0], n, hand) if item and n else ""
 
 
 def empty_other_hand(slot: str) -> list[tuple[str, str]]:
@@ -6031,6 +6037,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Unknown action."}, 400)
                     if action == "equip" and slot not in poeitem.WORN_SLOTS:
                         return self._json({"error": "Unknown slot."}, 400)
+                    if action == "equip" and (why := no_place(item, slot)):
+                        return self._json({"error": why}, 400)
                     text = f"{name} removed from the stash (sold or salvaged)"
                     if action == "equip":
                         old = set_slot(slot, a["text"])
@@ -6065,6 +6073,8 @@ class Handler(BaseHTTPRequestHandler):
                     slot = d.get("slot")
                     if not e or slot not in poeitem.WORN_SLOTS:
                         return self._json({"error": "Unknown item or slot."}, 400)
+                    if why := no_place(poeitem.parse(e["text"]), slot):
+                        return self._json({"error": why}, 400)
                     text_new, purchase = market_bought(e["text"])
                     old = set_slot(slot, text_new)
                     label = poeitem.SLOT_LABEL.get(slot, slot)

@@ -24,6 +24,7 @@ function pointHtml(p, line = false) {  // line: as a part of the sentence
   return `${p.key === 'life_eq' ? L('Life') : esc(LS(p.label))} ${value(signed(Math.round((p.after - p.before) * 10) / 10, p.unit || ''))}`;
 }
 function blockedLine(b) {
+  if (b.attr === 'place') return esc(LS(b.text));  // a shield next to a two-handed weapon
   if (b.attr === 'level') return b.own ? L`You cannot wear it yet: needs level ${b.needs}, you are level ${b.has}` : L`${esc(S.slot_label[b.slot] ? LS(S.slot_label[b.slot]) : needName(b.name))} needs level ${b.needs}, you are level ${b.has}`;
   const attr = G(ATTR[b.attr]);
   return b.own ? L`You cannot wear it: needs ${b.needs} ${attr}, you would have ${b.has}`

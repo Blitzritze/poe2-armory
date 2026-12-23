@@ -200,7 +200,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 
 **Ask AI** judges one item, **Check all with AI** judges all of them. The AI gets exactly the numbers you see and does not calculate itself. If you ask again, it knows its earlier verdict and keeps it unless the numbers have changed.
 
-- **Equip**: click **Equip** next to the slot. The old item goes to the archive.
+- **Equip**: click **Equip** next to the slot. The old item goes to the archive. The button is missing where the game does not allow the item, for example a shield next to a two-handed weapon.
 - **Keep**: click **Keep** and put the item in your stash. It then appears under **Kept**, one line for each item with the short answer compared with your current gear. Click it to see the reason of the AI and all numbers. **Check kept items** asks the AI only about those.
 - **Overwrite gear** (under **More** in the Character tab): while it is on, a copied item replaces the one you wear in its slot, without the loot. The old one goes to the archive. Choose there which weapon set your weapons go to; it is the one the inventory shows. If the app has chosen the wrong ring or charm, click the other slot, or **Undo**. Items with a price are never worn. A symbol at the top right shows from every tab that it is on.
 - **Keep mode** (top right): copied weapons, armour, jewellery and other gear go straight to **Kept**. Use it for what is already in your stash. If you copy a kept item again after crafting on it, its entry is updated.

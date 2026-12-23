@@ -497,6 +497,16 @@ def hands(item: dict, equip: dict, swap: bool = False) -> list[str]:
     return ["weapon", "offhand"] if second and cl in PAIRS | IN_ONE_HAND and pair(cl, main["class"]) else ["weapon"]
 
 
+TWO_HANDED_WORN, NO_BOW = "Not possible: your weapon is two-handed.", "Quiver: only usable with a bow."
+
+
+def no_place(item: dict, equip: dict, n: int, hand: str) -> str:
+    """Why the item cannot go into this hand of set n, next to the weapon there. Empty if it can."""
+    if hand != "offhand" or slot_type(item["class"]) != "offhand" or hands(item, in_set(equip, n)):
+        return ""
+    return NO_BOW if item["class"] == "Quivers" else TWO_HANDED_WORN
+
+
 def places(item: dict, equip: dict, every_set: bool = True, planned: list[int] = ()) -> tuple[list[tuple[int, str]], list[tuple[int, str]], list[str]]:
     """What a weapon or an offhand is compared with: ([(set, hand)], the same for what else it could replace, the slots nothing is compared with).
 
@@ -851,7 +861,6 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
     type_ = slot_type(item["class"])
     cl = item["class"]
     relevant = set(char.get("relevant_weapons", []))
-    weapon = equip.get("weapon")
     if type_ == "weapon" and relevant and cl not in relevant:
         if cl == "Sceptres":
             res["notes"].append("Sceptre: one-handed weapon with Spirit, not your build’s weapon according to the guide.")
@@ -860,10 +869,8 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
     where, also, res["other_slots"] = [(1, s) for s in (["ring1", "ring2"] if type_ == "ring" else [type_])], [], []
     if type_ in ("weapon", "offhand"):
         where, also, res["other_slots"] = places(item, equip, type_ == "offhand" or not relevant or cl in relevant, char.get("_guide_sets") or [])
-    if cl == "Quivers":
-        res["notes"].append("Quiver: only usable with a bow.")
-    elif type_ == "offhand" and weapon and not any(hands(item, in_set(equip, n)) for n, _ in where):
-        res["notes"].append("Not possible: your weapon is two-handed.")
+    if cl == "Quivers" and any(hands(item, in_set(equip, n)) for n, _ in where):  # otherwise it is said where it would go
+        res["notes"].append(NO_BOW)
 
     for n, slot in where + also:
         now = in_set(equip, n)
@@ -871,6 +878,9 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
         old = now.get(slot)
         res["variants"].append({"slot": WEAPON_SETS[n][slot == "offhand"] if slot in ("weapon", "offhand") else slot, "slot_label": set_label(n, slot),
                                 "old_name": old["name"] if old else None, **({"also": True} if (n, slot) in also else {}), **change(now, new, char, n, {slot})})
+        if why := no_place(item, equip, n, slot):  # the first thing to know, whatever else is missing
+            va = res["variants"][-1]
+            va.update(impossible=True, warnings=[why, *va["warnings"]], blocked=[{"own": True, "slot": slot, "name": item["name"], "attr": "place", "needs": 0, "has": 0, "text": why}, *va["blocked"]])
     return res
 
 

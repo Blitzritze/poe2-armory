@@ -385,7 +385,7 @@ function lootCard(d) {
     `${text || (forSale ? L('Bought: equip') : L('Equip', 'button'))}</button>`;
   for (const va of v.variants) {
     const title = L`Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}`;
-    const inside = `<div class="variant-line"><div>${va.also ? '' : `<div class="var-title">${title}</div>`}<div class="var-say">${summaryLine(va)}</div></div>${equip(va.slot)}</div>` +
+    const inside = `<div class="variant-line"><div>${va.also ? '' : `<div class="var-title">${title}</div>`}<div class="var-say">${summaryLine(va)}</div></div>${va.impossible ? '' : equip(va.slot)}</div>` +
       otherWarnings(va) + pointChips(va) + allNumbers(va, `${d.id}:${va.slot}`);
     // Another kind of weapon or offhand, or the one of another set: folded up, because it is usually not what you want to replace
     r += va.also ? `<details class="variant also" ${stayOpen(`${d.id}:${va.slot}:also`)}><summary class="var-title">${title}</summary>${inside}</details>` : `<div class="variant">${inside}</div>`;
@@ -430,13 +430,13 @@ function keptRow(a) {
   const variants = v?.variants || [], best = variants.find(va => va.slot === v.best), reason = aiText(a.reason_now || a.reason || '');
   const equip = (slot, cls, text) => `<button class="button mini ${cls}" data-kept="equip" data-id="${a.id}" data-slot="${slot}" title="${esc(`${L('Equip as')} ${LS(S.slot_label[slot])}`)}">${text}</button>`;
   const inside = variants.map(va => `<div class="variant"><div class="variant-line"><div><div class="var-title">${L`Instead of ${esc(LS(va.slot_label))}${va.old_name ? ' · ' + esc(G(va.old_name)) : L(' (empty)')}`}</div>` +
-    `${variants.length > 1 ? `<div>${summaryLine(va)}</div>` : ''}</div>${variants.length > 1 ? equip(va.slot, '', L('Equip', 'button')) : ''}</div>${otherWarnings(va)}${pointChips(va)}${allNumbers(va, `${a.id}:${va.slot}`)}</div>`).join('');
+    `${variants.length > 1 ? `<div>${summaryLine(va)}</div>` : ''}</div>${variants.length > 1 && !va.impossible ? equip(va.slot, '', L('Equip', 'button')) : ''}</div>${otherWarnings(va)}${pointChips(va)}${allNumbers(va, `${a.id}:${va.slot}`)}</div>`).join('');
   const others = (v?.other_slots || []).map(s => equip(s, '', L`Equip as ${esc(LS(S.slot_label[s]))}`)).join('');
   return `<details class="kept-row" ${stayOpen(a.id)}><summary>${iconImg(it.icon_names, 'kept-icon')}` +
     `<span class="kept-what"><span class="kept-name ${rarityClass(it)}" data-kept-tip="${a.id}">${esc(G(it.name))}</span><span class="quiet small">${esc(it.base && it.base !== it.name ? G(it.base) : '')}</span></span>` +
     `<span class="kept-verdict">${a.verdict ? L`<span class="verdict u-${a.verdict.toLowerCase()}" title="Latest AI verdict">AI: ${esc(LS(a.verdict))}</span>` : ''}</span>` +
     `<span class="kept-say">${best ? summaryLine(best) : reason ? `<span class="quiet">${L('AI')}: ${esc(shortReason(reason))}</span>` : ''}</span>` +
-    `${best ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
+    `${best && !best.impossible ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<div class="kept-open">${reason ? L`<div class="kept-reason small">AI: ${esc(shortReason(reason, 99, 1200))}</div>` : ''}${inside}${others ? `<div class="button-group other-slots">${others}</div>` : ''}` +
     `${baseHtml(a.base)}${tiersHtml(it)}${craftBox('kept', a.id, a.crafting)}` +
     L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;
