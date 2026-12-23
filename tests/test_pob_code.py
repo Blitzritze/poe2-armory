@@ -692,6 +692,15 @@ class TakingOver(unittest.TestCase):
             server.undo_pob_code()
             self.assertEqual(self.files()["gear.txt"], before["gear.txt"])
 
+    def test_the_old_weapon_of_both_sets(self):
+        """It is one item, so the archive has it once, also if both slots have its text."""
+        staff = server.read_gear()[1]["weapon"]
+        server.set_slots({"weapon": staff, "weapon2": staff})
+        self.take("two weapons")
+        gear, name = server.read_gear()[1], staff.splitlines()[2]
+        self.assertNotIn(name, gear["weapon"] + gear["weapon2"])
+        self.assertEqual(server.archive_file().read_text(encoding="utf-8").count(name), 1)
+
     def test_rings_the_other_way_round(self):
         """The same two rings in the other order: the texts of the game stay, and nothing has been taken off."""
         code = pob_code.unpack(CODES["Briarwen"])

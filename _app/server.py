@@ -4133,7 +4133,7 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         before["gear"], after["gear"] = {s: raw.get(s) or "" for s in new}, {s: t.strip() for s, t in new.items()}
         now_worn = read_gear()[1]
         still = {worn_text(now_worn, s) for s in now_worn}
-        entries = [(s, f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in old.items() if t and t not in still]
+        entries = [(s, f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for t, s in reversed({t: s for s, t in reversed(old.items()) if t and t not in still}.items())]  # one weapon in both sets only once
         put_in_archive([e[1:] for e in entries])
         before["archive"] = [archive_file().name, entries]
         done["gear"] = taken
