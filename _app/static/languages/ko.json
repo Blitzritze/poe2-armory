@@ -60,6 +60,11 @@
     "Adds a modifier, you choose one of three at the Well of Souls": "속성을 추가합니다. Well of Souls에서 3개 중 하나를 고릅니다",
     "Removes a random modifier and adds exactly this": "무작위 속성 하나를 제거하고 정확히 이 속성을 추가합니다",
     "Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.": "Reforging Bench에서 직접 고른 접두어를 무작위 접두어로, 또는 접미어를 접미어로 바꿉니다.",
+    "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Reforging Bench에서 직접 고른 접미어를 이 중 무작위 하나로 바꿉니다. 다른 방법으로는 얻을 수 없고, 아이템 하나에 하나만 붙습니다.",
+    "Raises the modifier that the corruption has given it to this, and removes a random other one": "타락으로 얻은 속성을 이 속성으로 올리고, 다른 속성 하나를 무작위로 제거합니다",
+    "Raises the modifier that the corruption has given it, and removes a random other one. The app does not know to which values": "타락으로 얻은 속성을 올리고, 다른 속성 하나를 무작위로 제거합니다. 어느 수치까지 오르는지는 앱이 알지 못합니다",
+    "A corrupted Vaal Unique gets up to two other modifiers. Any other unique item becomes a random corrupted one of the same item class": "타락한 바알 고유 아이템은 속성이 최대 두 개까지 바뀝니다. 다른 고유 아이템은 같은 종류의 무작위 타락한 고유 아이템이 됩니다",
+    "Changes the corrupted item unpredictably or destroys it. Nobody has published how likely that is": "타락한 아이템을 예측할 수 없게 바꾸거나 파괴합니다. 확률은 공개된 적이 없습니다",
     "Removes a random modifier": "무작위 속성 하나를 제거합니다",
     "only a prefix": "접두어만",
     "only a suffix": "접미어만",
@@ -98,6 +103,7 @@
     "Worst case: the wrong modifier stays for good.": "최악의 경우: 원하지 않는 속성이 영구히 남습니다.",
     "Worst case: every value drops to the lowest of its range.": "최악의 경우: 모든 수치가 범위의 최솟값으로 떨어집니다.",
     "Worst case: the item is gone.": "최악의 경우: 아이템이 사라집니다.",
+    "Worst case: this item is gone, and the new one does not help you.": "최악의 경우: 이 아이템은 사라지고 새 아이템은 도움이 되지 않습니다.",
     "Worst case: it is worse than before, and you can hardly repair it.": "최악의 경우: 전보다 나빠지고 되돌리기 거의 불가능합니다.",
     "removes two modifiers": "속성 두 개를 제거",
     "the item is not destroyed": "아이템이 파괴되지 않음",
@@ -123,6 +129,8 @@
     "costs everything it has": "기존 속성을 모두 잃음",
     "costs everything except the fractured modifier": "fractured 속성 외에 모두 잃음",
     "costs a modifier of your choice": "직접 고른 속성 하나를 잃음",
+    "costs a suffix of your choice": "직접 고른 접미어 하나를 잃음",
+    "can replace the whole item": "아이템 전체가 바뀔 수 있음",
     "can lock the wrong modifier": "원하지 않는 속성이 고정될 수 있음",
     "values can drop": "수치가 낮아질 수 있음",
     "can destroy it": "파괴될 수 있음",
@@ -2216,7 +2224,8 @@
       "According to the guide ({0}) this support belongs here": "가이드({0})에 따르면 이 보조 젬이 여기에 들어갑니다",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "젬 모드: 스킬 창에서 스킬 젬을 Ctrl+Alt+C로 복사한 다음 소지품에 있는 보조 젬을 복사하세요. 다음 스킬 젬부터 새 그룹이 시작됩니다.",
       "Charm slots": "호신부 슬롯",
-      "Spirit": "정신력"
+      "Spirit": "정신력",
+      "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "재련 작업대에서 직접 고른 접미어를 이 중 무작위 하나로 바꿉니다. 다른 방법으로는 얻을 수 없고, 아이템 하나에 하나만 붙습니다."
     },
     "server": {
       "Life Flask": "생명력 플라스크",

@@ -4405,7 +4405,7 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
         lost = {k: wanted.value(e) for k, e in removed.items() if e}
         for s in found:
             for m in (t for x in s["mods"] for t in x.get("tiers") or [x]):
-                changed = crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
+                changed = crafts.with_enchantment(base, m["old"], m["text"]) if m["kind"] == "enchant" else crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
                 m["effect"], better = effect(changed)
                 m["better"] = better and s["sort"] in ("sure", "open")  # the numbers are with everything the item has now, and here something of it goes
                 m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None
@@ -4468,7 +4468,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
             continue
         if odds := s.get("odds"):
             line += f": helps the build: {chance_words(odds['helps'])}" + (f", makes it worse: {chance_words(odds['worse'])}" if s["sort"] == "loses" else "") + (f", better than the worn one: {chance_words(odds['beats'])}" if odds["beats"][1] else "")
-        if s["sort"] == "sure" or s["do"] == "perfect":  # exactly these
+        if s["sort"] == "sure" or s["do"] in ("perfect", "sacrifice"):  # exactly these
             best = s["mods"] if s["do"] != "rune" else sorted(s["mods"], key=lambda m: -(m.get("value") or 0))[:CRAFT_RUNES]
             line += (": " if s["mods"] else "") + "; ".join((m["name"] + " " if m["kind"] in ("rune", "quality") else "") + (f"{m['old']} → " if m.get("old") else "") + m["text"] + behind(effect(m)) for m in best)
             line += f"; and {len(s['mods']) - len(best)} more runes of the stash" if len(best) < len(s["mods"]) else ""

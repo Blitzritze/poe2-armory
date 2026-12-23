@@ -61,6 +61,11 @@
     "Adds a modifier, you choose one of three at the Well of Souls": "Добавляет мод, ты выбираешь один из трёх в Well of Souls",
     "Removes a random modifier and adds exactly this": "Убирает случайный мод и добавляет именно это",
     "Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.": "Заменяет выбранный тобой префикс случайным префиксом или суффикс суффиксом на Reforging Bench.",
+    "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Заменяет выбранный тобой суффикс одним из этих, случайным, на Reforging Bench. Больше ничто их не даёт, и на предмете может быть только один.",
+    "Raises the modifier that the corruption has given it to this, and removes a random other one": "Усиливает мод, полученный от осквернения, до этого и убирает случайный другой",
+    "Raises the modifier that the corruption has given it, and removes a random other one. The app does not know to which values": "Усиливает мод, полученный от осквернения, и убирает случайный другой. До каких значений, приложение не знает",
+    "A corrupted Vaal Unique gets up to two other modifiers. Any other unique item becomes a random corrupted one of the same item class": "Осквернённый ваальский уникальный предмет получает до двух других модов. Любой другой уникальный предмет превращается в случайный осквернённый уникальный того же класса",
+    "Changes the corrupted item unpredictably or destroys it. Nobody has published how likely that is": "Непредсказуемо изменяет осквернённый предмет или уничтожает его. Насколько это вероятно, никто не публиковал",
     "Removes a random modifier": "Убирает случайный мод",
     "only a prefix": "только префикс",
     "only a suffix": "только суффикс",
@@ -99,6 +104,7 @@
     "Worst case: the wrong modifier stays for good.": "В худшем случае: навсегда останется не тот мод.",
     "Worst case: every value drops to the lowest of its range.": "В худшем случае: каждое значение упадёт до минимума.",
     "Worst case: the item is gone.": "В худшем случае: предмет пропадёт.",
+    "Worst case: this item is gone, and the new one does not help you.": "В худшем случае: этот предмет пропадёт, а новый тебе не поможет.",
     "Worst case: it is worse than before, and you can hardly repair it.": "В худшем случае: станет хуже, чем было, и исправить это почти нельзя.",
     "removes two modifiers": "убирает два мода",
     "the item is not destroyed": "предмет не уничтожается",
@@ -124,6 +130,8 @@
     "costs everything it has": "стоит всего, что есть",
     "costs everything except the fractured modifier": "стоит всего, кроме fractured мода",
     "costs a modifier of your choice": "стоит одного мода на твой выбор",
+    "costs a suffix of your choice": "стоит одного суффикса на твой выбор",
+    "can replace the whole item": "может заменить весь предмет",
     "can lock the wrong modifier": "может закрепить не тот мод",
     "values can drop": "значения могут упасть",
     "can destroy it": "может уничтожить",
@@ -2228,7 +2236,8 @@
       "Not listed for this skill in the guide ({0})": "В гайде ({0}) его нет у этого умения",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Режим «Камни»: скопируй камень умения в окне умений через Ctrl+Alt+C, затем его камни поддержки из инвентаря. Следующий камень умения начинает новую группу.",
       "Charm slots": "Ячейки для оберегов",
-      "Spirit": "Дух"
+      "Spirit": "Дух",
+      "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Заменяет выбранный тобой суффикс одним из этих, случайным, на верстаке для перековки. Больше ничто их не даёт, и на предмете может быть только один."
     },
     "server": {
       "Life Flask": "Флакон жизни",

@@ -78,7 +78,7 @@ class Rules(unittest.TestCase):
 
     def test_an_orb_of_alchemy_is_calculated_once(self):
         """The page asks again and again while Path of Building 2 calculates."""
-        crafts._play.cache_clear()
+        crafts._drawn.cache_clear()
         first, again = (self.steps(text("Magic", life, level=33), "Orb of Alchemy") for life in ("life", "mana"))
         self.assertEqual(first["alchemy"]["mods"], again["alchemy"]["mods"])
         self.assertEqual((crafts._drawn.cache_info().misses, crafts._drawn.cache_info().hits), (1, 1))
@@ -130,8 +130,11 @@ class Rules(unittest.TestCase):
             self.assertNotIn("perfect", self.steps(text("Rare", "locked"), "Essence of the Abyss"), "the only modifier is fractured")
 
     def test_bones(self):
-        s = self.steps(text("Rare", "life", level=40), "Gnawed Rib", "Ancient Rib")["desecrate"]
-        self.assertEqual((s["sort"], [(o["name"], o["least"]) for o in s["orbs"]]), ("open", [("Ancient Rib", 40), ("Gnawed Rib", 0)]))
+        both = [s for s in crafts.steps(poeitem.parse(text("Rare", "life", level=40)), stash("Gnawed Rib", "Preserved Rib", "Ancient Rib")) if s["do"] == "desecrate"]
+        self.assertEqual([(s["sort"], [(o["name"], o["least"]) for o in s["orbs"]]) for s in both], [("open", [("Gnawed Rib", 0), ("Preserved Rib", 0)]), ("open", [("Ancient Rib", 40)])])
+        tiers = [{t["level"] for m in s["mods"] if m["name"] == "Teal" for t in m["tiers"]} for s in both]
+        self.assertEqual(tiers, [{5}, {5}], "the best tier is never excluded")
+        s = both[0]
         self.assertEqual([o["name"] for o in self.steps(text("Rare", "life", level=39), "Gnawed Rib", "Ancient Rib")["desecrate"]["orbs"]], ["Gnawed Rib"], "a minimum modifier level needs the item level, as with the orbs")
         self.assertIn("of Kurgal", self.come(s))
         self.assertNotIn("of Ulaman", self.come(s), "needs a higher item level")
@@ -163,6 +166,53 @@ class Rules(unittest.TestCase):
         self.assertNotIn("forgemark", self.steps(text("Rare", "life", "locked"), "Scarlet Hide"))
         both = [s for s in crafts.steps(poeitem.parse(text("Rare", "life", level=60)), stash("Scarlet Hide", "Incurable Hide")) if s["do"] == "forgemark"]
         self.assertEqual([(s["orbs"][0]["name"], [t["level"] for m in s["mods"] if m["name"] == "Robust" for t in m["tiers"]]) for s in both], [("Scarlet Hide", [30, 10, 1]), ("Incurable Hide", [30])], "the best tier is never excluded")
+
+    def test_a_bloodvial_replaces_a_suffix(self):
+        page = {**DATA, "bloodmark": [["Eldra", 2, 30, ["Blood"], "+1 to Level of all Wind Skill Gems"], ["Rithva, Eldra", 2, 30, ["Fire"], "(5-9)% increased Fire Damage"], ["Rithva", 2, 30, ["Cold"], "(5-9)% increased Cold Damage"], ["Eldra", 2, 70, ["Late"], "(5-9)% increased Damage"]]}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": page}}):
+            s = self.steps(text("Rare", "life", "fire", "cold"), "Bloodvial of Eldra", "Bloodvial of Komaki")["bloodmark"]
+            self.assertEqual((s["sort"], s["choose"], s["loses"], [o["name"] for o in s["orbs"]]), ("loses", True, [1, 2], ["Bloodvial of Eldra"]))
+            self.assertEqual([m["groups"] for m in s["mods"]], [["Blood"], ["Fire"]], "its own ones up to the item level, and one can take the place of its own group")
+            self.assertNotIn("odds", s)
+            for item in (text("Rare", "life"), text("Rare", "life", "fire", "locked"), text("Magic", "fire")):
+                self.assertNotIn("bloodmark", self.steps(item, "Bloodvial of Eldra"))
+        self.assertEqual(self.steps(text("Rare", "life", "fire"), "Bloodvial of Eldra"), {}, "data from an older version does not have them")
+
+    def test_corrupted_items(self):
+        """Hardly anything works on them. An Orb of Sacrifice raises what the corruption gave them."""
+        page = {**DATA, "corrupted": [["X", 5, 1, ["Mana"], "+(20-25) to maximum Mana"], ["Y", 5, 1, ["Odd"], "Loads an additional bolt"]], "upgraded": [["Z", 3, 1, ["Mana"], "+(80-100) to maximum Mana"]]}
+        enchanted = lambda line, flags="Corrupted", rarity="Rare", kind="Gloves": text(rarity, "life", "fire", flags=flags, kind=kind).replace("Item Level: 34", "Item Level: 34\n--------\n" + line)  # noqa: E731
+        mana, orbs = "{ Corruption Enhancement }\n+22(20-25) to maximum Mana", ("Kopec's Orb of Sacrifice", "Yaomac's Orb of Sacrifice", "Kamasa's Orb of Sacrifice", "Architect's Orb", "Exalted Orb")
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": page, "Rings": page}}):
+            found = self.steps(enchanted(mana), *orbs)
+            self.assertEqual((sorted(found), [o["name"] for o in found["sacrifice"]["orbs"]], found["sacrifice"]["loses"]), (["architect", "sacrifice"], ["Kopec's Orb of Sacrifice"], [0, 1]))
+            m = found["sacrifice"]["mods"][0]
+            self.assertEqual((m["old"], m["text"]), ("+22(20-25) to maximum Mana", "+(80-100) to maximum Mana"))
+            changed = poeitem.parse(crafts.with_enchantment(crafts.loose(enchanted(mana)), m["old"], m["text"]))
+            self.assertEqual([x["lines"] for x in changed["mods"] if x["kind"] == "enchant"], [["+90 to maximum Mana"]])
+            self.assertEqual(crafts.outcome({**found["sacrifice"], "mods": [{**m, "value": 4}]}, {0: -9, 1: -1}), {"helps": [.5, .5], "worse": [.5, .5], "beats": [0, 0]})
+            self.assertEqual([o["name"] for o in self.steps(enchanted(mana, kind="Rings"), *orbs)["sacrifice"]["orbs"]], ["Kamasa's Orb of Sacrifice"])
+            code = self.steps(enchanted("{ Enchant Modifier }\n+22 to maximum Mana (enchant)"), *orbs)
+            self.assertEqual([m["text"] for m in code["sacrifice"]["mods"]], ["+(80-100) to maximum Mana"], "from an export code")
+            unknown = self.steps(enchanted("{ Corruption Enhancement }\nLoads an additional bolt"), *orbs)["sacrifice"]
+            self.assertEqual((unknown["mods"], crafts.outcome(unknown, {0: -9, 1: -1})), ([], None), "nobody knows what it becomes")
+            self.assertEqual(sorted(self.steps(enchanted("{ Enchant Modifier }\nAllocates Catalysis (enchant)"), *orbs)), ["architect"], "that is no corruption")
+            self.assertEqual(sorted(self.steps(enchanted(mana, "Twice Corrupted"), *orbs)), [])
+
+    def test_unique_items(self):
+        unique = lambda flags="": text("Unique", flags=flags, sockets="S").replace("Item Level: 34", "Item Level: 34\n--------\n{ Unique Modifier }\n+25(20-30) to maximum Life")  # noqa: E731
+        orbs = ("Divine Orb", "Vaal Orb", "Vaal Cultivation Orb", "Iron Rune", "Exalted Orb", "Chaos Orb", "Orb of Annulment", "Gnawed Rib", "Swift Alloy", "Orb of Alchemy", "Orb of Chance", "Fracturing Orb")
+        self.assertEqual(sorted(self.steps(unique(), *orbs)), ["cultivate", "divine", "rune", "vaal"])
+        self.assertEqual(sorted(self.steps(unique("Corrupted"), *orbs, "Architect's Orb")), ["architect", "cultivate", "rune"])
+        self.assertEqual(sorted(self.steps(unique("Twice Corrupted"), *orbs, "Architect's Orb")), ["rune"])
+        self.assertNotIn("divine", self.steps(unique().replace("(20-30)", ""), *orbs), "a value without a range stays")
+
+    def test_an_item_that_lost_its_last_modifier(self):
+        """After an Orb of Annulment it is still magic or rare, and there is room for everything."""
+        for item in (text("Magic"), text("Magic") + "\n--------\n+10% to Fire Resistance (implicit)"):
+            self.assertEqual(self.steps(item, "Orb of Augmentation", "Regal Orb")["augment"]["kinds"], ["prefix", "suffix"])
+        self.assertIn("exalt", self.steps(text("Rare"), "Exalted Orb"))
+        self.assertNotIn("augment", self.steps(text("Magic") + "\n--------\n+25 to maximum Life", "Orb of Augmentation"), "copied without Alt, nobody knows which kind it is")
 
     def test_runes_and_sockets(self):
         s = self.steps(text("Rare", "life", sockets="S"), "Iron Rune", "Body Rune", "Artificer's Orb")

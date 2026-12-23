@@ -60,6 +60,11 @@
     "Adds a modifier, you choose one of three at the Well of Souls": "Añade un mod, eliges uno de tres en el Well of Souls",
     "Removes a random modifier and adds exactly this": "Quita un mod al azar y añade exactamente esto",
     "Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.": "Cambia un prefijo que elijas por un prefijo al azar, o un sufijo por un sufijo, en el Reforging Bench.",
+    "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Cambia un sufijo que elijas por uno de estos al azar en el Reforging Bench. Nada más los da, y un objeto solo puede tener uno.",
+    "Raises the modifier that the corruption has given it to this, and removes a random other one": "Mejora el mod que le dio la corrupción hasta este y quita otro al azar",
+    "Raises the modifier that the corruption has given it, and removes a random other one. The app does not know to which values": "Mejora el mod que le dio la corrupción y quita otro al azar. La app no sabe hasta qué valores",
+    "A corrupted Vaal Unique gets up to two other modifiers. Any other unique item becomes a random corrupted one of the same item class": "Un objeto único vaal corrupto recibe hasta dos mods distintos. Cualquier otro objeto único se convierte en uno corrupto al azar de la misma clase",
+    "Changes the corrupted item unpredictably or destroys it. Nobody has published how likely that is": "Cambia el objeto corrupto de forma impredecible o lo destruye. Nadie ha publicado la probabilidad",
     "Removes a random modifier": "Quita un mod al azar",
     "only a prefix": "solo un prefijo",
     "only a suffix": "solo un sufijo",
@@ -98,6 +103,7 @@
     "Worst case: the wrong modifier stays for good.": "En el peor caso: el mod equivocado se queda para siempre.",
     "Worst case: every value drops to the lowest of its range.": "En el peor caso: cada valor baja al mínimo de su rango.",
     "Worst case: the item is gone.": "En el peor caso: el objeto desaparece.",
+    "Worst case: this item is gone, and the new one does not help you.": "En el peor caso: este objeto desaparece y el nuevo no te sirve.",
     "Worst case: it is worse than before, and you can hardly repair it.": "En el peor caso: queda peor que antes y casi no se puede arreglar.",
     "removes two modifiers": "quita dos mods",
     "the item is not destroyed": "el objeto no se destruye",
@@ -123,6 +129,8 @@
     "costs everything it has": "cuesta todo lo que tiene",
     "costs everything except the fractured modifier": "cuesta todo menos el mod fractured",
     "costs a modifier of your choice": "cuesta un mod que elijas",
+    "costs a suffix of your choice": "cuesta un sufijo que elijas",
+    "can replace the whole item": "puede reemplazar todo el objeto",
     "can lock the wrong modifier": "puede bloquear el mod equivocado",
     "values can drop": "los valores pueden bajar",
     "can destroy it": "puede destruirlo",
@@ -2239,7 +2247,8 @@
       "Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot": "Modo Alijo: los objetos monetarios, runas y esencias copiados van al alijo con su cantidad, no al botín",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copia una gema de habilidad en el panel de habilidades con Ctrl+Alt+C y después sus gemas de asistencia desde tu inventario. La siguiente gema de habilidad empieza un grupo nuevo.",
       "Charm slots": "Espacios para vial",
-      "Spirit": "Espíritu"
+      "Spirit": "Espíritu",
+      "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Cambia un sufijo que elijas por uno de estos al azar en la Mesa de reforja. Nada más los da, y un objeto solo puede tener uno."
     },
     "server": {
       "Life Flask": "Frasco de vida",

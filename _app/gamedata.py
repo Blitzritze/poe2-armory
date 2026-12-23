@@ -29,8 +29,9 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
-READER = 3             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+READER = 4             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
 SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
+BLOOD = {"karui": "Komaki", "ezomyte": "Eldra", "maraketh": "Rithva", "vampire": "Sevira"}  # {tag on poe2db: the name in “Bloodvial of …”}
 ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
 BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
 BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields", "Foci"}
@@ -76,6 +77,8 @@ def read_page(text: str) -> dict:
     if not m:
         raise ValueError("no mod data on the page")
     j = json.loads(m.group(1))
+    for x in j.get("bloodmark") or []:  # all of them have the same name. Whose Bloodvial brings it is in the tags, and a few come from two
+        x["Name"] = ", ".join(who for tag, who in BLOOD.items() if f"conquerors_{tag}_mod" in (x.get("fossil_no") or []))
 
     weights: list[int] = []
 
@@ -91,7 +94,7 @@ def read_page(text: str) -> dict:
         return out
 
     d = {"normal": entries("normal"), "essence": entries("essence"), "perfect": entries("perfect_essence"),
-         "desecrated": entries("desecrated"), "corrupted": entries("corrupted")}
+         "desecrated": entries("desecrated"), "corrupted": entries("corrupted"), "upgraded": entries("corruption_upgrade"), "bloodmark": entries("bloodmark")}
     d["weights"] = weights
     d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
     if not d["normal"]:
@@ -461,9 +464,14 @@ def most_affixes(item: dict, rarity: str) -> dict[str, int]:
     return {k: min(max(n, 0), 2 * each) for k, n in out.items()}
 
 
+def without_modifiers(item: dict) -> bool:
+    """Whether an Orb of Annulment has taken the last one. Everything that is left is in its header, a rune, an implicit modifier or an enchantment."""
+    return all(m["kind"] in ("implicit", "enchant") or all(z.endswith("(enchant)") for z in m["lines"]) for m in item["mods"]) and all(z.endswith(("(implicit)", "(enchant)")) for z in item["other"])
+
+
 def open_affixes(item: dict) -> dict | None:
-    """Open prefixes and suffixes (only for identified magic and rare items with names of mods)."""
-    if item.get("rarity") not in ("Magic", "Rare") or "Unidentified" in item.get("flags", []) or not any(m.get("name") for m in item["mods"]):
+    """Open prefixes and suffixes (only for identified magic and rare items). None if it was copied without Alt: then its modifiers have no names, and nobody knows which is which."""
+    if item.get("rarity") not in ("Magic", "Rare") or "Unidentified" in item.get("flags", []) or not any(m.get("name") for m in item["mods"]) and not without_modifiers(item):
         return None
     return {k: max(0, most - sum(m["kind"] == k for m in item["mods"])) for k, most in most_affixes(item, item["rarity"]).items()}
 
@@ -815,7 +823,7 @@ NO_RUNE = re.compile(r"Upgrades a socketed Rune|When socketed into a Unique ")  
 def fitting_runes(item: dict | None, stash: dict) -> list[dict]:
     """The runes in your stash that work in an empty socket of exactly this item: [{"name", "amount", "text"}]"""
     page = page_for(item) if item else None
-    if not page or item.get("rarity") not in ("Normal", "Magic", "Rare") or {"Mirrored", "Unidentified", "Sanctified"} & set(item.get("flags", [])):
+    if not page or item.get("rarity") not in ("Normal", "Magic", "Rare", "Unique") or {"Mirrored", "Unidentified", "Sanctified"} & set(item.get("flags", [])):
         return []  # corrupted items still take runes. Nobody has said it for mirrored and sanctified ones
     return [{"name": n, "amount": stash[n]["amount"], "text": text} for n, text in runes_for(page).items() if (stash.get(n) or {}).get("amount") and not NO_RUNE.match(text)]
 

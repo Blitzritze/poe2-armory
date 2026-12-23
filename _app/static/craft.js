@@ -21,11 +21,15 @@ const CRAFT_SAYS = {
   perfect: () => L('Removes a random modifier and adds exactly this'),
   forgemark: () => `${L('Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.')} ${craftBench()}`,
   chaos: () => L('Removes a random modifier and adds a random one. The one that goes can come back with another tier'),
+  bloodmark: () => `${L('Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.')} ${craftBench()}`,
   annul: () => L('Removes a random modifier'),
+  sacrifice: s => s.mods.length ? L('Raises the modifier that the corruption has given it to this, and removes a random other one') : L('Raises the modifier that the corruption has given it, and removes a random other one. The app does not know to which values'),
   divine: () => L('Rolls the values of its modifiers again, within their ranges. They can get lower'),
   fracture: s => L`Locks a random modifier for good, each with a chance of about ${craftChance([1 / s.among, 1 / s.among])}`,
   chance: () => L('Makes it unique or destroys it'),
   vaal: () => L('Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are'),
+  cultivate: () => L('A corrupted Vaal Unique gets up to two other modifiers. Any other unique item becomes a random corrupted one of the same item class'),
+  architect: () => L('Changes the corrupted item unpredictably or destroys it. Nobody has published how likely that is'),
 };
 // Bad luck. what: the modifier that would be missed most, with its effect. Empty if nobody knows which one that is
 const CRAFT_WORST = {
@@ -34,21 +38,28 @@ const CRAFT_WORST = {
   chaos: (s, what) => what && L`Worst case: you lose ${what} and get a modifier that does not help you.`,
   perfect: (s, what) => what && L`Worst case: you lose ${what}.`,
   annul: (s, what) => what && L`Worst case: you lose ${what}.`,
+  sacrifice: (s, what) => what && L`Worst case: you lose ${what}.`,
   forgemark: () => L('Worst case: a modifier that does not help you, and it stays for good.'),
+  bloodmark: () => L('Worst case: a modifier that does not help you, and it stays for good.'),
   fracture: () => L('Worst case: the wrong modifier stays for good.'),
   divine: () => L('Worst case: every value drops to the lowest of its range.'),
   chance: () => L('Worst case: the item is gone.'),
   vaal: () => L('Worst case: it is worse than before, and you can hardly repair it.'),
+  cultivate: () => L('Worst case: this item is gone, and the new one does not help you.'),
+  architect: () => L('Worst case: the item is gone.'),
 };
 // The same in a few words, for the line of a folded step. cost: what goes with the modifier that would be missed most
 const CRAFT_RISK = {
   rune: s => s.maybe ? L('only if a socket is empty') : '',
   alchemy: s => s.sort !== 'loses' ? '' : s.stays ? L('costs everything except the fractured modifier') : L('costs everything it has'),
   forgemark: () => L('costs a modifier of your choice'),
+  bloodmark: () => L('costs a suffix of your choice'),
   fracture: () => L('can lock the wrong modifier'),
   divine: () => L('values can drop'),
   chance: () => L('can destroy it'),
   vaal: () => L('can make it worse for good'),
+  cultivate: () => L('can replace the whole item'),
+  architect: () => L('can destroy it'),
 };
 const CRAFT_OMEN = {
   prefix: () => L('only a prefix'), suffix: () => L('only a suffix'), two: () => L('two modifiers at once'), 'most prefixes': () => L('as many prefixes as possible'), 'most suffixes': () => L('as many suffixes as possible'),
@@ -100,7 +111,7 @@ function craftMod(m, s, d) {
     m.tiers.map(x => `<div class="craft-line craft-tier${quiet(x)}">${cells(x, tier(x) + craftText(x.text) + craftBetter(x, d.better), x.effect ? wantedShort(x.effect, '') : '')}</div>`).join('') + '</details>';
 }
 function craftStep(s, d) {
-  if (!s.mods.some(m => m.tiers)) return craftFrame(s, d, craftList(s, d, 'more', s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), m => craftRow(m, d.better)));
+  if (!s.mods.some(m => m.tiers)) return craftFrame(s, d, (s.do === 'bloodmark' ? `<div class="small quiet">${L('There are no chances here, because it is not known how likely each one is.')}${s.mods.some(m => m.effect) ? ' ' + L('What you lose is not deducted from these numbers.') : ''}</div>` : '') + craftList(s, d, 'more', s.mods.slice().sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), m => craftRow(m, d.better)));
   const numbers = s.mods.some(m => m.effect), helps = m => (m.tiers || [m]).some(x => x.value >= .5), likely = m => m.chance ? m.chance[1] : 0;
   const draw = m => craftMod(m.tiers ? m : { ...m, span: m.text, tiers: [m] }, s, d), rows = s.mods.slice().sort((a, b) => likely(b) - likely(a) || (b.value ?? -1) - (a.value ?? -1));
   const useful = numbers ? rows.filter(helps) : rows, useless = numbers ? rows.filter(m => !helps(m)) : [];  // bad luck belongs to it, so the rest is listed as well
@@ -133,7 +144,7 @@ function craftLord(s, o, d) {
 const craftOdds = (o, d) => [o.helps[1] || !o.worse[1] ? L`helps: ${`<b><span class="plus">${craftChance(o.helps)}</span></b>`}` : '', o.worse[1] ? L`gets worse: ${`<b><span class="minus">${craftChance(o.worse)}</span></b>`}` : '',
   o.beats[1] && !d.better ? L`better than yours: ${`<b><span class="plus">${craftChance(o.beats)}</span></b>`}` : ''].filter(Boolean).join(' · ');
 function craftSum(s, d, loses) {
-  const known = s.mods.filter(m => m.effect), best = known.slice().sort((a, b) => b.value - a.value)[0], helps = known.filter(m => m.value >= .5).length, random = s.sort !== 'sure' && s.do !== 'perfect';
+  const known = s.mods.filter(m => m.effect), best = known.slice().sort((a, b) => b.value - a.value)[0], helps = known.filter(m => m.value >= .5).length, random = s.sort !== 'sure' && !['perfect', 'sacrifice'].includes(s.do);
   const gain = best?.value >= .5 ? wantedShort(best.effect, '').split(' · ')[0] : '', worst = loses[0];
   const risk = CRAFT_RISK[s.do]?.(s) || (!loses.length ? '' : worst.effect && worst.value <= -.5 ? L`can cost ${wantedLoss(worst.effect)}` : L('a modifier can go'));
   const likely = s.odds ? craftOdds(s.odds, d) : random && known.length && !d.pending ? `<span class="quiet">${L`${helps} of ${s.mods.length} help`}</span>` : '';

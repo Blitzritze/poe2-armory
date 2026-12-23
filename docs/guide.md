@@ -171,7 +171,7 @@ At the top you see what it still takes until the item has all modifiers it can h
 - **Certain:** you know the result, for example runes, essences on a magic item, or a castle material that raises a modifier of your choice by one tier.
 - **Random, but nothing is lost:** for example an Exalted Orb on a rare item with room. If only prefixes or only suffixes are open, the app says so.
 - **Random, and it can get worse:** for example a Chaos Orb. It shows which modifiers can go, the worst loss first. A fractured one always stays. That is also true for an Orb of Alchemy: it then brings three new modifiers instead of four. Divine and Fracturing Orbs are here as well.
-- **Can ruin the item:** the Vaal Orb, and the Orb of Chance on a normal item. Afterwards the item can be gone, or hardly anything on it can be changed.
+- **Can ruin the item:** the Vaal Orb, the Orb of Chance on a normal item, the Architect's Orb on a corrupted item, and the Vaal Cultivation Orb on a unique one. Afterwards the item can be gone, or hardly anything on it can be changed.
 
 Each step is one line: how likely it helps your build or makes the item worse, what it can bring and what it can cost. For an item you do not wear it also says how likely it becomes better than yours. Click the line to see the details. There every random step also names the **worst case**, for example which modifier you would miss most.
 
@@ -179,16 +179,18 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 
 **Where the chances come from:** the game does not publish them. They are estimates of the community, and the app reads them from poe2db.tw. They were measured in Early Access, and nobody can say whether they are still right. Take them as a guide, not as a fact. The same note is at the top of the steps in the app.
 
-- Nobody has estimated some modifiers yet. They have a **?**. The app then calculates with everything from never to as often as the most common modifier, and shows a range such as 10–20%. Staves and wands have many of them, helmets and boots none.
+- Nobody has estimated some modifiers yet. They have a **?**. The app then calculates with everything from never to as often as the most common modifier, and shows a range such as 10–20%. Helmets, boots, bucklers and daggers have none of them, and about a third of the modifiers on staves and wands are missing. For some items there is no estimate at all: claws, flails, axes, swords, traps, targes, crest shields, tower shields, and body armour with armour, evasion and energy shield together.
 - For what an orb removes, every modifier is equally likely.
 - The chance that a Chaos Orb helps adds up what you lose and what you get. That is close, but not exact.
-- There are no chances for desecration, Forgemarks, the Vaal Orb and the Orb of Chance, because nobody has published how they are drawn.
+- There are no chances for desecration, Forgemarks, Bloodvials, the Vaal Orb, the Orb of Chance, the Architect's Orb and the Vaal Cultivation Orb, because nobody has published how they are drawn.
 - After an update from an older version, the chances appear once the app has loaded the game data again.
 
 - The app only shows what works on this item. A Greater or Perfect orb or an Ancient bone is missing if the item level is below its own level, and an essence if the item already has a modifier of this group.
 - Omens you own are named below the orb or bone they change. Click the line to see what they do. If the app can calculate the chances with the omen, they are next to it. Otherwise, for example with an Omen of Homogenising Exaltation, only the chances without it are there.
-- **Reforging Bench:** you get it from the quest **Forged in Blood** in Act 1. An item can be reforged once, so mark everything you want to change before that, each modifier with its own material. Sanguar materials raise a modifier by one tier, Forgemarks replace it with a random one, a prefix with a prefix and a suffix with a suffix. Afterwards these modifiers are fractured.
-- A corrupted item only takes a rune in a free socket. For mirrored and sanctified items the app shows no steps.
+- **Reforging Bench:** you get it from the quest **Forged in Blood** in Act 1. An item can be reforged once, so mark everything you want to change before that, each modifier with its own material. Sanguar materials raise a modifier by one tier, Forgemarks replace it with a random one, a prefix with a prefix and a suffix with a suffix. Bloodvials replace a suffix with a modifier that nothing else brings, from item level 65 on. Afterwards these modifiers are fractured.
+- **Corrupted items** take a rune in a free socket. An Orb of Sacrifice raises the modifier that the corruption has given a rare item, and removes a random other one. The app shows the new values if it knows them.
+- **Unique items** take runes, an Artificer's Orb, a Divine Orb, a Vaal Orb and a Vaal Cultivation Orb.
+- For mirrored and sanctified items the app shows no steps.
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.
 - **Empty sockets:** the text of an item says how many sockets it has, but not how many runes are in them. The app works it out from the values of the runes. Sometimes one strong rune and two weak ones give the same, then it says **only if a socket is empty**, and you have to look in the game.

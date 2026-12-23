@@ -61,6 +61,11 @@
     "Adds a modifier, you choose one of three at the Well of Souls": "Ajoute un mod, tu en choisis un parmi trois au Well of Souls",
     "Removes a random modifier and adds exactly this": "Retire un mod au hasard et ajoute exactement ceci",
     "Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.": "Remplace un préfixe de ton choix par un préfixe au hasard, ou un suffixe par un suffixe, au Reforging Bench.",
+    "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Remplace un suffixe de ton choix par l’un de ceux-ci au hasard, au Reforging Bench. Rien d’autre ne les donne, et un objet ne peut en avoir qu’un.",
+    "Raises the modifier that the corruption has given it to this, and removes a random other one": "Améliore le mod que la corruption lui a donné jusqu’à celui-ci et en retire un autre au hasard",
+    "Raises the modifier that the corruption has given it, and removes a random other one. The app does not know to which values": "Améliore le mod que la corruption lui a donné et en retire un autre au hasard. L’appli ne sait pas jusqu’à quelles valeurs",
+    "A corrupted Vaal Unique gets up to two other modifiers. Any other unique item becomes a random corrupted one of the same item class": "Un objet unique vaal corrompu reçoit jusqu’à deux autres mods. Tout autre objet unique devient un objet unique corrompu au hasard de la même classe",
+    "Changes the corrupted item unpredictably or destroys it. Nobody has published how likely that is": "Modifie l’objet corrompu de façon imprévisible ou le détruit. Personne n’a publié la probabilité",
     "Removes a random modifier": "Retire un mod au hasard",
     "only a prefix": "seulement un préfixe",
     "only a suffix": "seulement un suffixe",
@@ -99,6 +104,7 @@
     "Worst case: the wrong modifier stays for good.": "Au pire : le mauvais mod reste pour toujours.",
     "Worst case: every value drops to the lowest of its range.": "Au pire : chaque valeur tombe au minimum de sa plage.",
     "Worst case: the item is gone.": "Au pire : l’objet disparaît.",
+    "Worst case: this item is gone, and the new one does not help you.": "Au pire : cet objet disparaît et le nouveau ne t’aide pas.",
     "Worst case: it is worse than before, and you can hardly repair it.": "Au pire : il est moins bon qu’avant, et tu ne peux presque plus le réparer.",
     "removes two modifiers": "retire deux mods",
     "the item is not destroyed": "l’objet n’est pas détruit",
@@ -124,6 +130,8 @@
     "costs everything it has": "coûte tout ce qu’il a",
     "costs everything except the fractured modifier": "coûte tout sauf le mod fractured",
     "costs a modifier of your choice": "coûte un mod de ton choix",
+    "costs a suffix of your choice": "coûte un suffixe de ton choix",
+    "can replace the whole item": "peut remplacer tout l’objet",
     "can lock the wrong modifier": "peut verrouiller le mauvais mod",
     "values can drop": "les valeurs peuvent baisser",
     "can destroy it": "peut le détruire",
@@ -2231,7 +2239,8 @@
       "Not listed for this skill in the guide ({0})": "Absent du guide ({0}) pour cette aptitude",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Mode Gemmes : copie une gemme d’aptitude dans le panneau des aptitudes avec Ctrl+Alt+C, puis ses gemmes de soutien depuis ton inventaire. La gemme d’aptitude suivante commence un nouveau groupe.",
       "Charm slots": "Emplacements de Charme",
-      "Spirit": "Esprit"
+      "Spirit": "Esprit",
+      "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Remplace un suffixe de ton choix par l’un de ceux-ci au hasard, à l’Établi de reforgeage. Rien d’autre ne les donne, et un objet ne peut en avoir qu’un."
     },
     "server": {
       "Body Armour": "Armure de torse",

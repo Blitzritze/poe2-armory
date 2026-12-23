@@ -76,6 +76,10 @@ class Styles(unittest.TestCase):
 
 
 class Calculating(Page):
+    def test_a_range_below_zero(self):
+        shown = self.run_page("app.js", ["range"], "return range(given);", "(-25--15)% to all", "+(5-8) to Strength", "(1.5-2.5)%", "-1 Prefix")
+        self.assertEqual(shown, ["(-25 – -15)% to all", "+(5–8) to Strength", "(1.5–2.5)%", "-1 Prefix"])
+
     def test_it_goes_on_after_another_tab(self):
         """Path of Building 2 can need a minute. Whoever looks at another tab in the meantime must not find “is calculating …” for ever.
         And no tab that is closed keeps a timer running: there are more than twenty of them after the start."""

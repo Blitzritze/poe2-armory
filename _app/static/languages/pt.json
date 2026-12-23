@@ -61,6 +61,11 @@
     "Adds a modifier, you choose one of three at the Well of Souls": "Adiciona um mod, você escolhe um de três no Well of Souls",
     "Removes a random modifier and adds exactly this": "Remove um mod aleatório e adiciona exatamente isto",
     "Replaces a prefix of your choice with a random prefix, or a suffix with a suffix, at the Reforging Bench.": "Troca um prefixo à sua escolha por um prefixo aleatório, ou um sufixo por um sufixo, no Reforging Bench.",
+    "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Troca um sufixo à sua escolha por um destes, aleatório, no Reforging Bench. Nada mais os dá, e um item só pode ter um.",
+    "Raises the modifier that the corruption has given it to this, and removes a random other one": "Melhora o mod que a corrupção deu a ele até este e remove outro aleatório",
+    "Raises the modifier that the corruption has given it, and removes a random other one. The app does not know to which values": "Melhora o mod que a corrupção deu a ele e remove outro aleatório. O app não sabe até quais valores",
+    "A corrupted Vaal Unique gets up to two other modifiers. Any other unique item becomes a random corrupted one of the same item class": "Um item único vaal corrompido ganha até dois outros mods. Qualquer outro item único vira um item único corrompido aleatório da mesma classe",
+    "Changes the corrupted item unpredictably or destroys it. Nobody has published how likely that is": "Altera o item corrompido de forma imprevisível ou o destrói. Ninguém publicou a chance",
     "Removes a random modifier": "Remove um mod aleatório",
     "only a prefix": "só um prefixo",
     "only a suffix": "só um sufixo",
@@ -99,6 +104,7 @@
     "Worst case: the wrong modifier stays for good.": "No pior caso: o mod errado fica para sempre.",
     "Worst case: every value drops to the lowest of its range.": "No pior caso: cada valor cai para o mínimo da faixa.",
     "Worst case: the item is gone.": "No pior caso: o item some.",
+    "Worst case: this item is gone, and the new one does not help you.": "No pior caso: este item some e o novo não ajuda você.",
     "Worst case: it is worse than before, and you can hardly repair it.": "No pior caso: fica pior que antes, e quase não dá para consertar.",
     "removes two modifiers": "remove dois mods",
     "the item is not destroyed": "o item não é destruído",
@@ -124,6 +130,8 @@
     "costs everything it has": "custa tudo o que ele tem",
     "costs everything except the fractured modifier": "custa tudo menos o mod fractured",
     "costs a modifier of your choice": "custa um mod à sua escolha",
+    "costs a suffix of your choice": "custa um sufixo à sua escolha",
+    "can replace the whole item": "pode substituir o item inteiro",
     "can lock the wrong modifier": "pode travar o mod errado",
     "values can drop": "os valores podem cair",
     "can destroy it": "pode destruir",
@@ -2232,7 +2240,8 @@
       "Not listed for this skill in the guide ({0})": "Não aparece no guia ({0}) para esta habilidade",
       "Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.": "Modo Gemas: copie uma gema de habilidade no painel de habilidades com Ctrl+Alt+C e depois as gemas de reforço dela do seu inventário. A próxima gema de habilidade começa um novo grupo.",
       "Charm slots": "Espaços de patuá",
-      "Spirit": "Espírito"
+      "Spirit": "Espírito",
+      "Replaces a suffix of your choice with a random one of these at the Reforging Bench. Nothing else brings them, and an item can only have one.": "Troca um sufixo à sua escolha por um destes, aleatório, na Bancada de Reforja. Nada mais os dá, e um item só pode ter um."
     },
     "server": {
       "Life Flask": "Frasco de Vida",

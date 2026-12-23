@@ -151,7 +151,7 @@ function retryImages() {
 const iconImg = (names, cls = '') => `<img class="image loading ${cls}" loading="lazy" src="${iconUrl(names)}" alt="" onload="imageThere(this)" onerror="imageMissing(this)">`;
 
 let imagesLoading = false;
-const range = t => String(t).replace(/(\d)-(\d)/g, '$1–$2');
+const range = t => String(t).replace(/(\d)--(\d)/g, '$1 – -$2').replace(/(\d)-(\d)/g, '$1–$2');  // (-25--15)
 // Classification of a mod: T1 is the best tier, the item level limits what is possible at all
 function tierSentence(it, i) {
   if (i.best == null) return L`Tier ${i.tier} of ${i.of}`;
