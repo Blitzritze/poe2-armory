@@ -21,7 +21,7 @@ async function choosePobCode(fresh = false) {
     const check = () => { go.disabled = !text.value.trim(); };
     const read = async code => {
       go.disabled = true;
-      message.innerHTML = L('<span class="thinking">Reading …</span>');
+      message.innerHTML = L('<span class="thinking">Reading</span>');
       try {
         const r = await api('/api/pob-code', { action: 'check', code });
         found = { code: r.code || code, r };  // for a link the server sends the code behind it

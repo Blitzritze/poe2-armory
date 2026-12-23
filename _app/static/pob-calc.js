@@ -16,7 +16,7 @@ const pobRow = (label, text) => `<div class="delta"><span>${label}</span><span>$
 function pobHtml(p) {
   if (!p || p.refused || !pobInfo) return '';
   const head = L('<div class="pob-title">Damage and the largest hits you survive</div>');
-  if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>')}</div>`;
+  if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating</div>')}</div>`;
   if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).join('; '))}`}</div></div>`;
   if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(LS(p.problems[0]))}</div></div>`;
   const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy, s.cost, s.area, s.life_cost, s.duration, s.cooldown, s.projectiles].some(x => x));
@@ -37,7 +37,7 @@ function pobShort(p, digits = 0, lines = false) {  // lines: a list instead of o
   const round = x => Math.round(x * 10 ** digits) / 10 ** digits;
   const none = lines ? [] : '';
   if (!p || p.refused || !pobInfo) return none;
-  if (p.pending) return lines ? none : L('<span class="quiet small thinking">Path of Building 2 is calculating …</span>');
+  if (p.pending) return lines ? none : L('<span class="quiet small thinking">Path of Building 2 is calculating</span>');
   if (!p.skills) return none;
   const groups = {};
   for (const s of p.skills) {
@@ -107,7 +107,7 @@ function renderPobCalc(p) {
       (p.next_hits && p.next_hits[k] !== v ? `<span class="small quiet">${actName(p.next_act)}: ${limit(p.next_hits[k])}</span>` : '') + '</div>').join('') : '';
     const skills = p.ok ? p.skills.map(s => `<div class="row"><span>${esc(gameWord(s.name))}${s.part ? ` <span class="quiet small">${esc(gameWord(s.part))}</span>` : ''}${s.minion ? L(' <span class="quiet small">(minions)</span>') : ''}</span><span class="value">` +
       (s.over_time ? L`${fmt(Math.floor(s.over_time))} per second` : fmt(Math.floor(s.hit)) + (s.enemy == null ? '' : ` <span class="quiet">(${fmt(Math.floor(s.enemy))})</span>`)) + '</span></div>').join('') : '';
-    const waiting = L`<div class="thinking small">Path of Building 2 ${esc(p.version)} is starting and calculates your character …</div>`;
+    const waiting = L`<div class="thinking small">Path of Building 2 ${esc(p.version)} is starting and calculates your character</div>`;
     const choice = `<select id="pob-enemy" title="${esc(L('The largest hits and the damage in brackets depend on it'))}">${p.enemies.map(e => `<option value="${e}" ${e === p.enemy ? 'selected' : ''}>${enemy[e]}</option>`).join('')}</select>`;
     r = p.ok || p.checking ? `<div class="char-h-line"><h4 class="char-h">${L('Average damage per hit')}</h4>${helpButton('pob-help')}<label class="small quiet">${L`In brackets: against ${choice}`}</label></div>` +
       `<div id="pob-help" class="quiet small" ${openParts.has('pob-help') ? '' : 'hidden'}>${L('As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.')} ` +

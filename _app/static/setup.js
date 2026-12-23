@@ -467,7 +467,7 @@ $('#setup').addEventListener('click', async e => {
         from_file: $('#setup-guide-text').value === SETUP.buildFile };
       if (d.guide.trim().length < 200 && d.description.trim().length < 15) return setupMessage(L('Please paste the guide or describe the build briefly.'));
       SETUP.running = true; b.disabled = true;
-      setupMessage(L('The AI is reading the guide, usually 30 to 90 seconds …'), 'thinking');
+      setupMessage(L('The AI is reading the guide, usually 30 to 90 seconds'), 'thinking');
       try { await setField(d); } finally { SETUP.running = false; }
       return renderSetup();
     }
@@ -487,7 +487,7 @@ $('#setup').addEventListener('click', async e => {
       if (!await aiReady()) return;
       const picture = await chooseScreenshot(L('It should show the whole character panel of the game.'));
       if (!picture) return;
-      b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot …</span>');
+      b.disabled = true; $('#setup-shot').innerHTML = L('<span class="thinking">The AI is reading the screenshot</span>');
       try {
         const r = await api('/api/ai/screenshot', picture);
         const w = r.values, ru = w.resi_uncapped || w.resi || {};

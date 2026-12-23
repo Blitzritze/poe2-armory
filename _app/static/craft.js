@@ -165,8 +165,8 @@ function wantedLoss(e) {
 }
 function craftHtml(d) {
   if (d.error) return infoBox([esc(LS(d.error))]);
-  const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : '';
-  const way = d.way.length ? `<div class="small quiet">${L`To ${d.places} modifiers: ${d.way.map(w => `${w.need}× ${esc(G(w.name))} <span class="${w.has < w.need ? 'minus' : ''}">(${L`you have ${fmt(w.has)}`})</span>`).join(' → ')}`}</div>` : '';
+  const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating</div>') : '';
+  const way = d.way.length ? `<div class="small quiet">${L`For ${d.places} modifiers you need: ${d.way.map(w => `${w.need}× ${esc(G(w.name))} <span class="${w.has < w.need ? 'minus' : ''}">(${L`you have ${fmt(w.has)}`})</span>`).join(' → ')}`}</div>` : '';
   const numbers = d.steps.some(s => s.mods.some(m => m.effect));
   const source = craftSource(d);
   return way + (source ? `<div class="small craft-source">${source}</div>` : '') + CRAFT_SORTS.map(([sort, title]) => {

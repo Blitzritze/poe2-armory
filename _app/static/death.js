@@ -25,7 +25,7 @@ function deathHelp(h, d) {
   const armour = h.kind === 'physical' && d.how === 'many' ? L('<div class="quiet small">Armour helps more against many small hits than against one big hit.</div>') : '';
   if (!rows.length && !armour && !d.pending) return '';
   return `<h4 class="char-h">${L`What helps against it: ${name}`}</h4>` + (h.kept.length || h.mods.length ? L('<div class="quiet small">How much larger a single hit of this kind could be that you survive.</div>') : '') +
-    `<div class="deltas">${rows.join('')}</div>` + armour + (d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : '') + (h.kept.length || h.mods.length ? pobNote() : '');
+    `<div class="deltas">${rows.join('')}</div>` + armour + (d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating</div>') : '') + (h.kept.length || h.mods.length ? pobNote() : '');
 }
 function drawDeath(d) {
   const s = d.summary, newer = DEATH_LATEST && d.latest > DEATH_LATEST;

@@ -66,7 +66,7 @@ function renderPobNear() {
   $('#tree-near-part').hidden = !d.pob;  // whoever does not use Path of Building 2 sees nothing of it
   if (!d.pob) { box.innerHTML = ''; return; }
   if (d.pob.problems.length) { box.innerHTML = pobProblem() || infoBox([esc(LS(d.pob.problems[0]))]); return; }
-  if (!d.near) { box.innerHTML = L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>'); return; }
+  if (!d.near) { box.innerHTML = L('<div class="quiet small thinking">Path of Building 2 is calculating</div>'); return; }
   // The skill with the most supports is the main one, until somebody chooses another
   const skills = d.skills.slice().sort((a, b) => b.supports - a.supports);
   let wish = null;
@@ -90,7 +90,7 @@ function renderPobNear() {
         `<span class="quiet small" title="${esc(n.values.join('\n'))}">${esc(n.values.join(' · '))}</span>${nearSide(x.effect, chosen)}${pobOneSet(x.set)}${x.full ? pobFull() : ''}${pobPartly(x.ignored)}</span>` +
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
-    (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating … ${d.pending} left</div>` : '') +
+    (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating, ${d.pending} left</div>` : '') +
     pobNote();
 }
 $('#tree-near').addEventListener('change', e => {
@@ -128,7 +128,7 @@ function renderWay() {
   if (d.over) r += L`<div class="warning small">⚠ That is ${d.over} more than possible, even at level 100. Something has to go.</div>`;
   else if (d.missing && d.level) r += L`<div class="small">Without taking anything back you have enough from level <b>${d.level}</b> on, or earlier with points from quests.</div>`;
   if (d.missing && d.pob) {
-    if (d.pending) r += L('<div class="quiet small thinking">Path of Building 2 looks for the points you can most easily do without …</div>');
+    if (d.pending) r += L('<div class="quiet small thinking">Path of Building 2 looks for the points you can most easily do without</div>');
     else if (d.remove === null) r += L('<div class="small">There are not enough points that can be taken back without losing the connection or a requirement of your gear.</div>');
     else if (d.remove) {
       r += L`<div class="way-head">Or take back ${pointsText(d.remove.reduce((n, g) => n + g.nodes.length, 0), d.kind)}, these cost you the least:</div>`;
@@ -183,7 +183,7 @@ function pointsLeft(k, way) {
 }
 function pobNodeText(k) {
   const d = pobNodes.get(k);
-  if (!d) return L('<span class="tt-grey thinking">Path of Building 2 is calculating …</span>');
+  if (!d) return L('<span class="tt-grey thinking">Path of Building 2 is calculating</span>');
   if (!d.alone) return L('<span class="tt-grey">No numbers for this passive</span>');
   const block = (title, e, set) => `<div class="tt-grey">${title}${pobOneSet(set)}</div>` + (pobShort(e, 1, true).map(z => `<div>${z}</div>`).join('') || L('<div>No change to damage and largest hits</div>'));
   const nothing = !pobShort(d.alone, 1, true).length && !d.ignored.length && TREE.K[k].t !== 'attribute' ? L('<div class="tt-grey">It may only work under certain conditions.</div>') : '';
@@ -201,7 +201,7 @@ function pobBetter(list) {
   return list.length ? L`<span class="quiet">Would add damage:</span> ` + list.map(one).join(' · ') : '';
 }
 window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-skills', d => {
-  $('#skills-pob').innerHTML = !d.pob ? '' : d.pob.problems.length ? pobProblem() : d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : pobNote();
+  $('#skills-pob').innerHTML = !d.pob ? '' : d.pob.problems.length ? pobProblem() : d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating</div>') : pobNote();
   for (const [id, x] of Object.entries(d.skills || {})) {
     const box = $(`#skills-list [data-skill="${id}"]`);
     if (!box) continue;

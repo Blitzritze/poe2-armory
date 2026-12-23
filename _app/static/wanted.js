@@ -36,7 +36,7 @@ const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 
 function drawWanted() {
   const box = $('#wanted'), d = WANTED;
-  const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating …</div>') : '';
+  const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating</div>') : '';
   if (!d.pob) { box.innerHTML = ''; return; }
   if (d.pob.problems.length || d.missing) { box.innerHTML = infoBox([esc(LS(d.missing || d.pob.problems[0]))]); return; }
   if (!d.slots) { box.innerHTML = waiting; return; }

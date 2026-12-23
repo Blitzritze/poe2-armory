@@ -32,7 +32,7 @@ function aiState(k) {
 
 async function loadAi(fresh) {
   const first = !AI.d && !fresh;
-  if (first) aiMessage(L('One moment …'), 'thinking'); // asking all programs on this PC takes a second or two
+  if (first) aiMessage(L('One moment'), 'thinking'); // asking all programs on this PC takes a second or two
   try {
     AI.d = fresh || await api('/api/ai');
     AI.shown = AI.shown || AI.d.provider;
@@ -42,7 +42,7 @@ async function loadAi(fresh) {
 }
 const aiMessage = (t, cls = 'quiet') => { $('#ai-message').innerHTML = t ? `<span class="${cls}">${esc(t)}</span>` : ''; };
 async function aiDo(data, ok) {
-  aiMessage(L('One moment …'), 'thinking');
+  aiMessage(L('One moment'), 'thinking');
   try { await loadAi(await api('/api/ai', { provider: AI.shown, ...data })); aiMessage(ok || '', 'good'); poll(true); return true; } catch (e) { aiMessage(e.message, 'error'); return false; }
 }
 
@@ -170,7 +170,7 @@ const aiClick = async e => {
     else if (what === 'subscription_install') await aiDo({ action: what }, L('The installation runs in the new window. When it is done, click “Check again”.'));
     else if (what === 'subscription_sign_in') { AI.models[AI.shown] = null; await aiDo({ action: what }, L('Sign in in the new window, then click “Check again”.')); }
     else if (what === 'subscription_check') await aiDo({ action: what }, '');
-    else if (what === 'models') { aiMessage(L('Loading models …'), 'thinking'); if (await loadAiModels()) aiMessage(''); }
+    else if (what === 'models') { aiMessage(L('Loading models'), 'thinking'); if (await loadAiModels()) aiMessage(''); }
     else if (what === 'start_ollama') { AI.models.ollama = null; if (await aiDo({ action: what }, L('Ollama is running.'))) await loadAiModels(); }
     else if (what === 'pull_ollama') {
       const m = b.dataset.model || $('#ai-ollama-name').value.trim();
