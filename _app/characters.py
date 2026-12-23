@@ -347,10 +347,19 @@ def patch_general(text: str) -> str:
             + "".join(rest).strip() + "\n")
 
 
-def create(base: Path, name: str, source: Path | None) -> Path:
-    """Creates a new character folder. source = previous profile (for general knowledge and patch status)."""
+def create(base: Path, name: str, source: Path | None, values: dict | None = None) -> Path:
+    """Creates a new character folder. source = previous profile (for general knowledge and patch status), values = what is already known about the character."""
     target = base / folder_for_name(base, name)
     target.mkdir(parents=True)
+    try:
+        _fill(target, source, values or {})
+    except OSError:  # for example a full disk: half a character would take the name
+        shutil.rmtree(target, ignore_errors=True)
+        raise
+    return target
+
+
+def _fill(target: Path, source: Path | None, values: dict) -> None:
     knowledge = (source / "knowledge.md") if source else None
     if knowledge and knowledge.exists():
         (target / "knowledge.md").write_text(knowledge_general(translation.read_text(knowledge)), encoding="utf-8")
@@ -366,12 +375,11 @@ def create(base: Path, name: str, source: Path | None) -> Path:
             "other_resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, "relevant_weapons": [],
             "resi_penalty": penalty.get("resi_penalty") or {"1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50, "7": -60},
             "resi_penalty_confirmed": penalty.get("resi_penalty_confirmed") or [], "quests": quests,
-            "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}}
+            "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}, **values}
     _write_json(target / "character.json", char)
     w = translation.word
     (target / "history.md").write_text(f"# {w('History')}\n\n{w('The app writes this file (newest entries at the top).')}\n\n"
                                        f"- {datetime.now():%Y-%m-%d %H:%M} (App) {w('Character created.')}\n", encoding="utf-8")
-    return target
 
 
 def _now() -> str:

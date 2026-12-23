@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -86,7 +87,6 @@ class Delete(Profiles):
         self.assertEqual(self.list(), "Abc", "the character stays in the list if the folder is still there")
 
 
-class Create(Profiles):
     def test_the_last_two_from_two_pages(self):
         """One of them stays."""
         server.delete_profile("A")
@@ -104,6 +104,7 @@ class Create(Profiles):
         self.assertEqual(len(characters.profiles(self.base)), 1)
 
 
+class Create(Profiles):
     def setUp(self):
         super().setUp()
         self.classes, server.class_list = server.class_list, lambda: [{"name": "Druid", "ascendancies": ["Oracle"]}]
@@ -152,6 +153,18 @@ class Create(Profiles):
             self.assertIn(name, answers)
             self.assertEqual([p["folder"] for p in characters.profiles(self.base) if p["name"] == name], [name], answers)
         self.assertEqual(self.folders(), sorted(p["folder"] for p in characters.profiles(self.base)), "every folder is in the list")
+
+    def test_a_full_disk_leaves_nothing_behind(self):
+        """Otherwise the name would be taken by half a character that is in no list."""
+        folders, active, full = self.folders(), server.C.dir.name, mock.Mock(side_effect=OSError(28, "No space left on device"))
+        for name in ("_write_json", "write_index"):  # the files of the character, the list
+            with mock.patch.object(characters, name, full), self.assertRaises(OSError):
+                self.create("Tamsin")
+            self.assertEqual((self.folders(), server.C.dir.name), (folders, active), name)
+        with mock.patch.object(server, "write_json", full):  # the last one is the list, afterwards the character is complete
+            self.create("Con")
+        self.assertEqual((server.read_char()["name"], server.read_char()["level"], server.STATUS["note"]["title"]), ("Con", 3, "Character: Con"))
+        self.assertEqual(self.create("Tamsin")["folder"], "Tamsin")
 
 
 if __name__ == "__main__":

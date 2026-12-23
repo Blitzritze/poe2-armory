@@ -6620,17 +6620,25 @@ def not_while_the_ai_is_working() -> None:
         raise RuntimeError("The AI is working for the current character right now. Please wait for the answer.")
 
 
-def switch_profile(folder: str, reason: str = "") -> None:
+def switch_profile(folder: str, reason: str = "", new: bool = False) -> None:
+    """new: this folder has just been created and comes into the list in the same step."""
     global C
     not_while_the_ai_is_working()
     p = BASE / folder
-    if folder not in {x["folder"] for x in characters.profiles(BASE)} or not p.is_dir():
+    if not p.is_dir() or not new and folder not in {x["folder"] for x in characters.profiles(BASE)}:
         raise RuntimeError("Profile not found.")
     with LOCK:
-        C = Paths(p)
         d = characters.index(BASE)
+        if new:
+            d["profiles"].append({"folder": folder, "created": now()})
         d["active"] = folder
-        characters.write_index(BASE, d)
+        try:
+            characters.write_index(BASE, d)
+        except OSError:
+            if new:  # for example a full disk: a folder in no list would only take the name
+                shutil.rmtree(p, ignore_errors=True)
+            raise
+        C = Paths(p)
         for k in ("stash_mode", "vendor_mode", "keep_mode", "gem_mode"):
             STATUS[k] = False
         gear_mode(False)
@@ -6907,24 +6915,17 @@ def setup_action(d: dict) -> dict:
             others = profile_for_name(name) or (C.dir.name if d.get("new") and read_char().get("name") == name else None)
             if others:
                 raise RuntimeError(f"There is already a profile for “{name}” (folder “{others}”).")
+            char = {} if d.get("new") else read_char()
+            values = {"name": name, "class": class_text(cl, asc, (char.get("build") or {}).get("name") or ""),
+                      "level": max(1, min(100, int(d.get("level") or 1))), "act": max(1, min(7, int(d.get("act") or 1))),
+                      "mode": {"trade": bool(d.get("trade", True)), "hardcore": bool(d.get("hardcore"))}}
             if d.get("new"):
-                not_while_the_ai_is_working()  # before anything is created: an empty profile would be left, and the name taken
-                folder = characters.create(BASE, name, C.dir).name
-                idx = characters.index(BASE)
-                idx["profiles"].append({"folder": folder, "created": now()})
-                characters.write_index(BASE, idx)
-                switch_profile(folder, "newly created")
-            char = read_char()
-            old_name = char.get("name")
-            char["name"] = name
-            char["class"] = class_text(cl, asc, (char.get("build") or {}).get("name") or "")
-            char["level"] = max(1, min(100, int(d.get("level") or 1)))
-            char["act"] = max(1, min(7, int(d.get("act") or 1)))
-            char["mode"] = {"trade": bool(d.get("trade", True)), "hardcore": bool(d.get("hardcore"))}
-            char.setdefault("setup", {})
-            write_json(C.character, char)
-        add_to_history(f"Character set up: {name}, {class_text(cl, asc, '')}, level {char['level']}, Act {char['act']}."
-                       if not old_name else f"Character details changed: {name}, {class_text(cl, asc, '')}.")
+                not_while_the_ai_is_working()  # before anything is created: a profile nobody sees would be left, and the name taken
+                switch_profile(characters.create(BASE, name, C.dir, values).name, "newly created", new=True)
+            else:
+                write_json(C.character, {**char, **values, "setup": char.get("setup") or {}})
+        add_to_history(f"Character details changed: {name}, {class_text(cl, asc, '')}." if char.get("name")
+                       else f"Character set up: {name}, {class_text(cl, asc, '')}, level {values['level']}, Act {values['act']}.")
     elif a == "build":
         result = setup_build(str(d.get("guide") or ""), str(d.get("description") or ""), str(d.get("link") or ""), bool(d.get("from_file")))
         return {**setup_status(), "build_result": result}
