@@ -1693,6 +1693,7 @@
     "The image is too large.": "画像が大きすぎます。",
     "The AI did not deliver anything: {0}": "AIが何も返しませんでした：{0}",
     "No gem list recognised in the image.": "画像からジェムのリストを認識できませんでした。",
+    "You have changed the character while the picture was being read, so nothing was saved. Please try again.": "画像の読み取り中にキャラクターが切り替えられたため、何も保存されませんでした。もう一度お試しください。",
     "No gear recognised in the image.": "画像から装備を認識できませんでした。",
     "Unknown tree.": "不明なツリーです。",
     "The character’s class is unknown.": "キャラクターのクラスが不明です。",

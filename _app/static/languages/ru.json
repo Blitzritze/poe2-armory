@@ -1694,6 +1694,7 @@
     "The image is too large.": "Картинка слишком большая.",
     "The AI did not deliver anything: {0}": "ИИ ничего не дал: {0}",
     "No gem list recognised in the image.": "На картинке не найден список камней.",
+    "You have changed the character while the picture was being read, so nothing was saved. Please try again.": "Ты сменил персонажа, пока считывалось изображение, поэтому ничего не сохранено. Попробуй ещё раз.",
     "No gear recognised in the image.": "На картинке не найдена экипировка.",
     "Unknown tree.": "Неизвестное дерево.",
     "The character’s class is unknown.": "Класс персонажа неизвестен.",

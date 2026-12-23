@@ -1694,6 +1694,7 @@
     "The image is too large.": "Das Bild ist zu groß.",
     "The AI did not deliver anything: {0}": "Die KI hat nichts geliefert: {0}",
     "No gem list recognised in the image.": "Im Bild wurde keine Gem-Liste erkannt.",
+    "You have changed the character while the picture was being read, so nothing was saved. Please try again.": "Du hast den Charakter gewechselt, während das Bild gelesen wurde. Deshalb wurde nichts gespeichert. Bitte versuche es noch einmal.",
     "No gear recognised in the image.": "Im Bild wurde keine Ausrüstung erkannt.",
     "Unknown tree.": "Unbekannter Baum.",
     "The character’s class is unknown.": "Die Klasse des Charakters ist unbekannt.",

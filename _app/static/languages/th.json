@@ -1693,6 +1693,7 @@
     "The image is too large.": "ภาพใหญ่เกินไป",
     "The AI did not deliver anything: {0}": "AI ไม่ได้ส่งอะไรมา: {0}",
     "No gem list recognised in the image.": "ไม่พบรายการหินในภาพ",
+    "You have changed the character while the picture was being read, so nothing was saved. Please try again.": "คุณเปลี่ยนตัวละครขณะกำลังอ่านรูป จึงไม่ได้บันทึกอะไร โปรดลองอีกครั้ง",
     "No gear recognised in the image.": "ไม่พบอุปกรณ์ในภาพ",
     "Unknown tree.": "ไม่รู้จักตารางนี้",
     "The character’s class is unknown.": "ไม่ทราบคลาสของตัวละคร",

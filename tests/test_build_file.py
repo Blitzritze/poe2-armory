@@ -296,6 +296,30 @@ class Saving(Case):
         self.assertEqual(list(self.tree("target", act)["nodes"]), ["2", "3", "4"], "without a choice it is the target of your act")
         self.assertEqual(answer["import"]["before"], {"nodes": {"2": "set1", "3": "main"}, "attributes": {"3": "dex"}}, "for “Undo” on the page")
 
+    def test_a_picture_stays_with_its_character(self):
+        """Reading it can take minutes. Whoever changed the character in that time got the passives and the guide of the one before."""
+        server.save_tree("current", {"2": "main"}, {})
+        first, picture = server.C, {"image": "data:image/png;base64,eA=="}
+        other = server.Paths(first.dir.parent / "Another")
+        shutil.copytree(first.dir, other.dir)
+        files = lambda c: [server.read(p) for p in (c.tree, c.guide_gems, c.guide_gear, c.history)]  # noqa: E731
+        before = files(first), files(other)
+
+        def meanwhile(answer):
+            def read(*a, **k):
+                server.C = other
+                return answer
+            return read
+        found = mock.Mock(stdout=json.dumps({"nodes": ["2", "3", "4"], "area_rect": [-1, -1, 1, 1]}), stderr="")
+        gems, gear = ({"answer": json.dumps(d)} for d in ({"is_gem_list": True, "skills": [{"skill": "Spark", "supports": []}]}, {"is_gear": True, "slots": [{"slot": "Belt", "item": "Headhunter"}]}))
+        with mock.patch.object(server, "image_python", lambda: Path(sys.executable)), mock.patch.object(server, "take_picture", lambda *a: "x"), mock.patch.object(server.subprocess, "run", meanwhile(found)):
+            for read, answer in ((lambda: server.tree_screenshot("current", picture), None), (lambda: server.read_guide_gems(3, picture), gems), (lambda: server.read_guide_gear(3, picture), gear)):
+                server.C = first
+                with mock.patch.object(server, "ask_ai", meanwhile(answer)), self.assertRaisesRegex(RuntimeError, "changed the character"):
+                    read()
+        server.C = first
+        self.assertEqual((files(first), files(other)), before)
+
     def test_the_target_you_have_chosen(self):
         """What the page sends arrives in this one and not in the target of your act."""
         act = str(server.read_char()["act"])

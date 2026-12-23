@@ -1694,6 +1694,7 @@
     "The image is too large.": "Görüntü çok büyük.",
     "The AI did not deliver anything: {0}": "Yapay zekâ hiçbir şey vermedi: {0}",
     "No gem list recognised in the image.": "Görüntüde gem listesi tanınmadı.",
+    "You have changed the character while the picture was being read, so nothing was saved. Please try again.": "Resim okunurken karakter değiştirildi, bu yüzden hiçbir şey kaydedilmedi. Lütfen tekrar dene.",
     "No gear recognised in the image.": "Görüntüde ekipman tanınmadı.",
     "Unknown tree.": "Bilinmeyen ağaç.",
     "The character’s class is unknown.": "Karakterin sınıfı bilinmiyor.",

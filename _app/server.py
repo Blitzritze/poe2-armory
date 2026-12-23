@@ -3138,6 +3138,12 @@ def latest_screenshot() -> dict | None:
     return {"id": screenshot_id(p), "name": p.name, "time": f"{datetime.fromtimestamp(p.stat().st_mtime):{_TIME_FORMAT}}"} if p else None
 
 
+def still(character: Path) -> None:
+    """Reading a picture can take minutes. What it shows must not end up in another character that was chosen in the meantime. Ask with LOCK."""
+    if C.dir != character:
+        raise RuntimeError("You have changed the character while the picture was being read, so nothing was saved. Please try again.")
+
+
 def take_picture(d: dict, target: Path) -> str:
     """Copies the picture you have chosen to target and returns where it comes from.
 
@@ -3410,7 +3416,7 @@ def guide_comparison(groups: list[dict], act: int, level: int) -> dict:
 
 def read_guide_gems(act: int | None, picture: dict) -> dict:
     """The AI reads the list of gems from a screenshot of the guide (skill gems of an act)."""
-    target = C.images / "_guide_gems.png"
+    here, target = C.dir, C.images / "_guide_gems.png"
     source = take_picture(picture, target)
     prompt = (
         "The picture should show the skill gems of a build guide for Path of Exile 2 "
@@ -3431,6 +3437,7 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
                         for s in d["skills"] if str(s.get("skill", "")).strip()],
              "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
+        still(here)
         gg = read_guide_gem_file()
         gg.setdefault("acts", {})[str(a)] = entry
         write_json(C.guide_gems, gg)
@@ -3466,7 +3473,7 @@ def guide_gear_text(act: int) -> str:
 
 def read_guide_gear(act: int | None, picture: dict) -> dict:
     """The AI reads the recommended gear from a screenshot of the guide (section Equipment of an act)."""
-    target = C.images / "_guide_gear.png"
+    here, target = C.dir, C.images / "_guide_gear.png"
     source = take_picture(picture, target)
     prompt = (
         "The picture should show the recommended gear of a build guide for Path of Exile 2 "
@@ -3493,6 +3500,7 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
                        for s in d["slots"] if str(s.get("slot", "")).strip()],
              "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
+        still(here)
         gg = read_json(C.guide_gear, {"acts": {}})
         gg.setdefault("acts", {})[key] = entry
         write_json(C.guide_gear, gg)
@@ -5024,7 +5032,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
     class_, _ = tree.find_class(read_char().get("class", ""))
     if not class_:
         raise RuntimeError("The character’s class is unknown.")
-    target = C.images / "_tree.png"
+    here, target = C.dir, C.images / "_tree.png"
     source = take_picture(picture, target)
     r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
                         str(target), class_["start"]], capture_output=True, text=True, encoding="utf-8",
@@ -5039,6 +5047,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         raise RuntimeError("The screenshot shows no path from the class start, nothing was changed. Please capture the "
                            "tree so that the centre with the starting point is visible.")
     with LOCK:
+        still(here)
         status = tree.read(C.tree)
         if kind == "target":
             target_key = changed_target(status, target_key)

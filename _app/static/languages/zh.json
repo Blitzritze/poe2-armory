@@ -1693,6 +1693,7 @@
     "The image is too large.": "圖片太大了。",
     "The AI did not deliver anything: {0}": "AI 沒有傳回任何內容：{0}",
     "No gem list recognised in the image.": "圖片中沒有辨識到寶石清單。",
+    "You have changed the character while the picture was being read, so nothing was saved. Please try again.": "讀取圖片時你切換了角色，因此沒有儲存任何內容。請再試一次。",
     "No gear recognised in the image.": "圖片中沒有辨識到裝備。",
     "Unknown tree.": "不明的天賦樹。",
     "The character’s class is unknown.": "角色的職業不明。",
