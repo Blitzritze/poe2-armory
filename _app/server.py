@@ -3808,7 +3808,7 @@ def check_build_files(chosen: list[dict]) -> dict:
 def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
     """Stores the files as target trees, guide gems and guide gear. The previous state is kept for “Undo”."""
     builds = [b for b in read_build_files(chosen) if b["target"] != "skip"]  # may load the names of the gems
-    with LOCK:
+    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build):
         plan, give_way = build_plan(builds)
         status, gems, gear = tree.read(C.tree), read_guide_gem_file(), read_json(C.guide_gear, {"acts": {}})
         before, after = {p: {} for p in BUILD_PARTS}, {p: {} for p in BUILD_PARTS}
@@ -3859,7 +3859,7 @@ def _write_guide(status: dict, gems: dict, gear: dict, changed: dict) -> None:
 
 def undo_build_files() -> dict:
     """Puts back what the last import replaced. Whatever you have changed since then stays."""
-    with LOCK:
+    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build):
         last = read_json(C.before_build, {})
         if not last:
             raise RuntimeError("There is nothing to undo.")

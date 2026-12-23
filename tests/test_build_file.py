@@ -402,6 +402,22 @@ class Import(Case):
         self.assertEqual(server.undo_build_files()["kept"], ["Act 1"])
         self.assertEqual({k: list(z["nodes"]) for k, z in self.stored()[0]["targets"].items()}, {"1": ["2"]})
 
+    def test_a_full_disk_changes_nothing(self):
+        """Otherwise the new tree would be there with the gems and the gear of the old guide."""
+        server.import_build_files([self.file("Act 1", 2)], self.ALL)
+        write = server.write_json
+
+        def full(p, d):
+            if p == server.C.guide_gear:
+                raise OSError(28, "No space left on device")
+            write(p, d)
+        for action in (lambda: server.import_build_files([self.file("Act 1", 2, 3), self.file("Act 2", 3)], self.ALL), server.undo_build_files):
+            before = self.stored(), server.read_json(server.C.before_build, None)
+            with mock.patch.object(server, "write_json", full), self.assertRaises(OSError):
+                action()
+            self.assertEqual((self.stored(), server.read_json(server.C.before_build, None)), before)
+        self.assertEqual(server.undo_build_files()["kept"], [])
+
     def test_only_some_parts(self):
         server.import_build_files([self.file("Act 1", 2)], ["skills"])
         self.assertEqual([x is None for x in self.stored()], [True, False, True])
