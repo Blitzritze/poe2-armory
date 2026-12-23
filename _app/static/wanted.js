@@ -27,7 +27,7 @@ function wantedParts(e, choice) {
   if (totals.some(x => x > 0)) add(Math.max(...totals), 'damage', x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
   const hits = pobSurvive(e), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed') };
   if (hits >= .5) add(hits, 'hits', x => L`Largest hits ${x}`, Math.round(hits));
-  for (const o of e.other) if (names[o.key] && Math.round(o.percent || 0) > 0) add(o.percent / (o.key === 'move' ? 1 : 4), o.key, x => `${names[o.key]} ${x}`, Math.round(o.percent));
+  for (const o of e.other) if (names[o.key] && Math.round(o.percent || 0) > 0) add('of_life' in o ? o.of_life * 4 : o.percent / (o.key === 'move' ? 1 : 4), o.key, x => `${names[o.key]} ${x}`, Math.round(o.percent));
   const stun = e.other.find(o => o.key === 'stun');  // comes with Life and says little then
   if (!parts.length && stun?.percent > 0) add(0, 'stun', x => `${L('Stun Threshold')} ${x}`, Math.round(stun.percent));
   return parts.sort((a, b) => b.order - a.order);

@@ -136,7 +136,7 @@ Damage is calculated as in the skill window of the game: with full Life and Mana
 
 - **The bar** compares your item with the best modifiers for your level all together. Hardly any item has all of them, so it does not have to be full.
 - **Click a slot** to see its six best modifiers. ✓ marks what your item already has. Point at it to see your value.
-- **Best for** sorts by everything together, by the damage of one skill or by the largest hits you survive. Under **Everything**, Spirit counts little, because more of it only helps with another persistent skill.
+- **Best for** sorts by everything together, by the damage of one skill or by the largest hits you survive. Under **Everything**, Spirit counts little, because more of it only helps with another persistent skill. Life regeneration counts by how much of your Life it fills up, not by how much you have already.
 - **Search string** opens the search builder with the best four modifiers for this slot. An item with one of them is enough to be found.
 
 Every modifier is calculated in the best tier an item of your level can have, in the middle of its range, on your item without its own prefixes and suffixes. How rare a modifier is, is not taken into account. Flasks, charms and jewels are not in the list. Right after the first start or a change it can take a moment until all numbers are there.

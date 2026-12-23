@@ -355,6 +355,11 @@ class Exchange(unittest.TestCase):
         self.assertEqual((pob_calc.worth(effect(), "A"), pob_calc.worth(effect())), (10.0, 5.0))
         self.assertLess(pob_calc.worth(effect(cost=15.0), "A"), 10)
         self.assertLess(pob_calc.worth({**effect(), "other": [{"key": "mana_regen", "percent": -40.0}]}, "A"), 1, "regeneration is not for nothing")
+        for had, gets in ((3, 20), (30, 20), (30, -20)):  # the same for everybody with this Life, however little it was before
+            other = pob_calc.other_changes({"Life": 1600, "LifeRegenRecovery": had}, {"Life": 1600, "LifeRegenRecovery": had + gets})
+            self.assertEqual(pob_calc.worth({"skills": [], "defence": [], "other": other}), gets / 4)
+        other = pob_calc.other_changes({"Life": 1, "LifeRegenRecovery": 3}, {"Life": 1, "LifeRegenRecovery": 23})
+        self.assertEqual(pob_calc.worth({"skills": [], "defence": [], "other": other}), 0, "Chaos Inoculation")
         self.assertLess(pob_calc.worth({**effect(), "skills": [{"name": "A", "minion": False, "set": 1, "works": False}]}), -50)
 
     def test_what_the_numbers_do_not_show(self):

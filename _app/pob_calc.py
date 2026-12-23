@@ -411,12 +411,16 @@ def defence_changes(before: dict, after: dict) -> list[dict]:
 def other_changes(before: dict, after: dict) -> list[dict]:
     """What else the whole character gets or loses: "percent", or "points" for a chance."""
     out = [{"key": k, "percent": x} for k, name in OTHER.items() if (x := change(before.get(name), after.get(name)))]
+    for o in out:
+        if o["key"] == "life_regen":  # +20 is +700% for somebody who has 3. So it is compared with the Life it fills up. With Chaos Inoculation there is only 1
+            o["of_life"] = round((after["LifeRegenRecovery"] - before["LifeRegenRecovery"]) / after["Life"] * 100, 2) if (after.get("Life") or 0) > 1 else 0
     out += [{"key": k, "points": x} for k, name in CHANCES.items() if (x := round((after.get(name) or 0) - (before.get(name) or 0), 1))]
     return out
 
 
 # How much something else counts next to one percent of damage or of the largest hits, when points are compared. A lower cost is better
-WORTH_CHARACTER = {"life_regen": .2, "mana_regen": .25, "mana": .15, "move": 1, "stun": .05, "spirit": .5, "evade": .7, "deflect": .7, "block": .7}
+OF_LIFE = 4  # one percent of the Life for each second
+WORTH_CHARACTER = {"mana_regen": .25, "mana": .15, "move": 1, "stun": .05, "spirit": .5, "evade": .7, "deflect": .7, "block": .7}
 WORTH_SKILL = {"cost": -.25, "duration": .15, "area": .2, "cooldown": -.5, "projectiles": 10, "life_cost": -1}
 
 
@@ -427,7 +431,7 @@ def worth(effect: dict, skill: str = "") -> float:
     each = [total(s) + sum(s.get(k, 0) * w for k, w in WORTH_SKILL.items()) for s in skills]
     gone = sum(100 if not s["works"] else -100 for s in effect["skills"] if "works" in s)  # a skill that does not work any more
     hits = sum(d["percent"] or 0 for d in effect["defence"]) / len(HITS)
-    return (sum(each) / len(each) if each else 0) + hits + sum((o.get("percent") or o.get("points") or 0) * WORTH_CHARACTER.get(o["key"], 0) for o in effect.get("other", [])) - gone
+    return (sum(each) / len(each) if each else 0) + hits + sum(o["of_life"] * OF_LIFE if "of_life" in o else (o.get("percent") or o.get("points") or 0) * WORTH_CHARACTER.get(o["key"], 0) for o in effect.get("other", [])) - gone
 
 
 class Asked:
