@@ -496,6 +496,19 @@ class Calculating(unittest.TestCase):
                 r = self.until(lambda a=a, text=text, worn=worn: self.c.item(a, "weapon2", text, {"ring1": RING, **worn, "weapon2": text}))
                 self.assertEqual([(d["key"], d["percent"]) for d in r["defence"]], change, (list(worn), text == better))
 
+    def test_spirit_of_the_set_with_the_weapons(self):
+        """A sceptre can bring it. The first set is empty here, so what is left there says nothing."""
+        real = self.process.ask
+        for worn, left, short in (({"weapon2": STAFF}, {1: -30, 2: 70}, False), ({"weapon2": STAFF}, {1: 10, 2: -5}, True), ({"weapon": STAFF}, {1: -30}, True), ({"weapon": STAFF, "weapon2": STAFF}, {1: 0, 2: -5}, False)):
+            def ask(p, command, *arguments, left=left):
+                r = real(p, command, *arguments)
+                n = 1 if command == "load" else arguments[0] if command == "nodes" else None
+                return {**r, "stats": {**r["stats"], "SpiritUnreserved": left[n]}} if n else r
+            with self.subTest(worn=list(worn), left=left), mock.patch.object(self.process, "ask", ask):
+                self.c.stop()
+                known = self.until(lambda worn=worn: self.c.character(self.asked(worn)))
+                self.assertEqual((known["problems"], any("more Spirit than you have" in x for x in known["notes"])), ([], short))
+
     def test_a_passive_that_grants_a_skill_is_loaded_too(self):
         """If it has no connection to the others, Path of Building 2 leaves it out. Then the answer is the one without the skill."""
         real, a = self.process.ask, self.asked()

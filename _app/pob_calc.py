@@ -776,8 +776,6 @@ class Calculator:
         unknown = {g["name"] for x in answer["groups"] if not x.get("source") for g in x["gems"] if not g["known"]}
         if unknown:
             notes.append(f"Path of Building 2 does not know these gems, they are not counted: {', '.join(sorted(unknown))}.")
-        if (answer["stats"].get("SpiritUnreserved") or 0) < 0:
-            notes.append("Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.")
         lines = [x for slot, i in answer["items"].items() if not slot.startswith("Charm") for x in not_counted(i)]
         out |= {"gear": lines, "gems": sorted(unknown)}
         if lines:
@@ -792,6 +790,8 @@ class Calculator:
                 out["sets"][empty] = skills
         out["parts"] = {n: self.process.ask("parts", n)["parts"] for n in worn_sets}
         out["stats_of"] = {n: self.process.ask("nodes", n, "")["stats"] for n in worn_sets} if worn_sets != [1] else {}  # “stats” are those of set 1
+        if (stats_of(out).get("SpiritUnreserved") or 0) < 0:
+            notes.append("Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.")
         out["ignored"] = self.process.ask("ignored")["lines"] or {}
         if lines := list(dict.fromkeys(x for k in c["tree"]["nodes"] for x in out["ignored"].get(k, []))):
             notes.append(f"Lines of your passives that Path of Building 2 does not count: {'; '.join(lines[:8])}")
