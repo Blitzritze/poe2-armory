@@ -87,14 +87,14 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
           </select>
         </label>
         <div class="button-group">
-          <span id="char-extra" class="button-group" hidden>
-            <button class="button" id="char-screenshot" data-ai title="Reads your values from a screenshot of the character panel (Win+Shift+S)">Read screenshot</button>
-            <button class="button" data-pob-code title="Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI">Path of Building 2</button>
-            <button class="button" id="gear-button" aria-pressed="false" title="Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab">Overwrite gear</button>
-          </span>
           <button class="button more-button" data-more="char-extra" aria-expanded="false">More</button>
           <button class="button gold" id="char-edit" aria-expanded="false" title="Enter the values of your character panel by hand">Update values</button>
         </div>
+        <span id="char-extra" class="button-group" hidden>
+          <button class="button" id="char-screenshot" data-ai title="Reads your values from a screenshot of the character panel (Win+Shift+S)">Read screenshot</button>
+          <button class="button" data-pob-code title="Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI">Path of Building 2</button>
+          <button class="button" id="gear-button" aria-pressed="false" title="Every item you copy in the game (Ctrl+Alt+C) replaces the one you wear in its slot, without a click in the loot tab">Overwrite gear</button>
+        </span>
       </div>
       <div class="char-columns">
         <div class="char-column">
@@ -201,14 +201,14 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
       <div class="window skills-top">
         <div id="skills-guide"></div>
         <div class="button-group">
-          <span id="skills-extra" class="button-group" hidden>
-            <button class="button" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
-            <button class="button" id="guide-shot" data-ai title="A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
-          </span>
           <button class="button more-button" data-more="skills-extra" aria-expanded="false">More</button>
           <span id="skills-mode"></span><button class="help-button" data-more="skills-help" aria-expanded="false" title="Explanation" aria-label="Explanation">?</button>
           <button class="button gold" id="guide-ai" data-ai title="The AI compares your skills and supports with the guide for your act">Compare with guide</button>
         </div>
+        <span id="skills-extra" class="button-group" hidden>
+          <button class="button" data-build-file title="A file for the build planner of the game (*.build). Many guides offer one">Read build file</button>
+          <button class="button" id="guide-shot" data-ai title="A screenshot of the guide’s gem section (Win+Shift+S). Or paste an image here with Ctrl+V.">Read guide screenshot</button>
+        </span>
         <div id="skills-help" class="small" hidden>
           <ol class="skills-guide">
             <li>Turn on <b>Gem mode</b>.</li>
