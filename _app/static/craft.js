@@ -8,6 +8,7 @@ const craftOne = s => s.kinds.length > 1 ? L('Adds a random modifier') : s.kinds
 const craftBench = () => L`You get the Reforging Bench from the quest “${esc(G('Forged in Blood'))}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards`;
 const CRAFT_SAYS = {
   rune: s => s.first ? L`For a socket, which you can make with an ${esc(G(s.first))}` : s.maybe ? L('The text of the item does not say whether a socket is still empty, so look in the game') : L('For the empty socket'),
+  quality: s => L`Makes the modifiers of one type stronger. The values are for ${s.percent}% quality, and you may need several catalysts for that` + (s.replaces ? '. ' + L('Another type replaces the quality it has now') : ''),
   socket: () => L('Adds a socket for a rune'),
   essence: s => s.mods.length > 1 ? L('Makes it rare and adds one of these. What it has stays') : L('Makes it rare and adds exactly this. What it has stays'),
   upgrade: () => `${L('Raises a modifier of your choice by one tier at the Reforging Bench.')} ${craftBench()}`,
@@ -65,7 +66,7 @@ const CRAFT_ROWS = 5;
 function craftBox(from, id, short) {
   if (!short) return '';
   const key = `${from}:${id}`, names = short.names, first = [names.slice(0, 3).map(n => esc(G(n))).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : ''),
-    short.runes ? L`Runes (${short.runes})` : ''].filter(Boolean).join(' · ');
+    short.runes ? L`Runes (${short.runes})` : '', short.catalysts ? L`Catalysts (${short.catalysts})` : ''].filter(Boolean).join(' · ');
   return `<details class="more crafting" data-craft="${esc(key)}" ${stayOpen('craft-' + key)}><summary>${L`From your stash: ${first}`}</summary><div class="craft-body">${CRAFTS.has(key) ? craftHtml(CRAFTS.get(key)) : ''}</div></details>`;
 }
 const craftText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
@@ -83,7 +84,7 @@ function craftChance(c) {
 }
 function craftRow(m, better) {
   const say = m.effect ? wantedShort(m.effect, '') : '';
-  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${m.kind === 'rune' ? craftOrb(m) + '<br>' : ''}${m.old ? craftNow(m) : craftText(m.text)}${craftBetter(m, better)}</span><span class="want-effect small">${say}</span></div>`;
+  return `<div class="craft-row${m.effect && m.value < .5 ? ' quiet' : ''}"><span>${['rune', 'quality'].includes(m.kind) ? craftOrb(m) + '<br>' : ''}${m.old ? craftNow(m) : craftText(m.text)}${craftBetter(m, better)}</span><span class="want-effect small">${say}</span></div>`;
 }
 const craftBetter = (m, better) => m.better && !better ? ` <span class="craft-better">${L('then better than yours')}</span>` : '';
 // A modifier that can come, with all its tiers inside: how likely, what, and what it changes
@@ -118,7 +119,7 @@ function craftFrame(s, d, inside) {
   const body = `<div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
     (loses.length ? `<div class="small craft-loses">${go} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
     craftWorst(s, loses) + s.omens.map(o => `<div class="small craft-omen">${iconImg([o.name], 'mini-image')}${L`With ${`<b>${esc(G(o.name))}</b>`} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does](o)}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>${craftLord(s, o, d)}`).join('');
-  return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}${craftOmens(s)}</span>` +
+  return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${s.do === 'quality' ? L('Catalysts') : L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}${craftOmens(s)}</span>` +
     `<span class="craft-sum small">${craftSum(s, d, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
 }
 // The omens that fit, already in the folded line, otherwise nobody looks for them

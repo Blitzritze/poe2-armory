@@ -15,6 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
+import crafts  # noqa: E402
 import pob_calc  # noqa: E402
 import pob_code  # noqa: E402
 import poeitem  # noqa: E402
@@ -1037,6 +1038,8 @@ class Real(unittest.TestCase):
                 for stats, item in ((new["stats"], new["item"]), (worn["stats"], worn["items"]["Ring 1"])):
                     self.assertEqual((stats["Life"] - bare["Life"], stats["ColdResistTotal"] - bare["ColdResistTotal"]), (120, 38))
                     self.assertEqual(pob_calc.item_problems(copied, item), [])
+                other = p.ask("item", 1, "Ring 1", crafts.with_quality(copied, "Cold", 20))["stats"]  # as in the crafting steps
+                self.assertEqual((other["Life"] - bare["Life"], other["ColdResistTotal"] - bare["ColdResistTotal"]), (100, 45))
             finally:
                 p.stop()
 

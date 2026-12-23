@@ -181,6 +181,33 @@ class Rules(unittest.TestCase):
             full = self.steps(text("Rare", "life", kind="Staves", sockets="S", rune="+60 to maximum Life"), "Iron Rune", "Artificer's Orb")["rune"]
             self.assertEqual((full["first"], full["maybe"]), ("Artificer's Orb", False), "a second socket can still be made")
 
+    def ring(self, *mods: str, quality="", kind="Rings", flags="") -> str:
+        return "\n--------\n".join([f"Item Class: {kind}\nRarity: Rare\nTest Loop\nRuby Ring", *([quality] if quality else []), "Item Level: 60", *mods, *([flags] if flags else [])])
+
+    def test_catalysts(self):
+        """They make the modifiers of one type stronger, also the implicit one."""
+        life = '{ Implicit Modifier — Life }\n3.4(3-4) Life Regeneration per second\n--------\n{ Prefix Modifier "Virile" (Tier: 1) — Life }\n+97(85-99) to maximum Life\n(An explanation with 5 metres)\n{ Suffix Modifier "of the Kiln" (Tier: 3) — Elemental, Fire, Resistance }\n+31(30-35)% to Fire Resistance'
+        names = ("Flesh Catalyst", "Xoph's Catalyst", "Carapace Catalyst", "Tul's Catalyst", "Refined Flesh Catalyst")
+        of = lambda item, *more: [(m["name"], m["old"], m["text"], m["percent"]) for m in self.steps(item, *names, *more).get("quality", {"mods": []})["mods"]]  # noqa: E731
+        self.assertEqual(of(self.ring(life)), [("Flesh Catalyst", "3.4 Life Regeneration per second / +97 to maximum Life", "4.0 Life Regeneration per second / +116 to maximum Life", 20), ("Xoph's Catalyst", "+31% to Fire Resistance", "+37% to Fire Resistance", 20)])
+        self.assertEqual(self.steps(self.ring(life), *names)["quality"]["sort"], "sure")
+        self.assertEqual([of(self.ring(life, kind="Belts")), of(self.ring(life, flags="Corrupted")), of(self.ring("+97 to maximum Life"))], [[], [], []], "a belt, a corrupted ring and one without the types")
+        self.assertEqual(of(self.ring('{ Prefix Modifier "Mist" (Tier: 2) — Evasion, Energy Shield }\n+50 to maximum Energy Shield')), [("Carapace Catalyst", "+50 to maximum Energy Shield", "+60 to maximum Energy Shield", 20)], "one for all defences")
+        self.assertEqual(of(self.ring('{ Suffix Modifier "of Skill" (Tier: 1) — Fire }\n+1 to Level of all Fire Spell Skills')), [], "nothing would change")
+
+    def test_a_ring_that_has_quality(self):
+        mods = lambda share: f'{{ Prefix Modifier "Virile" (Tier: 1) — Life{share} }}\n+100(85-119) to maximum Life\n{{ Suffix Modifier "of the Kiln" (Tier: 3) — Fire }}\n+30(30-35)% to Fire Resistance'  # noqa: E731
+        of = lambda item: self.steps(item, "Flesh Catalyst", "Xoph's Catalyst").get("quality")  # noqa: E731
+        full, half = (self.ring(mods(f"  — {n}% Increased"), quality=f"Quality (Life Modifiers): +{n}% (augmented)") for n in (20, 10))
+        self.assertEqual([m["name"] for m in of(full)["mods"]], ["Xoph's Catalyst"], "it cannot get more")
+        self.assertEqual([(m["old"], m["text"]) for m in of(half)["mods"]], [("+110 to maximum Life", "+120 to maximum Life"), ("+30% to Fire Resistance", "+36% to Fire Resistance")])
+        self.assertEqual((of(full)["replaces"], of(self.ring(mods("")))["replaces"]), (True, False))
+        breach = self.ring("{ Implicit Modifier }\n+20% to Maximum Quality\n--------\n" + mods("  — 20% Increased"), quality="Quality (Life Modifiers): +20% (augmented)")
+        self.assertEqual([(m["percent"], m["old"], m["text"]) for m in of(breach)["mods"]], [(40, "+120 to maximum Life", "+140 to maximum Life"), (40, "+30% to Fire Resistance", "+42% to Fire Resistance")])
+        new = crafts.with_quality(full, "Fire", 20)
+        self.assertEqual((new.count("Quality ("), "Quality (Fire Modifiers): +20% (augmented)" in new, "Increased }" in new, new.split("\n")[4]), (1, True, False, "--------"))
+        self.assertEqual(poeitem.values(poeitem.parse(new))["life"], 100)
+
     def test_a_trap_has_two_sockets(self):
         with mock.patch.object(gamedata, "data", lambda: {"pages": {"Traps": DATA}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Traps": DATA}}, "index": {}}):
             self.assertIn("socket", self.steps(text("Rare", "life", kind="Traps", sockets="S"), "Artificer's Orb"))
@@ -361,7 +388,7 @@ class App(WithApp):
         with mock.patch.object(crafts, "steps", lambda item, has, what_comes=True: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}])]):
             slots = server.craft_worn()["slots"]
             self.assertTrue(slots)
-            self.assertEqual(slots[0]["short"], {"names": ["Exalted Orb"], "runes": 0})
+            self.assertEqual(slots[0]["short"], {"names": ["Exalted Orb"], "runes": 0, "catalysts": 0})
             r = server.craft_advice("worn", slots[0]["slot"])
             self.assertEqual((r["pob"], r["pending"], [s["do"] for s in r["steps"]]), (None, 0, ["exalt"]))
         with self.assertRaisesRegex(RuntimeError, "no longer there"):

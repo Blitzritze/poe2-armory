@@ -164,7 +164,7 @@ Every modifier is calculated in the best tier an item of your level can have, in
 
 ### Crafting
 
-**From your stash** under an item shows what you can make of it with the currency, essences, bones and runes you own. It works without an AI. In the loot tab it is under **More**, for kept items you open the line, and for what you wear there is **What you can craft with your stash** in the Character tab.
+**From your stash** under an item shows what you can make of it with the currency, essences, bones, runes and catalysts you own. It works without an AI. In the loot tab it is under **More**, for kept items you open the line, and for what you wear there is **What you can craft with your stash** in the Character tab.
 
 At the top you see what it still takes to get to six modifiers. Below that the steps are in four groups:
 
@@ -192,7 +192,8 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - The AI gets the same steps and chances, and only recommends what is possible with your stash. If they are not calculated yet, for example right after a change or because you have been playing, an answer can take up to a quarter of a minute longer.
 - It does not say what an item is worth.
 - **Empty sockets:** the text of an item says how many sockets it has, but not how many runes are in them. The app works it out from the values of the runes. Sometimes one strong rune and two weak ones give the same, then it says **only if a socket is empty**, and you have to look in the game.
-- Not included: fluxes, catalysts and quality. Flasks, charms and jewels have no steps.
+- **Catalysts** make the modifiers of one type on a ring or amulet stronger. The app shows each of yours with full quality, which is 20% on most items. How much a single catalyst adds is not known to the app.
+- Not included: fluxes and the quality of weapons and armour. Flasks, charms and jewels have no steps.
 - After crafting, copy the item again. The next steps are then for the new item.
 
 ### Verdicts

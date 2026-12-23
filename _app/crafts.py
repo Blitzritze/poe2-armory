@@ -11,6 +11,8 @@ import random
 import re
 
 import gamedata
+import pob_code
+import poeitem
 import wanted
 
 KINDS = ("prefix", "suffix")
@@ -47,6 +49,11 @@ UPGRADES, UPGRADE_UP_TO = {"weapon": ("Sanguar Resin", "Crimson Copper"), "armou
 # These replace a modifier of your choice by a random one: normal, Greater and Perfect Forgemark
 FORGEMARKS = {"weapon": ("Crimson Iron", "Sanguine Iron", "Sovereign Iron"), "armour": ("Scarlet Hide", "Incurable Hide", "Undying Hide"), "jewellery": ("Vermilion Gold", "Auric Gold", "Eternal Gold")}
 FORGEMARK_LEVELS = (0, 35, 50)
+CATALYSTS = {f"{name} Catalyst": word for name, word in pob_code.CATALYST.items()}  # each one makes the modifiers of one type stronger, on rings and amulets
+DEFENCE = {"Defence", "Defences", "Armour", "Evasion", "Energy Shield"}  # one catalyst for all of them
+MOST_QUALITY = 20
+_QUALITY = re.compile(r"(?m)^Quality \((\w+) Modifiers\): \+(\d+)%.*$")
+_MORE_QUALITY = re.compile(r"^\+(\d+)% to Maximum Quality$")
 BENCH = "Forged in Blood"  # the quest that gives the Reforging Bench
 CORRUPTED = {"Corrupted", "Twice Corrupted"}  # runes still go into a free socket
 LOCKED = {*CORRUPTED, "Mirrored", "Unidentified", "Sanctified"}
@@ -56,7 +63,7 @@ NO_ARTIFICER = {"Sceptres"}  # the orb names martial weapons, wands, staves and 
 
 # For the AI, always English: what a step does, and the rules behind steps(). Whoever changes a rule there changes it here as well
 SAYS = {
-    "rune": "rune for an empty socket", "socket": "adds a socket for a rune", "essence": "makes it Rare and adds exactly this, keeps the rest", "upgrade": "raises a modifier of your choice by one tier, then the item is fractured",
+    "rune": "rune for an empty socket", "quality": "makes the modifiers of one type stronger", "socket": "adds a socket for a rune", "essence": "makes it Rare and adds exactly this, keeps the rest", "upgrade": "raises a modifier of your choice by one tier, then the item is fractured",
     "transmute": "makes it Magic with a random modifier", "augment": "adds a random modifier", "regal": "makes it Rare and adds a random modifier, keeps the rest", "alchemy": "makes it Rare with four random modifiers",
     "exalt": "adds a random modifier", "desecrate": "adds a modifier, you choose one of three", "perfect": "removes a random modifier and adds exactly this", "forgemark": "replaces a modifier of your choice with a random one of the same kind, then the item is fractured",
     "chaos": "removes a random modifier and adds a random one", "annul": "removes a random modifier", "divine": "rolls the values again within their ranges", "fracture": "locks a random modifier for good",
@@ -73,8 +80,9 @@ RULES = f"""What the currency does (rules of the app from the texts of the game)
 - Desecration with a bone: only on Rare, once per item, you choose 1 of 3 modifiers at the Well of Souls. Without room a random modifier goes. If an omen asks for a prefix and only suffixes have room, a prefix goes, and the other way round. Gnawed bones work up to item level {gamedata.GNAWED_UP_TO}, Ancient ones bring modifiers from level {gamedata.ANCIENT_FROM} on and do not work on an item with a lower item level.
 - Castle materials at the Reforging Bench (quest “{BENCH}” in Act 1): {", ".join(x[0] for x in UPGRADES.values())} raise a modifier of your choice by one tier, up to item level {UPGRADE_UP_TO}. Forgemarks replace a modifier of your choice with a random normal one, a prefix with a prefix and a suffix with a suffix. Each material marks one modifier. The item can be reforged once, so all of them have to be marked before that, then these modifiers are fractured.
 - Artificer's Orb: adds a socket. Two-handed weapons and body armours can have 2 that way, other armour and one-handed weapons 1. Runes can be replaced, but not taken out.
+- Catalysts: only on Rings and Amulets. They add quality that makes the modifiers of one type stronger, up to {MOST_QUALITY}%, more only if the item says so. Another type replaces the quality. The app does not know how much a single catalyst adds.
 - Orb of Chance: Normal → Unique, or the item is destroyed. Vaal Orb: corrupts the item, hardly anything can be changed afterwards except runes in its sockets, and nobody knows how likely each result is.
-- “Crafting with the stash” at an item lists everything in the stash that works on it now, as far as the app knows. What is missing there does not work or is unknown to the app. The app does not check fluxes, catalysts, quality, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
+- “Crafting with the stash” at an item lists everything in the stash that works on it now, as far as the app knows. What is missing there does not work or is unknown to the app. The app does not check fluxes, the quality of weapons and armour, replacing a rune, Unique items, flasks, charms, jewels and items copied without Alt."""
 
 
 def place(class_: str) -> str | None:
@@ -108,6 +116,36 @@ def without(text: str, n: int) -> str:
 
 def with_rune(text: str, line: str) -> str:
     return text + wanted._LINE + "\n".join(f"{wanted.middle(z)} (rune)" for z in line.split(" / "))
+
+
+def with_quality(text: str, word: str, percent: int) -> str:
+    """The ring or amulet with this quality from a catalyst, instead of the one it has."""
+    lines = [re.sub(r"\s*[—,]\s*\d+% Increased(?= *\}$)", "", z) for z in text.split("\n") if not _QUALITY.match(z)]  # the share that the game writes above a modifier
+    at = next((k for k, z in enumerate(lines) if z.startswith("----")), len(lines))
+    lines[at:at] = ["--------", f"Quality ({word} Modifiers): +{percent}% (augmented)"]
+    return re.sub(r"(?:-{8}\n)+(?=-{8}(?:\n|$))", "", "\n".join(lines))
+
+
+def catalysts(item: dict, has: dict) -> list[dict]:
+    """What the catalysts of the stash make of the modifiers, with the full quality: [{"name", "amount", "word", "percent", "old", "text"}]"""
+    if item["class"] not in ("Rings", "Amulets"):
+        return []
+    most = MOST_QUALITY + sum(int(x[1]) for m in item["mods"] for z in m["lines"] if (x := _MORE_QUALITY.match(poeitem.clean(z))))
+    there, found = _QUALITY.search(item["text"]), []
+    for name, word in CATALYSTS.items():
+        if name not in has or there and there[1] == word and int(there[2]) >= most:
+            continue
+        old, new = [], []
+        for m in item["mods"]:
+            if (DEFENCE if word == "Defence" else {word}) & {z.strip() for z in re.split("[—,]", m["tags"])}:
+                for now, z in zip(poeitem.counted({"mods": [m]}), m["lines"]):
+                    then = poeitem.clean(poeitem.stronger(z, most))
+                    if not z.startswith("(") and then != poeitem.clean(now):
+                        old.append(poeitem.clean(now))
+                        new.append(then)
+        if new:
+            found.append({"kind": "quality", "groups": [], "level": 0, "name": name, "amount": has[name], "word": word, "percent": most, "old": " / ".join(old), "text": " / ".join(new)})
+    return found
 
 
 def affixes(item: dict) -> list[dict]:
@@ -348,6 +386,8 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     add("vaal", "ruin", orbs("Vaal Orb"), omens=omens("Vaal Orb", [*KINDS]))
     if unnamed:
         return _sorted(out)
+    if stronger := catalysts(item, has):
+        out.append(_step("quality", "sure", [], mods=stronger, percent=stronger[0]["percent"], replaces=bool(_QUALITY.search(item["text"]))))
     unknown = any(not m.get("info") for m in own)  # it could have a group that the app does not see
     where = place(item["class"])
     if rarity == "Magic":
@@ -410,9 +450,9 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
 
 
 def short(found: list[dict]) -> dict | None:
-    """For the line that opens the steps: {"names": the currency, "runes": how many different ones}"""
+    """For the line that opens the steps: {"names": the currency, "runes" and "catalysts": how many different ones}"""
     names = list(dict.fromkeys(o["name"] for s in found for o in s["orbs"]))
-    return {"names": names, "runes": sum(len(s["mods"]) for s in found if s["do"] == "rune")} if found else None
+    return {"names": names, **{k: sum(len(s["mods"]) for s in found if s["do"] == do) for k, do in (("runes", "rune"), ("catalysts", "quality"))}} if found else None
 
 
 def way(item: dict, stash: dict) -> list[dict]:

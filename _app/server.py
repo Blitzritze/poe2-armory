@@ -4358,7 +4358,7 @@ def craft_advice(where: str, id_: str) -> dict:
     out = craft_steps(item, text, slot, where)
     found, way = out["steps"], out["way"]
     texts = [z for s in found for m in (*s["mods"], *s["loses"]) for x in (m["text"], m.get("old", ""), m.get("span", ""), *(t["text"] for t in m.get("tiers") or [])) for z in x.split(" / ")]
-    return with_words({**out, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] == "rune"))), *(w["name"] for w in way),
+    return with_words({**out, "item": item["name"], "level": item.get("ilvl")}, *texts, item["name"], *(o["name"] for s in found for o in (*s["orbs"], *(m for m in s["mods"] if m["kind"] in ("rune", "quality")))), *(w["name"] for w in way),
                       *(o["name"] for s in found for o in s["omens"]), "Artificer's Orb", crafts.BENCH)
 
 
@@ -4390,7 +4390,7 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
         lost = {k: wanted.value(e) for k, e in removed.items() if e}
         for s in found:
             for m in (t for x in s["mods"] for t in x.get("tiers") or [x]):
-                changed = crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
+                changed = crafts.with_rune(base, m["text"]) if m["kind"] == "rune" else crafts.with_quality(base, m["word"], m["percent"]) if m["kind"] == "quality" else wanted.with_modifier(crafts.without(base, m["n"]) if "n" in m else base, m)
                 m["effect"], better = effect(changed)
                 m["better"] = better and s["sort"] in ("sure", "open")  # the numbers are with everything the item has now, and here something of it goes
                 m["value"] = round(wanted.value(m["effect"]), 1) if m["effect"] else None
@@ -4443,7 +4443,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
     behind = lambda *words: f" ({', '.join(w for w in words if w)})" if any(words) else ""  # noqa: E731
     for s in a["steps"]:
         only = f", only a {s['kinds'][0]} can come" if len(s["kinds"]) == 1 else ""
-        line = f"- {' or '.join(o['name'] + ' (' + str(o['amount']) + 'x)' for o in s['orbs']) or 'Runes'} [{crafts.SORTS[s['sort']]}{only}]" + (f": {crafts.SAYS[s['do']]}" if briefly else "")  # crafts.RULES explain it
+        line = f"- {' or '.join(o['name'] + ' (' + str(o['amount']) + 'x)' for o in s['orbs']) or ('Catalysts' if s['do'] == 'quality' else 'Runes')} [{crafts.SORTS[s['sort']]}{only}]" + (f": {crafts.SAYS[s['do']]}" if briefly else "")  # crafts.RULES explain it
         if s.get("first"):
             line += f"; it needs a socket first ({s['first']})"
         if s.get("maybe"):
@@ -4455,7 +4455,7 @@ def craft_text(a: dict, briefly: bool = False) -> str:
             line += f": helps the build: {chance_words(odds['helps'])}" + (f", makes it worse: {chance_words(odds['worse'])}" if s["sort"] == "loses" else "") + (f", better than the worn one: {chance_words(odds['beats'])}" if odds["beats"][1] else "")
         if s["sort"] == "sure" or s["do"] == "perfect":  # exactly these
             best = s["mods"] if s["do"] != "rune" else sorted(s["mods"], key=lambda m: -(m.get("value") or 0))[:CRAFT_RUNES]
-            line += (": " if s["mods"] else "") + "; ".join((m["name"] + " " if m["kind"] == "rune" else "") + (f"{m['old']} → " if m.get("old") else "") + m["text"] + behind(effect(m)) for m in best)
+            line += (": " if s["mods"] else "") + "; ".join((m["name"] + " " if m["kind"] in ("rune", "quality") else "") + (f"{m['old']} → " if m.get("old") else "") + m["text"] + behind(effect(m)) for m in best)
             line += f"; and {len(s['mods']) - len(best)} more runes of the stash" if len(best) < len(s["mods"]) else ""
         elif s["mods"]:
             known = numbers and any(m.get("value") is not None for m in s["mods"])
