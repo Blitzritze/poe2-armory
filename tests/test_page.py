@@ -51,6 +51,12 @@ class Styles(unittest.TestCase):
             columns = re.search(re.escape(row) + r" \{[^}]*grid-template-columns: ([^;]+);", css)[1]
             self.assertRegex(columns, r" fit-content\(\d\d%\)$", row)
 
+    def test_a_remark_can_go_into_two_lines(self):
+        """“then better than yours” is longer than its column in some languages."""
+        rule = re.search(r"\.craft-better \{([^}]*)\}", (STATIC / "style.css").read_text(encoding="utf-8"))[1]
+        self.assertNotIn("nowrap", rule)
+        self.assertIn("inline-block", rule)
+
 
 class Calculating(Page):
     def test_it_goes_on_after_another_tab(self):
