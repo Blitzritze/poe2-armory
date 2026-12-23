@@ -417,6 +417,15 @@ $('#setup').addEventListener('change', async e => {
   }
 });
 
+/** The values of the character panel as you have entered them. They belong to the place of the screenshot, if there is one: every act takes 10% of the resistances. */
+function setupPanel(w) {
+  const { act } = SETUP.st.character;
+  return { level: w('level'), act, place: SETUP.place, place_act: SETUP.placeAct || act, str: w('str'), dex: w('dex'), int: w('int'),
+    life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
+    resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
+    use_image: !!SETUP.source };
+}
+
 $('#setup').addEventListener('click', async e => {
   const b = e.target.closest('[data-setup]');
   if (!b || b.disabled) return;
@@ -500,21 +509,17 @@ $('#setup').addEventListener('click', async e => {
           const inp = $(`#setup-content input[data-value="${f}"]`);
           if (inp && v != null) inp.value = v;
         }
-        SETUP.source = r.source;
+        Object.assign(SETUP, { source: r.source, place: w.place, placeAct: w.act });
         $('#setup-shot').innerHTML = L('<span class="good">Read in. Please check briefly, then click “Apply”.</span>');
       } finally { b.disabled = false; }
       return;
     }
     if (a === 'sync') {
-      const w = f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : +v; };
-      const d = { level: w('level'), act: SETUP.st.character.act, place_act: SETUP.st.character.act, str: w('str'), dex: w('dex'), int: w('int'),
-        life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
-        resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
-        use_image: !!SETUP.source };
+      const d = setupPanel(f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : +v; });
       if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
       b.disabled = true;
       await api('/api/sync', d);
-      SETUP.source = null;
+      Object.assign(SETUP, { source: null, place: null, placeAct: null });
       await loadSetup();
       return setupGo(SETUP.step + 1);
     }

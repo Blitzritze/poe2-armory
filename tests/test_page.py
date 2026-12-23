@@ -76,6 +76,22 @@ class Setup(Page):
         self.assertEqual(shown, [[True, True], [True, False]], "and it does not stay locked if the setup cannot be read")
 
 
+class Panel(Page):
+    def test_the_act_of_the_values(self):
+        """The field shows the place of the last time. Whoever only enters new values in act 5 is not in the town of act 3 any more, and every act makes 10% of the resistances."""
+        shown = self.run_page("character.js", ["actOfThePanel"], """
+            const PLACE_ACT = { 'ziggurat encampment': 3, 'kingsmarch': 4 }, charPlaceAct = given.picture, S = { char: { act: 5, sync: given.sync } };
+            return actOfThePanel(given.place) ?? 'the server knows it';""", *[{"picture": None, "sync": {"place": "Ziggurat Encampment"}, **x} for x in (
+                {"place": "Ziggurat Encampment"}, {"place": "Kingsmarch"}, {"place": "Zikkurat-Lager"}, {"place": ""}, {"place": "Ziggurat Encampment", "picture": 3}, {"place": "Ziggurat Encampment", "sync": None})])
+        self.assertEqual(shown, [5, 4, "the server knows it", 5, 3, 3])
+
+    def test_a_screenshot_in_the_setup(self):
+        shown = self.run_page("setup.js", ["setupPanel"], """
+            const SETUP = { st: { character: { act: 1 } }, ...given }, d = setupPanel(() => 7);
+            return [d.act, d.place_act, d.place ?? null, d.use_image, d.resi_uncapped.fire];""", {}, {"source": "Screenshot", "place": "The Hideaway", "placeAct": 5})
+        self.assertEqual(shown, [[1, 1, None, False, 7], [1, 5, "The Hideaway", True, 7]])
+
+
 class Styles(unittest.TestCase):
     def test_the_effect_leaves_room_for_the_name(self):
         """In the smallest window of the app a craft box is 300 pixels wide. A column as wide as its text broke “Greater Mind Rune” into three lines."""
