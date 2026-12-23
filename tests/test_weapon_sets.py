@@ -1,4 +1,5 @@
 """Two weapons, weapon sets and what goes into which hand. Run: python -m unittest discover tests"""
+import re
 import sys
 import tempfile
 import unittest
@@ -104,10 +105,14 @@ class Sets(unittest.TestCase):
                 said = [*v["notes"], *(w for x in v["variants"] for w in x["warnings"])]
                 self.assertEqual(sum("two-handed" in w or "with a bow" in w for w in said), int(impossible or new == "Quivers"), "it is said once")
         self.assertEqual(poeitem.compare(item("Targes"), {"weapon": staff}, CHAR)["other_slots"], ["offhand2"], "in the other weapon set it is possible")
+        for cl in ("Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", MACE2, "Two Hand Swords", "Two Hand Axes"):  # every class of the game that needs both hands
+            self.assertTrue(poeitem.no_place(item("Targes"), {"weapon": item(cl)}, 1, "offhand"), cl)
+            self.assertIsNone(poeitem.with_item({"weapon": wand, "offhand": item("Targes")}, "weapon", item(cl))["offhand"], cl)
         self.assertEqual(poeitem.no_place(staff, {"weapon": wand}, 1, "weapon"), "")
         together = poeitem.pairs(item("Targes"), {"weapon": staff}, CHAR, [(wand, "kept item")])
         self.assertIn("Equip", ai.allowed_verdicts(poeitem.comparison_text(item("Targes"), poeitem.compare(item("Targes"), {"weapon": staff}, CHAR), together)), "with a wand it is possible")
         page = (Path(poeitem.__file__).parent / "static/app.js").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"'([^']+)'", re.search(r"const TWO_HANDED = \[(.*?)\]", page)[1])), poeitem.TWO_HANDED, "the page shows the weapon in both hands")
         self.assertEqual(page.count("va.impossible") + page.count("best.impossible"), 3, "no button in the loot and at the kept items")
 
     def test_a_pair_instead_of_a_two_handed_weapon(self):

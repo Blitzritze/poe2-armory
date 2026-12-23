@@ -42,7 +42,7 @@ SLOT_FOR_CLASS = {
     "Amulets": "amulet", "Rings": "ring", "Foci": "offhand", **dict.fromkeys(SHIELDS, "offhand"),
     "Quivers": "offhand", "Life Flasks": "flask", "Mana Flasks": "flask", "Charms": "charm",
 }
-TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
+TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
 PAIRS = {"One Hand Maces", "One Hand Swords", "One Hand Axes", "Daggers"}  # two of the same kind can be used at once, other weapons cannot
 IN_ONE_HAND = {"Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}  # with Giant’s Blood
 CASTER = {"Staves", "Wands", "Sceptres"}  # all other weapons are martial weapons
