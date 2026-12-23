@@ -132,6 +132,7 @@ function renderAi() {
 }
 
 async function loadAiModels() {
+  if (TOUR) return false;  // the example asks nobody
   const a = AI.shown;
   try { AI.models[a] = (await api('/api/ai', { action: 'models', provider: a })).models; renderAi(); return true; } catch (e) { AI.models[a] = null; aiMessage(e.message, 'error'); return false; }
 }
