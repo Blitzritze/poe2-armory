@@ -98,6 +98,14 @@ class Create(Profiles):
     def folders(self):
         return sorted(p.name for p in self.base.iterdir() if p.is_dir())
 
+    def test_new_while_the_ai_is_working(self):
+        server.STATUS["ai_active"] = True
+        with self.assertRaises(RuntimeError):
+            self.create()
+        self.assertEqual((self.list(), self.folders()), ("Abc", ["A", "B", "C"]), "nothing is left behind")
+        server.STATUS["ai_active"] = None
+        self.assertEqual(self.create()["character"]["name"], "Tamsin")
+
     def test_names_of_devices(self):
         for name in ("Con", "AUX", "nul", "Prn", "COM1", "lpt9", "con.txt"):
             folder = characters.folder_for_name(self.base, name)

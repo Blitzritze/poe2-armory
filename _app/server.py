@@ -6612,10 +6612,14 @@ def focus() -> list[str]:
     return (read_char().get("build") or {}).get("focus") or []
 
 
-def switch_profile(folder: str, reason: str = "") -> None:
-    global C
+def not_while_the_ai_is_working() -> None:
     if STATUS.get("ai_active"):
         raise RuntimeError("The AI is working for the current character right now. Please wait for the answer.")
+
+
+def switch_profile(folder: str, reason: str = "") -> None:
+    global C
+    not_while_the_ai_is_working()
     p = BASE / folder
     if folder not in {x["folder"] for x in characters.profiles(BASE)} or not p.is_dir():
         raise RuntimeError("Profile not found.")
@@ -6900,6 +6904,7 @@ def setup_action(d: dict) -> dict:
         if others:
             raise RuntimeError(f"There is already a profile for “{name}” (folder “{others}”).")
         if d.get("new"):
+            not_while_the_ai_is_working()  # before anything is created: an empty profile would be left, and the name taken
             folder = characters.create(BASE, name, C.dir).name
             idx = characters.index(BASE)
             idx["profiles"].append({"folder": folder, "created": now()})
