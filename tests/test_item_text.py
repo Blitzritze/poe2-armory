@@ -168,6 +168,11 @@ class Lines(unittest.TestCase):
         self.assertEqual(self.changes("Bows", "12% reduced Attack Speed", "+80 to Accuracy Rating", "+1.5% to Critical Hit Chance", "Adds 4 to 9 Fire Damage")[1],
                          {"x% increased Attack Speed (local to the weapon)": [-12], "x to Accuracy Rating (local to the weapon)": [80], "x% to Critical Hit Chance (local to the weapon)": [1.5], "Adds x to x Fire Damage (local to the weapon)": [4, 9]})
 
+    def test_spirit_of_a_sceptre(self):
+        """The Spirit in the head of the item has it already. The same words in the passive tree are about the whole character."""
+        self.assertEqual(self.changes("Sceptres", "45% increased Spirit", values="Spirit: 145 (augmented)\n--------\n"), ({"Spirit": 145}, {"x% increased Spirit (local to the weapon)": [45]}))
+        self.assertEqual(self.changes("Sceptres", "6% increased Spirit Reservation Efficiency of Skills")[1], {"x% increased Spirit Reservation Efficiency of Skills": [6]})
+
     def test_runic_ward(self):
         """A base value of armour like Energy Shield, and a modifier of weapons, rings and amulets."""
         self.assertEqual(self.changes("Gloves", "25% increased Runic Ward", values="Energy Shield: 20\nRunic Ward: 141 (augmented)\n--------\n"), ({"Energy Shield": 20, "Runic Ward": 141}, {}))

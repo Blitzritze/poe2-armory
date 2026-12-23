@@ -386,7 +386,7 @@ _NUMBER_RX = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 # The whole line: “Break #% increased Armour” or “Allies in your Presence have #% increased Attack Speed” are not local
 _LOCAL_ARMOUR = re.compile(r"#% increased (Armour|Evasion Rating|Energy Shield|Runic Ward|Armour and Evasion|Armour and Energy Shield|"
                            r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)|# to (maximum Energy Shield|maximum Runic Ward|Evasion Rating|Armour)")
-_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus)|"
+_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus|Spirit)|"
                            r"#% to Critical (Hit Chance|Damage Bonus)|# to Accuracy Rating")
 
 
