@@ -129,7 +129,7 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
         if K[k]["t"] in ("start", "asc-start"):
             continue
         ws, text = x.get("weapon_set"), x.get("additional_text") if isinstance(x.get("additional_text"), str) else ""
-        kind = f"set{ws}" if ws in (1, 2) and not K[k].get("a") else "main"
+        kind = f"set{int(ws)}" if ws in (1, 2) and not K[k].get("a") else "main"  # 1.0 is a 1 as well
         stages.setdefault(k, []).append([*(levels(x) or [0, 100]), kind])  # some guides have one entry for each part of the campaign
         if K[k]["t"] == "attribute" and attribute(text):
             attributes[k] = attribute(text)

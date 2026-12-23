@@ -75,6 +75,11 @@ class Format(Case):
     def test_markup_in_the_tree(self):
         self.assertEqual(tree.clean("Grants Skill: <underline>{Into The Shadows}, 10% [Physical|Physical Damage]"), "Grants Skill: Into The Shadows, 10% Physical Damage")
 
+    def test_weapon_set_with_a_decimal_point(self):
+        """Some programs write every number like that. “set1.0” is no weapon set of the app."""
+        for value, expected in ((1, "set1"), (1.0, "set1"), (2.0, "set2"), (0, "main"), (3, "main"), ("1", "main"), ([1], "main")):
+            self.assertEqual(self.passives({"id": "id2", "weapon_set": value})["nodes"], {"2": expected}, value)
+
     def test_levels(self):
         for value, expected in (([10, 100], [10, 100]), ([0, 100], None), (12, [12, 100]), ([5], [5, 100]), ([1, 30], [1, 30]), ("x", None), (None, None)):
             self.assertEqual(build_file.levels({"level_interval": value}), expected)
