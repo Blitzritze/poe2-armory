@@ -313,6 +313,19 @@ class App(WithApp):
                 s["loses"] = []
             self.assertFalse(any(s["mods"][0]["better"] for s in server.craft_advice("worn", slot)["steps"]), "it is the item you wear")
 
+    def test_no_numbers_for_a_weapon_set_without_weapons(self):
+        """The guide wants something there, but nothing is worn yet, so there is nothing to compare with. Every question was an error in the log."""
+        focus = "Item Class: Foci\nRarity: Rare\nMurky Eye\nTwig Focus\n--------\nItem Level: 40\n--------\n{ Prefix Modifier \"Hale\" (Tier: 9) — Life }\n+15(10-19) to maximum Life\n"
+        known, asked = {"problems": [], "stats": {}, "sets": {1: []}, "stats_of": {}}, []
+        found = lambda *_: [crafts._step("exalt", "open", [{"name": "Exalted Orb", "amount": 5, "least": 0}], mods=[{"kind": "suffix", "name": "x", "groups": ["x"], "text": "+(5-9) to Intelligence", "level": 1}])]  # noqa: E731
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda *what: asked.append(what)), \
+                mock.patch.object(crafts, "steps", found):
+            for slot, numbers in (("offhand2", False), ("offhand3", False), ("offhand", True)):
+                asked.clear()
+                r = server.craft_steps(poeitem.parse(focus), focus, slot, "kept")
+                self.assertEqual((bool(asked), bool(r["pending"]), bool(r["pob"])), (numbers, numbers, numbers), slot)
+                self.assertIn("is not known", server.craft_text(r))
+
 
 class ForTheAI(WithApp):
     MODS = [{"kind": "suffix", "name": n, "groups": [n], "text": x, "span": x, "level": 1, "chance": c, "effect": {"skills": [], "defence": [], "other": [{"key": "mana", "percent": v}]}, "value": v}

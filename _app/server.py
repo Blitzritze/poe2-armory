@@ -4340,8 +4340,10 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
     asked, known, out = pob_more()
     if known and not known["problems"] and slot and (worn_ := read_gear()[0].get(slot)) and poeitem.slot_type(item["class"]) in ("weapon", "offhand") and worn_["class"] != item["class"]:
         known, out["other_weapon"] = None, True  # another kind of weapon can take the offhand away, and skills that need yours
+    n = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
+    if known and not known["problems"] and n and n not in known["sets"]:
+        known, out["pob"] = None, None  # you wear nothing in this weapon set yet, so there is nothing to compare with
     if known and not known["problems"] and slot and found:
-        n = next((n for n, pair in poeitem.WEAPON_SETS.items() if slot in pair), None)
         base, now = crafts.loose(text), {k: known.get(k) for k in ("stats", "stats_of", "sets")}
         before = CALCULATOR.more(asked, "like", (slot, base))
         out["pending"] += before is None
