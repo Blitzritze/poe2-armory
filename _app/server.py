@@ -6051,8 +6051,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/loading":
                 return self._json(LOADING.shown())
             if u.path == "/api/drops":
-                return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(),
-                                   "drops_hash": drops_hash()})
+                seen = drops_hash()  # before reading: what is copied in the meantime is not in the list yet, so the page has to ask again
+                return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(), "drops_hash": seen})
             if u.path == "/api/notes":
                 return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": characters.knowledge_shown(read(C.knowledge)),
                                    "ai": read(C.ai), "patch_md": read(C.patch_md)})

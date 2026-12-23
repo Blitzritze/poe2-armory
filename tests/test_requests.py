@@ -1,6 +1,8 @@
 """What other programs can ask the server for: any web page can send GET requests to 127.0.0.1, and strangers write into the game log.
 Run: python -m unittest discover tests"""
+import contextlib
 import http.client
+import json
 import sys
 import tempfile
 import threading
@@ -17,6 +19,28 @@ import tree_log  # noqa: E402
 OUTSIDE = ("//host/share/x.png", "///host/share/x.png", "\\\\host\\share\\x.png", "/\\host\\share\\x.png", "\\/host/share/x.png", "C:/Windows/x.png", "C:x.png", "..\\x.png", "../x.png", "a/../../x.png", "/x.png", "")
 
 
+@contextlib.contextmanager
+def a_server(test):
+    """A server of its own with an empty character: get(path) → the answer, .content has what it says"""
+    web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+    port = web.server_address[1]
+    test.addCleanup(web.server_close)
+    test.addCleanup(web.shutdown)
+    threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+
+    def get(path):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        test.addCleanup(c.close)
+        c.request("GET", path)
+        r = c.getresponse()
+        r.content = r.read()
+        return r
+    folder = tempfile.TemporaryDirectory()
+    test.addCleanup(folder.cleanup)
+    with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))):
+        yield get
+
+
 class Files(unittest.TestCase):
     def test_a_name_never_leads_out_of_the_folder(self):
         with mock.patch.object(Path, "resolve", side_effect=AssertionError("the disk was asked")):
@@ -29,26 +53,27 @@ class Files(unittest.TestCase):
         self.assertEqual(str(PureWindowsPath("C:/Armory/_app/static") / "//host/share/x.png"), r"\\host\share\x.png")
 
     def test_requests(self):
-        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
-        port = web.server_address[1]
-        self.addCleanup(web.server_close)
-        self.addCleanup(web.shutdown)
-        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
-
-        def get(path):
-            c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-            self.addCleanup(c.close)
-            c.request("GET", path)
-            r = c.getresponse()
-            r.read()
-            return r
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))):
+        with a_server(self) as get:
             for path in ("/static///host/share/x.png", "/static/../server.py", "/api/image?name=%2F%2Fhost%2Fshare%2Fx.png", "/api/image?name=%5C%5Chost%5Cshare%5Cx.png"):
                 self.assertEqual(get(path).status, 403, path)
             r = get("/static/style.css")
             self.assertEqual((r.status, r.headers["X-Frame-Options"]), (200, "DENY"))
+
+
+class Loot(unittest.TestCase):
+    def test_an_item_copied_while_the_page_asks_is_not_forgotten(self):
+        """The page loads the list again when its mark is another one. The mark was made after the list, so it already knew an item that was not in it."""
+        ring = "Item Class: Rings\nRarity: Rare\n{} Loop\nSapphire Ring\n--------\nItem Level: 20\n--------\n+24 to maximum Life"
+        kept = server.kept_with_comparison
+        with a_server(self) as get, mock.patch.object(server, "OFFLINE", True), mock.patch.object(server, "pob_ready", lambda: None):
+            server.new_drop(ring.format("First"))
+            with mock.patch.object(server, "kept_with_comparison", lambda: (server.new_drop(ring.format("Second")), kept())[1]):
+                loot = json.loads(get("/api/drops").content)
+            self.assertEqual([d["item"]["name"] for d in loot["drops"]], ["First Loop"])
+            self.assertNotEqual(loot["drops_hash"], server.drops_hash(), "the page has to ask once more")
+            loot = json.loads(get("/api/drops").content)
+            self.assertEqual([d["item"]["name"] for d in loot["drops"]], ["First Loop", "Second Loop"])
+            self.assertEqual(loot["drops_hash"], server.drops_hash(), "and then it is up to date")
 
 
 class Log(unittest.TestCase):
