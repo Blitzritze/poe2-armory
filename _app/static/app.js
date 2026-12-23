@@ -547,7 +547,7 @@ $('#overall-loot').addEventListener('click', e => { checked = []; askAi($('#ai-a
 $('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/api/ai/overall', {}, e.target, L('Everything checked again')));
 $('#all-archive').addEventListener('click', async () => {
   const ids = drops.map(d => d.id);  // items copied while the question is open stay
-  if (!ids.length || !await askYesNo(L`Move all ${ids.length} items to the archive?`, L('Archive', 'button'))) return;
+  if (!ids.length || !await askYesNo(L`Move ${ids.length} item${ids.length === 1 ? '' : 's'} to the archive?`, L('Archive', 'button'))) return;
   await api('/api/drops/archive', { ids }); $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
 });
 

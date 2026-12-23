@@ -934,7 +934,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     c_before, c_after = charm_count(now, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
     slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
     if slots_new < c_before["count"] and c_before["worn"] > slots_new:
-        warn.append(f"Only {slots_new} charm slots, you are using {c_before['worn']} charms.")
+        warn.append(f"Charm slots: only {slots_new}, you are using {c_before['worn']} charms.")
     w_before, w_after = more_total(now), more_total(new)
     more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
              "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}

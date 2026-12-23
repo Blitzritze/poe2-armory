@@ -68,7 +68,7 @@ ANSWERS = {
 }
 # Dialogs, opened with the functions of the page: the same ones as with the buttons
 DIALOGS = {
-    "question": "askYesNo(L`Move all ${12} items to the archive?`, L('Archive', 'button'))",
+    "question": "askYesNo(L`Move ${12} item${'s'} to the archive?`, L('Archive', 'button'))",
     "text": "askText(L('Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:'))",
     "name": "askWithName(L`Really delete “${'Briarwen'}”?`, 'Briarwen', L('Delete'))",
     "delete a character": "deleteCharacter()",

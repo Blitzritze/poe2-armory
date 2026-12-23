@@ -80,9 +80,9 @@ class Counting(unittest.TestCase):
 
     def test_warning_when_an_item_takes_slots_away(self):
         equip = {"belt": BELT, "weapon": WEAPON, **{f"charm{n}": charm(k) for n, k in enumerate(("Ruby", "Topaz", "Sapphire"), 1)}}
-        warnings = lambda new, **char: [w for v in poeitem.compare(new, equip, {"level": 60, **char})["variants"] for w in v["warnings"] if "charm slots" in w]  # noqa: E731
-        self.assertEqual(warnings(ONE), ["Only 2 charm slots, you are using 3 charms."])
-        self.assertEqual(warnings(item("Staves", "Rod", "Voltaic Staff", "10% increased Cast Speed")), ["Only 2 charm slots, you are using 3 charms."])
+        warnings = lambda new, **char: [w for v in poeitem.compare(new, equip, {"level": 60, **char})["variants"] for w in v["warnings"] if w.startswith("Charm slots")]  # noqa: E731
+        self.assertEqual(warnings(ONE), ["Charm slots: only 2, you are using 3 charms."])
+        self.assertEqual(warnings(item("Staves", "Rod", "Voltaic Staff", "10% increased Cast Speed")), ["Charm slots: only 2, you are using 3 charms."])
         self.assertEqual(warnings(ONE, charm_slots=5), [])
         self.assertEqual(warnings(BELT), [])
 

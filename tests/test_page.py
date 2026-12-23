@@ -430,6 +430,19 @@ class SmallChanges(Page):
         self.assertEqual(shown, ["−0.02", "+0.05", "+0.05", "−142", "−0.1"])
 
 
+class OneItem(Page):
+    def test_archiving_a_single_item(self):
+        """It was “Move all 1 items to the archive?”."""
+        question = re.search(r"askYesNo\((L`Move .+?`), L\(", (STATIC / "app.js").read_text(encoding="utf-8"))[1]
+        shown = self.run_page("app.js", [], f"""
+            const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), [code, n] = given, ids = Array(n).fill(0), L = Language.L;
+            const file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+            Language.activate(code, code === 'en' ? null : file(code), file('de'));
+            return {question};""", ["en", 1], ["en", 3], ["de", 1], ["de", 3], ["pt", 1], ["pt", 3], ["ja", 1])
+        self.assertEqual(shown, ["Move 1 item to the archive?", "Move 3 items to the archive?", "1 Item ins Archiv verschieben?", "3 Items ins Archiv verschieben?",
+                                 "Arquivar 1 item?", "Arquivar 3 itens?", "1個のアイテムをアーカイブに移しますか？"])
+
+
 class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"
