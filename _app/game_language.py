@@ -875,7 +875,9 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
     out = [[f"Item Class: {class_ or class_local}"] + ([f"Rarity: {rarity}"] if rarity else []) + title]
     lines = gem_page(d, base) if gem and base and gem_page else []
     extra = Patterns(samples=lines) if lines else None
+    effect = False  # the description of a skill gem and everything below it
     for number, s in enumerate(sections[1:]):
+        effect = effect or gem and number > 0 and bool(s) and not _COLON.search(s[0])
         done, i, in_mod = _gem_head(d, s, after) if gem and not number else [], 0, False
         s = s[len(done):]
         while i < len(s):
@@ -909,7 +911,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
                     continue
                 # Descriptions and stories do not matter for equipment. Modifiers, properties and values do
                 # For a skill gem only its properties count, its effect is a text to read
-                if in_mod or _SUFFIX.search(z) or not stack and (re.match(r"[^:：]{2,40}[:：]\s*\S", z) or not gem and _VALUE.search(z)):
+                if not effect and (in_mod or _SUFFIX.search(z) or not stack and (re.match(r"[^:：]{2,40}[:：]\s*\S", z) or not gem and _VALUE.search(z))):
                     unknown.append(z)
                     done.append(f"{z} {UNKNOWN}")
                 elif gem or stack:

@@ -103,6 +103,15 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(good["unknown"], [])
         self.assertNotIn("from Gem", gl.english(text.format(9), self.d, None)["text"])  # the numbers do not add up, so nothing is claimed
 
+    def test_effect_of_a_gem_is_only_a_text(self):
+        """Two lines with the same value cannot be told apart. The effect is only there to read, so nobody is told that something is missing from the comparison."""
+        text = ("Gegenstandsklasse: Unterstützungsgemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: 12\n--------\nErfordert: Stufe 41, 86 Int\n--------\n"
+                "Lässt den Boden aufreißen.\n--------\nLänge der Risse: 8 Meter\nDauer der Risse: 8 Sekunden")
+        found = gl.english(text, self.d, None)
+        self.assertEqual((found["unknown"], found["text"].split("\n")[-2:]), ([], ["Länge der Risse: 8 Meter", "Dauer der Risse: 8 Sekunden"]))
+        self.assertEqual(gl.english(text.replace("Stufe: 12", "Stufe: 12\nUnbekannt: 12"), self.d, None)["unknown"], ["Unbekannt: 12"])  # a property is something else
+        self.assertEqual(gl.english(text.replace("Lässt", "--------\nLässt"), self.d, None)["unknown"], [])  # an empty part
+
     def test_skill_of_a_base(self):
         text = "Gegenstandsklasse: Fallen\nSeltenheit: Normal\n%s\n--------\nGewährt Fertigkeit: Unbekannte Falle" % self.d.local_name("Spike Trap")
         found = gl.english(text, self.d, None)
