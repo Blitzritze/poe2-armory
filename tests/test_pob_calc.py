@@ -356,6 +356,16 @@ class Exchange(unittest.TestCase):
         self.assertEqual(set(server.tree.branches(nodes | {"way"}, {"start"}, nodes, 9)), {f("d"), f("e"), f("f")}, "the way to the new passive needs a, b and c")
         self.assertEqual(set(server.tree.branches(nodes, {"start"}, nodes - {"d"}, 9)), {f("c"), f("e"), f("f")}, "d must stay, and so what holds it")
 
+    def test_points_of_a_weapon_set_do_not_hold_the_others(self):
+        """In this ring c is next to a and to s, and s only counts for weapon set 1. Without a, c would hang on s, which the game does not allow. The app offered a alone."""
+        kinds, f = {"a": "main", "b": "main", "c": "main", "s": "set1"}, frozenset
+        edges = [["start", "a"], ["a", "c"], ["c", "s"], ["s", "b"], ["b", "start"]]
+        with mock.patch.object(server.tree, "compact", lambda: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+            self.assertEqual(set(server.tree.branches(set(kinds), {"start"}, set("abc"), 9, kinds)), {f("ac"), f("b"), f("c")})
+            self.assertEqual(server.tree.cheapest(set(kinds), {"start"}, {f("ac"): 1, f("b"): 3, f("c"): 2}, 1, kinds=kinds), [f("ac")])
+            self.assertEqual(server.tree.connected({"c", "s"}, {"start", "b"}, {**kinds, "c": "set1"}), {"start", "b", "c", "s"}, "the same weapon set")
+            self.assertEqual(server.tree.connected({"c", "s"}, {"start", "b"}, {**kinds, "c": "set2"}), {"start", "b", "s"})
+
     def test_cheapest(self):
         f, c = frozenset, lambda loss, need: server.tree._least(loss, need, need + 2)
         loss = {f("abcd"): 9.0, f("bcd"): 5.0, f("c"): 1.0, f("d"): 4.5, f("e"): 2.0, f("f"): 3.0}
@@ -399,10 +409,13 @@ class Exchange(unittest.TestCase):
         for _ in range(300):
             names = "abcdefghi"[:rng.randint(4, 9)]
             edges = [["start" if not i or rng.random() < .3 else rng.choice(names[:i]), k] for i, k in enumerate(names)] + [rng.sample(["start", *names], 2) for _ in range(rng.randint(1, 3))]
-            cost, need, free = {k: rng.choice([-1, 0, 1, 2, 3, 5, 8, 13]) / 2 for k in names}, rng.randint(1, 4), {k for k in names if rng.random() < .85}
+            cost, need = {k: rng.choice([-1, 0, 1, 2, 3, 5, 8, 13]) / 2 for k in names}, rng.randint(1, 4)
+            kinds = {k: "main" if rng.random() < .85 else rng.choice(["set1", "set2"]) for k in names}
             with mock.patch.object(server.tree, "compact", lambda edges=edges: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
-                fits = [x for n in range(need, need + 3) for x in map(set, itertools.combinations(sorted(free), n)) if server.tree.connected(set(names) - x, {"start"}) == {"start", *names} - x]
-                got = server.tree.cheapest(set(names), {"start"}, {g: sum(cost[k] for k in g) for g in server.tree.branches(set(names), {"start"}, free, need + 2)}, need)
+                whole = server.tree.connected(set(names), {"start"}, kinds) - {"start"}
+                free = {k for k in whole if kinds[k] == "main" and rng.random() < .85}
+                fits = [x for n in range(need, need + 3) for x in map(set, itertools.combinations(sorted(free), n)) if server.tree.connected(whole - x, {"start"}, kinds) == {"start", *whole} - x]
+                got = server.tree.cheapest(whole, {"start"}, {g: sum(cost[k] for k in g) for g in server.tree.branches(whole, {"start"}, free, need + 2, kinds)}, need, kinds=kinds)
             self.assertEqual(got is None, not fits, (edges, free, need))
             if fits:
                 self.assertIn(set().union(*got), fits, (edges, free, need))

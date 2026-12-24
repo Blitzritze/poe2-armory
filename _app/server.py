@@ -4891,15 +4891,17 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     def too_few(after: dict) -> list[str]:
         """Attributes that would not be enough for the gear and the gems any more."""
         return [a for a, label in (("str", "Str"), ("dex", "Dex"), ("int", "Int")) if a in margins and margins[a] >= 0 > margins[a] + pob_calc.stats_of(after).get(label, 0) - pob_calc.stats_of(known).get(label, 0)]
-    whole, loss = tree.connected({*nodes, *way}, begin), {}  # some jewels allow passives without a connection. They hold nothing
-    for group in tree.branches(whole, begin, removable & whole, need + 2):
+    n = tree.only_set(way, nodes, begin)
+    kinds = {**nodes, **{k: f"set{n}" if n else "main" for k in way}}
+    whole, loss = tree.connected(set(kinds), begin, kinds), {}  # some jewels allow passives without a connection. They hold nothing
+    for group in tree.branches(whole, begin, removable & whole, need + 2, kinds):
         after = ask([], group)
         if after and "stats" in after and not too_few(after):
             effect = pob_effect(now, after)
             loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
     if out["pending"]:
         return out
-    if not (chosen := tree.cheapest(whole, begin, loss, need)):
+    if not (chosen := tree.cheapest(whole, begin, loss, need, kinds=kinds)):
         return {**out, "remove": None}
     single, together = [(g, ask([], g)) for g in chosen], ask(list(pob_way(way, nodes, begin)), frozenset().union(*chosen))
     if out["pending"]:

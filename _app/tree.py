@@ -331,28 +331,30 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
 MAX_LEVEL, MAX_POINTS, MAX_ASCENDANCY = 100, 123, 8  # 99 passive points from levels and 24 from quests, 2 ascendancy points from each of four trials
 
 
-def connected(nodes: set, begin: set) -> set:
-    """begin and everything of `nodes` that can be reached from there without leaving them."""
-    nb, reached, q = graph(), set(begin), deque(begin)
+def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
+    """begin and everything of `nodes` that can be reached from there without leaving them. kinds: “set1” and “set2” only hold points of the same weapon set."""
+    nb, kinds, reached, q = graph(), kinds or {}, set(begin), deque(begin)
     while q:
-        for y in nb.get(q.popleft(), ()):
-            if y not in reached and y in nodes:
+        x = q.popleft()
+        only = kinds.get(x, "main")
+        for y in nb.get(x, ()):
+            if y not in reached and y in nodes and only in ("main", kinds.get(y, "main")):
                 reached.add(y)
                 q.append(y)
     return reached
 
 
-def branches(nodes: set, begin: set, removable: set, most: int) -> dict[frozenset, str]:
+def branches(nodes: set, begin: set, removable: set, most: int, kinds: dict | None = None) -> dict[frozenset, str]:
     """What is lost with a passive: itself and everything that is only connected through it, as {group: passive}. Only groups of at most `most` passives that may all be taken back."""
     out = {}
     for k in removable:
-        group = frozenset(nodes - connected(nodes - {k}, begin - {k}) - begin)
+        group = frozenset(nodes - connected(nodes - {k}, begin - {k}, kinds) - begin)
         if len(group) <= most and group <= removable:
             out[group] = k
     return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
 
 
-def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int = 2) -> list[frozenset] | None:
+def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int = 2, kinds: dict | None = None) -> list[frozenset] | None:
     """The branches with at least `need` passives in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
     In a ring any passive can go alone, but two of them take the connection of the ones between them. Then each of these has to stay in turn, or what is between them goes as well: the cheapest first, so the first that fits is the best."""
     cost, most, heap, count = {}, need + more, [], itertools.count()
@@ -361,12 +363,12 @@ def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, mo
             cost[top[0]] = loss[g] - sum(cost[k] for k in g if k in cost)
 
     def apart(gone: frozenset) -> set:
-        return nodes - gone - connected(nodes - gone, begin)
+        return nodes - gone - connected(nodes - gone, begin, kinds)
 
     def add(gone: frozenset, stay: frozenset) -> None:
         gone |= apart(gone)
         if gone <= cost.keys() - stay and len(gone) <= most:
-            groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - len(gone))
+            groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - len(gone), kinds)
             if (best := _least({g: sum(cost[k] for k in g) for g in groups}, need - len(gone), most - len(gone))) is not None:
                 heapq.heappush(heap, (sum(cost[k] for k in gone.union(*best)), next(count), gone, stay, [(g, groups[g]) for g in best]))
     add(frozenset(), frozenset())
