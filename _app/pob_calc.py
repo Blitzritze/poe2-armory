@@ -27,6 +27,7 @@ import time
 import zlib
 from pathlib import Path
 
+import gamedata
 import pob_code
 import poeitem
 
@@ -288,7 +289,10 @@ def _rounded_apart(text: str, there: dict | None) -> int:
     if len(runes) < 2 or "effect of Socketed" not in text:
         return 0
     lines = [x for x in there["lines"].get("runeModLines", []) if not x.startswith("Bonded:")]
-    return max(0, len(runes) - len(lines), *(n - 1 for n in collections.Counter(runes).values()))  # two of a rune with two lines have as many lines as runes
+    page = gamedata.page_for(poeitem.parse(text) or {})  # a rune can have two lines, then there are as many lines as runes although two of them share one
+    known = gamedata.runes_for(page) if page else {}
+    stats = collections.Counter(k for r in runes for k in {_words(z) for z in known.get(r, r).split(" / ") if not z.startswith("Bonded:")})
+    return max(0, len(runes) - len(lines), max(stats.values()) - 1)
 
 
 WHOLE_ITEM = "the whole item"

@@ -245,6 +245,18 @@ class Checks(unittest.TestCase):
             self.assertEqual((pob_calc._rounded_apart(text, there), pob_calc._rounded_apart("", there)), (more, 0), runes)
         self.assertEqual(pob_calc._rounded_apart(text, None), 0)
 
+    def test_two_different_runes_that_share_one_of_their_stats(self):
+        """As many lines as runes, and still two of them are in one: a mace with these two hid every number of the character."""
+        runes = [["Desert Rune", "Adds 7 to 11 Fire Damage"], ["Rune of Vital Flame", "Adds 13 to 16 Fire Damage / 15% of Skill Mana Costs Converted to Life Costs / Bonded: +1 to Spirit"], ["Storm Rune", "Adds 1 to 20 Lightning Damage"]]
+        mace = "\n".join(["Item Class: One Hand Maces", "Rarity: Rare", "Test Song", "Brigand Mace", "--------", "Sockets: S S", "--------", "Adds 23 to 32 Fire Damage (rune)", "18% of Skill Mana Costs Converted to Life Costs (rune)", "--------",
+                          "{ Modifier }", "20% increased effect of Socketed Augment Items"])
+        def says(first, line, names=("Desert Rune", "Rune of Vital Flame")):
+            text = mace.replace("Adds 23 to 32 Fire Damage", first)
+            return pob_calc.item_problems(text, {**there(text), "lines": {**there(text)["lines"], "runeModLines": [line, "18% of Skill Mana Costs Converted to Life Costs"]}, "runes": list(names)})
+        with mock.patch.object(pob_calc.gamedata, "data", lambda: {"pages": {"One_Hand_Maces": {"sockets": runes}}}):
+            self.assertEqual([says("Adds 23 to 32 Fire Damage", f"Adds {n} to 32 Fire Damage") for n in (23, 24, 26)], [[], [], ["Adds 23 to 32 Fire Damage"]])
+            self.assertEqual(says("Adds 1 to 24 Lightning Damage", "Adds 1 to 25 Lightning Damage", ("Storm Rune", "Rune of Vital Flame")), ["Adds 1 to 24 Lightning Damage"], "these two share nothing")
+
     def test_runes_with_more_effect_in_the_header(self):
         """Two equal runes there are up to one percent more, and that goes into the value of the item. Two iron runes on boots still hid every number."""
         def item(cls, base, header, rune, more, quality=0):
