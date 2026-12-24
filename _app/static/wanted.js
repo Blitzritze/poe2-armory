@@ -45,10 +45,11 @@ function wantedParts(e, choice, sign = 1) {
     const best = Math.max(...skills.map(s => (s[key] || 0) * sign * Math.sign(worth)));  // less cost is better
     add(key, best * Math.abs(worth), say, best, best, unit, worth < 0);
   }
-  // Whole numbers are enough. If everything is small, only together it helps, the biggest one stands there. The Stun Threshold comes with Life and says little then
+  // Whole numbers are enough. If small effects only help together, the biggest one stands there. The Stun Threshold comes with Life and says little then
   parts.sort((a, b) => (b.key === first) - (a.key === first) || b.order - a.order);
   const big = parts.filter(p => p.key === first || p.key !== 'stun' && (Math.round(p.high) || !p.unit)), round = p => p.unit && Math.round(p.high) ? Math.round : fine;
-  return (big.length ? big : parts.slice(0, 1)).map(p => ({ ...p, low: round(p)(p.low), high: round(p)(p.high) })).filter(p => p.high > 0);
+  const helps = parts.reduce((sum, p) => sum + p.order, 0) >= .5;
+  return (big.length ? big : parts.filter(p => helps || p.key === 'stun').slice(0, 1)).map(p => ({ ...p, low: round(p)(p.low), high: round(p)(p.high) })).filter(p => p.high > 0);
 }
 const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 
