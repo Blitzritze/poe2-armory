@@ -400,6 +400,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(crafts.span(["(13-17)% increased Mana / 10% increased Light", "(8-12)% increased Mana / 5% increased Light"]), "(8-17)% increased Mana / (5-10)% increased Light")
         self.assertEqual(crafts.span(["Adds (3-4) to (5.5-8) Fire Damage"]), "Adds (3-4) to (5.5-8) Fire Damage")
         self.assertEqual(crafts.span(["+2 to Level", "Level +1 and 5"]), "+2 to Level")
+        self.assertEqual(crafts.span(["Loads 2 additional bolts", "Loads an additional bolt"]), "Loads (1-2) additional bolts", "the chance is that of both")
+        self.assertEqual(crafts.span(["Loads an additional bolt"]), "Loads an additional bolt")
 
     def test_everything_that_can_come_is_there(self):
         r = self.steps(text("Rare", "life", "fire"), "Exalted Orb")["exalt"]
