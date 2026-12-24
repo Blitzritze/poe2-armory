@@ -281,6 +281,11 @@ def _words(line: str) -> str:
     return re.sub(r"[+-]?\d+(?:[.,]\d+)?", "#", _row(line)).lower()
 
 
+def _rounded_apart(text: str, there: dict | None) -> int:
+    """With “increased effect of Socketed Augment Items” the game rounds down every rune, the program all equal ones together. How many of them can make a number larger there by one. That is only if it knows them."""
+    return max(0, len((there or {}).get("runes") or []) - 1) if "effect of Socketed" in text else 0
+
+
 def item_problems(text: str, there: dict | None) -> list[str]:
     """What the game says on the item and Path of Building 2 does not have, or has with another number. An older version can lose a whole weapon without a message."""
     item = poeitem.parse(text)
@@ -292,21 +297,26 @@ def item_problems(text: str, there: dict | None) -> list[str]:
     exact, similar = {x.lower() for x in theirs}, " / ".join(map(_words, theirs))
     rows = [x for m in item["mods"] for x in map(_row, m["lines"]) if not _STATE.match(x)]
     bad = [x for x in rows if x.lower() not in exact] + [x for x in map(_row, item["runes"]) if not _STATE.match(x) and _words(x) not in similar]
-    names = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "energy_shield", "Critical Hit Chance": "crit"}
+    names = {"Armour": ("armour",), "Evasion Rating": ("evasion",), "Energy Shield": ("energy_shield",), "Critical Hit Chance": ("crit",), "Physical Damage": ("physical_min", "physical_max")}
+    runes, more = [z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")], _rounded_apart(item["text"], there)
     for label, value in item["properties"]:
-        if label in names and round(there.get(names[label]) or 0, 2) != round(poeitem._num(value), 2):
-            bad.append(f"{label}: {value}")
-        elif label == "Attacks per Second" and abs((there.get("attacks") or 0) - poeitem._num(value)) > .011:  # the game cuts the time of an attack to whole milliseconds
-            bad.append(f"{label}: {value}")
-        elif label == "Physical Damage" and [there.get("physical_min"), there.get("physical_max")] != [int(x) for x in re.findall(r"\d+", value)[:2]]:
+        if label in names:
+            shown, theirs = [poeitem._decimal(x) for x in re.findall(r"\d+(?:[.,]\d+)?", value)[:len(names[label])]], [round(there.get(k) or 0, 2) for k in names[label]]
+            if shown != theirs and not (more and _same_base(item, label, shown, theirs, runes)):
+                bad.append(f"{label}: {value}")
+        elif label == "Attacks per Second" and abs((there.get("attacks") or 0) - poeitem._num(value)) > .011 + more * poeitem._num(value) / 100:  # the game cuts the time of an attack to whole milliseconds
             bad.append(f"{label}: {value}")
     # Equal runes are one line in one of the programs and two in the other, so their numbers are added up
     sums = lambda lines: {k: sum(float(x) for z in lines if _words(z) == k for x in re.findall(r"\d+(?:\.\d+)?", _row(z))) for k in map(_words, lines)}  # noqa: E731
-    have = sums([z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")])
-    # With “increased effect of Socketed Augment Items” the game rounds down every rune, the program all equal ones together. That is only if it knows them
-    more = max(0, len(there.get("runes") or []) - 1) if "effect of Socketed" in item["text"] else 0
-    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and not -.005 < have[k] - v < more * (.1 if v % 1 else 1) + .005]
+    have = sums(runes)
+    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and not -.005 < have[k] - v < more * k.count("#") * (.1 if v % 1 else 1) + .005]
     return list(dict.fromkeys(bad))
+
+
+def _same_base(item: dict, label: str, shown: list[float], theirs: list[float], runes: list[str]) -> bool:
+    """Whether a value differs only because of the numbers of the runes: without them the base has the same one, both programs show it rounded."""
+    here, there = (poeitem.base_values({**item, "runes": r, "properties": [(label, "-".join(map(str, v)))]}).get(label) for r, v in ((item["runes"], shown), (runes, theirs)))
+    return bool(here and there) and all(abs(a - b) <= 1 for a, b in zip(here, there))
 
 
 def not_counted(there: dict) -> list[str]:
@@ -326,12 +336,12 @@ def missing_parts(c: dict, answer: dict) -> list[str]:
     return problems
 
 
-def different(sync: dict, stats: dict) -> list[str]:
-    """Everything the game shows in the character panel and Path of Building 2 calculates differently."""
+def different(sync: dict, stats: dict, more: int = 0) -> list[str]:
+    """Everything the game shows in the character panel and Path of Building 2 calculates differently. more: runes that are rounded in another way there (_rounded_apart), each can make a value one point or one percent larger."""
     pairs, problems = [(label, sync.get(k), stats.get(v)) for k, (label, v) in IN_GAME.items()], []
     pairs += [(f"{e.title()} Resistance", v, stats.get(f"{e.title()}ResistTotal")) for e, v in (sync.get("resi_uncapped") or {}).items()]
     for label, a, b in pairs:
-        if a is not None and (not isinstance(b, (int, float)) or abs(b - a) > 1):
+        if a is not None and (not isinstance(b, (int, float)) or not -1 <= b - a <= 1 + more * max(1, a / 100)):
             problems.append(f"{label}: {a} in the game, {round(b) if isinstance(b, (int, float)) else '?'} in Path of Building 2")
     return problems
 
@@ -806,10 +816,11 @@ class Calculator:
         # The panel can be older than the gear. Then the character as it was at that time is compared, see server.py
         if c["sync"]["penalty"] != c["penalty"]:
             answer = self._load(folder, build({**c, "penalty": c["sync"]["penalty"]}, gear, enemy))
-        wrong = different(c["sync"], answer["stats"])
+        more = lambda gear, answer: sum(_rounded_apart(text, answer["items"].get(SLOTS[slot])) for slot, text in worn(gear).items())  # noqa: E731
+        wrong = different(c["sync"], answer["stats"], more(gear, answer))
         if wrong and c.get("then"):
             then = self._load(folder, build(c["then"]["character"], c["then"]["gear"], enemy))
-            out["same_since"], wrong = c["sync"].get("time"), different(c["sync"], then["stats"])
+            out["same_since"], wrong = c["sync"].get("time"), different(c["sync"], then["stats"], more(c["then"]["gear"], then))
         problems += wrong
         if not problems and c.get("next_penalty") is not None:
             out["next"] = self._load(folder, build({**c, "penalty": c["next_penalty"]}, gear, enemy))["stats"]

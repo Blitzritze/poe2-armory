@@ -231,11 +231,32 @@ class Checks(unittest.TestCase):
         life = boots.replace("+56% to Cold Resistance", "Regenerate 1.1% of maximum Life per second")
         self.assertEqual([says(life, f"Regenerate {n}% of maximum Life per second") for n in (1.12, 1.3)], [[], ["Regenerate 1.1% of maximum Life per second"]])
 
+    def test_runes_with_more_effect_in_the_header(self):
+        """Two equal runes there are up to one percent more, and that goes into the value of the item. Two iron runes on boots still hid every number."""
+        def item(cls, base, header, rune, more, quality=0):
+            return "\n".join([f"Item Class: {cls}", "Rarity: Rare", "Test Stride", base, "--------", *([f"Quality: +{quality}% (augmented)"] if quality else []), *header, "--------", "Sockets: S S", "--------", f"{rune} (rune)", "--------",
+                              "{ Modifier }", f"{more}% increased effect of Socketed Augment Items", '{ Prefix Modifier "Sturdy" (Tier: 1) }', "50% increased Armour" if cls == "Boots" else "50% increased Physical Damage"])
+        def says(text, line, runes=2, **values):
+            return pob_calc.item_problems(text, {**there(text), "lines": {**there(text)["lines"], "runeModLines": [line]}, "runes": ["Greater Iron Rune"] * runes, **values})
+        boots = item("Boots", "Tasalian Greaves", ["Armour: 692 (augmented)"], "56% increased Armour, Evasion and Energy Shield", 60, 20)  # 280 × 2.06 × 1.2
+        line = "57% increased Armour, Evasion and Energy Shield"
+        self.assertEqual([says(boots, line, armour=n) for n in (694, 696, 701, 689)], [[], [], ["Armour: 692 (augmented)"], ["Armour: 692 (augmented)"]])  # 280 × 2.07 × 1.2 = 695.5
+        self.assertEqual(says(boots, line, 1, armour=696), ["Armour: 692 (augmented)", "56% increased Armour, Evasion and Energy Shield"], "one rune is rounded the same way")
+        self.assertEqual(says(boots.replace("60% increased effect of Socketed Augment Items", "+20 to maximum Life"), line, armour=696), ["Armour: 692 (augmented)", "56% increased Armour, Evasion and Energy Shield"])
+        bow = item("Bows", "Gemini Bow", ["Physical Damage: 73-135 (augmented)", "Attacks per Second: 1.39"], "42% increased Physical Damage", 25)  # 38-70 × 1.92
+        self.assertEqual([says(bow, "43% increased Physical Damage", physical_min=low, physical_max=135, attacks=speed) for low, speed in ((73, 1.39), (73, 1.40), (80, 1.39), (73, 1.43))],
+                         [[], [], ["Physical Damage: 73-135 (augmented)"], ["Attacks per Second: 1.39"]])
+        fire = item("Bows", "Crude Bow", [], "Adds 32 to 40 Fire Damage", 30)  # 13 to 16 twice: both numbers are rounded
+        self.assertEqual([says(fire, line) for line in ("Adds 33 to 41 Fire Damage", "Adds 34 to 42 Fire Damage")], [[], ["Adds 32 to 40 Fire Damage"]])
+
     def test_values_of_the_game(self):
         self.assertEqual(pob_calc.different(CHARACTER["sync"], STATS), [])
         self.assertEqual(pob_calc.different(CHARACTER["sync"], {**STATS, "Life": 945, "ColdResistTotal": 24}),
                          ["Life: 900 in the game, 945 in Path of Building 2", "Cold Resistance: 21 in the game, 24 in Path of Building 2"])
         self.assertEqual(pob_calc.different(CHARACTER["sync"], {k: v for k, v in STATS.items() if k != "Mana"}), ["Mana: 300 in the game, ? in Path of Building 2"])
+        runes = [pob_calc.different(CHARACTER["sync"], {**STATS, "Life": 900 + n, "ColdResistTotal": 21 + m}, more) for n, m, more in ((10, 2, 1), (11, 3, 1), (19, 3, 2), (-2, -2, 2))]  # with two equal runes the program has up to one more
+        self.assertEqual(runes, [[], ["Life: 900 in the game, 911 in Path of Building 2", "Cold Resistance: 21 in the game, 24 in Path of Building 2"], [],
+                                 ["Life: 900 in the game, 898 in Path of Building 2", "Cold Resistance: 21 in the game, 19 in Path of Building 2"]])
 
     def test_changes(self):
         s = lambda hit, speed=1.0, off=False, dot=0: [{"name": "A", "minion": False, "off": off, "AverageDamage": hit, "Speed": speed, "TotalDot": dot}]  # noqa: E731
@@ -1102,6 +1123,10 @@ class Real(unittest.TestCase):
                 self.assertEqual((pob_calc.item_problems(two, new["item"]), new["stats"]["ColdResistTotal"] - bare["ColdResistTotal"]), ([], 57), "28% + 28% in the game, 36% × 1.6 there")
                 wrong = p.ask("item", 1, "Boots", item("Boots", "Rough Greaves", rune="+23% to Cold Resistance", more=60))
                 self.assertEqual(pob_calc.item_problems(wrong["item"]["name"] and item("Boots", "Rough Greaves", rune="+23% to Cold Resistance", more=60), wrong["item"]), ["+23% to Cold Resistance"], "no rune gives this, so it would count the effect twice")
+                iron = item("Boots", "Tasalian Greaves", rune="56% increased Armour, Evasion and Energy Shield", more=60).replace("Sockets: S S", "Armour: 437 (augmented)\n--------\nSockets: S S")  # 280 × 1.56
+                there = p.ask("item", 1, "Boots", iron)["item"]
+                self.assertEqual((there["armour"], pob_calc.item_problems(iron, there)), (440, []), "two Greater Iron Runes: 28% + 28% in the game, 57% there")
+                self.assertEqual(pob_calc.item_problems(iron.replace("437", "431"), there), ["Armour: 431 (augmented)"])
             finally:
                 p.stop()
 
