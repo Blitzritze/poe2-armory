@@ -155,6 +155,16 @@ class Levels(unittest.TestCase):
         self.assertEqual(self.levels(weapon2=all_(3)), {"Contagion": 13, "Lightning Arrow": 13}, "nothing in the first set")
         self.assertEqual(self.levels(weapon=all_(2), offhand=all_(1), offhand2=all_(1)), {"Contagion": 13, "Lightning Arrow": 13}, "no bow at all")
 
+    def test_a_corruption_belongs_to_the_gem(self):
+        """The game names it below the level, like the bonuses from the gear. Those are counted by the app, because they can change."""
+        parts = "Level: {} (augmented)\n20 Levels from Gem{}".format
+        for level, own in ((parts(21, "\n+1 Level from Corruption (augmented)"), 21), (parts(19, "\n-1 Level from Corruption"), 19), (parts(24, "\n+1 Level from Corruption (augmented)\n+3 Levels from Global Modifiers (augmented)"), 21),
+                           (parts(23, "\n+3 Levels from Global Modifiers (augmented)"), 20), ("Level: 20 (Max)", 20)):
+            text = self.gem("Contagion", "Spell", level=level)
+            self.assertEqual(server.gem_data(text)["level"], own, level)
+        self.record(text)
+        self.assertEqual(self.levels(amulet="+1 to Level of all Spell Skills"), {"Contagion": 21})
+
 
 if __name__ == "__main__":
     unittest.main()

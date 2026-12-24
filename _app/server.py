@@ -3458,8 +3458,8 @@ def gem_data(text: str) -> dict:
     sockets = search(r"^Sockets: (.+)$")
     effect = [z for s in parts[3:] if s and not s[0].startswith(("Place into", "Category:"))
               for z in s if not z.startswith("Sockets:")]
-    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "", "corrupted": "Corrupted" in it.get("flags", []),
-            "level": int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) or None,
+    level = int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) + int(search(r"^([+-]\d+) Levels? from Corruption") or 0)
+    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "", "level": level or None, "corrupted": "Corrupted" in it.get("flags", []),
             "quality": int(search(r"^Quality: \+(\d+)%") or 0) or None,
             "sockets": len(sockets.split()) if sockets else 0, "requirements": reqs, "colour": colour, "effect": effect[:8]}
 
