@@ -42,13 +42,18 @@ _RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
 OFFLINE = False  # --offline
 
 
+def _whole(head: bytes, size: int) -> bool:
+    """A picture says at its beginning how long it is."""
+    return head[:4] == b"RIFF" and size >= int.from_bytes(head[4:8], "little") + 8
+
+
 def _load(rel: str, target: Path) -> None:
     if OFFLINE:
         raise OSError("not loaded yet, and the app was started with --offline")
     req = urllib.request.Request(SOURCE + rel, headers=UA)
     with network.urlopen(req, timeout=30) as r:
         data = r.read()
-    if rel.endswith(".webp") and data[:4] != b"RIFF" or rel.endswith(".json") and not isinstance(json.loads(data), dict):
+    if rel.endswith(".webp") and not _whole(data, len(data)) or rel.endswith(".json") and not isinstance(json.loads(data), dict):
         raise ValueError(f"{rel}: not the expected file")  # for example the login page of a Wi-Fi
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".tmp")
@@ -74,7 +79,7 @@ def ensure(class_: str = "Druid", progress=lambda i, n: None) -> None:
                 translation.report(f"The new passive tree could not be loaded, the old one stays: {e}")
                 return
         files = [] if _readable(DIR / "data.json") else [("data.json", DIR / "data.json")]
-        files += [("assets/" + n, p) for n in image_files(class_) if not (p := DIR / "assets" / n).exists()]
+        files += [("assets/" + n, p) for n in image_files(class_) if not _readable(p := DIR / "assets" / n)]
         for i, (name, target) in enumerate(files):
             progress(i, len(files))
             _load(name, target)
@@ -84,6 +89,8 @@ def _readable(p: Path) -> bool:
     """A file that was cut off is loaded again."""
     try:
         with open(p, "rb") as f:
+            if p.suffix == ".webp":
+                return _whole(f.read(8), p.stat().st_size)
             f.seek(-1, 2)
             return f.read(1) == b"}"
     except OSError:

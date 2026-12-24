@@ -40,6 +40,10 @@ console.log(box['#settings-new'].textContent + '|' + box['#sd-info'].innerHTML);
 STRANGE = [b"", b"<html>Log in to the Wi-Fi</html>", b"[]", b"{}", b"null", b'[1, null, "x"]', b'{"a": [1, 2], "b": null}']
 
 
+PICTURE = b"RIFF" + (12).to_bytes(4, "little") + b"WEBPVP8 abcd"
+LOAD = tree._load
+
+
 def tree_data(first: int = 1) -> dict:
     """A tree of 2,500 nodes in a row, the first one is the start of the Druid."""
     nodes = {str(i): {"x": i, "y": 0, "name": f"Node {i}", "group": 1, "orbit": 0, "id": f"node{i}", "in": [], "out": [str(i + 1)] if i < first + 2499 else []} for i in range(first, first + 2500)}
@@ -378,7 +382,7 @@ class Tree(Folder):
         if rel == self.broken:
             raise urllib.error.URLError("no connection")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(self.source if rel == "data.json" else {}), encoding="utf-8")
+        target.write_bytes(PICTURE if rel.endswith(".webp") else json.dumps(self.source if rel == "data.json" else {}).encode())
 
     def test_a_new_version_replaces_the_stored_one(self):
         self.assertTrue(tree.outdated())
@@ -590,6 +594,23 @@ class Tree(Folder):
             (self.dir / n).write_text('{"nodes": {"1"', encoding="utf-8")
         tree._COMPACT = None
         self.assertEqual(len(tree.compact()["nodes"]), 2500)
+
+    def test_a_damaged_picture_is_loaded_again(self):
+        tree.VERSION, picture, names = "1.0.0", self.dir / "assets/frame.webp", self.dir / "assets/frame.json"
+        for damaged in (b"", PICTURE[:-1], bytes(len(PICTURE))):
+            picture.write_bytes(damaged)
+            names.write_bytes(b'{"frames": {')
+            tree.ensure()
+            self.assertEqual((picture.read_bytes(), names.read_bytes()), (PICTURE, b"{}"))
+
+    def test_half_a_picture_does_not_count_as_loaded(self):
+        for part, there in ((PICTURE[:-1], False), (b"<html>", False), (PICTURE, True)):
+            with mock.patch.object(tree.network, "urlopen", lambda request, timeout: io.BytesIO(part)):  # noqa: B023 - used right away
+                try:
+                    LOAD("assets/frame.webp", self.dir / "new.webp")
+                except ValueError:
+                    pass
+            self.assertEqual((self.dir / "new.webp").exists(), there)
 
 
 if __name__ == "__main__":
