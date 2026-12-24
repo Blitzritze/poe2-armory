@@ -6995,10 +6995,10 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
             write(C.guide, guide)
         write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), section))
         char = read_char()
-        char["build"] = {"name": name, "focus": [x for x in j.get("focus") or [] if x in FOCUS],
-                         "keywords": [str(x)[:60] for x in j.get("keywords") or []][:30], "link": link,
-                         "status": now(), "unsure": [str(x)[:200] for x in j.get("unsure") or []][:8]}
-        char["relevant_weapons"] = [w for w in j.get("relevant_weapons") or [] if w in WEAPON_CLASSES]
+        char["build"] = {"name": name, "focus": [x for x in texts_of(j.get("focus")) if x in FOCUS],
+                         "keywords": [x[:60] for x in texts_of(j.get("keywords"))][:30], "link": link,
+                         "status": now(), "unsure": [x[:200] for x in texts_of(j.get("unsure"))][:8]}
+        char["relevant_weapons"] = [w for w in texts_of(j.get("relevant_weapons")) if w in WEAPON_CLASSES]
         cl, asc = class_parts(char)
         if cl:
             char["class"] = class_text(cl, asc, name)

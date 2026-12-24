@@ -372,6 +372,16 @@ class Requests(unittest.TestCase):
                     read()
         self.assertEqual(kept(), before, "what was there stays")
 
+    def test_a_build_with_single_texts_and_nothing_in_the_lists(self):
+        """One doubt without a list became “N”, “o”, “ ”, “w” …, null became a keyword called None, and a single focus or weapon was lost."""
+        for given, found in (({"unsure": "No weapon is named", "focus": "spells", "relevant_weapons": "Staves", "keywords": "Entangle"}, (["No weapon is named"], ["spells"], ["Staves"], ["Entangle"])),
+                             ({"unsure": [None, "Which ring?"], "focus": ["spells", None, "magic"], "relevant_weapons": ["Staves", "Clubs"], "keywords": [None, "Entangle", {"a": 1}]}, (["Which ring?"], ["spells"], ["Staves"], ["Entangle"])),
+                             ({"unsure": None, "focus": None, "relevant_weapons": None, "keywords": None}, ([], [], [], []))):
+            answer = json.dumps({"build_name": "Vines", "section": "## Build: Vines", **given})
+            with self.subTest(given), mock.patch.object(server, "ask_ai", lambda *a, _x=answer, **k: {"answer": _x}):
+                r = server.setup_build("", "Entangle druid with a staff", "")
+                self.assertEqual((r["unsure"], r["focus"], r["weapons"], server.read_char()["build"]["keywords"]), found)
+
     def test_a_picture_of_the_guide_shows_where_you_read_it(self):
         """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
         p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)
