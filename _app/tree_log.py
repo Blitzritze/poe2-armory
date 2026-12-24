@@ -258,6 +258,11 @@ class Follower:
         free = next((y for y in self.nb.get(k, ()) if self.K.get(y, {}).get("f") and not self.K[y].get("u") and self.linked(y, nodes)), None)
         return {**nodes, free: "main", k: kind} if free else None
 
+    def fits(self, k: str, nodes: dict) -> bool:
+        """Whether a point has a connection there and nothing else goes, for example what you have in another ascendancy since then."""
+        after = self.step(nodes, "+", k, "main")
+        return k in nodes or after is not None and nodes.keys() <= after.keys()
+
     def click(self, w: World, c: list) -> World | None:
         """If the click is not possible now, you have cancelled in between: back to the last moment of this sitting in which it is."""
         states = w.states(self)
@@ -323,7 +328,7 @@ class Follower:
             self.log.setdefault("lost", []).append(k)
             return
         for x in list(self.log.get("lost") or []):  # perhaps this was the missing link
-            if sign == "+" and x in self.log["lost"] and any(self.linked(x, w.states(self)[-1]) for w in self.worlds):  # not one that has already come with another
+            if sign == "+" and x in self.log["lost"] and any(self.fits(x, w.states(self)[-1]) for w in self.worlds):  # not one that has already come with another
                 self.log["lost"].remove(x)
                 self.take("+", x)
 

@@ -76,6 +76,10 @@ class Clicks(unittest.TestCase):
                 f = self.click(clicks)
                 self.assertEqual((self.nodes(), f.log.get("lost")), (nodes, None), clicks)
             self.assertEqual(self.click("+v").log["lost"], ["v"], "u only comes with m and n, so something is missing")
+            for mine, nodes, lost in (("a b", "a b c m s", None), ("a b o1", "a b c o1", ["m"])):  # put aside by an earlier version: it comes now, but never instead of the ascendancy you have since then
+                self.current = {"nodes": dict.fromkeys(mine.split(), "main"), "attributes": {}, "log": {"lost": ["m"]}}
+                self.click("+c")
+                self.assertEqual((self.nodes(), self.current["log"].get("lost")), (nodes, lost))
 
     def test_set_and_taken_back(self):
         self.click("+c -c")  # a wrong click, or you confirmed it and cancelled the second change
