@@ -811,6 +811,16 @@ class PathOfBuilding(Page):
         for file in ("pob-calc.js", "pob-more.js", "wanted.js"):
             self.assertNotRegex((STATIC / file).read_text(encoding="utf-8"), r"[^y(]\(?LS\([^)]*problems\[0\]", file)
 
+    def test_lines_of_a_passive_in_the_language_of_the_game(self):
+        """Above were the values of the passive in the language of the game, below what is not counted in English: half of these lines are on no item. “not everything is counted” had only English lines."""
+        shown = self.run_page("pob-more.js", ["asInTree", "pobPartly", "pobIgnored"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, G = t => ({ E: 'on an item' })[t] ?? t;
+            const TREE = { K: { 1: { s: ['A', 'B\\nC'], values: ['a', 'b\\nc'] }, 2: { s: ['D\\nE'], values: ['d e'] } } };
+            return [pobPartly(given, ['1', '2']), pobIgnored(given, '1')];""", ["C", "A", "E", "D"], [])
+        self.assertIn('title="c\na\non an item\nD"', shown[0][0])
+        self.assertIn(">Not counted: c; a; on an item; D<", shown[0][1])
+        self.assertEqual(shown[1], ["", ""])
+
     def test_no_minus_in_front_of_nothing(self):
         """The hit changes by less than .05% and only the damage against the enemy by more. The server rounds that to -0.0, and the page wrote “Hit -0%”."""
         shown = self.run_page("pob-calc.js", ["percentSpan", "app.js:fmt"], "const Language = { locale: 'en' }; return percentSpan(given).replace(/<[^>]+>/g, '');", *json.loads("[-0.0, 0.0, -0.1, 0.1, -1234.5]"))

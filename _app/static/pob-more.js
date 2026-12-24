@@ -43,7 +43,7 @@ window.pobTree = () => {
   pobPoll('tree', () => '/api/pob-calc/tree' + (target ? '?target=' + encodeURIComponent(target) : ''), 'tab-tree', d => {
     for (const [k, x] of Object.entries(d.next || {})) {
       const el = $(`#tree-next [data-pob-node="${k}"]`);
-      if (el) el.innerHTML = x.effect ? pobShort(x.effect, 1) + (x.full ? pobFull() : '') + pobPartly(x.ignored) : '';
+      if (el) el.innerHTML = x.effect ? pobShort(x.effect, 1) + (x.full ? pobFull() : '') + pobPartly(x.ignored, [k]) : '';
     }
     pobNear = d;
     renderPobNear();
@@ -56,11 +56,20 @@ const nearSide = (e, chosen) => {
   const s = e.skills.find(x => x.name === chosen) || e.skills.find(x => x.cost || x.life_cost), side = s ? pobSide(s) : [];
   return side.length ? `<span class="small">${side.join(' · ')}</span>` : '';
 };
+// Lines of these passives as the game writes them. The words that come with an answer are those of items, and many of these lines are only in the tree
+function asInTree(lines, nodes) {
+  const there = {};
+  for (const n of nodes.map(k => TREE.K[k])) {
+    const [english, shown] = [n.s, n.values].map(x => x.join('\n').split('\n'));  // one value can have several lines
+    if (english.length === shown.length) english.forEach((z, i) => { there[z] = shown[i]; });
+  }
+  return lines.map(z => there[z] || G(z));
+}
 // Lines of passives that Path of Building 2 does not understand: the passive can be better than its numbers
-const pobPartly = lines => lines?.length ? ` <span class="quiet small" title="${esc(lines.join('\n'))}">${L('not everything is counted')}</span>` : '';
+const pobPartly = (lines, way) => lines?.length ? ` <span class="quiet small" title="${esc(asInTree(lines, way).join('\n'))}">${L('not everything is counted')}</span>` : '';
 // The way begins at a point that you have only taken for one weapon set
 const pobOneSet = n => n ? ` <span class="quiet small">${n === 1 ? L('only in weapon set 1') : L('only in weapon set 2')}</span>` : '';
-const pobIgnored = lines => lines?.length ? `<div class="tt-grey pob-ignored">${L`Not counted: ${esc(lines.map(G).join('; '))}`}</div>` : '';
+const pobIgnored = (lines, k) => lines?.length ? `<div class="tt-grey pob-ignored">${L`Not counted: ${esc(asInTree(lines, [k]).join('; '))}`}</div>` : '';
 function renderPobNear() {
   const box = $('#tree-near'), d = pobNear;
   $('#tree-near-part').hidden = !d.pob;  // whoever does not use Path of Building 2 sees nothing of it
@@ -87,7 +96,7 @@ function renderPobNear() {
     best.map(x => {
       const n = TREE.K[x.id];
       return `<div class="tree-row near-row${TREE.way?.at(-1) === x.id ? ' chosen' : ''}" data-node="${x.id}" data-way="${x.way.join(',')}"><span class="tree-point notable"></span><span class="tree-name"><b>${esc(n.name)}${x.target ? L(' <span class="near-target" title="Is in your target tree">★</span>') : ''}</b>` +
-        `<span class="quiet small" title="${esc(n.values.join('\n'))}">${esc(n.values.join(' · '))}</span>${nearSide(x.effect, chosen)}${pobOneSet(x.set)}${x.full ? pobFull() : ''}${pobPartly(x.ignored)}</span>` +
+        `<span class="quiet small" title="${esc(n.values.join('\n'))}">${esc(n.values.join(' · '))}</span>${nearSide(x.effect, chosen)}${pobOneSet(x.set)}${x.full ? pobFull() : ''}${pobPartly(x.ignored, x.way)}</span>` +
         `<span class="near-value">${percentSpan(Math.round(x.value * 10) / 10)}<span class="quiet small">${x.way.length === 1 ? L('1 point') : L`${x.way.length} points`}</span></span></div>`;
     }).join('') + (best.length ? '' : d.pending ? '' : L`<div class="quiet small">Nothing within ${d.reach} points makes a difference here.</div>`) +
     (d.pending ? L`<div class="quiet small thinking">Path of Building 2 is calculating, ${d.pending} left</div>` : '') +
@@ -136,7 +145,7 @@ function renderWay() {
         const names = {};
         for (const k of g.nodes) names[TREE.K[k].name] = (names[TREE.K[k].name] || 0) + 1;
         return `<div class="tree-row way-back" data-node="${g.nodes[0]}" data-back="${g.nodes.join(',')}"><span class="tree-point ${TREE.K[g.nodes[0]].t}"></span><span class="tree-name"><b>${Object.entries(names).map(([n, c]) => (c > 1 ? c + '× ' : '') + esc(n)).join(', ')}</b>` +
-          `${pobShort(g.effect, 1)}${g.hidden.length ? `<span class="quiet small">${L`The numbers do not show: ${esc(g.hidden.map(G).join('; '))}`}</span>` : ''}</span></div>`;
+          `${pobShort(g.effect, 1)}${g.hidden.length ? `<span class="quiet small">${L`The numbers do not show: ${esc(asInTree(g.hidden, g.nodes).join('; '))}`}</span>` : ''}</span></div>`;
       }).join('');
       r += L('<div class="way-head">What is left of it all in all:</div>') + `<div class="way-sum small">${pobShort(d.effect, 1, true).map(z => `<div>${z}</div>`).join('') || L('No change to damage and largest hits')}</div>`;
       if (d.too_few?.length) r += L`<div class="warning small">⚠ Then you would not have enough ${d.too_few.map(a => ATTR_NAME[a]).join(', ')} for your gear or your gems. An attribute on the way can make up for it.</div>`;
@@ -188,9 +197,9 @@ function pobNodeText(k) {
   const block = (title, e, set) => `<div class="tt-grey">${title}${pobOneSet(set)}</div>` + (pobShort(e, 1, true).map(z => `<div>${z}</div>`).join('') || L('<div>No change to damage and largest hits</div>'));
   const nothing = !pobShort(d.alone, 1, true).length && !d.ignored.length && TREE.K[k].t !== 'attribute' ? L('<div class="tt-grey">It may only work under certain conditions.</div>') : '';
   const attribute = nothing + (TREE.K[k].t === 'attribute' && !treeOf('current').attributes[k] ? L('<div class="tt-grey">The attribute you choose is not included.</div>') : '');
-  if (d.taken) return block(L('This point gives you'), d.alone, d.set) + attribute + pobIgnored(d.ignored);
+  if (d.taken) return block(L('This point gives you'), d.alone, d.set) + attribute + pobIgnored(d.ignored, k);
   const way = pobBestWay(k);
-  return block(way ? L('This point alone') : L('This point would change'), d.alone, d.set) + attribute + pobIgnored(d.ignored) + (way ? block(L`With the way there, ${pointsFor(way.way)} points`, way.effect, way.set) : '') + pointsLeft(k, way?.way || [k]);
+  return block(way ? L('This point alone') : L('This point would change'), d.alone, d.set) + attribute + pobIgnored(d.ignored, k) + (way ? block(L`With the way there, ${pointsFor(way.way)} points`, way.effect, way.set) : '') + pointsLeft(k, way?.way || [k]);
 }
 
 // ---------- Skills ----------
