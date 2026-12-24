@@ -4873,18 +4873,24 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     def too_few(after: dict) -> list[str]:
         """Attributes that would not be enough for the gear and the gems any more."""
         return [a for a, label in (("str", "Str"), ("dex", "Dex"), ("int", "Int")) if a in margins and margins[a] >= 0 > margins[a] + pob_calc.stats_of(after).get(label, 0) - pob_calc.stats_of(known).get(label, 0)]
-    loss = {}
-    for group in tree.branches(set(nodes) | set(way), begin, removable, need + 2):
-        after = ask([], group)
-        if after and "stats" in after and not too_few(after):
-            effect = pob_effect(now, after)
-            loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
-    if out["pending"]:
-        return out
-    chosen = tree.cheapest(loss, need)
-    if not chosen:
-        return {**out, "remove": None}
-    gone = frozenset().union(*chosen)
+    whole, gone, chosen = set(nodes) | set(way), frozenset(), []
+    while len(gone) < need:
+        loss = {}
+        for group in tree.branches(whole - gone, begin, removable - gone, need - len(gone) + 2):
+            after = ask([], group)
+            if after and "stats" in after and not too_few(after):
+                effect = pob_effect(now, after)
+                loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
+        if out["pending"]:
+            return out
+        best = tree.cheapest(loss, need - len(gone))
+        if not best:
+            return {**out, "remove": None}
+        stays = whole - gone.union(*best)
+        if stays - tree.connected(stays, begin):  # in a ring any passive can go alone, but two of them take the connection of the ones between them: so one after the other
+            best = [min(best, key=loss.get)]
+        chosen += best
+        gone = gone.union(*best)
     single, together = [(g, ask([], g)) for g in chosen], ask(list(pob_way(way, nodes, begin)), gone)
     if out["pending"]:
         return out

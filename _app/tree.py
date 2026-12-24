@@ -329,17 +329,22 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
 MAX_LEVEL, MAX_POINTS, MAX_ASCENDANCY = 100, 123, 8  # 99 passive points from levels and 24 from quests, 2 ascendancy points from each of four trials
 
 
+def connected(nodes: set, begin: set) -> set:
+    """begin and everything of `nodes` that can be reached from there without leaving them."""
+    nb, reached, q = graph(), set(begin), deque(begin)
+    while q:
+        for y in nb.get(q.popleft(), ()):
+            if y not in reached and y in nodes:
+                reached.add(y)
+                q.append(y)
+    return reached
+
+
 def branches(nodes: set, begin: set, removable: set, most: int) -> list[frozenset]:
     """What is lost with a passive: itself and everything that is only connected through it. Only groups of at most `most` passives that may all be taken back."""
-    nb, out = graph(), set()
+    out = set()
     for k in removable:
-        reached, q = set(begin) - {k}, deque(x for x in begin if x != k)
-        while q:
-            for y in nb.get(q.popleft(), ()):
-                if y != k and y not in reached and y in nodes:
-                    reached.add(y)
-                    q.append(y)
-        group = frozenset(nodes - reached - begin)
+        group = frozenset(nodes - connected(nodes - {k}, begin - {k}) - begin)
         if len(group) <= most and group <= removable:
             out.add(group)
     return sorted(out, key=lambda g: (len(g), sorted(g)))

@@ -961,6 +961,20 @@ class App(WithApp):
                     server.CALCULATOR.stop()
                     self.assertEqual(bool(self.all(lambda: server.pob_swap(["c", "d"])).get("remove")), possible, f"two passives with {lost} Strength each, {margin} more than needed")
 
+    def test_exchange_in_a_ring(self):
+        """start - a - c - b - start: a or b can go alone. Both together would leave c without a connection, and it costs more than they do."""
+        nodes = {k: {"n": k.upper(), "t": t, "s": [k] if k != "c" else ["c while moving"], "x": 0, "y": 0}
+                 for k, t in (("start", "start"), ("a", "normal"), ("b", "normal"), ("c", "normal"), ("d", "normal"), ("e", "notable"), ("f", "normal"))}
+        edges = [["start", "a"], ["a", "c"], ["c", "b"], ["b", "start"], ["start", "d"], ["d", "e"], ["e", "f"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys("abc", "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 4, "quests": []})
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["a"], ["c"]], "b stays, and so does its connection")
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d"]))["remove"]], [["a"]])
+            self.assertEqual(sorted(k for g in self.all(lambda: server.pob_swap(["d", "e", "f"]))["remove"] for k in g["nodes"]), ["a", "b", "c"], "the whole ring can go")
+
     def test_words_of_the_game(self):
         """The page gets the names as the game writes them, wherever they are in an answer."""
         answer = {"skills": {"1": {"own": {"Zenith II": {"hit": 1}}, "others": [{"name": "Brutality I", "replaces": "Zenith I"}]}}, "near": [{"ways": [{"ignored": ["A line"], "effect": {"skills": [{"name": "Entangle"}]}}]}]}
