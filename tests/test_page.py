@@ -325,10 +325,20 @@ class Tree(Page):
     def test_passives_that_are_different_for_a_class(self):
         r = self.run_page("tree.js", ["prepare"], """
             const GRID = 400, TREE = { pos: new Map(), nb: new Map(), grid: new Map() }, node = (n, a) => ({ n, s: [n], i: n, x: 0, y: 0, t: 'notable', a });
-            prepare({ nodes: { 1: node('Raw Power'), 2: node('Mana', 'Witch3') }, edges: [], classes: [], by_class: { Witch: { 1: { n: 'Raw Destruction', s: ['Minions'], i: 'x' } }, Witch3: { 2: { n: 'Minion Duration', s: [], i: 'y' } } } }, given);
-            return Object.values(TREE.K).map(n => [n.n, n.i, n.s.length, n.t]);""", {"class": None}, {"class": "Ranger", "ascendancy": None}, {"class": "Witch", "ascendancy": None}, {"class": "Witch", "ascendancy": {"id": "Witch3", "start": "3"}})
+            prepare({ nodes: { 1: node('Raw Power'), 2: node('Mana', 'Witch3'), 3: node('Lich', 'Witch3') }, edges: [], classes: [], by_class: { Witch: { 1: { n: 'Raw Destruction', s: ['Minions'], i: 'x' } }, Witch3: { 2: { n: 'Minion Duration', s: [], i: 'y' } } } }, given);
+            return [1, 2].map(k => TREE.K[k]).map(n => [n.n, n.i, n.s.length, n.t]);""", {"class": None}, {"class": "Ranger", "ascendancy": None}, {"class": "Witch", "ascendancy": None}, {"class": "Witch", "ascendancy": {"id": "Witch3", "start": "3"}})
         general = [["Raw Power", "Raw Power", 1, "notable"], ["Mana", "Mana", 1, "notable"]]
         self.assertEqual(r, [general, general, [["Raw Destruction", "x", 1, "notable"], general[1]], [["Raw Destruction", "x", 1, "notable"], ["Minion Duration", "y", 0, "notable"]]])
+
+    def test_an_ascendancy_with_the_passives_of_another(self):
+        """The Abyssal Lich has those of the Lich, and a picture of its own in the middle"""
+        r = self.run_page("tree.js", ["prepare"], """
+            const GRID = 400, TREE = { pos: new Map(), nb: new Map(), grid: new Map() }, node = (t, a, x) => ({ n: t, s: [], i: '', x, y: 0, t, a });
+            const lich = { id: 'Witch3', start: '3' }, abyssal = { id: 'Witch3b', start: '3' };
+            prepare({ nodes: { 1: node('normal', undefined, 5), 2: node('normal', 'Witch3', 100), 3: node('asc-start', 'Witch3', 300), 4: node('normal', 'Witch1', 900) }, edges: [['2', '3']], by_class: {},
+              classes: [{ name: 'Witch', ascendancies: [{ id: 'Witch1' }, lich, abyssal] }] }, { class: 'Witch', ascendancy: { lich, abyssal }[given] || null });
+            return [TREE.visible, TREE.pos.get('2') || null, TREE.bgFrame, TREE.nb.get('2') || null];""", None, "lich", "abyssal")
+        self.assertEqual(r, [[["1"], None, "classWitch:Class0", None], [["1", "2", "3"], [-100, 0], "classWitch:Class2", ["3"]], [["1", "2", "3"], [-100, 0], "classWitch:Class3", ["3"]]])
 
     PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]

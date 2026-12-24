@@ -102,15 +102,16 @@ function prepare(d, info) {
   TREE.bgFrame = `class${TREE.class}:Class${ai + 1}`;
   // Your own ascendancy goes to the centre (as in the class image of the game), the others are hidden
   let ox = 0, oy = 0;
+  const own = TREE.asc && TREE.K[TREE.ascStart].a;  // the Abyssal Lich has the passives of the Lich
   if (TREE.asc) {
     const xs = [], ys = [];
-    for (const k in TREE.K) if (TREE.K[k].a === TREE.asc.id) { xs.push(TREE.K[k].x); ys.push(TREE.K[k].y); }
+    for (const k in TREE.K) if (TREE.K[k].a === own) { xs.push(TREE.K[k].x); ys.push(TREE.K[k].y); }
     ox = -(Math.min(...xs) + Math.max(...xs)) / 2; oy = -(Math.min(...ys) + Math.max(...ys)) / 2;
   }
   TREE.visible = [];
   for (const k in TREE.K) {
     const n = TREE.K[k];
-    if (n.a && (!TREE.asc || n.a !== TREE.asc.id)) continue;
+    if (n.a && n.a !== own) continue;
     const p = n.a ? [n.x + ox, n.y + oy] : [n.x, n.y];
     TREE.pos.set(k, p);
     TREE.visible.push(k);

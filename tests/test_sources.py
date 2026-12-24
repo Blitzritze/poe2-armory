@@ -442,6 +442,28 @@ class Tree(Folder):
         self.assertNotIn("Raw Power", text)
         self.assertEqual(tree.change_text({}, {"3": "main"}, "Druid / Oracle"), "new: Raw Destruction")
 
+    def test_an_ascendancy_with_the_passives_of_another(self):
+        """The Abyssal Lich has the passives of the Lich, some of them changed. The app did not know this ascendancy: no setup, no build and no code had it."""
+        stored = self.with_classes()
+        shaman = stored["classes"][0]["ascendancies"][1]
+        self.assertEqual(shaman, {"id": "Druid2", "name": "Shaman", "start": "5"})
+        self.source["nodes"]["6"].update(ascendancyId="Druid2")
+        self.source["classes"][0]["ascendancies"].append({"id": "Druid2b", "name": "Wild Shaman", "overridePairs": {"6": 91}})
+        d = tree._compress(self.source)
+        self.assertEqual(d["classes"][0]["ascendancies"][1:], [shaman, {"id": "Druid2b", "name": "Wild Shaman", "start": "5"}])
+        self.assertEqual({k: n["n"] for k, n in d["by_class"]["Druid2b"].items()}, {"5": "Wild Shaman", "6": "Minion Damage"})
+        with mock.patch.object(tree, "_COMPACT", d), mock.patch.object(server, "OFFLINE", True):
+            for text, found in (("Druid / Shaman", "Shaman"), ("Druid / Wild Shaman", "Wild Shaman"), ("Druid / Wild Shaman (Shaman of the Woods)", "Wild Shaman"), ("Druid / Shaman (Wild Shaman)", "Shaman")):
+                self.assertEqual(tree.find_class(text)[1]["name"], found, text)
+                self.assertEqual(tree.passives(*tree.find_class(text))["5"]["n"], found)
+            self.assertIn("Wild Shaman", server.class_list()[0]["ascendancies"])
+            self.assertEqual(server.build_file.class_of({"ascendancy": "Druid2b"}, None)[1]["name"], "Wild Shaman")
+            with mock.patch.multiple(server, pob_more=lambda: (object(), {"problems": [], "stats": {}, "ignored": {}}, {"pending": 0}), C=mock.Mock()), mock.patch.object(tree, "read", lambda _: tree.empty()), \
+                    mock.patch.object(server.CALCULATOR, "more", lambda *_, **__: None):
+                for class_, asked in (("Druid / Shaman", 1), ("Druid / Wild Shaman", 1), ("Druid / Oracle", 0), ("Druid", 0)):
+                    with mock.patch.object(server, "read_char", lambda c=class_: {"class": c}):
+                        self.assertEqual(bool(server.pob_node("6")["pending"]), bool(asked), class_)
+
     def test_their_names_in_the_language_of_the_game(self):
         self.with_classes()
         there = {"nodes": {"3": ["Rohe Kraft", ["x"]], "4": ["Zauberschaden", ["y"]], "7": ["Knoten", []]}, "classes": {}}

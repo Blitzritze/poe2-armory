@@ -4847,7 +4847,7 @@ def pob_node(k: str) -> dict:
         return out
     kinds, (cl, asc) = tree.read(C.tree)["current"]["nodes"], tree.find_class(read_char().get("class", ""))
     nodes, begin = set(kinds), {x["start"] for x in (cl, asc) if x}
-    if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and K[k]["a"] != (asc or {}).get("id"):
+    if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and (not asc or K[k]["a"] != K[asc["start"]]["a"]):
         return out
     now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
 

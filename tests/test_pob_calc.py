@@ -993,8 +993,8 @@ class App(WithApp):
 
     def test_tree(self):
         """Current tree: the start and one passive. a and b lead to the notable N, the ascendancy A is not suggested."""
-        nodes = {k: {"n": k, "t": t, "s": s, "x": 0, "y": 0, **({"a": "Druid1"} if k == "A" else {})} for k, t, s in
-                 (("start", "start", []), ("1", "normal", []), ("a", "normal", []), ("b", "attribute", []), ("N", "notable", ["10% increased Cast Speed when on Full Life"]), ("M", "notable", ["Life"]),
+        nodes = {k: {"n": k, "t": t, "s": s, "x": 0, "y": 0, **({"a": "Druid1"} if k in "xA" else {})} for k, t, s in
+                 (("start", "start", []), ("x", "asc-start", []), ("1", "normal", []), ("a", "normal", []), ("b", "attribute", []), ("N", "notable", ["10% increased Cast Speed when on Full Life"]), ("M", "notable", ["Life"]),
                   ("A", "notable", []), *((f"f{i}", "normal", []) for i in range(6)), ("F", "notable", []))}
         edges = [["start", "1"], ["1", "a"], ["a", "b"], ["b", "N"], ["1", "M"], ["1", "A"], ["1", "f0"], *([f"f{i}", f"f{i + 1}"] for i in range(5)), ["f5", "F"]]
         with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \

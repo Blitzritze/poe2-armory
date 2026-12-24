@@ -198,25 +198,27 @@ def _compress(d: dict) -> dict:
     # The game does not show nodes without any connection (notables for anointing, special sockets) in the tree
     connected = {x for e in edges for x in e[:2]}
     nodes = {k: v for k, v in nodes.items() if k in connected or v["t"] in ("start", "asc-start")}
-    classes = []
+    classes, by_class, other = [], {}, d.get("skillOverrides") or {}
     starts = {tuple(n.get("classStartIndex")): k for k, n in N.items() if n.get("classStartIndex") is not None}
+    asc_starts = {n.get("ascendancyId"): k for k, n in N.items() if n.get("isAscendancyStart")}
     for i, c in enumerate(d["classes"]):
         start = next((k for idx, k in starts.items() if i in idx), None)
         asc = []
         for a in c.get("ascendancies", []):
             aid = a.get("id") or a.get("name")
-            s = next((k for k, n in N.items() if n.get("isAscendancyStart") and n.get("ascendancyId") == aid), None)
-            if s:
+            if s := asc_starts.get(aid):
                 title = clean(N[s].get("name") or "")  # the start has a working title for some: “Brute” for the Warbringer, “Master of the Elements” for the Invoker
                 name = clean(a.get("name") or "") or title or aid
                 nodes[s]["n"] = name
                 asc.append({"id": aid, "name": name, "start": s, **({"title": title} if title not in ("", name) else {})})
+            elif s := next((asc_starts[of] for k in a.get("overridePairs") or {} if (of := N.get(k, {}).get("ascendancyId")) in asc_starts), None):
+                asc.append({"id": aid, "name": (name := clean(a.get("name") or "") or aid), "start": s})  # the Abyssal Lich has the passives of the Lich, some of them changed
+                by_class[aid] = {s: {**_texts(N[s]), "n": name}}
         classes.append({"name": c["name"], "start": start, "ascendancies": asc})
-    by_class, other = {}, d.get("skillOverrides") or {}  # some passives are different for a class or an ascendancy: a Witch has “Raw Destruction” instead of “Raw Power”
-    for own in (x for c in d["classes"] for x in (c, *c.get("ascendancies", []))):
+    for own in (x for c in d["classes"] for x in (c, *c.get("ascendancies", []))):  # a Witch has “Raw Destruction” instead of “Raw Power”
         pairs = ((k, _texts(other[str(o)])) for k, o in (own.get("overridePairs") or {}).items() if k in nodes and str(o) in other)
         if changed := {k: x for k, x in pairs if any(x[f] != nodes[k][f] for f in x)}:
-            by_class[own.get("id") or own["name"]] = changed
+            by_class.setdefault(own.get("id") or own["name"], {}).update(changed)
     return {"version": VERSION, "format": FORMAT, "bounds": [d["min_x"], d["min_y"], d["max_x"], d["max_y"]],
             "classes": classes, "nodes": nodes, "edges": edges, "by_class": by_class}
 
