@@ -78,8 +78,11 @@ class Files(unittest.TestCase):
         with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
             shown, char = server.state()["calculated"], server.read_char()
             char["sync"].pop("enchants", None)
-            char["sync"].pop("life_from_gear", None)
+            char["sync"]["life_from_gear"] = None
             char.pop("enchants_then", None)
+            server.write_json(c.character, char)
+            self.assertEqual(server.state()["calculated"], shown, "an empty value counts as missing")
+            char["sync"].pop("life_from_gear")
             server.write_json(c.character, char)
             with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
                 self.assertEqual([server.state()["calculated"] for _ in range(2)], [shown] * 2, "it is worked out again every time")

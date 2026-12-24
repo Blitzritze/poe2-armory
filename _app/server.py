@@ -1742,7 +1742,7 @@ def state() -> dict:
     sync = char.get("sync") or {}
     if sync.get("life") is not None and sync.get("life_from_gear") is None:
         life = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
-        char = worked_out(char, lambda c: c["sync"].setdefault("life_from_gear", life) if c.get("sync") else None)
+        char = worked_out(char, lambda c: c["sync"].update(life_from_gear=life) if c.get("sync") and c["sync"].get("life_from_gear") is None else None)
     char = with_enchants(right_ascendancy(char))
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)
