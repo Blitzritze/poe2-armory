@@ -212,7 +212,8 @@ window.pobSkills = () => pobPoll('skills', () => '/api/pob-calc/skills', 'tab-sk
       el.innerHTML = (Math.abs(total) >= .1 ? ' ' + percentSpan(total) : own ? L(' <span class="quiet">no damage</span>') : '') + (own && pobSide(e || {}).length ? ` <span class="quiet">· ${pobSide(e).join(', ')}</span>` : '');
       el.title = Math.abs(total) >= .1 ? pobParts(e).replace(/<[^>]+>/g, '') : L('It can still be good: area, duration, ailments and similar effects are not part of the damage');
     }
-    const least = Math.min(...Object.values(x.own).map(pobTotal)), better = x.others.filter(o => pobTotal(o.effect) >= 1 && (o.replaces.length || pobTotal(o.effect) > least)).sort((a, b) => pobTotal(b.effect) - pobTotal(a.effect)).slice(0, 3);
+    // While a socket is free, everything that adds damage helps. Otherwise it has to add more than your weakest support, or take the place of one
+    const g = SKILLS.groups.find(y => y.id === id), least = g.info.sockets > g.supports.length ? 0 : Math.min(...Object.values(x.own).map(pobTotal)), better = x.others.filter(o => pobTotal(o.effect) >= 1 && (o.replaces.length || pobTotal(o.effect) > least)).sort((a, b) => pobTotal(b.effect) - pobTotal(a.effect)).slice(0, 3);
     const all = $('.sk-better', box), best = $('.sk-best', box);
     if (all) all.innerHTML = pobBetter(better);
     if (best) best.innerHTML = pobBetter(better.slice(0, 1));

@@ -710,6 +710,20 @@ class PathOfBuilding(Page):
         self.assertEqual(re.sub("<[^>]+>", "", two), "Would add damage: Siege +2% (instead of Area I + Focus) · Seal +1%", "a support can belong to two categories")
 
 
+    def test_a_free_socket_takes_everything_that_helps(self):
+        """What adds less than your weakest support was left out, also with a socket free. And next to a skill without any support nothing was ever suggested."""
+        own, others = {"Heft": {"hit": 30}, "Echo": {"hit": 10}}, [{"name": n, "effect": {"hit": hit}, "replaces": gone} for n, hit, gone in (("Seal", 20, []), ("Focus", 6, []), ("Siege", 5, ["Heft"]), ("Trap", .4, []), ("Curse", -5, []))]
+        shown = self.run_page("pob-more.js", ["pobTotal"], r"""
+            const window = {}, boxes = {}, $ = s => (s === '.sk-better' || s === '.sk-best' || s === '#skills-pob' ? (boxes[s] ??= {}) : s), $$ = () => [], pobNote = () => '', pobBetter = list => list.map(o => o.name);
+            const pobPoll = (name, path, tab, show) => show({ pob: { problems: [] }, skills: { s1: { own: given.own, others: given.others } } });
+            const SKILLS = { groups: [{ id: 's1', info: { sockets: given.sockets }, supports: Object.keys(given.own) }] };
+            eval(code.match(/^window\.pobSkills = [^]*?^}\);/m)[0]); window.pobSkills();
+            return [boxes['.sk-better'].innerHTML, boxes['.sk-best'].innerHTML];""", *({"sockets": n, "own": o, "others": others} for n, o in ((2, own), (3, own), (2, {}), (0, {}))))
+        self.assertEqual(shown[0], [["Seal", "Siege"], ["Seal"]], "all sockets are taken: better than Echo, or in place of Heft")
+        self.assertEqual(shown[1], [["Seal", "Focus", "Siege"], ["Seal"]], "a socket is free")
+        self.assertEqual(shown[2], [["Seal", "Focus", "Siege"], ["Seal"]], "no support yet")
+        self.assertEqual(shown[3], [["Siege"], ["Siege"]], "no socket, nothing to put in")
+
     def test_half_a_percent_has_a_number(self):
         """From half a percent on the server says that a modifier helps. The page added damage and speed without rounding like the server, so 0.5% had no number and 1.5% was “+1%”."""
         shown = self.run_page("pob-more.js", ["pobTotal"], """
