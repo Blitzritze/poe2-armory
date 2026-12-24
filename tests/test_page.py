@@ -685,10 +685,11 @@ class Quests(Page):
             const quest = { id: 'tasalio', act: 4, name: "Tasalio's Test", area: '', reward: given.pick || 'a choice', ...given };
             const S = { char: { quests: [quest] }, calculated: { act: 4 }, status: {}, quest_choices: { tasalio: [{ key: 'int', reward: 'INT' }, { key: 'cold', reward: 'COLD' }] } };
             renderQuests();
-            const row = box.innerHTML.match(/<label[^]*(?=<.div><.details>)/)[0];
-            return [/<input[^>]*checked/.test(row), /class="done"/.test(row), row.replace(/<[^>]+>/g, '').split(' · ')[1].replace(/\\s+/g, ' ').trim(), (row.match(/data-pick/g) || []).length];""",
+            const row = box.innerHTML.match(/<label[^]*(?=<.div><.details>)/)[0], words = x => x.replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim(), [label, below] = row.split('</label>');
+            return [/<input[^>]*checked/.test(row), /class="done"/.test(row), words(label).split(' · ')[1] || '', words(below), (row.match(/data-pick/g) || []).length];""",
                               {"done": False}, {"done": False, "guide": "int"}, {"done": True}, {"done": True, "pick": "int"})
-        self.assertEqual(shown, [[False, False, "choose one:INTCOLDYour guide does not say which one. Ask AI", 2], [False, False, "choose one:★ INTCOLD", 2], [True, False, "Which reward did you take?INTCOLD", 2], [True, True, "int", 0]])
+        self.assertEqual(shown, [[False, False, "choose one:", "INTCOLDYour guide does not say which one. Ask AI", 2], [False, False, "choose one:", "★ INTCOLD", 2],
+                                 [True, False, "", "Which reward did you take?INTCOLD", 2], [True, True, "int", "", 0]], "a click on the label is a click on the tick, so the question is not in it")
 
 
 class Titles(Page):
