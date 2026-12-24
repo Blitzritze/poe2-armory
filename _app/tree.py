@@ -735,6 +735,10 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
     u = overview(status, class_text, key, level)
     lines = []
 
+    def named(k: str) -> str:
+        needs = [K[x]["n"] for x in K[k].get("u", ()) if x not in current["nodes"]]
+        return K[k]["n"] + (f" (only appears with {' and '.join(needs)})" if needs else "")
+
     def tree_text(title: str, b: dict) -> None:
         kn = b["nodes"]
         z = count_nodes(kn)
@@ -780,11 +784,11 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         tree_text(f"Target tree ({target_name(status, key)})", target)
         lines.append(f"Target nodes still missing: {u['open']}")
         if u["missing"]:
-            lines.append("Missing notables/keystones of the target: " + ", ".join(K[k]["n"] for k in u["missing"]))
+            lines.append("Missing notables/keystones of the target: " + ", ".join(map(named, u["missing"])))
         if u["extra"]:
             lines.append("Allocated, but not in the target: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
         if u["next"]:
-            lines.append("Next points towards the target: " + ", ".join(K[k]["n"] for k in u["next"]))
+            lines.append("Next points towards the target: " + ", ".join(map(named, u["next"])))
         if u["later"]:
             lines.append(f"Only later according to the guide: {u['later']['amount']} more target nodes, the first from level {u['later']['level']}")
     return "\n".join(lines)

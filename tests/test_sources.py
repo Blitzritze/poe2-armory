@@ -422,6 +422,21 @@ class Tree(Folder):
         self.assertEqual({k: v["u"] for k, v in tree.compact()["nodes"].items() if "u" in v}, {"4": ["3"]})
         self.assertEqual((tree.locked("4", {"2"}), tree.locked("4", {"3"}), tree.locked("6", set())), (True, False, False))
 
+    def test_the_ai_learns_which_passives_need_others(self):
+        """The order did not matter, it said, and the passive could be taken at once: it only knew the names of what is missing."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["2"]["isAscendancyStart"] = True
+        for k, name, needs in (("3", "Unseen", []), ("4", "Cower", [3]), ("5", "Bite", [3, 4])):
+            self.source["nodes"][k].update(name=name, isNotable=True, ascendancyId="Druid1", **({"unlockConstraint": {"nodes": needs, "ascendancy": "Oracle"}} if needs else {}))
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = tree._GRAPH = None
+        for have, cower, bite in (((), "Cower (only appears with Unseen)", "Bite (only appears with Unseen and Cower)"), (("3",), "Cower", "Bite (only appears with Cower)"), (("3", "4"), None, "Bite")):
+            status = {**tree.empty(), "current": {"nodes": dict.fromkeys(have, "main"), "attributes": {}}, "target": {"nodes": dict.fromkeys("345", "main"), "attributes": {}}}
+            text = tree.summary(status, "Druid / Oracle")
+            self.assertIn("Missing notables/keystones of the target: " + ", ".join(filter(None, (bite, cower, "Unseen" if not have else None))) + "\n", text)
+            self.assertIn("Next points towards the target: " + ", ".join(filter(None, ("Unseen" if not have else None, cower, bite))), text)
+
     def test_no_passive_is_connected_with_itself(self):
         """As one is in the official tree. In a picture such a line is only the middle of its symbol: if that is light, the app took the way there for allocated."""
         tree.VERSION, self.source = "1.0.0", tree_data()
