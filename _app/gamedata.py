@@ -482,7 +482,7 @@ def most_affixes(item: dict, rarity: str) -> dict[str, int]:
 
 def without_modifiers(item: dict) -> bool:
     """Whether an Orb of Annulment has taken the last one. Everything that is left is in its header, a rune, an implicit modifier or an enchantment."""
-    return all(m["kind"] in ("implicit", "enchant") or all(z.endswith("(enchant)") for z in m["lines"]) for m in item["mods"]) and all(z.endswith(("(implicit)", "(enchant)")) for z in item["other"])
+    return all(m["kind"] in ("implicit", "enchant") or all(z.endswith("(enchant)") for z in m["lines"]) for m in item["mods"]) and all(z.endswith(("(implicit)", "(enchant)")) or z.startswith("Quality (") for z in item["other"])
 
 
 def open_affixes(item: dict) -> dict | None:

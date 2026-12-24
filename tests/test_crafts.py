@@ -219,7 +219,7 @@ class Rules(unittest.TestCase):
 
     def test_an_item_that_lost_its_last_modifier(self):
         """After an Orb of Annulment it is still magic or rare, and there is room for everything."""
-        for item in (text("Magic"), text("Magic") + "\n--------\n+10% to Fire Resistance (implicit)"):
+        for item in (text("Magic"), text("Magic") + "\n--------\n+10% to Fire Resistance (implicit)", text("Magic").replace("Armour: 50", "Quality (Life Modifiers): +20% (augmented)")):
             self.assertEqual(self.steps(item, "Orb of Augmentation", "Regal Orb")["augment"]["kinds"], ["prefix", "suffix"])
         self.assertIn("exalt", self.steps(text("Rare"), "Exalted Orb"))
         self.assertNotIn("augment", self.steps(text("Magic") + "\n--------\n+25 to maximum Life", "Orb of Augmentation"), "copied without Alt, nobody knows which kind it is")
