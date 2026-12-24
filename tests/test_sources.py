@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import game_language as gl  # noqa: E402
 import gamedata  # noqa: E402
+import images  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 import tree  # noqa: E402
@@ -260,6 +261,10 @@ class DamagedData(Folder):
             gamedata._KNOWN.clear()
             with self.subTest(content):
                 self.assertEqual((gamedata.known_bases(), gamedata.data().get("pages"), gamedata.status(), gamedata.supports()), ({}, None, {}, {}))
+            for name in ("index.json", "catalog.json"):
+                (self.dir / name).write_text(content, encoding="utf-8")
+            with self.subTest(images=content), mock.patch.multiple(images, DIR=self.dir, _index=None, _catalog=None):
+                self.assertEqual((images.index(), images.catalog()), ({}, {"items": {}, "skills": {}}), "no picture was ever loaded again")
 
 
 class Patches(Folder):

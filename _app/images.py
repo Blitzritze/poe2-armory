@@ -50,11 +50,12 @@ def _now() -> str:
     return datetime.now().strftime(TIME_FORMAT)
 
 
-def _read(p: Path, default):
+def _read(p: Path, default: dict) -> dict:
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):  # damaged: load it again
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
         return default
+    return d if isinstance(d, dict) else default  # damaged: load it again
 
 
 def _write(p: Path, data) -> None:
