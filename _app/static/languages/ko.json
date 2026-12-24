@@ -910,6 +910,7 @@
     "✓ Everything matches the guide": "✓ 모두 가이드와 일치합니다",
     "Remove": "제거",
     "(none for Act {0} yet)": "(액트 {0}용은 아직 없음)",
+    "(none for the endgame yet)": "(엔드게임용은 아직 없음)",
     "In the guide but not recorded: {0}": "가이드에는 있지만 기록되지 않음: {0}",
     "The AI is reading the gems from the image": "AI가 이미지에서 젬을 읽는 중입니다",
     "{0} skills for {1} read in.": "{1}: 스킬 {0}개를 읽었습니다.",

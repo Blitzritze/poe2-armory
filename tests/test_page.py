@@ -58,6 +58,16 @@ class Guide(Page):
                 return {function}({{}}).then(() => plain('{box}'));""", *read)
             self.assertEqual(shown, [f"2 {what} for {x} read in." for x in ("Act 3", "Endgame", "My &lt;bosses>")])
 
+    def test_gems_of_an_earlier_act(self):
+        """The game has six acts, so it must not say “none for Act 7 yet”."""
+        shown = self.run_page("skills.js", ["renderGuide", "character.js:guideAct"], self.HERE + """
+            const ATTR_SHORT = {}, buildNote = () => '';
+            global.S = { calculated: { act: given } };
+            global.SKILLS = { guide: { act: '3', skills: [], missing_skills: [], source: 'x' }, capacity: {}, capacity_max: {} };
+            renderGuide();
+            return plain('#skills-guide').match(/Guide gems for ([^·]+) ·/)[1];""", 3, 4, 7)
+        self.assertEqual(shown, ["Act 3", "Act 3 (none for Act 4 yet)", "Act 3 (none for the endgame yet)"])
+
 
 class Patches(Page):
     def test_a_patch_that_is_not_there_yet(self):

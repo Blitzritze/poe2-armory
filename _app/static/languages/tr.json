@@ -911,6 +911,7 @@
     "✓ Everything matches the guide": "✓ Her şey rehberle uyuşuyor",
     "Remove": "Kaldır",
     "(none for Act {0} yet)": "(Perde {0} için henüz yok)",
+    "(none for the endgame yet)": "(Endgame için henüz yok)",
     "In the guide but not recorded: {0}": "Rehberde var ama kayıtlı değil: {0}",
     "The AI is reading the gems from the image": "Yapay zekâ görüntüden gem’leri okuyor",
     "{0} skills for {1} read in.": "{1} için {0} yetenek okundu.",

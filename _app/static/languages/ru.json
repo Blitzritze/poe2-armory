@@ -911,6 +911,7 @@
     "✓ Everything matches the guide": "✓ Всё совпадает с гайдом",
     "Remove": "Убрать",
     "(none for Act {0} yet)": "(для акта {0} пока нет)",
+    "(none for the endgame yet)": "(для эндгейма пока нет)",
     "In the guide but not recorded: {0}": "Есть в гайде, но не записано: {0}",
     "The AI is reading the gems from the image": "ИИ считывает камни с картинки",
     "{0} skills for {1} read in.": "Считано скиллов для «{1}»: {0}.",

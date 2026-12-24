@@ -910,6 +910,7 @@
     "✓ Everything matches the guide": "✓ ทุกอย่างตรงกับไกด์",
     "Remove": "เอาออก",
     "(none for Act {0} yet)": "(บทที่ {0} ยังไม่มี)",
+    "(none for the endgame yet)": "(เอนด์เกมยังไม่มี)",
     "In the guide but not recorded: {0}": "มีในไกด์แต่ยังไม่ได้บันทึก: {0}",
     "The AI is reading the gems from the image": "AI กำลังอ่านหินจากภาพ",
     "{0} skills for {1} read in.": "อ่านแล้ว {0} สกิลสำหรับ {1}",

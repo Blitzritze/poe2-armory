@@ -911,6 +911,7 @@
     "✓ Everything matches the guide": "✓ Tout correspond au guide",
     "Remove": "Retirer",
     "(none for Act {0} yet)": "(rien pour l’Acte {0} pour l’instant)",
+    "(none for the endgame yet)": "(rien pour l’Endgame pour l’instant)",
     "In the guide but not recorded: {0}": "Dans le guide, mais pas enregistré : {0}",
     "The AI is reading the gems from the image": "L’IA lit les gemmes sur l’image",
     "{0} skills for {1} read in.": "{0} skills lus pour {1}.",

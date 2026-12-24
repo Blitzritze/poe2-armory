@@ -910,6 +910,7 @@
     "✓ Everything matches the guide": "✓ 全部和攻略一致",
     "Remove": "移除",
     "(none for Act {0} yet)": "（第 {0} 章還沒有）",
+    "(none for the endgame yet)": "（終局還沒有）",
     "In the guide but not recorded: {0}": "攻略中有但尚未記錄：{0}",
     "The AI is reading the gems from the image": "AI 正在從圖片讀取寶石",
     "{0} skills for {1} read in.": "已讀取 {0} 個技能（{1}）。",
