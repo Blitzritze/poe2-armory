@@ -57,6 +57,14 @@ class Clicks(unittest.TestCase):
         self.click("").answer(False)
         self.assertEqual(self.nodes(), "a b c")
 
+    def test_new_points_from_before_the_last_two_changes_are_certain(self):
+        for k in ("c", "x", "at"):  # none of them needs another one
+            self.click(f"+{k}", k)
+        for nodes, last in (("a at b c x", ("", "at")), ("a b c x", ("", "x")), ("a b c", None)):
+            self.assertEqual((self.nodes(), self.last()), (nodes, last))
+            self.click("").answer(False)
+        self.assertEqual(self.nodes(), "a b c")
+
     def test_an_ascendancy_that_begins_with_a_free_passive(self):
         """“Sanguimancy” of a Blood Mage costs nothing. If the log does not name it, everything behind it had “no connection to this tree”."""
         more = {**K, "as3": {"t": "asc-start", "a": "Three"}, "s": {"t": "notable", "n": "S", "a": "Three", "f": 1}, "m": {"t": "normal", "n": "M", "a": "Three"}, "n": {"t": "normal", "n": "N", "a": "Three"},
