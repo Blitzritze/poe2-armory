@@ -443,6 +443,22 @@ class PassiveTree(unittest.TestCase):
         with self.assertRaises(ValueError):
             gl.read_tree(json.dumps({"nodes": {}}), self.OURS)
 
+    OURS_BY_CLASS = {**OURS, "by_class": {"Druid": {"1": {"n": "Harbinger of Disaster", "s": ["10% increased Damage"]}, "2": {"n": "Life", "s": ["x"]}}}}
+    THEIRS_BY_CLASS = {**THEIRS, "skillOverrides": {"9": {"name": "Vorbote des Unglücks", "stats": ["10% erhöhter Schaden"]}}, "classes": [{**THEIRS["classes"][0], "overridePairs": {"1": 9, "2": 10}}]}
+
+    def test_passives_that_are_different_for_a_class(self):
+        self.assertEqual(gl.read_tree(json.dumps(self.THEIRS_BY_CLASS), self.OURS_BY_CLASS)["by_class"], {"Druid": {"1": ["Vorbote des Unglücks", ["10% erhöhter Schaden"]]}})
+        self.assertEqual(gl.read_tree(json.dumps(self.THEIRS), self.OURS_BY_CLASS)["by_class"], {"Druid": {}})
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)):
+            d = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"])))
+            stored = {k: v for k, v in gl.tree_texts(d, self.OURS, "1.0.0", True, lambda url: json.dumps(self.THEIRS)).items() if k != "by_class"}  # of version 1.15.0
+            gamedata._write("tree-de.json", stored)
+            d.tree = None
+            self.assertEqual(gl.tree_texts(d, self.OURS_BY_CLASS, "1.0.0", True, mock.Mock(side_effect=OSError))["nodes"]["1"][0], "Kritische Überlastung", "the old ones stay until the new ones are there")
+            d.tree = None
+            self.assertEqual(gl.tree_texts(d, self.OURS_BY_CLASS, "1.0.0", True, lambda url: json.dumps(self.THEIRS_BY_CLASS))["by_class"]["Druid"]["1"][0], "Vorbote des Unglücks")
+            self.assertEqual(gl.names_in("Nimm Critical Overload und Harbinger of Disaster.", d), {"Critical Overload": "Kritische Überlastung", "Harbinger of Disaster": "Vorbote des Unglücks"})
+
     def test_loading_once(self):
         old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
         calls = []

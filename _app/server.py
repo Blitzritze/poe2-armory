@@ -351,7 +351,7 @@ def next_point() -> dict | None:
         if not info.get("next"):
             return None
         k = info["next"][0]
-        n = tree.compact()["nodes"][k]
+        n = tree.passives(*tree.find_class(char.get("class", "")))[k]
         name, values = tree_texts().get("nodes", {}).get(k) or (n["n"], None)
         return {"id": k, "name": n["n"], "value": (n["s"] or [""])[0].split("\n")[0], "type": n["t"],
                 "shown": [name, ((values or n["s"]) or [""])[0].split("\n")[0]]}  # as it is in the game
@@ -1045,7 +1045,12 @@ def follow_log() -> None:
 
 
 def node_name(k: str) -> str:
-    return (tree_texts().get("nodes", {}).get(k) or [tree.compact()["nodes"][k]["n"]])[0]
+    return (tree_texts().get("nodes", {}).get(k) or [own_passives()[k]["n"]])[0]
+
+
+def own_passives() -> dict:
+    """The passives with the names and values they have for your class."""
+    return tree.passives(*tree.find_class(read_char().get("class", "")))
 
 
 def follower(status: dict, char: dict) -> tree_log.Follower:
@@ -1083,7 +1088,7 @@ def points_from_log(clicks: list, sitting: str) -> None:
             b["changed"] = b["from_log"] = now()
         write_json(C.tree, status)
         target = tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"]
-        txt = tree.change_text(old, b["nodes"])
+        txt = tree.change_text(old, b["nodes"], char.get("class", ""))
     if txt:
         add_to_history(f"Passive tree (from the game log) {txt}")
         add_quests_from_guide()  # ascendancy points → tick off the ascendancy trials
@@ -1135,7 +1140,7 @@ def answer_rebuild(confirmed: bool) -> None:
         if b["nodes"] != old:
             b["changed"] = b["from_log"] = now()
         write_json(C.tree, status)
-        txt = tree.change_text(old, b["nodes"])
+        txt = tree.change_text(old, b["nodes"], read_char().get("class", ""))
     if txt:
         add_to_history(f"Passive tree (from the game log) {txt}")
         add_quests_from_guide()
@@ -1874,11 +1879,15 @@ def read_game_settings() -> None:
 
 
 def tree_texts(load: bool = False) -> dict:
-    """The texts of the passive tree in the language of the game. {} if the game is in English or they are not loaded."""
+    """The texts of the passive tree in the language of the game, as your class has them. {} if the game is in English or they are not loaded."""
     d = dictionary()
     if not d or not (tree.DIR / "compact.json").exists():
         return {}
-    return game_language.tree_texts(d, tree.compact(), tree.compact().get("version", tree.VERSION), load and not OFFLINE)
+    ours = tree.compact()
+    known = game_language.tree_texts(d, ours, ours.get("version", tree.VERSION), load and not OFFLINE)
+    own, both = tree.find_class(read_char().get("class", "")), (ours.get("by_class"), known.get("by_class"))
+    different, there = (tree.own_versions(x, *own) for x in both)
+    return {**known, "nodes": {**{k: v for k, v in known["nodes"].items() if k not in different}, **there}} if different and known else known
 
 
 def charm_passives() -> tuple[dict[str, int], list[str]]:
@@ -3858,7 +3867,7 @@ def build_plan(builds: list[dict]) -> tuple[list[tuple[dict, list[str]]], list[s
 
 def check_build_files(chosen: list[dict]) -> dict:
     """What would be read in, and what is there now. Changes nothing."""
-    builds, K = read_build_files(chosen), tree.compact()["nodes"]
+    builds = read_build_files(chosen)
     status, gems, gear = tree.read(C.tree), read_guide_gem_file().get("acts", {}), read_json(C.guide_gear, {"acts": {}}).get("acts", {})
     plan, give_way = build_plan(builds)
 
@@ -3877,7 +3886,7 @@ def check_build_files(chosen: list[dict]) -> dict:
     for b in builds:
         t = b["tree"]
         out.append({**b, "now": combined if b["target"].startswith("level:") else parts.get(id(b), {}), "tree": t and {
-            "amount": len(t["nodes"]), "notables": sorted({K[k]["n"] for k in t["nodes"] if K[k]["t"] in ("notable", "keystone")})}})
+            "amount": len(t["nodes"]), "notables": t["notables"]}})
     return {"builds": out, "give_way": bool(give_way)}
 
 
@@ -4535,7 +4544,7 @@ def pob_tree(target_key: str | None = None) -> dict:
         return out
     char, status = read_char(), tree.read(C.tree)
     key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
-    info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.compact()["nodes"]
+    info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), own_passives()
     target = set(tree.get_target(status, key)["nodes"])
     now, effect = {k: known.get(k) for k in ("stats", "stats_of", "sets")}, pob_effect
     full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
@@ -4875,7 +4884,7 @@ def not_shown(ids, K: dict, ignored: dict, effect: dict | None) -> list[str]:
 def pob_swap(way: list[str], skill: str = "") -> dict:
     """Whether there are enough points for a way, and which allocated ones are the easiest to do without if there are not."""
     status, char = tree.read(C.tree), read_char()
-    K, nodes = tree.compact()["nodes"], status["current"]["nodes"]
+    K, nodes = own_passives(), status["current"]["nodes"]
     way = [k for k in way if k in K and k not in nodes][:60]
     if not way:
         raise RuntimeError("Unknown passive.")
@@ -4933,7 +4942,7 @@ def pob_ignored() -> dict:
     _, known, out = pob_more()
     if not known or known["problems"] or not (tree.DIR / "compact.json").exists():
         return out
-    K, texts, mine = tree.compact()["nodes"], tree_texts().get("nodes", {}), tree.read(C.tree)["current"]["nodes"]
+    K, texts, mine = own_passives(), tree_texts().get("nodes", {}), tree.read(C.tree)["current"]["nodes"]
 
     def row(k: str) -> dict:
         name, values = texts.get(k) or (K[k]["n"], K[k]["s"])
@@ -4982,7 +4991,7 @@ def pob_more_text(tree_too: bool = True) -> str:
         others = sorted((o for o in x["others"] if pob_calc.total(o["effect"]) >= 1), key=lambda o: -pob_calc.total(o["effect"]))[:4]
         lines.append(f"- {names[id_]}: {own or 'no supports'}" + ("; not used, would add " + ", ".join(
             f"{o['name']} {percent(pob_calc.total(o['effect']))}{pob_cost(o['effect'])}" + (f" instead of {' and '.join(o['replaces'])}" if o["replaces"] else "") for o in others) if others else ""))
-    near, K = (t.get("near") or []) if tree_too else [], tree.compact()["nodes"] if tree_too else {}
+    near, K = (t.get("near") or []) if tree_too else [], own_passives() if tree_too else {}
     if near:
         main = max(t["skills"], key=lambda k: k["supports"], default=None)
         ranks = [(f"damage of {main['name']}", lambda x: pob_calc.total(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)))] if main else []
@@ -5338,7 +5347,7 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         elif kn != old or at != old_at:  # clicks in the app
             b["edited"] = now()
         write_json(C.tree, status)
-        txt = tree.change_text(old, kn)
+        txt = tree.change_text(old, kn, read_char().get("class", ""))
     if txt:
         add_to_history(f"Passive tree ({'current' if kind == 'current' else 'target ' + tree.target_name(tree.read(C.tree), target_key)}) {txt}")
     if kind == "current":

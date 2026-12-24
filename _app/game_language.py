@@ -514,7 +514,8 @@ def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
 
 
 def read_tree(raw: str, ours: dict) -> dict:
-    """The passive tree of poe2db in one language → {"nodes": {key: [name, [values]]}, "classes": {English: name in the game}}.
+    """The passive tree of poe2db in one language → {"nodes": {key: [name, [values]]}, "by_class": the same for the passives that are different for a class
+    or an ascendancy, "classes": {English: name in the game}}.
 
     The keys of the nodes are the ones of the official tree. A node whose values do not match ours in number only gets its name."""
     def plain(text: str) -> str:
@@ -523,12 +524,17 @@ def read_tree(raw: str, ours: dict) -> dict:
             text = short
         return text
 
-    theirs, nodes = json.loads(raw), {}
-    for k, n in ours["nodes"].items():
-        x = theirs["nodes"].get(k)
-        if x and x.get("name"):
-            values = [plain(z) for z in x.get("stats") or []]
-            nodes[k] = [plain(x["name"]), values if len(values) == len(n["s"]) else None]
+    def read(mine: dict, found) -> dict:
+        out = {}
+        for k, n in mine.items():
+            x = found(k)
+            if x and x.get("name"):
+                values = [plain(z) for z in x.get("stats") or []]
+                out[k] = [plain(x["name"]), values if len(values) == len(n["s"]) else None]
+        return out
+
+    theirs, by_class = json.loads(raw), {}
+    nodes = read(ours["nodes"], theirs["nodes"].get)
     if len(nodes) < 0.9 * sum(bool(n["n"]) for n in ours["nodes"].values()):
         raise ValueError(f"the passive tree is incomplete: {len(nodes)} nodes")
     classes = {}
@@ -536,7 +542,10 @@ def read_tree(raw: str, ours: dict) -> dict:
         for x, y in [(a, b), *zip(a.get("ascendancies") or [], b.get("ascendancies") or [])]:
             if x.get("name") and y.get("name"):
                 classes[x["name"]] = y["name"]
-    return {"nodes": nodes, "classes": classes}
+            if mine := (ours.get("by_class") or {}).get(x.get("id") or x["name"]):
+                pairs, other = y.get("overridePairs") or {}, theirs.get("skillOverrides") or {}
+                by_class[x.get("id") or x["name"]] = read(mine, lambda k: other.get(str(pairs.get(k))))  # noqa: B023 - used right away
+    return {"nodes": nodes, "classes": classes, "by_class": by_class}
 
 
 def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, source=_fetch) -> dict:
@@ -545,13 +554,13 @@ def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, so
     with _TREE_LOCK:
         known = d.tree or gamedata._read(name, {})
         fits = known.get("format") == TREE_FORMAT and known.get("version") == version
-        old = not fits or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= RELOAD_DAYS
+        old = not fits or "by_class" not in known or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= RELOAD_DAYS
         if load and old:
             try:
                 found = read_tree(source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{LANGUAGES[d.code]['db']}.json"), ours)
-                for k, (_, values) in found["nodes"].items():  # what is still English there can be in the dictionary
-                    english = ours["nodes"][k]["s"]
-                    found["nodes"][k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, english)]
+                for part, mine in ((found["nodes"], ours["nodes"]), *((x, ours["by_class"][own]) for own, x in found["by_class"].items())):
+                    for k, (_, values) in part.items():  # what is still English there can be in the dictionary
+                        part[k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, mine[k]["s"])]
                 known, fits = {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}, True
                 gamedata._write(name, known)
             except gamedata.UNREADABLE:
@@ -561,7 +570,8 @@ def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, so
         for a in (a for c in ours["classes"] for a in c.get("ascendancies", []) if a.get("title") in known["classes"]):
             known["classes"][a["name"]] = known["classes"].pop(a["title"])  # loaded before the app knew the right names
         if d.tree is not known:
-            d.passives = {ours["nodes"][k]["n"]: n for k, (n, _) in known["nodes"].items() if k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
+            parts = [((ours.get("by_class") or {}).get(own) or {}, x) for own, x in (known.get("by_class") or {}).items()] + [(ours["nodes"], known["nodes"])]
+            d.passives = {mine[k]["n"]: n for mine, x in parts for k, (n, _) in x.items() if k in mine and k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
             d.tree = known
         return known
 

@@ -321,6 +321,15 @@ class Calculating(Page):
 
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
+
+    def test_passives_that_are_different_for_a_class(self):
+        r = self.run_page("tree.js", ["prepare"], """
+            const GRID = 400, TREE = { pos: new Map(), nb: new Map(), grid: new Map() }, node = (n, a) => ({ n, s: [n], i: n, x: 0, y: 0, t: 'notable', a });
+            prepare({ nodes: { 1: node('Raw Power'), 2: node('Mana', 'Witch3') }, edges: [], classes: [], by_class: { Witch: { 1: { n: 'Raw Destruction', s: ['Minions'], i: 'x' } }, Witch3: { 2: { n: 'Minion Duration', s: [], i: 'y' } } } }, given);
+            return Object.values(TREE.K).map(n => [n.n, n.i, n.s.length, n.t]);""", {"class": None}, {"class": "Ranger", "ascendancy": None}, {"class": "Witch", "ascendancy": None}, {"class": "Witch", "ascendancy": {"id": "Witch3", "start": "3"}})
+        general = [["Raw Power", "Raw Power", 1, "notable"], ["Mana", "Mana", 1, "notable"]]
+        self.assertEqual(r, [general, general, [["Raw Destruction", "x", 1, "notable"], general[1]], [["Raw Destruction", "x", 1, "notable"], ["Minion Duration", "y", 0, "notable"]]])
+
     PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 

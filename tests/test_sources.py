@@ -411,6 +411,46 @@ class Tree(Folder):
                 self.assertEqual([x and x["name"] for x in tree.find_class(text)], found, text)
             self.assertEqual(server.class_parts({"class": "Mercenary / Witchhunter"}), ("Mercenary", "Witchhunter"))
 
+    def with_classes(self) -> dict:
+        """Two passives are different for a class and one for an ascendancy, as in the official tree since version 1.0."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["3"].update(isNotable=True, name="Raw Power", icon="spell.png", stats=["20% increased [Spell] Damage"])
+        self.source["nodes"]["4"].update(name="Spell Damage", icon="spell.png", stats=["8% increased [Spell] Damage"])
+        self.source["skillOverrides"] = {"90": {"name": "Raw Destruction", "icon": "spell.png", "stats": ["[Minion|Minions] deal 16% increased Damage"]},
+                                         "91": {"name": "Minion Damage", "icon": "minion.png", "stats": ["Minions deal 8% increased Damage"]}, "92": {"name": "Node 6", "stats": []}}
+        self.source["classes"][0].update(overridePairs={"3": 90, "4": 91, "6": 92, "99999": 91}, ascendancies=[{"id": "Druid1", "name": "Oracle"}, {"id": "Druid2", "name": "Shaman", "overridePairs": {"4": 90}}])
+        self.source["nodes"]["5"].update(isAscendancyStart=True, ascendancyId="Druid2", name="Shaman")
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        stored = {**json.loads((self.dir / "compact.json").read_text(encoding="utf-8")), "format": 4}  # of version 1.15.0, without them
+        (self.dir / "compact.json").write_text(json.dumps(stored), encoding="utf-8")
+        tree._COMPACT = None
+        return tree.compact()
+
+    def test_passives_that_are_different_for_a_class(self):
+        """A Witch has “Raw Destruction” in the game. The app showed everybody “Raw Power”, with other values and another picture."""
+        stored = self.with_classes()
+        self.assertEqual({own: sorted(x) for own, x in stored["by_class"].items()}, {"Druid": ["3", "4"], "Druid2": ["4"]}, "what is the same has no version of its own")
+        for text, names in (("", ["Raw Power", "Spell Damage"]), ("Druid", ["Raw Destruction", "Minion Damage"]), ("Druid / Oracle", ["Raw Destruction", "Minion Damage"]), ("Druid / Shaman", ["Raw Destruction", "Raw Destruction"])):
+            K = tree.passives(*tree.find_class(text))
+            self.assertEqual([K[k]["n"] for k in "34"], names, text)
+        self.assertEqual({f: K["3"][f] for f in ("i", "s", "t", "x")}, {"i": "spell.png", "s": ["Minions deal 16% increased Damage"], "t": "notable", "x": 3})
+        self.assertIs(tree.passives(*tree.find_class("Druid")), tree.passives(*tree.find_class("Druid (Vines)")))
+        status = {**tree.empty(), "current": {"nodes": {"4": "main"}, "attributes": {}}, "target": {"nodes": {"3": "main", "4": "main"}, "attributes": {}}}
+        text = tree.summary(status, "Druid")
+        self.assertIn("- Raw Destruction: Minions deal 16% increased Damage", text)
+        self.assertIn("Small nodes in total: Minions deal 8% increased Damage", text)
+        self.assertNotIn("Raw Power", text)
+        self.assertEqual(tree.change_text({}, {"3": "main"}, "Druid / Oracle"), "new: Raw Destruction")
+
+    def test_their_names_in_the_language_of_the_game(self):
+        self.with_classes()
+        there = {"nodes": {"3": ["Rohe Kraft", ["x"]], "4": ["Zauberschaden", ["y"]], "7": ["Knoten", []]}, "classes": {}}
+        for texts, char, names in ((there, "Druid", [None, None]), (there, "", ["Rohe Kraft", "Zauberschaden"]), (there | {"by_class": {"Druid": {"3": ["Rohe Zerstörung", ["z"]]}}}, "Druid", ["Rohe Zerstörung", None])):
+            with mock.patch.multiple(server, dictionary=lambda: object(), read_char=lambda c=char: {"class": c}), mock.patch.object(server.game_language, "tree_texts", lambda *_, x=texts: x):
+                found = server.tree_texts()["nodes"]
+                self.assertEqual([found["3"][0] if "3" in found else None, found["4"][0] if "4" in found else None, found["7"][0]], [*names, "Knoten"], "English is better than the name of another passive")
+                self.assertEqual(server.node_name("4"), names[1] or "Minion Damage")
+
     def test_the_page_opens_without_the_data_for_a_new_short_form(self):
         tree.VERSION = "1.0.0"
         (self.dir / "compact.json").write_text('{"nodes": {"1": {}}, "format": 1}', encoding="utf-8")

@@ -24,7 +24,7 @@ import network
 import translation
 
 VERSION = "1.0.0"  # a newer tree comes with an update of the app: raise this, then every installation loads it and keeps the old one until it is there
-FORMAT = 4  # raise this when the structure of compact.json changes
+FORMAT = 5  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
 SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
@@ -33,6 +33,7 @@ KINDS = ("main", "set1", "set2")
 _LOCK, _SHORT = threading.Lock(), threading.Lock()
 _COMPACT: dict | None = None
 _GRAPH: dict | None = None
+_OWN: tuple[dict | None, dict] = None, {}  # the tree that is loaded, and its passives as some classes have them
 _RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
 
 
@@ -140,6 +141,11 @@ def clean(t: str) -> str:
     return _MARKUP.sub(lambda m: m.group(2) or m.group(3) or m.group(1), t)
 
 
+def _texts(n: dict) -> dict:
+    """How a passive is called, its picture and what it does."""
+    return {"n": clean(n.get("name") or ""), "i": n.get("icon") or "", "s": [clean(s) for s in n.get("stats", [])]}
+
+
 def _compress(d: dict) -> dict:
     N, G = d["nodes"], d["groups"]
     nodes, edges, seen_edges = {}, [], set()
@@ -160,8 +166,7 @@ def _compress(d: dict) -> dict:
             t = "attribute"
         else:
             t = "normal"
-        e = {"x": round(n["x"], 1), "y": round(n["y"], 1), "n": clean(n.get("name") or ""), "t": t,
-             "i": n.get("icon") or "", "s": [clean(s) for s in n.get("stats", [])]}
+        e = {"x": round(n["x"], 1), "y": round(n["y"], 1), "t": t, **_texts(n)}
         if n.get("ascendancyId"):
             e["a"] = n["ascendancyId"]
         if n.get("classStartIndex") is not None:
@@ -207,8 +212,13 @@ def _compress(d: dict) -> dict:
                 nodes[s]["n"] = name
                 asc.append({"id": aid, "name": name, "start": s, **({"title": title} if title not in ("", name) else {})})
         classes.append({"name": c["name"], "start": start, "ascendancies": asc})
+    by_class, other = {}, d.get("skillOverrides") or {}  # some passives are different for a class or an ascendancy: a Witch has “Raw Destruction” instead of “Raw Power”
+    for own in (x for c in d["classes"] for x in (c, *c.get("ascendancies", []))):
+        pairs = ((k, _texts(other[str(o)])) for k, o in (own.get("overridePairs") or {}).items() if k in nodes and str(o) in other)
+        if changed := {k: x for k, x in pairs if any(x[f] != nodes[k][f] for f in x)}:
+            by_class[own.get("id") or own["name"]] = changed
     return {"version": VERSION, "format": FORMAT, "bounds": [d["min_x"], d["min_y"], d["max_x"], d["max_y"]],
-            "classes": classes, "nodes": nodes, "edges": edges}
+            "classes": classes, "nodes": nodes, "edges": edges, "by_class": by_class}
 
 
 def _write_compact(d: dict) -> None:
@@ -268,6 +278,23 @@ def find_class(text: str) -> tuple[dict | None, dict | None]:
         own = t.split(" (")[0]  # without the name of the build. Until 1.12.1 the app used the working titles
         asc = _first(class_["ascendancies"], t) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
     return class_, asc
+
+
+def own_versions(by_class: dict | None, class_: dict | None, asc: dict | None) -> dict:
+    """The passives that are different for this class or this ascendancy, out of {name of the class or id of the ascendancy: {passive: …}}."""
+    return {k: x for own in (class_, asc) if own for k, x in ((by_class or {}).get(own.get("id") or own["name"]) or {}).items()}
+
+
+def passives(class_: dict | None, asc: dict | None) -> dict:
+    """All passives with the names, pictures and values they have for this class and this ascendancy. Everything else about them is the same for everybody."""
+    global _OWN
+    d, who = compact(), tuple(x["name"] for x in (class_, asc) if x)
+    if _OWN[0] is not d:
+        _OWN = d, {}
+    known = _OWN[1]
+    if who not in known:
+        known[who] = {**d["nodes"], **{k: {**d["nodes"][k], **x} for k, x in own_versions(d.get("by_class"), class_, asc).items()}}
+    return known[who]
 
 
 def graph() -> dict:
@@ -562,9 +589,9 @@ def _important(nodes: dict) -> set:
     return {k for k in nodes if K[k]["t"] in ("notable", "keystone") or (K[k].get("a") and K[k]["t"] == "notable")}
 
 
-def change_text(old: dict, new: dict) -> str:
+def change_text(old: dict, new: dict, class_text: str) -> str:
     """Short text for the history about new or removed notables/keystones."""
-    K = compact()["nodes"]
+    K = passives(*find_class(class_text))
     a, n = _important(old), _important(new)
     parts = []
     if n - a:
@@ -577,9 +604,8 @@ def change_text(old: dict, new: dict) -> str:
 _NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
 
 
-def _totals(ids: list[str]) -> list[str]:
+def _totals(ids: list[str], K: dict) -> list[str]:
     """Adds up the values of small nodes: “+10% increased Spell Damage” ×3 -> “+30% increased Spell Damage”."""
-    K = compact()["nodes"]
     total: dict[str, dict] = {}
     for k in ids:
         for s in K[k]["s"]:
@@ -638,9 +664,8 @@ def steps_at(target: dict, level: int | None) -> dict:
 
 def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None) -> dict:
     """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
-    k = compact()
-    K = k["nodes"]
     class_, asc = find_class(class_text)
+    K = passives(class_, asc)
     start = class_["start"] if class_ else None
     asc_start = asc["start"] if asc else None
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
@@ -663,7 +688,7 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
 
 def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True) -> str:
     """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room."""
-    K = compact()["nodes"]
+    K = passives(*find_class(class_text))
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
     if not current["nodes"] and not target["nodes"]:
@@ -692,7 +717,7 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
             lines.extend([f"- {K[k]['n']}: {'; '.join(K[k]['s'])}" for k in asc])
         small = [k for k in kn if K[k]["t"] in ("normal",) and not K[k].get("a")]
         if small:
-            lines.append("Small nodes in total: " + "; ".join(_totals(small)))
+            lines.append("Small nodes in total: " + "; ".join(_totals(small, K)))
         attr = [k for k in kn if K[k]["t"] == "attribute"]
         if attr:
             chosen = {"str": 0, "dex": 0, "int": 0}

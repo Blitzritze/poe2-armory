@@ -105,7 +105,7 @@ def class_of(d: dict, own: dict | None) -> tuple[dict | None, dict | None]:
 
 def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
     """Target tree: nodes with their weapon set, level ranges, order and notes of the guide."""
-    K, ids = tree.compact()["nodes"], tree.node_ids()
+    K, ids = tree.passives(class_, asc), tree.node_ids()
     found, unknown = [], []
     for x in entries(d, "passives"):
         id_ = str(x.get("id"))
@@ -161,6 +161,7 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
         nodes, loose = {k: v for k, v in nodes.items() if k not in loose}, set()
     return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": [[0, 100, steps]] if steps else [], "notes": notes, "leftover": leftover, "third": len(third - set(stages)),
             "unknown": list(dict.fromkeys(unknown)), "loose": sorted(K[k]["n"] for k in loose), "instilled": instilled,
+            "notables": sorted({K[k]["n"] for k in nodes if K[k]["t"] in ("notable", "keystone")}),
             "open_attributes": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
 
 
@@ -391,7 +392,7 @@ def span(interval: list[int] | None) -> str:
 
 def as_text(builds: list[dict]) -> str:
     """The content as text, for the summary of the build by the AI in the setup. builds: as made by read_build_file() in server.py"""
-    K, out = tree.compact()["nodes"], []
+    out = []
     for b in builds:
         out.append(f"# {b['name']}" + (f" by {b['author']}" if b["author"] else "") + (f" ({b['ascendancy']})" if b["ascendancy"] else ""))
         if b["description"]:
@@ -407,7 +408,6 @@ def as_text(builds: list[dict]) -> str:
                     (f"; optional: {'; '.join(g['optional'])}" if g.get("optional") else "") +
                     (f" ({' '.join(g['note'].split())})" if g.get("note") else "") for g in b["gear"]]
         if b["tree"]:
-            big = sorted({K[k]["n"] for k in b["tree"]["nodes"] if K[k]["t"] in ("notable", "keystone")})
-            out.append("## Passive tree\nNotables and keystones: " + (", ".join(big) or "none"))
+            out.append("## Passive tree\nNotables and keystones: " + (", ".join(b["tree"]["notables"]) or "none"))
         out.append("")
     return "\n".join(out).strip()

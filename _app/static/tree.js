@@ -90,6 +90,8 @@ async function loadSprite(n) {
 function prepare(d, info) {
   for (const x of [TREE.pos, TREE.nb, TREE.grid]) x.clear();
   TREE.edges = [];
+  // Some passives have another name, other values and another picture for a class or an ascendancy
+  for (const own of [info.class, info.ascendancy?.id]) for (const [k, n] of Object.entries(d.by_class?.[own] || {})) Object.assign(d.nodes[k], n);
   TREE.K = d.nodes;
   TREE.class = info.class || 'Druid';
   TREE.start = info.start;
