@@ -734,7 +734,7 @@ class PathOfBuilding(Page):
               pobBetter([{ name: 'Siege', effect: { hit: 2 }, replaces: ['Area I', 'Focus'] }, { name: 'Seal', effect: { hit: 1 }, replaces: [] }])]));""")
         line, nothing, two = shown
         self.assertEqual(re.sub("<[^>]+>", "", line), "Would add damage: Rapid Casting II +3.8% (Mana cost +20%) (instead of Rapid Casting I) ★")
-        self.assertIn('<span class="nowrap">Rapid Casting II +3.8%</span>', line)
+        self.assertIn('<span class="sk-whole">Rapid Casting II +3.8%</span>', line)
         self.assertEqual(nothing, "")
         self.assertEqual(re.sub("<[^>]+>", "", two), "Would add damage: Siege +2% (instead of Area I + Focus) · Seal +1%", "a support can belong to two categories")
 
