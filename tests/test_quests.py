@@ -240,6 +240,20 @@ class InTheApp(unittest.TestCase):
             server.change_character({"picks": {"tasalio": "int"}})
             self.assertEqual(self.intelligence(), there, done_at)
 
+    def test_a_reward_an_older_version_has_named_later(self):
+        """The calculator of 1.15.0 did keep how you were when you entered your values: without a name for this reward."""
+        server.write(server.C.guide, "")
+        for time_, pick, there in (("2026-12-02 10:00:00", None, 60), ("2026-12-02 10:00:00", "int", 65), ("2026-12-01 10:00:00", None, 65)):
+            server.change_character({"quests": {"tasalio": False}})
+            char = server.read_char()
+            server.sync_values(char, server.read_gear()[0], self.PANEL)
+            char["sync"] = {**{k: v for k, v in char["sync"].items() if k != "unknown_rewards"}, "time": "2026-12-02 10:00:00"}
+            char["quests"] = [{**q, "done": True, "done_at": "2026-12-01 09:00:00", "pick": "int"} if q["id"] == "tasalio" else q for q in char["quests"]]
+            server.write_json(server.C.character, char)
+            server.write_json(server.C.at_sync, {"time": time_, "character": {"quests": [{"id": "tasalio", "pick": pick, "done": True}]}, "gear": {}})
+            server.add_quests_from_guide()
+            self.assertEqual(self.intelligence(), there, (time_, pick))
+
     def test_everything_before_your_act(self):
         """The button of the setup. It has to settle the rewards as well, before you enter your values."""
         server.write(server.C.guide, GUIDE)
