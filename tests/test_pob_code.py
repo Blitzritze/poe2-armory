@@ -2,6 +2,7 @@
 
 pob-codes.json has codes of characters that do not exist. Path of Building 2 itself made them, “expected” is what it calculates for each item."""
 import base64
+import contextlib
 import json
 import re
 import shutil
@@ -827,6 +828,18 @@ class TakingOver(unittest.TestCase):
             info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
             found.append((info["level"], info["corrupted"]))
         self.assertEqual(found, [(20, False), (20, True), (21, True), (20, False)])
+
+    def test_the_preview_knows_what_the_import_changes(self):
+        """The preview said “same as now” for a gem that the import then replaced, so “Skills” was not ticked. An old code that does not know about corruption took the sockets and effects away."""
+        copied = "\n".join(["Item Class: Skill Gems", "Rarity: Gem", "Entangle", "--------", "Spell, Plant", "Level: 20", "--------", "Sockets: G G G", "--------", "Vines hold your enemies."])
+        for state, more, same in (("", 'corrupted="true"', False), ("", 'corrupted="false"', True), ("", "", True), ("Corrupted", 'corrupted="true" corruptLevel="0"', True), ("Corrupted", 'corrupted="nil"', False), ("Corrupted", "", True)):
+            mine = copied + (f"\n--------\n{state}" if state else "")
+            server.write_json(server.C.skills, {"skills": [{"id": "1", "name": "Entangle", "text": mine, "recorded": "2026-12-01 10:00:00", "supports": []}]})
+            code = {"code": pack(build(skills=f'<SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Entangle" gemId="x/SkillGemEntangle" level="20" {more}/></Skill></SkillSet>'))}
+            self.assertEqual(server.check_pob_code(code)["skills"][0]["same"], same, (state, more))
+            with contextlib.suppress(RuntimeError):  # “Nothing has changed”
+                server.import_pob_code({**code, "parts": {"skills": True}})
+            self.assertEqual(server.read_skills()["skills"][0]["text"] == mine, same, (state, more))
 
     def test_the_same_support_in_two_skills(self):
         """Two copies of one support have different times. Each skill keeps its own, so an import without a change changes nothing."""

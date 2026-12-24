@@ -4065,6 +4065,11 @@ def own_gems() -> tuple[dict, dict]:
     return {s["name"]: s for s in d["skills"]}, {x["name"]: x for g in (*d["skills"], d["weapon"]) for x in g["supports"]}
 
 
+def is_gem(info: dict, s: dict) -> bool:
+    """Whether a skill gem you have recorded is the one of the code. info: from gem_data(), {} without one. Old codes do not say whether it is corrupted."""
+    return (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"]) and s.get("corrupted") in (None, bool(info.get("corrupted")))
+
+
 def check_pob_code(d: dict) -> dict:
     """What is in the code and what it would replace. Changes nothing. Instead of the code it can be a link, then the answer contains the code."""
     link = str(d.get("code") or "")
@@ -4081,7 +4086,7 @@ def check_pob_code(d: dict) -> dict:
     for s in r["skills"]["skills"]:
         old = skills.get(s["name"])
         info = gem_data(old["text"]) if old and old.get("text") else {}
-        gems.append({**s, "now": bool(old), "same": bool(old) and [x["name"] for x in old["supports"]] == s["supports"] and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])})
+        gems.append({**s, "now": bool(old), "same": bool(old) and [x["name"] for x in old["supports"]] == s["supports"] and is_gem(info, s)})
     p, current = r["passives"], tree.read(C.tree)["current"] if r["passives"] else {}
     own_class, own_asc = class_parts(char)
     c = r["code"]
@@ -4231,7 +4236,7 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         for s in r["skills"]["skills"]:
             there = known.get(s["name"])
             info = gem_data(there["text"]) if there and there.get("text") else {}
-            same = there and (info.get("level"), info.get("quality") or 0, bool(info.get("corrupted"))) == (s["level"], s["quality"], bool(s.get("corrupted")))
+            same = there and is_gem(info, s)
             entry = {"id": there["id"] if there else secrets.token_hex(4), "name": s["name"], "text": there["text"] if same else pob_code.gem_text(s, info.get("tags", "")),
                      "recorded": there["recorded"] if same else now(), "supports": [of(n, there["supports"] if there else ()) for n in s["supports"]]}
             if there == entry:
