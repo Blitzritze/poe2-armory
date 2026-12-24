@@ -296,6 +296,25 @@ class Patches(Folder):
         self.assertEqual((self.look()["latest"], self.asked), ("1.0.0c Hotfix 5", ["", "Version_1.0.0C"]))
 
 
+class NewTree(unittest.TestCase):
+    """GGG does not give every version a tag, so the app reads the names of the commits."""
+
+    def look(self, *messages):
+        answer = json.dumps([{"commit": {"message": m}} for m in messages]).encode()
+        with mock.patch.object(tree, "VERSION", "1.0.1"), mock.patch.object(server.network, "urlopen", lambda *a, **k: io.BytesIO(answer)):
+            return server.facts_tree()
+
+    def test_versions(self):
+        for messages, new in ((("1.0.1", "1.0.0c", "1.0.0 preview"), None), (("1.0.0c", "0.5.5h"), None), (("Update README.md", "1.0.1b", "1.0.1"), "1.0.1b"),
+                              (("1.1.0 preview", "1.0.1"), "1.1.0"), (("1.0.10",), "1.0.10")):
+            with self.subTest(messages):
+                self.assertEqual(self.look(*messages), [f"GGG has released version {new}, the app uses 1.0.1"] if new else [])
+
+    def test_an_export_without_versions_is_no_all_clear(self):
+        with self.assertRaises(RuntimeError):
+            self.look("Update README.md")
+
+
 class Tree(Folder):
     def setUp(self):
         super().setUp()

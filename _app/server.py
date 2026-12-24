@@ -2691,13 +2691,16 @@ def facts_bones() -> list[str]:
 
 
 def facts_tree() -> list[str]:
+    """GGG names the version in the text of the commit. Only some of them get a tag, 1.0.0c and 1.0.1 have none."""
     import urllib.request
-    url = "https://api.github.com/repos/grindinggear/poe2-skilltree-export/tags"
-    with network.urlopen(urllib.request.Request(url, headers=WIKI_UA), timeout=15) as r:
-        names = [x["name"] for x in json.loads(r.read())]
-    number = lambda v: tuple(int(x) for x in re.findall(r"\d+", v))  # noqa: E731
-    new = [n for n in names if re.fullmatch(r"\d+(\.\d+)+", n) and number(n) > number(tree.VERSION)]
-    return [f"GGG has released version {max(new, key=number)}, the app uses {tree.VERSION}"] if new else []
+    page = "poe2-skilltree-export"
+    with network.urlopen(urllib.request.Request(f"https://api.github.com/repos/grindinggear/{page}/commits", headers=WIKI_UA), timeout=15) as r:
+        found = [m[0] for x in json.loads(r.read()) if (m := re.match(r"\d+\.\d+\.\d+[a-z]?\b", x["commit"]["message"]))]
+    if not found:
+        raise RuntimeError(f"Page {page} has a different structure now")
+    number = lambda v: gamedata.patch_order((v, 0))  # noqa: E731
+    new = max(found, key=number)
+    return [f"GGG has released version {new}, the app uses {tree.VERSION}"] if number(new) > number(tree.VERSION) else []
 
 
 FACTS = [("Quest rewards", "poe2db.tw", facts_quests), ("Areas", "poe2db.tw", facts_places),
