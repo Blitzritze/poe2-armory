@@ -6,16 +6,17 @@ from __future__ import annotations
 import poeitem
 
 PARTS = {"dps_phys", "dps_ele", "dps_chaos"}  # already in the total
+WEAPON = {"dps", "aps", "crit_weapon"}
 SPELLS = {"lvl_all", "lvl_phys", "spell_more", "spell_inc", "cast_speed", "crit_spell"}
 EXTRA = {"extra_lightning", "extra_cold", "extra_fire", "extra_chaos", "extra_physical"}  # of all damage, also of attacks
 FIRST = ["dps", "life_eq", "es", "ward", "ms", "spirit", "armour", "evasion"]  # these come first, the others as in the comparison
 
 
 def unused(focus: list[str]) -> set[str]:
-    """Values that do nothing for the build. Extra damage is that of the character, minions do not get it."""
+    """Values that do nothing for the build. The weapon and extra damage are for the hits of the character, not for those of its minions."""
     if not focus or "spells" in focus:
         return set()
-    return SPELLS | (EXTRA if "minions" in focus and "attacks" not in focus and "totems" not in focus else set())
+    return SPELLS | (EXTRA | WEAPON if "minions" in focus and "attacks" not in focus and "totems" not in focus else set())
 
 
 def variant(va: dict, act: int, skip: set[str] = frozenset(), most: int = 8) -> dict:

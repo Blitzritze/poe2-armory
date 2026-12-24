@@ -6,9 +6,8 @@ and whether something is “mostly better” or “mostly worse”, and it is ne
 from __future__ import annotations
 
 import pob_calc
-from item_card import EXTRA, PARTS, SPELLS, unused
+from item_card import EXTRA, PARTS, SPELLS, WEAPON, unused
 
-WEAPON = {"dps", "aps", "crit_weapon"}
 ONE_SIDED = 5  # so many times heavier is “mostly”
 FIXED = {"ms": 1.2, "lvl_all": 8, "lvl_phys": 8, "cast_speed": 1, "spell_more": 1, "spell_inc": .3, **dict.fromkeys(EXTRA, .6), "crit_spell": .3,
          "charm_slots": 5, "spirit": .2}  # for each point
