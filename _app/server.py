@@ -1055,7 +1055,8 @@ def own_passives() -> dict:
 def follower(status: dict, char: dict) -> tree_log.Follower:
     class_ = tree.find_class(char.get("class", ""))[0]
     target = tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))
-    return tree_log.Follower(status["current"], tree.compact()["nodes"], tree.graph(), class_ and class_["start"], target)
+    now = tree.at_level(target, int(char.get("level") or 1))[0]  # a guide with level ranges can have another weapon set at the end
+    return tree_log.Follower(status["current"], tree.compact()["nodes"], tree.graph(), class_ and class_["start"], {**target, "nodes": {**target["nodes"], **now}})
 
 
 def own_nodes(clicks: list) -> list:
@@ -6584,7 +6585,8 @@ class Handler(BaseHTTPRequestHandler):
                     k = str(d.get("nodes") or "")
                     if k not in [*info["next"], info["next_point"]]:
                         return self._json({"error": "This node is not connected to your tree."}, 400)
-                    nodes, attributes = ({**status["current"][f], **{x: v for x, v in target[f].items() if x == k}} for f in ("nodes", "attributes"))  # with its weapon set and attribute, as from the game log
+                    target = {**target, "nodes": {**target["nodes"], **info["kinds"]}}  # with its weapon set at your level and its attribute, as from the game log
+                    nodes, attributes = ({**status["current"][f], **{x: v for x, v in target[f].items() if x == k}} for f in ("nodes", "attributes"))
                     result = save_tree("current", nodes, attributes)
                 return self._json({**result, "next_point": next_point()})
             if u == "/api/skills/mode":

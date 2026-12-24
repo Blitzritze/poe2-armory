@@ -147,6 +147,8 @@ function targetTree(k) {
 }
 const treeCalled = id => id === 'current' ? TREE.status.current : targetTree(id);  // 'current' or the key of a target
 const treeOf = kind => kind === 'target' ? targetTree(targetKey()) : (TREE.status?.current || { nodes: {}, attributes: {} });
+// The target with the weapon sets of your level: a guide can have another one at the end
+const targetNow = () => { const b = treeOf('target'); return { ...b, nodes: { ...b.nodes, ...TREE.info?.kinds } }; };
 function setTree(kind, b, k = targetKey()) {
   if (kind === 'current') TREE.status.current = b; else if (k === 'final') TREE.status.target = b; else (TREE.status.targets ||= {})[k] = b;
 }
@@ -364,7 +366,7 @@ function drawNow() {
   if (bg) { const [mx, my] = toView(0, 0, g); ctx.globalAlpha = 0.85; sprite(bg, mx, my, 3000 * z); ctx.globalAlpha = 1; }
 
   const comparison = TREE.mode === 'comparison', main = activeTree();
-  const mainNodes = main === 'target' ? { ...treeOf(main).nodes, ...TREE.info?.kinds } : treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
+  const mainNodes = main === 'target' ? targetNow().nodes : treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
   const on = k => k === TREE.start || k === TREE.ascStart || !!mainNodes[k];
   const targetHas = k => k === TREE.start || k === TREE.ascStart || !!targetNodes[k];
   const targetEmpty = !Object.keys(targetNodes).length, over = new Set(TREE.info?.over), later = new Set(TREE.info?.later?.nodes);  // level ranges of the guide
@@ -739,7 +741,7 @@ page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node
 page.addEventListener('mouseleave', () => { TREE.marked = TREE.back = null; hoverWay(null); });
 page.addEventListener('click', async e => {
   const take = e.target.closest('[data-take]');
-  if (take) { allocate('current', take.dataset.take, treeOf('target')); return; }
+  if (take) { allocate('current', take.dataset.take, targetNow()); return; }
   const shot = e.target.closest('[data-screenshot]');
   if (shot) {
     const kind = shot.dataset.screenshot, picture = await chooseScreenshot(kind === 'current'

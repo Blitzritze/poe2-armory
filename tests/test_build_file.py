@@ -333,6 +333,26 @@ class Saving(Case):
                 urllib.request.urlopen(question, timeout=10).close()
         self.assertEqual({f: tree.read(server.C.tree)["current"][f] for f in ("nodes", "attributes")}, {"nodes": {"2": "main", "3": "set1", "4": "set2"}, "attributes": {"3": "dex"}})
 
+    def test_a_point_you_have_taken_goes_by_your_level(self):
+        """A guide with level ranges can move a passive into a weapon set later. “✓ taken” and the game log then took that set at once."""
+        (self.dir / "compact.json").write_text("{}", encoding="utf-8")
+        later = {"nodes": {"3": "set1"}, "attributes": {"3": "dex"}, "levels": {"3": [[1, 60, "main"], [61, 100, "set1"]]}}
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict), mock.patch.object(server, "own_nodes", list):
+            for level, kind in ((20, "main"), (60, "main"), (61, "set1")):
+                server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7, "level": level})
+                for way in ("clicked", "log"):
+                    server.write_json(server.C.tree, {**tree.empty(), "current": {"nodes": {"2": "main"}, "attributes": {}}, "target": later})
+                    if way == "log":
+                        server.points_from_log([("2026-12-20 10:00:00 000000000001", "+", "3", "1")], "1")
+                    else:
+                        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree/point", b'{"nodes": "3"}', {"X-Token": server.TOKEN}), timeout=10).close()
+                    b = tree.read(server.C.tree)["current"]
+                    self.assertEqual((b["nodes"], b["attributes"]), ({"2": "main", "3": kind}, {"3": "dex"}), (level, way))
+
     def test_a_deleted_target_never_changes_another_one(self):
         act = str(server.read_char()["act"])
         server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key=act)
