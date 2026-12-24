@@ -564,6 +564,14 @@ def _defence(values: dict) -> float:
     return sum(float(m.group()) for k in ("Armour", "Evasion Rating", "Energy Shield") if (m := _NUMBER.search(str(values.get(k, "")))))
 
 
+def base_of(item: dict, bases: list) -> list:
+    """Which of these bases the item has. A few have the same name, for example the Studded Boots from level 28 and from level 54, and in other languages of the game there are more.
+    The level does not decide, a modifier can raise it. The defence or the damage of the base does."""
+    has = poeitem.base_values(item)
+    own = lambda b, k: [float(x) for x in _NUMBER.findall(str(b[3].get(k, "")))] or [0, 0]  # noqa: E731
+    return min(bases, key=lambda b: sum(abs(x - y) for k in has for x, y in zip(has[k], own(b, k))))
+
+
 def better_base(item: dict | None, level: int) -> dict | None:
     """Strongest base of the same type (same attributes) for this character level, if it is better than that of the item."""
     if not item or item.get("class") not in BASES_COMPARED or item.get("rarity") not in ("Normal", "Magic", "Rare"):
@@ -572,9 +580,11 @@ def better_base(item: dict | None, level: int) -> dict | None:
     header = f"{item.get('name', '')} {item.get('base') or ''}"
     if "Runeforged " in header or "Runemastered " in header:
         return None
-    own = max((b for b in entries if b[0] in header), key=lambda b: len(b[0]), default=None)
-    if not own:
+    name = max((b[0] for b in entries if b[0] in header), key=len, default=None)
+    if not name:
         return None
+    same = [b for b in entries if b[0] == name]
+    own = base_of(item, same) if len(same) > 1 else same[0]
     kind = lambda b: {k for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3]}  # noqa: E731
     best = max((b for b in entries if b[1] <= level and kind(b) == kind(own)), key=lambda b: (_defence(b[3]), b[1]), default=None)
     if not best or _defence(best[3]) <= _defence(own[3]):

@@ -674,8 +674,12 @@ class Dictionary:
 
     # --- names ---
 
-    def name(self, text: str, kinds: tuple = ("ITEM",), more: str = "", needs: str | None = None, unique: str = "", cl: str = "") -> str | None:
-        """English name. If the game uses one name for several things, the base of the unique decides, or the class of the item and what it requires: “Level 65, 43 Str”.
+    def name(self, text: str, kinds: tuple = ("ITEM",), more: str = "") -> str | None:
+        """English name."""
+        return next(iter(self.possible(text, kinds, more)), None)
+
+    def possible(self, text: str, kinds: tuple = ("ITEM",), more: str = "", needs: str | None = None, unique: str = "", cl: str = "") -> list[str]:
+        """English names, the most likely one first. If the game uses one name for several things, the base of the unique decides, or the class of the item and what it requires: “Level 65, 43 Str”.
 
         An item needs the same attributes as its base and at least the same level, a modifier can raise it."""
         hits = [x for x in self.names.get(squeeze(text).casefold(), ()) if x[1] in kinds]
@@ -687,8 +691,9 @@ class Dictionary:
             bases = {b[0]: (b[1], set(b[2]), page) for page, rows in (gamedata.data().get("bases") or {}).items() for b in rows}
             found = [n for n in found if n in bases and bases[n][2] == cl.replace(" ", "_")] or found
             found = [n for n in found if n in bases and bases[n][1] == {a.lower() for a in re.findall(r"Str|Dex|Int", needs)}] or found
-            found = [n for n in found if n in bases and bases[n][0] == level] or [n for n in found if n in bases and bases[n][0] < level] or found
-        return found[0] if found else None
+            found = [n for n in found if n in bases and bases[n][0] <= level] or found
+            found.sort(key=lambda n: n not in bases or bases[n][0] != level)
+        return found
 
     def without_quality(self, text: str) -> tuple[str, str]:
         """“Druidischer Stab (hochwertig)” → (“Druidischer Stab”, “Superior ”)."""
@@ -829,8 +834,8 @@ def _mark(original: str, text: str) -> str:
 
 # --- Whole items ---------------------------------------------------------------------------------
 
-def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
-    """The English form of a copied item: {"text", "name", "unknown": [lines that are not in the dictionary]}."""
+def english(text: str, d: Dictionary, gem_page=gem_lines, sure: str = "") -> dict:
+    """The English form of a copied item: {"text", "name", "unknown": [lines that are not in the dictionary]}. sure: which of the bases with this name it is."""
     w, e, unknown, sections = d.words, d.words_en, [], [[]]
     for z in text.lstrip("\ufeff").replace("\r\n", "\n").strip().split("\n"):
         if z.strip() == poeitem.SEP:
@@ -860,12 +865,13 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
     needs = d.requirements(needs) or ""
     gem, stack = rarity == "Gem", any(after(z, "STACK_SIZE") is not None for s in sections[1:] for z in s)
 
-    base, base_local, title, class_ = None, "", [], d.classes.get(class_local.casefold())
+    base, base_local, title, class_, possible = None, "", [], d.classes.get(class_local.casefold()), []
     if names:
         base_local, quality = d.without_quality(names[-1])
-        base = d.name(base_local, ("GEM",) if gem else ("ITEM",), needs=needs, unique=names[0] if rarity == "Unique" else "", cl=class_ or "")
-        if not base and rarity == "Magic" and (inside := d.base_in(base_local)):
-            base_local, base = inside, d.name(inside, needs=needs, cl=class_ or "")
+        possible = d.possible(base_local, ("GEM",) if gem else ("ITEM",), needs=needs, unique=names[0] if rarity == "Unique" else "", cl=class_ or "")
+        if not possible and rarity == "Magic" and (inside := d.base_in(base_local)):
+            base_local, possible = inside, d.possible(inside, needs=needs, cl=class_ or "")
+        base = sure or next(iter(possible), None)
         if not base:
             unknown.append(names[-1])
         title = [quality + base if base else names[-1]]
@@ -926,7 +932,13 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
         if done:
             out.append(done)
     result = _affix_names("\n--------\n".join("\n".join(s) for s in out), rarity, base)
-    return {"text": result, "name": (poeitem.parse(result) or {}).get("name") or "?", "unknown": list(dict.fromkeys(unknown))}
+    item = poeitem.parse(result) or {}
+    if item and not sure and len(possible) > 1:
+        bases = {b[0]: b for b in (gamedata.data().get("bases") or {}).get((class_ or "").replace(" ", "_")) or []}
+        same = [bases[n] for n in possible if n in bases]
+        if same and (real := gamedata.base_of(item, same)[0]) != base:
+            return english(text, d, gem_page, real)
+    return {"text": result, "name": item.get("name") or "?", "unknown": list(dict.fromkeys(unknown))}
 
 
 def read(text: str, code: str, source=_fetch) -> dict:

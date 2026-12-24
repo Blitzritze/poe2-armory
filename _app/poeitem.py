@@ -401,6 +401,21 @@ def mod_template(line: str) -> tuple[str, list[float]]:
     return t, (values_ or [1.0])
 
 
+def base_values(item: dict) -> dict[str, list[float]]:
+    """What the base has without quality and modifiers: {"Evasion Rating": [186.0]} or {"Physical Damage": [16.0, 75.0]}. The item shows (base + added) × (1 + increased) × (1 + quality)."""
+    lines = [mod_template(clean(z)) for z in counted(item) + item["runes"] + ([] if item["mods"] else item["other"])]
+    out = {}
+    for label, shown in item["properties"]:
+        if label in ("Armour", "Evasion Rating", "Energy Shield", "Physical Damage"):
+            word, both = label.removesuffix(" Rating"), label == "Physical Damage"
+            added = [v for t, v in lines if t in (f"Adds # to # {label}", f"# to {label}", f"# to maximum {label}")]
+            more = sum(v[0] for t, v in lines if t.startswith("#% increased ") and word in t and (_LOCAL_WEAPON if both else _LOCAL_ARMOUR).fullmatch(t))
+            values_ = [_decimal(x) for x in re.findall(r"\d+(?:[.,]\d+)?", shown)]
+            share = max(.01, 1 + more / 100) * max(.01, 1 + (item["quality"] or 0) / 100)
+            out[label] = [x / share - sum(v[i] for v in added) for i, x in enumerate(values_[:2 if both else 1])]
+    return out
+
+
 def more_stats(item: dict | None) -> dict[str, list[float]]:
     """All mod lines of a piece of gear that are not already part of the fixed stats (values)."""
     out: dict[str, list[float]] = {}

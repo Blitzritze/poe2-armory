@@ -84,6 +84,24 @@ class Dictionary(unittest.TestCase):
                                                         ("Einzigartig", "Malgaros Kunstfertigkeit", "Feine Armschienen", "Stufe 54, 60 Ges", "Fine Bracers")):
                 self.assertEqual(poeitem.parse(gl.english(item(rarity, name, base, needs), d, None)["text"])["base"], expected, (name, base, needs))
 
+    def test_a_raised_level_does_not_change_the_base(self):
+        """A modifier had raised the required level to 60, and boots with the 45 Armour of the lower base were read as the higher one. Defence and damage tell them apart."""
+        names = [["Gebundene Sandalen", n, "ITEM", ""] for n in ("Laced Boots", "Bound Sandals")] + [["Straffe Armbrust", n, "ITEM", ""] for n in ("Taut Crossbow", "Tense Crossbow")]
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "names": names, "classes": {"Stiefel": "Boots", "Armbrüste": "Crossbows"},
+                           "stats": [["#% erhöhter Ausweichwert", "#% increased Evasion Rating"], ["Fügt # bis # physischen Schaden hinzu", "Adds # to # Physical Damage"], ["#% erhöhter physischer Schaden", "#% increased Physical Damage"]],
+                           "lines": [["Ausweichwert: #", "Evasion Rating: #"], ["Physischer Schaden: #-#", "Physical Damage: #-#"]]})
+        bases = {"Boots": [["Laced Boots", 16, ["dex"], {"Evasion Rating": "63"}, []], ["Bound Sandals", 54, ["dex"], {"Evasion Rating": "186"}, []]],
+                 "Crossbows": [["Tense Crossbow", 5, ["str", "dex"], {"Physical Damage": "9-16"}, []], ["Taut Crossbow", 45, ["str", "dex"], {"Physical Damage": "16-75"}, []]]}
+        with mock.patch.object(gamedata, "data", lambda: {"bases": bases}):
+            for cl, base, value, needs, lines, expected in (
+                    ("Stiefel", "Gebundene Sandalen", "Ausweichwert: 151", "Stufe 60, 23 Ges", "100% erhöhter Ausweichwert", "Laced Boots"),
+                    ("Stiefel", "Gebundene Sandalen", "Ausweichwert: 223", "Stufe 60, 72 Ges", "", "Bound Sandals"),
+                    ("Armbrüste", "Straffe Armbrust", "Physischer Schaden: 45-66", "Stufe 60, 20 Str, 20 Ges", "Fügt 10 bis 11 physischen Schaden hinzu\n100% erhöhter physischer Schaden", "Tense Crossbow"),
+                    ("Armbrüste", "Straffe Armbrust", "Physischer Schaden: 19-90", "Stufe 60, 20 Str, 20 Ges", "", "Taut Crossbow")):
+                text = f"Gegenstandsklasse: {cl}\nSeltenheit: Selten\nX Y\n{base}\n--------\nQualität: +20% (augmented)\n{value} (augmented)\n--------\nErfordert: {needs}\n--------\nGegenstandsstufe: 80\n--------\n{lines}"
+                found = gl.english(text, d, None)
+                self.assertEqual((poeitem.parse(found["text"])["base"], found["unknown"]), (expected, []), (base, value))
+
     def test_bases_of_two_classes_with_the_same_name(self):
         """“Schmiedehammer” is a mace for one hand and one for both. A modifier had raised the required level, and the one for both hands was taken although the class is on the item."""
         names = [["Schmiedehammer", "Blacksmith Maul", "ITEM", "Two Hand Mace"], ["Schmiedehammer", "Smithing Hammer", "ITEM", "One Hand Mace"]]
@@ -168,6 +186,17 @@ class Dictionary(unittest.TestCase):
                                                 "Mail Vestments (from level 26: Armour 80, Evasion Rating 70).")
         shown = gl.texts_for({"base": b}, self.d)
         self.assertEqual([(shown.get(k), v) for k, v in b["best_values"]], [("Rüstung", "80"), ("Ausweichwert", "70")])
+
+    def test_better_base_of_two_with_the_same_name(self):
+        """There are Studded Boots from level 28 and from level 54. The app always took the first ones for those that are worn."""
+        bases = [["Studded Boots", 28, ["dex"], {"Evasion Rating": "102"}, []], ["Studded Boots", 54, ["dex"], {"Evasion Rating": "186"}, []], ["Embroidered Boots", 61, ["dex"], {"Evasion Rating": "209"}, []]]
+        boots = "Item Class: Boots\nRarity: Rare\nStorm Span\nStudded Boots\n--------\nQuality: +20% (augmented)\nEvasion Rating: {} (augmented)\n--------\nRequires: Level 60, 72 Dex\n--------\nItem Level: 70\n--------\n{}"
+        with mock.patch.object(gamedata, "data", lambda: {"bases": {"Boots": bases}}):
+            for shown, line, level, expected in ((223, "+80 to maximum Life", 60, None), (223, "+80 to maximum Life", 61, (54, "Embroidered Boots")), (335, "50(43-55)% increased Evasion Rating", 61, (54, "Embroidered Boots")),
+                                                 (220, "80(74-79)% increased Evasion Rating", 61, (28, "Embroidered Boots")), (300, "+48 to Evasion Rating\n40% increased Evasion and Energy Shield\n26% increased Armour, Evasion and Energy Shield (rune)", 60, (28, "Studded Boots"))):
+                b = gamedata.better_base(poeitem.parse(boots.format(shown, line)), level)
+                self.assertEqual(b and (b["own_level"], b["best"]), expected, (shown, line))
+            self.assertTrue(gamedata.better_base(poeitem.parse(boots.format(0, "100% reduced Evasion Rating")), 61))
 
     def test_item_classes_in_a_text(self):
         """“Rings” is also a German word: “das Leben des Rings” became “das Leben des Ringe”."""
