@@ -1,5 +1,6 @@
 """What to look for: the modifiers that would help most. Run: python -m unittest discover tests"""
 import json
+import random
 import re
 import sys
 import time
@@ -13,6 +14,7 @@ import gamedata  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 import wanted  # noqa: E402
+import test_page  # noqa: E402
 from test_pob_calc import WithApp  # noqa: E402
 
 GLOVES = next(d["text"] for d in json.loads((ROOT / "tests/demo/Briarwen/kept.json").read_text(encoding="utf-8"))["items"] if "Entropy Vise" in d["text"])
@@ -198,6 +200,24 @@ class Answer(WithApp):
 
     def test_switched_off(self):
         self.assertEqual(server.pob_wanted(), {"pob": None, "pending": 0})
+
+
+class SmallEffects(test_page.Page):
+    def test_what_does_not_help_has_no_number(self):
+        """The page counted Mana more than the server does. So “Damage +0.3%” stood in grey next to a modifier that does not help."""
+        rng, keys = random.Random(1), ("mana", "mana_regen", "spirit", "move", "evade", "deflect", "block")
+        cases = [[rng.randint(0, 3), rng.randint(0, 3), *(rng.choice((0, 0, 0, 0, 0, rng.randint(1, 6))) for _ in keys)] for _ in range(150)]
+        words = self.run_page("wanted.js", test_page.PathOfBuilding.WORDS, test_page.PathOfBuilding.HERE + """
+            const [hit, hits, ...more] = given.map(x => x / 10), keys = ['mana', 'mana_regen', 'spirit', 'move', 'evade', 'deflect', 'block'];
+            const other = more.map((x, i) => ({ key: keys[i], [i < 4 ? 'percent' : 'points']: x })).filter(o => more[keys.indexOf(o.key)]);
+            return wantedShort({ skills: [{ name: 'A', hit, speed: 0, minion: false }], defence: Array(5).fill({ percent: hits }), other }, '');""", *cases)
+        helps = 0
+        for (hit, hits, *more), shown in zip(cases, words):
+            other = [{"key": k, "percent" if i < 4 else "points": x / 10} for i, (k, x) in enumerate(zip(keys, more)) if x]
+            worth = wanted.value({"skills": [{"name": "A", "minion": False, "hit": hit / 10, "speed": 0, "over_time": None}], "defence": [{"percent": hits / 10}] * 5, "other": other})
+            helps += round(worth, 1) >= .5
+            self.assertEqual(bool(shown), round(worth, 1) >= .5 or max(more) >= 5, (worth, hit, hits, more, shown))  # a whole percent always has a number
+        self.assertTrue(40 < helps < 110, helps)
 
 
 if __name__ == "__main__":

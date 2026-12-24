@@ -39,7 +39,7 @@ function wantedParts(e, choice, sign = 1) {
   add('hits', pobSurvive(e) * sign, x => L`Largest hits ${x}`, hits);
   for (const o of e.other) {
     const x = (o.percent ?? o.points ?? 0) * sign;
-    if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : 'points' in o ? x * .7 : x / (o.key === 'move' ? 1 : o.key === 'stun' ? 20 : 4), y => `${names[o.key]} ${y}`, x);
+    if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : x * ('points' in o ? .7 : { move: 1, stun: .05, mana: .15, spirit: .1 }[o.key] || .25), y => `${names[o.key]} ${y}`, x);  // as in wanted.value()
   }
   for (const [key, worth, say, unit] of [['projectiles', 10, x => L`Projectiles ${x}`, ''], ['area', .2, x => L`Area ${x}`], ['duration', .15, x => L`Duration ${x}`],
     ['cooldown', -.5, x => L`Cooldown ${x}`], ['cost', -.25, x => L`Mana cost ${x}`], ['life_cost', -1, x => L`Life cost ${x}`, '']]) {  // as in pob_calc.WORTH_SKILL
