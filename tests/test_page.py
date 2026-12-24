@@ -172,6 +172,14 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"\n\.tt \{ min-width: \d+px;", "otherwise this is not needed any more")
         self.assertRegex(css, r"\.loot-left > :last-child \{[^}]*min-width: 0;")
 
+    def test_the_passive_tree_fits_into_a_narrow_window(self):
+        """The column was at least as wide as the buttons on top of the tree. In a window of 380 pixels the last ones and the edge of the side panel were out of view. The hint in the search field ended in the middle of a letter."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        columns = re.findall(r"\.tree-stage \{[^}]*grid-template-columns: ([^;]+);", css)
+        self.assertEqual([c.startswith("minmax(0, 1fr)") for c in columns], [True, True], columns)
+        self.assertRegex(css, r"@container \(max-width: \d+px\) \{ \.tree-left, \.tree-right \{ flex-wrap: wrap; \}")
+        self.assertRegex(css, r"#tree-search \{[^}]*text-overflow: ellipsis;")
+
     def test_the_supports_of_a_skill_fit_into_a_narrow_window(self):
         """“Accelerated Growth -100% · Mana cost -85.1%, Area +71.5%” in one line made the whole tab wider than a window of 380 pixels as soon as a skill was opened, and the buttons at the top went out of view.
         An inline block goes to the next line as a whole, and only breaks if it is longer than one."""
