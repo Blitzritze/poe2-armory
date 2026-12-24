@@ -686,8 +686,10 @@ class PathOfBuilding(Page):
         shown = self.run_page("wanted.js", self.WORDS, self.EFFECTS + """
             const uneven = { ...effect({}), defence: [.5, .5, .4, .5, .4].map(percent => ({ percent })) }, both = { ...effect({ hit: 30 }) };
             both.skills = [...both.skills, { name: 'B', hit: -5, speed: 0, minion: false }];
-            console.log(JSON.stringify([uneven, effect({ hit: .3 }, [{ key: 'evade', points: .2 }], .2), effect({ projectiles: .4 }), both, effect({ hit: .4 }), effect({ hit: .1 }, [stun])].map(e => wantedShort(e, ''))));""")
-        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Largest hits +1%", "Damage +0.3%", "Projectiles +0.4", "Damage -5% – +30%", "", "Stun Threshold +9%"])
+            console.log(JSON.stringify([uneven, effect({ hit: .3 }, [{ key: 'evade', points: .2 }], .2), effect({ projectiles: .4 }), both, effect({ hit: .4 }), effect({ hit: .1 }, [stun]),
+              effect({ hit: .2, area: .2 }, [], .22), effect({}, [{ key: 'evade', points: .4 }], .18), effect({ hit: .2 }, [], .22)].map(e => wantedShort(e, ''))));""")
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Largest hits +1%", "Damage +0.3%", "Projectiles +0.4", "Damage -5% – +30%", "", "Stun Threshold +9%", "Largest hits +0.2%", "Chance to evade +0.4%", ""],
+                         "0.46 is 0.5 for the server, 0.42 is not")
 
     def test_all_tiers_in_one_line(self):
         """The chance next to it is the one of all tiers together, but “Area +40%” was only the best of them."""

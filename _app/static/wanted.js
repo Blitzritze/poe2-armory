@@ -32,10 +32,11 @@ function wantedParts(e, choice, sign = 1) {
   const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => pobTotal(s) * sign), parts = [];
   const fine = x => Math.round(x * 10) / 10, first = choice && (choice === 'survive' ? 'hits' : 'damage'), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'),
     move: L('Movement Speed'), evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block'), stun: L('Stun Threshold') };
-  const add = (key, order, say, high, low = high, unit = '%', less = false) => high > 0 && parts.push({ key, order, say, low, high, unit, less, way: less ? -sign : sign });
+  let sum = 0;
+  const add = (key, order, say, high, low = high, unit = '%', less = false) => { sum += Math.max(0, order); if (high > 0) parts.push({ key, order, say, low, high, unit, less, way: less ? -sign : sign }); };
   add('damage', Math.max(...totals), x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
-  const hits = fine(pobSurvive(e)) * sign;  // rounded like on the server, which decides what helps
-  add('hits', hits, x => L`Largest hits ${x}`, hits);
+  const hits = fine(pobSurvive(e)) * sign;
+  add('hits', pobSurvive(e) * sign, x => L`Largest hits ${x}`, hits);
   for (const o of e.other) {
     const x = (o.percent ?? o.points ?? 0) * sign;
     if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : 'points' in o ? x * .7 : x / (o.key === 'move' ? 1 : o.key === 'stun' ? 20 : 4), y => `${names[o.key]} ${y}`, x);
@@ -48,7 +49,7 @@ function wantedParts(e, choice, sign = 1) {
   // Whole numbers are enough. If small effects only help together, the biggest one stands there. The Stun Threshold comes with Life and says little then
   parts.sort((a, b) => (b.key === first) - (a.key === first) || b.order - a.order);
   const big = parts.filter(p => p.key === first || p.key !== 'stun' && (Math.round(p.high) || !p.unit)), round = p => p.unit && Math.round(p.high) ? Math.round : fine;
-  const helps = parts.reduce((sum, p) => sum + p.order, 0) >= .5;
+  const helps = fine(sum) >= .5;  // rounded once at the end, like on the server, which decides what stands in the list
   return (big.length ? big : parts.filter(p => helps || p.key === 'stun').slice(0, 1)).map(p => ({ ...p, low: round(p)(p.low), high: round(p)(p.high) })).filter(p => p.high > 0);
 }
 const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
