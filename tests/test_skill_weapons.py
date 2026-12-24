@@ -147,6 +147,13 @@ class Levels(unittest.TestCase):
     def record(self, *gems: str) -> None:
         server.write_json(server.C.skills, {"skills": [{"id": str(n), "name": server.poeitem.parse(t)["name"], "text": t, "supports": []} for n, t in enumerate(gems)]})
 
+    def test_what_to_do_with_a_gem_is_no_effect(self):
+        """The last lines of a gem say where it belongs. With a short gem such as Attrition they stood among its effects, in the tooltip and for the AI."""
+        skill = self.gem("Attrition", "Buff, Persistent", "--------", "You deal 1% more Hit damage", "--------", "Corrupted", "--------", "Skills can be managed in the Skills Panel.")
+        support = skill.replace("Skill Gems", "Support Gems").replace("Skills can be managed in the Skills Panel.", "Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill.")
+        for text in (skill, support, skill.replace("\n", "\r\n")):
+            self.assertEqual(server.gem_data(text)["effect"], ["You deal 1% more Hit damage", "Corrupted"], text)
+
     def test_every_form_of_the_line(self):
         plant, fire = self.gem("Entangle", "Spell, AoE, Physical, Plant"), self.gem("Fireball", "Spell, Projectile, Fire", "--------", "Corrupted", requires="Level 36, 70 Int")
         self.record(plant, fire)
