@@ -1251,7 +1251,7 @@
     "Known limits": "Limites connues",
     "<b>Confirmed or cancelled:</b> the log has every click, but not whether you saved it. New points appear at once, and you can undo the last change. The app asks about points you take back.": "<b>Validé ou annulé :</b> le journal contient chaque clic, mais pas si tu as enregistré. Les nouveaux points apparaissent aussitôt et tu peux annuler le dernier changement. Pour les points retirés, l’app demande.",
     "<b>Set and taken back:</b> if you do both without closing the tree, it looks like a wrong click, and the app leaves the point out.": "<b>Placé puis retiré :</b> si tu fais les deux sans fermer l’arbre, cela ressemble à un clic raté et l’app laisse le point de côté.",
-    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut et set d’armes :</b> ils ne sont pas dans le journal. L’app les prend dans ta cible, sinon elle demande l’attribut.",
+    "<b>Attribute and weapon set:</b> they are not in the log. The app takes them from your target, otherwise it asks for the attribute.": "<b>Attribut et ensemble d’armes :</b> ils ne sont pas dans le journal. L’app les prend dans ta cible, sinon elle demande l’attribut.",
     "Use the weapon of set 1": "Utiliser l’arme de l’ensemble 1",
     "Weapon set": "Ensemble d’armes",
     "Weapon set {0}": "Ensemble d’armes {0}",

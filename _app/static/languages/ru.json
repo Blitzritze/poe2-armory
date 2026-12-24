@@ -264,7 +264,7 @@
     "Nothing within {0} points makes a difference here.": "В пределах {0} очков здесь ничего не меняется.",
     "Path of Building 2 is calculating, {0} left": "Path of Building 2 считает, осталось {0}",
     "Sorted by what every point brings, with everything on the way. If there are several ways, this is the best one. The attributes on the way are not included. Point at one to see the way, click it to keep the way. Your guide comes first: it also knows what you need later.": "Отсортировано по тому, что даёт каждое очко, вместе со всем по пути. Если путей несколько, это лучший. Характеристики по пути не учтены. Наведи на строку, чтобы увидеть путь, клик его закрепит. Гайд важнее: он знает и то, что понадобится потом.",
-    "{0} ascendancy points": "Очков восхождения: {0}",
+    "{0} ascendancy points": "очков восхождения: {0}",
     "Costs <b>{0}</b>. You have <b>{1}</b> free now and can still get {2} more (at most {3}).": "Цена: <b>{0}</b>. Сейчас свободно <b>{1}</b>, можно получить ещё {2} (максимум {3}).",
     "⚠ That is {0} more than possible, even at level 100. Something has to go.": "⚠ Это на {0} больше возможного даже на 100 уровне. Чем-то придётся пожертвовать.",
     "Without taking anything back you have enough from level <b>{0}</b> on, or earlier with points from quests.": "Если ничего не сбрасывать, хватит с уровня <b>{0}</b>, а с очками за задания раньше.",
