@@ -905,9 +905,10 @@ def english(text: str, d: Dictionary, gem_page=gem_lines, sure: str = "") -> dic
     lines = gem_page(d, base) if gem and base and gem_page else []
     extra = Patterns(samples=lines) if lines else None
     effect = False  # the description of a skill gem and everything below it
+    corrupted = any(d.flags.get(z.casefold()) == "Corrupted" for s in sections[1:] for z in s)
     for number, s in enumerate(sections[1:]):
         effect = effect or gem and number > 0 and bool(s) and not _COLON.search(s[0])
-        done, i, in_mod = _gem_head(d, s, after) if gem and not number else [], 0, False
+        done, i, in_mod = _gem_head(d, s, after, corrupted) if gem and not number else [], 0, False
         s = s[len(done):]
         while i < len(s):
             z = s[i]
@@ -1173,11 +1174,12 @@ def _fixed(d: Dictionary, z: str, after) -> str | None:
     return None if words else f"{name}: {_number(value[0])}"
 
 
-def _gem_head(d: Dictionary, s: list[str], after) -> list[str]:
+def _gem_head(d: Dictionary, s: list[str], after, corrupted: bool) -> list[str]:
     """The first lines of a skill gem: its tags and where its level comes from. [] if they look different than expected.
 
     “12 (augmented)” is followed by lines such as “10 Levels from Gem” and “+2 Levels from Global Modifiers”. Their words are not in any
-    source, but the numbers have to add up to the level."""
+    source, but the numbers have to add up to the level. A corruption gives or takes one level and stands before what the gear adds. With nothing
+    behind it a “+1” could be either."""
     tags = [d.tags.get(_bare(t)) for t in _TAGS.split(s[0])]
     if not all(tags):
         return []
@@ -1192,7 +1194,10 @@ def _gem_head(d: Dictionary, s: list[str], after) -> list[str]:
         parts.append((numbers[0], "(augmented)" in z))
     if parts and sum(int(n) for n, _ in parts) == int(level[0]):
         out.append(f"Level: {v}")
-        out += [f"{n} Level{'' if n == '1' else 's'} from " + ("Global Modifiers" if n[0] in "+-" else "Gem") + (" (augmented)" if mark else "") for n, mark in parts]
+        for i, (n, mark) in enumerate(parts):
+            corruption = corrupted and i == 1 and (n == "-1" or n == "+1" and len(parts) > 2)
+            source = "Corruption" if corruption else "Global Modifiers" if n[0] in "+-" else "Gem"
+            out.append(f"{n} Level{'' if n.strip('+-') == '1' else 's'} from {source}" + (" (augmented)" if mark else ""))
     return out
 
 

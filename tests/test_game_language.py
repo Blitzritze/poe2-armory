@@ -133,6 +133,16 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(good["unknown"], [])
         self.assertNotIn("from Gem", gl.english(text.format(9), self.d, None)["text"])  # the numbers do not add up, so nothing is claimed
 
+    def test_level_of_a_corrupted_gem(self):
+        """The corruption comes right behind the level of the gem. What the gear adds is counted by the app itself, so the two must not be mixed up."""
+        text = "Gegenstandsklasse: Fertigkeitengemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: {} (augmented)\n20 Stufen A{}\n--------\nMaximal 6 Spalten{}"
+        end = "\n--------\nVerderbt"
+        for level, parts, corrupted, own in ((24, "\n+1 Stufe B (augmented)\n+3 Stufen C (augmented)", end, 21), (19, "\n-1 Stufe B", end, 19), (22, "\n-1 Stufe B\n+3 Stufen C (augmented)", end, 19),
+                                             (24, "\n+1 Stufe C (augmented)\n+3 Stufen D (augmented)", "", 20), (23, "\n+3 Stufen C (augmented)", end, 20), (20, "", end, 20)):
+            found = gl.english(text.format(level, parts, corrupted), self.d, None)
+            self.assertEqual((server.gem_data(found["text"])["level"], found["unknown"]), (own, []), (level, parts))
+        self.assertIn("20 Levels from Gem\n+1 Level from Corruption (augmented)\n+3 Levels from Global Modifiers (augmented)", gl.english(text.format(24, "\n+1 Stufe B (augmented)\n+3 Stufen C (augmented)", end), self.d, None)["text"])
+
     def test_effect_of_a_gem_is_only_a_text(self):
         """Two lines with the same value cannot be told apart. The effect is only there to read, so nobody is told that something is missing from the comparison."""
         text = ("Gegenstandsklasse: Unterstützungsgemmen\nSeltenheit: Gemme\nUmschlingung\n--------\nZauber, Physisch\nStufe: 12\n--------\nErfordert: Stufe 41, 86 Int\n--------\n"
