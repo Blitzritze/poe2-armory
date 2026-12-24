@@ -253,15 +253,20 @@ def compact_bytes() -> bytes:
 
 # --- Class, graph -----------------------------------------------------------------------------
 
+def _first(things: list[dict], text: str) -> dict | None:
+    """The one that is named first, as a whole word: a Witchhunter is not a Witch."""
+    places = [(m.start(), i) for i, x in enumerate(things) if (m := re.search(rf"\b{re.escape(x['name'].lower())}\b", text))]
+    return things[min(places)[1]] if places else None
+
+
 def find_class(text: str) -> tuple[dict | None, dict | None]:
     """Finds class and ascendancy of the tree data in “Druid / Oracle (…)”."""
-    k = compact()
     t = (text or "").lower()
-    class_ = next((c for c in k["classes"] if c["name"].lower() in t and c["ascendancies"]), None)
+    class_ = _first([c for c in compact()["classes"] if c["ascendancies"]], t)
     asc = None
     if class_:
         own = t.split(" (")[0]  # without the name of the build. Until 1.12.1 the app used the working titles
-        asc = next((a for a in class_["ascendancies"] if a["name"].lower() in t), None) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
+        asc = _first(class_["ascendancies"], t) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
     return class_, asc
 
 

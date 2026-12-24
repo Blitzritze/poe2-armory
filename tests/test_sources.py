@@ -400,6 +400,17 @@ class Tree(Folder):
         for text, found in (("Druid / Oracle (Seer)", "Oracle"), ("Druid / Seer (Thrashing Vines)", "Oracle"), ("Druid / Seer", "Oracle"), ("Druid (Seer)", None), ("Druid", None)):
             self.assertEqual((tree.find_class(text)[1] or {}).get("name"), found, text)
 
+    def test_a_witchhunter_is_no_witch(self):
+        """The name of this ascendancy begins with that of another class: the tree began at the start of the Witch, and the setup showed one as well."""
+        classes = [{"name": c, "start": c, "ascendancies": [{"id": a, "name": a, "start": a} for a in own]} for c, own in
+                   (("Witch", ("Infernalist", "Blood Mage", "Lich", "Abyssal Lich")), ("Templar", ()), ("Mercenary", ("Tactician", "Witchhunter")))]
+        with mock.patch.object(tree, "_COMPACT", {"nodes": {"1": {}}, "edges": [], "classes": classes}):
+            for text, *found in (("Mercenary / Witchhunter", "Mercenary", "Witchhunter"), ("Mercenary / Witchhunter (Witch slayer)", "Mercenary", "Witchhunter"), ("Mercenary", "Mercenary", None),
+                                 ("Witch / Blood Mage (Infernalist gone wrong)", "Witch", "Blood Mage"), ("Witch / Abyssal Lich", "Witch", "Abyssal Lich"), ("Witch / Lich", "Witch", "Lich"),
+                                 ("Witch (Witchhunter)", "Witch", None), ("Templar", None, None), ("", None, None), (None, None, None)):
+                self.assertEqual([x and x["name"] for x in tree.find_class(text)], found, text)
+            self.assertEqual(server.class_parts({"class": "Mercenary / Witchhunter"}), ("Mercenary", "Witchhunter"))
+
     def test_the_page_opens_without_the_data_for_a_new_short_form(self):
         tree.VERSION = "1.0.0"
         (self.dir / "compact.json").write_text('{"nodes": {"1": {}}, "format": 1}', encoding="utf-8")
