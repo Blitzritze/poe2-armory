@@ -160,6 +160,18 @@ class Answer(WithApp):
             self.assertEqual(set(s["first"]), {"", "survive", "Entangle"})
             self.assertFalse(any(s["rows"][f["row"]]["taken"] for f in s["first"].values() if f))
 
+    def test_what_the_item_adds_to_its_runes_belongs_to_its_modifiers(self):
+        """“60% increased effect of Socketed Augment Items” makes 14% of a rune 22%. The bare item has the 14% again."""
+        text = "\n".join(["Item Class: Boots", "Rarity: Rare", "Test Stride", "Rough Greaves", "--------", "Sockets: S S", "--------", "+22% to Cold Resistance (rune)", "--------",
+                          '{ Prefix Modifier "Virile" (Tier: 1) }', "+15 to maximum Life", '{ Suffix Modifier "of Horror" (Tier: 1) }', "60% increased effect of Socketed Augment Items"])
+        known, asked = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}, []
+        mod = {"kind": "prefix", "name": "Teal", "groups": ["Mana"], "text": "+(20-29) to maximum Mana", "level": 1}
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), mock.patch.object(server, "pob_choices", lambda *_: []), mock.patch.object(gamedata, "data", lambda: {"pages": {"x": {}}}), \
+                mock.patch.object(server, "read_gear", lambda: ({"boots": poeitem.parse(text)}, {"boots": text})), mock.patch.object(wanted, "possible", lambda item, level: [mod]), \
+                mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what: asked.append(poeitem.parse(what[1]))):
+            server.pob_wanted()
+        self.assertEqual([([z for m in i["mods"] for z in m["lines"]], i["runes"]) for i in asked], [([], ["+14% to Cold Resistance"]), (["+24 to maximum Mana"], ["+14% to Cold Resistance"])])
+
     def test_a_higher_limit_helps_with_the_rest_of_the_item(self):
         """The ring itself fills the resistance up. Without its modifiers a higher limit changes nothing, so it is not in the list, but it is the only thing that helps against the next death."""
         ring = 'Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n{ Suffix Modifier "of the Volcano" (Tier: 1) — Elemental, Fire, Resistance }\n+45(41-45)% to Fire Resistance'

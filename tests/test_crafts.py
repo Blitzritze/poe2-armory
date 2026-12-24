@@ -515,6 +515,20 @@ class Rules(unittest.TestCase):
         self.assertEqual(poeitem.parse(crafts.without(item, 1))["runes"], poeitem.parse(item)["runes"])
         self.assertEqual(len(poeitem.parse(crafts.with_rune(item, "+10% to Cold Resistance"))["runes"]), 2)
 
+    def test_runes_with_more_effect(self):
+        """The game shows a rune with “… increased effect of Socketed Augment Items”, so its line changes when this modifier comes or goes."""
+        runes = lambda t: poeitem.parse(t)["runes"]  # noqa: E731
+        plain = crafts.loose(text("Rare", "life", rune="+14% to Cold Resistance (rune)\nRegenerate 0.5% of maximum Life per second", sockets="S S S"))
+        horror = plain + '\n{ Suffix Modifier "of Horror" (Tier: 1) }\n60% increased effect of Socketed Augment Items'
+        item = crafts.with_effect(horror, plain)
+        self.assertEqual(runes(item), ["+22% to Cold Resistance", "Regenerate 0.8% of maximum Life per second"])
+        self.assertEqual(crafts.with_effect(item, item), item)
+        self.assertEqual(runes(crafts.with_effect(crafts.without(item, 1), item)), runes(plain), "without the modifier they give what they give elsewhere")
+        self.assertEqual(runes(crafts.with_rune(item, "+18% to Fire Resistance"))[-1], "+28% to Fire Resistance")
+        wand = plain + "\n200% increased effect of Socketed Runes"
+        self.assertIsNone(crafts.with_effect(crafts.with_rune(wand, "+18% to Fire Resistance"), wand), "nobody knows whether it is a rune or a soul core")
+        self.assertEqual(crafts.with_effect(crafts.without(wand, 0), wand), crafts.without(wand, 0))
+
 
 class App(WithApp):
     def test_every_sentence_of_the_page_exists(self):
@@ -553,6 +567,18 @@ class App(WithApp):
             for s in found:
                 s["loses"] = []
             self.assertFalse(any(s["mods"][0]["better"] for s in server.craft_advice("worn", slot)["steps"]), "it is the item you wear")
+
+    def test_runes_of_an_item_that_increases_their_effect(self):
+        """Without its modifier the runes have to be back at what they give elsewhere, or losing it would seem to cost nothing."""
+        item = text("Rare", "life", sockets="S S", rune="+22% to Cold Resistance") + '\n{ Suffix Modifier "of Horror" (Tier: 1) }\n60% increased effect of Socketed Augment Items'
+        found = [crafts._step("chaos", "loses", [{"name": "Chaos Orb", "amount": 1, "least": 0}], loses=[0, 1]), crafts._step("rune", "sure", [], mods=[{"kind": "rune", "groups": [], "level": 0, "name": "Glacial Rune", "amount": 1, "text": "+12% to Cold Resistance"}])]
+        known, asked = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}, []
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what: asked.append(poeitem.parse(what[1]))), \
+                mock.patch.object(crafts, "steps", lambda *_: found):
+            r = server.craft_steps(poeitem.parse(item), item, "gloves", "worn")
+        self.assertEqual([(len([m for m in i["mods"] if m["kind"] in ("prefix", "suffix")]), i["runes"]) for i in asked],
+                         [(2, ["+22% to Cold Resistance"]), (1, ["+22% to Cold Resistance"]), (1, ["+14% to Cold Resistance"]), (2, ["+22% to Cold Resistance", "+19% to Cold Resistance"])])
+        self.assertEqual(r["steps"][1]["mods"][0]["text"], "+12% to Cold Resistance", "in the list it is what the rune itself says")
 
     def test_no_numbers_for_a_weapon_set_without_weapons(self):
         """The guide wants something there, but nothing is worn yet, so there is nothing to compare with. Every question was an error in the log."""

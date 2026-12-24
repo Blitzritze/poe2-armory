@@ -219,6 +219,18 @@ class Checks(unittest.TestCase):
         self.assertEqual(pob_calc.item_problems(RING, d), ["+12 to maximum Life"])
         self.assertEqual(pob_calc.item_problems(FOCUS, {**there(FOCUS), "energy_shield": 11}), ["Energy Shield: 12"])
 
+    def test_runes_with_more_effect(self):
+        """In the game every rune is rounded down for itself: 28% + 28%. The program multiplies 36%."""
+        boots = "\n".join(["Item Class: Boots", "Rarity: Rare", "Test Stride", "Rough Greaves", "--------", "Sockets: S S", "--------", "+56% to Cold Resistance (rune)", "--------",
+                           '{ Suffix Modifier "of Horror" (Tier: 1) }', "60% increased effect of Socketed Augment Items"])
+        def says(text, line, runes=("Greater Glacial Rune",) * 2):
+            return pob_calc.item_problems(text, {**there(text), "lines": {**there(text)["lines"], "runeModLines": ["Bonded: +64 to maximum Life", line]}, "runes": list(runes)})
+        self.assertEqual([says(boots, f"+{n}% to Cold Resistance") for n in (55, 56, 57, 58)], [["+56% to Cold Resistance"], [], [], ["+56% to Cold Resistance"]])
+        self.assertEqual(says(boots, "+57% to Cold Resistance", []), ["+56% to Cold Resistance"], "it does not know them and counts the effect twice")
+        self.assertEqual(says(boots.replace("60% increased effect of Socketed Augment Items", "+20 to maximum Life"), "+57% to Cold Resistance"), ["+56% to Cold Resistance"])
+        life = boots.replace("+56% to Cold Resistance", "Regenerate 1.1% of maximum Life per second")
+        self.assertEqual([says(life, f"Regenerate {n}% of maximum Life per second") for n in (1.12, 1.3)], [[], ["Regenerate 1.1% of maximum Life per second"]])
+
     def test_values_of_the_game(self):
         self.assertEqual(pob_calc.different(CHARACTER["sync"], STATS), [])
         self.assertEqual(pob_calc.different(CHARACTER["sync"], {**STATS, "Life": 945, "ColdResistTotal": 24}),
@@ -1055,6 +1067,26 @@ class Real(unittest.TestCase):
                     self.assertEqual(pob_calc.item_problems(copied, item), [])
                 other = p.ask("item", 1, "Ring 1", crafts.with_quality(copied, "Cold", 20))["stats"]  # as in the crafting steps
                 self.assertEqual((other["Life"] - bare["Life"], other["ColdResistTotal"] - bare["ColdResistTotal"]), (100, 45))
+            finally:
+                p.stop()
+
+    def test_runes_with_more_effect(self):
+        """The game shows them with it, the program keeps the bare line. Without this a belt like Darkness Enthroned hid all numbers."""
+        def item(cls, base, *lines, rune, more, name="Test Stride", rarity="Rare", kind="Suffix"):
+            return "\n".join([f"Item Class: {cls}", f"Rarity: {rarity}", name, base, "--------", "Sockets: S S", "--------", f"{rune} (rune)", "--------", f"{{ {kind} Modifier }}", f"{more}% increased effect of Socketed Augment Items", *lines])
+        belt = item("Belts", "Fine Belt", "{ Unique Modifier }", "This item gains bonuses from Socketed Items as though it was a Shield", rune="Regenerate 0.8% of maximum Life per second", more=61, name="Darkness Enthroned", rarity="Unique", kind="Unique")
+        one, two = (item("Boots", "Rough Greaves", rune=f"+{n}% to Cold Resistance", more=60) for n in (22, 56))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                bare = p.ask("load", pob_calc.build(CHARACTER, {}, "None"))["stats"]
+                worn = p.ask("load", pob_calc.build(CHARACTER, {"belt": belt, "boots": one}, "None"))
+                self.assertEqual([pob_calc.item_problems(t, worn["items"][s]) for t, s in ((belt, "Belt"), (one, "Boots"))], [[], []])
+                self.assertEqual(worn["stats"]["ColdResistTotal"] - bare["ColdResistTotal"], 22)
+                new = p.ask("item", 1, "Boots", two)
+                self.assertEqual((pob_calc.item_problems(two, new["item"]), new["stats"]["ColdResistTotal"] - bare["ColdResistTotal"]), ([], 57), "28% + 28% in the game, 36% × 1.6 there")
+                wrong = p.ask("item", 1, "Boots", item("Boots", "Rough Greaves", rune="+23% to Cold Resistance", more=60))
+                self.assertEqual(pob_calc.item_problems(wrong["item"]["name"] and item("Boots", "Rough Greaves", rune="+23% to Cold Resistance", more=60), wrong["item"]), ["+23% to Cold Resistance"], "no rune gives this, so it would count the effect twice")
             finally:
                 p.stop()
 

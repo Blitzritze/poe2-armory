@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import functools
 import itertools
+import math
 import re
 
 import gamedata
@@ -118,8 +119,36 @@ def without(text: str, n: int) -> str:
     return re.sub(r"(?:-{8}\n)+(?=-{8}(?:\n|$))", "", "\n".join(out)).strip()
 
 
+_ALL = re.compile(r"^(\d+)(?:\([^)]*\))?% increased effect of Socketed Augment Items\b", re.M)
+_SOME = re.compile(r"effect of Socketed (?:Runes|Soul Cores)\b")
+_RUNE = re.compile(r"^(.+) \(rune\)$", re.M)
+
+
+def _times(line: str, by: float, whole=math.floor) -> str:
+    """The values of a rune with more effect, rounded down like in the game. Back again with math.ceil."""
+    def one(m: re.Match) -> str:
+        digits = len(m[0].partition(".")[2])
+        return f"{whole(round(float(m[0]) * by * 10 ** digits, 6)) / 10 ** digits:.{digits}f}"
+    return re.sub(r"\d+(?:\.\d+)?", one, line)
+
+
+def _more(text: str) -> float:
+    """1.6 with “60% increased effect of Socketed Augment Items”"""
+    return 1 + sum(map(int, _ALL.findall(text))) / 100
+
+
 def with_rune(text: str, line: str) -> str:
-    return text + wanted._LINE + "\n".join(f"{wanted.middle(z)} (rune)" for z in line.split(" / "))
+    """The game shows a rune with everything that increases its effect."""
+    return text + wanted._LINE + "\n".join(f"{_times(wanted.middle(z), _more(text))} (rune)" for z in line.split(" / "))
+
+
+def with_effect(text: str, before: str) -> str | None:
+    """The item after a step. If its effect on the runes has come or gone, they have other values.
+    None if only runes or only soul cores have more effect: the text of an item does not say which line is from which of them."""
+    if _SOME.search(text) and _RUNE.findall(text) != _RUNE.findall(before):
+        return None
+    old, now = _more(before), _more(text)
+    return text if now == old else _RUNE.sub(lambda m: f"{_times(_times(m[1], 1 / old, math.ceil), now)} (rune)", text)
 
 
 def with_quality(text: str, word: str, percent: int) -> str:

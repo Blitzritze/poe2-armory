@@ -303,7 +303,9 @@ def item_problems(text: str, there: dict | None) -> list[str]:
     # Equal runes are one line in one of the programs and two in the other, so their numbers are added up
     sums = lambda lines: {k: sum(float(x) for z in lines if _words(z) == k for x in re.findall(r"\d+(?:\.\d+)?", _row(z))) for k in map(_words, lines)}  # noqa: E731
     have = sums([z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")])
-    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and round(have[k], 2) != round(v, 2)]
+    # With “increased effect of Socketed Augment Items” the game rounds down every rune, the program all equal ones together. That is only if it knows them
+    more = max(0, len(there.get("runes") or []) - 1) if "effect of Socketed" in item["text"] else 0
+    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and not -.005 < have[k] - v < more * (.1 if v % 1 else 1) + .005]
     return list(dict.fromkeys(bad))
 
 

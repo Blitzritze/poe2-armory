@@ -4543,6 +4543,7 @@ def pob_wanted() -> dict:
         if not mods:
             continue
         base = wanted.bare(raw[slot])
+        base = crafts.with_effect(base, raw[slot]) or base
         before, *after = (CALCULATOR.more(asked, "like", (slot, t)) for t in (base, *(wanted.with_modifier(base, m) for m in mods)))
         own = pob_effect(before, now, n)
         missing = sum(x is None for x in (before, *after))
@@ -4627,6 +4628,8 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
 
         def effect(changed: str) -> tuple[dict | None, bool]:
             """(what it changes, whether the item is then better than the one that is worn)"""
+            if not (changed := crafts.with_effect(changed, base)):
+                return None, False
             after = CALCULATOR.more(asked, "like", (slot, changed))
             out["pending"] += after is None
             if not before or not after or set(after.get("unknown") or []) - set(before.get("unknown") or []):  # a line that it does not understand has no number
