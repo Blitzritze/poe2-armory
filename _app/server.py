@@ -3458,17 +3458,17 @@ def gem_data(text: str) -> dict:
     sockets = search(r"^Sockets: (.+)$")
     effect = [z for s in parts[3:] if s and not s[0].startswith(("Place into", "Category:"))
               for z in s if not z.startswith("Sockets:")]
-    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "",
+    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "", "corrupted": "Corrupted" in it.get("flags", []),
             "level": int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) or None,
             "quality": int(search(r"^Quality: \+(\d+)%") or 0) or None,
             "sockets": len(sockets.split()) if sockets else 0, "requirements": reqs, "colour": colour, "effect": effect[:8]}
 
 
-_LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )?Skills$")
+_LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )??(?:Skills|(?:Skill )?Gems)(?: with an? (Str|Dex|Int)\w+ requirement)?$")
 
 
-def level_bonuses(equip: dict) -> list[tuple[int, list[str]]]:
-    """“+2 to Level of all Physical Spell Skills” from the gear: (2, ["physical", "spell"])."""
+def level_bonuses(equip: dict) -> list[tuple[int, str, str]]:
+    """What the gear adds: “+2 to Level of all Physical Spell Skills” is (2, "physical spell", ""), “… Skills with a Strength requirement” is (2, "", "str")."""
     bonuses = []
     for it in equip.values():
         for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n"):
@@ -3476,14 +3476,15 @@ def level_bonuses(equip: dict) -> list[tuple[int, list[str]]]:
             z = re.sub(r"\s*\((?:implicit|enchant|rune|desecrated|fractured|crafted|augmented)\)$", "", z)
             m = _LEVEL_MOD.match(z)
             if m:
-                bonuses.append((int(m.group(1)), (m.group(2) or "").lower().split()))
+                bonuses.append((int(m[1]), (m[2] or "").lower(), (m[3] or "").lower()))
     return bonuses
 
 
-def gem_level_bonus(tags: str, bonuses: list[tuple[int, list[str]]]) -> int:
-    """As in the game: a bonus counts if the gem has all tags of the category (Physical + Spell …)."""
-    t = {x.strip().lower() for x in tags.split(",")}
-    return sum(n for n, category in bonuses if all(k in t for k in category))
+def gem_level_bonus(gem: dict, bonuses: list[tuple[int, str, str]]) -> int:
+    """As in the game: a bonus counts if the gem has all tags of the category (Physical + Spell …), or if it is the name of the skill. gem: from gem_data()."""
+    tags = {x.strip().lower() for x in gem["tags"].split(",")}
+    tags |= {k for k, there in (("elemental", tags & {"fire", "cold", "lightning"}), ("corrupted", gem["corrupted"])) if there}
+    return sum(n for n, category, attribute in bonuses if (category == gem["name"].lower() or tags.issuperset(category.split())) and (not attribute or gem["requirements"].get(attribute)))
 
 
 def gem_requirements() -> list[dict]:
@@ -3553,7 +3554,7 @@ def skills_answer() -> dict:
     def group(g: dict, name: str, weapon: bool = False) -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
                                                             "requirements": {}, "colour": None, "tags": "", "effect": []}
-        info["bonus"] = gem_level_bonus(info["tags"], bonuses) if info.get("level") else 0
+        info["bonus"] = gem_level_bonus(info, bonuses) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it

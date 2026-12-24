@@ -118,5 +118,34 @@ class Weapons(unittest.TestCase):
         self.assertIn("Bows", server.skills_in_question("Lightning Arrow?", server.state()), "it came later and is there for the next question")
 
 
+class Levels(unittest.TestCase):
+    """The level in the skills tab: the one of the gem and what the gear adds."""
+
+    setUp = Weapons.setUp
+
+    @staticmethod
+    def gem(name: str, tags: str, *lines: str, level: str = "Level: 10", requires: str = "Level 36, 37 Str, 37 Int") -> str:
+        return "\n".join(["Item Class: Skill Gems", "Rarity: Gem", name, "--------", tags, level, "--------", f"Requires: {requires}", "--------", "Sockets: G G", *lines])
+
+    def levels(self, **worn: str) -> dict[str, int]:
+        """worn: the line on an item in this slot"""
+        kinds = {"weapon": "Staves", "weapon2": "Bows", "weapon3": "Spears"}
+        head = "Item Class: {}\nRarity: Rare\nBrood Hold\nSome Base\n--------\nItem Level: 80\n--------\n{}".format
+        gear = {slot: server.poeitem.parse(head(kinds.get(slot, "Amulets"), line)) for slot, line in worn.items()}
+        with mock.patch.object(server, "read_gear", lambda *a: (gear, {})):
+            return {g["name"]: g["info"]["level"] for g in server.skills_answer()["groups"][1:]}
+
+    def record(self, *gems: str) -> None:
+        server.write_json(server.C.skills, {"skills": [{"id": str(n), "name": server.poeitem.parse(t)["name"], "text": t, "supports": []} for n, t in enumerate(gems)]})
+
+    def test_every_form_of_the_line(self):
+        plant, fire = self.gem("Entangle", "Spell, AoE, Physical, Plant"), self.gem("Fireball", "Spell, Projectile, Fire", "--------", "Corrupted", requires="Level 36, 70 Int")
+        self.record(plant, fire)
+        for line, more in (("Skills", (2, 2)), ("Spell Skills", (2, 2)), ("Fire Spell Skills", (0, 2)), ("Attack Skills", (0, 0)), ("Plant Skill Gems (rune)", (2, 0)), ("Corrupted Skill Gems", (0, 2)),
+                           ("Corrupted Spell Skill Gems", (0, 2)), ("Elemental Skills", (0, 2)), ("Entangle Skills", (2, 0)), ("Raise Zombie Gems", (0, 0)), ("Skills with a Strength requirement", (2, 0)),
+                           ("Skills with an Intelligence requirement", (2, 2)), ("Fire Skills with a Dexterity requirement", (0, 0))):
+            self.assertEqual(self.levels(amulet=f"+2(1-2) to Level of all {line}"), {"Entangle": 10 + more[0], "Fireball": 10 + more[1]}, line)
+
+
 if __name__ == "__main__":
     unittest.main()
