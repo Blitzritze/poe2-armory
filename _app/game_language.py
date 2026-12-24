@@ -1018,6 +1018,12 @@ def _magic_name(words: list[str], d: Dictionary) -> str | None:
     return None
 
 
+def _without_end(name: str) -> list[str]:
+    """“Exalted Orb-Wurf”, “Exalted Orb'” in quotation marks → also “Exalted Orb”. The whole one comes first, a name can have a hyphen as well."""
+    last = name.rfind(" ")
+    return [name, *(name[:i] for i in range(len(name) - 1, last + 1, -1) if name[i] in "-'")]
+
+
 def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set[str] = frozenset()) -> dict[str, str]:
     """{English name: name in the game} for the names of gems, currency and items in a text of the AI.
 
@@ -1025,17 +1031,20 @@ def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set
     None: the text is in another language, then every skill and unique of one word counts.
     rare: invented names of rare items. They stay whole like those of magic items, “Grim Shroud” although there is a skill called “Shroud”."""
     out: dict[str, str] = {}
-    for part in {m[0] for m in _CAPITALS.finditer(text.replace("’", "'"))}:
+    text = text.replace("’", "'")
+    for name in [n for n in d.data.get("places", {}) if ", " in n and n in text]:  # “Geonor, the Putrid Wolf”
+        out[name], text = d.place(name) or name, text.replace(name, "")
+    for part in {m[0] for m in _CAPITALS.finditer(text)}:
         words, i = part.split(" ") if "\n" not in part else part.split(), 0
         while i < len(words):
-            whole = next((n for n in range(min(9, len(words) - i), 1, -1) if " ".join(words[i:i + n]) in rare or _magic_name(words[i:i + n], d)), 0)
+            parts = lambda most, least: ((n, x) for n in range(min(most, len(words) - i), least - 1, -1) for x in _without_end(" ".join(words[i:i + n])))  # noqa: B023, E731 - used right away
+            whole = next(((n, x) for n, x in parts(9, 2) if x in rare or _magic_name(x.split(" "), d)), None)
             if whole:
-                name = " ".join(words[i:i + whole])
-                out[name] = name if name in rare else _magic_name(words[i:i + whole], d)
-                i += whole
+                n, name = whole
+                out[name] = name if name in rare else _magic_name(name.split(" "), d)
+                i += n
                 continue
-            for n in range(min(8, len(words) - i), 0, -1):
-                name = " ".join(words[i:i + n])
+            for n, name in parts(8, 1):
                 if n == 1 and single is not None and name not in single:
                     continue
                 local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM")) \

@@ -211,6 +211,17 @@ class Dictionary(unittest.TestCase):
             self.d.local_names[name] = [("Übersetzt", "ITEM")]
             self.assertEqual(gl.names_in(f"Nimm {name}, dann {name}.", self.d), {name: "Übersetzt"})
 
+    def test_names_with_something_behind_them(self):
+        """“Exalted Orb-Wurf” and 'Exalted Orb' stayed English if the name stood nowhere else in the answer."""
+        for text in ("Ein Exalted Orb-Wurf lohnt sich.", "Nimm 'Exalted Orb'.", "'Exalted Orb'를", "Exalted Orb-빌드", "Exalted Orb-Wurf-Chance"):
+            self.assertEqual(gl.names_in(text, self.d), {"Exalted Orb": "Erhabene Sphäre"}, text)
+        self.assertEqual(gl.names_in("Dein Entangle-Schaden", self.d), {"Entangle": "Umschlingung"})
+        self.assertEqual(gl.names_in("Storm Entangle-Vergleich", self.d, None, {"Storm Entangle"}), {"Storm Entangle": "Storm Entangle"})
+        self.d.local_names.update({"Two-Stone Ring": [("Zweisteinring", "ITEM")], "Water Goddess": [("Wassergöttin", "UNIQUE")]})
+        self.assertEqual(gl.names_in("Der Two-Stone Ring-Platz", self.d), {"Two-Stone Ring": "Zweisteinring"})
+        with mock.patch.dict(self.d.data, {"places": {"Halani, the Water Goddess": "Halani, die Wassergöttin"}}):
+            self.assertEqual(gl.names_in("Gegen Halani, the Water Goddess.", self.d), {"Halani, the Water Goddess": "Halani, die Wassergöttin"})
+
     def test_names_of_magic_items_stay_whole(self):
         """“Caster's Bone Wand of Havoc”: not only the part in the middle is replaced."""
         old, gamedata.affix_names = gamedata.affix_names, lambda: ({"Humming", "Sapphire"}, {"of Speed"})
