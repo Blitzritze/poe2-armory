@@ -5987,16 +5987,17 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
         return {}
     own = None
     if translation.answer_code() == "en":
-        s = read_skills()
-        own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
-    with contextlib.suppress(OSError):  # a file another program has locked: the answer of the AI is worth more than its names
+        own = set()
+        with contextlib.suppress(OSError):  # a file another program has locked: the answer of the AI is worth more than its names
+            s = read_skills()
+            own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
+    with contextlib.suppress(OSError):
         rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare" and i["base"]}
         known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
         rare.update(re.findall(r"^Rarity: Rare\n(.+)\n(?!-)", known, re.M))  # an answer names items that do not come with it
     text = "\n".join(texts)
-    # In earlier answers the headings are the names of items you do not have any more
-    rare.update(x for x in re.findall(r"^#{2,4} +([A-Z][\w'’-]+ [A-Z][\w'’-]+) *$", text, re.M)
-                if not (d.local_name(x) or d.passives.get(x) or d.place(x) or x in d.data.get("magic", {})))
+    for title in re.findall(r"^## \d{4}-\d\d-\d\d .+", text, re.M):  # earlier answers: the title names the items, and you do not have all of them any more
+        rare.update(x for x in checked_items(title, "") if x and not game_language.names_in(x, d).get(x))
     return game_language.names_in(text, d, own, rare, translation.answer_code())
 
 
