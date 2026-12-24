@@ -6563,6 +6563,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Skill not found."}, 400)
                     if d.get("action") == "target":  # the next supports you copy belong to this skill
                         name = weapon_skill(read_gear()[0]) if sid == "weapon" else group["name"]
+                        gear_mode(False)
                         STATUS["gem_mode"] = True
                         STATUS.setdefault("gem_session", [])
                         STATUS["gem_target"] = {"id": sid, "name": name, "new": True}

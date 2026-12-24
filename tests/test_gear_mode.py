@@ -1,8 +1,11 @@
 """Gear mode: copied items replace the ones that are worn. And the tiers of an item that only has values. Items and tables are made up."""
+import json
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -134,6 +137,19 @@ class GearMode(unittest.TestCase):
         self.copy(item("For Sale", more="\r\n--------\r\nNote: ~b/o 1 exalted"))
         self.copy("Item Class: Stackable Currency\r\nRarity: Currency\r\nExalted Orb\r\n--------\r\nStack Size: 7/20")
         self.assertEqual((self.worn(), len(server.read_drops())), ({"ring1": "Old One", "ring2": "Old Two"}, 2))
+
+    def test_another_mode_ends_it(self):
+        """With “Record supports” of a skill both were on, and a belt you found replaced the one you wear."""
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        for path, data in (("vendor/mode", {"on": True}), ("keep/mode", {"on": True}), ("skills/mode", {"on": True}), ("skills", {"action": "target", "id": "weapon"})):
+            with self.subTest(path), mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(server, "OFFLINE", True):
+                server.gear_mode(True)
+                request = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/{path}", json.dumps(data).encode(), {"X-Token": server.TOKEN})
+                urllib.request.urlopen(request, timeout=10).close()
+                self.assertFalse(server.STATUS["gear_mode"])
 
     def test_off(self):
         server.gear_mode(False)
