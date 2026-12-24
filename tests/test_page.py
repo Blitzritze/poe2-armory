@@ -70,6 +70,16 @@ class Guide(Page):
         self.assertEqual(shown, ["Act 3", "Act 3 (none for Act 4 yet)", "Act 3 (none for the endgame yet)"])
 
 
+    def test_the_skills_wait_for_the_state(self):
+        """If the app starts with this tab, the skills are there before the state. Until it came, the tab said “Cannot read properties of null (reading 'calculated')”."""
+        shown = self.run_page("skills.js", ["loadSkills", "renderSkills", "renderGuide", "character.js:guideAct"], self.HERE.replace("renderSkills = () => {}, ", "") + """
+            const window = {}, ATTR_SHORT = { str: 'Str', dex: 'Dex', int: 'Int' }, skillRow = x => x.name, guide = { act: '3', source: 'x.build', status: '', skills: [], missing_skills: [], later: [], hints: [], notes: '', description: '' };
+            const api = async () => ({ groups: [{ name: 'Spark' }], guide, capacity: {}, capacity_max: {}, gem_mode: false }), $$ = () => [], stayOpen = () => '', buildNote = () => '';
+            global.SKILLS = null; global.S = given;
+            return loadSkills().then(() => $('#skills-list').innerHTML ?? null);""", None, {"calculated": {"act": 3}})
+        self.assertEqual(shown, [None, "Spark"])
+
+
 class Patches(Page):
     def test_a_patch_that_is_not_there_yet(self):
         """It is no reason for the sign on the tab, and there is nothing to evaluate."""
