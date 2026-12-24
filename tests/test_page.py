@@ -184,10 +184,15 @@ class Styles(unittest.TestCase):
     def test_the_effect_stands_below_long_words(self):
         """“Zaubergeschwindigkeit” is wider than its column in a list of 300 pixels, and stood on top of “Damage +2%”."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
-        self.assertRegex(css, r"\.craft-body \{ container-type: inline-size; \}")
-        narrow = re.search(r"@container \(max-width: 4\d\dpx\) \{ (\.craft-row \{.*)", css)[1]
-        self.assertRegex(narrow, r"^\.craft-row \{ grid-template-columns: minmax\(0, 1fr\);")
+        self.assertRegex(css, r"\.craft-body, #wanted \{ container-type: inline-size; \}")
+        narrow = re.search(r"@container \(max-width: 4\d\dpx\) \{ (\.craft-row, .*)", css)[1]
+        self.assertRegex(narrow, r"^\.craft-row, \.want-row, \.want-first \{ grid-template-columns: minmax\(0, 1fr\);")
         self.assertRegex(narrow, r"\.craft-line \{ grid-template-columns: \d\dpx minmax\(0, 1fr\);.*\.craft-line > \.want-effect \{ grid-column: 2; \}")
+
+    def test_long_names_of_passives(self):
+        """“Kreaturen-Wiederbelebungsgeschwindigkeit” is wider than its column in “What is not included?”, in a window of any size."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.about-row \{ display: grid; grid-template-columns: minmax\(\d+px, \d+%\) minmax\(0, 1fr\); overflow-wrap: break-word;")
 
     def test_a_long_title_stays_next_to_its_arrow(self):
         """A step with several bones does not fit into one line. A title as wide as the box went below its arrow."""
