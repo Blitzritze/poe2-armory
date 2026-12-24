@@ -18,27 +18,37 @@ window.loadWanted = (on = !$('#wanted-part').hidden) => {
 };
 // The two biggest effects in a few words, the damage of all skills together
 function wantedShort(e, choice) {
-  return wantedParts(e, choice).slice(0, 2).map(p => p.say(p.low === p.high ? percentSpan(p.high) : `<span class="plus">+${p.low}–${p.high}%</span>`)).join(' · ');
+  return wantedParts(e, choice).slice(0, 2).map(p => p.say(wantedNumber(p))).join(' · ');
 }
-// Everything that gets better, the most useful first: [{key, low, high, say(number)}]. sign -1: everything that gets worse, with numbers above 0
+// “+5%”, or a range if the skills or the tiers of a modifier differ: “+5–20%”, for a cost “-5–20%”. If one of the skills gets worse: “-5% – +30%”
+function wantedNumber(p, low = p.low, high = p.high) {
+  const one = x => signSpan(x * p.way, p.less, p.unit);
+  if (low === high) return one(high);
+  return low < 0 ? `${one(low)} – ${one(high)}` : `<span class="plus">${p.way > 0 ? '+' : '-'}${fmt(low)}–${fmt(high)}${p.unit}</span>`;
+}
+// Everything that gets better, the most useful first: [{key, low, high, unit, say(number)}]. sign -1: everything that gets worse, with numbers above 0.
+// What is chosen always comes first, because the list is sorted by it
 function wantedParts(e, choice, sign = 1) {
-  const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => Math.round(pobTotal(s) * sign)), parts = [];
-  const add = (order, key, say, high, low = high) => parts.push({ order, key, say, low, high });
-  if (totals.some(x => x > 0)) add(Math.max(...totals), 'damage', x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
-  const hits = pobSurvive(e) * sign, names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed'),
-    evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block') };
-  if (hits >= .5) add(hits, 'hits', x => L`Largest hits ${x}`, Math.round(hits));
+  const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => pobTotal(s) * sign), parts = [];
+  const fine = x => Math.round(x * 10) / 10, first = choice && (choice === 'survive' ? 'hits' : 'damage'), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'),
+    move: L('Movement Speed'), evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block'), stun: L('Stun Threshold') };
+  const add = (key, order, say, high, low = high, unit = '%', less = false) => high > 0 && parts.push({ key, order, say, low, high, unit, less, way: less ? -sign : sign });
+  add('damage', Math.max(...totals), x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
+  const hits = fine(pobSurvive(e)) * sign;  // rounded like on the server, which decides what helps
+  add('hits', hits, x => L`Largest hits ${x}`, hits);
   for (const o of e.other) {
     const x = (o.percent ?? o.points ?? 0) * sign;
-    if (names[o.key] && Math.round(x) > 0) add('of_life' in o ? o.of_life * 4 * sign : 'points' in o ? x * .7 : x / (o.key === 'move' ? 1 : 4), o.key, y => `${names[o.key]} ${y}`, Math.round(x));
+    if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : 'points' in o ? x * .7 : x / (o.key === 'move' ? 1 : o.key === 'stun' ? 20 : 4), y => `${names[o.key]} ${y}`, x);
   }
-  for (const [key, worth] of Object.entries({ projectiles: 10, area: .2, duration: .15, cooldown: -.5, cost: -.25, life_cost: -1 })) {  // as in pob_calc.WORTH_SKILL
-    const best = skills.map(s => Math.round(s[key] || 0)).sort((a, b) => (b - a) * worth * sign)[0] || 0;
-    if (best * worth * sign > 0) add(best * worth * sign, key, () => pobSide({ [key]: best })[0], Math.abs(best));  // with its own sign: less cost is better
+  for (const [key, worth, say, unit] of [['projectiles', 10, x => L`Projectiles ${x}`, ''], ['area', .2, x => L`Area ${x}`], ['duration', .15, x => L`Duration ${x}`],
+    ['cooldown', -.5, x => L`Cooldown ${x}`], ['cost', -.25, x => L`Mana cost ${x}`], ['life_cost', -1, x => L`Life cost ${x}`, '']]) {  // as in pob_calc.WORTH_SKILL
+    const best = Math.max(...skills.map(s => (s[key] || 0) * sign * Math.sign(worth)));  // less cost is better
+    add(key, best * Math.abs(worth), say, best, best, unit, worth < 0);
   }
-  const stun = e.other.find(o => o.key === 'stun');  // comes with Life and says little then
-  if (!parts.length && stun?.percent * sign > 0) add(0, 'stun', x => `${L('Stun Threshold')} ${x}`, Math.round(stun.percent * sign));
-  return parts.sort((a, b) => b.order - a.order);
+  // Whole numbers are enough. If everything is small, only together it helps, the biggest one stands there. The Stun Threshold comes with Life and says little then
+  parts.sort((a, b) => (b.key === first) - (a.key === first) || b.order - a.order);
+  const big = parts.filter(p => p.key === first || p.key !== 'stun' && (Math.round(p.high) || !p.unit)), round = p => p.unit && Math.round(p.high) ? Math.round : fine;
+  return (big.length ? big : parts.slice(0, 1)).map(p => ({ ...p, low: round(p)(p.low), high: round(p)(p.high) })).filter(p => p.high > 0);
 }
 const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 

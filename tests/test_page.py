@@ -9,8 +9,9 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
 # Takes these functions, or constants of one line and objects, out of a script of the page and runs a scenario with them
 RUN = r"""
-const fs = require('fs'), [file, names, scenario, cases] = process.argv.slice(1), code = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');  // Git gives them other line endings on Windows
-const parts = JSON.parse(names).map(n => {
+const fs = require('fs'), path = require('path'), [file, names, scenario, cases] = process.argv.slice(1);
+const parts = JSON.parse(names).map(name => {
+  const [n, other] = name.split(':').reverse(), code = fs.readFileSync(other ? path.join(path.dirname(file), other) : file, 'utf8').replace(/\r\n/g, '\n');  // Git gives them other line endings on Windows
   const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || code.match(new RegExp(`^const ${n} = \\{\\n[^]*?^};`, 'm')) || code.match(new RegExp(`^const ${n} = .*`, 'm'));
   if (!m) throw new Error(`${n} is not in ${file}`);
   return m[0];
@@ -24,7 +25,7 @@ else (async () => { const out = []; for (const c of JSON.parse(cases)) out.push(
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class Page(unittest.TestCase):
     def run_page(self, file: str, names: list[str], scenario: str, *cases):
-        """What the scenario prints. With cases: what it returns for each of them, as “given”."""
+        """What the scenario prints. With cases: what it returns for each of them, as “given”. A name can be from another file: “app.js:fmt”."""
         r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario, *([json.dumps(cases)] if cases else [])], capture_output=True, text=True, encoding="utf-8", timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -556,9 +557,7 @@ class PathOfBuilding(Page):
 
     def test_what_a_modifier_changes_in_a_few_words(self):
         """The two biggest effects. Damage is one number, or from the smallest to the largest of all skills. The Stun Threshold comes with Life and only stands there alone."""
-        shown = self.run_page("wanted.js", ["wantedShort", "wantedParts"], """
-            const pobTotal = s => s.hit, pobSurvive = e => e.defence.reduce((n, d) => n + d.percent, 0) / 5;
-            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), percentSpan = x => `+${x}%`;
+        shown = self.run_page("wanted.js", self.WORDS, self.HERE + """
             const skill = (name, hit) => ({ name, hit, speed: 0, minion: false }), stun = { key: 'stun', percent: 9 }, fire = { percent: 50 };
             const effects = [{ skills: [skill('A', 10), skill('B', 20)], defence: [], other: [] }, { skills: [], defence: [fire], other: [stun] }, { skills: [], defence: [], other: [stun] },
               { skills: [skill('A', 5)], defence: [fire], other: [{ key: 'mana', percent: 80 }] }, { skills: [skill('A', 30), skill('B', 0)], defence: [], other: [] }];
@@ -566,29 +565,52 @@ class PathOfBuilding(Page):
         self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Damage +10–20%", "Largest hits +10%", "Stun Threshold +9%", "Mana +80% · Largest hits +10%", "Damage +0–30%", "Damage +20%"])
 
 
-    EFFECTS = """
-            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), pobTotal = s => s.hit, pobSurvive = e => e.defence.reduce((n, d) => n + d.percent, 0) / 5;
-            const percentSpan = x => `${x > 0 ? '+' : ''}${x}%`, signSpan = x => `${x > 0 ? '+' : ''}${x}`, stun = { key: 'stun', percent: 9 };
-            const pobSide = s => [s.cost && L`Mana cost ${percentSpan(s.cost)}`, s.area && L`Area ${percentSpan(s.area)}`, s.projectiles && L`Projectiles ${signSpan(s.projectiles)}`].filter(Boolean);
+    WORDS = ["wantedShort", "wantedNumber", "wantedParts", "app.js:fmt", "pob-calc.js:signSpan", "pob-more.js:pobTotal", "pob-more.js:pobSurvive"]
+    HERE = "const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), Language = { locale: 'en' };"
+    EFFECTS = HERE + """
+            const stun = { key: 'stun', percent: 9 };
             const effect = (skill, other = [], hits = 0) => ({ skills: [{ name: 'A', hit: 0, speed: 0, minion: false, ...skill }], defence: [{ percent: hits * 5 }], other });
             """
 
     def test_everything_that_counts_has_a_word(self):
         """More evasion or another projectile counted as helpful, but the player did not read why: the chance to evade, to deflect and to block and what a skill does besides damage had no words here."""
-        shown = self.run_page("wanted.js", ["wantedShort", "wantedParts"], self.EFFECTS + """
+        shown = self.run_page("wanted.js", self.WORDS, self.EFFECTS + """
             const effects = [effect({}, [{ key: 'evade', points: 2 }]), effect({}, [{ key: 'deflect', points: 1 }, stun]), effect({}, [{ key: 'block', points: 3 }], 1), effect({ projectiles: 1 }), effect({ projectiles: 1, hit: 5 }), effect({ cost: -20 }), effect({ cost: 20, area: 10 }),
               effect({ cost: 20 }), effect({}, [{ key: 'evade', points: -2 }])];
             console.log(JSON.stringify(effects.map(e => wantedShort(e, ''))));""")
         self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Chance to evade +2%", "Chance to deflect +1%", "Chance to block +3% · Largest hits +1%", "Projectiles +1", "Projectiles +1 · Damage +5%", "Mana cost -20%", "Area +10%", "", ""])
 
+    def test_the_number_the_list_is_sorted_by(self):
+        """With “Largest hits you survive” or one skill chosen, more evasion and another projectile could push it out: the list looked like it had no order."""
+        shown = self.run_page("wanted.js", self.WORDS, self.EFFECTS + """
+            const some = effect({ hit: 3, projectiles: 1 }, [{ key: 'evade', points: 5 }, { key: 'deflect', points: 3 }], 1.2), two = { ...some, skills: [...some.skills, { name: 'B', hit: -5, speed: 0, minion: false }] };
+            console.log(JSON.stringify([...['', 'A', 'survive'].map(c => wantedShort(some, c)), ...['', 'B', 'survive'].map(c => wantedShort(two, c))]));""")
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Projectiles +1 · Chance to evade +5%", "Damage +3% · Projectiles +1", "Largest hits +1% · Projectiles +1",
+                                                                      "Projectiles +1 · Chance to evade +5%", "Chance to evade +5% · Chance to deflect +3%", "Largest hits +1% · Projectiles +1"])
+
+    def test_whatever_helps_has_a_number(self):
+        """The server counts small effects together and rounds once. So “helps” stood there without a word. If one skill gains and another one loses, it was “+-5–30%”."""
+        shown = self.run_page("wanted.js", self.WORDS, self.EFFECTS + """
+            const uneven = { ...effect({}), defence: [.5, .5, .4, .5, .4].map(percent => ({ percent })) }, both = { ...effect({ hit: 30 }) };
+            both.skills = [...both.skills, { name: 'B', hit: -5, speed: 0, minion: false }];
+            console.log(JSON.stringify([uneven, effect({ hit: .3 }, [{ key: 'evade', points: .2 }], .2), effect({ projectiles: .4 }), both].map(e => wantedShort(e, ''))));""")
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Largest hits +1%", "Damage +0.3%", "Projectiles +0.4", "Damage -5% – +30%"])
+
+    def test_all_tiers_in_one_line(self):
+        """The chance next to it is the one of all tiers together, but “Area +40%” was only the best of them."""
+        shown = self.run_page("craft.js", ["craftMod", *(n if ":" in n else f"wanted.js:{n}" for n in self.WORDS)], self.EFFECTS + """
+            const craftChance = () => '', craftText = x => x, craftBetter = () => '', stayOpen = () => '', tiers = (...e) => ({ kind: 'suffix', span: 'x', value: 5, tiers: e.map((effect, n) => ({ tier: n + 1, text: 'x', value: 5, effect })) });
+            console.log(JSON.stringify([tiers(effect({ area: 40 }), effect({ area: 20 }), effect({ area: 10 })), tiers(effect({ cost: -20 }), effect({ cost: -10 })), tiers(effect({ hit: 20 }), effect({ hit: 5 })), tiers(effect({ projectiles: 2 }), effect({ projectiles: 1 }))]
+              .map(m => craftMod(m, { do: 'exalt', orbs: [] }, {}).split('</summary>')[0])));""")
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["xArea +10–40%", "xMana cost -10–20%", "xDamage +5–20%", "xProjectiles +1–2"])
+
     def test_what_goes_with_a_modifier(self):
         """The largest loss. It was “Damage 0%” or “Damage -0%” for everything that is neither damage nor a hit nor Mana, also if nothing gets worse."""
-        parts = re.search(r"^function wantedParts\(.*?^}", (STATIC / "wanted.js").read_text(encoding="utf-8").replace("\r\n", "\n"), re.M | re.S)[0]
-        shown = self.run_page("craft.js", ["wantedLoss", "craftLoss"], self.EFFECTS + parts + """
+        shown = self.run_page("craft.js", ["wantedLoss", "craftLoss", *(n if ":" in n else f"wanted.js:{n}" for n in self.WORDS)], self.EFFECTS + """
             const lost = (value, e) => craftLoss({ value, effect: e });
             console.log(JSON.stringify([lost(-9, effect({ hit: -9 }, [], -4)), lost(-9, effect({ hit: -4 }, [], -9)), lost(-.5, effect({ hit: -.5 })), lost(-1.4, effect({}, [{ key: 'evade', points: -2 }])), lost(-10, effect({ projectiles: -1 })), lost(-5, effect({ cost: 20 })),
               lost(-6, effect({ hit: -1 }, [{ key: 'mana', percent: -40 }])), lost(-6, effect({}, [{ key: 'mana', percent: -40 }])), lost(4, effect({}, [{ key: 'mana', percent: 20 }])), lost(-.4, effect({ hit: -.4 })), craftLoss({ value: null, effect: null })]));""")
-        self.assertEqual(shown, [" (Damage -9%)", " (Largest hits -9%)", " (Damage -1%)", " (Chance to evade -2%)", " (Projectiles -1)", " (Mana cost +20%)", " (Damage -1%)", " (Mana -40%)", "", "", ""])
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], [" (Damage -9%)", " (Largest hits -9%)", " (Damage -1%)", " (Chance to evade -2%)", " (Projectiles -1)", " (Mana cost +20%)", " (Damage -1%)", " (Mana -40%)", "", "", ""])
 
 
     def test_what_is_missing_most(self):

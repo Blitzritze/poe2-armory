@@ -105,8 +105,8 @@ function craftMod(m, s, d) {
   const line = `${craftText(m.span)}${'n' in m ? ` <span class="craft-weak">${L('instead of the one you lose')}</span>` : ''}${craftBetter(m, d.better)}`;
   if (m.tiers.length === 1) return `<div class="craft-line${quiet(m)}">${cells(m, tier(m.tiers[0]) + line, m.effect ? wantedShort(m.effect, '') : '')}</div>`;
   const known = m.tiers.filter(x => x.effect).map(x => wantedParts(x.effect, '')), top = known.flat().sort((a, b) => b.order - a.order)[0];
-  const values = top ? known.map(p => p.find(x => x.key === top.key) || { low: 0, high: 0 }) : [], low = Math.min(...values.map(v => v.low)), high = Math.max(...values.map(v => v.high));
-  const effect = top ? top.say(low === high ? percentSpan(high) : `<span class="plus">+${low}–${high}%</span>`) : '';
+  const values = top ? known.map(p => p.find(x => x.key === top.key) || { low: 0, high: 0 }) : [];
+  const effect = top ? top.say(wantedNumber(top, Math.min(...values.map(v => v.low)), Math.max(...values.map(v => v.high)))) : '';
   return `<details class="craft-mod${quiet(m)}" ${stayOpen(`craft-${d.key}-${s.do}-${s.orbs[0]?.name || ''}-${m.kind}-${m.span}`)}><summary class="craft-line">${cells(m, line, effect)}</summary>` +
     m.tiers.map(x => `<div class="craft-line craft-tier${quiet(x)}">${cells(x, tier(x) + craftText(x.text) + craftBetter(x, d.better), x.effect ? wantedShort(x.effect, '') : '')}</div>`).join('') + '</details>';
 }
@@ -159,7 +159,7 @@ function craftWorst(s, loses) {
 // What goes with a modifier: the largest loss in a few words, damage and the largest hits first. Empty if nothing gets worse
 function wantedLoss(e) {
   const parts = wantedParts(e, '', -1), p = parts.find(x => ['damage', 'hits'].includes(x.key)) || parts[0];
-  return p ? p.say(percentSpan(-p.high)) : '';
+  return p ? p.say(wantedNumber(p, p.high)) : '';
 }
 function craftLoss(m) {
   const say = m.effect && Math.abs(m.value) >= .5 ? wantedLoss(m.effect) : '';
