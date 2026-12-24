@@ -1097,6 +1097,28 @@ class Real(unittest.TestCase):
             finally:
                 p.stop()
 
+    def test_a_gem_is_only_taken_by_its_whole_name(self):
+        """The program completes a name like an abbreviation: a gem it does not have became another one, and so did skills of items."""
+        staff = "Item Class: Staves\nRarity: Normal\nReaping Staff\n--------\nItem Level: 78\n--------\nGrants Skill: Level 1 Reap"
+
+        def skill(name, *supports):
+            return {"name": name, "level": 1, "quality": 0, "supports": list(supports)}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                found = {}
+                for name, supports in (("alone", ()), ("Flow", ("Flow",)), ("Rakiata's Flow", ("Rakiata's Flow",))):
+                    answer = p.ask("load", pob_calc.build({**CHARACTER, "skills": [skill("Spark", *supports)]}, {"weapon": staff}, "None"))
+                    found[name] = [g["known"] for x in answer["groups"] if not x.get("source") for g in x["gems"]], p.ask("skills", 1)["skills"]
+                self.assertEqual(found["Flow"], ([True, False], found["alone"][1]))
+                self.assertNotEqual(found["Rakiata's Flow"][1], found["alone"][1])
+                p.ask("load", pob_calc.build({**CHARACTER, "skills": [skill("Spark"), skill("Reap")]}, {"weapon": staff}, "None"))
+                self.assertGreater(p.ask("skills", 1)["skills"][1].get("AverageDamage") or 0, 0, "the skill of the staff")
+                more = p.ask("supports", 1, 1, "Flow", "Rakiata's Flow", "Oisín's Oath")["with"]
+                self.assertEqual([x["known"] for x in more], [False, True, True], "it writes names without accents")
+            finally:
+                p.stop()
+
     def test_a_skill_for_empty_hands(self):
         """Nothing is in the second set, and that is why the skill works with it."""
         bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"

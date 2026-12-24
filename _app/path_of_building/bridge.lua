@@ -37,6 +37,24 @@ local function frame()
 	end
 end
 
+-- The sources complete the name of a gem like an abbreviation. So one they do not have became another one, with its numbers: “Flow” was “Rakiata's Flow”, and
+-- “Reap” of a staff “Reaper's Invocation”. Only the whole name counts. Answers whether the place to change this is still there
+local function onlyWholeNames()
+	if not common.classes["SkillsTab"] then LoadModule("Classes/SkillsTab") end
+	local tab = common.classes["SkillsTab"]
+	local find = tab and tab.FindSkillGem
+	if find then
+		function tab:FindSkillGem(name)
+			local problem, gem = find(self, name)
+			if gem and gem.name:lower() ~= name:lower() then
+				return "Unrecognised gem name '" .. name .. "'"
+			end
+			return problem, gem
+		end
+	end
+	return find
+end
+
 function commands.start()
 	dofile("Launch.lua")
 	collectgarbage("setpause", PAUSE)
@@ -63,9 +81,10 @@ function commands.start()
 	end
 	local parts = { -- what this file uses: if one of them is gone, the app has to say that this version is too new for it
 		["build.Init"] = build and build.Init, ["main.SetMode"] = main.SetMode, ["new"] = new, ["data.itemBases"] = data and data.itemBases,
+		["SkillsTab.FindSkillGem"] = onlyWholeNames(),
 	}
 	local gone = {}
-	for _, name in ipairs({ "build.Init", "main.SetMode", "new", "data.itemBases" }) do
+	for _, name in ipairs({ "build.Init", "main.SetMode", "new", "data.itemBases", "SkillsTab.FindSkillGem" }) do
 		if not parts[name] then gone[#gone + 1] = name end
 	end
 	return { version = HOST.main.versionNumber, tree = latestTreeVersion, gone = gone }
@@ -388,7 +407,8 @@ function commands.supports(set, index, ...)
 		return damage(tonumber(set), i, group)
 	end
 	local function support(name)
-		return { nameSpec = name, level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true, count = 1, corruptLevel = 0, corrupted = false,
+		return { nameSpec = sanitiseText and sanitiseText(name) or name, level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			count = 1, corruptLevel = 0, corrupted = false, -- without accents, as when they load a build
 			statSet = {}, statSetCalcs = {}, skillMinionSkillStatSetIndexLookup = {}, skillMinionSkillStatSetIndexLookupCalcs = {} }
 	end
 	local names = { ... }
