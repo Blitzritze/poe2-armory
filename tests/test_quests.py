@@ -315,6 +315,14 @@ class InTheApp(unittest.TestCase):
             got("10:20:00", "Clearfell Encampment")
         self.assertEqual(self.ticked(), ["the-crowbell", "una-s-hut"])
 
+    def test_points_in_the_town_of_an_older_act(self):
+        """You go back for a reward, or the app was closed and you are further by now. It looked among the quests of your act and ticked off the wrong one."""
+        got = self.points(3, "Deshar", "The Ardura Caravan", "Ziggurat Encampment", "Jungle Ruins")
+        got("10:00:00", "The Ardura Caravan")
+        self.assertEqual(self.ticked(), ["final-letter"])
+        got("13:00:00", "Ziggurat Encampment")
+        self.assertEqual(self.ticked(), ["final-letter", "mighty-silverfist"])
+
     def test_the_endgame_is_not_act_7(self):
         """The campaign has six acts. The message, the history and the text for the AI said “Act 7”, and for the resistances also “Act 8”."""
         with mock.patch.dict(server.STATUS, {"note": None}):

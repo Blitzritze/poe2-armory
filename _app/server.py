@@ -1173,7 +1173,7 @@ def log_answer(status: dict, char: dict) -> dict:
 
 
 def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
-    """You got passive points from a quest. Which one, the log does not say: it is the one of this area, or in a town an open one of this act whose
+    """You got passive points from a quest. Which one, the log does not say: it is the one of this area, or in a town an open one of its act whose
     area you have visited. If several are possible, the app asks."""
     known = gamedata.areas()
     area = known.get(area_id) or area_in_english(place or "", area_id)
@@ -1184,7 +1184,7 @@ def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
         just = (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
         here = [q for q in points if q.get("area") == area]
         if not here:
-            act = int(char.get("act") or 1)
+            act = campaign.area_act(area, char["quests"]) or int(char.get("act") or 1)  # you can be further by now, or back in an older act
             visited = {known.get(i) or area_in_english(n, i) for i, n in tree_log.places(GAME_LOG)}
             here = [q for q in points if q["act"] == act and (q.get("done") or q.get("area") in visited)]
         hits = [q for q in here if not q.get("done")]
