@@ -404,6 +404,18 @@ class Places(unittest.TestCase):
         gl.load_places(self.d, ["King in the Mists", "Una's Hut"], lambda url: self.source(url.replace("/King", "/The_King")), 0)
         self.assertEqual((self.d.place("King in the Mists"), self.d.place("Una's Hut")), ("Der König in den Nebeln", "Unas Hütte"), "what is not found any more stays")
 
+    def test_a_name_with_its_own_page_is_asked_again_after_the_connection_was_lost(self):
+        """The lists were loaded, then the connection was gone: at the next start the name from last week counted as found."""
+        self.d.data["places"] = {"The King in the Mists": "Der alte König", "Jungle Ruins": "Alte Ruinen"}
+
+        def cut_off(url):
+            if url.endswith("/The_King_in_the_Mists"):
+                raise OSError("no connection")
+            return self.source(url)
+        for source, name in ((cut_off, "Der alte König"), (self.source, "Der König in den Nebeln"), (lambda url: self.fail("asked again"), "Der König in den Nebeln")):
+            gl.load_places(self.d, ["The King in the Mists", "Jungle Ruins"], source, 0)
+            self.assertEqual((self.d.place("The King in the Mists"), self.d.place("Jungle Ruins")), (name, "Dschungelruinen"))
+
 
 class Recognising(unittest.TestCase):
     def test_marks_of_the_game(self):

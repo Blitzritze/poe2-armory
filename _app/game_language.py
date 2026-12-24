@@ -449,7 +449,8 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
 
     wanted: names of your own quest list. What is not on the lists can have a page of its own. Guides also use names that the game does not know."""
     there = d.data.setdefault("place_pages", [])
-    found = dict(d.data.get("places") or {}) if there else {}  # what an earlier page says counts, but not what is there from last week
+    old = set(d.data.setdefault("places_old", [] if there else list(d.data.get("places") or {})))  # from last week, in use until they are loaded again
+    found = {n: x for n, x in (d.data.get("places") or {}).items() if n not in old}  # what an earlier page says counts
     for page in PLACE_PAGES:
         if page in there:
             continue
@@ -460,6 +461,7 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
         with _LOCK:
             found = {**read_places(local, english), **found}
             d.data["places"] = {**(d.data.get("places") or {}), **found}
+            d.data["places_old"] = [n for n in d.data["places_old"] if n not in found]
             if page == REWARD_PAGE:
                 rows = [[z for part in gem_box(x) for z in part] for x in (local, english)]
                 _add(d.data["lines"], [[a, b] for a, b in zip(*rows) if b.startswith("Grants ") and a != b])
