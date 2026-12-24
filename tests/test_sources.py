@@ -579,12 +579,13 @@ class Tree(Folder):
 
     def test_saved_trees_lose_only_the_nodes_that_are_gone(self):
         saved = self.dir / "saved.json"
-        saved.write_text(json.dumps({"current": {"nodes": {"5": "main", "20": "main"}}, "target": {"nodes": {"6": "main", "21": "set1"}, "levels": {"6": [[1, 9, "main"]]}},
+        saved.write_text(json.dumps({"current": {"nodes": {"5": "main", "20": "main"}, "log": {"lost": ["7", "22"]}}, "target": {"nodes": {"6": "main", "21": "set1"}, "levels": {"6": [[1, 9, "main"]]}},
                                      "targets": {"act1": {"nodes": {"7": "main"}}}}), encoding="utf-8")
         self.assertEqual(len(tree.read(saved)["current"]["nodes"]), 2)
         tree.ensure()
         d = tree.read(saved)
         self.assertEqual((d["current"]["nodes"], d["target"]["nodes"], d["targets"]["act1"]["nodes"]), ({"20": "main"}, {"21": "set1"}, {}))
+        self.assertEqual(d["current"]["log"]["lost"], ["22"], "points of the game log without a connection: one that is gone stopped every new one")
         tree.overview(d, "Druid / Oracle", "final", 40)
         self.assertIn("1 main points", tree.summary(d, "Druid / Oracle", 3, 40))
 

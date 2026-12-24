@@ -606,6 +606,8 @@ def read(p: Path) -> dict:
         if any(k not in K for w in log.get("worlds") or [] for k in (*w.get("gone", []), *(x[0] for x in w.get("new", [])), *(c[1] for c in w.get("clicks", [])))):
             log.pop("worlds", None)
             log.pop("open", None)
+        if any(k not in K for k in log.get("lost") or []):
+            log["lost"] = [k for k in log["lost"] if k in K]
     return d
 
 
