@@ -5988,15 +5988,25 @@ def stash_names() -> list[str]:
                    for x in t.get("slots", []) if x.get("item")})
 
 
-def drops_hash() -> str:
-    parts = [texts_ready(), str(STATUS.get("pob_results", 0))]
-    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, C.tree, C.skills, gamedata.DIR / "mods.json"):
+def as_they_are(*files: Path) -> str:
+    """Another text as soon as one of these files has changed."""
+    parts = []
+    for p in files:
         try:
             st = p.stat()
             parts.append(f"{st.st_size}-{st.st_mtime_ns}")
         except FileNotFoundError:
             parts.append("empty")
     return "/".join(parts)
+
+
+def drops_hash() -> str:
+    return "/".join((texts_ready(), str(STATUS.get("pob_results", 0)), as_they_are(C.drops, C.kept, C.ai, C.gear, C.stash, C.character, C.tree, C.skills, gamedata.DIR / "mods.json")))
+
+
+def skills_status() -> str:
+    """What the skills tab shows: the levels count the gear, the guide goes by act and level, and the supports the game recommends are loaded in the background."""
+    return as_they_are(C.skills, C.gear, C.character, C.tree, C.guide_gems, gamedata.DIR / "supports.json")
 
 
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -6141,7 +6151,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),
                            **({"missing": None, "off": False, "declined": False} if is_example() else {})},  # the tour shows everything, also what is not set up yet
-                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": skills_status(),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/loading":

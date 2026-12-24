@@ -76,6 +76,22 @@ class Loot(unittest.TestCase):
             self.assertEqual(loot["drops_hash"], server.drops_hash(), "and then it is up to date")
 
 
+class Skills(unittest.TestCase):
+    def test_the_open_tab_notices_what_its_rows_depend_on(self):
+        """It only looked at the recorded gems. With the tab open, a ring with “+3 to Level of all Spell Skills”, the next level and the next act changed nothing on it."""
+        with a_server(self) as get, mock.patch.object(server, "OFFLINE", True), mock.patch.object(server.gamedata, "DIR", server.C.dir / "data"):
+            server.gamedata.DIR.mkdir()
+            seen = [json.loads(get("/api/state").content)["skills_status"]]
+            for what, change in (("gems", lambda: server.write_json(server.C.skills, {"skills": []})), ("gear", lambda: server.set_slot("ring1", "Item Class: Rings\nRarity: Rare\nLoop\nIron Ring")),
+                                 ("level", lambda: server.change_character({"level": 41})), ("act", lambda: server.change_character({"act": 4})),
+                                 ("passives", lambda: server.write_json(server.C.tree, {"current": {"nodes": {}}})), ("guide", lambda: server.write_json(server.C.guide_gems, {"acts": {}})),
+                                 ("recommended supports", lambda: server.gamedata._write("supports.json", {}))):
+                change()
+                seen.append(json.loads(get("/api/state").content)["skills_status"])
+                self.assertNotEqual(seen[-1], seen[-2], what)
+            self.assertEqual(json.loads(get("/api/state").content)["skills_status"], seen[-1], "nothing has changed")
+
+
 class Log(unittest.TestCase):
     def test_a_chat_message_stays_one_line(self):
         head = "2026/12/22 10:00:00 12345 cff945b9 [INFO Client 1234] "
