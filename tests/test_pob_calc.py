@@ -78,8 +78,8 @@ class Pretended:
             return {"lines": {"b": ["Plants are nice"], "11": ["Something of an allocated passive"]}}
         if command == "parts":
             return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
-        if command == "nodes":  # every passive brings the same
-            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(",") if x)
+        if command == "nodes":  # every passive brings the same, “7:2” only in the second weapon set
+            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(",") if x and x.partition(":")[2] in ("", str(arguments[0])))
             return {"stats": {**self.stats, "PhysicalMaximumHitTaken": 1000 + 10 * n}, "skills": [{**skill, "AverageDamage": 100 + 5 * n, "EnemyDamage": 80 + 4 * n}]}
         if command == "supports":
             with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x} for i, x in enumerate(arguments[2:], 1)]
@@ -1188,6 +1188,23 @@ class Real(unittest.TestCase):
                     self.assertEqual(p.ask("item", 2, "Weapon 1 Swap", bow)["stats"], second)
                     found.append((first, second))
                 self.assertEqual(*found)
+            finally:
+                p.stop()
+
+    def test_an_aura_and_a_passive_of_one_weapon_set(self):
+        """The skill of an item in one set also helps in the others, with the passives of its own set. One of another set made it larger as well, which it does not do in the tree of the program."""
+        gear = {"weapon": WAND, "weapon2": "Item Class: Sceptres\nRarity: Normal\nShrine Sceptre\n--------\nSpirit: 100\n--------\nItem Level: 40\n--------\nGrants Skill: Level 14 Purity of Ice"}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                p.ask("load", pob_calc.build(CHARACTER, gear, "None"))
+                # 12964: 14% increased Magnitudes, 61836 and 45354: 5% each. Each of them counts everywhere, or only in one set
+                ways = {what: ids for what, ids in (("none", ""), ("all", "12964,61836,45354"), ("first", "12964:1,61836:1,45354:1"), ("second", "12964:2,61836:2,45354:2"), ("mixed", "12964,61836:1,45354:1"))}
+                cold = {what: [p.ask("nodes", n, ids)["stats"]["ColdResistTotal"] for n in (1, 2)] for what, ids in ways.items()}
+                self.assertEqual(cold["first"], cold["none"])
+                self.assertEqual(cold["second"], cold["all"])
+                self.assertTrue(all(x < y < z for x, y, z in zip(cold["none"], cold["mixed"], cold["all"])), cold)
+                self.assertEqual([p.ask("nodes", n, "")["stats"]["ColdResistTotal"] for n in (1, 2)], cold["none"], "nothing of it stays")
             finally:
                 p.stop()
 

@@ -374,18 +374,24 @@ function commands.item(set, slot, text)
 		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }), item = describe(item) }
 end
 
--- What other passives change. ids: “1,2,3” for more, “-1” for one that is taken away, all of them together
+-- What other passives change. ids: “1,2,3” for more, “-1” for one that is taken away, “1:2” for one that only counts in weapon set 2, all of them together
 function commands.nodes(set, ids)
-	local add, remove = {}, {}
-	for sign, id in ids:gmatch("(%-?)(%d+)") do
+	local add, remove, counts = {}, {}, {}
+	for sign, id, only in ids:gmatch("(%-?)(%d+):?(%d*)") do
 		local node = build.spec.nodes[tonumber(id)]
 		if not node then
 			error("unknown passive " .. id, 0)
 		end
 		(sign == "-" and remove or add)[node] = true
+		if sign ~= "-" then counts[node] = tonumber(only) or 0 end
 	end
 	local what, grants = { addNodes = add, removeNodes = remove }, false
-	local out = { stats = stats(tonumber(set), what), skills = skills(tonumber(set), what) }
+	for node, only in pairs(counts) do counts[node], node.allocMode = node.allocMode or 0, only end
+	local ok, out = pcall(function() return { stats = stats(tonumber(set), what), skills = skills(tonumber(set), what) } end)
+	for node, before in pairs(counts) do node.allocMode = before end
+	if not ok then
+		error(plain(out), 0)
+	end
 	for _, list in ipairs({ add, remove }) do
 		for node in pairs(list) do grants = grants or node.grantedSkills ~= nil and node.grantedSkills[1] ~= nil end
 	end

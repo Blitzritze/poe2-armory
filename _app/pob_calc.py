@@ -752,8 +752,9 @@ class Calculator:
         return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
 
     def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
-        there = {n: [k.partition(":")[0] for k in ids if k.partition(":")[2] in ("", str(n))] for n in known["sets"]}
-        answers, c = {n: self.process.ask("nodes", n, ",".join(x)) if x else {"stats": known["stats_of"].get(n, known["stats"]), "skills": known["sets"][n]} for n, x in there.items()}, asked.character
+        """ids: “123”, “-123” to take it away, “123:2” if it only counts in weapon set 2. An aura of set 2 with it is there in the other sets as well, and one of set 1 does not get it."""
+        c = asked.character
+        answers = {n: self.process.ask("nodes", n, ",".join(ids)) if ids else {"stats": known["stats_of"].get(n, known["stats"]), "skills": known["sets"][n]} for n in known["sets"]}
         stats, each = next(iter(answers.values()))["stats"], {n: a["stats"] for n, a in answers.items()}
         if any(a.get("grants") for a in answers.values()):  # a skill comes or goes with them
             nodes = {k: s for k, s in c["tree"]["nodes"].items() if f"-{k}" not in ids} | {k: f"set{n}" if n else "main" for k, _, n in (x.partition(":") for x in ids) if not k.startswith("-")}
