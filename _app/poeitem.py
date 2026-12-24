@@ -386,7 +386,7 @@ _NUMBER_RX = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 # The whole line: “Break #% increased Armour” or “Allies in your Presence have #% increased Attack Speed” are not local
 _LOCAL_ARMOUR = re.compile(r"#% increased (Armour|Evasion Rating|Energy Shield|Runic Ward|Armour and Evasion|Armour and Energy Shield|"
                            r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)|# to (maximum Energy Shield|maximum Runic Ward|Evasion Rating|Armour)")
-_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus|Spirit)|"
+_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus)|"
                            r"#% to Critical (Hit Chance|Damage Bonus)|# to Accuracy Rating")
 
 
@@ -418,7 +418,7 @@ def more_stats(item: dict | None) -> dict[str, list[float]]:
         t, v = mod_template(line)
         if local_def and _LOCAL_ARMOUR.fullmatch(t):
             continue  # already part of the base value of the armour
-        if type_ == "weapon" and _LOCAL_WEAPON.fullmatch(t):
+        if type_ == "weapon" and (_LOCAL_WEAPON.fullmatch(t) or cl == "Sceptres" and t == "#% increased Spirit"):  # a rune in a bow changes the Spirit of the character
             t += " (local to the weapon)"
         old = out.get(t)
         out[t] = [a + b for a, b in zip(old, v)] if old and len(old) == len(v) else (old or v if old else v)
