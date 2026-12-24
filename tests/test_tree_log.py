@@ -57,6 +57,19 @@ class Clicks(unittest.TestCase):
         self.click("").answer(False)
         self.assertEqual(self.nodes(), "a b c")
 
+    def test_a_question_is_about_what_has_happened(self):
+        """Without y the point e is only possible as long as c is there, so “taking c back” looks cancelled. The next click shows that you have y: now the question has to name c."""
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e", "z"}, "e": {"c", "y"}, "z": {"y"}}
+        for confirmed, nodes in ((True, "a b e x y z"), (False, "a at b c x y z")):
+            with mock.patch.dict(K, {k: {"t": "normal", "n": k.upper(), "s": []} for k in "ez"}), mock.patch.dict(NB, near):
+                self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
+                self.click("-d +y"), self.click("-at -c +e", "2")
+                self.assertEqual(self.question(), ("d", "y"))
+                self.click("+z", "3")
+                self.assertEqual(self.question(), ("at c", "e"))
+                self.click("", "3").answer(confirmed)
+                self.assertEqual((self.nodes(), self.question()), (nodes, None))
+
     def test_new_points_from_before_the_last_two_changes_are_certain(self):
         for k in ("c", "x", "at"):  # none of them needs another one
             self.click(f"+{k}", k)
@@ -193,7 +206,7 @@ class Clicks(unittest.TestCase):
                 self.click("-at")
                 self.click("+at -at +x", "2")
                 self.click("+c", "3")
-                for answer, asked in zip(answers, (("at", ""), ("at", "x"))):
+                for answer, asked in zip(answers, (("at", ""), ("" if answers[0] else "at", "x"))):  # confirmed: at was gone before
                     self.assertEqual(self.question(), asked)
                     self.click("").answer(answer)
                 self.assertEqual((self.nodes(), self.question()), (nodes, None))

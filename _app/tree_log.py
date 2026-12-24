@@ -152,10 +152,10 @@ class World:
     """One possibility of what the tree in the game looks like.
 
     nodes: the tree before the current sitting. clicks: [sign, node, kind] of this sitting, as far as they can still be true. yes: the changes
-    that are the other way round here than shown."""
+    that are the other way round here than shown. means: the changes that are something else here than “open” says, {id: {"gone", "new"}}."""
 
-    def __init__(self, nodes: dict, clicks: list | None = None, yes: list | None = None):
-        self.nodes, self.clicks, self.yes = nodes, clicks or [], yes or []
+    def __init__(self, nodes: dict, clicks: list | None = None, yes: list | None = None, means: dict | None = None):
+        self.nodes, self.clicks, self.yes, self.means = nodes, clicks or [], yes or [], means or {}
 
     def states(self, tree: "Follower") -> list[dict]:
         """The tree at the beginning of the sitting and after each click."""
@@ -201,7 +201,7 @@ class Follower:
         self.wish = target or {}
         self.log = current.setdefault("log", {})
         self.before = dict(current["nodes"])
-        self.worlds = [World(self._nodes(w), w.get("clicks"), w.get("yes")) for w in self.log.get("worlds") or [{}]]
+        self.worlds = [World(self._nodes(w), w.get("clicks"), w.get("yes"), w.get("means")) for w in self.log.get("worlds") or [{}]]
 
     # what is stored: only the differences to the tree that is shown
     def _nodes(self, w: dict) -> dict:
@@ -217,7 +217,7 @@ class Follower:
         for k in shown:
             if k not in old and self.K[k]["t"] == "attribute" and (choice := (self.wish.get("attributes") or {}).get(k)):
                 attributes[k] = choice
-        worlds = [{"gone": [k for k in shown if k not in w.nodes], "new": [[k, v] for k, v in w.nodes.items() if shown.get(k) != v], "clicks": w.clicks, "yes": w.yes}
+        worlds = [{"gone": [k for k in shown if k not in w.nodes], "new": [[k, v] for k, v in w.nodes.items() if shown.get(k) != v], "clicks": w.clicks, "yes": w.yes, "means": w.means}
                   for w in self.worlds]
         self.log["worlds"] = [{k: v for k, v in w.items() if v} for w in worlds]
         for k in ("worlds", "open", "lost"):
@@ -267,7 +267,7 @@ class Follower:
         """If the click is not possible now, you have cancelled in between: back to the last moment of this sitting in which it is."""
         states = w.states(self)
         n = next((n for n in range(len(states) - 1, -1, -1) if self.step(states[n], *c) is not None), None)
-        return None if n is None else World(w.nodes, [*w.clicks[:n], c], w.yes)
+        return None if n is None else World(w.nodes, [*w.clicks[:n], c], w.yes, w.means)
 
     def end_of_sitting(self, time: str) -> None:
         certain = {r["id"] for r in self.log.get("open") or [] if not r["ask"]}  # new points from the time before: nothing speaks against them
@@ -277,13 +277,15 @@ class Follower:
         for w in self.worlds:
             shown, other = w.shown(self), w.otherwise(self)
             if not other:
-                out.append(World(shown, yes=w.yes))
+                out.append(World(shown, yes=w.yes, means=w.means))
                 continue
             if not change:
                 change = {"id": max([r["id"] for r in self.log.get("open") or []], default=0) + 1, "time": time, **self.difference(shown, *other)}
             confirmed, cancelled = w.decided(self)  # the same clicks can be new points in one possibility and a rebuild in another, but your answer means the same in all of them
             first, second = (cancelled, confirmed) if change["ask"] else (confirmed, cancelled)
-            out += [World(first, yes=w.yes), World(second, yes=[*w.yes, change["id"]])]
+            here = {"gone": [k for k in cancelled if k not in confirmed], "new": [k for k in confirmed if k not in cancelled]}
+            means = w.means if {**change, **here} == change else {**w.means, str(change["id"]): here}
+            out += [World(first, yes=w.yes, means=means), World(second, yes=[*w.yes, change["id"]], means=means)]
         if change:
             self.log.setdefault("open", []).append(change)
         out.sort(key=lambda w: len(w.yes))
@@ -304,7 +306,7 @@ class Follower:
             if not yes or not no or yes == no:
                 open_.remove(r)
                 for w in worlds:
-                    w.yes = [x for x in w.yes if x != r["id"]]
+                    w.yes, w.means = [x for x in w.yes if x != r["id"]], {k: x for k, x in w.means.items() if k != str(r["id"])}
         self.log["open"] = open_
         self.worlds = list({same(w): w for w in reversed(worlds)}.values())[::-1]
 
@@ -337,14 +339,15 @@ class Follower:
         open_, w = self.log.get("open") or [], self.worlds[0]
         other = w.otherwise(self)
         now = other and {"id": None, "time": (self.log.get("until") or "")[:19], **self.difference(w.shown(self), *other)}
-        return next((r for r in open_ if r["ask"]), None) or now or (open_[-1] if open_ else None)
+        r = next((r for r in open_ if r["ask"]), None) or now or (open_[-1] if open_ else None)
+        return r and {**r, **w.means.get(str(r["id"]), {})}  # what it is in the possibility that is shown: the one it was written for can be impossible by now
 
     def answer(self, confirmed: bool) -> None:
         """Your answer to question()."""
         if not (r := self.asked()):
             return
         if r["id"] is None:
-            self.keep([World(w.decided(self)[not confirmed], yes=w.yes) for w in self.worlds])
+            self.keep([World(w.decided(self)[not confirmed], yes=w.yes, means=w.means) for w in self.worlds])
         else:  # new points are shown already, points you take back are not
             self.keep([w for w in self.worlds if (r["id"] in w.yes) == (confirmed == r["ask"])] or self.worlds)
         self._store()
@@ -355,7 +358,7 @@ class Follower:
         The time of the last click stays as it is: perhaps there is one in the log that has not been read yet."""
         shown = self.current["nodes"]
         changed = set(shown) ^ set(nodes)
-        asked = {k for r in self.log.get("open") or [] for k in (*r["gone"], *r["new"])} | {c[1] for w in self.worlds for c in w.clicks}
+        asked = {k for r in (*(self.log.get("open") or []), *(m for w in self.worlds for m in w.means.values())) for k in (*r["gone"], *r["new"])} | {c[1] for w in self.worlds for c in w.clicks}
         if everything or changed & asked or len(self.worlds) == 1 and not asked:
             self.worlds = [World(dict(nodes))]
             self.log.pop("open", None)
