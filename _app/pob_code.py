@@ -287,7 +287,7 @@ def find_bases(name: str, rarity: str, bases: dict, id_: str | None) -> list[dic
         found = bases.get(max((p for p in parts if p in bases), key=len, default="")) or []
     if chosen := [b for b in found if b["id"] == id_]:
         return chosen
-    values = lambda b: {k: v for k, v in b.items() if k not in ("id", "level", "effect")}  # noqa: E731 - the code has the level
+    values = lambda b: {k: v for k, v in b.items() if k not in ("id", "level", "effect", "marks", "unique")}  # noqa: E731 - the code has the level, and the last two do not change the text of the item
     return [b for i, b in enumerate(found) if values(b) not in [values(x) for x in found[:i]]]
 
 

@@ -348,6 +348,8 @@ class Lines(unittest.TestCase):
         twice = {"Topaz Ring": [{"id": "a", "class": "Ring"}, {"id": "b", "class": "Ring", "str": 20}]}
         code = pob_code.read(pack(build(ring(1, "+1 to Strength"), worn(Ring_1=1))))
         self.assertIn("Several bases", pob_code.gear(code, code["item_sets"][0], twice)[0]["ring1"]["problem"])
+        alike = {"Topaz Ring": [{"id": "a", "class": "Ring", "str": 20, "marks": ["fire_implicit_skill"]}, {"id": "b", "class": "Ring", "str": 20, "marks": ["cold_implicit_skill"]}, {"id": "c", "class": "Ring", "str": 20, "unique": True}]}
+        self.assertIn("20 Str", pob_code.gear(code, code["item_sets"][0], alike)[0]["ring1"]["text"], "like the three Shrine Sceptres")
         code = pob_code.read(pack(build(ring(1, "+1 to Strength", more="Base Type Id: b\n"), worn(Ring_1=1))))
         self.assertIn("20 Str", pob_code.gear(code, code["item_sets"][0], twice)[0]["ring1"]["text"])
         fire = {"Topaz Ring": [{"id": "a", "class": "Bow", "low": 1, "high": 2, "time": 800, "more": True}]}
