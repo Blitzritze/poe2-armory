@@ -1618,7 +1618,7 @@
     "Skill Gem": "Skill-Gem",
     "Ring": "Ring",
     "Act {0}": "Akt {0}",
-    "Life (incl. 2× Str)": "Leben (inkl. 2× Str)",
+    "Life (incl. {0}× Str)": "Leben (inkl. {0}× Str)",
     "+Level all Spells": "+Level alle Spells",
     "Spell crit": "Spell-Crit",
     "Life regeneration/s": "Leben-Regeneration/s",

@@ -652,7 +652,7 @@ def calculate(equip: dict, char: dict) -> dict:
 
 
 DELTA_KEYS = [
-    ("life_eq", "Life (incl. 2× Str)", ""), ("es", "Energy Shield", ""), ("ward", "Runic Ward", ""), ("evasion", "Evasion", ""),
+    ("life_eq", "Life (incl. {0}× Str)", ""), ("es", "Energy Shield", ""), ("ward", "Runic Ward", ""), ("evasion", "Evasion", ""),
     ("armour", "Armour", ""), ("mana", "Mana", ""), ("spirit", "Spirit", ""), ("ms", "Movement Speed", "%"),
     ("lvl_all", "+Level all Spells", ""), ("lvl_phys", "+Level Physical Spells", ""),
     ("spell_more", "More Spell Damage", "%"), ("spell_inc", "Increased Spell Damage", "%"),
@@ -925,7 +925,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     for k, label, unit in DELTA_KEYS:
         a, b = before["total"].get(k, 0), after["total"].get(k, 0)
         if round(b - a, 2) != 0:
-            deltas.append({"key": k, "label": label, "before": a, "after": b,
+            deltas.append({"key": k, "label": label.format(life_per_str()), "before": a, "after": b,
                            "delta": round(b - a, 2), "unit": unit})
     resi = []
     for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):

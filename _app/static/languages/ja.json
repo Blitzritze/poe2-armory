@@ -1617,7 +1617,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "指輪",
     "Act {0}": "アクト{0}",
-    "Life (incl. 2× Str)": "ライフ（筋力×2を含む）",
+    "Life (incl. {0}× Str)": "ライフ（筋力×{0}を含む）",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "ライフ自動回復／秒",

@@ -1618,7 +1618,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "Кольцо",
     "Act {0}": "Акт {0}",
-    "Life (incl. 2× Str)": "Здоровье (с учётом 2× силы)",
+    "Life (incl. {0}× Str)": "Здоровье (с учётом {0}× силы)",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "Регенерация здоровья/с",

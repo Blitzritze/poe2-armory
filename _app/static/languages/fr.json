@@ -1618,7 +1618,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "Bague",
     "Act {0}": "Acte {0}",
-    "Life (incl. 2× Str)": "Vie (2× Force incluse)",
+    "Life (incl. {0}× Str)": "Vie ({0}× Force incluse)",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "Régénération de vie/s",

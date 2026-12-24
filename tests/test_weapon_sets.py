@@ -169,6 +169,13 @@ class Sets(unittest.TestCase):
             r = {x["attr"]: x["needs"] for x in poeitem.calculate({"weapon": item(MACE2, needs="Level 20, 30 Str")}, CHAR)["requirements"]}
         self.assertEqual(r, {"level": 20, "str": 90})
 
+    def test_life_from_strength_is_named_as_it_counts(self):
+        """With Giant's Blood 10 Strength give 10 Life, and next to it stood “incl. 2× Str”. In a question to the AI as well."""
+        for names, label, life in ((set(), "Life (incl. 2× Str)", 20), ({"Giant's Blood"}, "Life (incl. 1× Str)", 10)):
+            with mock.patch.object(poeitem, "allocated", lambda: names):  # noqa: B023 - used right away
+                d = poeitem.compare(item("Gloves", mod="+10 to Strength"), {}, CHAR)["variants"][0]["deltas"][0]
+            self.assertEqual((d["key"], d["label"], d["delta"]), ("life_eq", label, life))
+
     def test_passives_that_lift_requirements(self):
         """“Ignore Attribute Requirements to equip Gloves” and “Attribute Requirements of Gems can be satisfied by your highest Attribute”"""
         char = {**CHAR, "base_attributes": {"str": 50, "dex": 90, "int": 50}, "_gems": [{"name": "Entangle", "requirements": {"level": 10, "int": 80}}]}

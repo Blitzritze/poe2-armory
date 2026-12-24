@@ -1617,7 +1617,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "แหวน",
     "Act {0}": "บทที่ {0}",
-    "Life (incl. 2× Str)": "พลังชีวิต (รวม 2× Str)",
+    "Life (incl. {0}× Str)": "พลังชีวิต (รวม {0}× Str)",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "ฟื้นฟูพลังชีวิต/วินาที",

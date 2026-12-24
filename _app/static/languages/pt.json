@@ -1618,7 +1618,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "Anel",
     "Act {0}": "Ato {0}",
-    "Life (incl. 2× Str)": "Vida (incl. 2× Força)",
+    "Life (incl. {0}× Str)": "Vida (incl. {0}× Força)",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "Regeneração de vida/s",

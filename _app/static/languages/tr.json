@@ -1618,7 +1618,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "Yüzük",
     "Act {0}": "Perde {0}",
-    "Life (incl. 2× Str)": "Can (2× Güç dâhil)",
+    "Life (incl. {0}× Str)": "Can ({0}× Güç dâhil)",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "Can yenilenmesi/sn",

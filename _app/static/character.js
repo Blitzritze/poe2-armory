@@ -164,7 +164,7 @@ function renderBuild() {
     return row(L`${attrName(a)} · ${esc(x.slot === 'gem' ? needName(x.name) : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, x.margin < 0 ? 'very-tight' : x.margin <= 3 ? 'tight' : '');
   }).join('');
   const out = [
-    row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} from Str)</span>`),
+    row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${(s.life_eq || 0) - (s.life || 0)} from Str)</span>`),
     row(LS('Energy Shield'), s.es || 0), row(L('Movement Speed'), `${s.ms || 0}%`),
   ].concat(castsSpells() ? [
     row(L('+Level Physical / all Spells'), `+${s.lvl_phys || 0} / +${s.lvl_all || 0}`),

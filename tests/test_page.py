@@ -86,6 +86,15 @@ class Panel(Page):
                 {"place": "Ziggurat Encampment"}, {"place": "Kingsmarch"}, {"place": "Zikkurat-Lager"}, {"place": ""}, {"place": "Ziggurat Encampment", "picture": 3}, {"place": "Ziggurat Encampment", "sync": None})])
         self.assertEqual(shown, [5, 4, "the server knows it", 5, 3, 3])
 
+    def test_life_from_strength(self):
+        """“What your gear gives” doubled the Strength itself. With Giant's Blood the server only counts it once."""
+        shown = self.run_page("character.js", ["renderBuild"], """
+            const box = {}, $ = () => box, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, attrName = x => x, castsSpells = () => false;
+            const S = { calculated: { requirements: [], total: { life: 100, str: 30, life_eq: given } } };
+            renderBuild();
+            return box.innerHTML.match(/\\+(\\d+) from Str/)[1];""", 160, 130, 100)
+        self.assertEqual(shown, ["60", "30", "0"])
+
     def test_a_screenshot_in_the_setup(self):
         shown = self.run_page("setup.js", ["setupPanel"], """
             const SETUP = { st: { character: { act: 1 } }, ...given }, d = setupPanel(() => 7);

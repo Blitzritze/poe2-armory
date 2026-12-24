@@ -1617,7 +1617,7 @@
     "Skill Gem": "Skill Gem",
     "Ring": "반지",
     "Act {0}": "액트 {0}",
-    "Life (incl. 2× Str)": "생명력 (힘 ×2 포함)",
+    "Life (incl. {0}× Str)": "생명력 (힘 ×{0} 포함)",
     "+Level all Spells": "+Level all Spells",
     "Spell crit": "Spell crit",
     "Life regeneration/s": "초당 생명력 재생",
