@@ -9,6 +9,7 @@ The damage is the one of the skill window of the game: a hit with full Life and 
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import ctypes
 import functools
@@ -282,8 +283,12 @@ def _words(line: str) -> str:
 
 
 def _rounded_apart(text: str, there: dict | None) -> int:
-    """With “increased effect of Socketed Augment Items” the game rounds down every rune, the program all equal ones together. How many of them can make a number larger there by one. That is only if it knows them."""
-    return max(0, len((there or {}).get("runes") or []) - 1) if "effect of Socketed" in text else 0
+    """With “increased effect of Socketed Augment Items” the game rounds down every rune, the program all with the same stat together. How many of them can make a number larger there by one. That is only if it knows them."""
+    runes = (there or {}).get("runes") or []
+    if len(runes) < 2 or "effect of Socketed" not in text:
+        return 0
+    lines = [x for x in there["lines"].get("runeModLines", []) if not x.startswith("Bonded:")]
+    return max(0, len(runes) - len(lines), *(n - 1 for n in collections.Counter(runes).values()))  # two of a rune with two lines have as many lines as runes
 
 
 def item_problems(text: str, there: dict | None) -> list[str]:

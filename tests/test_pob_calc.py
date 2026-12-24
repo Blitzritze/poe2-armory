@@ -237,6 +237,14 @@ class Checks(unittest.TestCase):
         life = boots.replace("+56% to Cold Resistance", "Regenerate 1.1% of maximum Life per second")
         self.assertEqual([says(life, f"Regenerate {n}% of maximum Life per second") for n in (1.12, 1.3)], [[], ["Regenerate 1.1% of maximum Life per second"]])
 
+    def test_only_runes_with_the_same_stat_are_rounded_together(self):
+        """Two different ones also loosened every value of the character panel by up to 1%, and an item that is not up to date went unnoticed."""
+        text = "60% increased effect of Socketed Augment Items"
+        for runes, lines, more in ((["A", "A"], ["x"], 1), (["A", "B"], ["x", "y"], 0), (["A", "B"], ["x"], 1), (["A", "A"], ["x", "y", "Bonded: z"], 1), (["A", "A", "B"], ["x", "y"], 1), (["A", "A", "A"], ["x"], 2), (["A"], ["x", "y"], 0), ([], ["x"], 0)):
+            there = {"runes": runes, "lines": {"runeModLines": lines}}
+            self.assertEqual((pob_calc._rounded_apart(text, there), pob_calc._rounded_apart("", there)), (more, 0), runes)
+        self.assertEqual(pob_calc._rounded_apart(text, None), 0)
+
     def test_runes_with_more_effect_in_the_header(self):
         """Two equal runes there are up to one percent more, and that goes into the value of the item. Two iron runes on boots still hid every number."""
         def item(cls, base, header, rune, more, quality=0):
