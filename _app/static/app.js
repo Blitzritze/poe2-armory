@@ -819,7 +819,7 @@ async function poll(force) {
       if (kp !== poll.campaign) { poll.campaign = kp; window.loadCampaign(); }
     }
     if (j.drops_hash !== poll.pob && $('#tab-character').classList.contains('active') && window.loadPobCalc) { poll.pob = j.drops_hash; window.loadPobCalc().catch(() => {}); }  // gear, level and passives count
-    if (j.drops_hash !== poll.tree && $('#tab-tree').classList.contains('active') && TREE.ready) { poll.tree = j.drops_hash; window.pobTree(); }  // and the numbers in the tree
+    if (j.skills_status !== poll.tree && $('#tab-tree').classList.contains('active') && TREE.ready) { poll.tree = j.skills_status; window.pobTree(); }  // the same for the numbers in the tree, but not with every result of Path of Building 2: they would begin again each time
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
   } catch (e) {

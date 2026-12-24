@@ -37,7 +37,7 @@ function pobGoOn(tab) {
 let pobNear = null;
 window.pobTree = () => {
   pobNodes.clear();
-  pobNodeAsked = null;
+  if (pobNodeAsked) { const { k } = pobNodeAsked; pobNodeAsked = null; pobNodeTip(k); }  // the tooltip is waiting for its numbers: ask once more
   if (TREE.way) chooseWay(treeOf('current').nodes[TREE.way.at(-1)] ? null : TREE.way.filter(k => !treeOf('current').nodes[k]));  // something was taken in the meantime
   const target = TREE.targetChoice;
   pobPoll('tree', () => '/api/pob-calc/tree' + (target ? '?target=' + encodeURIComponent(target) : ''), 'tab-tree', d => {
@@ -118,8 +118,8 @@ $('#tree-near').addEventListener('click', e => {
 // ---------- The way that was clicked: are there enough points, and which ones could be taken back? ----------
 let pobSwap = null;
 window.chooseWay = way => {
+  if (String(way) !== String(TREE.way)) pobSwap = null;  // the same way again: what is known stays until the new numbers are there
   TREE.way = way?.length ? way : null;
-  pobSwap = null;
   if (pobNear) renderPobNear();
   renderWay(); draw();
   if (!TREE.way) { pobPoll.swap = null; return; }

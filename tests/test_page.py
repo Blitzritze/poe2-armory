@@ -335,9 +335,29 @@ class Updates(Page):
             const $ = n => ({ classList: { contains: () => n === '#tab-' + given.tab } }), document = { querySelector: () => null }, isBusy = () => false, api = async () => state, loadDrops = async () => { dropsHash = state.drops_hash; };
             const window = { LANGUAGE: {}, watchLoading: rest, loadCraft: rest, loadCampaign: rest, loadSkills: () => asked.push('skills'), loadPobCalc: async () => asked.push('character'), pobTree: () => asked.push('tree') };
             const [tellRepaired, renderHeader, renderCharacter, renderInventory, renderBuild, renderGuideGear, renderStash, renderGoals, renderQuests, renderPatch, renderSettings, lootInfo, renderUpdate] = Array(13).fill(rest);
-            return (async () => { for (const hash of ['old', 'old', 'new', 'new']) { state = { drops_hash: hash, status: {}, char: {}, slot_label: {} }; await poll(); } return asked; })();""",
+            return (async () => { for (const [drops_hash, skills_status] of [[1, 'old'], [1, 'old'], [2, 'old'], [3, 'new'], [3, 'new']]) { state = { drops_hash, skills_status, status: {}, char: {}, slot_label: {} }; await poll(); } return asked; })();""",
                           *({"tab": tab, "ready": ready} for tab, ready in (("tree", True), ("tree", False), ("character", True), ("skills", True), ("loot", True))))
-        self.assertEqual(r, [["tree", "tree"], [], ["character", "character"], ["skills"], []])
+        self.assertEqual(r, [["tree"] * 2, [], ["character"] * 3, ["skills"] * 2, []], "2 is only one more result for the loot: the tree must not begin again")
+
+    def test_numbers_that_are_asked_for_again(self):
+        """The gear has changed: the tooltip that is waiting asks once more, and the chosen way keeps its numbers until the new ones are there."""
+        r = self.run_page("pob-more.js", ["pobNodeTip", "pobAskNode"], """
+            const window = {}, tip = {}, asked = [], timers = [], drawn = [], nodes = {}, renderPobNear = () => {}, draw = renderPobNear, clearTimeout = renderPobNear, pobNodeText = () => '', $ = () => null;
+            const TREE = { K: { a: { t: 'notable' }, b: { t: 'notable' } }, hover: 'a', way: null }, treeOf = () => ({ nodes }), pobInfo = { ok: true }, pobNodes = new Map(), api = async p => { asked.push(p.slice(-1)); return { pending: 0 }; }, setTimeout = f => timers.push(f), pobNearValue = {};
+            let pobNodeTimer = 0, pobNodeAsked = null, pobSwap = null, pobNear = null, answer;
+            const pobPoll = (name, path, tab, show) => { asked.push(name); if (name === 'swap') answer = show; }, renderWay = () => drawn.push(pobSwap), wait = async () => { timers.splice(0).forEach(f => f()); await new Promise(r => setImmediate(r)); };
+            const chooseWay = eval(code.match(/^window.chooseWay = [^]*?^};/m)[0]);
+            eval(code.match(/^window.pobTree = [^]*?^};/m)[0]);
+            return (async () => {
+              if (given.tip) pobNodeTip('a');
+              if (given.moved) TREE.hover = 'b';
+              if (given.way) { chooseWay(given.way); answer('first numbers'); drawn.length = 0; }
+              if (given.taken) nodes[given.taken] = 'main';
+              window.pobTree(); await wait();
+              return [asked, drawn, TREE.way, pobSwap];
+            })();""", {"tip": True}, {"tip": True, "moved": True}, {}, {"way": ["a", "b"]}, {"way": ["a", "b"], "taken": "a"}, {"way": ["a", "b"], "taken": "b"})
+        self.assertEqual(r, [[["tree", "a"], [], None, None], [["tree"], [], None, None], [["tree"], [], None, None], [["swap", "swap", "tree"], ["first numbers"], ["a", "b"], "first numbers"],
+                             [["swap", "swap", "tree"], [None], ["b"], None], [["swap", "tree"], [None], None, None]])
 
 
 class Tree(Page):
