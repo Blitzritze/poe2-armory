@@ -24,7 +24,7 @@ def page(*needs: str) -> str:
 
 LEVEL = 'Level (1<span class="ndash">—</span>90)</span>, <span>(4<span>—</span>157) Dex'
 PAGES = {"Lightning_Arrow": page(LEVEL, ' <a href="Bows">Bows</a>'), "Leap_Slam": page(LEVEL, "<a>One Hand Maces</a> , <a>Two Hand Maces</a>"), "Contagion": page(LEVEL),
-         "Ancestral_Cry": page(LEVEL, "Any Melee Martial Weapon or Unarmed"), "Entangle": page(LEVEL)}
+         "Ancestral_Cry": page(LEVEL, "Any Melee Martial Weapon or Unarmed"), "Entangle": page(LEVEL), "Shield_Charge": page(LEVEL, "Armoured Shield"), "Herald_of_Ash": page(LEVEL, "Any Martial Weapon")}
 
 
 def source(name: str) -> str:
@@ -49,7 +49,8 @@ class Weapons(unittest.TestCase):
 
     def test_reading(self):
         self.assertEqual({k: gamedata.read_weapon(v) for k, v in PAGES.items()},
-                         {"Lightning_Arrow": "Bows", "Leap_Slam": "One Hand Maces, Two Hand Maces", "Contagion": "", "Ancestral_Cry": "Any Melee Martial Weapon or Unarmed", "Entangle": ""})
+                         {"Lightning_Arrow": "Bows", "Leap_Slam": "One Hand Maces, Two Hand Maces", "Contagion": "", "Ancestral_Cry": "Any Melee Martial Weapon or Unarmed", "Entangle": "",
+                          "Shield_Charge": "Armoured Shield", "Herald_of_Ash": "Any Martial Weapon"})
         for text in ("", "<html>something else</html>", page()):
             self.assertIsNone(gamedata.read_weapon(text), "it does not say, so nothing is claimed")
 
@@ -183,6 +184,16 @@ class Levels(unittest.TestCase):
         self.assertEqual(self.levels(weapon=all_(2), weapon2=all_(3), weapon3=all_(5), amulet=all_(1)), {"Contagion": 13, "Lightning Arrow": 14})
         self.assertEqual(self.levels(weapon2=all_(3)), {"Contagion": 13, "Lightning Arrow": 13}, "nothing in the first set")
         self.assertEqual(self.levels(weapon=all_(2), offhand=all_(1), offhand2=all_(1)), {"Contagion": 13, "Lightning Arrow": 13}, "no bow at all")
+
+    def test_a_group_of_weapons(self):
+        """With a staff in the first set and a mace in the second one, a skill for any melee weapon had the levels of the staff."""
+        gamedata.load_supports(["Lightning Arrow", "Ancestral Cry", "Shield Charge", "Herald of Ash", "Contagion"], pause=0)
+        of = lambda skill, **worn: server.weapon_set_of(skill, {k: {"class": v} for k, v in worn.items()})  # noqa: E731
+        for skill, worn, number in (("Ancestral Cry", {"weapon": "Staves", "weapon2": "One Hand Maces"}, 2), ("Ancestral Cry", {"weapon": "Bows", "weapon2": "Quarterstaves"}, 2), ("Ancestral Cry", {"weapon": "Wands", "offhand2": "Shields"}, 2),
+                                    ("Ancestral Cry", {"weapon": "Staves"}, 1), ("Herald of Ash", {"weapon": "Wands", "offhand": "Foci", "weapon2": "Bows"}, 2), ("Herald of Ash", {"weapon": "Spears", "weapon2": "Bows"}, 1),
+                                    ("Shield Charge", {"weapon": "One Hand Maces", "offhand": "Bucklers", "weapon2": "One Hand Maces", "offhand2": "Shields"}, 2), ("Lightning Arrow", {"weapon": "Staves", "weapon3": "Bows"}, 3),
+                                    ("Contagion", {"weapon2": "Bows"}, 2), ("Never Loaded", {"weapon": "Staves", "weapon2": "Bows"}, 1), ("Contagion", {}, 1)):
+            self.assertEqual(of(skill, **worn), number, (skill, worn))
 
     def test_a_corruption_belongs_to_the_gem(self):
         """The game names it below the level, like the bonuses from the gear. Those are counted by the app, because they can change."""

@@ -3580,13 +3580,11 @@ def skills_answer() -> dict:
     z = state()
 
     bonuses = {n: level_bonuses(z["equip"], n) for n in poeitem.WEAPON_SETS}
-    worn_sets = [n for n, both in poeitem.WEAPON_SETS.items() if any(z["equip"].get(s) for s in both)] or [1]
 
     def group(g: dict, name: str, weapon: bool = False) -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
                                                             "requirements": {}, "colour": None, "tags": "", "effect": []}
-        # You only hold the weapons of one set. As for the damage it is the first one the skill works with
-        info["bonus"] = gem_level_bonus(info, bonuses[(weapon_sets_for(name, z["equip"]) or worn_sets)[0]]) if info.get("level") else 0
+        info["bonus"] = gem_level_bonus(info, bonuses[weapon_set_of(name, z["equip"])]) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it
@@ -5232,6 +5230,15 @@ def weapon_sets_for(skill: str, equip: dict) -> list[int] | None:
     return [n for n, both in poeitem.WEAPON_SETS.items() if any((equip.get(s) or {}).get("class") in kinds for s in both)]
 
 
+def weapon_set_of(skill: str, equip: dict) -> int:
+    """The weapon set that counts for this skill, because you only hold the weapons of one. As for the damage it is the first one the skill works with."""
+    worn = [n for n, both in poeitem.WEAPON_SETS.items() if any(equip.get(s) for s in both)] or [1]
+    words = ((gamedata.supports().get(skill) or {}).get("weapon") or "").replace(" or ", ",").split(",")
+    kinds = {c for x in map(str.strip, words) if x for c in WEAPON_GROUPS.get(x, (x,))}
+    hands = {n: [(equip.get(s) or {}).get("class", "") for s in poeitem.WEAPON_SETS[n]] for n in worn}
+    return next((n for n, (main, other) in hands.items() if main in kinds or other and other in kinds), worn[0])
+
+
 def weapon_needed(skill: str, equip: dict) -> str:
     """“needs a weapon: Bows (worn in weapon set 2)”. Empty if the game data do not say it."""
     weapon, sets = (gamedata.supports().get(skill) or {}).get("weapon"), weapon_sets_for(skill, equip)
@@ -6742,6 +6749,9 @@ FOCUS = ("spells", "attacks", "minions", "totems", "crit", "physical", "fire", "
 WEAPON_CLASSES = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
                   "Spears", "One Hand Maces", "Two Hand Maces", "One Hand Swords", "Two Hand Swords", "One Hand Axes",
                   "Two Hand Axes", "Flails", "Daggers", "Claws", "Shields", "Bucklers", "Traps")
+# What poe2db calls a group of weapons, and the classes Path of Building 2 has for those skills. "" is a hand without a weapon
+MARTIAL = frozenset(WEAPON_CLASSES) - {"Staves", "Wands", "Sceptres", "Foci", "Quivers", "Shields", "Bucklers", "Traps"}
+WEAPON_GROUPS = {"Any Martial Weapon": MARTIAL, "Any Melee Martial Weapon": MARTIAL - {"Bows", "Crossbows"}, "Unarmed": {""}, "Armoured Shield": {"Shields"}}
 STEP_IDS = ("character", "ai", "build", "gear", "character_panel", "quests", "tree", "skills", "stash")
 
 
