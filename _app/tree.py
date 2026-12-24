@@ -21,10 +21,11 @@ from pathlib import Path
 import network
 import translation
 
-VERSION = "1.0.0"  # a newer tree comes with an update of the app: raise this, then every installation loads it and keeps the old one until it is there
+VERSION = "1.0.1"  # a newer tree comes with an update of the app: raise this and COMMIT, then every installation loads it and keeps the old one until it is there
+COMMIT = "1a72b08b75823aae3110523a81f164a99511e7e7"  # of this version in GGG's export. Not every version has a tag there
 FORMAT = 4  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
-SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{VERSION}/"
+SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{COMMIT}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
 SPRITES = ("skills", "skills-disabled", "frame", "jewel")
 KINDS = ("main", "set1", "set2")

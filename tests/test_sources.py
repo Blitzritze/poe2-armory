@@ -314,6 +314,10 @@ class NewTree(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.look("Update README.md")
 
+    def test_the_tree_comes_from_a_fixed_commit(self):
+        self.assertRegex(tree.COMMIT, r"^[0-9a-f]{40}$")
+        self.assertIn(f"/{tree.COMMIT}/", tree.SOURCE)
+
 
 class Tree(Folder):
     def setUp(self):

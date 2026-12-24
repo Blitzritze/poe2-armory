@@ -66,7 +66,7 @@ Items, modifiers, gems, areas and the list of all quests are loaded by each inst
 
 | What | Where |
 |---|---|
-| **Passive tree**, classes and ascendancies | `VERSION` in `_app\tree.py`. Every installation then loads this version of GGG's export and keeps the old one until everything is there |
+| **Passive tree**, classes and ascendancies | `VERSION` and `COMMIT` in `_app\tree.py`. Every installation then loads this version of GGG's export and keeps the old one until everything is there |
 | **Permanent quest rewards** | `_app\templates\quests.json`. Keep the `id` when something changes. For a reward that no longer exists, leave `{"id": "…", "gone": true}`. Characters take over the changes, their ticks stay |
 | **Towns** | `TOWN_ACT` in `_app\campaign.py` |
 | **Crafting rules** | `steps()` in `_app\crafts.py`, and `RULES` there for the AI |
