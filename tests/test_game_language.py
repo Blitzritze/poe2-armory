@@ -250,6 +250,18 @@ class Dictionary(unittest.TestCase):
         shown = gl.texts_for({"drops": [{"comparison": {"variants": [variant]}}]}, self.d)
         self.assertEqual([shown[x] for x in (variant["warnings"][0], variant["infos"][0], variant["more"][0]["label"])], ["Drawback: 10% verlängerte Dauer", "New: 10% verlängerte Dauer", "x% erhöhter Blitzschaden"])
 
+    def test_lines_that_path_of_building_does_not_have(self):
+        """They stood there in English: “Gürtel: Path of Building 2 hat „15% increased Duration“ nicht”."""
+        self.d.local_names.update({"Arc": [("Lichtbogen", "GEM")]})
+        texts = {"Belt: Path of Building 2 does not have “15% increased Duration; +25% to Lightning Resistance”.": "Belt: Path of Building 2 does not have “15% verlängerte Dauer; +25% zu Blitzwiderstand”.",
+                 "Lines of your gear that Path of Building 2 does not count: 15% increased Duration; Something nobody knows": "Lines of your gear that Path of Building 2 does not count: 15% verlängerte Dauer; Something nobody knows",
+                 "Lines of your passives that Path of Building 2 does not count: 15% increased Duration": "Lines of your passives that Path of Building 2 does not count: 15% verlängerte Dauer",
+                 "Path of Building 2 does not know these gems, they are not counted: Arc, Echo.": "Path of Building 2 does not know these gems, they are not counted: Lichtbogen, Echo."}
+        self.assertEqual({a: self.d.compared(a) for a in texts}, texts)
+        shown = gl.texts_for({"pob": {"problems": list(texts)[:1]}, "notes": list(texts)[1:]}, self.d)
+        self.assertEqual({a: shown.get(a) for a in texts}, texts)
+        self.assertLessEqual({"pob", "notes", "problems"}, server.IN_GAME)
+
     def test_a_skill_that_is_a_normal_word(self):
         """In French “l’Arc du marchand” is his bow, and it became “l’Arc électrique”."""
         self.d.local_names.update({"Arc": [("Lichtbogen", "GEM")], "Spar": [("Rauferei", "GEM")]})

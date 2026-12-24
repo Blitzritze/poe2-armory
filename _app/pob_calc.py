@@ -788,7 +788,7 @@ class Calculator:
             if not there and slot in poeitem.CHARM_SLOTS[3:]:
                 continue  # it always keeps the first three, and takes off the others above the slots it counts. No number changes, it only counts charms that are switched on
             if bad := item_problems(text, there):
-                problems.append(f"{poeitem.SLOT_LABEL[slot]}: Path of Building 2 does not have “{'” and “'.join(bad[:3])}”.")
+                problems.append(f"{poeitem.SLOT_LABEL[slot]}: Path of Building 2 does not have “{'; '.join(bad[:3])}”.")
         problems += missing_parts(c, answer)
         unknown = {g["name"] for x in answer["groups"] if not x.get("source") for g in x["gems"] if not g["known"]}
         if unknown:

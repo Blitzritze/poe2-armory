@@ -596,6 +596,10 @@ class Calculating(unittest.TestCase):
                 self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [reason])
                 self.assertEqual(self.c.item(a, "ring2", RING), {"refused": True})
                 self.c.stop()
+        with mock.patch.object(pob_calc, "item_problems", lambda text, there: ["+1 to Life", "Something new"]):
+            a = self.asked()
+            self.assertIn("Ring 1: Path of Building 2 does not have “+1 to Life; Something new”.", self.until(lambda: self.c.character(a))["problems"], "one pair of quotation marks: they are different in every language")
+            self.c.stop()
 
     def test_a_charm_without_a_slot(self):
         """Path of Building 2 takes off the charms above the slots it counts, for example while the reward of a quest is not chosen. That changes no number: it only counts charms that are switched on."""

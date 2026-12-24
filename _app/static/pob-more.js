@@ -65,7 +65,7 @@ function renderPobNear() {
   const box = $('#tree-near'), d = pobNear;
   $('#tree-near-part').hidden = !d.pob;  // whoever does not use Path of Building 2 sees nothing of it
   if (!d.pob) { box.innerHTML = ''; return; }
-  if (d.pob.problems.length) { box.innerHTML = pobProblem() || infoBox([esc(LS(d.pob.problems[0]))]); return; }
+  if (d.pob.problems.length) { box.innerHTML = pobProblem() || infoBox([esc(pobSay(d.pob.problems[0]))]); return; }
   if (!d.near) { box.innerHTML = L('<div class="quiet small thinking">Path of Building 2 is calculating</div>'); return; }
   // The skill with the most supports is the main one, until somebody chooses another
   const skills = d.skills.slice().sort((a, b) => b.supports - a.supports);

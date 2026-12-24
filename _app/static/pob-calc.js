@@ -3,6 +3,7 @@
 //   pobHtml(variant.pob)   the lines in the comparison of an item
 //   pobSource()            what the numbers are for, once for each card
 //   loadPobCalc()          the window in the character tab: switch, enemy, checks
+const pobSay = t => LS(G(t));  // a problem or a note. The lines of an item in it are those of the game
 let pobInfo = null;  // {ok, checking, version, enemy, problems}, comes with the loot. null: switched off
 
 const POB_ENEMY = () => ({ None: L('normal monsters of your level'), Boss: L('a boss'), Pinnacle: L('a pinnacle boss') });
@@ -17,8 +18,8 @@ function pobHtml(p) {
   if (!p || p.refused || !pobInfo) return '';
   const head = L('<div class="pob-title">Damage and the largest hits you survive</div>');
   if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating</div>')}</div>`;
-  if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).join('; '))}`}</div></div>`;
-  if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(LS(p.problems[0]))}</div></div>`;
+  if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).map(G).join('; '))}`}</div></div>`;
+  if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(pobSay(p.problems[0]))}</div></div>`;
   const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy, s.cost, s.area, s.life_cost, s.duration, s.cooldown, s.projectiles].some(x => x));
   const rows = changed.map(s => pobRow(esc(gameWord(s.name)) + (s.minion ? L(' <span class="quiet small">(minions)</span>') : '') + (s.set > 1 ? L` <span class="quiet small">(set ${s.set})</span>` : ''),
     'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))
@@ -85,7 +86,7 @@ async function pobAbout() {
 // Above the loot: why there are no numbers, only if it is switched on
 function pobProblem() {
   if (!pobInfo || pobInfo.checking || pobInfo.ok) return '';
-  return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(LS(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
+  return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(pobSay(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
 }
 
 async function loadPobCalc() { renderPobCalc(await api('/api/pob-calc')); }
@@ -113,11 +114,11 @@ function renderPobCalc(p) {
       `<div id="pob-help" class="quiet small" ${openParts.has('pob-help') ? '' : 'hidden'}>${L('As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.')} ` +
       L('A single hit up to the size below leaves you alive if your Life is full. Higher is better, your weakest is red. ') + L('Copy an item in the game: the loot tab then shows how much it changes these numbers, before you equip it.') + '</div>' +
       (p.checking ? waiting : `<div class="pob-rows">${skills}</div><h4 class="char-h">${L('Largest hit you survive')}</h4><div class="value-tiles small-tiles five">${hits}</div>${pobNote()}`)
-      : p.unfinished || p.retry ? toggle + infoBox([esc(LS(p.problems[0]))])
-      : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
+      : p.unfinished || p.retry ? toggle + infoBox([esc(pobSay(p.problems[0]))])
+      : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(pobSay(x))}</li>`).join('')}</ul>` +
           L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) +
         L('<div class="button-group"><button class="button small" data-pob="again">Check again</button></div>');
-    const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(LS)].filter(Boolean);
+    const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(pobSay)].filter(Boolean);
     if (p.ok) r += `<details class="more" ${stayOpen('pob-settings')}><summary>${L('Settings and checks')}</summary>${toggle}` +
       L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
     else if (notes.length) r += L`<details class="more"><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
@@ -127,7 +128,7 @@ function renderPobCalc(p) {
   // The same switch in the settings, with what is wrong if there are no numbers. In the tour the numbers are those of the example, but the switch is yours
   const own = p.app || p;
   $('#pob-settings').innerHTML = setSwitch('data-pob-switch', L('Calculate damage and the largest hits'), own.on, !own.on ? L('Needs the free program Path of Building 2 on this PC, started once.') : !own.found ? L('Path of Building 2 was not found.') :
-    own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(LS(own.problems[0] || ''))) +
+    own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(pobSay(own.problems[0] || ''))) +
     (own.on && !own.ok && !own.checking ? `<div class="button-group"><button class="button small" data-pob-open>${L('Show')}</button></div>` : '');
   window.loadWanted?.(!!p.ok);
   clearTimeout(renderPobCalc.timer);

@@ -77,9 +77,10 @@ _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
 _VALUE = re.compile(rf"[+-]?(?:{_NUM}(?:{_RANGE})?|{_RANGE}|#)")
 _SUFFIX = re.compile(r"((?:\s*\((?:rune|augmented|unmet|enchant|implicit|crafted|fractured|desecrated|corrupted)\))+)\s*$")
 _DIRECTION = re.compile(r"%? (?:increased|reduced|more|less)\b")  # behind a value
-# Sentences of the comparison with lines of an item in them
+# Sentences with lines of an item in them: of the comparison, and what Path of Building 2 does not have or count
 _COMPARED = [re.compile(x) for x in (r"(?:New|Lost|Drawback|Drawback no longer applies): (.+)$", r"New effect: (.+) · so far: (.+)$", r"Effect: (.+) → (.+)$",
-                                     r"Trigger: (.+) \(so far: (.+)\)$", r"Different charm: (.+) → (.+) \(different")]
+                                     r"Trigger: (.+) \(so far: (.+)\)$", r"Different charm: (.+) → (.+) \(different", r"[^:]+: Path of Building 2 does not have “(.+)”\.$",
+                                     r"Lines of your (?:gear|passives) that Path of Building 2 does not count: (.+)$", r"Path of Building 2 does not know these gems, they are not counted: (.+)\.$")]
 _COLON = re.compile(r"\s*[:：]\s*")
 _TAGS = re.compile(r"\s*[,、，]\s*")
 
@@ -791,8 +792,9 @@ class Dictionary:
     def compared(self, text: str) -> str:
         """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”."""
         if m := next((m for rx in _COMPARED if (m := rx.match(text))), None):
+            between = ", " if "these gems" in m[0] else "; "
             for i in range(m.lastindex, 0, -1):
-                text = text[:m.start(i)] + "; ".join(self.shown(z) for z in m[i].split("; ")) + text[m.end(i):]
+                text = text[:m.start(i)] + between.join(self.shown(z) for z in m[i].split(between)) + text[m.end(i):]
             return text
         if m := re.match(r"(?:Requires \d+ )?(Str|Dex|Int)(?: trap: |, you would only have )", text):
             return text[:m.start(1)] + self.words[m[1].upper()][-1] + text[m.end(1):]
@@ -998,7 +1000,7 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
             for k, v in x.items():
                 if k == "tags" and isinstance(v, str):  # “Spell, AoE, Physical” of a gem
                     out.update({t: d.local_tags[t] for t in v.split(", ") if d.local_tags.get(t, t) != t})
-                elif k in ("more", "infos", "warnings") and isinstance(v, list):  # of a comparison
+                elif k in ("more", "infos", "warnings", "notes", "problems") and isinstance(v, list):  # of a comparison, and of Path of Building 2
                     lines = [z["label"] if isinstance(z, dict) else z for z in v]
                     out.update({t: z for t in lines if isinstance(t, str) and (z := d.compared(t)) != t})
                 elif k not in ("ai", "history") and not (k == "text" and poeitem.SEP in str(v)):  # not the raw text of an item
