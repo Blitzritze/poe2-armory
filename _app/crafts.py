@@ -497,7 +497,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         kinds = free("Rare")
         if kinds:
             come("exalt", "open", "Exalted Orb", kinds)
-        all_bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)]
+        all_bones = [{**b, "least": gamedata.ANCIENT_FROM if b["name"].startswith("Ancient") else 0} for b in gamedata.bones_for(item, has)] if kinds or everything else []  # with six fractured modifiers nothing can come or go
         for least in sorted({b["least"] for b in all_bones}):  # an Ancient bone does not bring the weak tiers, so it is a step of its own
             bones, special = [b for b in all_bones if b["least"] == least], [{**_entry(e), "special": True, "lord": _lord(e[0]), "weight": None} for e in data["desecrated"] if e[2] <= level]
             if kinds:

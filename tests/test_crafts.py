@@ -58,6 +58,7 @@ class Rules(unittest.TestCase):
                          (text("Rare", "life", "mana", "shield", "fire", "cold", "light"), ["desecrate", "perfect", "chaos", "annul"])):
             with self.subTest(item.split("\n")[1], n=item.count("Modifier")):
                 self.assertEqual(sorted(self.steps(item, *orbs)), sorted(do))
+        self.assertEqual(sorted(self.steps(text("Rare", "life", "mana", "shield", "fire", "cold", "light").replace("{ ", "{ Fractured "), *orbs)), [], "after the Reforging Bench everything can be fractured")
 
     def test_nothing_for_items_that_cannot_be_changed(self):
         for item in (text("Rare", "life", flags="Corrupted"), text("Rare", "life", flags="Mirrored"), text("Unique", "life"), text("Rare", "life", kind="Life Flasks"), text("Rare", flags="Unidentified")):
