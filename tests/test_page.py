@@ -127,6 +127,15 @@ class Styles(unittest.TestCase):
         window = page[page.index("async function pobAbout"):page.index("classList.add('ask-about')")]
         self.assertRegex(window, r"(?s)<div class=\"about-content\">.*about-search.*'</div>' \+ L\('<div class=\"button-group\">", "the text and the lists scroll, the button does not")
 
+    def test_the_weapon_sets_end_before_the_gloves(self):
+        """With Manifold Master there is a third button. In a window of 1366 pixels it stood 5 pixels below the gloves, in narrow ones already the second did."""
+        css, slots = (STATIC / "style.css").read_text(encoding="utf-8"), json.loads((STATIC / "layout/inventory.json").read_text(encoding="utf-8"))["slots"]
+        button, gap = float(re.search(r"\.weapon-sets button \{ min-width: min\(26px, ([\d.]+)cqw\)", css)[1]), float(re.search(r"\.weapon-sets \{[^}]*gap: min\(5px, ([\d.]+)cqw\)", css)[1])
+        left, width = map(float, re.search(r"\.weapon-sets \{[^}]*left: ([\d.]+)%;[^}]*width: ([\d.]+)%", css).groups())
+        self.assertLess(left + width / 2 + button + gap / 2, slots["gloves"][0], "two of them, in the middle below the weapon")
+        three = re.search(r"\.weapon-sets:has\(:nth-child\(3\)\) \{ left: 0; width: ([\d.]+)%; justify-content: flex-end; \}", css)
+        self.assertTrue(three and 3 * button + 2 * gap < float(three[1]) < slots["gloves"][0], "three of them")
+
     def test_the_effect_stands_below_long_words(self):
         """“Zaubergeschwindigkeit” is wider than its column in a list of 300 pixels, and stood on top of “Damage +2%”."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
