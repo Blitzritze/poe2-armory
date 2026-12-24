@@ -90,6 +90,14 @@ class Weapons(unittest.TestCase):
         for text in ("번개화살을 쓸까?", "Незараза?", "Заразаный?"):
             self.assertEqual(gamedata.skills_named(text, lambda n: shown.get(n, n)), [], f"{text}: only a part of a longer word")
 
+    def test_a_question_does_not_wait_for_the_names(self):
+        """The game has 700 skills. A pattern for each name in both languages, built anew for every question, took seconds of a whole processor."""
+        gamedata._write("names.json", {"gems": {f"SkillGem{i}": f"Skill {chr(65 + i % 26)}{i}" for i in range(700)}})
+        begin = time.process_time()
+        for _ in range(2):
+            self.assertEqual(gamedata.skills_named("Is Skill B27 better than Skill C280 or Fertigkeit C28?", lambda n: n.replace("Skill", "Fertigkeit")), ["Skill B27", "Skill C28"])
+        self.assertLess(time.process_time() - begin, .3)
+
     def test_what_the_ai_gets(self):
         sent = []
         with mock.patch.object(server, "ask_ai", lambda prompt, *a, **k: sent.append(prompt) or {"answer": "ok"}), mock.patch.object(server, "ai_history", lambda *a: None):

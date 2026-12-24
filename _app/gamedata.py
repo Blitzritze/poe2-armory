@@ -678,24 +678,27 @@ def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None
 
 
 # Thai, Japanese and Chinese have no spaces between words, and in Korean the ending of a word follows its name: “火球比閃電箭好嗎？”, “파이어볼은”
-_KOREAN = r"\uAC00-\uD7AF"
-_LETTER = rf"[^\W\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF{_KOREAN}]"
+_KOREAN = re.compile(r"[\uAC00-\uD7AF]")
+_LETTER = re.compile(r"[^\W\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]")
 
 
-def _as_a_word(name: str) -> str:
-    """Pattern for this name if it is not only a part of a longer word: “Ice”, but not in “Icecold”."""
-    begin = f"(?<!{_LETTER})" if re.match(_LETTER, name) else f"(?<![{_KOREAN}])" if re.match(f"[{_KOREAN}]", name) else ""
-    return begin + re.escape(name) + (f"(?!{_LETTER})" if re.search(_LETTER + "$", name) else "")
+def _place_of(name: str, text: str) -> int:
+    """Where this name stands in the text, which has a space at both ends. Only as a word of its own: “Ice”, but not in “Icecold”. -1 if it does not.
+    There are 700 names, so no pattern is built for each of them: that took seconds."""
+    at = text.find(name)
+    while at >= 0 and (any(same.match(name) and same.match(text[at - 1]) for same in (_LETTER, _KOREAN)) or _LETTER.match(name[-1]) and _LETTER.match(text[at + len(name)])):
+        at = text.find(name, at + 1)
+    return at
 
 
 def skills_named(text: str, shown=lambda n: n) -> list[str]:
     """Skill gems whose name is in this text. shown: the name in the language of the game."""
     low, found = f" {text.lower()} ", []
     for n in sorted({n for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")}, key=len, reverse=True):
-        for x in {n, shown(n)}:
-            if m := re.search(_as_a_word(x.lower()), low):
-                found.append((m.start(), n))
-                low = low[:m.start()] + "\0" * len(x) + low[m.end():]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
+        for x in {n.lower(), shown(n).lower()}:
+            if (at := _place_of(x, low)) >= 0:
+                found.append((at, n))
+                low = low[:at] + "\0" * len(x) + low[at + len(x):]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
                 break
     return [n for _, n in sorted(found)]
 
