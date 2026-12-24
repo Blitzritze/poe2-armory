@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -145,6 +146,16 @@ class Copying(unittest.TestCase):
         finally:
             server.append, server.STATUS["note"] = old
         self.assertEqual((self.loot(), note.get("title"), note.get("text")), ([], "Item not saved", "No space left on device"))
+
+    def test_an_item_that_is_saved_although_something_else_fails(self):
+        """The list of the map or the loot could not be written: “Item not saved” was wrong then."""
+        for mode, text, name, fails, saved in ((None, ITEMS[0], "Cerulean Sombre Gloves of Triumph", "map_death_or_item", self.loot), ("stash_mode", ORBS, "Exalted Orb", "take_from_loot", lambda: list(server.read_stash()["items"])),
+                                               ("gem_mode", GEM, "Contagion", "take_from_loot", lambda: [s["name"] for s in server.read_skills()["skills"]])):
+            server.write_json(server.C.stash, {"items": {}})
+            with self.subTest(mode), mock.patch.object(server, fails, side_effect=OSError(28, "No space left on device")) as failed, \
+                    mock.patch.dict(server.STATUS, {"note": None, "last": None, **({mode: True} if mode else {})}):
+                self.copy(text)
+                self.assertEqual((failed.called, server.STATUS["last"]["name"], name in saved(), server.STATUS["note"]), (True, name, True, None))
 
     def test_keep_mode(self):
         self.copy(ITEMS[0])

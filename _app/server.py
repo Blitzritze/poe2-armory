@@ -2262,17 +2262,18 @@ def undo_gear(other: str | None = None) -> None:
 
 
 def take_item(item: dict, text: str) -> None:
-    """Saves a copied item. Where it belongs depends on the mode that is switched on."""
+    """Saves a copied item. Where it belongs depends on the mode that is switched on. What else changes with it comes last, the item is saved then."""
+    before = STATUS["last"]
     try:
         # Gem mode: a skill gem starts a group, the supports that follow belong to it
         if STATUS["gem_mode"] and gem_kind(item):
             target = record_gem(item, text)
-            if not target.startswith("not assigned"):
-                take_from_loot(text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
             show_card(item, target, compared=False)
             translation.report(f"Gem: {item['name']} → {target}")
             beep(high=not target.startswith("not assigned"))
+            if not target.startswith("not assigned"):
+                take_from_loot(text)
         # Gear mode: equipped items go straight to the right slot. An item with a price is an offer, nobody wears it
         elif STATUS.get("gear_mode") and poeitem.slot_type(item["class"]) != "other" and not item.get("price"):
             target = wear_copied(item, text)
@@ -2290,11 +2291,11 @@ def take_item(item: dict, text: str) -> None:
         # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
         elif STATUS["stash_mode"] and poeitem.stack_amount(item) is not None:
             set_stash(item["name"], poeitem.stack_amount(item), item["class"])
-            take_from_loot(text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": "Stash"}
             show_card(item, f"Stash: {poeitem.stack_amount(item)}", compared=False)
             translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
             beep(high=True)
+            take_from_loot(text)
         elif (known := loot_again(text)) is not None:
             STATUS["last"] = {"time": now(), "name": item["name"], "target": known}
             show_card(item, vendor=STATUS["vendor_mode"])
@@ -2311,14 +2312,14 @@ def take_item(item: dict, text: str) -> None:
                 w = endgame.waystone_check(item, focus())
                 set_notification("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
                                  + {"dangerous": "danger!", "caution": "be careful", "ok": "ok"}[w["verdict"]], endgame.waystone_short(w))
-            else:
-                map_death_or_item("item", item["name"])
             show_card(item, vendor=vendor)
             translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
             beep()
+            if not endgame.is_waystone(item):
+                map_death_or_item("item", item["name"])
     except Exception as e:  # noqa: BLE001 - one item must never stop the logger
         translation.report(f"ERROR while saving: {e}")
-        if isinstance(e, OSError):  # the disk is full, or another program holds the file
+        if isinstance(e, OSError) and STATUS["last"] is before:  # the disk is full, or another program holds the file
             set_notification("language", "Item not saved", e.strerror or str(e))
 
 
