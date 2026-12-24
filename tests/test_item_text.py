@@ -88,6 +88,14 @@ class Unidentified(unittest.TestCase):
             self.assertEqual(asked, slots, line)
 
 
+class WithoutAlt(unittest.TestCase):
+    def test_where_a_modifier_comes_from(self):
+        """A copy without Alt writes it behind the line: “+14% to Cold and Lightning Resistances (implicit)”. These lines were not counted."""
+        plain = lambda end: poeitem.parse(RING + "\n+15% to Fire Resistance (implicit)\n--------\n+50 to maximum Life" + end)  # noqa: E731
+        for end in ("", " (fractured)", " (desecrated)", " (crafted)"):
+            self.assertEqual({k: v for k, v in poeitem.values(plain(end)).items() if v}, {"res_fire": 15, "life": 50}, end)
+
+
 class Enhancements(unittest.TestCase):
     """The game calls the mods of corruption and other enchantments “Enhancement”, not “Modifier”."""
     LIFE = ('{ Prefix Modifier "Stout" (Tier: 5) — Life }', "+50(40-59) to maximum Life")

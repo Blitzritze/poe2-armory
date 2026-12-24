@@ -12,7 +12,7 @@ import translation
 
 SEP = "--------"
 _RANGE = re.compile(r"(?<=[\d.,])\(-?[\d.,]+--?[\d.,]+\)")
-_FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant|untranslated)\)", re.I)
+_FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant|implicit|crafted|fractured|desecrated|corrupted|untranslated)\)", re.I)
 _MOD_HDR = re.compile(
     r'^\{\s*(?P<kind>[A-Za-z ]*?(?:Modifier|Enhancement))\s*(?:"(?P<name>[^"]*)")?\s*'
     r"(?:\(Tier:\s*(?P<tier>\d+)\))?\s*(?:\u2014\s*(?P<tags>[^}]*?))?\s*\}$"
