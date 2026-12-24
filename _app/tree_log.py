@@ -314,7 +314,7 @@ class Follower:
             self.log.setdefault("lost", []).append(k)
             return
         for x in list(self.log.get("lost") or []):  # perhaps this was the missing link
-            if sign == "+" and any(self.linked(x, w.states(self)[-1]) for w in self.worlds):
+            if sign == "+" and x in self.log["lost"] and any(self.linked(x, w.states(self)[-1]) for w in self.worlds):  # not one that has already come with another
                 self.log["lost"].remove(x)
                 self.take("+", x)
 

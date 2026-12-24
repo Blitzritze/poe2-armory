@@ -179,6 +179,15 @@ class Clicks(unittest.TestCase):
         self.click("+c")
         self.assertEqual((self.nodes(), self.current["log"].get("lost")), ("a b c d", None))
 
+    def test_several_points_without_a_connection(self):
+        """One point was the missing link for two others, or for one that leads to the next: from then on the app took nothing over any more."""
+        for clicks in ("+c +at +b", "+c +d +b", "+d +at +c +b", "+at +d +c +b"):
+            self.current = {"nodes": {"a": "main"}, "attributes": {}}
+            for c in clicks.split():
+                self.click(c)
+            f = self.click("+x")
+            self.assertEqual((self.nodes(), f.log.get("lost")), (" ".join(sorted({"a", "x", *clicks.replace("+", "").split()})), None), clicks)
+
     def test_an_empty_tree_starts_at_the_class(self):
         self.current["nodes"].clear()
         self.click("+c +a +b")
