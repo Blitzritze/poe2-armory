@@ -194,12 +194,14 @@ class Dictionary(unittest.TestCase):
             for n, save in enumerate((server.new_drop, lambda x: server.write_kept([{"id": "1", "text": x}]), lambda x: server.put_in_archive([("2026-12-24 01:00:00", x)]))):
                 name = f"Gale{'e' * n} Entangle"  # an answer of the AI comes without the item it is about
                 save(f"Item Class: Gloves\nRarity: Rare\n{name}\nFirm Bracers")
-                self.assertEqual(server.names_of_game({"answer": f"### {name}\n{name}, Entangle"}, self.d), {name: name, "Entangle": "Umschlingung"})
+                self.assertEqual(server.names_of_game({"answer": f"{name}, Entangle"}, self.d), {name: name, "Entangle": "Umschlingung"})
             base, local = next((n, x) for n, x in ((n, self.d.local_name(n, ("ITEM",))) for n in self.d.local_names) if x and x != n and " " in n)
             ring = f"Item Class: Rings\nRarity: Rare\n{base}\n--------\nItem Level: 45\n--------\nUnidentified"  # its only name is the one of its base
             server.new_drop(ring)
             for more in ({}, {"drops": [{"item": poeitem.parse(ring)}]}):
                 self.assertEqual(server.names_of_game({"answer": base, **more}, self.d), {base: local})
+            with mock.patch.object(server, "read", side_effect=PermissionError(13, "used by another process")):  # the answer comes all the same
+                self.assertEqual(server.names_of_game({"answer": "Entangle"}, self.d), {"Entangle": "Umschlingung"})
 
     def test_the_name_of_the_last_copied_item(self):
         """The hint of the light at the top said “Last copied: Sapphire Ring” in a German game."""
