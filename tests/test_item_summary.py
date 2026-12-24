@@ -110,6 +110,7 @@ class Summary(unittest.TestCase):
         self.assertEqual((tone(staff, "attacks"), tone(staff, "spells"), tone(staff)), ("better", "none", "better"))
         extra = item("Quarterstaves", "Gain 33% of Damage as Extra Physical Damage")  # of all damage, also of attacks
         self.assertEqual((tone(extra, "attacks"), tone(extra, "spells"), tone(extra)), ("better",) * 3)
+        self.assertEqual((tone(extra, "minions"), tone(extra, "minions", "attacks"), tone(extra, "minions", "totems")), ("none", "better", "better"), "minions do not get the extra damage of the character")
         self.assertEqual(answer(extra, {"skills": [skill("Slam", hit=20)], "defence": []})["gains"][0]["kind"], "damage")
         self.assertEqual(len(answer(extra, {"skills": [skill("Slam", hit=20)], "defence": []})["gains"]), 1, "it is part of the calculated damage")
 
