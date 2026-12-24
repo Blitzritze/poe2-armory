@@ -310,12 +310,13 @@ class Saving(Case):
         found = mock.Mock(stdout=json.dumps({"nodes": ["2", "3", "4"], "area_rect": [-1, -1, 1, 1]}), stderr="")
         with self.assertRaises(RuntimeError):
             server.save_tree("target", {"4": "main"}, {}, target_key="e-gone")
-        with mock.patch.object(server, "image_python", lambda: Path(sys.executable)), mock.patch.object(server, "take_picture", lambda *a: "x"), mock.patch.object(server.subprocess, "run", lambda *a, **k: found):
+        with mock.patch.object(server, "image_python", lambda: Path(sys.executable)), mock.patch.object(server, "take_picture", lambda *a: "x"), mock.patch.object(server.subprocess, "run", return_value=found) as run:
             with self.assertRaises(RuntimeError):
                 server.tree_screenshot("target", {}, "e-gone")
             self.assertEqual(self.tree("target", act)["nodes"], {"2": "main", "3": "main"})
             server.save_tree("target", {"2": ["set1"]}, {"3": ["dex"]}, target_key=act, clicks=True)
             answer = server.tree_screenshot("target", {}, None)
+        self.assertEqual(run.call_args[0][0][-2:], ["1", "Druid1"], "the start of your class, and the ascendancy: some passives only appear with it")
         self.assertEqual(list(self.tree("target", act)["nodes"]), ["2", "3", "4"], "without a choice it is the target of your act")
         self.assertEqual(answer["import"]["before"], {"nodes": {"2": "set1", "3": "main"}, "attributes": {"3": "dex"}}, "for “Undo” on the page")
 

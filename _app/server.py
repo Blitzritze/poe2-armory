@@ -5376,13 +5376,13 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         raise RuntimeError("Unknown tree.")
     if not image_python().exists():
         raise RuntimeError("Image analysis is not set up: run Install.cmd.")
-    class_, _ = tree.find_class(read_char().get("class", ""))
+    class_, asc = tree.find_class(read_char().get("class", ""))
     if not class_:
         raise RuntimeError("The character’s class is unknown.")
-    here, target = C.dir, C.images / "_tree.png"
+    here, target, NODES = C.dir, C.images / "_tree.png", tree.compact()["nodes"]
     source = take_picture(picture, target)
     r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
-                        str(target), class_["start"]], capture_output=True, text=True, encoding="utf-8",
+                        str(target), class_["start"], *([NODES[asc["start"]]["a"]] if asc else [])], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=180, creationflags=NO_WINDOW)
     try:
         result = json.loads(r.stdout)
@@ -5406,7 +5406,6 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         # Target: if the screenshot shows (almost) the whole tree so far, it is authoritative and replaces the target completely
         # (only the ascendancy stays). A partial view only replaces its own area, so that it does not overwrite everything.
         # Current: screenshots of the game are often zoomed in, the visible area is replaced. Cut-off branches are always dropped.
-        NODES = tree.compact()["nodes"]
         x0, y0, x1, y1 = result["area_rect"]
         old_main = [k for k in b["nodes"] if not NODES[k].get("a")]
         inside = sum(1 for k in old_main if x0 <= NODES[k]["x"] <= x1 and y0 <= NODES[k]["y"] <= y1)
