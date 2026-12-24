@@ -5,6 +5,23 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.15.1 (2026-12-24)
+
+For patch 1.0.1 of the game. The app loads the new passive tree the first time it starts after this update. If you use Path of Building 2, update it as well: it knows this tree from version 0.28.0 on.
+
+### Changed
+
+- **Passive tree of patch 1.0.1**, with the new and changed passives
+- **Version of the passive tree:** you see it below the tree and in the Settings tab under **Version and data**, also whether it is the newest one from Grinding Gear Games
+
+### Fixed
+
+- **A new passive tree was not always noticed.** The app now also finds versions that Grinding Gear Games publishes without marking them as a release
+- **Old numbers in the passive tree** if you do not use the app in English: after a patch it can take a while until poe2db.tw has the new texts in every language. Until then the app shows the changed passives in English, with the right numbers
+- **The ! on the Settings tab stayed** after you had read the note about the game data. Now it goes, and comes back when there is something new. A click on the note takes you to the details
+- **Checks that failed** were easy to miss and were only repeated with the next game data. Now the Settings tab says so, and the app tries again every six hours and at the start
+- **“Access is denied” in the check of the game data:** the app gave up when a file was in use for a moment. Now it waits and tries again
+
 ## 1.15.0 (2026-12-23)
 
 An introduction for everybody who is new to the app. If you already use it, you find it in the Settings tab under **Version and data**, or the app asks you when you create your next character.
