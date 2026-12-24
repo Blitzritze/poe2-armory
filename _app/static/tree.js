@@ -41,13 +41,15 @@ function loaded(a) {
   for (const [id, changes] of TREE.unsaved) put(treeCalled(id), changes);
 }
 
+// What the drawn tree belongs to: the class has the start, the ascendancy the middle, and some passives are different for both
+const ownTree = a => [a.class, a.ascendancy?.id].join('/');
 async function loadTree() {
   if (TREE.loading) return;
   TREE.loading = true;
   try {
     let a = await api(treePath());
     loaded(a);
-    if (!TREE.K || TREE.version !== a.version) {  // an update of the app can bring a newer tree
+    if (!TREE.K || TREE.version !== a.version || TREE.own !== ownTree(a)) {  // an update of the app can bring a newer tree, and you can change your class
       $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
@@ -88,8 +90,9 @@ async function loadSprite(n) {
 }
 
 function prepare(d, info) {
+  if (TREE.way) chooseWay(null);  // from the old start
+  Object.assign(TREE, { own: ownTree(info), edges: [], hover: null, hoverWay: null, marked: null, back: null, preview: [] });
   for (const x of [TREE.pos, TREE.nb, TREE.grid]) x.clear();
-  TREE.edges = [];
   // Some passives have another name, other values and another picture for a class or an ascendancy
   for (const own of [info.class, info.ascendancy?.id]) for (const [k, n] of Object.entries(d.by_class?.[own] || {})) Object.assign(d.nodes[k], n);
   TREE.K = d.nodes;
@@ -781,6 +784,7 @@ async function pollTree() {
   try {
     const a = await api(treePath());
     if (TREE.status !== before || TREE.unsaved.size) return;  // a click in the meantime is newer than this answer
+    if (TREE.own !== ownTree(a)) return loadTree();
     if (JSON.stringify(a.status) !== JSON.stringify(TREE.status) || a.target_key !== TREE.info?.target_key || JSON.stringify(a.log) !== JSON.stringify(TREE.info?.log)) { loaded(a); renderTreePage(); draw(); }
   } catch { /* app not reachable: the header shows that already */ }
 }

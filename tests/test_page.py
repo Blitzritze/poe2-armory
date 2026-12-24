@@ -323,16 +323,35 @@ class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
 
     def test_passives_that_are_different_for_a_class(self):
-        r = self.run_page("tree.js", ["prepare"], """
+        r = self.run_page("tree.js", ["ownTree", "prepare"], """
             const GRID = 400, TREE = { pos: new Map(), nb: new Map(), grid: new Map() }, node = (n, a) => ({ n, s: [n], i: n, x: 0, y: 0, t: 'notable', a });
             prepare({ nodes: { 1: node('Raw Power'), 2: node('Mana', 'Witch3'), 3: node('Lich', 'Witch3') }, edges: [], classes: [], by_class: { Witch: { 1: { n: 'Raw Destruction', s: ['Minions'], i: 'x' } }, Witch3: { 2: { n: 'Minion Duration', s: [], i: 'y' } } } }, given);
             return [1, 2].map(k => TREE.K[k]).map(n => [n.n, n.i, n.s.length, n.t]);""", {"class": None}, {"class": "Ranger", "ascendancy": None}, {"class": "Witch", "ascendancy": None}, {"class": "Witch", "ascendancy": {"id": "Witch3", "start": "3"}})
         general = [["Raw Power", "Raw Power", 1, "notable"], ["Mana", "Mana", 1, "notable"]]
         self.assertEqual(r, [general, general, [["Raw Destruction", "x", 1, "notable"], general[1]], [["Raw Destruction", "x", 1, "notable"], ["Minion Duration", "y", 0, "notable"]]])
 
+    def test_another_class_while_the_page_is_open(self):
+        """With another class or a new ascendancy in Settings → Character the tab kept the old tree until the page was loaded again, and a click took the way from the old start."""
+        r = self.run_page("tree.js", ["ownTree", "treePath", "isDeleted", "loaded", "loadTree", "prepare", "pollTree"], """
+            const L = String, GRID = 400, SPRITE_NAMES = [], ways = [], loads = [], boxes = {}, document = { hidden: false };
+            const TREE = { pos: new Map(), nb: new Map(), grid: new Map(), undo: [], unsaved: new Map(), status: 0 }, $ = n => boxes[n] ??= { classList: { contains: () => given.open } };
+            const showUndo = () => {}, loadTreeTexts = showUndo, loadSprite = n => { loads.push(n); }, showWhole = showUndo, renderTreePage = showUndo, draw = showUndo, chooseWay = w => { ways.push(w); TREE.way = w; };
+            const node = (t, a) => ({ n: t, s: [], i: '', x: 0, y: 0, t, a }), starts = { Druid: '1', Witch: '2' }, asc = { Oracle: { id: 'Druid1', name: 'Oracle', start: '3' }, Lich: { id: 'Witch3', name: 'Lich', start: '4' } };
+            const data = () => ({ version: 1, nodes: { 1: node('start'), 2: node('start'), 3: node('asc-start', 'Druid1'), 4: node('asc-start', 'Witch3'), 5: node('normal') }, edges: [['1', '5'], ['2', '5']], classes: [{ name: 'Druid', ascendancies: [asc.Oracle] }, { name: 'Witch', ascendancies: [asc.Lich] }] });
+            let now = ['Druid', 'Oracle'], asked = 0;
+            const api = async () => ({ version: 1, data: true, status: { current: {}, targets: {} }, class: now[0], start: starts[now[0]], ascendancy: asc[now[1]] || null }), loadJson = async () => { asked++; return data(); };
+            const seen = () => [TREE.class, TREE.start, TREE.ascStart, TREE.visible.join(''), (TREE.nb.get('5') || []).join(''), asked];
+            return (async () => {
+              await loadTree(); const out = [seen()]; TREE.way = ['5']; TREE.hover = TREE.marked = '3';
+              for (const next of given.then) { now = next; await (given.open ? pollTree() : loadTree()); out.push(seen()); }
+              return [...out, ways.length, TREE.hover, TREE.marked, loads.at(-1)];
+            })();""", *({"open": o, "then": [["Druid", "Oracle"], ["Witch", None], ["Witch", "Lich"]]} for o in (True, False)))
+        druid = ["Druid", "1", "3", "1235", "1"]
+        self.assertEqual(r, [[[*druid, 1], [*druid, 1], ["Witch", "2", None, "125", "2", 2], ["Witch", "2", "4", "1245", "2", 3], 1, None, None, "background-witch"]] * 2)
+
     def test_an_ascendancy_with_the_passives_of_another(self):
         """The Abyssal Lich has those of the Lich, and a picture of its own in the middle"""
-        r = self.run_page("tree.js", ["prepare"], """
+        r = self.run_page("tree.js", ["ownTree", "prepare"], """
             const GRID = 400, TREE = { pos: new Map(), nb: new Map(), grid: new Map() }, node = (t, a, x) => ({ n: t, s: [], i: '', x, y: 0, t, a });
             const lich = { id: 'Witch3', start: '3' }, abyssal = { id: 'Witch3b', start: '3' };
             prepare({ nodes: { 1: node('normal', undefined, 5), 2: node('normal', 'Witch3', 100), 3: node('asc-start', 'Witch3', 300), 4: node('normal', 'Witch1', 900) }, edges: [['2', '3']], by_class: {},
@@ -369,7 +388,7 @@ class Tree(Page):
             return [pointLimit(given).replace(/<[^>]+>/g, ''), pointsFor(['1', '2', '3'])];""", *({"main": m, "set1": 2, "set2": 1, "ascendancy": a, "most": most} for m, a, most in ((123, 8, 125), (124, 9, 125), (122, 8, 123))))
         self.assertEqual(r, [["", 2], ["⚠ More than possible: 126 of at most 125 points, 9 of at most 8 ascendancy points", 2], ["⚠ More than possible: 124 of at most 123 points", 2]])
 
-    PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
+    PARTS = ["ownTree", "treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 
     def after(self, *cases) -> list[list[str]]:
@@ -405,7 +424,7 @@ class Tree(Page):
                 setTimeout(() => error ? no(error) : ok(a), delay / 2 + longer);
               }, delay / 2 + (d?.found ? 1000 : 0));
             });
-            const TREE = { K: {}, version: 'v', ready: true, loading: false, saveTimer: null, unsaved: new Map(), message: '', undo: [], queue: Promise.resolve(), targetChoice: null };
+            const TREE = { K: {}, version: 'v', own: '/', ready: true, loading: false, saveTimer: null, unsaved: new Map(), message: '', undo: [], queue: Promise.resolve(), targetChoice: null };
             const L = x => String(x), LS = L, esc = L, draw = () => {}, fitView = () => {}, renderTargetChoice = () => {}, button = { classList: { contains: () => true } }, $ = () => button, document = { hidden: false }, renderTreePage = () => { if (broken > 0 && broken--) throw new Error('x'); };
             if (!process.listenerCount('unhandledRejection')) process.on('unhandledRejection', () => {});
             loaded(answer());
