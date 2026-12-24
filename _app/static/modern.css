@@ -216,6 +216,7 @@ html[data-theme="modern"] .tree-tt.notable .tt-header { color: var(--a); }
 /* ---------- Character: values as cards (instead of the image of the game) ---------- */
 html[data-theme="modern"] .tab h4.char-h { font: 650 11px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
 html[data-theme="modern"] .value-tile { border-radius: 10px; } html[data-theme="modern"] .value-tile b, html[data-theme="modern"] .char-name { font-family: var(--m-title); color: var(--m-white); } html[data-theme="modern"] .value-tile.carried-on b { color: #a5a5ff; } html[data-theme="modern"] .value-tile b.pob-least { color: var(--bad); }
+html[data-theme="modern"] .value-field.changed input:not(:focus) { border-color: #f5b544; }  /* the page says that they glow gold, --gold is blue or red with another palette */
 
 /* Inventory: slots as tiles, empty slots dashed. The classic frame has its title above the slots, without it the box is shorter by that much */
 html[data-theme="modern"] .inv-area { inset: auto 0 0; aspect-ratio: 875 / 786; pointer-events: none; }  /* it is higher than its box and must not cover the buttons above */

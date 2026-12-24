@@ -181,6 +181,12 @@ class Styles(unittest.TestCase):
         three = re.search(r"\.weapon-sets:has\(:nth-child\(3\)\) \{ left: 0; width: ([\d.]+)%; justify-content: flex-end; \}", css)
         self.assertTrue(three and 3 * button + 2 * gap < float(three[1]) < slots["gloves"][0], "three of them")
 
+    def test_values_from_a_screenshot_are_golden_with_every_palette(self):
+        """“Changed values glow gold.” In the modern design --gold is the colour of the palette, so they were blue from the start."""
+        css = (STATIC / "modern.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"--gold: var\(--a\)", "otherwise this is not needed any more")
+        self.assertRegex(css, r'html\[data-theme="modern"\] \.value-field\.changed input[^{]*\{ border-color: #f5b544; \}')
+
     def test_the_effect_stands_below_long_words(self):
         """“Zaubergeschwindigkeit” is wider than its column in a list of 300 pixels, and stood on top of “Damage +2%”."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
