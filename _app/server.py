@@ -5833,8 +5833,8 @@ def sync_character(d: dict) -> dict:
             if current.exists():
                 C.archive.mkdir(exist_ok=True)
                 file_stamp = datetime.fromtimestamp(current.stat().st_mtime).strftime("%Y-%m-%d_%H%M")
-                os.replace(current, C.archive / f"character-panel_{file_stamp}.png")
-            os.replace(image, current)
+                translation.patiently(os.replace, current, C.archive / f"character-panel_{file_stamp}.png")
+            translation.patiently(os.replace, image, current)
         remember_sync()
         return char
 

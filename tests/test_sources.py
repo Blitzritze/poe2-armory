@@ -1,6 +1,7 @@
 """The sources of the game data give broken answers or the game has changed. Nothing stored gets lost. Run: python -m unittest discover tests"""
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -353,6 +354,31 @@ class Notes(Folder):
         gamedata.set_status(affected=[])
         gamedata.look_at([])
         self.assertEqual((gamedata.status()["seen"], self.count()), ([], (0, 0)))
+
+    def test_a_file_that_is_being_read_is_replaced_a_moment_later(self):
+        """Windows refused it: “Passive Tree could not be checked: [WinError 5]”."""
+        gamedata.set_status(due=True)
+        real, refused = os.replace, []
+
+        def replace(*a):
+            if len(refused) < 3:
+                refused.append(a)
+                raise PermissionError(13, "Access is denied")
+            real(*a)
+        with mock.patch.object(os, "replace", replace):
+            gamedata.set_status(due=False)
+        self.assertEqual((len(refused), gamedata.status()["due"]), (3, False))
+
+    def test_threads_do_not_undo_the_changes_of_each_other(self):
+        def write(n):
+            for i in range(15):
+                gamedata.set_status(**{f"{n}-{i}": True})
+        threads = [threading.Thread(target=write, args=(n,)) for n in "abcd"]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(sum("-" in k for k in gamedata.status()), 60)
 
 
 class Tree(Folder):

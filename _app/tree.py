@@ -51,7 +51,7 @@ def _load(rel: str, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".tmp")
     tmp.write_bytes(data)
-    tmp.replace(target)
+    translation.patiently(tmp.replace, target)
 
 
 def image_files(class_: str) -> list[str]:
@@ -90,7 +90,7 @@ def _readable(p: Path) -> bool:
 
 def _stored() -> dict:
     try:
-        d = json.loads((DIR / "compact.json").read_text(encoding="utf-8"))
+        d = json.loads(translation.patiently((DIR / "compact.json").read_bytes))
         return d if d.get("nodes") else {}
     except (OSError, ValueError, AttributeError):
         return {}
@@ -118,8 +118,8 @@ def _renew(class_: str, progress=lambda i, n: None) -> None:
     for n in old_backgrounds - set(image_files(class_)):
         (DIR / "assets" / n).unlink()  # loaded again when you play this class
     for p in (new / "assets").iterdir():
-        p.replace(DIR / "assets" / p.name)
-    (new / "data.json").replace(DIR / "data.json")
+        translation.patiently(p.replace, DIR / "assets" / p.name)
+    translation.patiently((new / "data.json").replace, DIR / "data.json")
     _write_compact(compressed)
     shutil.rmtree(new, ignore_errors=True)
     _COMPACT, _GRAPH = compressed, None
@@ -211,9 +211,7 @@ def _compress(d: dict) -> dict:
 
 
 def _write_compact(d: dict) -> None:
-    tmp = DIR / "compact.json.tmp"
-    tmp.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(DIR / "compact.json")
+    translation.save(DIR / "compact.json", json.dumps(d, ensure_ascii=False, separators=(",", ":")))
 
 
 def compact() -> dict:
@@ -255,7 +253,7 @@ def stored_version() -> str | None:
 
 def compact_bytes() -> bytes:
     compact()
-    return (DIR / "compact.json").read_bytes()
+    return translation.patiently((DIR / "compact.json").read_bytes)
 
 
 # --- Class, graph -----------------------------------------------------------------------------

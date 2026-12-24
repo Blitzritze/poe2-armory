@@ -205,11 +205,23 @@ def _put(source: Path, target: Path) -> None:
             time.sleep(0.3)
 
 
+def _patiently(job, *arguments):
+    """The open page reads the state all the time, and Windows does not replace a file while it is read. This file works without the others of the app, so it has its own."""
+    until = time.monotonic() + 3
+    while True:
+        try:
+            return job(*arguments)
+        except PermissionError:
+            if time.monotonic() > until:
+                raise
+            time.sleep(.01)
+
+
 def _state(base: Path, **kw) -> dict:
     """What the update has done so far. Written before each step, so that it can always be undone."""
     p = base / WORK / "state.json"
     try:
-        known = json.loads(p.read_text(encoding="utf-8"))
+        known = json.loads(_patiently(p.read_bytes))
     except (OSError, ValueError):
         known = {}
     if kw:
@@ -220,7 +232,7 @@ def _state(base: Path, **kw) -> dict:
             f.write(json.dumps(known, indent=1))
             f.flush()
             os.fsync(f.fileno())
-        tmp.replace(p)
+        _patiently(tmp.replace, p)
     return known
 
 

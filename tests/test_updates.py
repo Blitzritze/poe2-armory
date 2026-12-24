@@ -235,6 +235,21 @@ class Installing(unittest.TestCase):
         updates.repair(self.base)
         self.assertEqual((self.content(), updates.failed(self.base)), (self.before, "1.1.0"), "this version does not start, so it is not offered again")
 
+    def test_the_page_can_read_the_state_while_it_is_written(self):
+        """Windows refuses both for a moment. Without the old state the update could not be undone."""
+        updates._state(self.base, step="replacing", to="1.1.0")
+        for name in ("read_bytes", "replace"):
+            real, refused = getattr(Path, name), []
+
+            def busy(*a, real=real, refused=refused):
+                if len(refused) < 3:
+                    refused.append(a)
+                    raise PermissionError(13, "Access is denied")
+                return real(*a)
+            with self.subTest(name), mock.patch.object(Path, name, busy):
+                updates._state(self.base, step="replaced")
+                self.assertEqual((len(refused), updates._state(self.base)), (3, {"step": "replaced", "to": "1.1.0"}))
+
     def test_a_second_start_waits_for_the_update(self):
         updates._state(self.base, step="replacing", to="1.1.0")
         go, held = threading.Event(), threading.Event()

@@ -48,6 +48,7 @@ MONSTERS_URL = "https://repoe-fork.github.io/poe2/default_monster_stats.min.json
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 _LOCK = threading.Lock()
+FILES = threading.RLock()  # several threads write, and whoever changes a part of status.json must not lose what another one has just added
 _CACHE: dict = {"key": None, "data": None, "index": {}}
 
 
@@ -201,22 +202,21 @@ def goes_live(text: str) -> int:
 
 def _read(name: str, default):
     try:
-        return json.loads((DIR / name).read_text(encoding="utf-8"))
+        return json.loads(translation.patiently((DIR / name).read_bytes))
     except (FileNotFoundError, ValueError):  # damaged: load it again
         return default
 
 
 def _write(name: str, content) -> None:
-    DIR.mkdir(parents=True, exist_ok=True)
-    tmp = DIR / (name + ".new")
-    tmp.write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(DIR / name)  # never a file that is only half written
+    with FILES:
+        DIR.mkdir(parents=True, exist_ok=True)
+        translation.save(DIR / name, json.dumps(content, ensure_ascii=False, separators=(",", ":")))
 
 
 def data() -> dict:
     """{"loaded", "patch", "pages": {page: …}}; empty as long as nothing is loaded."""
     try:
-        st = (DIR / "mods.json").stat()
+        st = translation.patiently((DIR / "mods.json").stat)
         key = (st.st_mtime_ns, st.st_size)
     except FileNotFoundError:
         key = None
@@ -950,20 +950,21 @@ def update(patch: str, items: list[dict], progress=lambda i, n: None, source=fet
         _write("mods.json", {"format": FORMAT, "source": "poe2db.tw", "loaded": stamp, "pages": new, "bases": bases})
         report = {"time": stamp, "patch": patch, "pages": len(new), "errors": errors, "sample": [ok, n], "first_time": not old,
                   "changes": changes[:400], "amount": len(changes)}
-        meta = status()
-        reports = meta.get("reports") or []
-        if _no_runes(old) and not _no_runes(new):  # they were never gone, so the report about it goes
-            for r in reports:
-                kept = [c for c in r.get("changes") or [] if (c["part"], c["kind"]) != ("sockets", "removed")]
-                if len(kept) < len(r.get("changes") or []):
-                    r.update(changes=kept, amount=len(kept))
-            reports = [r for r in reports if r.get("changes") or r.get("errors") or r.get("first_time")]
-        meta["reports"] = ([report] if changes or errors or not old else []) + reports[:9]
-        meta.update(format=FORMAT, reader=READER, checked=stamp, pages=len(new), sample=[ok, n], unreadable=errors, conflicts=[], due=False)
-        if meta.get("patch") != patch:
-            meta.update(patch=patch, patch_since=stamp)
-        meta.pop("failed", None)
-        _write("status.json", meta)
+        with FILES:
+            meta = status()
+            reports = meta.get("reports") or []
+            if _no_runes(old) and not _no_runes(new):  # they were never gone, so the report about it goes
+                for r in reports:
+                    kept = [c for c in r.get("changes") or [] if (c["part"], c["kind"]) != ("sockets", "removed")]
+                    if len(kept) < len(r.get("changes") or []):
+                        r.update(changes=kept, amount=len(kept))
+                reports = [r for r in reports if r.get("changes") or r.get("errors") or r.get("first_time")]
+            meta["reports"] = ([report] if changes or errors or not old else []) + reports[:9]
+            meta.update(format=FORMAT, reader=READER, checked=stamp, pages=len(new), sample=[ok, n], unreadable=errors, conflicts=[], due=False)
+            if meta.get("patch") != patch:
+                meta.update(patch=patch, patch_since=stamp)
+            meta.pop("failed", None)
+            _write("status.json", meta)
         return report
     except Exception as e:  # the app keeps its data and says so, also after a restart
         with contextlib.suppress(OSError):
@@ -979,7 +980,8 @@ def status() -> dict:
 
 
 def set_status(**kw) -> None:
-    _write("status.json", {**status(), **kw, "format": FORMAT})
+    with FILES:
+        _write("status.json", {**status(), **kw, "format": FORMAT})
 
 
 def marks(s: dict) -> list[str]:
@@ -992,9 +994,10 @@ def marks(s: dict) -> list[str]:
 
 def look_at(shown: list) -> None:
     """The player has seen these. The marks of things that are gone are forgotten."""
-    s = status()
-    known = {x for x in [*shown, *(s.get("seen") or [])] if isinstance(x, str)}
-    set_status(seen=[m for m in marks(s) if m in known])
+    with FILES:
+        s = status()
+        known = {x for x in [*shown, *(s.get("seen") or [])] if isinstance(x, str)}
+        set_status(seen=[m for m in marks(s) if m in known])
 
 
 def is_due(patch: str) -> str | None:
@@ -1025,11 +1028,12 @@ def remember_conflict(item: dict) -> list[dict]:
     """When copying: if the game contradicts the data, this is remembered and the next check comes earlier."""
     new = conflicts(item)
     if new:
-        s = status()
-        entries = s.get("conflicts") or []
-        known = {(a["page"], a["mod"], a["game"]) for a in entries}
-        added = [{**a, "item": item["name"], "time": datetime.now().strftime(TIME_FORMAT)} for a in new
-                 if (a["page"], a["mod"], a["game"]) not in known]
-        if added:
-            set_status(conflicts=(added + entries)[:20], due=True)
+        with FILES:
+            s = status()
+            entries = s.get("conflicts") or []
+            known = {(a["page"], a["mod"], a["game"]) for a in entries}
+            added = [{**a, "item": item["name"], "time": datetime.now().strftime(TIME_FORMAT)} for a in new
+                     if (a["page"], a["mod"], a["game"]) not in known]
+            if added:
+                set_status(conflicts=(added + entries)[:20], due=True)
     return new

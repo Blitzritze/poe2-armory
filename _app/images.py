@@ -52,16 +52,14 @@ def _now() -> str:
 
 def _read(p: Path, default):
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        return json.loads(translation.patiently(p.read_bytes))
     except (FileNotFoundError, ValueError):  # damaged: load it again
         return default
 
 
 def _write(p: Path, data) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".new")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(p)
+    translation.save(p, json.dumps(data, ensure_ascii=False, indent=1))
 
 
 # --- Index: what is already there --------------------------------------------------------------------
@@ -191,7 +189,7 @@ def _download(url: str, file: str) -> str:
     DIR.mkdir(parents=True, exist_ok=True)
     tmp = DIR / f"{file}.{threading.get_ident()}.tmp"
     tmp.write_bytes(raw)
-    tmp.replace(DIR / file)
+    translation.patiently(tmp.replace, DIR / file)
     return file
 
 
