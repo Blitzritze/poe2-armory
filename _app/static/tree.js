@@ -256,13 +256,14 @@ function saveNow() {
   clearTimeout(TREE.saveTimer); TREE.saveTimer = null;
   return TREE.queue = TREE.queue.catch(() => {}).then(saveAll);  // never two at the same time: the second one starts from what the first one has saved
 }
+const clicksOf = (id, clicks) => ({ ...(id === 'current' ? { kind: id } : { kind: 'target', target: id }), clicks });
 async function saveAll() {
   if (!TREE.unsaved.size) return;
   const failed = L('Saving failed: '), before = TREE.status;
   let a = null, error = null;
   for (const [id, sent] of [...TREE.unsaved]) {
     try {
-      a = await api('/api/tree', { ...(id === 'current' ? { kind: id } : { kind: 'target', target: id }), clicks: sent });  // the app puts them into the tree it has now
+      a = await api('/api/tree', clicksOf(id, sent));  // the app puts them into the tree it has now
     } catch (e) { error = e; continue; }  // your clicks stay, pollTree() tries it again
     const mine = TREE.unsaved.get(id);
     for (const part in mine) for (const k in sent[part]) if (mine[part][k] === sent[part][k]) delete mine[part][k];  // else you have clicked it again in the meantime
@@ -275,6 +276,14 @@ async function saveAll() {
   if (a) loaded(a);
   renderTreePage(); draw();
 }
+
+// The page is closed or loaded again right after a click: the browser still sends this, nobody waits for the answer
+function saveOnLeaving() {
+  for (const [id, clicks] of TREE.unsaved) {
+    fetch('/api/tree', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(clicksOf(id, clicks)) }).catch(() => {});
+  }
+}
+window.addEventListener('pagehide', saveOnLeaving);
 
 // ---------- View ----------
 function size() {

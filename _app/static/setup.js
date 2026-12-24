@@ -30,6 +30,7 @@ const setupMark = id => {
 // ---------- Header: choice of the character, setup button, recognising a change of the profile ----------
 window.setupState = j => {
   if (SETUP.profileStart && j.profile !== SETUP.profileStart) { // another profile (here, in the overlay or via the game log)
+    TREE.unsaved.clear(); // clicks in the tree of the character before, they must not go into this one
     if (!SETUP.deleting) location.reload(); // after deleting only when the message has been read
     return;
   }
@@ -66,7 +67,12 @@ $('#profile').addEventListener('change', async e => {
   const v = e.target.value;
   if (v === '__new') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
   if (v === '__delete') { e.target.value = SETUP.profileStart; deleteCharacter(); return; }
-  try { await api('/api/profiles', { action: 'switch', folder: v }); location.reload(); }
+  try {
+    await saveNow();  // the last clicks in the tree of this character
+    await api('/api/profiles', { action: 'switch', folder: v });
+    TREE.unsaved.clear();  // what could not be saved must not go into the tree of the other one
+    location.reload();
+  }
   catch (err) { showMessage(err.message); e.target.value = SETUP.profileStart; }
 });
 async function deleteCharacter() {
@@ -447,6 +453,7 @@ $('#setup').addEventListener('click', async e => {
       await setField(d);
       const code = SETUP.pob?.code;
       if (SETUP.new) { // the new profile is active now
+        TREE.unsaved.clear();
         if (code) try { sessionStorage.setItem('setup-pob', code); } catch { /* too large: the code has to be pasted once more */ }
         sessionStorage.setItem('setup-step', SETUP_STEPS.indexOf(S.ai.missing && !S.ai.declined ? 'ai' : 'build')); location.reload(); return;
       }

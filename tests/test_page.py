@@ -370,6 +370,24 @@ class Tree(Page):
         druid = ["Druid", "1", "3", "1235", "1"]
         self.assertEqual(r, [[[*druid, 1], [*druid, 1], ["Witch", "2", None, "125", "2", 2], ["Witch", "2", "4", "1245", "2", 3], 1, None, None, "background-witch"]] * 2)
 
+    def test_a_click_right_before_the_page_goes(self):
+        """Clicks are saved together after a moment. Whoever closed the window or loaded the page again in this moment lost them without a word."""
+        clicks = {"nodes": {"5": ["main"]}, "attributes": {}}
+        r = self.run_page("tree.js", ["clicksOf", "saveOnLeaving"], """
+            const sent = [], WHOSE = { 'X-Example': 1 }, window = { TOKEN: 'ab' }, TREE = { unsaved: new Map(given) }, fetch = async (path, o) => { sent.push([path, o.method, o.keepalive, o.headers['X-Token'], o.headers['X-Example'], JSON.parse(o.body)]); };
+            saveOnLeaving(); return sent;""", [["current", clicks], ["e-1", clicks]], [])
+        self.assertEqual(r, [[["/api/tree", "POST", True, "ab", 1, {"kind": "current", "clicks": clicks}], ["/api/tree", "POST", True, "ab", 1, {"kind": "target", "target": "e-1", "clicks": clicks}]], []])
+        self.assertIn("window.addEventListener('pagehide', saveOnLeaving);", (STATIC / "tree.js").read_text(encoding="utf-8"))
+
+    def test_a_click_right_before_another_character(self):
+        """Chosen on this page: the click is saved first. Chosen somewhere else, the page can only load again, and its clicks must not go into the tree of the other character."""
+        r = self.run_page("setup.js", [], """
+            const done = [], TREE = { unsaved: new Map([['current', {}]]) }, SETUP = { profileStart: 'A' }, saveNow = async () => { done.push(given); if (given === 'saved') TREE.unsaved.clear(); };
+            const api = async (path, d) => { done.push(d.folder); }, location = { reload: () => done.push('loaded again with ' + TREE.unsaved.size) }, showMessage = m => done.push(m), window = {};
+            const chosen = eval('(' + code.match(/\\$\\('#profile'\\)\\.addEventListener\\('change', (async e => \\{[^]*?\\n\\})\\);/)[1] + ')'), state = eval(code.match(/window\\.setupState = (j => \\{[^]*?\\n\\});/)[1]);
+            return (async () => { if (given) await chosen({ target: { value: 'B' } }); else state({ profile: 'B' }); return done; })();""", "saved", "not saved", "")
+        self.assertEqual(r, [["saved", "B", "loaded again with 0"], ["not saved", "B", "loaded again with 0"], ["loaded again with 0"]])
+
     def test_names_after_a_screenshot(self):
         """They were English in a game in another language, next to a tree with its names."""
         r = self.run_page("tree.js", ["readScreenshot"], """
@@ -429,7 +447,7 @@ class Tree(Page):
             return [pointLimit(given).replace(/<[^>]+>/g, ''), pointsFor(['1', '2', '3'])];""", *({"main": m, "set1": 2, "set2": 1, "ascendancy": a, "most": most} for m, a, most in ((123, 8, 125), (124, 9, 125), (122, 8, 123))))
         self.assertEqual(r, [["", 2], ["⚠ More than possible: 126 of at most 125 points, 9 of at most 8 ascendancy points", 2], ["⚠ More than possible: 124 of at most 123 points", 2]])
 
-    PARTS = ["ownTree", "treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
+    PARTS = ["ownTree", "treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "clicksOf", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 
     def after(self, *cases) -> list[list[str]]:
