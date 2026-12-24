@@ -1736,7 +1736,8 @@ def state() -> dict:
     if sync.get("life") is not None and sync.get("life_from_gear") is None:
         sync["life_from_gear"] = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
         char["sync"] = sync
-        write_json(C.character, char)
+        with contextlib.suppress(OSError):
+            write_json(C.character, char)
     char = with_enchants(right_ascendancy(char))
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)
@@ -6001,8 +6002,9 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
     text = "\n".join(texts)
     # Earlier answers are about items you do not have any more. The title of a check names all of them, in other answers they are headings. But “Rapid Casting” is the beginning of a name
     gone = [x for title in re.findall(r"^## \d{4}-\d\d-\d\d .+", text, re.M) for x in checked_items(title, "")]
-    gone += [x for x in re.findall(r"^#{2,4} +([A-Z][\w'’-]+ [A-Z][\w'’-]+) *$", text, re.M) if not any(n.startswith(x + " ") for n in d.local_names)]
-    rare.update(x for x in gone if x and not game_language.names_in(x, d).get(x))
+    beginnings = {" ".join(n.split(" ")[:2]) for n in d.local_names if n.count(" ") > 1}
+    gone += [x for x in re.findall(r"^#{2,4} +([A-Z][\w'’-]+ [A-Z][\w'’-]+) *$", text, re.M) if x not in beginnings]
+    rare.update(x for x in set(gone) if x and not game_language.names_in(x, d).get(x))
     return game_language.names_in(text, d, own, rare, translation.answer_code())
 
 

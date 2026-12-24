@@ -77,9 +77,11 @@ class Files(unittest.TestCase):
         with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
             char = server.read_char()
             char["sync"].pop("enchants", None)
+            char["sync"].pop("life_from_gear", None)
             char.pop("enchants_then", None)
             server.write_json(c.character, char)
             with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
+                self.assertIn("life_from_gear", server.state()["char"]["sync"])
                 full = server.with_enchants(server.read_char())
                 with mock.patch.object(tree, "DIR", self.base), mock.patch.object(tree, "find_class", lambda name: (None, {"title": "Brute", "name": "Warbringer"})):
                     (self.base / "compact.json").write_text("{}", encoding="utf-8")
