@@ -4,6 +4,7 @@ Path of Building 2 itself is not there, a stand-in answers. With an installation
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -1110,6 +1111,25 @@ class Real(unittest.TestCase):
                 self.assertNotIn("AverageDamage", p.ask("supports", 1, 2, "Rapid Attacks I")["with"][0])
             finally:
                 p.stop()
+
+    def test_it_reads_only_its_own_folder(self):
+        """Every way to open a file. Its own sources have to be readable, everything else is refused and counted."""
+        code = """import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import engine
+folder, library, modules, other = Path(sys.argv[2]), *sys.argv[3:]
+lua = engine.start(folder, library, modules, lambda text: None)
+ways = {"open": 'io.open(FILE, "rb")', "lines": 'io.lines(FILE)', "input": 'io.input(FILE)', "loadfile": 'loadfile(FILE)', "output": 'io.output(FILE)', "write": 'io.open(FILE, "a")', "remove": 'os.remove(FILE)'}
+file = lambda path: json.dumps(str(path).replace(chr(92), "/"))
+print(json.dumps({k: [lua.run("local ok, x = pcall(function() return " + call.replace("FILE", file(p)) + " end) return ok and x and 1 or 0", "try").decode() for p in (folder / "Launch.lua", other)] for k, call in ways.items()}))"""
+        pob = pob_calc.find()
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as copies, mock.patch.object(pob_calc, "COPIES", Path(copies).resolve()):
+            other = Path(folder, "build.xml")
+            other.write_text("return 1", encoding="utf-8")
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(pob_calc.WORKER.parent), str(pob), *pob_calc.libraries(pob), str(other)], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(json.loads(r.stdout or "0"), {"open": ["1", "0"], "lines": ["1", "0"], "input": ["0", "0"], "loadfile": ["1", "0"], "output": ["0", "0"], "write": ["0", "0"], "remove": ["0", "0"]}, r.stderr)
+            self.assertEqual(other.read_text(encoding="utf-8"), "return 1")
 
     def test_a_gem_is_only_taken_by_its_whole_name(self):
         """The program completes a name like an abbreviation: a gem it does not have became another one, and so did skills of items."""

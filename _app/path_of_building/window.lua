@@ -65,6 +65,7 @@ for _, name in ipairs({ "remove", "rename", "execute", "tmpname" }) do
 end
 io.popen = function(command) return refuse("popen", command) end
 io.output = function(name) return refuse("output", name) end
+io.input = function(name) return refuse("input", name) end
 io.tmpfile = function() return refuse("tmpfile") end
 io.read = function() return nil end
 os.exit = function() error("The program wanted to close itself.") end
