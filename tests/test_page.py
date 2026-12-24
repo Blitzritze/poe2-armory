@@ -416,6 +416,15 @@ class Tree(Page):
             return (async () => { if (given) await chosen({ target: { value: 'B' } }); else state({ profile: 'B' }); return done; })();""", "saved", "not saved", "")
         self.assertEqual(r, [["saved", "B", "loaded again with 0"], ["not saved", "B", "loaded again with 0"], ["loaded again with 0"]])
 
+    def test_a_click_right_before_a_new_character(self):
+        """The page loads again with the new character. What could not be saved must not go into its tree."""
+        r = self.run_page("setup.js", [], """
+            const done = [], TREE = { unsaved: new Map([['current', {}]]) }, SETUP = { new: given, step: 1, st: {} }, S = { ai: {} }, SETUP_STEPS = ['build'], $ = () => ({ value: 'Corwin' }), api = async (path, d) => { done.push(d.new); };
+            const location = { reload: () => done.push('loaded again with ' + TREE.unsaved.size) }, sessionStorage = { setItem: () => {} }, setupGo = async n => { done.push(`step ${n}`); }, setupOffer = () => {}, setupMessage = m => done.push(m);
+            const click = eval('(' + code.match(/\\$\\('#setup'\\)\\.addEventListener\\('click', (async e => \\{[^]*?\\n\\})\\);/)[1] + ')'), button = { dataset: { setup: 'character' }, closest: () => button };
+            return click({ target: button }).then(() => done);""", True, False)
+        self.assertEqual(r, [[True, "loaded again with 0"], [False, "step 2"]])
+
     def test_names_after_a_screenshot(self):
         """They were English in a game in another language, next to a tree with its names."""
         r = self.run_page("tree.js", ["readScreenshot"], """

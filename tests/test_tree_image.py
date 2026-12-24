@@ -1,7 +1,12 @@
 """The passive tree, read from a picture. Run: python -m unittest discover tests"""
+import contextlib
+import io
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "_app")]
@@ -21,15 +26,19 @@ class Recognised(unittest.TestCase):
     NODES = {**{str(i): {"x": 200 + 400 * i, "y": 200} for i in range(6)}, "h": {"x": 1000, "y": 600, "u": ["o"]}, "o": {"x": 9000, "y": 9000, "a": "Druid1"}}
     TREE = {"nodes": NODES, "edges": [["0", "1"], ["1", "2"], ["2", "3"], ["3", "4"], ["4", "5"], ["1", "h"], ["h", "4"]]}
 
-    def read(self, own: str, *gold: str, hidden: tuple = ()) -> list[str]:
-        """The passives the app finds if these lines are allocated. own: the ascendancies you can have. hidden: from here to there something covers the tree, for example a tooltip of the game"""
+    def picture(self, *gold: str, hidden: tuple = ()):
+        """These lines are allocated. hidden: from here to there something covers the tree, for example a tooltip of the game"""
         picture = Image.new("RGB", (600, 200), (20, 18, 15))
         draw = ImageDraw.Draw(picture)
         for a, b in gold:
             draw.line([(self.NODES[k]["x"] * SCALE, self.NODES[k]["y"] * SCALE) for k in (a, b)], fill=GOLD, width=3)
         if hidden:
             draw.rectangle((hidden[0], 0, hidden[1], 199), fill=(10, 10, 10))
-        return tree_image.recognise(self.TREE, tree_image.visible(self.TREE, own.split()), np.asarray(picture).astype(np.int32), SCALE, 0, 0, "0")[0]
+        return picture
+
+    def read(self, own: str, *gold: str, hidden: tuple = ()) -> list[str]:
+        """The passives the app finds. own: the ascendancies you can have"""
+        return tree_image.recognise(self.TREE, tree_image.visible(self.TREE, own.split()), np.asarray(self.picture(*gold, hidden=hidden)).astype(np.int32), SCALE, 0, 0, "0")[0]
 
     def test_a_passive_of_another_ascendancy_is_no_bridge(self):
         row, way, covered = ["01", "12", "23", "34", "45"], ["01", "1h", "h4", "45"], (155, 445)
@@ -41,6 +50,16 @@ class Recognised(unittest.TestCase):
         for own in ("Druid2", "Witch1 Witch2"):  # the second one: a Witch without an ascendancy
             self.assertEqual(self.read(own, *row, hidden=covered), list("12345"), "the app took the shorter way over a passive you cannot have")
         self.assertEqual(self.read("Druid1", *way, hidden=covered), list("145h"))
+
+    def test_the_program(self):
+        """The app starts it with the ascendancies you can have."""
+        for own, lines, found in (("Druid2", ["01", "12", "23", "34", "45"], "12345"), ("Druid2 Druid1", ["01", "1h", "h4", "45"], "145h")):
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(tree_image, "align", lambda *a: ((1, SCALE, 0, 0), (1, SCALE, 0, 0))), contextlib.redirect_stdout(io.StringIO()) as out:
+                (Path(folder) / "compact.json").write_text(json.dumps(self.TREE), encoding="utf-8")
+                self.picture(*lines, hidden=(155, 445)).save(Path(folder) / "picture.png")
+                with mock.patch.object(sys, "argv", ["tree_image.py", f"{folder}/compact.json", f"{folder}/picture.png", "0", *own.split()]):
+                    tree_image.main()
+            self.assertEqual(json.loads(out.getvalue())["nodes"], list(found), own)
 
 
 if __name__ == "__main__":

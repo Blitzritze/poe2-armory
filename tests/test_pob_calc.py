@@ -367,6 +367,8 @@ class Ways(unittest.TestCase):
         self.assertEqual(server.tree.ways({"1", "Y"}, "start", 2), {"N": [["a", "N"], ["b", "N"]]})
         self.assertEqual((go({"1"}, {"start", "Z"}, "N"), go({"1", "Y"}, {"start", "Z"}, "N")), (["b", "N"], ["a", "N"]))
         self.assertEqual((go({"1"}, {"start", "Z"}, "a"), go({"1"}, {"start", "Z"}, "X"), go({"1", "b", "N"}, {"start", "Z"}, "X")), (None, None, ["X"]))
+        nodes["d"]["u"] = ["Y"]
+        self.assertEqual(server.tree.ways({"1"}, "start", 3)["N"], [["b", "N"]], "nor in the middle of a way")
 
     def test_next_points_that_are_not_there_yet(self):
         go = lambda *current: server.tree.next_nodes(set(current), {"1", "a", "N", "c", "d", "Y"}, "start", "Z")  # noqa: E731
@@ -1154,6 +1156,20 @@ class App(WithApp):
                     server.CALCULATOR.stop()
                     self.assertEqual(bool(self.all(lambda: server.pob_swap(["c", "d"])).get("remove")), possible, f"two passives with {lost} Strength each, {margin} more than needed")
 
+    def test_exchange_in_an_ascendancy(self):
+        """The tree in the app can be without the free passive everything else hangs on. “leaf” is free as well, and “j” holds a jewel. For this ascendancy “a” has another name."""
+        nodes = {"start": {"t": "start"}, "x": {"t": "asc-start"}, "free": {"t": "notable", "f": 1}, "leaf": {"f": 1}, "j": {"t": "notable", "j": 1}, "a": {}, "b": {}, "c": {}, "d": {}, "e": {}}
+        nodes = {k: {"n": k.upper(), "t": "normal", "s": [k], "x": 0, "y": 0, **({"a": "One"} if k != "start" else {}), **v} for k, v in nodes.items()}
+        edges = [["x", "free"], ["free", "a"], ["a", "b"], ["free", "j"], ["free", "leaf"], ["leaf", "c"], ["c", "d"], ["d", "e"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges, "by_class": {"One": {"a": {"n": "Zeal"}}}}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "One", "name": "Oracle", "start": "x"})):
+            server.pob_action({"action": "on", "on": True})
+            for trials, mine, way, need, gone in ((2, "abj", ["leaf", "c", "d", "e"], 3, [["b", "a"]]), (1, "aj", ["leaf", "c", "d"], 2, None)):
+                server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys(mine, "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+                server.write_json(server.C.character, {**server.read_char(), "quests": [{"id": str(i), "done": True, "reward": "2 ascendancy points"} for i in range(trials)]})
+                r = self.all(lambda: server.pob_swap(way))  # noqa: B023 - used right away
+                self.assertEqual((r["need"], r["missing"], r["remove"] and [g["nodes"] for g in r["remove"]]), (need, 2, gone), "“leaf” costs nothing, “j” stays, and the names are the ones of the ascendancy")
+
     def test_exchange_in_a_ring(self):
         """start - a - c - b - start: a or b can go alone. Both together would leave c without a connection, and it costs more than they do."""
         nodes = {k: {"n": k.upper(), "t": t, "s": [k] if k != "c" else ["c while moving"], "x": 0, "y": 0}
@@ -1213,11 +1229,11 @@ class App(WithApp):
 
     def test_jewels_are_not_included(self):
         """The app does not record them, so every number is without them. The list has to say so."""
-        nodes = {"11": {"n": "Eleven", "t": "normal", "s": []}, "12": {"n": "Jewel Socket", "t": "jewel", "s": []}, "13": {"n": "Jewel Socket", "t": "jewel", "s": []}}
+        nodes = {"11": {"n": "Eleven", "t": "normal", "s": []}, "12": {"n": "Jewel Socket", "t": "jewel", "s": []}, "13": {"n": "Jewel Socket", "t": "jewel", "s": []}, "14": {"n": "Crystalline Phylactery", "t": "notable", "s": [], "j": 1}}
         with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": []}):
-            server.write_json(server.C.tree, {"current": {"nodes": {"11": "main", "12": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.tree, {"current": {"nodes": {"11": "main", "12": "main", "14": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
             server.pob_action({"action": "on", "on": True})
-            self.assertEqual(self.all(server.pob_ignored)["jewels"], 1, "only the allocated one")
+            self.assertEqual(self.all(server.pob_ignored)["jewels"], 2, "only the allocated ones, and a notable can hold one as well")
 
     def test_supports(self):
         server.pob_action({"action": "on", "on": True})
