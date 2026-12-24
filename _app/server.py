@@ -2208,12 +2208,21 @@ def logger_loop():
             translation.report(f"ERROR while saving: {e}")
 
 
+def gem_mode(on: bool) -> None:
+    """Copied gems go to the skills. When it ends, the history says which ones, so this comes before another character."""
+    recorded = STATUS["gem_mode"] and STATUS.get("gem_session")
+    STATUS["gem_mode"], STATUS["gem_target"], STATUS["gem_session"] = on, None, []
+    if recorded:
+        add_to_history("Skills recorded: " + ", ".join(recorded[:12]))
+
+
 def gear_mode(on: bool, setup: bool = False, weapon_set: int = 1) -> None:
     """Copied items go straight to the gear, in the setup and with the button in the Character tab. There you choose the weapon set, the setup fills one after the other."""
     STATUS["gear_mode"], STATUS["_gear_done"], STATUS["_gear_setup"] = on, [], setup
     STATUS["gear_set"] = weapon_set if weapon_set in poeitem.WEAPON_SETS else 1
     if on:
-        STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = STATUS["vendor_mode"] = False
+        STATUS["stash_mode"] = STATUS["keep_mode"] = STATUS["vendor_mode"] = False
+        gem_mode(False)
     else:
         STATUS.pop("gear_last", None)
         STATUS.pop("_gear_before", None)
@@ -6544,15 +6553,9 @@ class Handler(BaseHTTPRequestHandler):
                     result = save_tree("current", kn, status["current"]["attributes"])
                 return self._json({**result, "next_point": next_point()})
             if u == "/api/skills/mode":
-                STATUS["gem_mode"] = bool(d.get("on"))
                 if d.get("on"):
                     gear_mode(False)
-                STATUS["gem_target"] = None
-                if STATUS["gem_mode"]:
-                    STATUS["gem_session"] = []
-                elif STATUS.get("gem_session"):
-                    add_to_history("Skills recorded: " + ", ".join(STATUS["gem_session"][:12]))
-                    STATUS["gem_session"] = []
+                gem_mode(bool(d.get("on")))
                 return self._json(skills_answer())
             if u == "/api/skills":
                 with LOCK:
@@ -6744,11 +6747,12 @@ def switch_profile(folder: str, reason: str = "", new: bool = False) -> None:
             if new:  # for example a full disk: a folder in no list would only take the name
                 shutil.rmtree(p, ignore_errors=True)
             raise
+        with contextlib.suppress(OSError):  # only a line in the history
+            gem_mode(False)
         C = Paths(p)
-        for k in ("stash_mode", "vendor_mode", "keep_mode", "gem_mode"):
+        for k in ("stash_mode", "vendor_mode", "keep_mode"):
             STATUS[k] = False
         gear_mode(False)
-        STATUS["gem_target"] = None
     try:
         add_quests_from_guide()
     except Exception as e:  # noqa: BLE001
