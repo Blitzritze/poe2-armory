@@ -412,6 +412,13 @@ class Exchange(unittest.TestCase):
             with mock.patch.object(server.tree, "compact", lambda u=u: {"nodes": {"d": {"u": u}}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
                 self.assertEqual(server.tree.cheapest(whole, {"start"}, loss, need, 0), best, (u, need))
 
+    def test_free_passives_bring_no_point_back(self):
+        f, edges = frozenset, [["start", "a"], ["a", "b"], ["a", "c"]]
+        loss = {f("b"): .5, f("c"): 4.0, f("abc"): 9.0}
+        for free, need, best in (("", 1, [f("b")]), ("b", 1, [f("c")]), ("b", 2, [f("abc")]), ("bc", 1, [f("abc")]), ("bc", 2, None)):
+            with mock.patch.object(server.tree, "compact", lambda free=free: {"nodes": {k: {"f": 1} for k in free}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                self.assertEqual(server.tree.cheapest(set("abc"), {"start"}, loss, need, 0), best, (free, need))
+
     def test_cheapest(self):
         f, c = frozenset, lambda loss, need: server.tree._least(loss, need, need + 2)
         loss = {f("abcd"): 9.0, f("bcd"): 5.0, f("c"): 1.0, f("d"): 4.5, f("e"): 2.0, f("f"): 3.0}
@@ -1084,6 +1091,30 @@ class App(WithApp):
             status = {"current": {"nodes": {"1": "main", "2": "set1", "3": "set2", "x": "main"}}}
             self.assertEqual(server.point_numbers(status, char), {"passive": {"used": 2, "free": 121, "left": 121, "most": 123}, "ascendancy": {"used": 1, "free": 1, "left": 7, "most": 8}})
             self.assertEqual(server.point_numbers(status, {**char, "level": 1, "quests": []})["passive"], {"used": 2, "free": 0, "left": 121, "most": 123})
+
+    def test_points_of_an_ascendancy(self):
+        """A Blood Mage gets “Sanguimancy” for free (f), and two passives of an Oracle bring a passive point (p). The app counted the free one, up to “9 of at most 8”, and not the points."""
+        nodes = {"start": {"t": "start"}, "x": {"t": "asc-start", "a": "One"}, "free": {"t": "notable", "a": "One", "f": 1}, "leaf": {"t": "notable", "a": "One", "f": 1}, "more": {"t": "normal", "a": "One", "p": 1},
+                 **{k: {"t": "normal", "a": "One"} for k in "abcd"}, "1": {"t": "normal"}}
+        nodes = {k: {"n": k.upper(), "s": [k], "x": 0, "y": 0, **v} for k, v in nodes.items()}
+        edges = [["start", "1"], ["x", "free"], ["free", "a"], ["a", "b"], ["b", "leaf"], ["free", "c"], ["c", "more"], ["free", "d"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "One", "name": "Oracle", "start": "x"})):
+            mine = dict.fromkeys(("1", "free", "a", "b", "leaf", "c", "more"), "main")
+            server.write_json(server.C.tree, {"current": {"nodes": mine, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 2, "quests": [{"id": str(i), "done": True, "reward": "2 ascendancy points"} for i in range(2)]})
+            answer = server.tree_answer()
+            self.assertEqual(answer["points"], {"passive": {"used": 1, "free": 1, "left": 123, "most": 124}, "ascendancy": {"used": 4, "free": 0, "left": 4, "most": 8}})
+            self.assertEqual((answer["counts"]["current"], answer["log"]["possible"]), ({"main": 1, "set1": 0, "set2": 0, "ascendancy": 4, "most": 124}, 2))
+            self.assertEqual(server.ascendancy_points(), 4, "with 5 the app would tick off a trial too much as soon as there is another free one")
+            text = server.tree.summary(server.tree.read(server.C.tree), "Druid / Oracle")
+            self.assertIn("124 passive points including the ones from quests and from the ascendancy, 8 ascendancy points", text)
+            self.assertIn("ascendancy: 4", text)
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual({k: (r := server.pob_swap(["d"]))[k] for k in ("need", "free", "missing", "over")}, {"need": 1, "free": 0, "missing": 1, "over": 0})
+            r = self.all(lambda: server.pob_swap(["d"]))
+            self.assertTrue(r["remove"] and all("free" not in g["nodes"] for g in r["remove"]), "nobody can take back what comes with the ascendancy")
+            self.assertEqual(sum(server.tree.points(g["nodes"]) for g in r["remove"]), 1, "“leaf” brings no point")
 
     def test_exchange(self):
         """1 - a - b is allocated, 1 - c is new and there is no free point: b is what holds nothing else."""

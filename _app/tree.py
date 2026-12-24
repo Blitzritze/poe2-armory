@@ -171,8 +171,10 @@ def _compress(d: dict) -> dict:
             e["a"] = n["ascendancyId"]
         if n.get("classStartIndex") is not None:
             e["k"] = n["classStartIndex"]
-        if n.get("grantedPassivePoints") or n.get("passivePointsGranted"):
-            e["p"] = n.get("grantedPassivePoints") or n.get("passivePointsGranted")
+        if n.get("grantedPassivePoints"):
+            e["p"] = n["grantedPassivePoints"]
+        if n.get("isFree") or n.get("isMultipleChoiceOption"):
+            e["f"] = 1  # costs no point
         nodes[k] = e
     for k, n in N.items():
         if k not in nodes:
@@ -374,6 +376,18 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
 MAX_LEVEL, MAX_POINTS, MAX_ASCENDANCY = 100, 123, 8  # 99 passive points from levels and 24 from quests, 2 ascendancy points from each of four trials
 
 
+def points(passives) -> int:
+    """What they cost. Some of an ascendancy are free."""
+    K = compact()["nodes"]
+    return sum(not K.get(k, {}).get("f") for k in passives)
+
+
+def given(asc: dict | None) -> set:
+    """What you get together with an ascendancy, for example “Sanguimancy” as a Blood Mage. Everything else hangs on it, and nobody can take it back."""
+    K = compact()["nodes"]
+    return {k for k in graph().get(asc["start"], ()) if K[k].get("f") and not K[k].get("u")} if asc else set()
+
+
 def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
     """begin and everything of `nodes` that can be reached from there without leaving them. kinds: “set1” and “set2” only hold points of the same weapon set."""
     nb, kinds, reached, q = graph(), kinds or {}, set(begin), deque(begin)
@@ -388,17 +402,17 @@ def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
 
 
 def branches(nodes: set, begin: set, removable: set, most: int, kinds: dict | None = None) -> dict[frozenset, str]:
-    """What is lost with a passive: itself and everything that is only connected through it, as {group: passive}. Only groups of at most `most` passives that may all be taken back."""
+    """What is lost with a passive: itself and everything that is only connected through it, as {group: passive}. Only groups of at most `most` points that may all be taken back."""
     out = {}
     for k in removable:
         group = frozenset(nodes - connected(nodes - {k}, begin - {k}, kinds) - begin)
-        if len(group) <= most and group <= removable:
+        if points(group) <= most and group <= removable:
             out[group] = k
     return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
 
 
 def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int = 2, kinds: dict | None = None) -> list[frozenset] | None:
-    """The branches with at least `need` passives in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
+    """The branches with at least `need` points in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
     In a ring any passive can go alone, but two of them take the connection of the ones between them. Then each of these has to stay in turn, or what is between them goes as well: the cheapest first, so the first that fits is the best."""
     cost, most, heap, count = {}, need + more, [], itertools.count()
     there = [k for k in nodes if not locked(k, nodes)]  # and gone together with a passive they need
@@ -414,9 +428,9 @@ def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, mo
 
     def add(gone: frozenset, stay: frozenset) -> None:
         gone |= apart(gone)
-        if gone <= cost.keys() - stay and len(gone) <= most:
-            groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - len(gone), kinds)
-            if (best := _least({g: sum(cost[k] for k in g) for g in groups}, need - len(gone), most - len(gone))) is not None:
+        if gone <= cost.keys() - stay and (n := points(gone)) <= most:
+            groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - n, kinds)
+            if (best := _least({g: sum(cost[k] for k in g) for g in groups}, need - n, most - n)) is not None:
                 heapq.heappush(heap, (sum(cost[k] for k in gone.union(*best)), next(count), gone, stay, [(g, groups[g]) for g in best]))
     add(frozenset(), frozenset())
     while heap:
@@ -433,7 +447,7 @@ def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, mo
 
 
 def _least(loss: dict[frozenset, float], need: int, limit: int) -> list[frozenset] | None:
-    """The groups with `need` to `limit` passives in total that cost the least together. Groups contain each other or have nothing in common."""
+    """The groups with `need` to `limit` points in total that cost the least together. Groups contain each other or have nothing in common."""
     groups, inside = sorted(loss, key=len), {}
     for i, g in enumerate(groups):  # every group belongs into the smallest one that contains it
         inside.setdefault(next((h for h in groups[i + 1:] if g < h), None), []).append(g)
@@ -447,8 +461,8 @@ def _least(loss: dict[frozenset, float], need: int, limit: int) -> list[frozense
                     if m and n + m <= limit and (n + m not in new or cost + cost2 < new[n + m][0]):
                         new[n + m] = (cost + cost2, chosen + chosen2)
             table = new
-        if g is not None and len(g) <= limit and (len(g) not in table or loss[g] < table[len(g)][0]):
-            table[len(g)] = (loss[g], [g])
+        if g is not None and 0 < (n := points(g)) <= limit and (n not in table or loss[g] < table[n][0]):
+            table[n] = (loss[g], [g])
         return table
     found = [(cost, n, chosen) for n, (cost, chosen) in best(None).items() if n >= need]
     return min(found, key=lambda x: (round(x[0], 3), x[1]))[2] if found else None
@@ -645,10 +659,12 @@ def _totals(ids: list[str], K: dict) -> list[str]:
 
 
 def count_nodes(nodes: dict) -> dict:
+    """How many points are in use, and how many passive points this tree can have at most: a few passives of an ascendancy bring one."""
     K = compact()["nodes"]
-    z = {"main": 0, "set1": 0, "set2": 0, "ascendancy": 0}
+    z = {"main": 0, "set1": 0, "set2": 0, "ascendancy": 0, "most": MAX_POINTS}
     for k, v in nodes.items():
-        z["ascendancy" if K[k].get("a") else v] += 1
+        z["ascendancy" if K[k].get("a") else v] += points([k])
+        z["most"] += K[k].get("p", 0)
     return z
 
 
@@ -747,7 +763,8 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
             lines.append(f"Jewel sockets allocated: {len(jw)}")
 
     if limits:
-        lines.append(f"Limits of the game: level {MAX_LEVEL}, {MAX_POINTS} passive points including the ones from quests, {MAX_ASCENDANCY} ascendancy points. If they are not enough, name what to take back.")
+        most = max(count_nodes(b["nodes"])["most"] for b in (current, target))
+        lines.append(f"Limits of the game: level {MAX_LEVEL}, {most} passive points including the ones from quests{' and from the ascendancy' if most > MAX_POINTS else ''}, {MAX_ASCENDANCY} ascendancy points. If they are not enough, name what to take back.")
     if current["nodes"]:
         tree_text("Current tree (actually allocated)", current)
     else:

@@ -612,11 +612,12 @@ function counterText(z) {
   return [L`${z.main} main`, z.set1 ? L`${z.set1} set 1` : '', z.set2 ? L`${z.set2} set 2` : '', L`${z.ascendancy} ascendancy`].filter(Boolean).join(' · ');
 }
 const pointsUsed = z => z.main + Math.max(z.set1, z.set2);
-// More points than anybody can have: 123 passive points at level 100 and 8 ascendancy points
+const pointsFor = way => way.filter(k => !TREE.K[k].f).length;  // some passives of an ascendancy are free
+// More points than anybody can have: 123 passive points at level 100, a few more with some ascendancies, and 8 ascendancy points
 function pointLimit(z) {
   const p = TREE.points;
   if (!z || !p) return '';
-  const used = pointsUsed(z), over = [used > p.passive.most ? L`${used} of at most ${p.passive.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
+  const used = pointsUsed(z), over = [used > z.most ? L`${used} of at most ${z.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
   return over.length ? L`<div class="warning small">⚠ More than possible: ${over.join(', ')}</div>` : '';
 }
 const date = s => s ? shortTime(s) : '';

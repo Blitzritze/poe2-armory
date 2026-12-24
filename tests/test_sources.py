@@ -422,6 +422,16 @@ class Tree(Folder):
         self.assertEqual({k: v["u"] for k, v in tree.compact()["nodes"].items() if "u" in v}, {"4": ["3"]})
         self.assertEqual((tree.locked("4", {"2"}), tree.locked("4", {"3"}), tree.locked("6", set())), (True, False, False))
 
+    def test_what_a_passive_costs_and_brings(self):
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        for k, more in (("3", {"isFree": True}), ("4", {"isMultipleChoiceOption": True}), ("5", {"grantedPassivePoints": 1}), ("6", {"passivePointsGranted": -100, "weaponPassivePointsGranted": 100})):  # the last one only turns points into others
+            self.source["nodes"][k].update(more)
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = None
+        self.assertEqual({k: {f: v[f] for f in "fp" if f in v} for k, v in tree.compact()["nodes"].items() if "f" in v or "p" in v}, {"3": {"f": 1}, "4": {"f": 1}, "5": {"p": 1}})
+        self.assertEqual((tree.points(["3", "4", "5", "6"]), tree.count_nodes(dict.fromkeys(("3", "5", "6"), "main"))["most"]), (2, 124))
+
     def with_classes(self) -> dict:
         """Two passives are different for a class and one for an ascendancy, as in the official tree since version 1.0."""
         tree.VERSION, self.source = "1.0.0", tree_data()

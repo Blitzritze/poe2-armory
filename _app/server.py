@@ -625,7 +625,7 @@ def step_facts() -> dict:
     try:
         status = tree.read(C.tree)
         if status["current"]["nodes"] and (tree.DIR / "compact.json").exists():
-            free = possible_points(char) - tree_log.spent(status["current"]["nodes"], tree.compact()["nodes"])
+            free = possible_points(char, status["current"]["nodes"]) - tree_log.spent(status["current"]["nodes"], tree.compact()["nodes"])
     except (OSError, ValueError, KeyError):
         pass
     point = next_point() if 0 < free <= 6 else None  # more only means that the tree is not kept up to date
@@ -1149,18 +1149,19 @@ def answer_rebuild(confirmed: bool) -> None:
 def point_numbers(status: dict, char: dict) -> dict:
     """How many points are used, free now and still possible until the maximum: {"passive": {...}, "ascendancy": {...}}."""
     nodes, K = status["current"]["nodes"], tree.compact()["nodes"]
+    count = tree.count_nodes(nodes)
     trials = sum(1 for q in char.get("quests", []) if q.get("done") and "scendancy points" in translation.english(q.get("reward") or ""))
     out = {}
-    for kind, used, now_, most in (("passive", tree_log.spent(nodes, K), possible_points(char), tree.MAX_POINTS), ("ascendancy", sum(1 for k in nodes if K[k].get("a")), 2 * trials, tree.MAX_ASCENDANCY)):
+    for kind, used, now_, most in (("passive", tree_log.spent(nodes, K), possible_points(char, nodes), count["most"]), ("ascendancy", count["ascendancy"], 2 * trials, tree.MAX_ASCENDANCY)):
         out[kind] = {"used": used, "free": max(0, min(now_, most) - used), "left": most - used, "most": most}
     return out
 
 
-def possible_points(char: dict) -> int:
-    """Passive points by level and by the quests that are ticked off."""
+def possible_points(char: dict, nodes: dict) -> int:
+    """Passive points by level, by the quests that are ticked off and by the passives that bring one."""
     amount = {"two": 2, "2": 2, "four": 4, "4": 4}
     won = [re.search(r"(\w+) Weapon Set Passive Skill Points", translation.english(q.get("reward") or "")) for q in char.get("quests", []) if q.get("done")]
-    return int(char.get("level") or 1) - 1 + sum(amount.get(m[1].lower(), 0) for m in won if m)
+    return int(char.get("level") or 1) - 1 + sum(amount.get(m[1].lower(), 0) for m in won if m) + tree.count_nodes(nodes)["most"] - tree.MAX_POINTS
 
 
 def log_answer(status: dict, char: dict) -> dict:
@@ -1168,7 +1169,7 @@ def log_answer(status: dict, char: dict) -> dict:
     b, K = status["current"], tree.compact()["nodes"]
     return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": follower(status, char).question(), "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
             "open_choice": [k for k in b["nodes"] if K[k]["t"] == "attribute" and k not in b["attributes"]] if b.get("from_log") else [],
-            "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char)}
+            "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char, b["nodes"])}
 
 
 def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
@@ -4896,17 +4897,18 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
         raise RuntimeError("Unknown passive.")
     kind = "ascendancy" if K[way[0]].get("a") else "passive"
     numbers = point_numbers(status, char)[kind]
-    need = len(way) - numbers["free"]
+    price = tree.points(way)
+    need = price - numbers["free"]
     level = int(char.get("level") or 1)
-    out = {"need": len(way), "kind": kind, **numbers, "missing": max(0, need), "over": max(0, len(way) - numbers["left"]),
-           "level": level + need if kind == "passive" and need > 0 and len(way) <= numbers["left"] and level + need <= tree.MAX_LEVEL else None, "pending": 0}
+    out = {"need": price, "kind": kind, **numbers, "missing": max(0, need), "over": max(0, price - numbers["left"]),
+           "level": level + need if kind == "passive" and need > 0 and price <= numbers["left"] and level + need <= tree.MAX_LEVEL else None, "pending": 0}
     asked, known, more = pob_more()
     out |= more
     if need <= 0 or not known or known["problems"]:
         return out
     cl, asc = tree.find_class(char.get("class", ""))
-    begin = {x["start"] for x in (cl, asc) if x}
-    mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")}
+    begin = {x["start"] for x in (cl, asc) if x} | tree.given(asc)
+    mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")} - begin
     # Points of weapon sets share their number, and what is in a jewel socket is not known: these stay
     removable = {k for k in mine if nodes[k] == "main" and K[k]["t"] != "jewel"}
     now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}

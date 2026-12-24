@@ -362,6 +362,13 @@ class Tree(Page):
             self.assertEqual(r[case], [there, there.replace("0", ""), there.replace("0", ""), *rest], cases[case])
         self.assertEqual(r[7:], ["13457", "123569", "12", "9"], "with a passive go those that need it, unless it was missing in this tree before")
 
+    def test_more_points_than_possible(self):
+        """Two passives of an Oracle bring a passive point each, in the tree that has them. The app warned about the points of the target."""
+        r = self.run_page("tree.js", ["pointsUsed", "pointLimit", "pointsFor"], """
+            const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), TREE = { points: { passive: { most: 123 }, ascendancy: { most: 8 } }, K: { 1: {}, 2: { f: 1 }, 3: {} } };
+            return [pointLimit(given).replace(/<[^>]+>/g, ''), pointsFor(['1', '2', '3'])];""", *({"main": m, "set1": 2, "set2": 1, "ascendancy": a, "most": most} for m, a, most in ((123, 8, 125), (124, 9, 125), (122, 8, 123))))
+        self.assertEqual(r, [["", 2], ["⚠ More than possible: 126 of at most 125 points, 9 of at most 8 ascendancy points", 2], ["⚠ More than possible: 124 of at most 123 points", 2]])
+
     PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 

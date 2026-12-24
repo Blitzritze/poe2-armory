@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import tree_log  # noqa: E402
@@ -55,6 +56,18 @@ class Clicks(unittest.TestCase):
         self.assertEqual((self.nodes(), self.last()), ("a b c x", ("", "x")))
         self.click("").answer(False)
         self.assertEqual(self.nodes(), "a b c")
+
+    def test_an_ascendancy_that_begins_with_a_free_passive(self):
+        """“Sanguimancy” of a Blood Mage costs nothing. If the log does not name it, everything behind it had “no connection to this tree”."""
+        more = {**K, "as3": {"t": "asc-start", "a": "Three"}, "s": {"t": "notable", "n": "S", "a": "Three", "f": 1}, "m": {"t": "normal", "n": "M", "a": "Three"}, "n": {"t": "normal", "n": "N", "a": "Three"},
+                "u": {"t": "notable", "n": "U", "a": "Three", "f": 1, "u": ["m", "n"]}, "v": {"t": "normal", "n": "V", "a": "Three"}}
+        near = {**NB, "as3": {"s", "u"}, "s": {"as3", "m"}, "m": {"s", "n"}, "n": {"m"}, "u": {"as3", "v"}, "v": {"u"}}
+        with mock.patch.dict(K, more), mock.patch.dict(NB, near):
+            for clicks, nodes in (("+m +n", "a b m n s"), ("+s +m +n", "a b m n s"), ("+m +n -n", "a b m s")):
+                self.current = {"nodes": {"a": "main", "b": "main"}, "attributes": {}}
+                f = self.click(clicks)
+                self.assertEqual((self.nodes(), f.log.get("lost")), (nodes, None), clicks)
+            self.assertEqual(self.click("+v").log["lost"], ["v"], "u only comes with m and n, so something is missing")
 
     def test_set_and_taken_back(self):
         self.click("+c -c")  # a wrong click, or you confirmed it and cancelled the second change

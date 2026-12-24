@@ -247,7 +247,11 @@ class Follower:
             return nodes if self.K[k]["t"] == "attribute" else None  # an attribute can be chosen again without taking the point back
         if asc := self.K[k].get("a"):  # there is only one ascendancy: the points of an earlier one are gone
             nodes = {x: v for x, v in nodes.items() if self.K[x].get("a") in (None, asc)}
-        return {**nodes, k: kind} if self.linked(k, nodes) else None
+        if self.linked(k, nodes):
+            return {**nodes, k: kind}
+        # Some ascendancies begin with a passive that costs nothing (“Sanguimancy”). You have it from the start, whether the log says so or not
+        free = next((y for y in self.nb.get(k, ()) if self.K.get(y, {}).get("f") and not self.K[y].get("u") and self.linked(y, nodes)), None)
+        return {**nodes, free: "main", k: kind} if free else None
 
     def click(self, w: World, c: list) -> World | None:
         """If the click is not possible now, you have cancelled in between: back to the last moment of this sitting in which it is."""
