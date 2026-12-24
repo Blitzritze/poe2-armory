@@ -88,6 +88,14 @@ function pobProblem() {
   return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(LS(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
 }
 
+// It says itself when there is a new version, but only to those who open it. An old one goes on calculating with the numbers from before a patch
+function pobUpdate(u) {
+  if (!u?.newest) return u?.failed ? `<div class="quiet small">${L('The app could not look up its newest version.')}</div>` : '';
+  const why = [u.older ? L('After a patch of the game, only a new version has the new numbers.') : '',
+    u.tested ? '' : L('The app compares its values with the game before it shows any numbers. If something does not match, it says so and shows none.')].filter(Boolean).join(' ');
+  return `<div class="${u.older ? 'note' : 'quiet'} small" title="${esc(why)}">${u.older ? L`Version ${esc(u.newest)} is out. To update, open Path of Building 2 and click “Update Ready” at the bottom left.` : L('This is its newest version.')} ` +
+    `${u.tested ? L('Tested with the app.') : L('Not tested with the app yet.')}</div>`;
+}
 async function loadPobCalc() { renderPobCalc(await api('/api/pob-calc')); }
 function renderPobCalc(p) {
   const box = $('#pob-calc'), enemy = POB_ENEMY();
@@ -115,7 +123,7 @@ function renderPobCalc(p) {
       (p.checking ? waiting : `<div class="pob-rows">${skills}</div><h4 class="char-h">${L('Largest hit you survive')}</h4><div class="value-tiles small-tiles five">${hits}</div>${pobNote()}`)
       : p.unfinished || p.retry ? toggle + infoBox([esc(LS(p.problems[0]))])
       : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
-          L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) +
+          L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) + (p.update?.older ? pobUpdate(p.update) : '') +
         L('<div class="button-group"><button class="button small" data-pob="again">Check again</button></div>');
     const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(LS)].filter(Boolean);
     if (p.ok) r += `<details class="more" ${stayOpen('pob-settings')}><summary>${L('Settings and checks')}</summary>${toggle}` +
@@ -127,11 +135,11 @@ function renderPobCalc(p) {
   // The same switch in the settings, with what is wrong if there are no numbers. In the tour the numbers are those of the example, but the switch is yours
   const own = p.app || p;
   $('#pob-settings').innerHTML = setSwitch('data-pob-switch', L('Calculate damage and the largest hits'), own.on, !own.on ? L('Needs the free program Path of Building 2 on this PC, started once.') : !own.found ? L('Path of Building 2 was not found.') :
-    own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(LS(own.problems[0] || ''))) +
+    own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(LS(own.problems[0] || ''))) + (own.on ? pobUpdate(own.update) : '') +
     (own.on && !own.ok && !own.checking ? `<div class="button-group"><button class="button small" data-pob-open>${L('Show')}</button></div>` : '');
   window.loadWanted?.(!!p.ok);
   clearTimeout(renderPobCalc.timer);
-  if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
+  if (p.checking || p.unfinished || p.retry || own.update?.looking) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking || own.update?.looking ? 700 : 3000);
 }
 async function pobAction(d) {
   try { renderPobCalc(await api('/api/pob-calc', d)); }

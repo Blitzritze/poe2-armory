@@ -23,11 +23,14 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import zlib
 from pathlib import Path
 
+import network
 import pob_code
 import poeitem
+import updates
 
 WORKER = Path(__file__).resolve().parent / "path_of_building" / "worker.py"
 COPIES = Path(__file__).resolve().parent / "path-of-building"  # copies of two libraries, see libraries()
@@ -105,9 +108,32 @@ def unfinished(folder: Path) -> bool:
         return True
 
 
-def version(folder: Path) -> str:
-    m = re.search(r'<Version\b[^>]*\bnumber="([^"]{1,20})"', (folder / "manifest.xml").read_text(encoding="utf-8", errors="replace")[:4000])
+TESTED = "0.28.1"  # the newest version that has passed all tests of the app
+MANIFEST = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/master/manifest.xml"  # it looks for its own updates there. Its list of releases can be behind
+
+
+def _version(manifest: str) -> str:
+    m = re.search(r'<Version\b[^>]*\bnumber="([^"]{1,20})"', manifest[:4000])
     return m[1] if m else "?"
+
+
+def version(folder: Path) -> str:
+    return _version((folder / "manifest.xml").read_text(encoding="utf-8", errors="replace"))
+
+
+def newest() -> str:
+    with network.urlopen(urllib.request.Request(MANIFEST, headers=pob_code.UA), timeout=15) as r:
+        found = _version(r.read(4000).decode("utf-8", "replace"))
+    if not updates.version_key(found):
+        page = "manifest.xml"
+        raise RuntimeError(f"Page {page} has a different structure now")
+    return found
+
+
+def compare_versions(installed: str, newest_: str) -> dict | None:
+    """{"newest", "older": there is a newer one, "tested": whether the app has been tested with the newer of the two}. None if one of them is not known."""
+    here, there = updates.version_key(installed), updates.version_key(newest_)
+    return {"newest": newest_, "older": here < there, "tested": max(here, there) <= updates.version_key(TESTED)} if here and there else None
 
 
 def libraries(folder: Path) -> tuple[str, str]:

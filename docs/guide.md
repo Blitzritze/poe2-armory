@@ -171,6 +171,7 @@ Every modifier is calculated in the best tier an item of your level can have, in
 - **What it needs:** your gear, your character panel, your passive tree and your skills. An [export code](#path-of-building-2) fills in all of them.
 - **What it does with Path of Building 2:** it reads the program files and calculates in the background, without a window. It never sees your builds and changes nothing. You can keep using and updating the program. It ends by itself after ten minutes with nothing new to calculate.
 - **The AI gets the same numbers** when it judges an item, compares your skills with the guide, or answers a question in the Advisor.
+- **Keep it up to date:** after a patch of the game, only a new version has the new numbers. Path of Building 2 only tells you about it when you open it, so the app also says it in the **Settings** tab, and whether this version has already been tested with the app. To update, open Path of Building 2 and click **Update Ready** at the bottom left. The app never updates it for you.
 - **Not found?** With the version without an installer, enter its folder.
 - **Your skills need more Spirit than you have:** you have recorded more persistent skills than you can switch on. All of them count, so remove the ones you do not use in the Skills tab.
 

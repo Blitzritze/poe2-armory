@@ -303,6 +303,7 @@ It writes only into its own folder, with two exceptions: the window data of the 
 | `poe2db.tw`, `cdn.poe2db.tw` | First start, every six hours for new patches, missing images, export codes with charms, gems you record or name in a question, and new kinds of items if your game is not in English | Modifiers, quests, patch notes, images, what a charm does, the supports and weapons of a gem, texts in your language |
 | `www.poe2wiki.net` | Missing images | Images of items, gems and classes |
 | `raw.githubusercontent.com`, `api.github.com` | First start, new patches | Passive tree from GGG's official export. If your game is not in English, also the item words from Exiled Exchange 2 |
+| `raw.githubusercontent.com` | At the start and every six hours, only if you calculate with Path of Building 2 | The number of its newest version |
 | `repoe-fork.github.io` | First start, once a week, new patches, build files, export codes of Path of Building 2 | Names of areas and gems, values of the item bases and of monsters |
 | `pobb.in`, `pastebin.com` | Only when you paste a link from there as an export code and click **Continue** | The export code behind this link. pobb.in asks programs for a contact, so it is told the address of this project |
 | **The AI you chose** | Only when you ask it something, and for the list of its models when you open its settings | Item texts, your character data, your question, and a screenshot if you want it read |

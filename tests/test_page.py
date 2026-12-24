@@ -95,6 +95,19 @@ class GameData(Page):
             self.assertIn(there, text)
 
 
+class PobVersion(Page):
+    def test_an_old_version_is_highlighted_and_an_untested_one_is_named(self):
+        said = self.run_page("pob-calc.js", ["pobUpdate"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, html = pobUpdate(given);
+            return [html.match(/class="(\\w+)/)?.[1] || '', html.replace(/<[^>]+>/g, ''), /title="After a patch/.test(html), /title="[^"]*compares its values/.test(html)];""",
+                             None, {"failed": False}, {"failed": True}, {"newest": "0.28.1", "older": False, "tested": True}, {"newest": "0.28.1", "older": True, "tested": True},
+                             {"newest": "0.29.0", "older": True, "tested": False}, {"newest": "0.29.0", "older": False, "tested": False})
+        out = "Version {} is out. To update, open Path of Building 2 and click “Update Ready” at the bottom left."
+        self.assertEqual(said, [["", "", False, False], ["", "", False, False], ["quiet", "The app could not look up its newest version.", False, False], ["quiet", "This is its newest version. Tested with the app.", False, False],
+                                ["note", out.format("0.28.1") + " Tested with the app.", True, False], ["note", out.format("0.29.0") + " Not tested with the app yet.", True, True],
+                                ["quiet", "This is its newest version. Not tested with the app yet.", False, True]])
+
+
 class Setup(Page):
     def test_nothing_opens_while_the_setup_is_loading(self):
         """The page looks for new features right after it has started the setup. Their introduction came first, and then the window with the tour did not open."""

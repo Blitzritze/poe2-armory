@@ -2793,7 +2793,7 @@ def check_loop() -> None:
                           (None, load_skill_names),
                           (None, complete_gear), ("tree", load_tree), (None, lambda: C is None or load_missing_supports()), ("patch", check_patch), ("game_data", game_data),
                           ("images", load_images),  # late, because the tour waits for the others and an image is also loaded when it is shown
-                          (None, recheck_facts)):
+                          (None, recheck_facts), (None, look_for_pob)):
             try:
                 job()
             except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time, and the others go on
@@ -4259,6 +4259,22 @@ def pob_settings() -> dict:
     return {"on": False, "folder": "", "enemy": pob_calc.ENEMIES[0], **(s if isinstance(s, dict) else {})}
 
 
+POB_NEWEST = {"version": "", "failed": False, "looking": False}
+
+
+def look_for_pob() -> None:
+    """The newest version of Path of Building 2. It says itself when there is one, but only to those who open it. Nothing is asked if the app does not calculate with it."""
+    s = pob_settings()
+    try:
+        if not OFFLINE and s["on"] and pob_calc.find(s["folder"]):
+            POB_NEWEST["looking"] = True
+            POB_NEWEST.update(version=pob_calc.newest(), failed=False)
+    except Exception:  # noqa: BLE001 - it is only a hint, next attempt in the loop
+        POB_NEWEST["failed"] = True
+    finally:
+        POB_NEWEST["looking"] = False
+
+
 def pob_character(char: dict | None = None) -> dict:
     """The character as pob_calc needs it. Raises RuntimeError with what is still missing."""
     char = char or read_char()
@@ -4351,6 +4367,7 @@ def pob_real() -> dict:
         return out
     if pob_calc.unfinished(folder):
         return {**out, "unfinished": True, "problems": ["Path of Building 2 is not completely installed yet. Start it once and wait until it is finished. The app goes on by itself."]}
+    out["update"] = {**(pob_calc.compare_versions(out["version"], POB_NEWEST["version"]) or {}), **{k: POB_NEWEST[k] for k in ("failed", "looking")}}
     try:
         asked = pob_asked()
     except (RuntimeError, OSError, ValueError, KeyError) as e:
@@ -4393,6 +4410,9 @@ def pob_action(d: dict) -> dict:
         ai._write({**ai._read(), "path_of_building": {k: s[k] for k in ("on", "folder", "enemy")}})
     if a != "enemy":
         CALCULATOR.stop()
+    if a in ("on", "folder") and s["on"] and not POB_NEWEST["version"]:
+        POB_NEWEST["looking"] = not OFFLINE and bool(pob_calc.find(s["folder"]))  # already for this answer, so that the page asks again
+        threading.Thread(target=look_for_pob, daemon=True).start()
     _pob_changed()
     return pob_status()
 

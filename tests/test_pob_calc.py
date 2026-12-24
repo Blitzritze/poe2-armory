@@ -1,6 +1,7 @@
 """Calculating with Path of Building 2: what it gets, the checks before a number is shown, and what happens when it is missing, wrong or hangs.
 
 Path of Building 2 itself is not there, a stand-in answers. With an installation on this PC: set ARMORY_POB=1 for the test with the real one."""
+import io
 import json
 import os
 import shutil
@@ -651,6 +652,27 @@ class Calculating(unittest.TestCase):
         self.assertEqual(self.process.started, 2)
 
 
+class Versions(unittest.TestCase):
+    def test_which_one_is_newer_and_whether_it_was_tested(self):
+        with mock.patch.object(pob_calc, "TESTED", "0.28.1"):
+            for installed, newest, older, tested in (("0.27.0", "0.28.1", True, True), ("0.28.1", "0.28.1", False, True), ("0.9.0", "0.28.0", True, True), ("0.28.1", "0.29.0", True, False),
+                                                     ("0.29.0", "0.29.0", False, False), ("0.30.0", "0.29.0", False, False)):
+                with self.subTest(installed=installed, newest=newest):
+                    self.assertEqual(pob_calc.compare_versions(installed, newest), {"newest": newest, "older": older, "tested": tested})
+            for unknown in (("?", "0.28.1"), ("0.28.1", ""), ("0.28.1-beta", "0.28.1")):
+                self.assertIsNone(pob_calc.compare_versions(*unknown))
+        self.assertTrue(pob_calc.updates.version_key(pob_calc.TESTED))
+
+    def test_the_newest_one_is_read_from_its_manifest(self):
+        def answer(content):
+            return mock.patch.object(pob_calc.network, "urlopen", lambda *a, **k: io.BytesIO(content))
+        with answer(b"<?xml version='1.0' encoding='UTF-8'?>\n<PoBVersion>\n\t<Version number=\"0.28.1\" />\n\t<Source part=\"default\" url=\"https://example.com/{branch}/\" />"):
+            self.assertEqual(pob_calc.newest(), "0.28.1")
+        for strange in (b"", b"<html>Log in to the Wi-Fi</html>", b'<Version number="<b>1</b>" />', b"\xff\xfe\x00"):
+            with self.subTest(strange), answer(strange), self.assertRaises(RuntimeError):
+                pob_calc.newest()
+
+
 class WithApp(unittest.TestCase):
     """The app with the demo character and a pretended Path of Building 2."""
 
@@ -664,7 +686,8 @@ class WithApp(unittest.TestCase):
                 "nodes": {k: {"n": "", "s": [], "x": 0, "y": 0} for k in json.loads((self.dir / "A/passive-tree.json").read_text(encoding="utf-8"))["current"]["nodes"]}, "edges": []}
         (self.dir / "tree").mkdir()
         (self.dir / "tree/compact.json").write_text("{}", encoding="utf-8")
-        for p in (mock.patch.object(server, "C", server.Paths(self.dir / "A")), mock.patch.object(server.ai, "settings_file", lambda: self.dir / "settings.json"), mock.patch.object(pob_calc, "Process", self.process),
+        for p in (mock.patch.dict(server.POB_NEWEST, {"version": "", "failed": False, "looking": False}), mock.patch.object(pob_calc, "newest", lambda: "0.27.0"),
+                  mock.patch.object(server, "C", server.Paths(self.dir / "A")), mock.patch.object(server.ai, "settings_file", lambda: self.dir / "settings.json"), mock.patch.object(pob_calc, "Process", self.process),
                   mock.patch.object(pob_calc, "find", lambda chosen="": self.found), mock.patch.object(pob_calc, "unfinished", lambda folder: self.new), mock.patch.object(pob_calc, "version", lambda f: "0.27.0"), mock.patch.object(pob_calc, "IDLE_S", .2),
                   mock.patch.object(server.tree, "DIR", self.dir / "tree"), mock.patch.object(server.tree, "compact", lambda: tree), mock.patch.dict(server.STATUS),
                   mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid"}, {"id": "Druid1", "name": "Oracle"})), mock.patch.object(pob_calc, "missing_parts", lambda c, a: []),
@@ -792,6 +815,30 @@ class App(WithApp):
         self.assertEqual(self.process.started, 0, "it is not even tried")
         self.new = False
         self.assertTrue(self.finished()["ok"], "and goes on without another click")
+
+    def test_a_newer_version_is_named(self):
+        asked = []
+        with mock.patch.object(pob_calc, "newest", lambda: asked.append(1) or "0.99.0"), mock.patch.object(server, "OFFLINE", False):
+            server.look_for_pob()
+            self.assertEqual((asked, "update" in server.pob_status()), ([], False), "nothing is asked as long as it is off")
+            self.assertTrue(server.pob_action({"action": "on", "on": True})["update"]["looking"], "so the page asks again")
+            end = time.monotonic() + 5
+            while (s := server.pob_status())["update"]["looking"] and time.monotonic() < end:
+                time.sleep(.005)
+            self.assertEqual(s["update"], {"newest": "0.99.0", "older": True, "tested": False, "failed": False, "looking": False})
+            with mock.patch.object(pob_calc, "newest", side_effect=OSError("no connection")):
+                server.look_for_pob()
+            self.assertEqual(server.pob_status()["update"]["newest"], "0.99.0", "what is known stays")
+            server.POB_NEWEST.update(version="")
+            self.assertEqual(server.pob_status()["update"], {"failed": True, "looking": False})
+            asked.clear()
+            self.found = None
+            server.look_for_pob()
+            self.found = self.dir
+            with mock.patch.object(server, "OFFLINE", True):
+                server.look_for_pob()
+                self.assertFalse(server.pob_action({"action": "on", "on": True})["update"]["looking"])
+        self.assertEqual(asked, [], "nor without the program or a connection")
 
     def test_a_program_that_does_not_start(self):
         with mock.patch.object(self.process, "problem", {"load": pob_calc.Refused("module 'lzip' not found")}):

@@ -67,6 +67,7 @@ Items, modifiers, gems, areas and the list of all quests are loaded by each inst
 | What | Where |
 |---|---|
 | **Passive tree**, classes and ascendancies | `VERSION` and `COMMIT` in `_app\tree.py`. Every installation then loads this version of GGG's export and keeps the old one until everything is there |
+| **Newest tested version of Path of Building 2** | `TESTED` in `_app\pob_calc.py`. Raise it when all tests have passed with this version installed. For a newer one, the **Settings** tab says that it has not been tested yet |
 | **Permanent quest rewards** | `_app\templates\quests.json`. Keep the `id` when something changes. For a reward that no longer exists, leave `{"id": "…", "gone": true}`. Characters take over the changes, their ticks stay |
 | **Towns** | `TOWN_ACT` in `_app\campaign.py` |
 | **Crafting rules** | `steps()` in `_app\crafts.py`, and `RULES` there for the AI |
