@@ -245,7 +245,7 @@ main { padding: 26px 22px 50px; }
 
 /* Loot */
 .loot-card { display: grid; grid-template-columns: minmax(420px, 540px) 1fr; gap: 24px; margin: 0 auto 22px; max-width: 1500px; align-items: start; }
-.loot-left { display: grid; grid-template-columns: 120px minmax(0, 1fr); justify-items: center; align-items: start; gap: 12px; } .loot-left > :last-child { justify-self: stretch; max-width: none; }
+.loot-left { display: grid; grid-template-columns: 120px minmax(0, 1fr); justify-items: center; align-items: start; gap: 12px; } .loot-left > :last-child { justify-self: stretch; min-width: 0; max-width: none; }
 .loot-icon { max-height: 160px; max-width: 120px; object-fit: contain; filter: drop-shadow(0 6px 12px #000); }
 .comparison h4 { margin: 0 0 6px; font-variant: small-caps; color: var(--gold); font-weight: 600; }
 .cmp-header { color: var(--quiet); font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

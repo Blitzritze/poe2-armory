@@ -127,6 +127,12 @@ class Styles(unittest.TestCase):
         window = page[page.index("async function pobAbout"):page.index("classList.add('ask-about')")]
         self.assertRegex(window, r"(?s)<div class=\"about-content\">.*about-search.*'</div>' \+ L\('<div class=\"button-group\">", "the text and the lists scroll, the button does not")
 
+    def test_an_item_in_the_loot_fits_into_a_narrow_window(self):
+        """The least width is for the tooltip. Next to the picture it was wider than a window of 380 pixels, and the page had to be moved sideways."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\n\.tt \{ min-width: \d+px;", "otherwise this is not needed any more")
+        self.assertRegex(css, r"\.loot-left > :last-child \{[^}]*min-width: 0;")
+
     def test_the_weapon_sets_end_before_the_gloves(self):
         """With Manifold Master there is a third button. In a window of 1366 pixels it stood 5 pixels below the gloves, in narrow ones already the second did."""
         css, slots = (STATIC / "style.css").read_text(encoding="utf-8"), json.loads((STATIC / "layout/inventory.json").read_text(encoding="utf-8"))["slots"]
