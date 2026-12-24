@@ -173,6 +173,15 @@ class Dictionary(unittest.TestCase):
         """“Rings” is also a German word: “das Leben des Rings” became “das Leben des Ringe”."""
         self.assertEqual(gl.names_in("Das Leben des Rings ist besser. Rings: für den zweiten Ringslot.", self.d), {})
 
+    def test_names_in_a_text_without_spaces(self):
+        """In Japanese, Korean, Chinese and Thai the next word stands directly behind a name, so no name in an answer was found. “Cast on Freeze” and “Waystone (Tier 15)” never were."""
+        base = next(n for n, x in self.d.local_names.items() if x and x[0][1] == "ITEM" and " " in n and self.d.local_name(n) != n)
+        for text in (f"{base}で", f"まず{base}を使い", f"{base}를 두 번", f"ใช้{base}กับ", f"l’{base}", base):
+            self.assertEqual(gl.names_in(text, self.d), {base: self.d.local_name(base)}, text)
+        for name in ("Cast on Freeze", "Waystone (Tier 15)", "Uncut Skill Gem (Level 14)", "Gifts from Above", "Mórrigan's Insight"):
+            self.d.local_names[name] = [("Übersetzt", "ITEM")]
+            self.assertEqual(gl.names_in(f"Nimm {name}, dann {name}.", self.d), {name: "Übersetzt"})
+
     def test_names_of_magic_items_stay_whole(self):
         """“Caster's Bone Wand of Havoc”: not only the part in the middle is replaced."""
         old, gamedata.affix_names = gamedata.affix_names, lambda: ({"Humming", "Sapphire"}, {"of Speed"})

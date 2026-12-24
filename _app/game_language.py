@@ -982,7 +982,9 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
     return out
 
 
-_CAPITALS = re.compile(r"[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|to|in|for|with)\s+)*[A-Z][\w'’-]*)*")
+# English names in a text of any language: “Cast on Freeze”, “Waystone (Tier 15)”, “Exalted Orbで”. A letter of another script ends a name, there is not always a space
+_LATIN = "[A-Za-z0-9À-ÖØ-öø-ÿ'’-]"
+_CAPITALS = re.compile(rf"[A-Z]{_LATIN}*(?:\s+(?:(?:of|the|and|to|in|for|with|on|at|by|from|de)\s+)*[A-Z]{_LATIN}*)*(?: \((?:Level|Tier) \d+\))?")
 
 
 def _magic_name(words: list[str], d: Dictionary) -> str | None:
