@@ -20,16 +20,24 @@ window.loadWanted = (on = !$('#wanted-part').hidden) => {
 function wantedShort(e, choice) {
   return wantedParts(e, choice).slice(0, 2).map(p => p.say(p.low === p.high ? percentSpan(p.high) : `<span class="plus">+${p.low}–${p.high}%</span>`)).join(' · ');
 }
-// Everything that gets better, the most useful first: [{key, low, high, say(number)}]
-function wantedParts(e, choice) {
-  const all = e.skills.filter(s => !s.minion && 'hit' in s), skills = all.filter(s => s.name === choice), totals = (skills.length ? skills : all).map(pobTotal).map(Math.round), parts = [];
+// Everything that gets better, the most useful first: [{key, low, high, say(number)}]. sign -1: everything that gets worse, with numbers above 0
+function wantedParts(e, choice, sign = 1) {
+  const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => Math.round(pobTotal(s) * sign)), parts = [];
   const add = (order, key, say, high, low = high) => parts.push({ order, key, say, low, high });
   if (totals.some(x => x > 0)) add(Math.max(...totals), 'damage', x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
-  const hits = pobSurvive(e), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed') };
+  const hits = pobSurvive(e) * sign, names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed'),
+    evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block') };
   if (hits >= .5) add(hits, 'hits', x => L`Largest hits ${x}`, Math.round(hits));
-  for (const o of e.other) if (names[o.key] && Math.round(o.percent || 0) > 0) add('of_life' in o ? o.of_life * 4 : o.percent / (o.key === 'move' ? 1 : 4), o.key, x => `${names[o.key]} ${x}`, Math.round(o.percent));
+  for (const o of e.other) {
+    const x = (o.percent ?? o.points ?? 0) * sign;
+    if (names[o.key] && Math.round(x) > 0) add('of_life' in o ? o.of_life * 4 * sign : 'points' in o ? x * .7 : x / (o.key === 'move' ? 1 : 4), o.key, y => `${names[o.key]} ${y}`, Math.round(x));
+  }
+  for (const [key, worth] of Object.entries({ projectiles: 10, area: .2, duration: .15, cooldown: -.5, cost: -.25, life_cost: -1 })) {  // as in pob_calc.WORTH_SKILL
+    const best = skills.map(s => Math.round(s[key] || 0)).sort((a, b) => (b - a) * worth * sign)[0] || 0;
+    if (best * worth * sign > 0) add(best * worth * sign, key, () => pobSide({ [key]: best })[0], Math.abs(best));  // with its own sign: less cost is better
+  }
   const stun = e.other.find(o => o.key === 'stun');  // comes with Life and says little then
-  if (!parts.length && stun?.percent > 0) add(0, 'stun', x => `${L('Stun Threshold')} ${x}`, Math.round(stun.percent));
+  if (!parts.length && stun?.percent * sign > 0) add(0, 'stun', x => `${L('Stun Threshold')} ${x}`, Math.round(stun.percent * sign));
   return parts.sort((a, b) => b.order - a.order);
 }
 const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');

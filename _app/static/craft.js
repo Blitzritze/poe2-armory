@@ -128,7 +128,7 @@ function craftFrame(s, d, inside) {
   const loses = s.loses.slice().sort((a, b) => (s.choose ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0))), each = s.among || loses.length;
   const go = s.choose ? L('You give one of these away:') : s.do === 'alchemy' ? L('Lost:') : each > 1 ? L`One of these can go, each with a chance of about ${craftChance([1 / each, 1 / each])}:` : L('One of these can go:');
   const body = `<div class="small quiet">${CRAFT_SAYS[s.do](s)}.${s.unsure ? ' ' + L('The app does not know every modifier of the item, so check in the game whether it works.') : ''}</div>` + inside +
-    (loses.length ? `<div class="small craft-loses">${go} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}`).join(' · ')}</div>` : '') +
+    (loses.length ? `<div class="small craft-loses">${go} ${loses.map(m => `${withRange(m.text.split(' / ').map(G).join(' / '))}${craftLoss(m)}`).join(' · ')}</div>` : '') +
     craftWorst(s, loses) + s.omens.map(o => `<div class="small craft-omen">${iconImg([o.name], 'mini-image')}${L`With ${`<b>${esc(G(o.name))}</b>`} (${fmt(o.amount)}): ${CRAFT_OMEN[o.does](o)}`}${o.odds ? ` · ${craftOdds(o.odds, d)}` : ''}</div>${craftLord(s, o, d)}`).join('');
   return `<details class="craft-step" ${stayOpen(`craft-${d.key}-step-${s.do}-${s.orbs[0]?.name || ''}`)}><summary><span>${s.orbs.map(craftOrb).join(' · ') || `<b>${s.do === 'quality' ? L('Catalysts') : L('Runes')}</b> <span class="quiet">(${s.mods.length})</span>`}${craftOmens(s)}</span>` +
     `<span class="craft-sum small">${craftSum(s, d, loses)}</span></summary><div class="craft-inside">${body}</div></details>`;
@@ -145,23 +145,25 @@ const craftOdds = (o, d) => [o.helps[1] || !o.worse[1] ? L`helps: ${`<b><span cl
   o.beats[1] && !d.better ? L`better than yours: ${`<b><span class="plus">${craftChance(o.beats)}</span></b>`}` : ''].filter(Boolean).join(' · ');
 function craftSum(s, d, loses) {
   const known = s.mods.filter(m => m.effect), best = known.slice().sort((a, b) => b.value - a.value)[0], helps = known.filter(m => m.value >= .5).length, random = s.sort !== 'sure' && !['perfect', 'sacrifice'].includes(s.do);
-  const gain = best?.value >= .5 ? wantedShort(best.effect, '').split(' · ')[0] : '', worst = loses[0];
-  const risk = CRAFT_RISK[s.do]?.(s) || (!loses.length ? '' : worst.effect && worst.value <= -.5 ? L`can cost ${wantedLoss(worst.effect)}` : L('a modifier can go'));
+  const gain = best?.value >= .5 ? wantedShort(best.effect, '').split(' · ')[0] : '', cost = loses[0]?.value <= -.5 ? wantedLoss(loses[0].effect) : '';
+  const risk = CRAFT_RISK[s.do]?.(s) || (!loses.length ? '' : cost ? L`can cost ${cost}` : L('a modifier can go'));
   const likely = s.odds ? craftOdds(s.odds, d) : random && known.length && !d.pending ? `<span class="quiet">${L`${helps} of ${s.mods.length} help`}</span>` : '';
   return (likely ? `<span class="craft-odds">${likely}</span>` : '') + [gain && (s.mods.length > 1 ? L`can bring ${gain}` : gain), risk && `<span class="craft-risk">${risk}</span>`].filter(Boolean).map(z => `<span>${z}</span>`).join('');
 }
 function craftWorst(s, loses) {
   const say = CRAFT_WORST[s.do] || (s.do === 'desecrate' && s.loses.length ? CRAFT_WORST.chaos : s.sort === 'open' ? CRAFT_WORST.open : null), m = loses.length < 2 || loses.every(m => m.effect) ? loses[0] : null;
-  const what = m ? `<b>${withRange(m.text.split(' / ').map(G).join(' / '))}</b>${m.effect && Math.abs(m.value) >= .5 ? ` (${wantedLoss(m.effect)})` : ''}` : '';
+  const what = m ? `<b>${withRange(m.text.split(' / ').map(G).join(' / '))}</b>${craftLoss(m)}` : '';
   const text = say?.(s, what);
   return text ? `<div class="small craft-worst">${text}</div>` : '';
 }
-// What goes with a modifier: the largest loss in a few words
+// What goes with a modifier: the largest loss in a few words, damage and the largest hits first. Empty if nothing gets worse
 function wantedLoss(e) {
-  const damage = Math.min(0, ...e.skills.filter(s => !s.minion && 'hit' in s).map(pobTotal)), hits = pobSurvive(e), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed') };
-  const other = e.other.filter(o => names[o.key] && Math.round(o.percent || 0) < 0).sort((a, b) => a.percent - b.percent)[0];
-  if (other && Math.round(damage) > -1 && Math.round(hits) > -1) return `${names[other.key]} ${percentSpan(Math.round(other.percent))}`;
-  return damage <= hits ? L`Damage ${percentSpan(Math.round(damage))}` : L`Largest hits ${percentSpan(Math.round(hits))}`;
+  const parts = wantedParts(e, '', -1), p = parts.find(x => ['damage', 'hits'].includes(x.key)) || parts[0];
+  return p ? p.say(percentSpan(-p.high)) : '';
+}
+function craftLoss(m) {
+  const say = m.effect && Math.abs(m.value) >= .5 ? wantedLoss(m.effect) : '';
+  return say && ` (${say})`;
 }
 function craftHtml(d) {
   if (d.error) return infoBox([esc(LS(d.error))]);

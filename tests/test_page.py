@@ -566,6 +566,31 @@ class PathOfBuilding(Page):
         self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Damage +10–20%", "Largest hits +10%", "Stun Threshold +9%", "Mana +80% · Largest hits +10%", "Damage +0–30%", "Damage +20%"])
 
 
+    EFFECTS = """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), pobTotal = s => s.hit, pobSurvive = e => e.defence.reduce((n, d) => n + d.percent, 0) / 5;
+            const percentSpan = x => `${x > 0 ? '+' : ''}${x}%`, signSpan = x => `${x > 0 ? '+' : ''}${x}`, stun = { key: 'stun', percent: 9 };
+            const pobSide = s => [s.cost && L`Mana cost ${percentSpan(s.cost)}`, s.area && L`Area ${percentSpan(s.area)}`, s.projectiles && L`Projectiles ${signSpan(s.projectiles)}`].filter(Boolean);
+            const effect = (skill, other = [], hits = 0) => ({ skills: [{ name: 'A', hit: 0, speed: 0, minion: false, ...skill }], defence: [{ percent: hits * 5 }], other });
+            """
+
+    def test_everything_that_counts_has_a_word(self):
+        """More evasion or another projectile counted as helpful, but the player did not read why: the chance to evade, to deflect and to block and what a skill does besides damage had no words here."""
+        shown = self.run_page("wanted.js", ["wantedShort", "wantedParts"], self.EFFECTS + """
+            const effects = [effect({}, [{ key: 'evade', points: 2 }]), effect({}, [{ key: 'deflect', points: 1 }, stun]), effect({}, [{ key: 'block', points: 3 }], 1), effect({ projectiles: 1 }), effect({ projectiles: 1, hit: 5 }), effect({ cost: -20 }), effect({ cost: 20, area: 10 }),
+              effect({ cost: 20 }), effect({}, [{ key: 'evade', points: -2 }])];
+            console.log(JSON.stringify(effects.map(e => wantedShort(e, ''))));""")
+        self.assertEqual([re.sub("<[^>]+>", "", x) for x in shown], ["Chance to evade +2%", "Chance to deflect +1%", "Chance to block +3% · Largest hits +1%", "Projectiles +1", "Projectiles +1 · Damage +5%", "Mana cost -20%", "Area +10%", "", ""])
+
+    def test_what_goes_with_a_modifier(self):
+        """The largest loss. It was “Damage 0%” or “Damage -0%” for everything that is neither damage nor a hit nor Mana, also if nothing gets worse."""
+        parts = re.search(r"^function wantedParts\(.*?^}", (STATIC / "wanted.js").read_text(encoding="utf-8").replace("\r\n", "\n"), re.M | re.S)[0]
+        shown = self.run_page("craft.js", ["wantedLoss", "craftLoss"], self.EFFECTS + parts + """
+            const lost = (value, e) => craftLoss({ value, effect: e });
+            console.log(JSON.stringify([lost(-9, effect({ hit: -9 }, [], -4)), lost(-9, effect({ hit: -4 }, [], -9)), lost(-.5, effect({ hit: -.5 })), lost(-1.4, effect({}, [{ key: 'evade', points: -2 }])), lost(-10, effect({ projectiles: -1 })), lost(-5, effect({ cost: 20 })),
+              lost(-6, effect({ hit: -1 }, [{ key: 'mana', percent: -40 }])), lost(-6, effect({}, [{ key: 'mana', percent: -40 }])), lost(4, effect({}, [{ key: 'mana', percent: 20 }])), lost(-.4, effect({ hit: -.4 })), craftLoss({ value: null, effect: null })]));""")
+        self.assertEqual(shown, [" (Damage -9%)", " (Largest hits -9%)", " (Damage -1%)", " (Chance to evade -2%)", " (Projectiles -1)", " (Mana cost +20%)", " (Damage -1%)", " (Mana -40%)", "", "", ""])
+
+
     def test_what_is_missing_most(self):
         """The line of a slot is about everything you wear, the list below it about a new item. If both begin with the same modifier, it stands there once."""
         shown = self.run_page("wanted.js", ["drawWanted"], r"""
@@ -590,7 +615,7 @@ class Chances(Page):
 
     def test_the_worst_loss_is_only_named_when_it_is_known(self):
         """There are no numbers without Path of Building 2, while it is calculating and for another kind of weapon. The first modifier of the item was called the worst case then."""
-        shown = self.run_page("craft.js", ["CRAFT_WORST", "craftWorst"], """
+        shown = self.run_page("craft.js", ["CRAFT_WORST", "craftWorst", "craftLoss"], """
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), G = x => x, withRange = x => x, wantedLoss = e => e;
             const life = { text: 'Life', effect: 'Largest hits -9%', value: -9 }, rarity = { text: 'Rarity', effect: 'none', value: 0 }, bare = m => ({ text: m.text });
             const say = (step, ...loses) => craftWorst({ do: step, sort: 'loses', loses }, loses).replace(/<[^>]+>/g, '');
