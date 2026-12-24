@@ -108,6 +108,17 @@ class Clicks(unittest.TestCase):
         self.click("+c -c +x")
         self.assertEqual((self.nodes(), self.question()), ("a b x", None))
 
+    def test_taken_back_set_again_and_cancelled(self):
+        """You take back b, change your mind, set it again together with another point, and cancel. b was there before, so it stays."""
+        for clicks, shown, cancelled in (("-b +x +b", "a b x", "a b"), ("+x -b +b +c", "a b c x", "a b"), ("-b -a +a +x +b", "a b x", "a b"), ("-b +b", "a b", None)):
+            self.setUp()
+            self.click(clicks)
+            self.assertEqual((self.nodes(), self.question()), (shown, None), clicks)
+            if cancelled:
+                self.assertEqual(self.last(), ("", " ".join(sorted(set(shown.split()) - set(cancelled.split())))), clicks)
+                self.click("").answer(False)
+            self.assertEqual((self.nodes(), self.last()), (cancelled or shown, None), clicks)
+
     def test_everything_taken_back(self):
         """The last point stayed, because a tree without points counted as an impossible one."""
         self.click("-b -a")

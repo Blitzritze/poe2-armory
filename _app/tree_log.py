@@ -176,8 +176,8 @@ class World:
         states, shown = self.states(tree), self.shown(tree)
         if shown.keys() != states[-1].keys():
             return states[-1], True
-        n = len(self.clicks)  # the last clicks of the same kind could have been cancelled
-        while n and self.clicks[n - 1][0] == self.clicks[-1][0]:
+        n = len(self.clicks)  # the last clicks of the same kind could have been cancelled, and with them what you had taken back before and set again
+        while n and (self.clicks[n - 1][0] == self.clicks[-1][0] or not tree.nothing_gone(self.nodes, states[n])):
             n -= 1
         return (states[n], False) if states[n].keys() != shown.keys() else None
 
