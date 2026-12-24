@@ -4204,7 +4204,7 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         for s in r["skills"]["skills"]:
             there = known.get(s["name"])
             info = gem_data(there["text"]) if there and there.get("text") else {}
-            same = there and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])
+            same = there and (info.get("level"), info.get("quality") or 0, bool(info.get("corrupted"))) == (s["level"], s["quality"], bool(s.get("corrupted")))
             entry = {"id": there["id"] if there else secrets.token_hex(4), "name": s["name"], "text": there["text"] if same else pob_code.gem_text(s, info.get("tags", "")),
                      "recorded": there["recorded"] if same else now(), "supports": [of(n, there["supports"] if there else ()) for n in s["supports"]]}
             if there == entry:
@@ -4304,7 +4304,7 @@ def pob_character(char: dict | None = None) -> dict:
     skills = []
     for s in read_skills()["skills"]:
         d = gem_data(s["text"])
-        skills.append({"name": s["name"], "level": d["level"], "quality": d["quality"], "supports": [x["name"] for x in s["supports"]]})
+        skills.append({"name": s["name"], "level": d["level"], "quality": d["quality"], "corrupted": d["corrupted"], "supports": [x["name"] for x in s["supports"]]})
     n = int(char.get("act") or 1)
     return {"level": int(char.get("level") or 1), "penalty": act(n), "next_penalty": act(n + 1) if n < 7 else None, "class": {"number": [c["name"] for c in k["classes"]].index(cl["name"]), "name": cl["name"]},
             "act": n, "ascendancy": {"id": asc["id"], "name": asc["name"]} if asc else None, "tree": {"version": "_".join(tree.VERSION.split(".")[:2]), **current},

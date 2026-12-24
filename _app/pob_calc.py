@@ -256,8 +256,8 @@ def build(c: dict, gear: dict[str, str], enemy: str) -> str:
     given, choices = rewards(c["quests"])
     overrides = f'<AttributeOverride strNodes="{at["str"]}" dexNodes="{at["dex"]}" intNodes="{at["int"]}"/>' + "".join(f'<VariantOverride nodeId="{n}" effectId="{e}"/>' for n, e in choices)
     groups = "".join('<Skill enabled="true" includeInFullDPS="false" mainActiveSkill="1">' + "".join(
-        f'<Gem nameSpec="{_text(n)}" level="{int(lv)}" quality="{int(q)}" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"/>'
-        for n, lv, q in [(s["name"], s.get("level") or 1, s.get("quality") or 0), *((x, 1, 0) for x in s["supports"])]) + "</Skill>" for s in c["skills"])
+        f'<Gem nameSpec="{_text(n)}" level="{int(lv)}" quality="{int(q)}" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"{' corrupted="true"' if corrupted else ""}/>'
+        for n, lv, q, corrupted in [(s["name"], s.get("level") or 1, s.get("quality") or 0, s.get("corrupted")), *((x, 1, 0, False) for x in s["supports"])]) + "</Skill>" for s in c["skills"])
     settings = f'<Input name="resistancePenalty" number="{int(c["penalty"])}"/><Input name="enemyIsBoss" string="{enemy if enemy in ENEMIES else "None"}"/>'
     settings += "".join(f'<Input name="condition{x}" boolean="true"/>' for x in ("FullLife", "FullMana", "HighMana"))  # as when you look at the skill window of the game
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2>\n<Build targetVersion="0_1" viewMode="ITEMS" level="{int(c["level"])}" className="{_text(c["class"]["name"])}" '

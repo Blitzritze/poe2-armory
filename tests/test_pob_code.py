@@ -818,6 +818,16 @@ class TakingOver(unittest.TestCase):
         info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
         self.assertEqual((info["level"], info["quality"], info["tags"]), (11, 10, "Spell, AoE, Sustained, Physical, Duration, Repeatable, Plant"))
 
+    def test_a_corrupted_gem(self):
+        """Its level contains the one of the corruption, and it stays corrupted: items such as “+1 to Level of all Corrupted Skill Gems” need it."""
+        gem = lambda level, more: f'<SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Entangle" gemId="x/SkillGemEntangle" level="{level}" {more}/></Skill></SkillSet>'  # noqa: E731
+        found = []
+        for skills in (gem(20, ""), gem(20, 'corrupted="true" corruptLevel="0"'), gem(20, 'corrupted="true" corruptLevel="1"'), gem(20, 'corrupted="false"')):
+            server.import_pob_code({"code": pack(build(skills=skills)), "parts": {"skills": True}})
+            info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
+            found.append((info["level"], info["corrupted"]))
+        self.assertEqual(found, [(20, False), (20, True), (21, True), (20, False)])
+
     def test_the_same_support_in_two_skills(self):
         """Two copies of one support have different times. Each skill keeps its own, so an import without a change changes nothing."""
         d = server.read_skills()

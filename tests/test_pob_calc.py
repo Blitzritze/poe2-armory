@@ -106,6 +106,12 @@ class Building(unittest.TestCase):
         gems = [[(g.at["nameSpec"], g.at["level"], g.at["quality"]) for g in x.all("Gem")] for x in code["skill_sets"][0]["groups"]]
         self.assertEqual(gems, [[("Entangle", "10", "5"), ("Rapid Casting I", "1", "0")], [("Ice <Shot>", "1", "0")]])
 
+    def test_a_corrupted_gem(self):
+        """Some items only raise the level of those."""
+        gem = CHARACTER["skills"][0]
+        code = pob_code.read(pob_calc.build({**CHARACTER, "skills": [{**gem, "corrupted": True}, {**gem, "corrupted": False}, gem]}, {}, "None"))
+        self.assertEqual([[g.at.get("corrupted") for g in x.all("Gem")] for x in code["skill_sets"][0]["groups"]], [["true", None], [None, None], [None, None]])
+
     def test_only_known_enemies(self):
         self.assertIn('string="Pinnacle"', pob_calc.build(CHARACTER, {}, "Pinnacle"))
         self.assertIn('string="None"', pob_calc.build(CHARACTER, {}, '"/><x'))
@@ -1167,6 +1173,25 @@ class Real(unittest.TestCase):
                 there = p.ask("item", 1, "Boots", iron)["item"]
                 self.assertEqual((there["armour"], pob_calc.item_problems(iron, there)), (440, []), "two Greater Iron Runes: 28% + 28% in the game, 57% there")
                 self.assertEqual(pob_calc.item_problems(iron.replace("437", "431"), there), ["Armour: 431 (augmented)"])
+            finally:
+                p.stop()
+
+    def test_a_corrupted_gem(self):
+        """“+1 to Level of all Corrupted Skill Gems” is for those only."""
+        amulet = "Item Class: Amulets\nRarity: Rare\nTest Beads\nAmber Amulet\n--------\nItem Level: 80\n--------\n+3 to Level of all Corrupted Skill Gems"
+        spark = lambda level, **more: pob_calc.build({**CHARACTER, "skills": [{"name": "Spark", "level": level, "quality": 0, "supports": [], **more}]}, {}, "None")  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                bare, with_it = [], []
+                for level in (10, 13):
+                    p.ask("load", spark(level))
+                    bare.append(p.ask("skills", 1)["skills"][0]["AverageDamage"])
+                for more in ({}, {"corrupted": True}):
+                    p.ask("load", spark(10, **more))
+                    with_it.append(p.ask("item", 1, "Amulet", amulet)["skills"][0]["AverageDamage"])
+                self.assertEqual(with_it, bare)
+                self.assertGreater(bare[1], bare[0])
             finally:
                 p.stop()
 
