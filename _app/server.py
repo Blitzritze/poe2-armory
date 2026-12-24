@@ -1357,7 +1357,10 @@ def craft_origin(drop: dict, equip: dict, archive: list[dict] | None = None) -> 
     for old in equip.values():
         if old and _key(old) == key and _signature(old) == new_sig:
             return None  # the equipped item, just copied again
-    dz = datetime.strptime(drop["time"], _TIME_FORMAT)
+    try:
+        dz = datetime.strptime(drop["time"], _TIME_FORMAT)
+    except ValueError:  # the line above the entry was changed in an editor
+        archive = []
     for a in reversed(archive if archive is not None else archived_drops()):
         distance = (dz - datetime.strptime(a["time"], _TIME_FORMAT)).total_seconds()
         if not 90 <= distance < CRAFT_WINDOW_H * 3600:

@@ -127,6 +127,10 @@ class Enhancements(unittest.TestCase):
         drop = {"time": "2026-12-20 12:00:00", "text": new}
         self.assertIsNotNone(server.craft_origin(drop, {}, [{"time": "2026-12-20 11:00:00", "text": old}]))
         self.assertIsNotNone(server.craft_origin(drop, {"amulet": poeitem.parse(old)}, []))
+        # Somebody has changed the time in drops.txt: it cannot be compared with the archive, but the loot stays readable
+        drop["time"] = "yesterday"
+        self.assertIsNone(server.craft_origin(drop, {}, [{"time": "2026-12-20 11:00:00", "text": old}]))
+        self.assertEqual(server.craft_origin(drop, {"amulet": poeitem.parse(old)}, [])["kind"], "equipped")
 
 
 class Catalysts(unittest.TestCase):
