@@ -176,7 +176,7 @@ class Dictionary(unittest.TestCase):
     def test_names_in_a_text_without_spaces(self):
         """In Japanese, Korean, Chinese and Thai the next word stands directly behind a name, so no name in an answer was found. “Cast on Freeze” and “Waystone (Tier 15)” never were."""
         base = next(n for n, x in self.d.local_names.items() if x and x[0][1] == "ITEM" and " " in n and self.d.local_name(n) != n)
-        for text in (f"{base}で", f"まず{base}を使い", f"{base}를 두 번", f"ใช้{base}กับ", f"l’{base}", base):
+        for text in (f"{base}で", f"まず{base}を使い", f"{base}를 두 번", f"ใช้{base}กับ", f"l’{base}", f"L’{base}", f"D'{base}", base):
             self.assertEqual(gl.names_in(text, self.d), {base: self.d.local_name(base)}, text)
         for name in ("Cast on Freeze", "Waystone (Tier 15)", "Uncut Skill Gem (Level 14)", "Gifts from Above", "Mórrigan's Insight"):
             self.d.local_names[name] = [("Übersetzt", "ITEM")]
