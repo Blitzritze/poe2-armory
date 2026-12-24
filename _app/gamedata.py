@@ -339,6 +339,14 @@ def mod_info(item: dict, mod: dict, page: str) -> dict | None:
     return info
 
 
+def groups_of(mod: dict, page: str) -> list[str] | None:
+    """The groups of a prefix or suffix on an item, also of one that only a bone or an essence brings. Two modifiers of the same group never come together. None if the data does not have it."""
+    if mod["kind"] not in ("prefix", "suffix") or mod.get("info"):
+        return (mod.get("info") or {}).get("groups")
+    kind, text, d = 1 if mod["kind"] == "prefix" else 2, _template(_mod_text(mod)), data()["pages"][page]
+    return next((e[3] for part in ("desecrated", "essence", "perfect", "bloodmark") for e in d.get(part) or [] if e[1] == kind and _template(e[4]) == text), None)
+
+
 # --- Tiers of an item that only has values -----------------------------------------------------------
 
 _SPAN = re.compile(r"\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)")
@@ -493,6 +501,7 @@ def enrich(item: dict | None) -> dict | None:
     if page:
         for m in item["mods"]:
             m["info"] = mod_info(item, m, page)
+            m["groups"] = groups_of(m, page)
     return item
 
 

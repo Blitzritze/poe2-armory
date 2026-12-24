@@ -355,7 +355,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     data, own, level, rarity = gamedata.data()["pages"][page], affixes(item), item.get("ilvl") or 0, item["rarity"]
     count = {k: sum(m["kind"] == k for m in own) for k in KINDS}
     unnamed = rarity != "Normal" and item.get("open_affixes") is None  # copied without Alt: prefixes and suffixes are not known
-    groups = {g for m in own for g in ((m.get("info") or {}).get("groups") or [])}
+    groups = {g for m in own for g in (m.get("groups") or [])}
     limit = {r: gamedata.most_affixes(item, r) for r in ("Magic", "Rare")}
     free = lambda r: [k for k in KINDS if count[k] < limit[r][k]]  # noqa: E731
     everything, fractured = [n for n, m in enumerate(own) if "fractured" not in m["flags"]], any("fractured" in m["flags"] for m in own) or "Fractured Item" in item["flags"]
@@ -407,7 +407,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         """Four modifiers. A fractured one is locked, so it stays and is one of them."""
         stay = [m for m in own if "fractured" in m["flags"]]
         room = {k: n - sum(m["kind"] == k for m in stay) for k, n in limit["Rare"].items()}
-        come("alchemy", "loses" if everything else "open", "Orb of Alchemy", [k for k in KINDS if room[k] > 0], {g for m in stay for g in ((m.get("info") or {}).get("groups") or [])},
+        come("alchemy", "loses" if everything else "open", "Orb of Alchemy", [k for k in KINDS if room[k] > 0], {g for m in stay for g in (m.get("groups") or [])},
              lambda tiers, top: chances_of_four(tiers, top, room, 4 - len(stay)), loses=everything, stays=bool(stay))
 
     def after_one(least: int, special: list[dict] | tuple = (), swapped: bool = False) -> list[dict]:
@@ -416,7 +416,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         found: dict[tuple, dict] = {}
         for n in everything:
             rest = [m for k, m in enumerate(own) if k != n]
-            kept, its = {x for m in rest for x in ((m.get("info") or {}).get("groups") or [])}, set((own[n].get("info") or {}).get("groups") or [])
+            kept, its = {x for m in rest for x in (m.get("groups") or [])}, set(own[n].get("groups") or [])
             room = [own[n]["kind"]] if swapped else [k for k in KINDS if sum(m["kind"] == k for m in rest) < limit["Rare"][k]]
             tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + draw(room, kept, least)
             for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
@@ -465,7 +465,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         return _sorted(out)
     if stronger := catalysts(item, has):
         out.append(_step("quality", "sure", [], mods=stronger, percent=stronger[0]["percent"], replaces=bool(_QUALITY.search(item["text"]))))
-    unknown = any(not m.get("info") for m in own)  # it could have a group that the app does not see
+    unknown = any(m.get("groups") is None for m in own)  # it could have a group that the app does not see
     if rarity == "Magic":
         for name, mods in given("essence").items():
             add("essence", "sure", orbs(name), mods=mods, unsure=unknown)
@@ -513,7 +513,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
             for o in ({"name": n, "amount": has[n], "least": low} for n, low in zip(FORGEMARKS[where], FORGEMARK_LEVELS) if n in has and low <= level):
                 add("forgemark", "loses", [o], loses=everything, choose=True, mods=by_modifier(item, after_one(o["least"], swapped=True)))
             for who in gamedata.BLOOD.values():  # like a Forgemark, but only for a suffix
-                own_groups = lambda n: {g for k, m in enumerate(own) if k != n for g in ((m.get("info") or {}).get("groups") or [])}  # noqa: E731
+                own_groups = lambda n: {g for k, m in enumerate(own) if k != n for g in (m.get("groups") or [])}  # noqa: E731
                 gone = [n for n in everything if own[n]["kind"] == "suffix"]
                 mods = [_entry(e) for e in data.get("bloodmark") or [] if who in e[0].split(", ") and e[2] <= level and any(not own_groups(n) & set(e[3]) for n in gone)]
                 if gone and mods:

@@ -62,9 +62,9 @@ def worn(item: dict) -> tuple[dict, set[str]]:
     item: as it comes from gamedata.enrich()"""
     own, groups = {}, set()
     for m in item["mods"]:
-        if m["kind"] in ("prefix", "suffix") and (info := m.get("info")):
-            own[(tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)))] = " / ".join(m["lines"])
-            groups |= set(info["groups"])
+        if m.get("groups"):
+            own[(tuple(m["groups"]), gamedata._template(gamedata._mod_text(m)))] = " / ".join(m["lines"])
+            groups |= set(m["groups"])
     return own, groups
 
 

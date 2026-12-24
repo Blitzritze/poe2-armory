@@ -149,6 +149,16 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", "mana", "shield", "locked", "fire", "light"), "Gnawed Rib")["desecrate"]
         self.assertEqual({m["name"] for m in s["mods"] if m["kind"] == "suffix"}, {"of Kurgal", "of the Fox", "of Light"}, "the fractured one stays")
 
+    def test_what_a_bone_brought_blocks_its_group(self):
+        """Its group was not known, so an Exalted Orb seemed to bring a second modifier of it, and all other chances were too small."""
+        data = {**DATA, "desecrated": [["of Kurgal", 2, 20, ["Light"], "(5-9)% increased Area of Effect"]]}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": data}}):
+            item = text("Rare", "life", "mana", "shield", "bone")
+            s = self.steps(item, "Exalted Orb", "Chaos Orb")
+            self.assertEqual(self.come(s["exalt"]), {"of the Fox", "of the Bear"})
+            self.assertEqual({(m["name"], m.get("n")) for m in s["chaos"]["mods"] if m["kind"] == "suffix"}, {("of the Fox", None), ("of the Bear", None), ("of Light", 3)}, "it can only come if the bone's goes")
+            self.assertEqual([self.steps(text("Magic", kind, "fire"), "Essence of the Body")["essence"]["unsure"] for kind in ("life", "bone") if kind == "bone"], [False], "every modifier is known")
+
     def test_a_castle_material_raises_a_tier(self):
         s = self.steps(text("Rare", "life", "mana"), "Sanguar Thread", "Sanguar Resin")["upgrade"]
         self.assertEqual(([o["name"] for o in s["orbs"]], [(m["n"], m["name"], m["old"]) for m in s["mods"]]), (["Sanguar Thread"], [(0, "Robust", "+25(20-29) to maximum Life")]), "Mana has the best tier")

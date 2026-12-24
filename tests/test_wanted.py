@@ -77,7 +77,7 @@ class Modifiers(unittest.TestCase):
 
     def test_what_the_item_has(self):
         """The same group is not the same modifier: a staff with levels for physical spells has none for all spells, and it cannot get them as well."""
-        mod = lambda text, kind="prefix", groups=("Levels",): {"kind": kind, "lines": [text], "info": groups and {"groups": list(groups)}}  # noqa: E731
+        mod = lambda text, kind="prefix", groups=("Levels",): {"kind": kind, "lines": [text], "groups": groups and kind != "implicit" and list(groups)}  # noqa: E731
         own, groups = wanted.worn({"mods": [mod("+2 to Level of all Physical Spell Skills"), mod("+5 to Strength", "implicit"), mod("Unknown", groups=None)]})
         key = lambda text: (("Levels",), gamedata._template(text))  # noqa: E731
         self.assertEqual(own.get(key("+3 to Level of all Physical Spell Skills")), "+2 to Level of all Physical Spell Skills")
