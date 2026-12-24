@@ -399,8 +399,18 @@ function commands.nodes(set, ids)
 	return out
 end
 
+-- Do two supports belong to the same category? A skill can only have one of each, and their names do not tell: Accelerated Growth, Malignant Growth
+local function same_category(a, b)
+	for _, x in ipairs(a.gemData and a.gemData.grantedEffect.gemFamily or {}) do
+		for _, y in ipairs(b.gemData and b.gemData.grantedEffect.gemFamily or {}) do
+			if x == y then return true end
+		end
+	end
+	return false
+end
+
 -- What supports do for a skill: index: its place in the order of the app. Answers {base, without = {one for every own support}, with = {one for every
--- candidate}}. A candidate is “name” for one more, or “2:name” to put it in the place of the second own support. The group is the same afterwards
+-- candidate}}. A candidate takes the place of the own supports of its category (instead = their numbers). The group is the same afterwards
 function commands.supports(set, index, ...)
 	local tab, x = build.skillsTab, own[tonumber(index)]
 	if not x then
@@ -426,13 +436,16 @@ function commands.supports(set, index, ...)
 			for n, gem in ipairs(own) do if n ~= k then list[#list + 1] = gem end end
 			out.without[k - 1] = try(list)
 		end
-		for n, text in ipairs(names) do
-			local place, name = text:match("^(%d+):(.*)$")
-			local list, gem = {}, support(name or text)
-			for k, x in ipairs(own) do list[k] = k == (tonumber(place) or -1) + 1 and gem or x end
-			if not place then list[#list + 1] = gem end
+		for n, name in ipairs(names) do
+			local list, instead, gem = {}, {}, support(name)
+			group.gemList = { gem }
+			tab:ProcessSocketGroup(group) -- finds the gem
+			for k, x in ipairs(own) do
+				if k > 1 and same_category(gem, x) then instead[#instead + 1] = k - 1 else list[#list + 1] = x end
+			end
+			table.insert(list, (instead[1] or #own) + 1, gem)
 			local d = try(list)
-			d.known = gem.gemData ~= nil
+			d.known, d.instead = gem.gemData ~= nil, instead
 			out.with[n] = d
 		end
 	end)

@@ -4934,13 +4934,12 @@ def pob_supports() -> dict:
     for place, g in enumerate((g for g in answer["groups"] if not g["weapon"]), 1):
         own = [s["name"] for s in g["supports"]]
         others = [n for n in dict.fromkeys([*guide.get(g["name"], []), *(s["name"] for t in g["recommended"] for s in t["supports"])]) if n not in own]
-        replaces = {n: next((k for k, x in enumerate(own, 1) if gem_norm(x) == gem_norm(n)), None) for n in others}  # only one of each kind fits into a skill
-        r = CALCULATOR.more(asked, "supports", (place, tuple(f"{replaces[n]}:{n}" if replaces[n] else n for n in others)))
+        r = CALCULATOR.more(asked, "supports", (place, tuple(others)))
         out["pending"] += r is None
         if r and "base" in r:
             out["skills"][g["id"]] = {
                 "own": {n: pob_calc.skill_change(x, r["base"]) for n, x in zip(own, r["without"])},
-                "others": [{"name": n, "replaces": own[replaces[n] - 1] if replaces[n] else None, "guide": n in guide.get(g["name"], []), "effect": pob_calc.skill_change(r["base"], x)}
+                "others": [{"name": n, "replaces": [own[k - 1] for k in x["instead"]], "guide": n in guide.get(g["name"], []), "effect": pob_calc.skill_change(r["base"], x)}
                            for n, x in zip(others, r["with"]) if x["known"]]}
     return out
 
@@ -4961,7 +4960,7 @@ def pob_more_text(tree_too: bool = True) -> str:
         own = ", ".join(f"{n} {percent(pob_calc.total(e)) if pob_calc.total(e) else 'no damage'}{pob_cost(e)}" for n, e in x["own"].items())
         others = sorted((o for o in x["others"] if pob_calc.total(o["effect"]) >= 1), key=lambda o: -pob_calc.total(o["effect"]))[:4]
         lines.append(f"- {names[id_]}: {own or 'no supports'}" + ("; not used, would add " + ", ".join(
-            f"{o['name']} {percent(pob_calc.total(o['effect']))}{pob_cost(o['effect'])}" + (f" instead of {o['replaces']}" if o["replaces"] else "") for o in others) if others else ""))
+            f"{o['name']} {percent(pob_calc.total(o['effect']))}{pob_cost(o['effect'])}" + (f" instead of {' and '.join(o['replaces'])}" if o["replaces"] else "") for o in others) if others else ""))
     near, K = (t.get("near") or []) if tree_too else [], tree.compact()["nodes"] if tree_too else {}
     if near:
         main = max(t["skills"], key=lambda k: k["supports"], default=None)

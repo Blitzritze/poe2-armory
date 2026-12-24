@@ -657,11 +657,13 @@ class PathOfBuilding(Page):
         """Next to a skill there is little room. Only the name and its number stay together, otherwise the text runs over the arrow."""
         shown = self.run_page("pob-more.js", ["pobTotal", "pobBetter"], """
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, G = esc, percentSpan = x => `+${x}%`, pobSide = e => (e.cost ? [`Mana cost +${e.cost}%`] : []);
-            console.log(JSON.stringify([pobBetter([{ name: 'Rapid Casting II', effect: { hit: 3.8, cost: 20 }, replaces: 'Rapid Casting I', guide: true }]), pobBetter([])]));""")
-        line, nothing = shown
+            console.log(JSON.stringify([pobBetter([{ name: 'Rapid Casting II', effect: { hit: 3.8, cost: 20 }, replaces: ['Rapid Casting I'], guide: true }]), pobBetter([]),
+              pobBetter([{ name: 'Siege', effect: { hit: 2 }, replaces: ['Area I', 'Focus'] }, { name: 'Seal', effect: { hit: 1 }, replaces: [] }])]));""")
+        line, nothing, two = shown
         self.assertEqual(re.sub("<[^>]+>", "", line), "Would add damage: Rapid Casting II +3.8% (Mana cost +20%) (instead of Rapid Casting I) ★")
         self.assertIn('<span class="nowrap">Rapid Casting II +3.8%</span>', line)
         self.assertEqual(nothing, "")
+        self.assertEqual(re.sub("<[^>]+>", "", two), "Would add damage: Siege +2% (instead of Area I + Focus) · Seal +1%", "a support can belong to two categories")
 
 
     def test_half_a_percent_has_a_number(self):

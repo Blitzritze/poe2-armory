@@ -82,7 +82,7 @@ class Pretended:
             n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(",") if x and x.partition(":")[2] in ("", str(arguments[0])))
             return {"stats": {**self.stats, "PhysicalMaximumHitTaken": 1000 + 10 * n}, "skills": [{**skill, "AverageDamage": 100 + 5 * n, "EnemyDamage": 80 + 4 * n}]}
         if command == "supports":
-            with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x} for i, x in enumerate(arguments[2:], 1)]
+            with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x, "instead": [2] if "Two" in x else [1, 2] if "Both" in x else []} for i, x in enumerate(arguments[2:], 1)]
             return {"base": skill, "without": [{**skill, "AverageDamage": 80, "EnemyDamage": 64}] * 2, "with": with_}
         if command == "skills":
             return {"skills": [{**skill, **({"AverageDamage": 50, "EnemyDamage": 24} if "Wand" in self.weapon else {})}]}
@@ -1100,18 +1100,16 @@ class App(WithApp):
         skills = server.read_skills()["skills"]
         own = [x["name"] for x in skills[0]["supports"]]
         self.assertGreater(len(own), 1)
-        better = server.gem_norm(own[1]).title() + " V"
-        with mock.patch.object(server.gamedata, "supports", lambda: {skills[0]["name"]: {"tiers": [[1, [own[0], better]], [2, ["Nothing", "Other"]]]}}):
+        with mock.patch.object(server.gamedata, "supports", lambda: {skills[0]["name"]: {"tiers": [[1, [own[0], "Two of a Kind"]], [2, ["Nothing", "Other", "Both"]]]}}):
             r = self.all(server.pob_supports)
             text = server.pob_more_text(tree_too=False)
         x = r["skills"][skills[0]["id"]]
         self.assertEqual({n: e["hit"] for n, e in x["own"].items()}, dict.fromkeys(own[:2], 25.0))
         found = {o["name"]: (o["replaces"], o["effect"]["hit"]) for o in x["others"]}
-        self.assertEqual(found[better][0], own[1], "only one of each kind")
-        self.assertIsNone(found["Other"][0])
-        self.assertNotIn("Nothing", found, "Path of Building 2 does not know it")
+        self.assertEqual({n: x[0] for n, x in found.items()}, {"Two of a Kind": [own[1]], "Other": [], "Both": own[:2]}, "only one of each category. Path of Building 2 does not know “Nothing”")
         self.assertIn(f"- {skills[0]['name']}: {own[0]} +25.0%, {own[1]} +25.0%; not used, would add ", text)
-        self.assertIn(f"instead of {own[1]}", text)
+        self.assertIn(f"Two of a Kind +10.0% instead of {own[1]}\n", text)
+        self.assertIn(f"Both +40.0% instead of {own[0]} and {own[1]}, Other +30.0%, ", text)
 
     def test_what_the_ai_gets(self):
         item = poeitem.parse(RING)
@@ -1173,6 +1171,25 @@ class Real(unittest.TestCase):
                 there = p.ask("item", 1, "Boots", iron)["item"]
                 self.assertEqual((there["armour"], pob_calc.item_problems(iron, there)), (440, []), "two Greater Iron Runes: 28% + 28% in the game, 57% there")
                 self.assertEqual(pob_calc.item_problems(iron.replace("437", "431"), there), ["Armour: 431 (augmented)"])
+            finally:
+                p.stop()
+
+    def test_only_one_support_of_a_category(self):
+        """“You cannot have multiple Support Gems of the same Category socketed within one Skill.” The names do not tell, and some belong to two categories."""
+        own = ["Accelerated Growth", "Magnified Area I", "Concentrated Area"]
+        gem = lambda *supports: [{"name": "Entangle", "level": 10, "quality": 0, "supports": list(supports)}]  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                p.ask("load", pob_calc.build({**CHARACTER, "skills": gem(*own)}, {}, "None"))
+                asked = {"Malignant Growth": [1], "Magnified Area II": [2], "Vorana's Siege": [2, 3], "Rapid Casting I": [], "No Such Gem": []}
+                answer = p.ask("supports", 1, 1, *asked)
+                self.assertEqual({n: list(x["instead"]) for n, x in zip(asked, answer["with"])}, asked)
+                self.assertEqual([x["known"] for x in answer["with"]], [True] * 4 + [False])
+                for n, x in list(zip(asked, answer["with"]))[:4]:
+                    p.ask("load", pob_calc.build({**CHARACTER, "skills": gem(*[z for k, z in enumerate(own, 1) if k not in asked[n]], n)}, {}, "None"))
+                    alone = p.ask("skills", 1)["skills"][0]
+                    self.assertEqual({k: x.get(k) for k in alone if k != "name"}, {k: v for k, v in alone.items() if k != "name"}, n)
             finally:
                 p.stop()
 
