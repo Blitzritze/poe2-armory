@@ -63,7 +63,7 @@ async function pobAbout() {
   const all = d.passives || [], mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
   const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] })),
     ...(d.jewels ? [{ name: (d.jewels > 1 ? d.jewels + '× ' : '') + L('Jewel socket'), lines: [L('The app does not record jewels.')] }] : [])];
-  await runDialog(L`<p>These numbers are calculations, not facts</p>
+  await runDialog('<div class="about-content">' + L`<p>These numbers are calculations, not facts</p>
     <div class="ask-hint about-text">They come from <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building 2</a>, a free program of the community. It is not made by Grinding Gear Games.
       The app checks that your Life, resistances and attributes are the same as in the game. For everything else the numbers are a good estimate, but they do not have to be right.
       <ul><li>Everything is calculated with full Life and Mana, without charges and other temporary effects.</li>
@@ -72,7 +72,7 @@ async function pobAbout() {
       <li>Path of Building 2 does not understand every line in the game. Whatever it does not understand counts as nothing. So something can be better, or worse, than its numbers.</li></ul></div>` +
     (own.length ? L`<details class="more" open><summary>Not included for your character (${own.length})</summary><div class="about-list">${list(own)}</div></details>` : '') +
     (all.length ? L`<details class="more"><summary>Everything in the passive tree that is not included (${lines} of ${d.of} lines)</summary><input type="text" class="about-search" placeholder="Search …" aria-label="Search"><div class="about-list" data-all>${list(all)}</div></details>` : '') +
-    L('<div class="button-group"><button class="button gold" value="">Close</button></div>'), box => {
+    '</div>' + L('<div class="button-group"><button class="button gold" value="">Close</button></div>'), box => {
     box.classList.add('ask-about');
     box.querySelector('.about-search')?.addEventListener('input', e => {
       const wish = e.target.value.trim().toLowerCase();

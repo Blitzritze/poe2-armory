@@ -825,7 +825,8 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .way-head { margin: 10px 0 3px; font-weight: 600; font-size: 14px; }
 .tree-name .pob-short { grid-column: 1; } .way-back .tree-name .quiet { white-space: normal; } .way-sum { display: grid; gap: 1px; }
 .pob-note { margin-top: 8px; }
-.ask-about { max-width: min(760px, 92vw); } .about-text ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.ask-about { max-width: min(760px, 92vw); } .ask-about .window { max-height: calc(100vh - 38px); display: flex; flex-direction: column; } .about-content { min-height: 0; overflow-y: auto; margin-bottom: 14px; padding-right: 6px; }  /* the button stays in view */
+.about-text ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
 .about-list { max-height: 34vh; overflow-y: auto; margin: 6px 0; } .about-search { width: 100%; margin-top: 6px; }
 .about-row { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 4px 14px; padding: 3px 2px; font-size: 13px; border-top: 1px solid rgba(150, 140, 120, .16); } .about-row[hidden] { display: none; }
 /* Switched off: one line without a frame, below the windows of the character */

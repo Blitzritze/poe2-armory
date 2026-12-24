@@ -119,6 +119,14 @@ class Styles(unittest.TestCase):
             columns = re.search(re.escape(row) + r" \{[^}]*grid-template-columns: ([^;]+);", css)[1]
             self.assertRegex(columns, r" fit-content\(\d\d%\)$", row)
 
+    def test_the_button_below_what_is_not_included_stays_in_view(self):
+        """With both lists open the window was higher than the screen. It does not scroll, so nobody could click on “Close”."""
+        css, page = ((STATIC / f).read_text(encoding="utf-8") for f in ("style.css", "pob-calc.js"))
+        self.assertRegex(css, r"\.ask-about \.window \{ max-height: calc\(100vh - \d+px\); display: flex; flex-direction: column; \}")
+        self.assertRegex(css, r"\.about-content \{ min-height: 0; overflow-y: auto;")
+        window = page[page.index("async function pobAbout"):page.index("classList.add('ask-about')")]
+        self.assertRegex(window, r"(?s)<div class=\"about-content\">.*about-search.*'</div>' \+ L\('<div class=\"button-group\">", "the text and the lists scroll, the button does not")
+
     def test_the_effect_stands_below_long_words(self):
         """“Zaubergeschwindigkeit” is wider than its column in a list of 300 pixels, and stood on top of “Damage +2%”."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
