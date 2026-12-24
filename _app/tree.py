@@ -181,7 +181,7 @@ def _compress(d: dict) -> dict:
             continue
         conn = {c["to"]: c for c in n.get("connections", [])}
         for o in n["out"] + n["in"]:
-            if o not in nodes or (min(k, o), max(k, o)) in seen_edges:
+            if o not in nodes or o == k or (min(k, o), max(k, o)) in seen_edges:  # “Grenade Damage” is connected with itself there
                 continue
             m = N[o]
             if bool(n.get("ascendancyId")) != bool(m.get("ascendancyId")):

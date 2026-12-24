@@ -422,6 +422,16 @@ class Tree(Folder):
         self.assertEqual({k: v["u"] for k, v in tree.compact()["nodes"].items() if "u" in v}, {"4": ["3"]})
         self.assertEqual((tree.locked("4", {"2"}), tree.locked("4", {"3"}), tree.locked("6", set())), (True, False, False))
 
+    def test_no_passive_is_connected_with_itself(self):
+        """As one is in the official tree. In a picture such a line is only the middle of its symbol: if that is light, the app took the way there for allocated."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["5"]["out"].append("5")
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = tree._GRAPH = None
+        self.assertEqual([e for e in tree.compact()["edges"] if e[0] == e[1]], [])
+        self.assertEqual(tree.graph()["5"], {"4", "6"})
+
     def test_what_a_passive_costs_and_brings(self):
         tree.VERSION, self.source = "1.0.0", tree_data()
         for k, more in (("3", {"isFree": True}), ("4", {"isMultipleChoiceOption": True}), ("5", {"grantedPassivePoints": 1}), ("6", {"passivePointsGranted": -100, "weaponPassivePointsGranted": 100})):  # the last one only turns points into others
