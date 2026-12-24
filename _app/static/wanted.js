@@ -32,9 +32,10 @@ function wantedParts(e, choice, sign = 1) {
   const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => pobTotal(s) * sign), parts = [];
   const fine = x => Math.round(x * 10) / 10, first = choice && (choice === 'survive' ? 'hits' : 'damage'), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'),
     move: L('Movement Speed'), evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block'), stun: L('Stun Threshold') };
-  let sum = 0;
-  const add = (key, order, say, high, low = high, unit = '%', less = false) => { sum += Math.max(0, order); if (high > 0) parts.push({ key, order, say, low, high, unit, less, way: less ? -sign : sign }); };
-  add('damage', Math.max(...totals), x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
+  let sum = 0;  // what it is worth on the whole, as wanted.value(): the average of the skills, with everything that gets worse
+  const mean = each => each.reduce((n, x) => n + x, 0) / (each.length || 1);
+  const add = (key, order, say, high, low = high, unit = '%', less = false, worth = order) => { sum += worth; if (high > 0) parts.push({ key, order, say, low, high, unit, less, way: less ? -sign : sign }); };
+  add('damage', Math.max(...totals), x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals), '%', false, mean(totals));  // from 0 if one of the skills has nothing of it
   const hits = fine(pobSurvive(e)) * sign;
   add('hits', pobSurvive(e) * sign, x => L`Largest hits ${x}`, hits);
   for (const o of e.other) {
@@ -43,8 +44,8 @@ function wantedParts(e, choice, sign = 1) {
   }
   for (const [key, worth, say, unit] of [['projectiles', 10, x => L`Projectiles ${x}`, ''], ['area', .2, x => L`Area ${x}`], ['duration', .15, x => L`Duration ${x}`],
     ['cooldown', -.5, x => L`Cooldown ${x}`], ['cost', -.25, x => L`Mana cost ${x}`], ['life_cost', -1, x => L`Life cost ${x}`, '']]) {  // as in pob_calc.WORTH_SKILL
-    const best = Math.max(...skills.map(s => (s[key] || 0) * sign * Math.sign(worth)));  // less cost is better
-    add(key, best * Math.abs(worth), say, best, best, unit, worth < 0);
+    const each = skills.map(s => (s[key] || 0) * sign * Math.sign(worth)), best = Math.max(...each);  // less cost is better
+    add(key, best * Math.abs(worth), say, best, best, unit, worth < 0, mean(each) * Math.abs(worth));
   }
   // Whole numbers are enough. If small effects only help together, the biggest one stands there. The Stun Threshold comes with Life and says little then
   parts.sort((a, b) => (b.key === first) - (a.key === first) || b.order - a.order);

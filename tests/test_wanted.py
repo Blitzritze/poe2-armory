@@ -204,20 +204,20 @@ class Answer(WithApp):
 
 class SmallEffects(test_page.Page):
     def test_what_does_not_help_has_no_number(self):
-        """The page counted Mana more than the server does. So “Damage +0.3%” stood in grey next to a modifier that does not help."""
+        """The page counted Mana more than the server does, the best skill instead of the average, and nothing that gets worse. So “Damage +0.3%” stood in grey next to a modifier that does not help."""
         rng, keys = random.Random(1), ("mana", "mana_regen", "spirit", "move", "evade", "deflect", "block")
-        cases = [[rng.randint(0, 3), rng.randint(0, 3), *(rng.choice((0, 0, 0, 0, 0, rng.randint(1, 6))) for _ in keys)] for _ in range(150)]
+        cases = [[[[rng.randint(0, 4), rng.choice((0, 0, rng.randint(-4, 4)))] for _ in range(rng.randint(0, 4))], rng.randint(0, 3), *(rng.choice((0, 0, 0, 0, 0, rng.randint(-4, 6))) for _ in keys)] for _ in range(250)]
         words = self.run_page("wanted.js", test_page.PathOfBuilding.WORDS, test_page.PathOfBuilding.HERE + """
-            const [hit, hits, ...more] = given.map(x => x / 10), keys = ['mana', 'mana_regen', 'spirit', 'move', 'evade', 'deflect', 'block'];
+            const [skills, hits, ...more] = [given[0], ...given.slice(1).map(x => x / 10)], keys = ['mana', 'mana_regen', 'spirit', 'move', 'evade', 'deflect', 'block'];
             const other = more.map((x, i) => ({ key: keys[i], [i < 4 ? 'percent' : 'points']: x })).filter(o => more[keys.indexOf(o.key)]);
-            return wantedShort({ skills: [{ name: 'A', hit, speed: 0, minion: false }], defence: Array(5).fill({ percent: hits }), other }, '');""", *cases)
+            return wantedShort({ skills: skills.map(([hit, cost], i) => ({ name: 'A' + i, hit: hit / 10, cost: cost / 10, speed: 0, minion: false })), defence: Array(5).fill({ percent: hits }), other }, '');""", *cases)
         helps = 0
-        for (hit, hits, *more), shown in zip(cases, words):
+        for (skills, hits, *more), shown in zip(cases, words):
             other = [{"key": k, "percent" if i < 4 else "points": x / 10} for i, (k, x) in enumerate(zip(keys, more)) if x]
-            worth = wanted.value({"skills": [{"name": "A", "minion": False, "hit": hit / 10, "speed": 0, "over_time": None}], "defence": [{"percent": hits / 10}] * 5, "other": other})
+            worth = wanted.value({"skills": [{"name": f"A{i}", "minion": False, "hit": hit / 10, "cost": cost / 10, "speed": 0, "over_time": None} for i, (hit, cost) in enumerate(skills)], "defence": [{"percent": hits / 10}] * 5, "other": other})
             helps += round(worth, 1) >= .5
-            self.assertEqual(bool(shown), round(worth, 1) >= .5 or max(more) >= 5, (worth, hit, hits, more, shown))  # a whole percent always has a number
-        self.assertTrue(40 < helps < 110, helps)
+            self.assertEqual(bool(shown), round(worth, 1) >= .5 or max(more) >= 5, (worth, skills, hits, more, shown))  # a whole percent always has a number
+        self.assertTrue(60 < helps < 190, helps)
 
 
 if __name__ == "__main__":
