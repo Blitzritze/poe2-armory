@@ -841,6 +841,19 @@ class App(WithApp):
         server.set_slots({"ring1": RING})
         self.assertEqual(there(server.pob_asked().character["then"]["character"]), "dex")
 
+    def test_a_reward_you_did_not_have_yet(self):
+        """Ticked off by mistake when the panel was read, for example with everything before your act. It is no part of those values when you do the quest later."""
+        server.write(server.C.guide, "")
+        server.pob_action({"action": "on", "on": True})
+        for done in (False, True):
+            server.change_character({"quests": {"tawhoa": done}})
+        server.sync_character({"level": 40, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60})
+        server.change_character({"quests": {"tawhoa": False}})
+        server.change_character({"picks": {"tawhoa": "dex"}})
+        c = server.pob_asked().character
+        self.assertEqual([next(q["pick"] for q in x["quests"] if q["id"] == "tawhoa") for x in (c, c["then"]["character"])], ["dex", None])
+        self.assertEqual(server.state()["calculated"]["attributes"]["dex"], 55)
+
     def test_off_by_default(self):
         s = server.pob_status()
         self.assertEqual((s["on"], s["ok"], s["checking"], s["problems"]), (False, False, False, []))

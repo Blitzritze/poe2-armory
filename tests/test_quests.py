@@ -203,7 +203,7 @@ class InTheApp(unittest.TestCase):
         server.write(server.C.guide, "")
         server.change_character({"quests": {"tasalio": True}})
         server.sync_character(self.PANEL)
-        for change in ({"picks": {"tasalio": "int"}}, {"quests": {"tasalio": False}}, {"picks": {"tasalio": "int"}}):  # you have to take the tick away to be asked
+        for change in ({"picks": {"tasalio": "cold"}}, {"quests": {"tasalio": False}}, {"picks": {"tasalio": "int"}}):  # the wrong one, corrected
             server.change_character(change)
             self.assertEqual(self.intelligence(), 60, change)
         self.assertEqual(self.quest("tasalio")["reward"], "+5 Intelligence")
@@ -211,6 +211,17 @@ class InTheApp(unittest.TestCase):
         server.sync_character(self.PANEL)
         server.change_character({"picks": {"tasalio": "int"}})
         self.assertEqual(self.intelligence(), 65, "the values were entered without it")
+
+    def test_ticked_off_by_mistake(self):
+        """“Tick off everything before Act 5” also takes the quest you have skipped. When you do it later, its reward counts."""
+        server.write(server.C.guide, "")
+        server.setup_action({"action": "quests_until", "act": 5})
+        server.sync_character(self.PANEL)
+        server.change_character({"quests": {"tasalio": False}})
+        self.assertEqual(self.intelligence(), 60)
+        server.change_character({"picks": {"tasalio": "int"}})
+        self.assertEqual(self.intelligence(), 65)
+        self.assertIn("ngamahu", server.read_char()["sync"]["unknown_rewards"])
 
     def test_a_profile_of_an_older_version(self):
         """1.15.0 did not keep which rewards were unknown when the values were entered. What you have done since then counts."""

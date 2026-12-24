@@ -636,6 +636,22 @@ class Acts(Page):
         self.assertEqual(row, [f"{act}: - 75 → 62" for act in ("Act 6", "Endgame", "Akt 6", "Endgame", "第 6 章", "終局")])
 
 
+class Quests(Page):
+    def test_a_reward_can_be_named_later(self):
+        """A quest you had only ticked off stood there without its reward. To name it you had to take the tick away and set it again."""
+        shown = self.run_page("campaign.js", ["renderQuests"], """
+            const box = { contains: () => false }, $ = () => box, renderQuestLog = () => {}, ALL_QUESTS = null, G = String, LS = String, esc = String, rewardText = String, actName = String, iconImg = String;
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), document = {};
+            renderQuests.open = new Map(); renderQuests.all = new Set();
+            const quest = { id: 'tasalio', act: 4, name: "Tasalio's Test", area: '', reward: given.pick || 'a choice', ...given };
+            const S = { char: { quests: [quest] }, calculated: { act: 4 }, status: {}, quest_choices: { tasalio: [{ key: 'int', reward: 'INT' }, { key: 'cold', reward: 'COLD' }] } };
+            renderQuests();
+            const row = box.innerHTML.match(/<label[^]*(?=<.div><.details>)/)[0];
+            return [/<input[^>]*checked/.test(row), /class="done"/.test(row), row.replace(/<[^>]+>/g, '').split(' · ')[1].replace(/\\s+/g, ' ').trim(), (row.match(/data-pick/g) || []).length];""",
+                              {"done": False}, {"done": False, "guide": "int"}, {"done": True}, {"done": True, "pick": "int"})
+        self.assertEqual(shown, [[False, False, "choose one:INTCOLDYour guide does not say which one. Ask AI", 2], [False, False, "choose one:★ INTCOLD", 2], [True, False, "Which reward did you take?INTCOLD", 2], [True, True, "int", 0]])
+
+
 class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"

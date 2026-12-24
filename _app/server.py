@@ -4322,7 +4322,8 @@ def pob_asked() -> pob_calc.Asked | None:
     c, gear = pob_character(), pob_gear()
     then = read_json(C.at_sync, {})
     if then.get("time") == c["sync"]["time"]:
-        known = {q["id"]: q["pick"] for q in c["quests"]}  # you had this reward then, even if the app only learned later which one it is
+        there = (read_char().get("sync") or {}).get("unknown_rewards") or ()  # you had these rewards then, even if the app only learned later which ones they are
+        known = {q["id"]: q["pick"] for q in c["quests"] if q["id"] in there}
         then["character"]["quests"] = [{**q, "pick": q.get("pick") or known.get(q["id"])} for q in then["character"].get("quests") or []]
         if c["ascendancy"] and (then["character"].get("ascendancy") or {}).get("id") == c["ascendancy"]["id"]:
             then["character"]["ascendancy"] = c["ascendancy"]  # until 1.12.1 some had another name
@@ -5826,7 +5827,9 @@ def change_character(d: dict) -> None:
                 q["done"] = bool(d["quests"][q["id"]])
                 q["done_at"] = now()
                 if not q["done"]:
-                    q.pop("pick", None)
+                    there = (char.get("sync") or {}).get("unknown_rewards") or []
+                    if not q.pop("pick", None) and q["id"] in there:  # nobody has named a reward: you did not have one when you entered your values
+                        there.remove(q["id"])
                     q.pop("done_at")
             if q["id"] in (d.get("picks") or {}):
                 q["pick"], q["done"] = str(d["picks"][q["id"]]), True

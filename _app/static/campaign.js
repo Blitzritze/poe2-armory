@@ -78,13 +78,13 @@ function renderQuests() {
   const row = q => {
     const here = area && q.area === area;
     const image = (S.quest_images || {})[q.id];
-    const open = !q.done && S.quest_choices[q.id];
+    const open = !(q.done && q.pick) && S.quest_choices[q.id];  // also if you have only ticked it off and your guide does not name the reward
     return `<label class="${here ? 'quest-here' : ''}"><input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''}>` +
-      `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done ? 'done' : ''}">` +
-      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · ${open ? L('choose one:') : `<b>${esc(rewardText(q.reward))}</b>`}</span></label>` +
+      `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done && !open ? 'done' : ''}">` +
+      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · ${open ? (q.done ? L('Which reward did you take?') : L('choose one:')) : `<b>${esc(rewardText(q.reward))}</b>`}</span></label>` +
       (open ? `<div class="quest-options">${open.map(o => `<button type="button" class="quest-option${o.key === q.guide ? ' guide' : ''}" data-pick="${esc(q.id)}" value="${esc(o.key)}" ` +
         `title="${o.key === q.guide ? L('Your guide takes this. Click it when you have taken it.') : L('Click it when you have taken it.')}">${o.key === q.guide ? '★ ' : ''}${esc(rewardText(o.reward))}</button>`).join('')}` +
-        (q.guide ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ai data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
+        (q.guide || q.done ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ai data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
   };
   // Every quest of the act, also those without a permanent reward. Those that are listed above share their tick
   const everything = act => {
