@@ -206,6 +206,16 @@ class Dictionary(unittest.TestCase):
             server.STATUS["last"] = None
             self.assertIsNone(server.shown_status()["last"])
 
+    def test_the_name_of_the_item_that_was_replaced(self):
+        """“Last copied: Saphirring → Ausrüstung: Ring 1 (statt Ruby Ring)”, also on the card."""
+        for target, shown in (("Gear: Ring 1 (instead of Sapphire Ring)", "Gear: Ring 1 (instead of Saphirring)"), ("Support for Entangle", "Support for Umschlingung"), ("Kept", "Kept")):
+            with self.subTest(target), mock.patch.object(server, "dictionary", lambda: self.d), \
+                    mock.patch.dict(server.STATUS, {"last": {"time": "2026-12-23 20:00:00", "name": "X", "target": target}, "gear_last": {"slot": "ring1", "name": "X", "old": "Sapphire Ring"}}):
+                self.assertEqual((server.shown_status()["last"]["target"], server.shown_status()["gear_last"]["old"]), (shown, "Saphirring"))
+                with mock.patch.multiple(server, state=lambda: {"calculated": {"act": 1}, "equip": {}, "char": {}}, focus=lambda: [], market_info=lambda i: None):
+                    ring = poeitem.parse("Item Class: Rings\nRarity: Normal\nRing\n--------\nItem Level: 1")
+                    self.assertEqual(server.card_content(ring, target, compared=False)["target"], shown)
+
     def test_words_for_search_strings(self):
         self.assertIn("Item Class: Rings = Gegenstandsklasse: Ringe", gl.glossary(self.d))
 

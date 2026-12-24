@@ -324,12 +324,20 @@ def set_notification(kind: str, title: str, text: str) -> None:
     STATUS["note"] = {"id": old.get("id", 0) + 1, "kind": kind, "title": title, "text": text, "time": now()}
 
 
+def shown_target(target: str, d: "game_language.Dictionary") -> str:
+    """Where a copied item has gone, with the names of the game in it: “Gear: Ring 1 (instead of Ruby Ring)”."""
+    return re.sub(r"(?<=\(instead of ).+(?=\)$)|(?<=^Support for ).+", lambda m: d.shown(m[0]), target)
+
+
 def shown_status() -> dict:
-    """STATUS for the page: the item you copied last is called there as in the game."""
+    """STATUS for the page: the item you copied last and the one it has replaced are called there as in the game."""
     if is_example():
         return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note"))}
-    last, d = STATUS["last"], dictionary()
-    return {**STATUS, "last": {**last, "name": d.shown(last["name"])}} if last and d else STATUS
+    if not (d := dictionary()):
+        return STATUS
+    last, worn = STATUS["last"], STATUS.get("gear_last")
+    return {**STATUS, "last": last and {**last, "name": d.shown(last["name"]), "target": shown_target(last["target"], d)},
+            "gear_last": worn and {**worn, "old": worn["old"] and d.shown(worn["old"])}}
 
 
 def next_point() -> dict | None:
@@ -2078,6 +2086,7 @@ def card_content(item: dict, target: str = "", compared: bool = True, vendor: bo
     if answer:
         shown.update(ai=answer, verdict=ai_verdict(item["name"]))
     if d:
+        shown["target"] = shown_target(shown["target"], d)
         for x in (shown, *shown["variants"]):
             x.update({k: d.shown(x[k]) for k in ("name", "base", "class", "old_name") if x.get(k)})
         if market and market["name"]:
