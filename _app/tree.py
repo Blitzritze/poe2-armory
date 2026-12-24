@@ -8,6 +8,8 @@ and not passed on.
 from __future__ import annotations
 
 import functools
+import heapq
+import itertools
 import json
 import math
 import re
@@ -340,22 +342,52 @@ def connected(nodes: set, begin: set) -> set:
     return reached
 
 
-def branches(nodes: set, begin: set, removable: set, most: int) -> list[frozenset]:
-    """What is lost with a passive: itself and everything that is only connected through it. Only groups of at most `most` passives that may all be taken back."""
-    out = set()
+def branches(nodes: set, begin: set, removable: set, most: int) -> dict[frozenset, str]:
+    """What is lost with a passive: itself and everything that is only connected through it, as {group: passive}. Only groups of at most `most` passives that may all be taken back."""
+    out = {}
     for k in removable:
         group = frozenset(nodes - connected(nodes - {k}, begin - {k}) - begin)
         if len(group) <= most and group <= removable:
-            out.add(group)
-    return sorted(out, key=lambda g: (len(g), sorted(g)))
+            out[group] = k
+    return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
 
 
-def cheapest(loss: dict[frozenset, float], need: int, more: int = 2) -> list[frozenset] | None:
-    """The groups with at least `need` passives in total (at most `more` above) that cost the least together. Groups contain each other or have nothing in common."""
+def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int = 2) -> list[frozenset] | None:
+    """The branches with at least `need` passives in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
+    In a ring any passive can go alone, but two of them take the connection of the ones between them. Then each of these has to stay in turn, or what is between them goes as well: the cheapest first, so the first that fits is the best."""
+    cost, most, heap, count = {}, need + more, [], itertools.count()
+    for g in sorted(loss, key=len):  # of every passive alone
+        if len(top := [k for k in g if k not in cost]) == 1:
+            cost[top[0]] = loss[g] - sum(cost[k] for k in g if k in cost)
+
+    def apart(gone: frozenset) -> set:
+        return nodes - gone - connected(nodes - gone, begin)
+
+    def add(gone: frozenset, stay: frozenset) -> None:
+        gone |= apart(gone)
+        if gone <= cost.keys() - stay and len(gone) <= most:
+            groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - len(gone))
+            if (best := _least({g: sum(cost[k] for k in g) for g in groups}, need - len(gone), most - len(gone))) is not None:
+                heapq.heappush(heap, (sum(cost[k] for k in gone.union(*best)), next(count), gone, stay, [(g, groups[g]) for g in best]))
+    add(frozenset(), frozenset())
+    while heap:
+        _, _, gone, stay, best = heapq.heappop(heap)
+        if not apart(all_ := gone.union(*(g for g, _ in best))):
+            return [g for g in loss if g <= all_ and not any(g < h <= all_ for h in loss)]
+        for x in best[:]:  # what is not to blame
+            if apart(gone.union(*(g for g, _ in best if g is not x[0]))):
+                best.remove(x)
+        for i, (_, k) in enumerate(best):
+            add(gone.union(*(g for g, _ in best[:i])), stay | {k})
+        add(gone.union(*(g for g, _ in best)), stay)
+    return None
+
+
+def _least(loss: dict[frozenset, float], need: int, limit: int) -> list[frozenset] | None:
+    """The groups with `need` to `limit` passives in total that cost the least together. Groups contain each other or have nothing in common."""
     groups, inside = sorted(loss, key=len), {}
     for i, g in enumerate(groups):  # every group belongs into the smallest one that contains it
         inside.setdefault(next((h for h in groups[i + 1:] if g < h), None), []).append(g)
-    limit = need + more
 
     def best(g: frozenset | None) -> dict[int, tuple[float, list[frozenset]]]:
         table: dict[int, tuple[float, list[frozenset]]] = {0: (0.0, [])}

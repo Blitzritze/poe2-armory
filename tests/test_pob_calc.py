@@ -351,7 +351,7 @@ class Exchange(unittest.TestCase):
         self.assertEqual(set(server.tree.branches(nodes, {"start"}, nodes - {"d"}, 9)), {f("c"), f("e"), f("f")}, "d must stay, and so what holds it")
 
     def test_cheapest(self):
-        f, c = frozenset, server.tree.cheapest
+        f, c = frozenset, lambda loss, need: server.tree._least(loss, need, need + 2)
         loss = {f("abcd"): 9.0, f("bcd"): 5.0, f("c"): 1.0, f("d"): 4.5, f("e"): 2.0, f("f"): 3.0}
         self.assertEqual(c(loss, 1), [f("c")])
         self.assertEqual(set(c(loss, 2)), {f("c"), f("e")})
@@ -379,11 +379,31 @@ class Exchange(unittest.TestCase):
             loss, need = {g: rng.randint(-3, 9) / 2 for g in groups}, rng.randint(1, 5)
             fits = [x for n in range(1, len(groups) + 1) for x in itertools.combinations(groups, n)
                     if len(frozenset().union(*x)) == sum(map(len, x)) and need <= sum(map(len, x)) <= need + 2]
-            got = server.tree.cheapest(loss, need)
+            got = server.tree._least(loss, need, need + 2)
             if not fits:
                 self.assertIsNone(got)
                 continue
             self.assertAlmostEqual(sum(loss[g] for g in got), min(sum(loss[g] for g in x) for x in fits))
+
+    def test_against_every_combination_in_rings(self):
+        """Any passive of a ring can go alone, two of them cut off the ones between them. Some must stay."""
+        import itertools
+        import random
+        rng, results = random.Random(8), []
+        for _ in range(300):
+            names = "abcdefghi"[:rng.randint(4, 9)]
+            edges = [["start" if not i or rng.random() < .3 else rng.choice(names[:i]), k] for i, k in enumerate(names)] + [rng.sample(["start", *names], 2) for _ in range(rng.randint(1, 3))]
+            cost, need, free = {k: rng.choice([-1, 0, 1, 2, 3, 5, 8, 13]) / 2 for k in names}, rng.randint(1, 4), {k for k in names if rng.random() < .85}
+            with mock.patch.object(server.tree, "compact", lambda edges=edges: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                fits = [x for n in range(need, need + 3) for x in map(set, itertools.combinations(sorted(free), n)) if server.tree.connected(set(names) - x, {"start"}) == {"start", *names} - x]
+                got = server.tree.cheapest(set(names), {"start"}, {g: sum(cost[k] for k in g) for g in server.tree.branches(set(names), {"start"}, free, need + 2)}, need)
+            self.assertEqual(got is None, not fits, (edges, free, need))
+            if fits:
+                self.assertIn(set().union(*got), fits, (edges, free, need))
+                self.assertEqual(sum(map(len, got)), len(set().union(*got)), "every passive once")
+                self.assertAlmostEqual(sum(cost[k] for g in got for k in g), min(sum(cost[k] for k in x) for x in fits), msg=(edges, free, need, cost))
+            results.append(bool(fits))
+        self.assertGreater(min(map(results.count, (True, False))), 10)
 
     def test_worth(self):
         effect = lambda **k: {"skills": [{"name": "A", "minion": False, "hit": 10.0, "speed": 0.0, "over_time": None, **k}, {"name": "B", "minion": False, "hit": 0.0, "speed": 0.0, "over_time": None}], "defence": [], "other": []}  # noqa: E731
@@ -1020,9 +1040,25 @@ class App(WithApp):
             server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys("abc", "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
             server.write_json(server.C.character, {**server.read_char(), "level": 4, "quests": []})
             server.pob_action({"action": "on", "on": True})
-            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["a"], ["c"]], "b stays, and so does its connection")
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["b"], ["c"]], "a stays, and so does its connection")
             self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d"]))["remove"]], [["a"]])
             self.assertEqual(sorted(k for g in self.all(lambda: server.pob_swap(["d", "e", "f"]))["remove"] for k in g["nodes"]), ["a", "b", "c"], "the whole ring can go")
+
+    def test_exchange_in_a_ring_with_a_jewel(self):
+        """start - a - c - jewel - b - start: b costs the least, but without it nothing else can go. The page said that there are not enough points."""
+        nodes = {k: {"n": k.upper(), "t": t, "s": [k] if k not in "ac" else [f"{k} while moving"], "x": 0, "y": 0}
+                 for k, t in (("start", "start"), ("a", "normal"), ("b", "normal"), ("c", "normal"), ("j", "jewel"), ("alone", "normal"), ("d", "normal"), ("e", "notable"))}
+        edges = [["start", "a"], ["a", "c"], ["c", "j"], ["j", "b"], ["b", "start"], ["start", "d"], ["d", "e"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys("abcj", "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 5, "quests": []})
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d"]))["remove"]], [["b"]])
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["a"], ["c"]])
+            server.write_json(server.C.tree, {"current": {"nodes": {**dict.fromkeys("abcj", "main"), "alone": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 6})
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["a"], ["c"]], "a jewel can allow a passive without a connection. It holds nothing and changes nothing")
 
     def test_words_of_the_game(self):
         """The page gets the names as the game writes them, wherever they are in an answer."""
