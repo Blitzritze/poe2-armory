@@ -3604,6 +3604,11 @@ def guide_name(key: str) -> str:
     return tree.target_name(tree.read(C.tree), key) if tree.is_own(key) else ""
 
 
+def guide_label(key: str) -> str:
+    """What messages and the AI call it: the act, the endgame or your own target."""
+    return guide_name(key) or ("Endgame" if key == "final" else f"Act {key}")
+
+
 def guide_gems_for(act: int) -> tuple[str | None, dict | None]:
     """Guide gems of the act, otherwise of the last earlier act that has some."""
     acts = read_guide_gem_file().get("acts", {})
@@ -3667,11 +3672,12 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
              "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
+        key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
         gg = read_guide_gem_file()
-        gg.setdefault("acts", {})[str(a)] = entry
+        gg.setdefault("acts", {})[key] = entry
         write_json(C.guide_gems, gg)
-    add_to_history(f"Guide gems for Act {a} read in: " + ", ".join(s["skill"] for s in entry["skills"][:8]))
-    return {**skills_answer(), "read_in": {"act": a, "amount": len(entry["skills"])}}
+    add_to_history(f"Guide gems for {guide_label(key)} read in: " + ", ".join(s["skill"] for s in entry["skills"][:8]))
+    return {**skills_answer(), "read_in": {"act": key, "name": guide_name(key), "amount": len(entry["skills"])}}
 
 
 def guide_sets(char: dict) -> list[int]:
@@ -3695,7 +3701,7 @@ def guide_gear_text(act: int) -> str:
     g = guide_gear_for(act)
     if not g:
         return "Not read in."
-    return (f"According to the guide for {g.get('name') or ('Endgame' if g['act'] == 'final' else tree.TARGET_NAMES.get(g['act'], g['act']))}:\n" +
+    return (f"According to the guide for {guide_label(g['act'])}:\n" +
             "\n".join(f"- {translation.english(s['slot'])}{build_file.span(s.get('levels'))}: {s.get('item') or '?'}" + (f" — {', '.join(s['values'])}" if s.get("values") else "") + (f"; optional: {', '.join(s['optional'])}" if s.get("optional") else "") + (f" ({' '.join(s['note'].split())})" if s.get("note") else "")
                       for s in g.get("slots", [])) + (f"\nNotes: {g['notes']}" if g.get("notes") else ""))
 
@@ -3722,19 +3728,18 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
     if not d.get("is_gear") or not d.get("slots"):
         raise RuntimeError("No gear recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
-    key = tree.key_for_act(a)
-    key = "6" if key == "final" else key
     entry = {"slots": [{"slot": str(s.get("slot", "")).strip(), "item": str(s.get("item") or "").strip(),
                         "values": [str(w).strip() for w in s.get("values", []) if str(w).strip()][:8]}
                        for s in d["slots"] if str(s.get("slot", "")).strip()],
              "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
+        key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
         gg = read_json(C.guide_gear, {"acts": {}})
         gg.setdefault("acts", {})[key] = entry
         write_json(C.guide_gear, gg)
-    add_to_history(f"Guide gear for {tree.TARGET_NAMES[key]} read in ({len(entry['slots'])} slots)")
-    return {"guide_gear": guide_gear_for(int(read_char().get("act") or 1)), "read_in": {"act": tree.TARGET_NAMES[key], "amount": len(entry["slots"])}}
+    add_to_history(f"Guide gear for {guide_label(key)} read in ({len(entry['slots'])} slots)")
+    return {"guide_gear": guide_gear_for(int(read_char().get("act") or 1)), "read_in": {"act": key, "name": guide_name(key), "amount": len(entry["slots"])}}
 
 
 # --- Build files of the build planner in the game ---------------------------------------------------
@@ -5174,7 +5179,7 @@ def ai_skills() -> dict:
     guide = (guide_skill_text(g, int(z["char"].get("level") or 1))
              if g else "No gems of the guide have been read in for this act. Use the knowledge about the build.")
     instruction = (
-        f"# Gems of the guide ({'Endgame' if a == 'final' else f'Act {a}' if (a or '').isdigit() else guide_name(a) if a else 'none'})\n{guide}\n\n# Task: compare the skills with the guide\n"
+        f"# Gems of the guide ({guide_label(a) if a else 'none'})\n{guide}\n\n# Task: compare the skills with the guide\n"
         f"Compare the recorded skills and supports with the guide for Act {act}. For every skill a heading "
         "`### <skill>` and 1–3 bullet points: missing or wrong supports (and what to replace them with), whether the tier fits "
         "(name uncut gems in the stash). After that missing skills, support gem capacity and Spirit. "
@@ -5229,7 +5234,7 @@ def skills_text(z: dict) -> str:
                 f"Tier {e['tier']}: {', '.join(s['name'] for s in e['supports'])}" for e in g["recommended"]))
     gv = a.get("guide") or {}
     if gv.get("act"):
-        lines.append(f"## Comparison with the gems of the guide ({gv.get('name') or ('Endgame' if gv['act'] == 'final' else 'Act ' + gv['act'])})")
+        lines.append(f"## Comparison with the gems of the guide ({guide_label(gv['act'])})")
         for s in gv["skills"]:
             if s["missing"] or s["extra"]:
                 lines.append(f"- {s['skill']}: missing according to the guide: {', '.join(s['missing']) or 'nothing'}; "

@@ -193,7 +193,7 @@ async function readGear(picture, button) {
   if (button) button.disabled = true;
   try {
     const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture });
-    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${esc(LS(r.read_in.act))} read in.</span>`;
+    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${guideAct(r.read_in)} read in.</span>`;
     poll(true);
   } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;

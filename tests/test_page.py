@@ -44,6 +44,21 @@ class Damaged(Page):
         self.assertIn("kept.json: there was no backup", shown[0])
 
 
+class Guide(Page):
+    HERE = """
+        const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = String, G = String, esc = x => String(x).replace(/</g, '&lt;'), shortTime = String;
+        const plain = box => $(box).innerHTML.replace(/<[^>]+>/g, ''), renderSkills = () => {}, poll = () => {};"""
+
+    def test_what_was_read_is_named_as_it_is_shown(self):
+        """In the endgame it said “for Act 7” or “for Act 6”."""
+        read = [{"act": "3", "name": "", "amount": 2}, {"act": "final", "name": "", "amount": 2}, {"act": "e-1", "name": "My <bosses>", "amount": 2}]
+        for file, function, box, what in (("skills.js", "readGuide", "#guide-message", "skills"), ("character.js", "readGear", "#gear-message", "slots")):
+            shown = self.run_page(file, [function, "character.js:guideAct"], self.HERE + f"""
+                global.S = {{ calculated: {{ act: 7 }} }}; global.SKILLS = null; const api = async () => ({{ read_in: given }});
+                return {function}({{}}).then(() => plain('{box}'));""", *read)
+            self.assertEqual(shown, [f"2 {what} for {x} read in." for x in ("Act 3", "Endgame", "My &lt;bosses>")])
+
+
 class Patches(Page):
     def test_a_patch_that_is_not_there_yet(self):
         """It is no reason for the sign on the tab, and there is nothing to evaluate."""

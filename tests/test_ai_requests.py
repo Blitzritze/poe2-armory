@@ -347,6 +347,23 @@ class Requests(unittest.TestCase):
         server.ai_endgame()
         self.assertEqual([(x["why"], x["important"]) for x in server.read_json(server.C.endgame, {})["checklist"]], [("Maps hit hard.", True)])
 
+    def test_a_picture_of_the_guide_shows_where_you_read_it(self):
+        """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
+        p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)
+        for act, final, older, name in ((3, None, True, "Act 3"), (6, None, True, "Act 6"), (7, None, False, "Endgame"), (7, None, True, "Endgame"), (7, "e-1", True, "My bosses")):
+            with self.subTest(act=act, final=final, older=older):
+                server.change_character({"act": act})
+                status = server.tree.read(server.C.tree)
+                status.update({"targets": {**status["targets"], "e-1": {"name": "My bosses", "nodes": {}}}, "final_target": final})
+                server.write_json(server.C.tree, status)
+                for file, there in zip(lists, ({"skills": [{"skill": "Old", "supports": []}]}, {"slots": [{"slot": "Belt", "item": "Old", "values": []}]})):
+                    server.write_json(file, {"acts": {k: there for k in ("final", "e-1")} if older else {}})
+                gems, gear = server.read_guide_gems(act, dict(p)), server.read_guide_gear(act, dict(p))
+                self.assertEqual(([s["skill"] for s in server.guide_gems_for(act)[1]["skills"]], [s["item"] for s in server.guide_gear_for(act)["slots"]]), (["Entangle"], ["Headhunter"]))
+                self.assertEqual([(x["read_in"]["name"], x["read_in"]["act"]) for x in (gems, gear)], [("My bosses", "e-1") if final else ("", server.tree.key_for_act(act))] * 2)
+                for said in (f"Guide gems for {name} read in: Entangle", f"Guide gear for {name} read in (1 slots)"):
+                    self.assertIn(said, server.read(server.C.history))
+
 
 class Verdicts(unittest.TestCase):
     def test_old_and_new_answers(self):

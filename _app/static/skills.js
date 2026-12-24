@@ -94,7 +94,7 @@ async function readGuide(picture, button) {
   if (button) button.disabled = true;
   try {
     SKILLS = await api('/api/skills/guide', { act: S.calculated.act, ...picture });
-    $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} skills for Act ${SKILLS.read_in.act} read in.</span>`;
+    $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} skills for ${guideAct(SKILLS.read_in)} read in.</span>`;
     renderSkills();
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
