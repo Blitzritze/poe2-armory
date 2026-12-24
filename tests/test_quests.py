@@ -273,6 +273,48 @@ class InTheApp(unittest.TestCase):
         server.change_character({"quests": {"tasalio": False}})
         self.assertEqual([self.quest("tasalio").get(k) for k in ("done", "pick", "done_at")], [False, None, None])
 
+    def points(self, act, *visited):
+        """The game log of somebody who is in this act. → function that puts the points of a quest into it: time, place"""
+        log = self.dir / "Client.txt"
+        lines = [z for i, name in enumerate(visited) for z in (f'Generating level 9 area "X{i}" with seed 1', f"[SCENE] Set Source [{name}]")]
+        log.write_text("".join(f"2026/12/01 09:00:00 {n} cff945b9 [INFO Client 1] {z}\n" for n, z in enumerate(lines)), encoding="utf-8")
+        patch = mock.patch.object(server, "GAME_LOG", log)
+        patch.start()
+        self.addCleanup(patch.stop)
+        char = server.read_char()
+        server.write_json(server.C.character, {**char, "act": act, "quests": [{**q, "done": False} for q in char["quests"]]})
+        return lambda time_, place: server.quest_from_log(f"2026-12-01 {time_} 000000001000", 2, "", place)
+
+    def ticked(self):
+        return [q["id"] for q in server.read_char()["quests"] if q.get("done")]
+
+    def test_two_quests_in_an_hour(self):
+        """The first one was ticked off by the app. It took that for a tick of yours and said nothing about the points of the second one."""
+        got = self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")
+        with mock.patch.object(server, "now", lambda: "2026-12-01 10:00:02"):
+            got("10:00:00", "Hunting Grounds")
+            self.assertEqual(self.ticked(), ["the-crowbell"])
+            got("10:30:00", "Clearfell Encampment")
+        self.assertEqual(self.ticked(), ["the-crowbell", "una-s-hut"])
+
+    def test_a_tick_of_your_own_explains_the_points_of_one_quest(self):
+        got = self.points(2, "Keth", "Deshar", "The Ardura Caravan")
+        with mock.patch.object(server, "now", lambda: "2026-12-01 10:00:00"):
+            server.change_character({"quests": {"kabala-constrictor-queen": True, "una-s-hut": True}})  # one of an older act has nothing to do with it
+            got("10:05:00", "The Ardura Caravan")
+            self.assertEqual(self.ticked(), ["una-s-hut", "kabala-constrictor-queen"], "you were faster")
+            got("10:10:00", "The Ardura Caravan")
+        self.assertEqual(self.ticked(), ["una-s-hut", "kabala-constrictor-queen", "final-letter"])
+
+    def test_your_answer_is_no_tick_of_your_own(self):
+        got = self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")
+        with mock.patch.object(server, "now", lambda: "2026-12-01 10:00:02"):
+            got("10:00:00", "Clearfell Encampment")
+            self.assertEqual((self.ticked(), server.read_char()["quest_question"]["ids"]), ([], ["the-crowbell", "una-s-hut"]))
+            server.change_character({"quests": {"una-s-hut": True}})
+            got("10:20:00", "Clearfell Encampment")
+        self.assertEqual(self.ticked(), ["the-crowbell", "una-s-hut"])
+
     def test_the_endgame_is_not_act_7(self):
         """The campaign has six acts. The message, the history and the text for the AI said “Act 7”, and for the resistances also “Act 8”."""
         with mock.patch.dict(server.STATUS, {"note": None}):

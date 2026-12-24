@@ -1182,14 +1182,17 @@ def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
         char["quest_log"] = stamp
         points = [q for q in char.get("quests", []) if "Weapon Set Passive Skill Points" in translation.english(q.get("reward") or "")]
         just = (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
-        act = int(char.get("act") or 1)
         here = [q for q in points if q.get("area") == area]
-        hits = [q for q in here if not q.get("done")]
-        if not here and not any(q.get("done_at", "") > just for q in points):  # you were faster and have ticked it off yourself
+        if not here:
+            act = int(char.get("act") or 1)
             visited = {known.get(i) or area_in_english(n, i) for i, n in tree_log.places(GAME_LOG)}
-            hits = [q for q in points if q["act"] == act and not q.get("done") and q.get("area") in visited]
+            here = [q for q in points if q["act"] == act and (q.get("done") or q.get("area") in visited)]
+        hits = [q for q in here if not q.get("done")]
+        yours = [q for q in here if q.get("done") and (q.get("done_at") or "") > just and not q.get("from_log")]
+        if yours:  # you were faster and have ticked it off yourself: these points are from that one, the next ones are not
+            yours[0]["from_log"], hits = stamp[:19], []
         if len(hits) == 1:
-            hits[0].update(done=True, done_at=now())
+            hits[0].update(done=True, done_at=now(), from_log=stamp[:19])
         elif hits:
             char["quest_question"] = {"time": stamp[:19], "points": amount, "ids": [q["id"] for q in hits]}
         write_json(C.character, char)
@@ -5869,11 +5872,15 @@ def change_character(d: dict) -> None:
                 char[k] = int(d[k])
         if "charm_slots" in d:  # None: the app counts them
             char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
+        asked = char.get("quest_question") or {"ids": []}
         for q in char.get("quests", []):
             if q["id"] in (d.get("quests") or {}):
                 q["done"] = bool(d["quests"][q["id"]])
                 q["done_at"] = now()
+                if q["id"] in asked["ids"]:  # your answer: the points in the log are from this one
+                    q["from_log"] = asked["time"]
                 if not q["done"]:
+                    q.pop("from_log", None)
                     there = (char.get("sync") or {}).get("unknown_rewards") or []
                     if not q.pop("pick", None) and q["id"] in there:  # nobody has named a reward: you did not have one when you entered your values
                         there.remove(q["id"])
