@@ -110,6 +110,14 @@ class Styles(unittest.TestCase):
             columns = re.search(re.escape(row) + r" \{[^}]*grid-template-columns: ([^;]+);", css)[1]
             self.assertRegex(columns, r" fit-content\(\d\d%\)$", row)
 
+    def test_the_effect_stands_below_long_words(self):
+        """“Zaubergeschwindigkeit” is wider than its column in a list of 300 pixels, and stood on top of “Damage +2%”."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.craft-body \{ container-type: inline-size; \}")
+        narrow = re.search(r"@container \(max-width: 4\d\dpx\) \{ (\.craft-row \{.*)", css)[1]
+        self.assertRegex(narrow, r"^\.craft-row \{ grid-template-columns: minmax\(0, 1fr\);")
+        self.assertRegex(narrow, r"\.craft-line \{ grid-template-columns: \d\dpx minmax\(0, 1fr\);.*\.craft-line > \.want-effect \{ grid-column: 2; \}")
+
     def test_a_long_title_stays_next_to_its_arrow(self):
         """A step with several bones does not fit into one line. A title as wide as the box went below its arrow."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
