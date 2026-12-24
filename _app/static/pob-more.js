@@ -105,6 +105,7 @@ $('#tree-near').addEventListener('change', e => {
     if (e.target.id === 'near-cheap') localStorage.setItem('armory-near-cheap', e.target.checked ? '1' : '');
   } catch { /* private window */ }
   renderPobNear();
+  if (e.target.id === 'near-choice' && TREE.way) chooseWay(TREE.way);  // other points are the easiest to do without now
 });
 $('#tree-near').addEventListener('click', e => {
   const row = e.target.closest('[data-way]');

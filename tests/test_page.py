@@ -359,6 +359,14 @@ class Updates(Page):
         self.assertEqual(r, [[["tree", "a"], [], None, None], [["tree"], [], None, None], [["tree"], [], None, None], [["swap", "swap", "tree"], ["first numbers"], ["a", "b"], "first numbers"],
                              [["swap", "swap", "tree"], [None], ["b"], None], [["swap", "tree"], [None], None, None]])
 
+    def test_the_way_follows_what_it_is_best_for(self):
+        """With another choice under “Best for” the list was sorted anew, but the points to give up for the chosen way stayed the ones that cost the choice before the least."""
+        r = self.run_page("pob-more.js", [], """
+            const asked = [], TREE = { way: given.way }, localStorage = { setItem: () => {} }, renderPobNear = () => asked.push('list'), chooseWay = w => asked.push(w);
+            eval('(' + code.match(/\\$\\('#tree-near'\\)\\.addEventListener\\('change', (e => \\{[^]*?\\n\\})\\);/)[1] + ')')({ target: { id: given.id, value: 'survive' } });
+            return asked;""", {"id": "near-choice", "way": ["a", "b"]}, {"id": "near-choice", "way": None}, {"id": "near-cheap", "way": ["a", "b"]})
+        self.assertEqual(r, [["list", ["a", "b"]], ["list"], ["list"]])
+
 
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
