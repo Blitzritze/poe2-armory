@@ -108,7 +108,7 @@ def fetch(url: str) -> bytes:
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
             return r.read()
     except http.client.HTTPException as e:  # only a part has arrived, in Python this is no OSError
-        raise OSError(f"The connection broke off: {e}") from e
+        raise OSError("The download is damaged. Please try again.") from e
 
 
 def look(installed: str = VERSION, source=fetch) -> dict | None:

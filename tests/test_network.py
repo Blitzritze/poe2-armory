@@ -87,7 +87,7 @@ class Silent(unittest.TestCase):
                 with self.subTest(page=page), self.assertRaisesRegex(OSError, "broke off"):
                     with network.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/{page}"), 5) as r:
                         gzip.decompress(r.read())
-            with self.assertRaisesRegex(OSError, "broke off"):  # it works without the rest of the app
+            with self.assertRaisesRegex(OSError, "damaged"):  # it works without the rest of the app
                 updates.fetch(f"http://127.0.0.1:{web.server_address[1]}/length")
 
     def test_an_error_at_once_is_an_answer(self):
