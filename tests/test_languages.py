@@ -115,6 +115,18 @@ class Files(unittest.TestCase):
         finally:
             translation.activate(old)
 
+    def test_a_word_of_the_game_is_not_translated_again(self):
+        """Strength is “For” in a French and a Brazilian game. The interface has a text “For” as well, so “190 For” became “190 Pour”."""
+        old = translation._active["code"]
+        try:
+            for p in FILES:
+                translation.activate(p.stem)
+                for text in ("Requires 190 For, you would only have 102.", "For trap: Body armour (Grim Shroud) requires 60, you would only have 42 left."):
+                    self.assertIn("For", translation.ls(text), p.stem)
+                    self.assertNotIn("you would", translation.ls(text), p.stem)
+        finally:
+            translation.activate(old)
+
     def test_verdicts(self):
         """The app reads the verdicts of every language from older answers. One word must not stand for two of them, not even in two languages."""
         words = {}
