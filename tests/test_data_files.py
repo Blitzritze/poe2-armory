@@ -71,6 +71,23 @@ class Files(unittest.TestCase):
         with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
             self.assertEqual(characters.set_up(self.base, None).name, "Briarwen")
 
+    def test_the_page_comes_on_a_full_disk(self):
+        """A few things are remembered while the page is shown, for example after an update. On a full disk it stayed empty because of them."""
+        c = server.Paths(self.base / "Briarwen")
+        with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
+            char = server.read_char()
+            char["sync"].pop("enchants", None)
+            char.pop("enchants_then", None)
+            server.write_json(c.character, char)
+            with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
+                full = server.with_enchants(server.read_char())
+                with mock.patch.object(tree, "DIR", self.base), mock.patch.object(tree, "find_class", lambda name: (None, {"title": "Brute", "name": "Warbringer"})):
+                    (self.base / "compact.json").write_text("{}", encoding="utf-8")
+                    self.assertEqual(server.right_ascendancy({**char, "class": "Warrior / Brute"})["class"], char["class"].replace("/ Brute", "/ Warbringer"))
+                with mock.patch.multiple(ai, not_ready=lambda: None, _ai_settings=dict):
+                    self.assertFalse(ai.off())
+            self.assertEqual({k: v for k, v in full.items() if k != "enchants_then"}, {k: v for k, v in server.with_enchants(server.read_char()).items() if k != "enchants_then"})
+
     def test_one_damaged_letter_leaves_the_others_alone(self):
         (self.base / "x.txt").write_bytes("Größe ".encode() + b"\xff" + " Jäger\r\nzwei".encode())
         self.assertEqual(server.read(self.base / "x.txt"), "Größe ÿ Jäger\nzwei")

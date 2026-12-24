@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import atexit
 import base64
+import contextlib
 import ctypes
 import ctypes.wintypes as wt
 import functools
@@ -116,7 +117,8 @@ def off() -> bool:
     example) does not count: its buttons stay and say what is missing."""
     if not_ready() is None:
         if not _ai_settings().get("set_up"):
-            save_settings(set_up=True)
+            with contextlib.suppress(OSError):  # on a full disk it is remembered the next time
+                save_settings(set_up=True)
         return False
     return not _ai_settings().get("set_up")
 

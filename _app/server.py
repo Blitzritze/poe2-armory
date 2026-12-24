@@ -1703,7 +1703,8 @@ def with_enchants(char: dict) -> dict:
             char = read_char()
             sync = char.get("sync") or {}
             char["enchants_then"] = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # once, only the last 30 copies are kept
-            write_json(C.character, char)
+            with contextlib.suppress(OSError):  # on a full disk it is worked out again the next time, the page still has to show something
+                write_json(C.character, char)
     gave = char["enchants_then"]["gave"]
     return {**char, "base_attributes": {a: v - gave.get(a, 0) for a, v in char.get("base_attributes", {}).items()},
             "other_resi": {e: v - gave.get("res_" + e, 0) for e, v in char.get("other_resi", {}).items()},
@@ -1723,7 +1724,8 @@ def right_ascendancy(char: dict) -> dict:
     with LOCK:
         char = read_char()
         char["class"] = char["class"].replace(old, f"/ {asc['name']}", 1)
-        write_json(C.character, char)
+        with contextlib.suppress(OSError):
+            write_json(C.character, char)
     return char
 
 
