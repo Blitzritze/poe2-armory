@@ -181,6 +181,11 @@ class World:
             n -= 1
         return (states[n], False) if states[n].keys() != shown.keys() else None
 
+    def decided(self, tree: "Follower") -> tuple[dict, dict]:
+        """The tree if you have confirmed the change, and if you have cancelled it. New points are shown as confirmed, points you take back are not."""
+        shown, (other, ask) = self.shown(tree), self.otherwise(tree) or (self.shown(tree), False)
+        return (other, shown) if ask else (shown, other)
+
 
 class Follower:
     """Brings the current tree up to date. current: part of passive-tree.json, is changed in place. Its field “log” keeps what is not settled:
@@ -266,11 +271,14 @@ class Follower:
         out, change = [], None
         for w in self.worlds:
             shown, other = w.shown(self), w.otherwise(self)
-            out.append(World(shown, yes=w.yes))
-            if other:
-                if not change:
-                    change = {"id": max([r["id"] for r in self.log.get("open") or []], default=0) + 1, "time": time, **self.difference(shown, *other)}
-                out.append(World(other[0], yes=[*w.yes, change["id"]]))
+            if not other:
+                out.append(World(shown, yes=w.yes))
+                continue
+            if not change:
+                change = {"id": max([r["id"] for r in self.log.get("open") or []], default=0) + 1, "time": time, **self.difference(shown, *other)}
+            confirmed, cancelled = w.decided(self)  # the same clicks can be new points in one possibility and a rebuild in another, but your answer means the same in all of them
+            first, second = (cancelled, confirmed) if change["ask"] else (confirmed, cancelled)
+            out += [World(first, yes=w.yes), World(second, yes=[*w.yes, change["id"]])]
         if change:
             self.log.setdefault("open", []).append(change)
         out.sort(key=lambda w: len(w.yes))
@@ -283,16 +291,17 @@ class Follower:
         return {"gone": [k for k in old if k not in new], "new": [k for k in new if k not in old], "ask": ask}
 
     def keep(self, worlds: list[World]) -> None:
-        """Drops possibilities that are the same and changes that are certain."""
-        out = {}
-        for w in worlds:
-            out.setdefault((frozenset(w.nodes), tuple(map(tuple, w.clicks))), w)
-        self.worlds = list(out.values())
-        answers = [{r["id"] in w.yes for w in self.worlds} for r in self.log.get("open") or []]
-        self.log["open"] = [r for r, a in zip(self.log.get("open") or [], answers) if len(a) > 1]
-        left = {r["id"] for r in self.log["open"]}
-        for w in self.worlds:
-            w.yes = [x for x in w.yes if x in left]
+        """Drops changes that are certain or make no difference any more, and possibilities that are the same. Two ways to the same tree stay as long as an answer can tell them apart."""
+        open_ = list(self.log.get("open") or [])
+        same = lambda w, without=None: (frozenset(w.nodes), tuple(map(tuple, w.clicks)), frozenset(w.yes) - {without})  # noqa: E731
+        for r in list(open_):
+            yes, no = ({same(w, r["id"]) for w in worlds if (r["id"] in w.yes) == answer} for answer in (True, False))
+            if not yes or not no or yes == no:
+                open_.remove(r)
+                for w in worlds:
+                    w.yes = [x for x in w.yes if x != r["id"]]
+        self.log["open"] = open_
+        self.worlds = list({same(w): w for w in reversed(worlds)}.values())[::-1]
 
     def follow(self, clicks: list[tuple]) -> None:
         for key, sign, k, sitting in clicks:
@@ -329,11 +338,10 @@ class Follower:
         """Your answer to question()."""
         if not (r := self.asked()):
             return
-        other = confirmed == r["ask"]  # new points are shown already, points you take back are not
         if r["id"] is None:
-            self.keep([World((w.otherwise(self) or [w.shown(self)])[0] if other else w.shown(self), yes=w.yes) for w in self.worlds])
-        else:
-            self.keep([w for w in self.worlds if (r["id"] in w.yes) == other] or self.worlds)
+            self.keep([World(w.decided(self)[not confirmed], yes=w.yes) for w in self.worlds])
+        else:  # new points are shown already, points you take back are not
+            self.keep([w for w in self.worlds if (r["id"] in w.yes) == (confirmed == r["ask"])] or self.worlds)
         self._store()
 
     def edited(self, nodes: dict, everything: bool = False) -> None:

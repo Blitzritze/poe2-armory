@@ -161,6 +161,20 @@ class Clicks(unittest.TestCase):
         self.click("").answer(True)
         self.assertEqual((self.nodes(), self.question()), ("a b", None))
 
+    def test_an_answer_means_the_same_in_every_possibility(self):
+        """The attribute was taken back. Then it is set and taken back once more, and x is new: a rebuild if the first change was cancelled, only a new point if it was confirmed. After “Yes, confirmed” twice x was missing."""
+        for answers, nodes in (((True, True), "a b c x"), ((True, False), "a b c"), ((False, True), "a b c x"), ((False, False), "a at b c")):
+            with self.subTest(answers):
+                self.setUp()
+                self.current["nodes"]["at"] = "main"
+                self.click("-at")
+                self.click("+at -at +x", "2")
+                self.click("+c", "3")
+                for answer, asked in zip(answers, (("at", ""), ("at", "x"))):
+                    self.assertEqual(self.question(), asked)
+                    self.click("").answer(answer)
+                self.assertEqual((self.nodes(), self.question()), (nodes, None))
+
     def test_the_second_rebuild_shows_that_the_first_was_cancelled(self):
         self.current["nodes"].update(x="main", y="main")
         self.click("-y +c")
