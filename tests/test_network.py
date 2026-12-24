@@ -13,6 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "_app")]
 import network  # noqa: E402
+import updates  # noqa: E402
 
 REAL = urllib.request.urlopen
 
@@ -86,6 +87,8 @@ class Silent(unittest.TestCase):
                 with self.subTest(page=page), self.assertRaisesRegex(OSError, "broke off"):
                     with network.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/{page}"), 5) as r:
                         gzip.decompress(r.read())
+            with self.assertRaisesRegex(OSError, "broke off"):  # it works without the rest of the app
+                updates.fetch(f"http://127.0.0.1:{web.server_address[1]}/length")
 
     def test_an_error_at_once_is_an_answer(self):
         for e in (urllib.error.HTTPError("https://a/x", 404, "Not Found", {}, None), ConnectionRefusedError(), urllib.error.URLError(OSError("no such host"))):
