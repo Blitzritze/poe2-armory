@@ -90,6 +90,11 @@ class Weapons(unittest.TestCase):
         for text in ("번개화살을 쓸까?", "Незараза?", "Заразаный?"):
             self.assertEqual(gamedata.skills_named(text, lambda n: shown.get(n, n)), [], f"{text}: only a part of a longer word")
 
+    def test_a_name_that_begins_with_another(self):
+        """In Chinese “Cyclone” is 旋風斬 and “Twister” is 旋風. Which of the two the app took depended on the length of the English names."""
+        shown = {"Ice": "旋風斬", "Lightning Arrow": "旋風"}
+        self.assertEqual([gamedata.skills_named(text, lambda n: shown.get(n, n)) for text in ("旋風斬好嗎?", "旋風比旋風斬好嗎?")], [["Ice"], ["Lightning Arrow", "Ice"]])
+
     def test_a_question_does_not_wait_for_the_names(self):
         """The game has 700 skills. A pattern for each name in both languages, built anew for every question, took seconds of a whole processor."""
         gamedata._write("names.json", {"gems": {f"SkillGem{i}": f"Skill {chr(65 + i % 26)}{i}" for i in range(700)}})

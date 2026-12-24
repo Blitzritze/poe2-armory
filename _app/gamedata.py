@@ -693,14 +693,13 @@ def _place_of(name: str, text: str) -> int:
 
 def skills_named(text: str, shown=lambda n: n) -> list[str]:
     """Skill gems whose name is in this text. shown: the name in the language of the game."""
-    low, found = f" {text.lower()} ", []
-    for n in sorted({n for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")}, key=len, reverse=True):
-        for x in {n.lower(), shown(n).lower()}:
-            if (at := _place_of(x, low)) >= 0:
-                found.append((at, n))
-                low = low[:at] + "\0" * len(x) + low[at + len(x):]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
-                break
-    return [n for _, n in sorted(found)]
+    low, found = f" {text.lower()} ", {}
+    names = {(x.lower(), n) for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem") for x in (n, shown(n))}
+    for x, n in sorted(names, key=lambda y: (-len(y[0]), y)):
+        if n not in found and (at := _place_of(x, low)) >= 0:
+            found[n] = at
+            low = low[:at] + "\0" * len(x) + low[at + len(x):]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
+    return sorted(found, key=found.get)
 
 
 # --- Names for build files ------------------------------------------------------------------------
