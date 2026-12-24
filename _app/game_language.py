@@ -1018,17 +1018,21 @@ def _magic_name(words: list[str], d: Dictionary) -> str | None:
     return None
 
 
+# Skills that are a normal word in another language: “ton Arc” is your bow, “Spar dir das Gold” means save it, “Salvo que …” unless
+_ORDINARY = {"de": {"Muster", "Spar"}, "fr": {"Arc", "Barrage"}, "es": {"Salvo"}, "pt": {"Salvo"}}
+
+
 def _without_end(name: str) -> list[str]:
     """“Exalted Orb-Wurf”, “Exalted Orb'” in quotation marks → also “Exalted Orb”. The whole one comes first, a name can have a hyphen as well."""
     last = name.rfind(" ")
     return [name, *(name[:i] for i in range(len(name) - 1, last + 1, -1) if name[i] in "-'")]
 
 
-def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set[str] = frozenset()) -> dict[str, str]:
+def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set[str] = frozenset(), code: str = "") -> dict[str, str]:
     """{English name: name in the game} for the names of gems, currency and items in a text of the AI.
 
     single: only these names of one word count, because “Blink” or “Sacrifice” can also be normal words of an English sentence.
-    None: the text is in another language, then every skill and unique of one word counts.
+    None: the text is in another language (code), then every skill and unique of one word counts that is no word of that language.
     rare: invented names of rare items. They stay whole like those of magic items, “Grim Shroud” although there is a skill called “Shroud”."""
     out: dict[str, str] = {}
     text = text.replace("’", "'")
@@ -1045,7 +1049,7 @@ def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set
                 i += n
                 continue
             for n, name in parts(8, 1):
-                if n == 1 and single is not None and name not in single:
+                if n == 1 and (name in _ORDINARY.get(code, ()) if single is None else name not in single):
                     continue
                 local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM")) \
                     or n > 1 and (d.passives.get(name) or d.place(name))

@@ -222,6 +222,12 @@ class Dictionary(unittest.TestCase):
         with mock.patch.dict(self.d.data, {"places": {"Halani, the Water Goddess": "Halani, die Wassergöttin"}}):
             self.assertEqual(gl.names_in("Gegen Halani, the Water Goddess.", self.d), {"Halani, the Water Goddess": "Halani, die Wassergöttin"})
 
+    def test_a_skill_that_is_a_normal_word(self):
+        """In French “l’Arc du marchand” is his bow, and it became “l’Arc électrique”."""
+        self.d.local_names.update({"Arc": [("Lichtbogen", "GEM")], "Spar": [("Rauferei", "GEM")]})
+        self.assertEqual((gl.names_in("Garde l’Arc actuel.", self.d, code="fr"), gl.names_in("Spar dir das Gold.", self.d, code="de")), ({}, {}))
+        self.assertEqual((gl.names_in("Dein Arc trifft.", self.d, code="de"), gl.names_in("Your Arc hits.", self.d, {"Arc"}, code="en")), ({"Arc": "Lichtbogen"},) * 2)
+
     def test_names_of_magic_items_stay_whole(self):
         """“Caster's Bone Wand of Havoc”: not only the part in the middle is replaced."""
         old, gamedata.affix_names = gamedata.affix_names, lambda: ({"Humming", "Sapphire"}, {"of Speed"})
