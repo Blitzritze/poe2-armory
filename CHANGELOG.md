@@ -5,6 +5,16 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.16.0 (2026-12-24)
+
+### New
+
+- **Updates of Path of Building 2:** if you use its damage numbers, the app now tells you when there is a newer version. After a patch of the game, only a new version has the new numbers, and until now you only noticed when you opened the program. You see it below the numbers in the Character tab and in the Settings tab, together with whether this version has already been tested with the app. The **!** on the Settings tab goes as soon as you have seen it. The app never updates Path of Building 2 for you
+
+### Fixed
+
+- **Reading a file while it is being saved:** very rarely, the app took the file for missing at that moment. Something could then look empty for a moment, and your saved search strings could have been replaced by the ones the app starts with. Now it waits until the file is there
+
 ## 1.15.1 (2026-12-24)
 
 For patch 1.0.1 of the game. The app loads the new passive tree the first time it starts after this update. If you use Path of Building 2, update it as well: it knows this tree from version 0.28.0 on.
