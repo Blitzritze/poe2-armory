@@ -1692,6 +1692,19 @@ def from_enchants(equip: dict) -> dict[str, float]:
     return {k: v - without.get(k, 0) for k, v in poeitem.total(equip).items() if isinstance(v, (int, float)) and v != without.get(k, 0)}
 
 
+def worked_out(char: dict, change) -> dict:
+    """The character with something the app has found out about its old file. It is saved, so that this only happens once.
+    On a full disk it is worked out again the next time, the page still has to show something."""
+    change(char)
+    with LOCK:
+        saved = read_char()  # it can have changed since it was read, or it is another character by now
+        if (saved.get("sync") or {}).get("time") == (char.get("sync") or {}).get("time"):
+            change(saved)
+            with contextlib.suppress(OSError):
+                write_json(C.character, saved)
+    return char
+
+
 def with_enchants(char: dict) -> dict:
     """Until 1.12.1 the app did not know these mods and catalysts. What they gave when the character panel was read is in the base and comes out of it here,
     not in the values themselves: “Undo” of an export code compares them with those of the import."""
@@ -1699,12 +1712,8 @@ def with_enchants(char: dict) -> dict:
     if not sync or sync.get("enchants"):
         return char
     if (char.get("enchants_then") or {}).get("time") != sync.get("time"):
-        with LOCK:
-            char = read_char()
-            sync = char.get("sync") or {}
-            char["enchants_then"] = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # once, only the last 30 copies are kept
-            with contextlib.suppress(OSError):  # on a full disk it is worked out again the next time, the page still has to show something
-                write_json(C.character, char)
+        then = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # only the last 30 copies are kept
+        char = worked_out(char, lambda c: c.update(enchants_then=then))
     gave = char["enchants_then"]["gave"]
     return {**char, "base_attributes": {a: v - gave.get(a, 0) for a, v in char.get("base_attributes", {}).items()},
             "other_resi": {e: v - gave.get("res_" + e, 0) for e, v in char.get("other_resi", {}).items()},
@@ -1721,12 +1730,7 @@ def right_ascendancy(char: dict) -> dict:
     old = f"/ {asc['title']}" if asc and asc.get("title") else None
     if not old or old not in char["class"]:
         return char
-    with LOCK:
-        char = read_char()
-        char["class"] = char["class"].replace(old, f"/ {asc['name']}", 1)
-        with contextlib.suppress(OSError):
-            write_json(C.character, char)
-    return char
+    return worked_out(char, lambda c: c.update({"class": (c.get("class") or "").replace(old, f"/ {asc['name']}", 1)}))
 
 
 def state() -> dict:
@@ -1734,10 +1738,8 @@ def state() -> dict:
     char = read_char()
     sync = char.get("sync") or {}
     if sync.get("life") is not None and sync.get("life_from_gear") is None:
-        sync["life_from_gear"] = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
-        char["sync"] = sync
-        with contextlib.suppress(OSError):
-            write_json(C.character, char)
+        life = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
+        char = worked_out(char, lambda c: c["sync"].setdefault("life_from_gear", life) if c.get("sync") else None)
     char = with_enchants(right_ascendancy(char))
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)

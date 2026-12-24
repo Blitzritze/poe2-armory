@@ -1,5 +1,6 @@
 """Data files that another program has saved: with a mark at the start (UTF-8 with BOM) or in the old encoding of Windows. The app starts and
 keeps what can be read. Run: python -m unittest discover tests"""
+import copy
 import json
 import shutil
 import sys
@@ -75,20 +76,34 @@ class Files(unittest.TestCase):
         """A few things are remembered while the page is shown, for example after an update. On a full disk it stayed empty because of them."""
         c = server.Paths(self.base / "Briarwen")
         with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
-            char = server.read_char()
+            shown, char = server.state()["calculated"], server.read_char()
             char["sync"].pop("enchants", None)
             char["sync"].pop("life_from_gear", None)
             char.pop("enchants_then", None)
             server.write_json(c.character, char)
             with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
-                self.assertIn("life_from_gear", server.state()["char"]["sync"])
+                self.assertEqual([server.state()["calculated"] for _ in range(2)], [shown] * 2, "it is worked out again every time")
                 full = server.with_enchants(server.read_char())
                 with mock.patch.object(tree, "DIR", self.base), mock.patch.object(tree, "find_class", lambda name: (None, {"title": "Brute", "name": "Warbringer"})):
                     (self.base / "compact.json").write_text("{}", encoding="utf-8")
-                    self.assertEqual(server.right_ascendancy({**char, "class": "Warrior / Brute"})["class"], char["class"].replace("/ Brute", "/ Warbringer"))
+                    self.assertEqual(server.right_ascendancy({**char, "class": "Warrior / Brute"})["class"], "Warrior / Warbringer")
                 with mock.patch.multiple(ai, not_ready=lambda: None, _ai_settings=dict):
                     self.assertFalse(ai.off())
             self.assertEqual({k: v for k, v in full.items() if k != "enchants_then"}, {k: v for k, v in server.with_enchants(server.read_char()).items() if k != "enchants_then"})
+
+    def test_what_is_remembered_changes_nothing_else(self):
+        """While the page works something out about an old file, the game can report a new level, and the player can choose another character."""
+        c = server.Paths(self.base / "Briarwen")
+        with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
+            char = server.read_char()
+            for k in ("enchants", "life_from_gear"):
+                char["sync"].pop(k, None)
+            server.write_json(c.character, char)
+            for new in ({"level": 77}, {"level": 5, "sync": {"time": "2026-12-02 10:00", "life": 60}}):
+                with self.subTest(new):
+                    server.write_json(c.character, {**char, **new})
+                    server.worked_out(copy.deepcopy(char), lambda c: c["sync"].update(life_from_gear=300))
+                    self.assertEqual(server.read_char(), {**char, **new, **({} if "sync" in new else {"sync": {**char["sync"], "life_from_gear": 300}})})
 
     def test_one_damaged_letter_leaves_the_others_alone(self):
         (self.base / "x.txt").write_bytes("Größe ".encode() + b"\xff" + " Jäger\r\nzwei".encode())
