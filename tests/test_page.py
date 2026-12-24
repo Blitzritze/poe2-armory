@@ -10,9 +10,10 @@ STATIC = Path(__file__).resolve().parent.parent / "_app" / "static"
 # Takes these functions, or constants of one line and objects, out of a script of the page and runs a scenario with them
 RUN = r"""
 const fs = require('fs'), path = require('path'), [file, names, scenario, cases] = process.argv.slice(1);
+const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), code = read(file);  // Git gives them other line endings on Windows. Scenarios can use “code”
 const parts = JSON.parse(names).map(name => {
-  const [n, other] = name.split(':').reverse(), code = fs.readFileSync(other ? path.join(path.dirname(file), other) : file, 'utf8').replace(/\r\n/g, '\n');  // Git gives them other line endings on Windows
-  const m = code.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || code.match(new RegExp(`^const ${n} = \\{\\n[^]*?^};`, 'm')) || code.match(new RegExp(`^const ${n} = .*`, 'm'));
+  const [n, other] = name.split(':').reverse(), from = other ? read(path.join(path.dirname(file), other)) : code;
+  const m = from.match(new RegExp(`^(?:async )?function ${n}\\([^]*?^}`, 'm')) || from.match(new RegExp(`^const ${n} = \\{\\n[^]*?^};`, 'm')) || from.match(new RegExp(`^const ${n} = .*`, 'm'));
   if (!m) throw new Error(`${n} is not in ${file}`);
   return m[0];
 });
