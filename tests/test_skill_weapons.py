@@ -81,6 +81,15 @@ class Weapons(unittest.TestCase):
         self.assertEqual((find("Ice Shot"), find("Icecold or Contagions"), find("Nothing here")), (["Ice Shot"], [], []))
         self.assertEqual(find("Taugt der Blitzpfeil etwas?", lambda n: "Blitzpfeil" if n == "Lightning Arrow" else n), ["Lightning Arrow"])
 
+    def test_names_in_a_language_without_spaces(self):
+        for arrow, contagion, text in (("閃電箭矢", "蔓延", "閃電箭矢比蔓延好嗎?"), ("ライトニングアロー", "コンテイジョン", "ライトニングアローはコンテイジョンより強い?"),
+                                       ("번개 화살", "전염", "번개 화살이 전염보다 나아?"), ("ธนูสายฟ้า", "Contagion", "ธนูสายฟ้าดีกว่าContagionไหม"), ("Молния", "Зараза", "Молния или Зараза?")):
+            shown = {"Lightning Arrow": arrow, "Contagion": contagion}
+            self.assertEqual(gamedata.skills_named(text, lambda n: shown.get(n, n)), ["Lightning Arrow", "Contagion"], text)
+        shown = {"Lightning Arrow": "화살", "Contagion": "Зараза"}
+        for text in ("번개화살을 쓸까?", "Незараза?", "Заразаный?"):
+            self.assertEqual(gamedata.skills_named(text, lambda n: shown.get(n, n)), [], f"{text}: only a part of a longer word")
+
     def test_what_the_ai_gets(self):
         sent = []
         with mock.patch.object(server, "ask_ai", lambda prompt, *a, **k: sent.append(prompt) or {"answer": "ok"}), mock.patch.object(server, "ai_history", lambda *a: None):

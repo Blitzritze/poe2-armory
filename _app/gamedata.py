@@ -677,12 +677,23 @@ def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None
                                                        "weapon": known.get("weapon") if weapon is None else weapon}})
 
 
+# Thai, Japanese and Chinese have no spaces between words, and in Korean the ending of a word follows its name: “火球比閃電箭好嗎？”, “파이어볼은”
+_KOREAN = r"\uAC00-\uD7AF"
+_LETTER = rf"[^\W\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF{_KOREAN}]"
+
+
+def _as_a_word(name: str) -> str:
+    """Pattern for this name if it is not only a part of a longer word: “Ice”, but not in “Icecold”."""
+    begin = f"(?<!{_LETTER})" if re.match(_LETTER, name) else f"(?<![{_KOREAN}])" if re.match(f"[{_KOREAN}]", name) else ""
+    return begin + re.escape(name) + (f"(?!{_LETTER})" if re.search(_LETTER + "$", name) else "")
+
+
 def skills_named(text: str, shown=lambda n: n) -> list[str]:
     """Skill gems whose name is in this text. shown: the name in the language of the game."""
     low, found = f" {text.lower()} ", []
     for n in sorted({n for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")}, key=len, reverse=True):
         for x in {n, shown(n)}:
-            if m := re.search(rf"(?<!\w){re.escape(x.lower())}(?!\w)", low):
+            if m := re.search(_as_a_word(x.lower()), low):
                 found.append((m.start(), n))
                 low = low[:m.start()] + "\0" * len(x) + low[m.end():]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
                 break
