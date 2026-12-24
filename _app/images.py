@@ -72,7 +72,7 @@ def index() -> dict:
     with _INDEX_LOCK:
         if _index is None:
             old = {"datei": "file", "zeit": "time", "quelle": "source"}  # names until December 2026: the images stay, nobody has to load them again
-            _index = {n: {old.get(k, k): v for k, v in e.items()} for n, e in _read(DIR / "index.json", {}).items()}
+            _index = {n: {old.get(k, k): v for k, v in e.items()} for n, e in _read(DIR / "index.json", {}).items() if isinstance(e, dict)}
         return _index
 
 
@@ -135,7 +135,8 @@ def evaluate_page(text: str) -> dict:
 def catalog() -> dict:
     global _catalog
     if _catalog is None:
-        _catalog = _read(DIR / "catalog.json", {"items": {}, "skills": {}})
+        d = _read(DIR / "catalog.json", {})
+        _catalog = {**d, **{k: d[k] if isinstance(d.get(k), dict) else {} for k in ("items", "skills")}}
     return _catalog
 
 

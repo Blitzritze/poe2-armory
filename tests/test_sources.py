@@ -266,6 +266,15 @@ class DamagedData(Folder):
             with self.subTest(images=content), mock.patch.multiple(images, DIR=self.dir, _index=None, _catalog=None):
                 self.assertEqual((images.index(), images.catalog()), ({}, {"items": {}, "skills": {}}), "no picture was ever loaded again")
 
+    def test_nothing_in_a_list_of_pictures(self):
+        """{} ended with a KeyError and an entry without content with an AttributeError, for every picture."""
+        there = {"file": "a.png"}
+        for list_, found in ({}, {}), ({"items": None, "skills": None}, {}), ({"A": None, "B": there, "items": {"B": "b"}}, {"B": there, "items": {"B": "b"}}):
+            for name in ("index.json", "catalog.json"):
+                (self.dir / name).write_text(json.dumps(list_), encoding="utf-8")
+            with self.subTest(list_), mock.patch.multiple(images, DIR=self.dir, _index=None, _catalog=None):
+                self.assertEqual((images.index(), [images.catalog()[k] for k in ("items", "skills")]), (found, [found.get("items", {}), {}]))
+
 
 class Patches(Folder):
     """The notes of a patch can be on poe2db before the game has it. On 2026-12-23 those of 1.0.1 were there 13 hours early, and the app took it for the version of the game."""
