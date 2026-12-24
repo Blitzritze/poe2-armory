@@ -82,7 +82,8 @@ def progress(f: dict) -> list[dict]:
     for q in f["quests"]:
         behind = q["act"] < f["act"]
         if behind or q["act"] == f["act"]:
-            s = step(f"quest-{q['id']}", 80 if behind else 40, q["name"], f"Still open in Act {q['act']}, {q['area']}." if q["area"] else f"Still open in Act {q['act']}.", "campaign")
+            s = step(f"quest-{q['id']}", 80 if behind else 40, q["name"], "Still open in the endgame." if q["act"] >= LAST_ACT
+                     else f"Still open in Act {q['act']}, {q['area']}." if q["area"] else f"Still open in Act {q['act']}.", "campaign")
             out.append({**s, "reward": q["reward"]})
     for g in f["guide_gems"][:1]:
         out.append(step(f"gem-{g}", 33, f"Your guide uses {g} in this act", "It is not among your recorded skills.", "skills"))

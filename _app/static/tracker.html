@@ -108,7 +108,7 @@ function render() {
   if (!data) return;
   const quests = data.here.length + data.rest.length > 0;
   document.getElementById('title').innerHTML = quests || !data.map
-    ? L`Quest rewards <span>· Act ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : L('Map');
+    ? `${L('Quest rewards')} <span>· ${data.act >= 7 ? L('Endgame') : L`Act ${esc(data.act)}`}</span>` : L('Map');
   if (data.example) document.getElementById('title').insertAdjacentHTML('beforeend', `<span class="tag">${L('Example')}</span>`);  // the introduction shows its own quests
   let h = '';
   if (data.map) {

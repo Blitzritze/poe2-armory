@@ -55,6 +55,7 @@ _ATTR_KEY = {"Strength": "str", "Dexterity": "dex", "Intelligence": "int"}
 _RES_KEY = {"Fire": "fire", "Cold": "cold", "Lightning": "lightning", "Chaos": "chaos"}
 RESI_CAP = 75
 LAST_ACT = 7  # the endgame. The penalty to the resistances does not rise any further
+in_act = lambda n: "in the endgame" if n >= LAST_ACT else f"in Act {n}"  # noqa: E731 - for the AI. The game has no “Act 7”
 
 
 def slot_type(class_: str) -> str:
@@ -1007,7 +1008,7 @@ def comparison_text(item: dict, v: dict, together: list[dict] | None = None) -> 
             for x in var["more"]:
                 out.append(f"    {x['label']}: {fmt(x['before'])} -> {fmt(x['after'])}")
         for r in var["resi"]:
-            out.append(f"  {r['name']} Resistance in Act {r['act']}: {r['before']} -> {r['after']} "
+            out.append(f"  {r['name']} Resistance {in_act(r['act'])}: {r['before']} -> {r['after']} "
                        f"(uncapped {r['uncapped_before']} -> {r['uncapped_after']})")
         for w in var["warnings"]:
             out.append(f"  WARNING: {w}")

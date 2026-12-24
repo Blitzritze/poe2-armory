@@ -398,9 +398,10 @@ def area_entered(area: str, live: bool) -> None:
             char = read_char()
             char["act"] = act_new
             write_json(C.character, char)
-        add_to_history(f"Reached Act {act_new} (from the game log: {area})")
+        end = act_new >= poeitem.LAST_ACT  # the game has no “Act 7”
+        add_to_history(f"Reached the endgame (from the game log: {area})" if end else f"Reached Act {act_new} (from the game log: {area})")
         if live:
-            set_notification("act", f"Act {act_new}", resi_warning())
+            set_notification("act", "Endgame" if end else f"Act {act_new}", resi_warning())
         act_old = act_new
     if not live:
         return
@@ -2960,7 +2961,7 @@ def quest_reward_text(q: dict, act: int) -> str:
 
 def char_text(z: dict) -> str:
     char, b = z["char"], z["calculated"]
-    lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently in Act {b['act']}"]
+    lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently {poeitem.in_act(b['act'])}"]
     a = b["attributes"]
     lines.append(f"Attributes: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
     tight = sorted((x for x in b["requirements"] if x["attr"] != "level"), key=lambda x: x["margin"])[:4]
@@ -2968,7 +2969,7 @@ def char_text(z: dict) -> str:
         lines.append(f"  Requirement {poeitem.SLOT_LABEL[x['slot']]}: {x['needs']} {x['attr']} (margin {x['margin']})")
     for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1))[:1 if b["act"] >= poeitem.LAST_ACT else 2]:
         r = b[key]
-        lines.append(f"Resistances in Act {act}: " + ", ".join(
+        lines.append(f"Resistances {poeitem.in_act(act)}: " + ", ".join(
             f"{poeitem.ELEM_NAME[e]} {r[e]['value']} (uncapped {r[e]['uncapped']})" for e in poeitem.ELEMENTS))
     if b["life_estimated"]:
         lines.append(f"Life (estimated): {b['life_estimated']}")
@@ -5179,7 +5180,7 @@ def ai_skills() -> dict:
              if g else "No gems of the guide have been read in for this act. Use the knowledge about the build.")
     instruction = (
         f"# Gems of the guide ({guide_label(a) if a else 'none'})\n{guide}\n\n# Task: compare the skills with the guide\n"
-        f"Compare the recorded skills and supports with the guide for Act {act}. For every skill a heading "
+        f"Compare the recorded skills and supports with the guide for {'the endgame' if act >= poeitem.LAST_ACT else f'Act {act}'}. For every skill a heading "
         "`### <skill>` and 1–3 bullet points: missing or wrong supports (and what to replace them with), whether the tier fits "
         "(name uncut gems in the stash). After that missing skills, support gem capacity and Spirit. "
         "At the end **Next steps:** with 1–3 steps. Be brief."
@@ -6373,7 +6374,8 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/sync":
                 char = sync_character(d)
                 a = char["sync"]
-                add_to_history(f"Synced with the character panel: level {a['level']}, {a.get('place') or 'Act ' + str(a['place_act'])}, "
+                there = a.get("place") or ("Endgame" if a["place_act"] >= poeitem.LAST_ACT else f"Act {a['place_act']}")
+                add_to_history(f"Synced with the character panel: level {a['level']}, {there}, "
                                f"{a['life']} Life, Str/Dex/Int {a['str']}/{a['dex']}/{a['int']}, resistances (uncapped) "
                                + "/".join(str(a["resi_uncapped"][e]) for e in poeitem.ELEMENTS))
                 return self._json({"ok": True, "char": char})
@@ -7016,6 +7018,7 @@ def setup_action(d: dict) -> dict:
             else:
                 write_json(C.character, {**char, **values, "setup": char.get("setup") or {}})
         add_to_history(f"Character details changed: {name}, {class_text(cl, asc, '')}." if char.get("name")
+                       else f"Character set up: {name}, {class_text(cl, asc, '')}, level {values['level']}, endgame." if values["act"] >= poeitem.LAST_ACT
                        else f"Character set up: {name}, {class_text(cl, asc, '')}, level {values['level']}, Act {values['act']}.")
     elif a == "build":
         result = setup_build(str(d.get("guide") or ""), str(d.get("description") or ""), str(d.get("link") or ""), bool(d.get("from_file")))

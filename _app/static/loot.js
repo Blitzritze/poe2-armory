@@ -57,7 +57,7 @@ function allNumbers(va, key) {
   return `<details class="all-numbers" ${stayOpen(key)}><summary>${L('All numbers')}</summary><div class="deltas">` +
     va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
     now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
-    (next.length ? L`<div class="quiet small">In Act ${act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
+    (next.length ? `<div class="quiet small">${actName(act + 1)}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
     infos.map(i => `<div class="var-info small">${esc(LS(G(i)))}</div>`).join('') + pob +
     (more.length ? L`<details class="more" ${stayOpen(key + ':more')}><summary>More stats (${more.length})</summary>` +
       more.map(x => {

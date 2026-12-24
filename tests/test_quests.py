@@ -245,6 +245,18 @@ class InTheApp(unittest.TestCase):
         server.change_character({"quests": {"tasalio": False}})
         self.assertEqual([self.quest("tasalio").get(k) for k in ("done", "pick", "done_at")], [False, None, None])
 
+    def test_the_endgame_is_not_act_7(self):
+        """The campaign has six acts. The message, the history and the text for the AI said “Act 7”, and for the resistances also “Act 8”."""
+        with mock.patch.dict(server.STATUS, {"note": None}):
+            for act, area, name in ((5, "All That Remains", "Act 6"), (6, "The Ziggurat Refuge", "Endgame")):
+                server.write_json(server.C.character, {**server.read_char(), "act": act})
+                server.area_entered(area, True)
+                self.assertEqual((server.read_char()["act"], server.STATUS["note"]["title"]), (act + 1, name))
+                about = server.char_text(server.state())
+                self.assertEqual(about.count("in the endgame"), 1 if act == 5 else 2)
+                self.assertNotRegex(about, "Act [78]")
+        self.assertIn("Reached the endgame (from the game log: The Ziggurat Refuge)", server.C.history.read_text(encoding="utf-8"))
+
 
 class AllQuests(unittest.TestCase):
     def test_reading(self):

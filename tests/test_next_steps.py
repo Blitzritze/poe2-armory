@@ -38,6 +38,11 @@ class Steps(unittest.TestCase):
         self.assertEqual(self.ids(quests=quests), ["quest-0", "quest-1"])
         self.assertEqual(len(self.ids(quests=quests, gear={"weapon": GOOD})), 5)
 
+    def test_quests_of_the_endgame(self):
+        """They said “Still open in Act 7.”"""
+        quests = [{"id": "olroth", "act": 7, "name": "N", "reward": "R", "area": ""}, {"id": "king", "act": 1, "name": "N", "reward": "R", "area": "Freythorn"}]
+        self.assertEqual([s["reason"] for s in next_steps.find(facts(act=7, quests=quests))], ["Still open in Act 1, Freythorn.", "Still open in the endgame."])
+
     def test_resistances(self):
         s = next_steps.find(facts(resi={"fire": 60, "cold": 20, "lightning": 70}, resi_help={"cold": ("You have kept “X”: as Ring 1 it gives 12% more.", "loot")}))
         self.assertEqual([x["id"] for x in s], ["resi-cold", "resi-fire"])

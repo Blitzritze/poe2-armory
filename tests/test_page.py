@@ -617,6 +617,24 @@ class Acts(Page):
         self.assertEqual(shown, [["Act 3", "Act 3", "Act 2, Act 3"], ["Akt 3", "Akt 3", "Akt 2, Akt 3"], ["アクト3", "アクト3", "アクト2, アクト3"], ["第 3 章", "第 3 章", "第 2 章, 第 3 章"]])
         self.assertEqual([p.name for p in STATIC.glob("*.js") if "L('Act ')" in p.read_text(encoding="utf-8")], [])  # the word alone, with the number behind it
 
+    def test_the_endgame_is_not_act_7(self):
+        """The campaign has six acts. In the last one the loot said “In Act 7”, and after it the small window was called “Act Endgame”, in Chinese “第 終局 章”."""
+        words = f"""
+            const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), L = Language.L, esc = String;
+            const file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+            Language.activate(given[0], given[0] === 'en' ? null : file(given[0]), file('de'));"""
+        cases = [[lang, act] for lang in ("en", "de", "zh") for act in (5, 6, 7)]
+        title = self.run_page("tracker.html", ["render"], words + """
+            const box = {}, data = { here: [], rest: [], act: given[1] }, reportHeight = () => {}, document = { getElementById: id => box[id] ??= {} };
+            render();
+            return box.title.innerHTML.replace(/<[^>]+>/g, '');""", *cases)
+        self.assertEqual(title, ["Quest rewards · Act 5", "Quest rewards · Act 6", "Quest rewards · Endgame", "Quest-Belohnungen · Akt 5", "Quest-Belohnungen · Akt 6", "Quest-Belohnungen · Endgame",
+                                 "任務獎勵 · 第 5 章", "任務獎勵 · 第 6 章", "任務獎勵 · 終局"])
+        row = self.run_page("loot.js", ["allNumbers", "character.js:actName"], words + """
+            const S = { calculated: { act: given[1] } }, ELEM = { fire: '-' }, stayOpen = () => '', pobHtml = stayOpen;
+            return allNumbers({ deltas: [], resi: [{ act: given[1] + 1, element: 'fire', before: 75, after: 62 }] }, '').match(/quiet small">(.*?)</)[1];""", *(c for c in cases if c[1] < 7))
+        self.assertEqual(row, [f"{act}: - 75 → 62" for act in ("Act 6", "Endgame", "Akt 6", "Endgame", "第 6 章", "終局")])
+
 
 class Titles(Page):
     def test_the_title_of_a_check(self):
