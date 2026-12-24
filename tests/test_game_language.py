@@ -84,6 +84,17 @@ class Dictionary(unittest.TestCase):
                                                         ("Einzigartig", "Malgaros Kunstfertigkeit", "Feine Armschienen", "Stufe 54, 60 Ges", "Fine Bracers")):
                 self.assertEqual(poeitem.parse(gl.english(item(rarity, name, base, needs), d, None)["text"])["base"], expected, (name, base, needs))
 
+    def test_bases_of_two_classes_with_the_same_name(self):
+        """“Schmiedehammer” is a mace for one hand and one for both. A modifier had raised the required level, and the one for both hands was taken although the class is on the item."""
+        names = [["Schmiedehammer", "Blacksmith Maul", "ITEM", "Two Hand Mace"], ["Schmiedehammer", "Smithing Hammer", "ITEM", "One Hand Mace"]]
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "names": names, "classes": {"Einhandstreitkolben": "One Hand Maces", "Zweihandstreitkolben": "Two Hand Maces"}})
+        bases = {"One_Hand_Maces": [["Smithing Hammer", 4, ["str"], {}, []]], "Two_Hand_Maces": [["Blacksmith Maul", 33, ["str"], {}, []]]}
+        with mock.patch.object(gamedata, "data", lambda: {"bases": bases}):
+            for cl, rarity, name, base in (("Einhandstreitkolben", "Selten", "X Y\nSchmiedehammer", "Smithing Hammer"), ("Zweihandstreitkolben", "Selten", "X Y\nSchmiedehammer", "Blacksmith Maul"),
+                                           ("Einhandstreitkolben", "Magisch", "Schwerer Schmiedehammer des Bären", "Smithing Hammer")):
+                text = f"Gegenstandsklasse: {cl}\nSeltenheit: {rarity}\n{name}\n--------\nErfordert: Stufe 60, 60 Str\n--------\nGegenstandsstufe: 80"
+                self.assertIn(base, gl.english(text, d, None)["text"], (cl, name))
+
     def test_skill_gem(self):
         """A support that brings its own skill: its level has no number, and its tags decide which bonuses count."""
         german, english = DATA["gem"]

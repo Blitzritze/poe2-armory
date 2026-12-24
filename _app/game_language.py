@@ -672,8 +672,8 @@ class Dictionary:
 
     # --- names ---
 
-    def name(self, text: str, kinds: tuple = ("ITEM",), more: str = "", needs: str | None = None, unique: str = "") -> str | None:
-        """English name. If the game uses one name for several things, the base of the unique decides, or what the item requires: “Level 65, 43 Str”.
+    def name(self, text: str, kinds: tuple = ("ITEM",), more: str = "", needs: str | None = None, unique: str = "", cl: str = "") -> str | None:
+        """English name. If the game uses one name for several things, the base of the unique decides, or the class of the item and what it requires: “Level 65, 43 Str”.
 
         An item needs the same attributes as its base and at least the same level, a modifier can raise it."""
         hits = [x for x in self.names.get(squeeze(text).casefold(), ()) if x[1] in kinds]
@@ -682,7 +682,8 @@ class Dictionary:
             of = {x[2] for x in self.names.get(squeeze(unique).casefold(), ()) if x[1] == "UNIQUE"}
             found = [n for n in found if n in of] or found
             level = int(m[1]) if (m := re.search(r"Level (\d+)", needs)) else 1
-            bases = {b[0]: (b[1], set(b[2])) for rows in (gamedata.data().get("bases") or {}).values() for b in rows}
+            bases = {b[0]: (b[1], set(b[2]), page) for page, rows in (gamedata.data().get("bases") or {}).items() for b in rows}
+            found = [n for n in found if n in bases and bases[n][2] == cl.replace(" ", "_")] or found
             found = [n for n in found if n in bases and bases[n][1] == {a.lower() for a in re.findall(r"Str|Dex|Int", needs)}] or found
             found = [n for n in found if n in bases and bases[n][0] == level] or [n for n in found if n in bases and bases[n][0] < level] or found
         return found[0] if found else None
@@ -843,7 +844,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
             return None
         return _COLON.split(z, maxsplit=1)[1].strip() if begin.endswith((":", "：")) else z[len(begin):].strip()
 
-    # What is it? The same name can stand for several bases, then what it requires decides
+    # What is it? The same name can stand for several bases, then the class and what it requires decide
     class_local, rarity, names = after(sections[0][0], "ITEM_CLASS") or "", "", []
     for z in sections[0][1:]:
         v = after(z, "RARITY")
@@ -857,12 +858,12 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
     needs = d.requirements(needs) or ""
     gem, stack = rarity == "Gem", any(after(z, "STACK_SIZE") is not None for s in sections[1:] for z in s)
 
-    base, base_local, title = None, "", []
+    base, base_local, title, class_ = None, "", [], d.classes.get(class_local.casefold())
     if names:
         base_local, quality = d.without_quality(names[-1])
-        base = d.name(base_local, ("GEM",) if gem else ("ITEM",), needs=needs, unique=names[0] if rarity == "Unique" else "")
+        base = d.name(base_local, ("GEM",) if gem else ("ITEM",), needs=needs, unique=names[0] if rarity == "Unique" else "", cl=class_ or "")
         if not base and rarity == "Magic" and (inside := d.base_in(base_local)):
-            base_local, base = inside, d.name(inside, needs=needs)
+            base_local, base = inside, d.name(inside, needs=needs, cl=class_ or "")
         if not base:
             unknown.append(names[-1])
         title = [quality + base if base else names[-1]]
@@ -872,7 +873,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
             if rarity == "Unique" and not unique:
                 unknown.append(names[0])
     kind = next((x[2] for x in d.names.get(base_local.casefold(), ()) if x[0] == base and x[1] != "UNIQUE"), "")
-    class_ = d.classes.get(class_local.casefold()) or CLASS_OF_KIND.get(kind)
+    class_ = class_ or CLASS_OF_KIND.get(kind)
     if not class_:
         unknown.append(sections[0][0])
 
