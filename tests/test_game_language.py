@@ -357,7 +357,13 @@ class Places(unittest.TestCase):
         self.assertEqual(self.d.shown("Una's Hut"), "Una's Hut")
         self.assertEqual(self.d.reward("Grants Two Weapon Set Passive Skill Points"), "Gewährt zwei Waffenset-Fertigkeitspunkte")
         self.assertEqual(self.d.reward("Two Weapon Set Passive Skill Points, Delirium Drop"), "Gewährt zwei Waffenset-Fertigkeitspunkte, Delirium Drop")
-        gl.load_places(self.d, ["Una's Hut"], lambda url: self.fail("asked again"), 0)
+        gl.load_places(self.d, ["Una's Hut", "The King in the Mists"], lambda url: self.fail("asked again"), 0)
+
+    def test_a_name_with_its_own_page_is_asked_again_with_every_new_dictionary(self):
+        """It stayed for ever as it was found first, in Thai with the marks for the size of the letters."""
+        self.d.data["places"] = {"The King in the Mists": "<size:37>{Der alte König}", "Una's Hut": "Unas Hütte"}  # from last week, when the lists were loaded again
+        gl.load_places(self.d, ["King in the Mists", "Una's Hut"], lambda url: self.source(url.replace("/King", "/The_King")), 0)
+        self.assertEqual((self.d.place("King in the Mists"), self.d.place("Una's Hut")), ("Der König in den Nebeln", "Unas Hütte"), "what is not found any more stays")
 
 
 class Recognising(unittest.TestCase):

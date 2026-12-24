@@ -439,6 +439,11 @@ def _add(known: list, new: list, first: bool = False) -> None:
     known[place:place] = [list(x) for x in dict.fromkeys(map(tuple, new)) if x not in there]
 
 
+def _place(known: dict, name: str) -> str | None:
+    """Lists write some of the names with and some without “The”."""
+    return known.get(name) or known.get(name.removeprefix("The ") if name.startswith("The ") else f"The {name}")
+
+
 def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: float = PAUSE_S) -> None:
     """The names of areas, quests and bosses and the texts of the quest rewards. Loaded once, a missing page is tried again next time.
 
@@ -463,7 +468,7 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
             gamedata._write(_file(d.code), d.data)
         time.sleep(pause)
     tried = d.data.setdefault("place_tried", [])
-    for name in [x for x in dict.fromkeys(wanted) if x and x not in tried and not d.place(x)]:
+    for name in [x for x in dict.fromkeys(wanted) if x and x not in tried and not _place(found, x)]:
         address = urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_")
         try:
             title = re.search(r"<title>(.*?) - (?:PoE2DB|流亡2編年史)", source(f"{DB_URL}{LANGUAGES[d.code]['db']}/{address}"))
@@ -773,9 +778,8 @@ class Dictionary:
         return self.seen[text]
 
     def place(self, name: str) -> str | None:
-        """An area, a quest or a boss. Lists write some of them with and some without “The”."""
-        known = self.data.get("places", {})
-        return known.get(name) or known.get(name.removeprefix("The ") if name.startswith("The ") else f"The {name}")
+        """An area, a quest or a boss."""
+        return _place(self.data.get("places", {}), name)
 
     def reward(self, text: str) -> str:
         """Reward of a quest. Guides list several with a comma: “+30 Spirit, Skill Gem(Lv 13)”. What is unknown stays."""
