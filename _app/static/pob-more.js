@@ -58,11 +58,8 @@ const nearSide = (e, chosen) => {
 };
 // Lines of these passives as the game writes them. The words that come with an answer are those of items, and many of these lines are only in the tree
 function asInTree(lines, nodes) {
-  const there = {};
-  for (const n of nodes.map(k => TREE.K[k])) {
-    const [english, shown] = [n.s, n.values].map(x => x.join('\n').split('\n'));  // one value can have several lines
-    if (english.length === shown.length) english.forEach((z, i) => { there[z] = shown[i]; });
-  }
+  const there = {}, pairs = (english, shown) => { if (english.length === shown.length) english.forEach((z, i) => { there[z] = shown[i]; }); };
+  for (const n of nodes.map(k => TREE.K[k])) { pairs(n.s, n.values); pairs(n.s.join('\n').split('\n'), n.values.join('\n').split('\n')); }  // one value can have several lines
   return lines.map(z => there[z] || G(z));
 }
 // Lines of passives that Path of Building 2 does not understand: the passive can be better than its numbers

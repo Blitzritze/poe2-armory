@@ -498,6 +498,7 @@ class Exchange(unittest.TestCase):
         some, none = {"skills": [{"hit": 3.0}], "defence": [], "other": []}, {"skills": [{"hit": 0.0}], "defence": [], "other": []}
         self.assertEqual(server.not_shown(["1", "3", "4"], K, {}, some), ["20% increased Damage while you have Arcane Surge"])
         self.assertEqual(server.not_shown(["2"], K, {"2": ["Shades are nice"]}, some), ["Shades are nice"])
+        self.assertEqual(server.not_shown(["5"], {"5": {"t": "normal", "s": ["More Damage", "Nothing for Spells,\nbut Shades"]}}, {"5": ["but Shades"]}, some), ["Nothing for Spells,\nbut Shades"], "only one line of the value")
         self.assertEqual(server.not_shown(["1", "2", "3"], K, {}, none), ["10% increased Damage", "20% increased Damage while you have Arcane Surge", "Shades are nice"], "nothing changes, so nothing is known")
 
 
@@ -1199,6 +1200,16 @@ class App(WithApp):
             r = self.all(server.pob_ignored)
         self.assertEqual([(x["name"], x["lines"]) for x in r["passives"]], [("Bee", ["Plants are nice"]), ("Eleven", ["Something of an allocated passive"])])
         self.assertEqual((r["of"], r["jewels"]), (3, 0))
+
+    def test_a_value_with_several_lines(self):
+        """Path of Building 2 names single lines. In a value with several of them they stayed English in the window, although the tooltip of the passive had them in the language of the game."""
+        nodes = {"b": {"n": "Bee", "t": "normal", "s": ["x", "If you like Plants,\nPlants are nice"]}, "11": {"n": "Eleven", "t": "normal", "s": ["Something of an allocated passive"]}}
+        german = {"nodes": {"b": ["Biene", ["x", "Magst du Pflanzen,\nsind Pflanzen schön"]], "11": ["Elf", ["Etwas,\ndas du hast"]]}}
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": []}), mock.patch.object(server, "tree_texts", lambda: german):
+            server.pob_action({"action": "on", "on": True})
+            r = self.all(server.pob_ignored)
+        self.assertEqual([(x["name"], x["lines"]) for x in r["passives"]], [("Biene", ["sind Pflanzen schön"]), ("Elf", ["Etwas,\ndas du hast"])])
+        self.assertEqual(r["of"], 4)
 
     def test_jewels_are_not_included(self):
         """The app does not record them, so every number is without them. The list has to say so."""

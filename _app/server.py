@@ -4884,7 +4884,7 @@ def not_shown(ids, K: dict, ignored: dict, effect: dict | None) -> list[str]:
     """What these passives do and their numbers do not say: lines Path of Building 2 does not understand, lines with a condition, and all of them if nothing changes at all."""
     nothing = effect is not None and not effect["defence"] and not effect["other"] and not any(
         s.get(k) for s in effect["skills"] for k in ("hit", "speed", "over_time", "enemy", *pob_calc.WORTH_SKILL)) and not any("works" in s for s in effect["skills"])
-    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"] if nothing or x in ignored.get(k, []) or _CONDITION.search(x) and not _FULL.search(x)]
+    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"] if nothing or any(z in ignored.get(k, []) for z in x.split("\n")) or _CONDITION.search(x) and not _FULL.search(x)]
     return list(dict.fromkeys(lines))
 
 
@@ -4954,11 +4954,14 @@ def pob_ignored() -> dict:
 
     def row(k: str) -> dict:
         name, values = texts.get(k) or (K[k]["n"], K[k]["s"])
-        shown = dict(zip(K[k]["s"], values)) if values and len(values) == len(K[k]["s"]) else {}
+        shown = {}
+        for parts in (list, lambda x: "\n".join(x).split("\n")):  # one value can have several lines, and Path of Building 2 names single ones
+            if values and len(english := parts(K[k]["s"])) == len(translated := parts(values)):
+                shown |= zip(english, translated)
         return {"name": name or K[k]["n"], "lines": [shown.get(x, x) for x in known["ignored"][k]], "mine": k in mine}
     rows = sorted((row(k) for k in known["ignored"] if k in K), key=lambda r: r["name"])
     jewels = sum(tree.holds_jewel(k) for k in mine if k in K)  # the app does not record them, so no number contains one
-    return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
+    return {**out, "passives": rows, "of": sum(len(x.split("\n")) for v in K.values() for x in v["s"]), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
 
 
 @recorded

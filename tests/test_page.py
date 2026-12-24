@@ -857,10 +857,11 @@ class PathOfBuilding(Page):
         shown = self.run_page("pob-more.js", ["asInTree", "pobPartly", "pobIgnored"], """
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, G = t => ({ E: 'on an item' })[t] ?? t;
             const TREE = { K: { 1: { s: ['A', 'B\\nC'], values: ['a', 'b\\nc'] }, 2: { s: ['D\\nE'], values: ['d e'] } } };
-            return [pobPartly(given, ['1', '2']), pobIgnored(given, '1')];""", ["C", "A", "E", "D"], [])
+            return [pobPartly(given, ['1', '2']), pobIgnored(given, '1')];""", ["C", "A", "E", "D"], [], ["B\nC", "D\nE"])
         self.assertIn('title="c\na\non an item\nD"', shown[0][0])
         self.assertIn(">Not counted: c; a; on an item; D<", shown[0][1])
         self.assertEqual(shown[1], ["", ""])
+        self.assertIn('title="b\nc\nd e"', shown[2][0], "whole values, as in “The numbers do not show”")
 
     def test_no_minus_in_front_of_nothing(self):
         """The hit changes by less than .05% and only the damage against the enemy by more. The server rounds that to -0.0, and the page wrote “Hit -0%”."""
