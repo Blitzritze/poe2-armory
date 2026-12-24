@@ -100,11 +100,11 @@ function charField(k) {
   const el = $(`#char-panel input[data-field="${k}"]`), x = el?.dataset.english && el.value === G(el.dataset.english) ? el.dataset.english : el?.value;  // the place is stored in English
   return x === '' || x == null ? null : (k === 'place' ? x : +x);
 }
-// The act the values belong to. Until you change it, the field shows the place of the last time, which says nothing about now.
+// The act the values belong to. Until you change it, the field shows the place of the last time, which says nothing about now. After a screenshot it is the place on it.
 // A place the page does not know can be in the language of the game, the server translates it.
 function actOfThePanel(place) {
-  if (charPlaceAct?.place === place) return charPlaceAct.act;
-  return place && place !== S.char.sync?.place ? PLACE_ACT[place.trim().toLowerCase()] : S.char.act;
+  if (charPlaceAct?.act && charPlaceAct.place === place) return charPlaceAct.act;
+  return place && (charPlaceAct || place !== S.char.sync?.place) ? PLACE_ACT[place.trim().toLowerCase()] : S.char.act;
 }
 $('#char-apply').addEventListener('click', async () => {
   const place = charField('place') || '';
@@ -144,7 +144,7 @@ $('#char-screenshot').addEventListener('click', async e => {
       editCharacter(true);
       for (const [f, v] of Object.entries({ level: w.level, place: w.place, str: w.str, dex: w.dex, int: w.int, life: w.life,
         es: w.es, mana: w.mana, spirit: w.spirit, armour: w.armour_pct, evasion: w.evasion_pct, block: w.block_pct, ...ru })) setField(f, v);
-      charSource = r.source; charPlaceAct = w.act ? { place: charField('place') || '', act: w.act } : null;
+      charSource = r.source; charPlaceAct = w.place || w.act ? { place: charField('place') || '', act: w.act } : null;
     }
     $('#char-note').innerHTML = (w.is_character_panel === false
       ? L('<span class="warning">According to the AI, this picture does not show the character panel.</span>')
