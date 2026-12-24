@@ -74,23 +74,24 @@ class GameData(Page):
         self.assertEqual(sent, [[["/api/game-data/seen", {"marks": ["a", "b"]}], "poll"], [], [], [], []])
 
     def test_a_note_that_was_read_is_still_there(self):
-        shown = self.run_page("app.js", ["renderPatch"], """
+        shown = self.run_page("app.js", ["uncheckedText", "renderPatch"], """
             const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, esc = x => x, shortTime = x => x;
             let loaded = 0; const loadGameData = () => loaded++;
             global.S = { game_data: { checked: 'today', ...given[0] } }; renderPatch(); const first = loaded;
             global.S = { game_data: { checked: 'today', ...given[1] } }; renderPatch();
             return [$('#settings-new').textContent, $('#sd-info').innerHTML.replace(/<[^>]+>/g, ''), loaded - first];""",
-                              [{"warnings": 2, "marks": 2}, {"warnings": 0, "marks": 2}], [{"warnings": 0, "marks": 1}, {"warnings": 1, "marks": 2}], [{}, {"warnings": 0, "marks": 0}])
-        self.assertEqual(shown, [["", "2 notes, already read", 0], ["!", "1 note, see below", 1], ["", "Up to date, no conflicts with the game", 0]], "the list is read again when something new has come")
+                              [{"warnings": 0}, {"warnings": 0, "unchecked": [{"topic": "Areas", "why": "in use"}, {"topic": "Passive Tree", "why": "in use"}]}], [{"warnings": 2, "marks": 2}, {"warnings": 0, "marks": 2}], [{"warnings": 0, "marks": 1}, {"warnings": 1, "marks": 2}], [{}, {"warnings": 0, "marks": 0}])
+        self.assertEqual(shown, [["!", "Could not be checked: Areas, Passive Tree. The app tries again every six hours and at the start.", 0], ["", "2 notes, already read", 0], ["!", "1 note, see below", 1], ["", "Up to date, no conflicts with the game", 0]], "the list is read again when something new has come")
 
     def test_the_version_of_the_passive_tree(self):
         said = self.run_page("tree.js", ["treeVersion"], """
+            const uncheckedText = topics => `Could not be checked: ${topics.map(f => f.topic).join(', ')}. The app tries again`;
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => x, shortTime = x => x, v = treeVersion(given);
             return [v.text, v.old];""", {"version": None, "wanted": "1.0.1", "ok": None, "points": []}, {"version": "1.0.0", "wanted": "1.0.1", "ok": None, "points": []},
-                             {"version": "1.0.1", "wanted": "1.0.1", "ok": True, "points": [], "time": "today"}, {"version": "1.0.1", "wanted": "1.0.1", "ok": None, "points": []},
+                             {"version": "1.0.1", "wanted": "1.0.1", "ok": True, "points": [], "time": "today"}, {"version": "1.0.1", "wanted": "1.0.1", "ok": None, "points": []}, {"version": "1.0.1", "wanted": "1.0.1", "ok": None, "failed": True, "points": []},
                              {"version": "1.0.1", "wanted": "1.0.1", "ok": False, "points": ["GGG has released version 1.0.2, the app uses 1.0.1"], "time": "today"})
-        self.assertEqual([old for _, old in said], [False, True, False, False, True])
-        for (text, _), there in zip(said, ("", "Version 1.0.1 is not there yet", "newest one from Grinding Gear Games · checked today", "Not compared", "version 1.0.2, the app uses 1.0.1. It comes with an update")):
+        self.assertEqual([old for _, old in said], [False, True, False, False, False, True])
+        for (text, _), there in zip(said, ("", "Version 1.0.1 is not there yet", "newest one from Grinding Gear Games · checked today", "Not compared", "Could not be checked: Passive Tree. The app tries again", "version 1.0.2, the app uses 1.0.1. It comes with an update")):
             self.assertIn(there, text)
 
 

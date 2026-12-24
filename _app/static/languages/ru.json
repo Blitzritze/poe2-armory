@@ -639,6 +639,7 @@
     "Checking: {0}": "Проверка: {0}",
     "poe2db.tw could not be read. The app uses the last loaded data from {0}.": "Не удалось прочитать poe2db.tw. Приложение использует последние загруженные данные от {0}.",
     "The app tries again every six hours and at the start. Last attempt {0}: {1}": "Приложение повторяет попытку каждые шесть часов и при запуске. Последняя попытка {0}: {1}",
+    "Could not be checked: {0}. The app tries again every six hours and at the start.": "Не удалось проверить: {0}. Приложение повторяет попытку каждые шесть часов и при запуске.",
     "Pages of poe2db.tw that could not be read: {0}. The app uses the last loaded data there.": "Страницы poe2db.tw, которые не удалось прочитать: {0}. Для них приложение использует последние загруженные данные.",
     "Pages of poe2db.tw that could not be read: {0}. Their data is missing for now.": "Страницы poe2db.tw, которые не удалось прочитать: {0}. Их данных пока нет.",
     "Not everything could be loaded. The app uses the last loaded data there.": "Не всё удалось загрузить. Для этой части приложение использует последние загруженные данные.",

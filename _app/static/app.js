@@ -683,6 +683,7 @@ $('#goal-text').addEventListener('keydown', e => { if (e.key === 'Enter') $('#go
 // Quests that gave passive points are ticked off from the game log. If several are possible, the app asks
 
 // ---------- Advisor: patch status ----------
+const uncheckedText = topics => L`Could not be checked: ${topics.map(f => LS(f.topic)).join(', ')}. The app tries again every six hours and at the start.`;
 function renderPatch() {
   const p = S.patch || {}, fresh = p.new || [];
   $('#patch-status').textContent = p.status || L('unknown');
@@ -700,7 +701,8 @@ function renderPatch() {
       L`The app tries again every six hours and at the start. Last attempt ${shortTime(sd.failed.time)}: ${LS(sd.failed.error)}`)
       : sd.checked && sd.error ? hint(L('Not everything could be loaded. The app uses the last loaded data there.'), LS(sd.error)) : '',
     pages[0].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[0].length}. The app uses the last loaded data there.`, pages[0].join(', ').replace(/_/g, ' ')) : '',
-    pages[1].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[1].length}. Their data is missing for now.`, pages[1].join(', ').replace(/_/g, ' ')) : ''].join('');
+    pages[1].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[1].length}. Their data is missing for now.`, pages[1].join(', ').replace(/_/g, ' ')) : '',
+    sd.unchecked?.length ? hint(uncheckedText(sd.unchecked), sd.unchecked.map(f => `${LS(f.topic)} (${LS(f.why)})`).join('; ')) : ''].join('');
   $('#settings-new').textContent = (fresh.length && p.status) || sd.warnings || old ? '!' : '';  // for a new player nothing has happened yet
   $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
   const note = sd.warnings ? L`<button class="as-text note" data-sd-show>${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</button>`

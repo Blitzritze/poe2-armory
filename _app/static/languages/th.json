@@ -638,6 +638,7 @@
     "Checking: {0}": "กำลังตรวจ: {0}",
     "poe2db.tw could not be read. The app uses the last loaded data from {0}.": "อ่าน poe2db.tw ไม่ได้ แอปใช้ข้อมูลที่โหลดล่าสุดเมื่อ {0}",
     "The app tries again every six hours and at the start. Last attempt {0}: {1}": "แอปจะลองใหม่ทุกหกชั่วโมงและเมื่อเริ่มแอป ครั้งล่าสุด {0}: {1}",
+    "Could not be checked: {0}. The app tries again every six hours and at the start.": "ตรวจสอบไม่ได้: {0} แอปจะลองใหม่ทุกหกชั่วโมงและเมื่อเริ่มแอป",
     "Pages of poe2db.tw that could not be read: {0}. The app uses the last loaded data there.": "หน้าของ poe2db.tw ที่อ่านไม่ได้: {0} ส่วนนี้แอปใช้ข้อมูลที่โหลดล่าสุด",
     "Pages of poe2db.tw that could not be read: {0}. Their data is missing for now.": "หน้าของ poe2db.tw ที่อ่านไม่ได้: {0} ตอนนี้ยังไม่มีข้อมูลส่วนนี้",
     "Not everything could be loaded. The app uses the last loaded data there.": "โหลดได้ไม่ครบ ส่วนที่ขาดแอปใช้ข้อมูลที่โหลดล่าสุด",

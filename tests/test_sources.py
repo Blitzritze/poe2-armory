@@ -380,6 +380,32 @@ class Notes(Folder):
             t.join()
         self.assertEqual(sum("-" in k for k in gamedata.status()), 60)
 
+    def test_what_could_not_be_checked_is_said_and_tried_again(self):
+        answers = {"Areas": OSError("no connection"), "Passive Tree": PermissionError("in use"), "Bones": []}
+
+        def check(topic):
+            asked.append(topic)
+            if isinstance(answers[topic], Exception):
+                raise answers[topic]
+            return answers[topic]
+        asked = []
+        with mock.patch.multiple(server, FACTS=[(t, "x", lambda t=t: check(t)) for t in answers], OFFLINE=False), mock.patch.object(server.translation, "report"):
+            server.check_facts()
+            s = server.game_data_short()
+            self.assertEqual([(f["topic"], f["why"]) for f in s["unchecked"]], [("Areas", "could not be checked: no connection"), ("Passive Tree", "could not be checked: in use")])
+            self.assertTrue(s["tree"]["failed"])
+            asked.clear()
+            answers["Passive Tree"] = []
+            server.recheck_facts()
+            self.assertEqual(asked, ["Areas", "Passive Tree"], "only these")
+            s = server.game_data_short()
+            self.assertEqual(([f["topic"] for f in s["unchecked"]], s["tree"]["failed"]), (["Areas"], False))
+            answers["Areas"] = ["one is new"]
+            server.recheck_facts()
+            asked.clear()
+            server.recheck_facts()
+        self.assertEqual((asked, [(f["topic"], f["ok"]) for f in gamedata.status()["facts"]]), ([], [("Areas", False), ("Passive Tree", True), ("Bones", True)]))
+
 
 class Tree(Folder):
     def setUp(self):

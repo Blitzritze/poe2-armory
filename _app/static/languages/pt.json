@@ -639,6 +639,7 @@
     "Checking: {0}": "Conferindo: {0}",
     "poe2db.tw could not be read. The app uses the last loaded data from {0}.": "Não foi possível ler poe2db.tw. O app usa os últimos dados carregados, de {0}.",
     "The app tries again every six hours and at the start. Last attempt {0}: {1}": "O app tenta de novo a cada seis horas e ao iniciar. Última tentativa {0}: {1}",
+    "Could not be checked: {0}. The app tries again every six hours and at the start.": "Não foi possível verificar: {0}. O app tenta de novo a cada seis horas e ao iniciar.",
     "Pages of poe2db.tw that could not be read: {0}. The app uses the last loaded data there.": "Páginas de poe2db.tw que não puderam ser lidas: {0}. Nelas o app usa os últimos dados carregados.",
     "Pages of poe2db.tw that could not be read: {0}. Their data is missing for now.": "Páginas de poe2db.tw que não puderam ser lidas: {0}. Os dados delas faltam por enquanto.",
     "Not everything could be loaded. The app uses the last loaded data there.": "Nem tudo pôde ser carregado. Nessa parte o app usa os últimos dados carregados.",

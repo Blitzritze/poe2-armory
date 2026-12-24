@@ -638,6 +638,7 @@
     "Checking: {0}": "確認中：{0}",
     "poe2db.tw could not be read. The app uses the last loaded data from {0}.": "poe2db.tw を読み取れませんでした。アプリは {0} に最後に読み込んだデータを使います。",
     "The app tries again every six hours and at the start. Last attempt {0}: {1}": "アプリは6時間ごとと起動時に再試行します。前回の試行 {0}：{1}",
+    "Could not be checked: {0}. The app tries again every six hours and at the start.": "確認できませんでした：{0}。アプリは6時間ごとと起動時に再試行します。",
     "Pages of poe2db.tw that could not be read: {0}. The app uses the last loaded data there.": "読み取れなかった poe2db.tw のページ：{0}。その部分は最後に読み込んだデータを使います。",
     "Pages of poe2db.tw that could not be read: {0}. Their data is missing for now.": "読み取れなかった poe2db.tw のページ：{0}。そのデータは今のところありません。",
     "Not everything could be loaded. The app uses the last loaded data there.": "一部を読み込めませんでした。その部分は最後に読み込んだデータを使います。",

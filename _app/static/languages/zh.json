@@ -638,6 +638,7 @@
     "Checking: {0}": "正在檢查：{0}",
     "poe2db.tw could not be read. The app uses the last loaded data from {0}.": "無法讀取 poe2db.tw。應用程式使用 {0} 最後載入的資料。",
     "The app tries again every six hours and at the start. Last attempt {0}: {1}": "應用程式每六小時及啟動時會再試一次。上次嘗試 {0}：{1}",
+    "Could not be checked: {0}. The app tries again every six hours and at the start.": "無法檢查：{0}。應用程式每六小時及啟動時會再試一次。",
     "Pages of poe2db.tw that could not be read: {0}. The app uses the last loaded data there.": "無法讀取的 poe2db.tw 頁面：{0}。這些部分使用最後載入的資料。",
     "Pages of poe2db.tw that could not be read: {0}. Their data is missing for now.": "無法讀取的 poe2db.tw 頁面：{0}。目前缺少這些資料。",
     "Not everything could be loaded. The app uses the last loaded data there.": "有些內容無法載入。這些部分使用最後載入的資料。",

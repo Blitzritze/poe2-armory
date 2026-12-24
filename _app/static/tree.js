@@ -658,6 +658,7 @@ function treeVersion(t) {
   if (!t.version) return { text: '', old: false };
   if (t.version !== t.wanted) return { text: L`Version ${t.wanted} is not there yet. The app loads it at the start and tries again every six hours.`, old: true };
   if (t.ok === false) return { text: `${t.points.map(LS).join('; ')}. ${L('It comes with an update of the app.')}`, old: true };
+  if (t.failed) return { text: uncheckedText([{ topic: 'Passive Tree' }]), old: false };
   return { text: t.ok ? L`The newest one from Grinding Gear Games · checked ${shortTime(t.time)}` : L('Not compared with the newest one from Grinding Gear Games yet'), old: false };
 }
 window.drawTreeVersion = () => {

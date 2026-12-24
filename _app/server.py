@@ -2709,28 +2709,39 @@ FACTS = [("Quest rewards", "poe2db.tw", facts_quests), ("Areas", "poe2db.tw", fa
          ("Passive Tree", "GGG", facts_tree)]
 
 
-def check_facts(only: str = "") -> list[dict]:
-    """[{"topic", "source", "ok": True/False/None, "points"}]; None = cannot be checked right now. only: this topic, the others stay as they are."""
-    out, known = [], {f["topic"]: f for f in gamedata.status().get("facts") or []}
+def check_facts(*only: str) -> list[dict]:
+    """[{"topic", "source", "ok": True/False/None, "points"}]; None = could not be checked. only: these topics, the others stay as they are."""
+    found = {}
     for topic, source, f in FACTS:
-        if only and topic != only:
-            out += [known[topic]] if topic in known else []
+        if only and topic not in only:
             continue
         try:
             points = f()
-            out.append({"topic": topic, "source": source, "ok": not points, "points": points[:20]})
+            found[topic] = {"topic": topic, "source": source, "ok": not points, "points": points[:20]}
         except Exception as e:  # noqa: BLE001 - one source must not hold up the others
-            out.append({"topic": topic, "source": source, "ok": None, "points": [f"could not be checked: {str(e)[:200]}"]})
-    gamedata.set_status(facts=out, **({} if only else {"facts_time": now()}))
+            found[topic] = {"topic": topic, "source": source, "ok": None, "points": [f"could not be checked: {str(e)[:200]}"]}
+    with gamedata.FILES:
+        all_ = {**{f["topic"]: f for f in gamedata.status().get("facts") or []}, **found}
+        out = [all_[topic] for topic, *_ in FACTS if topic in all_]
+        gamedata.set_status(facts=out, **({} if only else {"facts_time": now()}))
     return out
 
 
+def recheck_facts() -> None:
+    """What could not be checked the last time, for example without a connection. It used to wait for the next game data, up to a week."""
+    if not OFFLINE and (failed := [f["topic"] for f in gamedata.status().get("facts") or [] if f["ok"] is None]):
+        check_facts(*failed)
+
+
 def tree_version() -> dict:
-    """Which passive tree is in use, and whether it is the newest one of GGG. "ok" is None as long as this has not been compared."""
+    """Which passive tree is in use, and whether it is the newest one of GGG. "ok" is None as long as this has not been compared, "failed": it was tried."""
     s, version = gamedata.status(), tree.stored_version()
     checked = s.get("tree_checked") or {}
-    fact = next((f for f in s.get("facts") or [] if f["topic"] == "Passive Tree"), None) if checked.get("version") == version == tree.VERSION else None
-    return {"version": version, "wanted": tree.VERSION, "ok": fact and fact["ok"], "points": fact["points"] if fact and fact["ok"] is False else [], "time": checked.get("time") if fact else None}
+    fact = next((f for f in s.get("facts") or [] if f["topic"] == "Passive Tree"), None)
+    failed = bool(fact) and fact["ok"] is None
+    if checked.get("version") != version or version != tree.VERSION:
+        fact = None
+    return {"version": version, "wanted": tree.VERSION, "ok": fact and fact["ok"], "failed": failed, "points": fact["points"] if fact and fact["ok"] is False else [], "time": checked.get("time") if fact else None}
 
 
 def game_data_short() -> dict:
@@ -2739,6 +2750,7 @@ def game_data_short() -> dict:
     unread = {old: [p for p in s.get("unreadable") or {} if (p in known) == old] for old in (True, False)}
     marks = gamedata.marks(s)
     return {"checked": s.get("checked"), "failed": s.get("failed"), "old_pages": unread[True], "missing_pages": unread[False], "tree": tree_version(),
+            "unchecked": [{"topic": f["topic"], "why": f["points"][0]} for f in s.get("facts") or [] if f["ok"] is None],
             "marks": len(marks), "warnings": sum(m not in (s.get("seen") or []) for m in marks), **(STATUS.get("game_data") or {"running": False})}
 
 
@@ -2780,7 +2792,8 @@ def check_loop() -> None:
         for part, job in ((None, lambda: gamedata.monsters(load=True)),  # a small file a week, for armour and evasion in per cent
                           (None, load_skill_names),
                           (None, complete_gear), ("tree", load_tree), (None, lambda: C is None or load_missing_supports()), ("patch", check_patch), ("game_data", game_data),
-                          ("images", load_images)):  # last, because the tour waits for the others and an image is also loaded when it is shown
+                          ("images", load_images),  # late, because the tour waits for the others and an image is also loaded when it is shown
+                          (None, recheck_facts)):
             try:
                 job()
             except Exception as e:  # noqa: BLE001 - for example another program has a file open: next time, and the others go on
