@@ -200,6 +200,8 @@ class Dictionary(unittest.TestCase):
             server.new_drop(ring)
             for more in ({}, {"drops": [{"item": poeitem.parse(ring)}]}):
                 self.assertEqual(server.names_of_game({"answer": base, **more}, self.d), {base: local})
+            earlier = f"## 2026-01-02 03:04 · Check\n\n### Past Entangle\n**Keep**\n- Past Entangle, Entangle\n\n### {base}\n**Keep**"  # not there any more
+            self.assertEqual(server.names_of_game({"ai": earlier}, self.d), {"Past Entangle": "Past Entangle", "Entangle": "Umschlingung", base: local})
             with mock.patch.object(server, "read", side_effect=PermissionError(13, "used by another process")):  # the answer comes all the same
                 self.assertEqual(server.names_of_game({"answer": "Entangle"}, self.d), {"Entangle": "Umschlingung"})
 

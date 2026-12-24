@@ -5994,6 +5994,9 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
         known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
         rare.update(re.findall(r"^Rarity: Rare\n(.+)\n(?!-)", known, re.M))  # an answer names items that do not come with it
     text = "\n".join(texts)
+    # In earlier answers the headings are the names of items you do not have any more
+    rare.update(x for x in re.findall(r"^#{2,4} +([A-Z][\w'’-]+ [A-Z][\w'’-]+) *$", text, re.M)
+                if not (d.local_name(x) or d.passives.get(x) or d.place(x) or x in d.data.get("magic", {})))
     return game_language.names_in(text, d, own, rare)
 
 
