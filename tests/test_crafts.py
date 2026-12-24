@@ -100,7 +100,7 @@ class Rules(unittest.TestCase):
                   ["of Ignition", 2, 15, ["Ignite"], "(51-60)% increased Flammability Magnitude"], ["of Freezing", 2, 15, ["Freeze"], "(31-40)% increased Freeze Buildup"], ["of the Fox", 2, 5, ["Fire"], "+(6-10)% to Fire Resistance"]]
         data = {**DATA, "normal": normal, "weights": [1000] * 6, "marks": [[[f"no_{a}_spell_mods"], [f"no_{b}_spell_mods"]] if a else [] for a, b in (("fire", "cold"), ("cold", "fire"), ("", ""), ("fire", "cold"), ("cold", "fire"), ("", ""))]}
         for p in (mock.patch.object(gamedata, "data", lambda: {"pages": {"Wands": data}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Wands": data}}, "index": {}}),
-                  mock.patch.object(gamedata, "_read", lambda name, default: {"values": {"Attuned Wand": [{"id": "a"}], "Wand": [{"id": "b", "marks": ["no_cold_spell_mods"]}], "Frigid Wand": [{"id": "c", "marks": ["no_fire_spell_mods"]}]}})):
+                  mock.patch.object(gamedata, "known_bases", lambda: {"Attuned Wand": [{"id": "a"}], "Wand": [{"id": "b", "marks": ["no_cold_spell_mods"]}], "Frigid Wand": [{"id": "c", "marks": ["no_fire_spell_mods"]}]})):
             p.start()
             self.addCleanup(p.stop)
         wand = lambda base, rarity="Magic", *mods: "\n--------\n".join([f"Item Class: Wands\nRarity: {rarity}\n" + ("Doom Call\n" if rarity == "Rare" else "") + base, "Requires: Level 10, 20 Int", "Item Level: 34", *(["\n".join(mods)] if mods else [])])  # noqa: E731

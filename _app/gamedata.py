@@ -123,7 +123,7 @@ def read_page(text: str) -> dict:
 
 
 def read_bases(text: str, page: str) -> list:
-    """Bases of an item type: [name, level, requirements, values, implicits]. Runeforged variants do not count."""
+    """Bases of an item type: [name, level, requirements, values, implicits]. Runeforged variants and bases the game does not use do not count."""
     i = text.find(f'id="{page.replace("_", "")}Item"')
     if i < 0:
         return []
@@ -131,7 +131,7 @@ def read_bases(text: str, page: str) -> list:
     out = []
     for s in text[i:j if j > 0 else len(text)].split('<div class="col">')[1:]:
         n = re.search(r'<a class="whiteitem[^"]*"[^>]*>([^<]+)</a>', s)
-        if not n or n.group(1).startswith(("Runeforged ", "Runemastered ")):
+        if not n or n.group(1).startswith(("Runeforged ", "Runemastered ", "[DNT")):
             continue
         r = re.search(r'<div class="requirements">(.*?)</div>', s, re.S)
         r = plain(r.group(1)) if r else ""
@@ -517,7 +517,7 @@ def marks_of(item: dict) -> set[str]:
     """Marks of this base that rule out modifiers. A Frigid Wand only gets some for cold spells, an Attuned Wand has no mark and gets them for every kind."""
     if item["class"] not in ("Staves", "Wands"):
         return set()
-    header, bases = f"{item.get('name', '')} {item.get('base') or ''}", _read("names.json", {}).get("values") or {}
+    header, bases = f"{item.get('name', '')} {item.get('base') or ''}", known_bases()
     name = max((n for n in bases if n in header), key=len, default=None)
     return set.intersection(*(set(b.get("marks") or []) for b in bases[name])) if name else set()
 
@@ -614,7 +614,7 @@ def base_of(item: dict, bases: list) -> list:
 
 
 def better_base(item: dict | None, level: int) -> dict | None:
-    """Strongest base of the same type (same attributes) for this character level, if it is better than that of the item."""
+    """Strongest base of the same type (same attributes) for this character level, if it is better than that of the item. Some bases only exist as unique items, they do not count."""
     if not item or item.get("class") not in BASES_COMPARED or item.get("rarity") not in ("Normal", "Magic", "Rare"):
         return None
     entries = (data().get("bases") or {}).get(item["class"].replace(" ", "_")) or []
@@ -627,7 +627,9 @@ def better_base(item: dict | None, level: int) -> dict | None:
     same = [b for b in entries if b[0] == name]
     own = base_of(item, same) if len(same) > 1 else same[0]
     kind = lambda b: {k for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3]}  # noqa: E731
-    best = max((b for b in entries if b[1] <= level and kind(b) == kind(own)), key=lambda b: (_defence(b[3]), b[1]), default=None)
+    known = known_bases()
+    rare = lambda b: not all(v.get("unique") for v in known.get(b[0]) or [{}])  # noqa: E731
+    best = max((b for b in entries if b[1] <= level and kind(b) == kind(own) and rare(b)), key=lambda b: (_defence(b[3]), b[1]), default=None)
     if not best or _defence(best[3]) <= _defence(own[3]):
         return None
     values = lambda b: [[k, b[3][k]] for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3]]  # noqa: E731
@@ -710,17 +712,32 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
 def base_values(wanted: list[str], source=None) -> dict[str, list[dict]]:
     """{name of a base: [{"id", "class", "level", "str", "dex", "int", …}]}, for export codes of Path of Building. Some names belong to several bases.
     Weapons also have “low”, “high” (damage), “crit” (%) and “time” (ms per attack), flasks and charms “life”, “mana”, “duration” (s), “charges” and “use”.
-    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much. “marks”: see read_page()."""
+    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much. “marks”: see read_page(). “unique”: only unique items have it."""
     d = _names(lambda d: "values" not in d or {n for n in wanted if n not in d["values"]}, source)
     if "values" not in d:
         raise RuntimeError("The item bases could not be loaded. Is there a connection to the internet?")
     return d["values"]
 
 
+_KNOWN: dict = {}
+
+
+def known_bases() -> dict[str, list[dict]]:
+    """The same without loading anything. The file is only read again if it has changed."""
+    try:
+        st = (DIR / "names.json").stat()
+    except OSError:
+        return {}
+    key = (str(DIR), st.st_mtime_ns, st.st_size)
+    if _KNOWN.get("now", (None,))[0] != key:
+        _KNOWN["now"] = (key, _read("names.json", {}).get("values") or {})
+    return _KNOWN["now"][1]
+
+
 def _names(missing, source=None) -> dict:
     """The content of names.json. missing(content): whether something is not in there that should be."""
     d, now = _read("names.json", {}), datetime.now()
-    d = d if d.get("format") in (1, 2, NAMES_FORMAT) else {}  # the first format has no values of the bases, the second one has no marks
+    d = d if d.get("format") in (1, 2, NAMES_FORMAT) else {}  # the first format has no values of the bases, the second one has no marks and does not say which ones are unique
     gems = d.get("gems") or {}
     age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
     if age is None or age.days >= GEM_NAMES_DAYS or d["format"] != NAMES_FORMAT or age.total_seconds() > 3600 and missing(d):
@@ -749,7 +766,7 @@ def _base_value(id_: str, x: dict) -> dict:
     out = {"level": r.get("level"), "str": r.get("strength"), "dex": r.get("dexterity"), "int": r.get("intelligence"), "low": p.get("physical_damage_min"), "high": p.get("physical_damage_max"),
            "crit": (p.get("critical_strike_chance") or 0) / 100, "time": p.get("attack_time"), "life": p.get("life_per_use"), "mana": p.get("mana_per_use"),
            "duration": (p.get("duration") or 0) / 10, "charges": p.get("charges_max"), "use": p.get("charges_per_use"),
-           "marks": [t for t in x.get("tags") or [] if _MARK.fullmatch(t)],
+           "marks": [t for t in x.get("tags") or [] if _MARK.fullmatch(t)], "unique": bool(re.search(r"Unique|Demigod", id_)) or x.get("release_state") == "unique_only",
            "more": bool(p.get("attack_time")) and any(re.search(r"(?:Fire|Cold|Lightning|Chaos)(?:Damage(?!Per)|Convert|To[A-Z])|DamageIs", m) for m in x.get("implicits") or [])}
     return {"id": id_, "class": x.get("item_class") or "", **{k: v for k, v in out.items() if v}}
 

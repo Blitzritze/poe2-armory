@@ -187,6 +187,18 @@ class Dictionary(unittest.TestCase):
         shown = gl.texts_for({"base": b}, self.d)
         self.assertEqual([(shown.get(k), v) for k, v in b["best_values"]], [("Rüstung", "80"), ("Ausweichwert", "70")])
 
+    def test_a_base_of_a_unique_item_is_not_better(self):
+        """The Ornate Ringmail only exists as Loreweave. From level 43 on it was the strongest base for every body armour with armour and energy shield."""
+        bases = [["Pilgrim Vestments", 1, [], {"Armour": "25", "Energy Shield": "16"}, []], ["Sacrificial Mantle", 36, ["int", "str"], {"Armour": "160", "Energy Shield": "48"}, []],
+                 ["Ornate Ringmail", 43, ["int", "str"], {"Armour": "749", "Energy Shield": "220"}, []], ["Cleric Vestments", 45, ["int", "str"], {"Armour": "195", "Energy Shield": "57"}, []]]
+        source = {f"Metadata/Items/Armours/BodyArmours/{i}": {"name": n, "tags": []} for i, n in (("FourBodyStrInt1", "Pilgrim Vestments"), ("FourBodyStrInt6", "Sacrificial Mantle"), ("FourBodyStrIntUnique1", "Ornate Ringmail"))}
+        source["Metadata/Items/Gems/SkillGemEntangle"] = {"name": "Entangle"}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)), mock.patch.object(gamedata, "data", lambda: {"bases": {"Body_Armours": bases}}):
+            best = lambda level: gamedata.better_base({"class": "Body Armours", "rarity": "Rare", "name": "Storm Shell", "base": "Pilgrim Vestments"}, level)["best"]  # noqa: E731
+            self.assertEqual(best(44), "Ornate Ringmail", "nothing is known about the bases yet")
+            gamedata.base_values([], lambda: json.dumps(source).encode())
+            self.assertEqual([best(level) for level in (44, 90)], ["Sacrificial Mantle", "Cleric Vestments"], "the last one is new in the game, so it counts")
+
     def test_better_base_of_two_with_the_same_name(self):
         """There are Studded Boots from level 28 and from level 54. The app always took the first ones for those that are worn."""
         bases = [["Studded Boots", 28, ["dex"], {"Evasion Rating": "102"}, []], ["Studded Boots", 54, ["dex"], {"Evasion Rating": "186"}, []], ["Embroidered Boots", 61, ["dex"], {"Evasion Rating": "209"}, []]]
