@@ -49,7 +49,7 @@ function pointChips(va) {
   return html ? `<div class="points">${html}</div>` : '';
 }
 // Warnings that the answer does not say already
-const otherWarnings = va => va.warnings.filter(w => w !== va.summary.blocked?.text).map(w => `<div class="warning small">⚠ ${esc(namesOfGame(LS(w)))}</div>`).join('');
+const otherWarnings = va => va.warnings.filter(w => w !== va.summary.blocked?.text).map(w => `<div class="warning small">⚠ ${esc(namesOfGame(LS(G(w))))}</div>`).join('');
 
 function allNumbers(va, key) {
   const act = S.calculated.act, now = va.resi.filter(x => x.act === act), next = va.resi.filter(x => x.act === act + 1), infos = va.infos || [], more = va.more || [], pob = pobHtml(va.pob);
@@ -58,11 +58,11 @@ function allNumbers(va, key) {
     va.deltas.map(x => deltaRow(esc(LS(x.label)), x.before, x.after, x.unit, x.lower_is_better)).join('') +
     now.map(x => deltaRow(`<span class="e-${x.element}">${ELEM[x.element]}</span>`, x.before, x.after, '%')).join('') + '</div>' +
     (next.length ? L`<div class="quiet small">In Act ${act + 1}: ${next.map(x => `${ELEM[x.element]} ${x.before} → ${x.after}`).join(' · ')}</div>` : '') +
-    infos.map(i => `<div class="var-info small">${esc(LS(i))}</div>`).join('') + pob +
+    infos.map(i => `<div class="var-info small">${esc(LS(G(i)))}</div>`).join('') + pob +
     (more.length ? L`<details class="more" ${stayOpen(key + ':more')}><summary>More stats (${more.length})</summary>` +
       more.map(x => {
         const show = finer(...x.after.map((y, i) => y - x.before[i]));
-        return `<div class="delta"><span>${esc(LS(x.label))}</span><span class="vn">${x.before.map(show).join('–')} → ${x.after.map(show).join('–')}</span></div>`;
+        return `<div class="delta"><span>${esc(LS(G(x.label)))}</span><span class="vn">${x.before.map(show).join('–')} → ${x.after.map(show).join('–')}</span></div>`;
       }).join('') +
       L('<div class="quiet small">Total across all equipped items. Whether a stat matters depends on the build.</div></details>') : '') + '</details>';
 }

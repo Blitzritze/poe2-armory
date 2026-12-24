@@ -222,6 +222,22 @@ class Dictionary(unittest.TestCase):
         with mock.patch.dict(self.d.data, {"places": {"Halani, the Water Goddess": "Halani, die Wassergöttin"}}):
             self.assertEqual(gl.names_in("Gegen Halani, the Water Goddess.", self.d), {"Halani, the Water Goddess": "Halani, die Wassergöttin"})
 
+    def test_lines_of_the_comparison(self):
+        for text, shown in {"Lost: 15% increased Duration": "Lost: 15% verlängerte Dauer",
+                            "Drawback no longer applies: 12% increased Life Recovered": "Drawback no longer applies: 12% erhöhte Lebenswiederherstellung",
+                            "New effect: +25% to Lightning Resistance; 15% increased Duration · so far: –": "New effect: +25% zu Blitzwiderstand; 15% verlängerte Dauer · so far: –",
+                            "Effect: 10% increased Duration → 15% increased Duration": "Effect: 10% verlängerte Dauer → 15% verlängerte Dauer",
+                            "Different charm: Topaz Charm → Antidote Charm (different effect, values only partly comparable)": "Different charm: Topas-Phiole → Gegengift-Phiole (different effect, values only partly comparable)",
+                            "Dex trap: Body (Grim Shroud) requires 31, you would only have 27 left.": "Ges trap: Body (Grim Shroud) requires 31, you would only have 27 left.",
+                            "Requires 60 Dex, you would only have 56.": "Requires 60 Ges, you would only have 56.",
+                            "x% increased Lightning Damage": "x% erhöhter Blitzschaden", "x% increased Spell Damage (local to the weapon)": "x% erhöhter Zauberschaden (local to the weapon)"}.items():
+            self.assertEqual(self.d.compared(text), shown)
+        for text in ("Requires level 51 (you: 40).", "New: Something nobody knows", "x to Nothing"):
+            self.assertEqual(self.d.compared(text), text)
+        variant = {"warnings": ["Drawback: 10% increased Duration"], "infos": ["New: 10% increased Duration"], "more": [{"label": "x% increased Lightning Damage", "before": [0], "after": [5]}]}
+        shown = gl.texts_for({"drops": [{"comparison": {"variants": [variant]}}]}, self.d)
+        self.assertEqual([shown[x] for x in (variant["warnings"][0], variant["infos"][0], variant["more"][0]["label"])], ["Drawback: 10% verlängerte Dauer", "New: 10% verlängerte Dauer", "x% erhöhter Blitzschaden"])
+
     def test_a_skill_that_is_a_normal_word(self):
         """In French “l’Arc du marchand” is his bow, and it became “l’Arc électrique”."""
         self.d.local_names.update({"Arc": [("Lichtbogen", "GEM")], "Spar": [("Rauferei", "GEM")]})

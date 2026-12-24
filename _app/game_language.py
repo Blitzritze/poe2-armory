@@ -77,6 +77,9 @@ _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
 _VALUE = re.compile(rf"[+-]?(?:{_NUM}(?:{_RANGE})?|{_RANGE}|#)")
 _SUFFIX = re.compile(r"((?:\s*\((?:rune|augmented|unmet|enchant|implicit|crafted|fractured|desecrated|corrupted)\))+)\s*$")
 _DIRECTION = re.compile(r"%? (?:increased|reduced|more|less)\b")  # behind a value
+# Sentences of the comparison with lines of an item in them
+_COMPARED = [re.compile(x) for x in (r"(?:New|Lost|Drawback|Drawback no longer applies): (.+)$", r"New effect: (.+) · so far: (.+)$", r"Effect: (.+) → (.+)$",
+                                     r"Trigger: (.+) \(so far: (.+)\)$", r"Different charm: (.+) → (.+) \(different")]
 _COLON = re.compile(r"\s*[:：]\s*")
 _TAGS = re.compile(r"\s*[,、，]\s*")
 
@@ -785,6 +788,17 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
+    def compared(self, text: str) -> str:
+        """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”."""
+        if m := next((m for rx in _COMPARED if (m := rx.match(text))), None):
+            for i in range(m.lastindex, 0, -1):
+                text = text[:m.start(i)] + "; ".join(self.shown(z) for z in m[i].split("; ")) + text[m.end(i):]
+            return text
+        if m := re.match(r"(?:Requires \d+ )?(Str|Dex|Int)(?: trap: |, you would only have )", text):
+            return text[:m.start(1)] + self.words[m[1].upper()][-1] + text[m.end(1):]
+        line, own, _ = text.partition(" (local to the weapon)")
+        return self.shown(re.sub(r"(?<![A-Za-z])x(?![A-Za-z])", "#", line)).replace("#", "x") + own
+
     def place(self, name: str) -> str | None:
         """An area, a quest or a boss."""
         return _place(self.data.get("places", {}), name)
@@ -984,6 +998,9 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
             for k, v in x.items():
                 if k == "tags" and isinstance(v, str):  # “Spell, AoE, Physical” of a gem
                     out.update({t: d.local_tags[t] for t in v.split(", ") if d.local_tags.get(t, t) != t})
+                elif k in ("more", "infos", "warnings") and isinstance(v, list):  # of a comparison
+                    lines = [z["label"] if isinstance(z, dict) else z for z in v]
+                    out.update({t: z for t in lines if isinstance(t, str) and (z := d.compared(t)) != t})
                 elif k not in ("ai", "history") and not (k == "text" and poeitem.SEP in str(v)):  # not the raw text of an item
                     walk(v)
                 if isinstance(k, str) and k[:1].isupper():  # {"Regal Orb": 12}

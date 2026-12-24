@@ -466,6 +466,15 @@ class SmallChanges(Page):
         shown = self.run_page("loot.js", ["signed", "pointHtml"], self.functions("fmt", "finer") + "return pointHtml({ kind: 'value', label: 'x', before: given[0], after: given[1] }, true);", *self.CASES[:5])
         self.assertEqual(shown, ["x -0.02", "x +0.05", "x +0.05", "x -142", "x -0.1"])
 
+    def test_lines_of_items_in_the_words_of_the_game(self):
+        """“More stats” and the lines of charms were English in every language."""
+        code = """esc = namesOfGame = x => x; L = (t, ...v) => Array.isArray(t) ? String.raw({ raw: t }, ...v) : t; S = { calculated: { act: 1 } }; ELEM = {}; stayOpen = pobHtml = () => ''; finer = () => x => x;
+            G = t => ({ 'New: 10% increased Duration': 'New: 10% verlängerte Dauer', 'Drawback: 5% increased Duration': 'Drawback: 5% verlängerte Dauer', 'x% increased Duration': 'x% verlängerte Dauer' })[t] || t;
+            LS = t => t.replace('New: ', 'Neu: ').replace('Drawback: ', 'Nachteil: ');
+            const va = { deltas: [], resi: [], infos: ['New: 10% increased Duration'], more: [{ label: 'x% increased Duration', before: [0], after: [5] }], warnings: ['Drawback: 5% increased Duration'], summary: {} };
+            return (otherWarnings(va) + allNumbers(va, '')).replace(/<[^>]+>/g, '|').split('|').filter(x => /Dauer|Duration/.test(x));"""
+        self.assertEqual(self.run_page("loot.js", ["otherWarnings", "allNumbers"], code, None)[0], ["⚠ Nachteil: 5% verlängerte Dauer", "Neu: 10% verlängerte Dauer", "x% verlängerte Dauer"])
+
     def test_on_the_card(self):
         shown = self.run_page("card.html", ["number", "row"], "window = { LANGUAGE: {} }; esc = x => x; LS = x => x; return row({ label: '', before: given[0], after: given[1] }).replace(/<[^>]+>/g, '');", *self.CASES[:5])
         self.assertEqual(shown, ["−0.02", "+0.05", "+0.05", "−142", "−0.1"])
