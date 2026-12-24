@@ -1765,6 +1765,8 @@
     "The list of waystone mods has a different structure now": "Liste der Waystone-Mods ist anders aufgebaut",
     "Page {0} has a different structure now": "Seite {0} ist anders aufgebaut",
     "only {0} areas found, has the page structure changed?": "nur {0} Gebiete gefunden, Seitenaufbau geändert?",
+    "{0} does not answer": "{0} antwortet nicht",
+    "{0}: the connection broke off": "{0}: Die Verbindung ist abgebrochen",
     "Index incomplete ({0} pages), old data stays.": "Verzeichnis unvollständig ({0} Seiten), alter Stand bleibt.",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "Zu viele Seiten nicht lesbar (z. B. {0}: {1}), alter Stand bleibt.",
     "New data only matches {0} of {1} mods on your items, old data stays.": "Neue Daten passen nur zu {0} von {1} Mods deiner Items, alter Stand bleibt.",

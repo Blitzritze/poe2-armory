@@ -1764,6 +1764,8 @@
     "The list of waystone mods has a different structure now": "Waystone 속성 목록의 구조가 바뀌었습니다",
     "Page {0} has a different structure now": "{0} 페이지의 구조가 바뀌었습니다",
     "only {0} areas found, has the page structure changed?": "지역을 {0}개만 찾았습니다. 페이지 구조가 바뀌었을 수 있습니다.",
+    "{0} does not answer": "{0}에서 응답이 없음",
+    "{0}: the connection broke off": "{0}: 연결이 끊어짐",
     "Index incomplete ({0} pages), old data stays.": "색인이 불완전합니다({0}페이지). 이전 데이터를 유지합니다.",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "읽을 수 없는 페이지가 너무 많아(예: {0}: {1}) 이전 데이터를 유지합니다.",
     "New data only matches {0} of {1} mods on your items, old data stays.": "새 데이터가 내 아이템의 속성 {1}개 중 {0}개와만 일치해 이전 데이터를 유지합니다.",

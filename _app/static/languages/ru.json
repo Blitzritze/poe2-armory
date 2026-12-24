@@ -1765,6 +1765,8 @@
     "The list of waystone mods has a different structure now": "Список модов waystones теперь устроен иначе",
     "Page {0} has a different structure now": "Страница «{0}» теперь устроена иначе",
     "only {0} areas found, has the page structure changed?": "найдено областей: всего {0}, страница устроена иначе?",
+    "{0} does not answer": "{0} не отвечает",
+    "{0}: the connection broke off": "{0}: связь прервалась",
     "Index incomplete ({0} pages), old data stays.": "Указатель неполный (страниц: {0}), остаются старые данные.",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "Слишком много страниц не читается (напр. {0}: {1}), остаются старые данные.",
     "New data only matches {0} of {1} mods on your items, old data stays.": "Новые данные совпадают с модами на твоих предметах только частично ({0} из {1}), остаются старые данные.",

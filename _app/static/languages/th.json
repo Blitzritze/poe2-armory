@@ -1764,6 +1764,8 @@
     "The list of waystone mods has a different structure now": "โครงสร้างรายการม็อด Waystone เปลี่ยนไปแล้ว",
     "Page {0} has a different structure now": "โครงสร้างหน้า {0} เปลี่ยนไปแล้ว",
     "only {0} areas found, has the page structure changed?": "พบแค่ {0} พื้นที่ โครงสร้างหน้าเปลี่ยนไปหรือเปล่า?",
+    "{0} does not answer": "{0} ไม่ตอบสนอง",
+    "{0}: the connection broke off": "{0}: การเชื่อมต่อขาดหาย",
     "Index incomplete ({0} pages), old data stays.": "ดัชนีไม่ครบ ({0} หน้า) จึงใช้ข้อมูลเดิม",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "หน้าที่อ่านไม่ได้มีมากเกินไป (เช่น {0}: {1}) จึงใช้ข้อมูลเดิม",
     "New data only matches {0} of {1} mods on your items, old data stays.": "ข้อมูลใหม่ตรงกับม็อดบนไอเทมที่มีแค่ {0} จาก {1} อย่าง จึงใช้ข้อมูลเดิม",

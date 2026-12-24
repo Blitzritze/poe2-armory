@@ -1764,6 +1764,8 @@
     "The list of waystone mods has a different structure now": "Waystone 詞綴清單的結構已改變",
     "Page {0} has a different structure now": "頁面 {0} 的結構已改變",
     "only {0} areas found, has the page structure changed?": "只找到 {0} 個區域，頁面結構是不是改變了？",
+    "{0} does not answer": "{0} 沒有回應",
+    "{0}: the connection broke off": "{0}：連線中斷",
     "Index incomplete ({0} pages), old data stays.": "索引不完整（{0} 頁），沿用舊資料。",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "無法讀取的頁面太多（例如 {0}：{1}），沿用舊資料。",
     "New data only matches {0} of {1} mods on your items, old data stays.": "新資料只符合你物品上 {1} 條詞綴中的 {0} 條，沿用舊資料。",

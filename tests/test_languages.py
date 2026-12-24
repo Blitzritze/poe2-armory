@@ -103,6 +103,17 @@ class Files(unittest.TestCase):
             texts = translation.catalog(p.stem)["texts"]
             self.assertNotIn(texts["Better:"].strip(" :：").lower(), texts["{0} instead"].lower(), p.stem)
 
+    def test_an_error_inside_a_message(self):
+        """What the network says about a host stands behind what the app wanted from it. Both parts are in the language of the player."""
+        self.addCleanup(translation.activate, translation.code())
+        for p in FILES:
+            translation.activate(p.stem)
+            for inside in ("poe2db.tw does not answer", "poe2db.tw: the connection broke off"):
+                shown = translation.ls(f"The names of the gems could not be loaded: {inside}")
+                with self.subTest(p.stem, inside=inside):
+                    self.assertIn("poe2db.tw", shown)
+                    self.assertNotRegex(shown, "could not|answer|broke")
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]

@@ -1764,6 +1764,8 @@
     "The list of waystone mods has a different structure now": "Waystoneモッドリストの構造が変わりました",
     "Page {0} has a different structure now": "ページ{0}の構造が変わりました",
     "only {0} areas found, has the page structure changed?": "エリアが{0}件しか見つかりません。ページの構造が変わったのでしょうか？",
+    "{0} does not answer": "{0} から応答がありません",
+    "{0}: the connection broke off": "{0}：接続が途中で切れました",
     "Index incomplete ({0} pages), old data stays.": "索引が不完全です（{0}ページ）。以前のデータを使います。",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "読めないページが多すぎます（例：{0}：{1}）。以前のデータを使います。",
     "New data only matches {0} of {1} mods on your items, old data stays.": "新しいデータは手持ちアイテムのモッド{1}個中{0}個としか一致しないため、以前のデータを使います。",

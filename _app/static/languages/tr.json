@@ -1765,6 +1765,8 @@
     "The list of waystone mods has a different structure now": "Waystone özellikleri listesinin yapısı değişmiş",
     "Page {0} has a different structure now": "{0} sayfasının yapısı değişmiş",
     "only {0} areas found, has the page structure changed?": "yalnızca {0} bölge bulundu, sayfa yapısı mı değişti?",
+    "{0} does not answer": "{0} yanıt vermiyor",
+    "{0}: the connection broke off": "{0}: bağlantı koptu",
     "Index incomplete ({0} pages), old data stays.": "Dizin eksik ({0} sayfa), eski veriler kalıyor.",
     "Too many pages not readable (e.g. {0}: {1}), old data stays.": "Okunamayan sayfa sayısı çok fazla (örn. {0}: {1}), eski veriler kalıyor.",
     "New data only matches {0} of {1} mods on your items, old data stays.": "Yeni veriler eşyalarındaki {1} özellikten yalnızca {0} tanesine uyuyor, eski veriler kalıyor.",

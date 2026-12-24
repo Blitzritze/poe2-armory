@@ -46,7 +46,7 @@ def urlopen(request: urllib.request.Request, timeout: float):
                     _NO_ANSWER[k] = _NO_ANSWER.get(k, (0, 0.0))[0] + 1, time.monotonic()
         raise
     except (http.client.HTTPException, EOFError, zlib.error) as e:  # only a part has arrived. In Python this is no OSError, and that is what everybody who loads a page expects
-        raise OSError(f"{host}: the connection broke off: {e}") from e
+        raise OSError(f"{host}: the connection broke off") from e
     _forget(host)
 
 
