@@ -340,6 +340,28 @@ class Tree(Page):
             return [TREE.visible, TREE.pos.get('2') || null, TREE.bgFrame, TREE.nb.get('2') || null];""", None, "lich", "abyssal")
         self.assertEqual(r, [[["1"], None, "classWitch:Class0", None], [["1", "2", "3"], [-100, 0], "classWitch:Class2", ["3"]], [["1", "2", "3"], [-100, 0], "classWitch:Class3", ["3"]]])
 
+    def test_passives_that_are_not_there_yet(self):
+        """The “Paths Not Taken” of an Oracle only appear with “The Unseen Path”, others with some passives of their group. The app drew them for everybody, found them and led over them.
+        Here 9 is in the ascendancy (from 8), 2 and 6 need it, and 7 needs 4 and 5. There are two ways from 1 to 5: over 2, or over 3 and 4."""
+        cases = [{"current": "1", "target": "129", "mode": m} for m in ("current", "comparison", "target")] + [{"current": "19", "target": "", "mode": "current"}, {"current": "145", "target": "", "mode": "comparison"},
+                 {"current": "12", "target": "", "mode": "current"}, {"current": "1", "target": "", "mode": "current", "marked": "2"}]
+        cases += [{"current": all_, "target": "", "mode": "current", "remove": k} for all_, k in (("12345679", "9"), ("12345679", "4"), ("126", "6"), ("1269", "1"))]
+        r = self.run_page("tree.js", ["needed", "isThere", "pathTo", "connected", "removeNode", "wayTo", "searchTree", "RADIUS", "radius", "toTree", "nodeAt", "nodeTip"], """
+            const node = (u, a) => ({ t: 'normal', n: 'xx', name: 'xx', s: [], values: [], u, a }), K = { 0: { ...node(), t: 'start' }, 1: node(), 2: node(['9']), 3: node(), 4: node(), 5: node(), 6: node(['9']), 7: node(['4', '5']), 8: { ...node(null, 'D'), t: 'asc-start' }, 9: { ...node(null, 'D'), name: 'Path' } };
+            const all = Object.keys(K), tree = s => ({ nodes: Object.fromEntries([...s].map(k => [k, 'main'])), attributes: {} }), both = { current: tree(given.current), target: tree(given.target) }, GRID = 400, tip = {}, KIND_NAME = {}, ATTR_NAME = {};
+            const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), esc = x => x, gameWord = x => x, $ = () => ({}), window = {}, treeOf = kind => both[kind], changeTree = (kind, f) => f(both[kind]), size = () => ({ w: 0, h: 0 });
+            const TREE = { K, start: '0', ascStart: '8', mode: given.mode, marked: given.marked, ready: true, search: 'xx', visible: all, view: { cx: 0, cy: 0, z: 1 }, pos: new Map(all.map(k => [k, [k * 1000, 0]])), grid: new Map(), nb: new Map(all.map(k => [k, []])) };
+            for (const k of all) TREE.grid.set(Math.floor(k * 1000 / GRID) + ',0', [k]);
+            for (const [a, b] of ['01', '12', '25', '13', '34', '45', '26', '47', '89']) { TREE.nb.get(a).push(b); TREE.nb.get(b).push(a); }
+            if (given.remove) { removeNode('current', given.remove); return Object.keys(both.current.nodes).join(''); }
+            searchTree();
+            const hint = nodeTip('2');
+            return [all.filter(isThere).join(''), [...TREE.hits].join(''), all.filter(k => nodeAt(k * 1000, 0)).join(''), pathTo('current', '5').join(''), (wayTo('2') || []).join(''), pathTo('current', '2').join(''), /Only appears with Path/.test(hint), /what the way there costs/.test(hint)];""", *cases)
+        for case, there, *rest in ((0, "01234589".replace("2", ""), "345", "", "2", True, False), (1, "012345689", "345", "", "2", True, False), (2, "012345689", "345", "", "2", True, False), (3, "012345689", "25", "2", "2", False, True),
+                                   (4, "01345789", "", "", "2", True, False), (5, "01234589", "5", "", "", True, False), (6, "01234589", "345", "", "2", True, False)):
+            self.assertEqual(r[case], [there, there.replace("0", ""), there.replace("0", ""), *rest], cases[case])
+        self.assertEqual(r[7:], ["13457", "123569", "12", "9"], "with a passive go those that need it, unless it was missing in this tree before")
+
     PARTS = ["treePath", "targetKey", "targetTree", "treeCalled", "treeOf", "setTree", "difference", "put", "isDeleted", "showUndo", "rememberUndo", "rememberImport", "undoLast", "changeTree", "loaded", "loadTree", "saveSoon", "saveNow", "saveAll",
              "manageTargets", "readScreenshot", "askTreeLog", "pollTree"]
 

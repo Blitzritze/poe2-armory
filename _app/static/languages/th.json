@@ -668,6 +668,7 @@
     "Current: not allocated": "ปัจจุบัน: ยังไม่ได้อัพ",
     "Target: yes": "เป้าหมาย: มี",
     "Target: no": "เป้าหมาย: ไม่มี",
+    "Only appears with {0}": "จะปรากฏเมื่อมี {0} เท่านั้น",
     "Chosen:": "ที่เลือก:",
     "Click: allocate/remove · Right-click: choose attribute": "คลิก: อัพ/เอาออก · คลิกขวา: เลือกค่าคุณสมบัติ",
     "Click: allocate/remove": "คลิก: อัพ/เอาออก",

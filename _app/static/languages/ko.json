@@ -668,6 +668,7 @@
     "Current: not allocated": "현재: 할당되지 않음",
     "Target: yes": "목표: 예",
     "Target: no": "목표: 아니요",
+    "Only appears with {0}": "{0} 할당 시에만 나타남",
     "Chosen:": "선택:",
     "Click: allocate/remove · Right-click: choose attribute": "클릭: 할당/해제 · 우클릭: 능력치 선택",
     "Click: allocate/remove": "클릭: 할당/해제",

@@ -198,6 +198,9 @@ def _compress(d: dict) -> dict:
     # The game does not show nodes without any connection (notables for anointing, special sockets) in the tree
     connected = {x for e in edges for x in e[:2]}
     nodes = {k: v for k, v in nodes.items() if k in connected or v["t"] in ("start", "asc-start")}
+    for k, v in nodes.items():  # only there while these are allocated. A number that is no passive stands for a choice inside of one, and nobody knows what you have chosen
+        if (needs := [str(x) for x in (N[k].get("unlockConstraint") or {}).get("nodes") or []]) and all(x in nodes for x in needs):
+            v["u"] = needs
     classes, by_class, other = [], {}, d.get("skillOverrides") or {}
     starts = {tuple(n.get("classStartIndex")): k for k, n in N.items() if n.get("classStartIndex") is not None}
     asc_starts = {n.get("ascendancyId"): k for k, n in N.items() if n.get("isAscendancyStart")}
@@ -310,6 +313,11 @@ def graph() -> dict:
     return _GRAPH
 
 
+def locked(k: str, nodes) -> bool:
+    """Some passives are only there while others are allocated: the “Paths Not Taken” of an Oracle, and the last one of some groups."""
+    return any(x not in nodes for x in compact()["nodes"].get(k, {}).get("u", ()))
+
+
 def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
     """Keeps only nodes that can be reached from the class start (or the ascendancy start)."""
     nb, K = graph(), compact()["nodes"]
@@ -331,7 +339,8 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
 
 def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None) -> list[str]:
     """Order of the target nodes that are still missing: always only nodes next to the current tree;
-    first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one."""
+    first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one.
+    What is not there yet comes last, because something else of the target makes it appear."""
     nb, K = graph(), compact()["nodes"]
     missing = target - current
     important = {k for k in missing if K[k]["t"] in ("notable", "keystone", "jewel")}
@@ -356,7 +365,7 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
         border = [k for k in missing - set(order) if any(y in owned for y in nb.get(k, ()))]
         if not border:
             break
-        border.sort(key=lambda k: ((steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
+        border.sort(key=lambda k: (locked(k, owned), (steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
         order.append(border[0])
         owned.add(border[0])
     return order
@@ -392,12 +401,16 @@ def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, mo
     """The branches with at least `need` passives in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
     In a ring any passive can go alone, but two of them take the connection of the ones between them. Then each of these has to stay in turn, or what is between them goes as well: the cheapest first, so the first that fits is the best."""
     cost, most, heap, count = {}, need + more, [], itertools.count()
+    there = [k for k in nodes if not locked(k, nodes)]  # and gone together with a passive they need
     for g in sorted(loss, key=len):  # of every passive alone
         if len(top := [k for k in g if k not in cost]) == 1:
             cost[top[0]] = loss[g] - sum(cost[k] for k in g if k in cost)
 
     def apart(gone: frozenset) -> set:
-        return nodes - gone - connected(nodes - gone, begin, kinds)
+        stay = connected(nodes - gone, begin, kinds)
+        while lost := {k for k in there if k in stay and locked(k, stay)}:
+            stay = connected(stay - lost, begin, kinds)
+        return nodes - gone - stay
 
     def add(gone: frozenset, stay: frozenset) -> None:
         gone |= apart(gone)
@@ -446,7 +459,7 @@ MAX_WAYS = 12  # for one notable. Usually there are one to three
 
 def ways(current: set, start: str | None, reach: int) -> dict[str, list[list[str]]]:
     """Notables that are not allocated and at most `reach` points away: {notable: [every way to it, the shortest first]}. A way is all its passives, the notable last.
-    Ways that pass next to the allocated tree again are left out: whoever goes there would begin there."""
+    Ways that pass next to the allocated tree again are left out: whoever goes there would begin there. So are passives that are not there yet."""
     nb, K = graph(), compact()["nodes"]
     owned = set(current) | ({start} if start else set())
     free = lambda k: k not in owned and not K[k].get("a") and K[k]["t"] not in ("start", "asc-start")  # noqa: E731
@@ -458,9 +471,9 @@ def ways(current: set, start: str | None, reach: int) -> dict[str, list[list[str
             found.setdefault(k, {}).setdefault(frozenset(way), way)
         if len(way) < reach:
             for y in sorted(nb.get(k, ())):
-                if free(y) and y not in way and not any(z in owned for z in nb.get(y, ())):
+                if free(y) and y not in way and not any(z in owned for z in nb.get(y, ())) and not locked(y, owned.union(way)):
                     go([*way, y])
-    for k in sorted({y for x in owned for y in nb.get(x, ()) if free(y)}):
+    for k in sorted({y for x in owned for y in nb.get(x, ()) if free(y) and not locked(y, owned)}):
         go([k])
     return {k: sorted(v.values(), key=len)[:MAX_WAYS] for k, v in found.items()}
 
@@ -472,7 +485,7 @@ def only_set(way: list[str], nodes: dict, begin: set) -> int | None:
 
 
 def shortest(current: set, begin: set, goal: str, reach: int = 25) -> list[str] | None:
-    """The shortest way to a passive, itself last. begin: where the tree starts. An ascendancy is only reached inside of it. None if it is too far away."""
+    """The shortest way to a passive, itself last. begin: where the tree starts. An ascendancy is only reached inside of it. None if it is too far away or not there yet."""
     nb, K = graph(), compact()["nodes"]
     came: dict[str, str | None] = dict.fromkeys(k for k in current | begin if K.get(k, {}).get("a") == K[goal].get("a"))
     q = deque((k, 0) for k in came)
@@ -485,7 +498,7 @@ def shortest(current: set, begin: set, goal: str, reach: int = 25) -> list[str] 
                 k = came[k]
             return way[::-1]
         for y in sorted(nb.get(k, ())) if d < reach else ():
-            if y not in came and K[y].get("a") == K[goal].get("a") and (y == goal or K[y]["t"] not in ("start", "asc-start")):
+            if y not in came and K[y].get("a") == K[goal].get("a") and (y == goal or K[y]["t"] not in ("start", "asc-start")) and not locked(y, current):
                 came[y] = k
                 q.append((y, d + 1))
     return None

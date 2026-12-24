@@ -411,6 +411,17 @@ class Tree(Folder):
                 self.assertEqual([x and x["name"] for x in tree.find_class(text)], found, text)
             self.assertEqual(server.class_parts({"class": "Mercenary / Witchhunter"}), ("Mercenary", "Witchhunter"))
 
+    def test_passives_that_need_others(self):
+        """Node 4 is only there while 3 is allocated. A number that is no passive is a choice inside of one, which the app does not know."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        for k, needs in (("4", [3]), ("6", [19007]), ("7", [5, 19007])):
+            self.source["nodes"][k]["unlockConstraint"] = {"nodes": needs, "ascendancy": "Oracle"}
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = None
+        self.assertEqual({k: v["u"] for k, v in tree.compact()["nodes"].items() if "u" in v}, {"4": ["3"]})
+        self.assertEqual((tree.locked("4", {"2"}), tree.locked("4", {"3"}), tree.locked("6", set())), (True, False, False))
+
     def with_classes(self) -> dict:
         """Two passives are different for a class and one for an ascendancy, as in the official tree since version 1.0."""
         tree.VERSION, self.source = "1.0.0", tree_data()

@@ -668,6 +668,7 @@
     "Current: not allocated": "目前：未配置",
     "Target: yes": "目標：有",
     "Target: no": "目標：沒有",
+    "Only appears with {0}": "只有配置 {0} 後才會出現",
     "Chosen:": "已選擇：",
     "Click: allocate/remove · Right-click: choose attribute": "點擊：配置／移除 · 右鍵：選擇能力值",
     "Click: allocate/remove": "點擊：配置／移除",

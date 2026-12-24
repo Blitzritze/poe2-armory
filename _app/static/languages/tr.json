@@ -669,6 +669,7 @@
     "Current: not allocated": "Mevcut: alınmadı",
     "Target: yes": "Hedef: var",
     "Target: no": "Hedef: yok",
+    "Only appears with {0}": "Yalnızca {0} alındığında görünür",
     "Chosen:": "Seçilen:",
     "Click: allocate/remove · Right-click: choose attribute": "Tıkla: al/kaldır · Sağ tıkla: nitelik seç",
     "Click: allocate/remove": "Tıkla: al/kaldır",

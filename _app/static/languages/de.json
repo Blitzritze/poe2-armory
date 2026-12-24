@@ -669,6 +669,7 @@
     "Current: not allocated": "Ist: nicht verteilt",
     "Target: yes": "Ziel: ja",
     "Target: no": "Ziel: nein",
+    "Only appears with {0}": "Erscheint nur mit {0}",
     "Chosen:": "Gewählt:",
     "Click: allocate/remove · Right-click: choose attribute": "Klick: verteilen/entfernen · Rechtsklick: Attribut wählen",
     "Click: allocate/remove": "Klick: verteilen/entfernen",

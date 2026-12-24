@@ -358,6 +358,24 @@ class Ways(unittest.TestCase):
         self.assertEqual(go({"1"}, {"start", "Z"}, "Y"), ["Y"], "from the start of the ascendancy, not over the tree")
         self.assertIsNone(go({"1"}, {"start", "Z"}, "X", 2))
 
+    def test_passives_that_are_not_there_yet(self):
+        """The “Paths Not Taken” of an Oracle only appear with “The Unseen Path”, others with some passives of their group. The app led every character over them."""
+        nodes, go = server.tree.compact()["nodes"], server.tree.shortest
+        nodes["a"]["u"], nodes["e"]["u"], nodes["X"]["u"] = ["Y"], ["Y", "b"], ["N"]
+        w = server.tree.ways({"1"}, "start", 3)
+        self.assertEqual(w, {"N": [["b", "N"], ["c", "d", "N"]], "X": [["b", "N", "X"]]}, "N is on the way to X")
+        self.assertEqual(server.tree.ways({"1", "Y"}, "start", 2), {"N": [["a", "N"], ["b", "N"]]})
+        self.assertEqual((go({"1"}, {"start", "Z"}, "N"), go({"1", "Y"}, {"start", "Z"}, "N")), (["b", "N"], ["a", "N"]))
+        self.assertEqual((go({"1"}, {"start", "Z"}, "a"), go({"1"}, {"start", "Z"}, "X"), go({"1", "b", "N"}, {"start", "Z"}, "X")), (None, None, ["X"]))
+
+    def test_next_points_that_are_not_there_yet(self):
+        go = lambda *current: server.tree.next_nodes(set(current), {"1", "a", "N", "c", "d", "Y"}, "start", "Z")  # noqa: E731
+        self.assertEqual(go("1"), ["Y", "a", "N", "d", "c"])
+        server.tree.compact()["nodes"]["a"]["u"] = ["X"]
+        self.assertEqual(go("1", "Y"), ["c", "d", "N", "a"], "never lost: more can be missing in this tree")
+        server.tree.compact()["nodes"]["a"]["u"] = ["Y"]
+        self.assertEqual(go("1"), ["Y", "a", "N", "d", "c"], "after what makes it appear")
+
 
 class Exchange(unittest.TestCase):
     """Which allocated passives can be taken back: start - a - b - c with d on b, and a circle e, f on start."""
@@ -385,6 +403,14 @@ class Exchange(unittest.TestCase):
             self.assertEqual(server.tree.cheapest(set(kinds), {"start"}, {f("ac"): 1, f("b"): 3, f("c"): 2}, 1, kinds=kinds), [f("ac")])
             self.assertEqual(server.tree.connected({"c", "s"}, {"start", "b"}, {**kinds, "c": "set1"}), {"start", "b", "c", "s"}, "the same weapon set")
             self.assertEqual(server.tree.connected({"c", "s"}, {"start", "b"}, {**kinds, "c": "set2"}), {"start", "b", "s"})
+
+    def test_passives_that_need_others(self):
+        """d is only there while b is allocated: without b it goes as well, although it hangs on c."""
+        f, edges = frozenset, [["start", "a"], ["a", "b"], ["start", "c"], ["c", "d"]]
+        loss, whole = {f("b"): 1.0, f("d"): 2.0, f("ab"): 5.0, f("cd"): 4.0}, set("abcd")
+        for u, need, best in (([], 1, [f("b")]), (["b"], 1, [f("d")]), (["b"], 2, [f("b"), f("d")]), (["x"], 1, [f("b")])):  # x is missing in the tree: then nobody knows
+            with mock.patch.object(server.tree, "compact", lambda u=u: {"nodes": {"d": {"u": u}}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                self.assertEqual(server.tree.cheapest(whole, {"start"}, loss, need, 0), best, (u, need))
 
     def test_cheapest(self):
         f, c = frozenset, lambda loss, need: server.tree._least(loss, need, need + 2)
@@ -422,7 +448,7 @@ class Exchange(unittest.TestCase):
             self.assertAlmostEqual(sum(loss[g] for g in got), min(sum(loss[g] for g in x) for x in fits))
 
     def test_against_every_combination_in_rings(self):
-        """Any passive of a ring can go alone, two of them cut off the ones between them. Some must stay."""
+        """Any passive of a ring can go alone, two of them cut off the ones between them. Some must stay, and some are only there with others."""
         import itertools
         import random
         rng, results = random.Random(8), []
@@ -431,10 +457,13 @@ class Exchange(unittest.TestCase):
             edges = [["start" if not i or rng.random() < .3 else rng.choice(names[:i]), k] for i, k in enumerate(names)] + [rng.sample(["start", *names], 2) for _ in range(rng.randint(1, 3))]
             cost, need = {k: rng.choice([-1, 0, 1, 2, 3, 5, 8, 13]) / 2 for k in names}, rng.randint(1, 4)
             kinds = {k: "main" if rng.random() < .85 else rng.choice(["set1", "set2"]) for k in names}
-            with mock.patch.object(server.tree, "compact", lambda edges=edges: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+            nodes = {k: {"u": rng.sample([x for x in names if x != k], rng.randint(1, 2))} for k in names if rng.random() < .15}
+            with mock.patch.object(server.tree, "compact", lambda edges=edges, nodes=nodes: {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
                 whole = server.tree.connected(set(names), {"start"}, kinds) - {"start"}
                 free = {k for k in whole if kinds[k] == "main" and rng.random() < .85}
-                fits = [x for n in range(need, need + 3) for x in map(set, itertools.combinations(sorted(free), n)) if server.tree.connected(whole - x, {"start"}, kinds) == {"start", *whole} - x]
+                there = {k: set(v["u"]) for k, v in nodes.items() if k in whole and whole.issuperset(v["u"])}
+                fits = [x for n in range(need, need + 3) for x in map(set, itertools.combinations(sorted(free), n)) if server.tree.connected(whole - x, {"start"}, kinds) == {"start", *whole} - x
+                        and not any(u & x for k, u in there.items() if k not in x)]
                 got = server.tree.cheapest(whole, {"start"}, {g: sum(cost[k] for k in g) for g in server.tree.branches(whole, {"start"}, free, need + 2, kinds)}, need, kinds=kinds)
             self.assertEqual(got is None, not fits, (edges, free, need))
             if fits:

@@ -668,6 +668,7 @@
     "Current: not allocated": "現在：未割り当て",
     "Target: yes": "目標：あり",
     "Target: no": "目標：なし",
+    "Only appears with {0}": "{0}を割り当てた時のみ出現",
     "Chosen:": "選択中：",
     "Click: allocate/remove · Right-click: choose attribute": "クリック：割り当て／解除、右クリック：能力値を選択",
     "Click: allocate/remove": "クリック：割り当て／解除",

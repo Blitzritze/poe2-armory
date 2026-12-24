@@ -669,6 +669,7 @@
     "Current: not allocated": "Сейчас: не взято",
     "Target: yes": "В цели: да",
     "Target: no": "В цели: нет",
+    "Only appears with {0}": "Появляется, только если взято: {0}",
     "Chosen:": "Выбрано:",
     "Click: allocate/remove · Right-click: choose attribute": "Клик: взять/убрать · Правый клик: выбрать характеристику",
     "Click: allocate/remove": "Клик: взять/убрать",

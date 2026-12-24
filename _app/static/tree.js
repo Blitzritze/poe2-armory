@@ -149,10 +149,14 @@ function setTree(kind, b, k = targetKey()) {
 }
 const activeTree = () => TREE.mode === 'target' ? 'target' : 'current';
 const isAllocated = (kind, k) => k === TREE.start || k === TREE.ascStart || !!treeOf(kind).nodes[k];
+// Some passives are only there while others are allocated: the “Paths Not Taken” of an Oracle, and the last one of some groups. What of it is missing in a tree:
+const needed = (k, nodes) => (TREE.K[k].u || []).filter(x => !nodes[x]);
+// Is it there in the tree you are looking at? In the comparison one of the two is enough
+const isThere = k => !TREE.K[k].u || k === TREE.marked || (TREE.mode === 'comparison' ? ['current', 'target'] : [TREE.mode]).some(kind => { const { nodes } = treeOf(kind); return nodes[k] || !needed(k, nodes).length; });
 
 function pathTo(kind, target) {
-  // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated
-  const kn = treeOf(kind).nodes;
+  // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated. Not via one that is not there yet. If you say that you have such a one, more is missing in this tree
+  const kn = treeOf(kind).nodes, any = needed(target, kn).length;
   const isAsc = !!TREE.K[target].a;
   const sources = Object.keys(kn).filter(k => !!TREE.K[k].a === isAsc).concat(isAsc ? [TREE.ascStart] : [TREE.start]);
   const previous = new Map(sources.map(q => [q, null]));
@@ -161,7 +165,7 @@ function pathTo(kind, target) {
     const x = queue.shift();
     if (x === target) break;
     for (const y of TREE.nb.get(x) || []) {
-      if (previous.has(y) || TREE.K[y].t === 'start' || TREE.K[y].t === 'asc-start') continue;
+      if (previous.has(y) || TREE.K[y].t === 'start' || TREE.K[y].t === 'asc-start' || !any && needed(y, kn).length) continue;
       previous.set(y, x); queue.push(y);
     }
   }
@@ -223,9 +227,12 @@ function allocate(kind, k) {
 
 function removeNode(kind, k) {
   changeTree(kind, b => {
-    delete b.nodes[k];
-    const ok = connected(b.nodes);
-    for (const x of Object.keys(b.nodes)) if (!ok.has(x)) delete b.nodes[x];
+    const there = new Set(Object.keys(b.nodes).filter(x => !needed(x, b.nodes).length));
+    for (let gone = [k]; gone.length;) {
+      for (const x of gone) delete b.nodes[x];
+      const ok = connected(b.nodes);
+      gone = Object.keys(b.nodes).filter(x => !ok.has(x) || there.has(x) && needed(x, b.nodes).length);  // with a passive also go those that need it
+    }
     for (const x of Object.keys(b.attributes)) if (!b.nodes[x]) delete b.attributes[x];
   });
 }
@@ -348,7 +355,7 @@ function drawNow() {
   const groups = { base: [], main: [], set1: [], set2: [], target: [], preview: [] };
   const preview = new Set(TREE.preview);
   for (const e of TREE.edges) {
-    if (!inView(e.a) && !inView(e.b)) continue;
+    if (!inView(e.a) && !inView(e.b) || !isThere(e.a) || !isThere(e.b)) continue;
     if (on(e.a) && on(e.b)) {
       const kind = mainNodes[e.a] && mainNodes[e.a] !== 'main' ? mainNodes[e.a] : mainNodes[e.b] && mainNodes[e.b] !== 'main' ? mainNodes[e.b] : 'main';
       groups[kind].push(e);
@@ -379,9 +386,9 @@ function drawNow() {
   // nodes
   const detail = z > 0.055;
   const available = new Set();
-  if (TREE.edit) for (const k of Object.keys(treeOf(TREE.edit).nodes).concat([TREE.start, TREE.ascStart])) for (const y of TREE.nb.get(k) || []) available.add(y);
+  if (TREE.edit) for (const k of Object.keys(treeOf(TREE.edit).nodes).concat([TREE.start, TREE.ascStart])) for (const y of TREE.nb.get(k) || []) if (!needed(y, treeOf(TREE.edit).nodes).length) available.add(y);
   for (const k of TREE.visible) {
-    if (!inView(k)) continue;
+    if (!inView(k) || !isThere(k)) continue;
     const n = TREE.K[k], [x, y] = toView(...TREE.pos.get(k), g), r = radius(k) * z, active = on(k);
     if (n.t === 'start') {
       ctx.beginPath(); ctx.arc(x, y, Math.max(2.5, 46 * z), 0, 7);
@@ -419,7 +426,7 @@ function nodeAt(sx, sy) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const k of TREE.grid.get((gx + i) + ',' + (gy + j)) || []) {
       const p = TREE.pos.get(k), d = Math.hypot(p[0] - x, p[1] - y);
-      if (d < radius(k) * 1.1 + 6 / TREE.view.z && d < bd && TREE.K[k].t !== 'start') { best = k; bd = d; }
+      if (d < radius(k) * 1.1 + 6 / TREE.view.z && d < bd && TREE.K[k].t !== 'start' && isThere(k)) { best = k; bd = d; }
     }
   }
   return best;
@@ -432,18 +439,20 @@ function nodeTip(k) {
   const st = [];
   st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));
   if (Object.keys(targetNodes.nodes).length) st.push(targetNodes.nodes[k] ? L('Target: yes') : L('Target: no'));
-  const choice = (TREE.edit ? treeOf(TREE.edit) : currentNodes).attributes[k];
+  const { attributes: { [k]: choice }, nodes } = TREE.edit ? treeOf(TREE.edit) : currentNodes, missing = needed(k, nodes);
+  if (missing.length) st.push(L`Only appears with ${missing.map(x => TREE.K[x].name).join(', ')}`);
   if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
   if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
-  else st.push(...(currentNodes.nodes[k] ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
+  else st.push(...(currentNodes.nodes[k] || missing.length ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
     (window.pobTree ? pobNodeTip(k) : '') + `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
 }
 
 // The way to a passive that is not allocated: the best one as soon as it is calculated (pob-more.js), the shortest one until then. While you edit, a click takes the shortest one
+const wayTo = k => window.pobTree && pobBestWay(k)?.way || (needed(k, treeOf('current').nodes).length ? null : pathTo('current', k));
 function hoverWay(k, known = null) {
-  TREE.hoverWay = !k || TREE.edit || treeOf('current').nodes[k] || /start/.test(TREE.K[k].t) ? null : known || window.pobTree && pobBestWay(k)?.way || pathTo('current', k);
+  TREE.hoverWay = !k || TREE.edit || treeOf('current').nodes[k] || /start/.test(TREE.K[k].t) ? null : known || wayTo(k);
   draw();
 }
 
@@ -474,7 +483,7 @@ addEventListener('mouseup', e => {
   const r = cv.getBoundingClientRect(), k = nodeAt(e.clientX - r.left, e.clientY - r.top);
   if (!k || TREE.K[k].t === 'start' || TREE.K[k].t === 'asc-start') return;
   if (!TREE.edit) {  // the way there stays, with the points it costs
-    if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : pobBestWay(k)?.way || pathTo('current', k));
+    if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : wayTo(k));
     return;
   }
   if (treeOf(TREE.edit).nodes[k]) removeNode(TREE.edit, k); else allocate(TREE.edit, k);
@@ -518,7 +527,7 @@ new ResizeObserver(() => draw()).observe(cv);
 function segment(sel, attr, value) { $$(sel + ' button').forEach(b => b.classList.toggle('active', b.dataset[attr] === value)); }
 $('#tree-view').addEventListener('click', e => {
   const b = e.target.closest('[data-view]'); if (!b) return;
-  TREE.mode = b.dataset.view; segment('#tree-view', 'view', TREE.mode); draw();
+  TREE.mode = b.dataset.view; segment('#tree-view', 'view', TREE.mode); searchTree(); draw();
 });
 $('#tree-edit').addEventListener('click', e => {
   const b = e.target.closest('[data-edit]'); if (b) editTree(b.dataset.edit);
@@ -528,7 +537,7 @@ function editTree(kind) {  // null: only look at it again
   TREE.edit = kind;
   $('#tree-edit-bar').hidden = !kind;
   $('#tree-edit-open').setAttribute('aria-expanded', String(!!kind));
-  if (TREE.edit) { TREE.mode = TREE.edit === 'target' ? 'target' : 'comparison'; segment('#tree-view', 'view', TREE.mode); }
+  if (TREE.edit) { TREE.mode = TREE.edit === 'target' ? 'target' : 'comparison'; segment('#tree-view', 'view', TREE.mode); searchTree(); }
   segment('#tree-edit', 'edit', TREE.edit);
   cv.classList.toggle('editing', !!TREE.edit);
   draw();
@@ -537,17 +546,16 @@ $('#tree-kind').addEventListener('click', e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;
   TREE.kind = b.dataset.kind; segment('#tree-kind', 'kind', TREE.kind);
 });
-$('#tree-search').addEventListener('input', e => {
-  TREE.search = e.target.value.trim().toLowerCase();
+function searchTree() {
   TREE.hits = new Set();
-  if (TREE.search.length >= 2 && TREE.K) for (const k of TREE.visible) {
+  if (TREE.search.length >= 2 && TREE.ready) for (const k of TREE.visible) {
     const n = TREE.K[k];
-    if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search))) TREE.hits.add(k);
+    if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search)) && isThere(k)) TREE.hits.add(k);
   }
   $('#tree-hits').textContent = TREE.search.length >= 2 ? TREE.hits.size : '';
   $('#tree-hits').title = L`${TREE.hits.size} hits`;
-  draw();
-});
+}
+$('#tree-search').addEventListener('input', e => { TREE.search = e.target.value.trim().toLowerCase(); searchTree(); draw(); });
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });
 function renderTargetChoice() {
   const info = TREE.info || {}, list = info.target_list || [];
@@ -653,6 +661,7 @@ function renderTreePage() {
     L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
   if (window.pobTree) window.pobTree();
+  searchTree();
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
 }
 const nodeCount = ids => { const n = new Map(); for (const k of ids) { const x = TREE.K[k]?.name || k; n.set(x, (n.get(x) || 0) + 1); } return [...n].map(([x, a]) => esc(x) + (a > 1 ? ` ×${a}` : '')).join(', '); };
