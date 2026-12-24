@@ -255,12 +255,12 @@ def span(texts: list[str]) -> str:
     """One line for several tiers: “+(6-10) to Strength” and “+(21-25) to Strength” are “+(6-25) to Strength”."""
     if len(set(texts)) == 1:
         return texts[0]
-    texts = [gamedata._counted(t) for t in texts]  # “an additional bolt” and “2 additional bolts” are “(1-2) additional bolts”
-    numbers = [[(a, b or a) for a, b in _NUMBER.findall(t)] for t in texts]
-    if len({len(n) for n in numbers}) != 1:
-        return texts[0]
-    ends = iter([(min((x for pair in place for x in pair), key=float), max((x for pair in place for x in pair), key=float)) for place in zip(*numbers)])
-    return _NUMBER.sub(lambda _: (lambda e: e[0] if e[0] == e[1] else f"({e[0]}-{e[1]})")(next(ends)), texts[0])
+    for same in (texts, [gamedata._counted(t) for t in texts]):  # only “an additional bolt” and “2 additional bolts” become “(1-2) additional bolts”
+        numbers = [[(a, b or a) for a, b in _NUMBER.findall(t)] for t in same]
+        if len({len(n) for n in numbers}) == 1:
+            ends = iter([(min((x for pair in place for x in pair), key=float), max((x for pair in place for x in pair), key=float)) for place in zip(*numbers)])
+            return _NUMBER.sub(lambda _: (lambda e: e[0] if e[0] == e[1] else f"({e[0]}-{e[1]})")(next(ends)), same[0])  # noqa: B023 - used right away
+    return texts[0]
 
 
 def by_modifier(item: dict, tiers: list[dict], chance: list | None = None) -> list[dict]:
