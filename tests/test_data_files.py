@@ -65,6 +65,12 @@ class Files(unittest.TestCase):
                 self.assertEqual(characters.set_up(self.base, None).name, "Jäger")
                 self.assertEqual({k: v for k, v in characters.index(self.base).items() if k in d}, d)
 
+    def test_the_app_starts_on_a_full_disk(self):
+        """The list of characters was written at every start, also without a change. On a full disk the app ended there, and the log had no room to say why."""
+        characters.set_up(self.base, None)
+        with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
+            self.assertEqual(characters.set_up(self.base, None).name, "Briarwen")
+
     def test_one_damaged_letter_leaves_the_others_alone(self):
         (self.base / "x.txt").write_bytes("Größe ".encode() + b"\xff" + " Jäger\r\nzwei".encode())
         self.assertEqual(server.read(self.base / "x.txt"), "Größe ÿ Jäger\nzwei")

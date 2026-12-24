@@ -221,6 +221,7 @@ def set_up(base: Path, folder: str | None) -> Path:
             if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):
                 translation.report(f"Profile {o.name}: {n} files now have English field names, backup in archive/backups.")
     d = index(base)
+    before = json.dumps(d)
     known = {p["folder"] for p in d["profiles"]}
     if not d["profiles"]:  # first use with profiles: take over existing character folders
         for o in sorted(base.iterdir()):
@@ -242,7 +243,8 @@ def set_up(base: Path, folder: str | None) -> Path:
         d["active"] = next((p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()), None)
     if not d["active"]:
         raise SystemExit(translation.ls("No character folder found."))
-    write_index(base, d)
+    if json.dumps(d) != before or not (base / INDEX_NAME).exists():  # on a full disk the app starts as long as nothing has to be written
+        write_index(base, d)
     return base / d["active"]
 
 
