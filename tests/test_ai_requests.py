@@ -347,6 +347,31 @@ class Requests(unittest.TestCase):
         server.ai_endgame()
         self.assertEqual([(x["why"], x["important"]) for x in server.read_json(server.C.endgame, {})["checklist"]], [("Maps hit hard.", True)])
 
+    def test_lists_with_nothing_in_them(self):
+        """“supports”: null ended with “'NoneType' object is not iterable”, a name with null became a skill called None, and no points at all deleted the old checklist."""
+        answer, p = {}, {"image": "data:image/png;base64,eA=="}
+        ask = mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": json.dumps(answer)})
+        ask.start()
+        self.addCleanup(ask.stop)
+        answer.update(is_gem_list=True, skills=[{"skill": "Spark", "supports": None}, {"skill": None, "supports": ["Heft"]}, {"skill": "Arc", "supports": "Heft"}, {"skill": "Comet", "supports": [None, "Heft", {"a": 1}]}, "Orb"])
+        server.read_guide_gems(3, dict(p))
+        self.assertEqual({s["skill"]: s["supports"] for s in server.guide_gems_for(3)[1]["skills"]}, {"Spark": [], "Arc": ["Heft"], "Comet": ["Heft"]})
+        answer.update(is_gear=True, slots=[{"slot": "Belt", "item": None, "values": None}, {"slot": None, "item": "Ring"}, {"slot": "Boots", "item": "Rare Boots", "values": "30% Movement Speed"}, "Helmet"])
+        server.read_guide_gear(3, dict(p))
+        self.assertEqual([(s["slot"], s["item"], s["values"]) for s in server.guide_gear_for(3)["slots"]], [("Belt", "", []), ("Boots", "Rare Boots", ["30% Movement Speed"])])
+        answer["points"] = [{"text": "Cap Chaos Resistance", "why": None}, {"text": None, "why": "?"}, "Buy boots"]
+        server.ai_endgame()
+        kept = lambda: ([(x["text"], x["why"]) for x in server.read_json(server.C.endgame, {})["checklist"]], server.guide_gems_for(3)[1]["skills"], server.guide_gear_for(3)["slots"])  # noqa: E731
+        before = kept()
+        self.assertEqual(before[0], [("Cap Chaos Resistance", "")])
+        for nothing in (None, [], "Spark", {}, [None], [{}]):
+            answer.update(skills=nothing, slots=nothing, points=nothing)
+            for read, message in ((lambda: server.read_guide_gems(3, dict(p)), "No gem list recognised in the image."), (lambda: server.read_guide_gear(3, dict(p)), "No gear recognised in the image."),
+                                  (server.ai_endgame, "The AI did not deliver a checklist.")):
+                with self.subTest(nothing), self.assertRaisesRegex(RuntimeError, message):
+                    read()
+        self.assertEqual(kept(), before, "what was there stays")
+
     def test_a_picture_of_the_guide_shows_where_you_read_it(self):
         """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
         p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)

@@ -872,15 +872,15 @@ def ai_endgame() -> dict:
         'Answer only with JSON: {"points": [{"text": "…", "why": "…", "important": true}]}'
     )
     r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
-    if not (d := json_of(r["answer"])):
+    points = [x for x in objects_of(json_of(r["answer"]).get("points")) if texts_of(x.get("text"))]
+    if not points:
         raise RuntimeError("The AI did not deliver a checklist.")
-    points = d.get("points", [])
     with LOCK:
         d = read_json(C.endgame, {"checklist": []})
         done = {x["text"]: x.get("done") for x in d.get("checklist", [])}
-        d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x.get("text", ""))[:300], "why": str(x.get("why", ""))[:600],
-                            "important": bool(x.get("important")), "done": bool(done.get(str(x.get("text", ""))))}
-                           for x in points if str(x.get("text", "")).strip()][:15]
+        d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x["text"])[:300], "why": str(x.get("why") or "")[:600],
+                            "important": bool(x.get("important")), "done": bool(done.get(str(x["text"])))}
+                           for x in points[:15]]
         d["status"] = now()
         write_json(C.endgame, d)
     ai_history("Endgame checklist", "\n".join(f"- {x['text']} ({x['why']})" for x in d["checklist"]))
@@ -2948,6 +2948,16 @@ def json_of(answer: str) -> dict:
         return {}
 
 
+def objects_of(x) -> list[dict]:
+    """The objects of a list in such an answer. If there is nothing to say, the AI may write null instead of an empty list."""
+    return [y for y in x if isinstance(y, dict)] if isinstance(x, list) else []
+
+
+def texts_of(x) -> list[str]:
+    """The texts of a list in such an answer. A single one may stand there without a list."""
+    return [z for y in (x if isinstance(x, list) else [x]) if isinstance(y, (str, int, float)) and (z := str(y).strip())]
+
+
 def quest_reward_text(q: dict, act: int) -> str:
     """For the AI: the reward, and with a choice in your act all of them and what the guide says. Small models need the room for other things."""
     choices = campaign.CHOICES.get(q.get("id"))
@@ -3671,12 +3681,11 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
     r = ask_ai(prompt, system="You read names of gems from a screenshot and answer only with JSON.", image=target, json_answer=True)
     if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
-    if not d.get("is_gem_list") or not d.get("skills"):
+    skills = [{"skill": names[0], "supports": texts_of(s.get("supports"))} for s in objects_of(d.get("skills")) if (names := texts_of(s.get("skill")))]
+    if not d.get("is_gem_list") or not skills:
         raise RuntimeError("No gem list recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
-    entry = {"skills": [{"skill": str(s.get("skill", "")).strip(), "supports": [str(x).strip() for x in s.get("supports", []) if str(x).strip()]}
-                        for s in d["skills"] if str(s.get("skill", "")).strip()],
-             "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
+    entry = {"skills": skills, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
         key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
@@ -3732,13 +3741,11 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
     r = ask_ai(prompt, system="You read gear from a screenshot and answer only with JSON.", image=target, json_answer=True)
     if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
-    if not d.get("is_gear") or not d.get("slots"):
+    slots = [{"slot": names[0], "item": str(s.get("item") or "").strip(), "values": texts_of(s.get("values"))[:8]} for s in objects_of(d.get("slots")) if (names := texts_of(s.get("slot")))]
+    if not d.get("is_gear") or not slots:
         raise RuntimeError("No gear recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
-    entry = {"slots": [{"slot": str(s.get("slot", "")).strip(), "item": str(s.get("item") or "").strip(),
-                        "values": [str(w).strip() for w in s.get("values", []) if str(w).strip()][:8]}
-                       for s in d["slots"] if str(s.get("slot", "")).strip()],
-             "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
+    entry = {"slots": slots, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
         key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
