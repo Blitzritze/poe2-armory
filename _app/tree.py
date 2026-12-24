@@ -724,7 +724,7 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     return {
         "class": class_["name"] if class_ else None, "start": start,
         "ascendancy": asc, "next": order(set(due), 8), "missing": missing, "extra": extra,
-        "next_point": next(iter(order({k for k in due if not K[k].get("a")}, 1)), None),  # what a passive point can buy: an ascendancy has points of its own
+        "next_point": next((k for k in order({k for k in due if not K[k].get("a")}, 1) if not locked(k, current)), None),  # what a passive point can buy: an ascendancy has points of its own, and some passives are not there yet
         "counts": {"current": count_nodes(current), "target": count_nodes(due)},
         "open": len(set(due) - set(current)),
         "later": {"amount": len(later), "level": min(later.values()), "nodes": sorted(later)} if later else None, "over": sorted(over),

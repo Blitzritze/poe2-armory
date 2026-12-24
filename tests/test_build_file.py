@@ -186,6 +186,10 @@ class Passives(Case):
                 self.assertIn(f"Next towards the target: Node {point}" if point else "set it in the game" if server.follows("log_tree") else "allocate it in the game", server.level_message(12)[1])
             info = tree.overview(status, "Druid / Oracle")
             self.assertEqual((info["next_point"], next(iter(info["next"]), None)), (point, first), mine)
+        with mock.patch.dict(tree.compact()["nodes"], {"4": {**tree.compact()["nodes"]["4"], "u": ["9"]}}):  # 4 only appears with 9
+            for mine, point in (("2", "3"), ("23", None), ("239", "4")):
+                status["current"]["nodes"] = dict.fromkeys(mine, "main")
+                self.assertEqual(tree.overview(status, "Druid / Oracle")["next_point"], point, mine)
 
     def test_not_part_of_the_tree(self):
         """Rewards of quests and notables from an amulet cost no points."""
