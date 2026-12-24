@@ -1211,7 +1211,7 @@ def add_quests_from_guide() -> None:
         if (sync := char.get("sync")) and "unknown_rewards" not in sync:  # until 1.15 the app did not keep that
             then = read_json(C.at_sync, {})  # for Path of Building 2 it did, and a reward without a name there has been named later
             unnamed = [q["id"] for q in then["character"].get("quests") or [] if not q.get("pick")] if then.get("time") == sync.get("time") and then.get("character") else []
-            there = [{**q, "pick": None} if q["id"] in unnamed else q for q in new if "guide" in q and (q.get("done_at") or "") <= (sync.get("time") or "")]
+            there = [{**q, "pick": None, "guide": None} if q["id"] in unnamed else q for q in new if "guide" in q and (q.get("done_at") or "") <= (sync.get("time") or "")]
             sync["unknown_rewards"] = campaign.unknown_rewards(there)
             changed = True
         new, g3 = campaign.apply_choices(new, read(C.guide), translation.english)
