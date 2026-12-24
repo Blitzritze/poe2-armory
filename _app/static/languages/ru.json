@@ -1034,6 +1034,7 @@
     "{0} new item{1}": "Новых предметов: {0}",
     "{0} note{1}, see below": "Замечаний: {0}, см. ниже",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "Не каждый патч меняет дерево пассивок. Новое приходит с обновлением приложения.",
+    "{0} note{1}, already read": "Замечаний: {0}, уже прочитано",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "Версии {0} ещё нет. Приложение загружает её при запуске и повторяет попытку каждые шесть часов.",
     "It comes with an update of the app.": "Оно придёт с обновлением приложения.",
     "The newest one from Grinding Gear Games · checked {0}": "Самое новое от Grinding Gear Games · проверено {0}",

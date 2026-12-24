@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import gzip
+import hashlib
 import html
 import itertools
 import json
@@ -979,6 +980,21 @@ def status() -> dict:
 
 def set_status(**kw) -> None:
     _write("status.json", {**status(), **kw, "format": FORMAT})
+
+
+def marks(s: dict) -> list[str]:
+    """One mark for everything the player should look at once: conflicts with the game, own items with changed modifiers, fixed lists that no longer match."""
+    found = [["conflict", a["page"], a["mod"], a["game"]] for a in s.get("conflicts") or []]
+    found += [["affected", a["place"], a["item"], a["mod"], a["new"]] for a in s.get("affected") or []]
+    found += [["facts", f["topic"], *f["points"]] for f in s.get("facts") or [] if f["ok"] is False]
+    return [hashlib.sha1(json.dumps(x, ensure_ascii=False).encode()).hexdigest()[:12] for x in found]
+
+
+def look_at(shown: list) -> None:
+    """The player has seen these. The marks of things that are gone are forgotten."""
+    s = status()
+    known = {x for x in [*shown, *(s.get("seen") or [])] if isinstance(x, str)}
+    set_status(seen=[m for m in marks(s) if m in known])
 
 
 def is_due(patch: str) -> str | None:

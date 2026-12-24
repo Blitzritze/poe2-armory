@@ -1034,6 +1034,7 @@
     "{0} new item{1}": "{0} yeni eşya",
     "{0} note{1}, see below": "{0} not, aşağıya bak",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "Her yama pasif ağacını değiştirmez. Yenisi uygulamanın bir güncellemesiyle gelir.",
+    "{0} note{1}, already read": "{0} not, okundu",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "{0} sürümü henüz yok. Uygulama onu başlangıçta yükler ve altı saatte bir yeniden dener.",
     "It comes with an update of the app.": "Uygulamanın bir güncellemesiyle gelir.",
     "The newest one from Grinding Gear Games · checked {0}": "Grinding Gear Games’in en yenisi · kontrol {0}",

@@ -1034,6 +1034,7 @@
     "{0} new item{1}": "{0} {1!novo item}{1?novos itens}",
     "{0} note{1}, see below": "{0} aviso{1?s}, veja abaixo",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "Nem todo patch muda a árvore de passivas. Uma nova chega com uma atualização do app.",
+    "{0} note{1}, already read": "{0} aviso{1?s}, já lido{1?s}",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "A versão {0} ainda não está aqui. O app a carrega ao iniciar e tenta de novo a cada seis horas.",
     "It comes with an update of the app.": "Ela chega com uma atualização do app.",
     "The newest one from Grinding Gear Games · checked {0}": "A mais recente da Grinding Gear Games · verificada {0}",

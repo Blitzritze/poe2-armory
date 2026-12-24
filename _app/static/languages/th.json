@@ -1033,6 +1033,7 @@
     "{0} new item{1}": "ไอเทมใหม่ {0} ชิ้น",
     "{0} note{1}, see below": "หมายเหตุ {0} รายการ ดูด้านล่าง",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "ไม่ใช่ทุกแพตช์ที่เปลี่ยนตารางพาสซีฟ ตารางใหม่มาพร้อมกับการอัปเดตแอป",
+    "{0} note{1}, already read": "หมายเหตุ {0} รายการ อ่านแล้ว",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "ยังไม่มีเวอร์ชัน {0} แอปจะโหลดเมื่อเริ่มแอป และลองใหม่ทุกหกชั่วโมง",
     "It comes with an update of the app.": "จะมาพร้อมกับการอัปเดตแอป",
     "The newest one from Grinding Gear Games · checked {0}": "ล่าสุดจาก Grinding Gear Games · ตรวจเมื่อ {0}",

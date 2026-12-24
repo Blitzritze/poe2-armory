@@ -1033,6 +1033,7 @@
     "{0} new item{1}": "새 아이템 {0}개",
     "{0} note{1}, see below": "참고 {0}건, 아래를 보세요",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "모든 패치가 패시브 트리를 바꾸지는 않습니다. 새 트리는 앱 업데이트와 함께 옵니다.",
+    "{0} note{1}, already read": "참고 {0}건, 이미 읽음",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "{0} 버전이 아직 없습니다. 앱은 시작할 때 불러오고 6시간마다 다시 시도합니다.",
     "It comes with an update of the app.": "앱 업데이트와 함께 옵니다.",
     "The newest one from Grinding Gear Games · checked {0}": "Grinding Gear Games의 최신 트리 · 확인 {0}",

@@ -2737,8 +2737,9 @@ def game_data_short() -> dict:
     s = gamedata.status()
     known = {**(gamedata.data().get("pages") or {}), **(gamedata.data().get("bases") or {})}
     unread = {old: [p for p in s.get("unreadable") or {} if (p in known) == old] for old in (True, False)}
-    return {"checked": s.get("checked"), "failed": s.get("failed"), "old_pages": unread[True], "missing_pages": unread[False], "tree": tree_version(), "warnings": len(s.get("conflicts") or []) + len(s.get("affected") or [])
-            + sum(1 for f in s.get("facts") or [] if f["ok"] is False), **(STATUS.get("game_data") or {"running": False})}
+    marks = gamedata.marks(s)
+    return {"checked": s.get("checked"), "failed": s.get("failed"), "old_pages": unread[True], "missing_pages": unread[False], "tree": tree_version(),
+            "marks": len(marks), "warnings": sum(m not in (s.get("seen") or []) for m in marks), **(STATUS.get("game_data") or {"running": False})}
 
 
 def load_tree() -> None:
@@ -6081,7 +6082,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/ai":
                 return self._json({**ai.overview(), "ollama": ai.ollama_status()})
             if u.path == "/api/game-data":
-                return self._json({**gamedata.status(), "progress": STATUS.get("game_data") or {"running": False}})
+                return self._json({**(s := gamedata.status()), "marks": gamedata.marks(s), "progress": STATUS.get("game_data") or {"running": False}})
             if u.path == "/api/icon":
                 names = [n for n in q.get("name", []) if n and len(n) < 120][:4]
                 p = images.path_for(names) if names else None
@@ -6550,6 +6551,9 @@ class Handler(BaseHTTPRequestHandler):
                 if (STATUS.get("game_data") or {}).get("running"):
                     return self._json({"error": "The check is already running."}, 400)
                 threading.Thread(target=load_game_data, args=("by hand",), daemon=True).start()
+                return self._json({"ok": True})
+            if u == "/api/game-data/seen":
+                gamedata.look_at([m for m in d.get("marks") or [] if isinstance(m, str)][:200])
                 return self._json({"ok": True})
             if u == "/api/ai/patch":
                 return self._json(evaluate_patch())

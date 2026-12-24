@@ -1033,6 +1033,7 @@
     "{0} new item{1}": "新しいアイテム{0}個",
     "{0} note{1}, see below": "注意{0}件、下を見てください",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "すべてのパッチでパッシブツリーが変わるわけではありません。新しいツリーはアプリのアップデートで届きます。",
+    "{0} note{1}, already read": "注意{0}件、確認済み",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "バージョン{0}はまだありません。アプリは起動時に読み込み、6時間ごとに再試行します。",
     "It comes with an update of the app.": "アプリのアップデートで届きます。",
     "The newest one from Grinding Gear Games · checked {0}": "Grinding Gear Gamesの最新版 · 確認 {0}",

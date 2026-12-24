@@ -64,6 +64,25 @@ class Patches(Page):
 
 
 class GameData(Page):
+    def test_notes_become_quiet_when_they_have_been_on_the_screen(self):
+        """given: [visible, warnings, tour, hidden window]"""
+        sent = self.run_page("app.js", ["gameDataSeen"], """
+            const [visible, warnings, TOUR, hidden] = given, out = [], S = { game_data: { warnings } }, document = { hidden };
+            const api = async (...a) => { out.push(a); }, poll = async () => { out.push('poll'); };
+            gameDataSeen.visible = visible; gameDataSeen.marks = ['a', 'b'];
+            return gameDataSeen().then(() => out);""", [True, 1, None, False], [False, 1, None, False], [True, 0, None, False], [True, 1, {}, False], [True, 1, None, True])
+        self.assertEqual(sent, [[["/api/game-data/seen", {"marks": ["a", "b"]}], "poll"], [], [], [], []])
+
+    def test_a_note_that_was_read_is_still_there(self):
+        shown = self.run_page("app.js", ["renderPatch"], """
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, esc = x => x, shortTime = x => x;
+            let loaded = 0; const loadGameData = () => loaded++;
+            global.S = { game_data: { checked: 'today', ...given[0] } }; renderPatch(); const first = loaded;
+            global.S = { game_data: { checked: 'today', ...given[1] } }; renderPatch();
+            return [$('#settings-new').textContent, $('#sd-info').innerHTML.replace(/<[^>]+>/g, ''), loaded - first];""",
+                              [{"warnings": 2, "marks": 2}, {"warnings": 0, "marks": 2}], [{"warnings": 0, "marks": 1}, {"warnings": 1, "marks": 2}], [{}, {"warnings": 0, "marks": 0}])
+        self.assertEqual(shown, [["", "2 notes, already read", 0], ["!", "1 note, see below", 1], ["", "Up to date, no conflicts with the game", 0]], "the list is read again when something new has come")
+
     def test_the_version_of_the_passive_tree(self):
         said = self.run_page("tree.js", ["treeVersion"], """
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => x, shortTime = x => x, v = treeVersion(given);

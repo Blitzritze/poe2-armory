@@ -1033,6 +1033,7 @@
     "{0} new item{1}": "{0} 件新物品",
     "{0} note{1}, see below": "{0} 則提醒，請看下方",
     "Not every patch changes the passive tree. A new one comes with an update of the app.": "並非每次更新都會改變天賦樹。新的天賦樹會隨應用程式更新提供。",
+    "{0} note{1}, already read": "{0} 則提醒，已閱讀",
     "Version {0} is not there yet. The app loads it at the start and tries again every six hours.": "版本 {0} 尚未取得。應用程式會在啟動時載入，並每六小時再試一次。",
     "It comes with an update of the app.": "它會隨應用程式更新提供。",
     "The newest one from Grinding Gear Games · checked {0}": "Grinding Gear Games 的最新版本 · 檢查於 {0}",

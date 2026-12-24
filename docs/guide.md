@@ -509,6 +509,8 @@ If an AI is set up but not ready, for example because you are signed out, its bu
 
 Modifier data is reloaded after each patch, daily for four days after that, and otherwise once a week. New data is only used if it passes several checks, including a comparison with your own items. Otherwise the old data stays. If poe2db.tw cannot be reached or has changed its pages, the app goes on with the data it loaded last. A **!** on the **Settings** tab and a note under **Game data** tell you so, with the date of this data. The app tries again every six hours and at the start. If an item from the game contradicts the data, the game is right, and the app checks again sooner.
 
+If a patch has changed a modifier on your items, or something contradicts the game, you also get the **!** and a note under **Game data**. Click the note to see what it is about. As soon as you have seen the list, the **!** goes and the note says **already read**, until something new comes. A problem with poe2db.tw stays there until it is solved.
+
 Fixed lists in the app, such as quests and waystone rules, are only compared and reported. They are never changed silently.
 
 Images are downloaded on the first start and when a new item appears. They are stored in `_app\icons`.

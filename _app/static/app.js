@@ -703,17 +703,27 @@ function renderPatch() {
     pages[1].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[1].length}. Their data is missing for now.`, pages[1].join(', ').replace(/_/g, ' ')) : ''].join('');
   $('#settings-new').textContent = (fresh.length && p.status) || sd.warnings || old ? '!' : '';  // for a new player nothing has happened yet
   $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
-  $('#sd-info').innerHTML = sd.running ? L`<span class="thinking">Checking: ${esc(LS(sd.text || ''))}</span>`
+  const note = sd.warnings ? L`<button class="as-text note" data-sd-show>${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</button>`
+    : sd.marks ? L`<button class="as-text quiet" data-sd-show>${sd.marks} note${sd.marks > 1 ? 's' : ''}, already read</button>` : '';
+  const info = sd.running ? L`<span class="thinking">Checking: ${esc(LS(sd.text || ''))}</span>`
     : sd.error && !sd.checked ? `<span class="error">${esc(LS(`Not downloaded: ${sd.error}`))}</span>`
-    : old || sd.warnings ? old + (sd.warnings ? L`<span class="note">${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</span>` : '')
+    : old || note ? old + note
     : sd.checked ? L('<span class="quiet">Up to date, no conflicts with the game</span>') : '';
+  if (renderPatch.info !== info) $('#sd-info').innerHTML = renderPatch.info = info;
   $('#sd-check').disabled = !!sd.running;
   if (renderPatch.wasRunning && !sd.running) { loadGameData(); loadDrops(); }
+  else if (sd.warnings > renderPatch.warnings) loadGameData();
+  renderPatch.warnings = sd.warnings || 0;
   renderPatch.wasRunning = !!sd.running;
 }
 // What the last check found: conflicts, affected items, fixed lists, changed values
 async function loadGameData() {
-  try { showGameData(await api('/api/game-data')); }
+  try {
+    const j = await api('/api/game-data');
+    showGameData(j);
+    gameDataSeen.marks = j.marks;
+    gameDataSeen();
+  }
   catch (e) { $('#sd-list').innerHTML = L`<div class="error">Report not readable: ${esc(e.message)}</div>`; }
 }
 function showGameData(j) {
@@ -734,6 +744,17 @@ function showGameData(j) {
   if (j.sample) parts.push(L`<div class="quiet">Check with your items: ${j.sample[0]} of ${j.sample[1]} mods match the game.</div>`);
   $('#sd-list').innerHTML = parts.join('') || L('<div class="quiet">Nothing checked yet.</div>');
 }
+// Whoever has the list on the screen has seen what is in it. The note becomes quiet and the mark on the tab goes, until something new comes
+async function gameDataSeen() {
+  if (TOUR || !gameDataSeen.visible || document.hidden || !(S?.game_data || {}).warnings || !gameDataSeen.marks?.length) return;
+  try { await api('/api/game-data/seen', { marks: gameDataSeen.marks }); await poll(true); } catch { /* with the next look */ }
+}
+new IntersectionObserver(all => { gameDataSeen.visible = all.at(-1).isIntersecting; gameDataSeen(); }).observe($('#sd-list'));
+$('#sd-info').addEventListener('click', e => {
+  if (!e.target.closest('[data-sd-show]')) return;
+  $('#sd-details').open = true;
+  $('#sd-details').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 $('#sd-check').addEventListener('click', async e => {
   e.target.disabled = true;
   try { await api('/api/game-data/check', {}); renderPatch.wasRunning = true; await poll(true); } catch (err) { showMessage(err.message); e.target.disabled = false; }

@@ -319,6 +319,42 @@ class NewTree(unittest.TestCase):
         self.assertIn(f"/{tree.COMMIT}/", tree.SOURCE)
 
 
+class Notes(Folder):
+    """The mark on the settings tab goes when the player has seen what it is about, and comes back for something new."""
+    RING = {"place": "Ring 1", "item": "Bond", "mod": "Hissing", "old": "(13-17)%", "new": "(15-18)%"}
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(gamedata, "DIR", self.dir)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def count(self):
+        with mock.patch.object(server, "tree_version", dict):
+            s = server.game_data_short()
+        return s["warnings"], s["marks"]
+
+    def test_seen_notes_stay_quiet_until_a_new_one_comes(self):
+        gamedata.set_status(affected=[self.RING], facts=[{"topic": "Areas", "source": "x", "ok": False, "points": ["gone"]}, {"topic": "Bones", "source": "x", "ok": None, "points": ["?"]}])
+        self.assertEqual(self.count(), (2, 2))
+        shown = gamedata.marks(gamedata.status())
+        gamedata.set_status(conflicts=[{"page": "Rings", "mod": "Hissing", "game": "20%", "data": "18%", "item": "Bond"}])  # comes in while the list is open
+        gamedata.look_at(shown)
+        self.assertEqual(self.count(), (1, 3))
+        gamedata.look_at(gamedata.marks(gamedata.status()))
+        self.assertEqual(self.count(), (0, 3))
+        gamedata.set_status(affected=[{**self.RING, "new": "(16-19)%"}])  # the next patch
+        self.assertEqual(self.count(), (1, 3))
+
+    def test_old_marks_are_forgotten_and_strange_ones_ignored(self):
+        gamedata.set_status(affected=[self.RING])
+        gamedata.look_at(["nonsense", 7, None, {}, *gamedata.marks(gamedata.status())])
+        self.assertEqual(len(gamedata.status()["seen"]), 1)
+        gamedata.set_status(affected=[])
+        gamedata.look_at([])
+        self.assertEqual((gamedata.status()["seen"], self.count()), ([], (0, 0)))
+
+
 class Tree(Folder):
     def setUp(self):
         super().setUp()
