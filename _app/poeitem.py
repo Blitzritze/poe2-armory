@@ -813,7 +813,7 @@ def charm_count(equip: dict, char: dict) -> dict:
     sources = [{"kind": "gear", "name": SLOT_LABEL[s], "n": n} for s in GEAR_SLOTS if (n := values(equip.get(s)).get("charm_slots"))]
     other = [{"kind": "passive", "name": name, "n": known[name]} for name in allocated if known.get(name)]
     for it in filter(None, (equip.get(s) for s in GEAR_SLOTS)):  # instilled: the notable stands on the amulet
-        for line in (clean(z) for m in it["mods"] for z in m["lines"]):
+        for line in map(clean, [z for m in it["mods"] for z in m["lines"]] or it["other"]):  # Ctrl+C without Alt: no header line, as in values()
             name = line.removeprefix("Allocates ")
             if name != line and known.get(name) and name not in allocated:
                 other.append({"kind": "passive", "name": name, "n": known[name]})

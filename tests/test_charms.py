@@ -54,6 +54,11 @@ class Counting(unittest.TestCase):
         self.assertEqual(self.count({"belt": BELT, "body": BODY, "weapon": WEAPON}, quests=done), 5)
         self.assertEqual(self.count({"belt": BELT, "body": BODY, "weapon": WEAPON, "amulet": AMULET}, quests=done), 6)
 
+    def test_a_notable_on_an_amulet_copied_without_alt(self):
+        """Then no line says what kind of modifier the next one is. All other values of such an item counted."""
+        plain = item("Amulets", "Choker", "Stellar Amulet", "Allocates Hunter's Talisman (enchant)", "--------", "+20 to maximum Life")
+        self.assertEqual((self.count({"belt": BELT, "amulet": plain}), poeitem.values(plain)["life"]), (3, 20))
+
     def test_rewards_are_written_differently(self):
         for reward in ("+1 charm slot", "+1 Charm Slot", "+1 Charm-Slot", "Skill Gem, +1 Charm Slot"):
             self.assertEqual(self.count({"belt": BELT}, quests=[{**QUEST, "reward": reward, "done": True}]), 3, reward)
