@@ -596,8 +596,8 @@ class Copying(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
         shutil.copytree(ROOT / "tests" / "demo" / "Briarwen", self.dir / "Briarwen")
-        self.old = {n: getattr(server, n) for n in ("BASE", "C", "OFFLINE", "beep")}
-        self.data = gamedata.DIR
+        self.old = {n: getattr(server, n) for n in ("BASE", "C", "OFFLINE", "beep", "_LANGUAGE")}
+        self.data, self.active = gamedata.DIR, dict(translation._active)
         server.BASE, server.C, server.OFFLINE, server.beep = self.dir, server.Paths(self.dir / "Briarwen"), True, lambda high=False: None
         server.C.drops.unlink(missing_ok=True)
         gamedata.DIR = self.dir / "game-data"
@@ -609,6 +609,7 @@ class Copying(unittest.TestCase):
         gl._CACHE.clear()
         for n, v in self.old.items():
             setattr(server, n, v)
+        translation._active.update(self.active)  # the app follows the language of the game
         gamedata.DIR = self.data
         gamedata._CACHE["key"] = "?"
         server._GAME.update(code=None, areas={})
