@@ -403,6 +403,17 @@ class Tree(Page):
             self.assertEqual(r[case], [there, there.replace("0", ""), there.replace("0", ""), *rest], cases[case])
         self.assertEqual(r[7:], ["13457", "123569", "12", "9"], "with a passive go those that need it, unless it was missing in this tree before")
 
+    def test_a_point_you_have_taken(self):
+        """“✓” at “What next?” took the weapon set of the last editing, and no attribute. 1 is there, 2 to 5 follow it, 6 is of the ascendancy."""
+        r = self.run_page("tree.js", ["pathTo", "needed", "allocate"], """
+            const K = Object.fromEntries('0123456'.split('').map(k => [k, { t: k === '0' ? 'start' : 'normal', a: k === '6' ? 'D' : undefined }])), trees = { current: { nodes: { 1: 'main' }, attributes: {} }, target: { nodes: { 1: 'main', 2: 'set1', 3: 'main', 5: 'set2', 6: 'main' }, attributes: { 2: 'int' } } };
+            const TREE = { K, start: '0', ascStart: '0', kind: 'set2', nb: new Map([['0', ['1', '6']], ['1', ['0', '2']], ['2', ['1', '3']], ['3', ['2', '4']], ['4', ['3', '5']], ['5', ['4']], ['6', ['0']]]) }, treeOf = kind => trees[kind], changeTree = (kind, f) => f(trees[kind]);
+            const taken = code.match(/if \\(take\\) \\{ (.*?;)/)[1];
+            for (const node of given) new Function('allocate', 'treeOf', 'take', taken)(allocate, treeOf, { dataset: { take: node } });
+            allocate('target', '4');
+            return [Object.values(trees.current.nodes).join(' '), trees.current.attributes, trees.target.nodes[4]];""", ["2"], ["2", "3"], ["2", "3", "5", "6"])
+        self.assertEqual(r, [["main set1", {"2": "int"}, "set2"], ["main set1 main", {"2": "int"}, "set2"], ["main set1 main main set2 main", {"2": "int"}, "set2"]])
+
     def test_more_points_than_possible(self):
         """Two passives of an Oracle bring a passive point each, in the tree that has them. The app warned about the points of the target."""
         r = self.run_page("tree.js", ["pointsUsed", "pointLimit", "pointsFor"], """

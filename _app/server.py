@@ -6579,13 +6579,13 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     status = tree.read(C.tree)
                     char = read_char()
-                    info = tree.overview(status, char.get("class", ""), tree.active_target_key(status, int(char.get("act") or 1)), int(char.get("level") or 1))
+                    key = tree.active_target_key(status, int(char.get("act") or 1))
+                    info, target = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.get_target(status, key)
                     k = str(d.get("nodes") or "")
                     if k not in [*info["next"], info["next_point"]]:
                         return self._json({"error": "This node is not connected to your tree."}, 400)
-                    kn = dict(status["current"]["nodes"])
-                    kn[k] = "main"
-                    result = save_tree("current", kn, status["current"]["attributes"])
+                    nodes, attributes = ({**status["current"][f], **{x: v for x, v in target[f].items() if x == k}} for f in ("nodes", "attributes"))  # with its weapon set and attribute, as from the game log
+                    result = save_tree("current", nodes, attributes)
                 return self._json({**result, "next_point": next_point()})
             if u == "/api/skills/mode":
                 if d.get("on"):

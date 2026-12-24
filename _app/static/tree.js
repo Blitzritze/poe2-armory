@@ -222,10 +222,16 @@ function changeTree(kind, fn) {
   renderTreePage(); draw();
 }
 
-function allocate(kind, k) {
+// like: the tree that says which weapon set and which attribute it is, otherwise it is the weapon set you have chosen for editing
+function allocate(kind, k, like) {
   const path = pathTo(kind, k);
   if (!path.length) return;
-  changeTree(kind, b => { for (const x of path) b.nodes[x] = TREE.K[x].a ? 'main' : TREE.kind; });
+  changeTree(kind, b => {
+    for (const x of path) {
+      b.nodes[x] = TREE.K[x].a ? 'main' : like ? like.nodes[x] || 'main' : TREE.kind;
+      if (like?.attributes[x]) b.attributes[x] = like.attributes[x];
+    }
+  });
 }
 
 function removeNode(kind, k) {
@@ -724,7 +730,7 @@ page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node
 page.addEventListener('mouseleave', () => { TREE.marked = TREE.back = null; hoverWay(null); });
 page.addEventListener('click', async e => {
   const take = e.target.closest('[data-take]');
-  if (take) { allocate('current', take.dataset.take); return; }
+  if (take) { allocate('current', take.dataset.take, treeOf('target')); return; }
   const shot = e.target.closest('[data-screenshot]');
   if (shot) {
     const kind = shot.dataset.screenshot, picture = await chooseScreenshot(kind === 'current'

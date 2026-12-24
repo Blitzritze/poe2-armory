@@ -318,6 +318,21 @@ class Saving(Case):
         server.save_tree("current", {"4": ["main"]}, {"4": []}, clicks=True)  # taken back and set again, now without an attribute
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "main", "4": "main"}, {}))
 
+    def test_a_point_you_have_taken_is_the_one_of_the_target(self):
+        """“✓ taken” in the Campaign tab: it was always a main point, and the app asked for the attribute although the target names it."""
+        (self.dir / "compact.json").write_text("{}", encoding="utf-8")
+        server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7})
+        server.write_json(server.C.tree, {**tree.empty(), "current": {"nodes": {"2": "main"}, "attributes": {}}, "target": {"nodes": {"2": "main", "3": "set1", "4": "set2"}, "attributes": {"3": "dex"}}})
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict):
+            for k in "34":
+                question = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree/point", json.dumps({"nodes": k}).encode(), {"X-Token": server.TOKEN})
+                urllib.request.urlopen(question, timeout=10).close()
+        self.assertEqual({f: tree.read(server.C.tree)["current"][f] for f in ("nodes", "attributes")}, {"nodes": {"2": "main", "3": "set1", "4": "set2"}, "attributes": {"3": "dex"}})
+
     def test_a_deleted_target_never_changes_another_one(self):
         act = str(server.read_char()["act"])
         server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key=act)
