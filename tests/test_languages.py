@@ -67,8 +67,8 @@ class Files(unittest.TestCase):
                 if re.search(r"\b(rare|magic|unique|fractured|sanctified|corrupted|desecrated|Reforging Bench|Well of Souls)\b", text, re.I):
                     self.assertIn(key, german["_same_as_game"][part], text)
                     self.assertNotEqual(german["_same_as_game"][part][key], text)
-        for code, words in {"de": {"Corrupts it.": "verderb", "it sanctifies": "heilig", "desecrated": "entweiht"}, "zh": {"Corrupts it.": "汙染"},
-                            "th": {"Corrupts it.": "มลทิน", "it sanctifies": "พิสุทธิ์", "only the implicit": "แฝง"}}.items():
+        for code, words in {"de": {"Corrupts it.": "verderb", "it sanctifies": "heilig", "desecrated": "entweiht", "replaces every modifier with": "verderb"}, "zh": {"Corrupts it.": "汙染"},
+                            "th": {"Corrupts it.": "มลทิน", "it sanctifies": "พิสุทธิ์", "only the implicit": "แฝง", "replaces every modifier with": "มลทิน"}}.items():
             own = translation.catalog(code)
             for start, word in words.items():
                 key = next(k for k in own["texts"] if k.startswith(start))
@@ -83,8 +83,8 @@ class Files(unittest.TestCase):
                     self.assertEqual([k for k in words[other] if k in own[part] and own[part][k] == own[other].get(k) and words[part].get(k) != words[other][k]], [], f"{f.stem}, {part}")
 
     def test_acts_as_in_the_game(self):
-        """The game writes “第 1 章” and “บทที่ 1”."""
-        for code, wrong in {"zh": r"章節 [{\d]", "th": "องก์"}.items():
+        """The game writes “第 1 章”, “บทที่ 1” and “액트 1”."""
+        for code, wrong in {"zh": r"章節 [{\d]", "th": "องก์", "ko": r"[\d}]\s?막"}.items():
             own = translation.catalog(code)
             found = [t for part in ("texts", "server") for t in [*own[part].values(), *own["_same_as_game"][part].values()] if re.search(wrong, t)]
             self.assertEqual(found, [], code)

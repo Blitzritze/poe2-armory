@@ -2379,6 +2379,7 @@
     "texts": {
       "only the implicit modifiers change": "เปลี่ยนเฉพาะม็อดแฝง",
       "it sanctifies the item": "ทำให้ไอเทมพิสุทธิ์",
+      "replaces every modifier with up to six unrevealed ones and corrupts the item": "เปลี่ยนม็อดทั้งหมดเป็นม็อดที่ยังไม่เปิดเผยสูงสุดหกม็อด และทำให้ไอเทมมีมลทิน",
       "Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are": "ทำให้มีมลทิน หลังจากนั้นแทบเปลี่ยนอะไรไม่ได้อีก ผู้เล่นรายงานผลสี่แบบ: ไม่มีอะไรเกิดขึ้นเพิ่ม ได้ม็อดที่มีเฉพาะจากมลทิน ม็อดหรือค่าของมันเปลี่ยน หรือได้รูเพิ่มหนึ่งรู ยังไม่มีใครเผยแพร่โอกาสของแต่ละแบบ",
       "You get the Reforging Bench from the quest “{0}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards": "โต๊ะหลอมได้จากเควสต์ “{0}” ในบทที่ 1 ไอเทมหลอมได้ครั้งเดียว จึงควรทำเครื่องหมายทุกอย่างที่อยากเปลี่ยนก่อน หลังจากนั้นม็อดเหล่านี้จะแตกร้าว",
       "Makes it rare with four modifiers. The fractured one stays, the others are new": "ทำให้เป็นแรร์พร้อมม็อดสี่อัน ม็อดแตกร้าวจะอยู่ต่อ ที่เหลือเป็นของใหม่",

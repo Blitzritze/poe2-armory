@@ -49,7 +49,7 @@
     "Adds a socket for a rune": "룬을 넣을 홈을 추가합니다",
     "Makes it rare and adds one of these. What it has stays": "희귀로 만들고 이 중 하나를 추가합니다. 기존 속성은 유지됩니다",
     "Makes it rare and adds exactly this. What it has stays": "희귀로 만들고 정확히 이 속성을 추가합니다. 기존 속성은 유지됩니다",
-    "You get the Reforging Bench from the quest “{0}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards": "Reforging Bench는 1막 퀘스트 “{0}”에서 얻습니다. 아이템은 한 번만 재련할 수 있으니 바꿀 속성을 모두 먼저 표시하세요. 이후 그 속성들은 fractured 상태가 됩니다",
+    "You get the Reforging Bench from the quest “{0}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards": "Reforging Bench는 액트 1 퀘스트 “{0}”에서 얻습니다. 아이템은 한 번만 재련할 수 있으니 바꿀 속성을 모두 먼저 표시하세요. 이후 그 속성들은 fractured 상태가 됩니다",
     "Raises a modifier of your choice by one tier at the Reforging Bench.": "Reforging Bench에서 직접 고른 속성의 등급을 한 단계 올립니다.",
     "Makes it magic with a random modifier": "무작위 속성 하나가 붙은 마법 아이템으로 만듭니다",
     "Makes it rare and adds a random modifier. What it has stays": "희귀로 만들고 무작위 속성을 추가합니다. 기존 속성은 유지됩니다",
@@ -2377,7 +2377,7 @@
   },
   "_same_as_game": {
     "texts": {
-      "You get the Reforging Bench from the quest “{0}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards": "재련 작업대는 1막 퀘스트 “{0}”에서 얻습니다. 아이템은 한 번만 재련할 수 있으니 바꿀 속성을 모두 먼저 표시하세요. 이후 그 속성들은 분열된 상태가 됩니다",
+      "You get the Reforging Bench from the quest “{0}” in Act 1. An item can be reforged once, so mark everything you want to change before that. These modifiers are fractured afterwards": "재련 작업대는 액트 1 퀘스트 “{0}”에서 얻습니다. 아이템은 한 번만 재련할 수 있으니 바꿀 속성을 모두 먼저 표시하세요. 이후 그 속성들은 분열된 상태가 됩니다",
       "Makes it rare with four modifiers. The fractured one stays, the others are new": "속성 4개가 붙은 희귀 아이템으로 만듭니다. 분열된 속성은 남고 나머지는 새로 붙습니다",
       "Worst case: only the fractured modifier stays, and the new ones do not help you.": "최악의 경우: 분열된 속성만 남고 새 속성은 도움이 되지 않습니다.",
       "costs everything except the fractured modifier": "분열된 속성 외에 모두 잃음",
