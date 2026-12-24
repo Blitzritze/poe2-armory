@@ -1113,18 +1113,19 @@ def tree_from_log() -> dict:
         status = tree.read(C.tree)
         old = status["current"]
         status["current"] = {"nodes": {}, "attributes": {}}
-        follower(status, char).follow(clicks)
+        f = follower(status, char)
+        f.follow(clicks)
         b = status["current"]
         if not b["nodes"]:
             raise RuntimeError("The game log has no passive points of this character.")
         b["attributes"].update({k: v for k, v in old["attributes"].items() if k in b["nodes"]})  # the log does not know them
-        b["nodes"].update({k: v for k, v in old["nodes"].items() if k in b["nodes"]})  # nor the weapon sets
+        f.edited({k: old["nodes"].get(k, v) for k, v in b["nodes"].items()})  # nor the weapon sets
         b.update(changed=now(), from_log=now(), source="the game log")
         b["log"]["until"] = tree_log.last_key(GAME_LOG)
         write_json(C.tree, status)
     add_to_history(f"Passive tree: {len(b['nodes'])} points read from the game log")
     add_quests_from_guide()
-    return {"before": {f: old[f] for f in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
+    return {"before": {x: old[x] for x in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
             "removed": [k for k in old["nodes"] if k not in b["nodes"]]}
 
 

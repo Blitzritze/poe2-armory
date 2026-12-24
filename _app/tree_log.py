@@ -358,13 +358,15 @@ class Follower:
         The time of the last click stays as it is: perhaps there is one in the log that has not been read yet."""
         shown = self.current["nodes"]
         changed = set(shown) ^ set(nodes)
+        kinds = {k: v for k, v in nodes.items() if shown.get(k) != v}  # the weapon set is not in the log: what you choose has to stay, also for the point you have just set
         asked = {k for r in (*(self.log.get("open") or []), *(m for w in self.worlds for m in w.means.values())) for k in (*r["gone"], *r["new"])} | {c[1] for w in self.worlds for c in w.clicks}
         if everything or changed & asked or len(self.worlds) == 1 and not asked:
             self.worlds = [World(dict(nodes))]
             self.log.pop("open", None)
         else:
             for w in self.worlds:
-                w.nodes = {**{k: v for k, v in w.nodes.items() if k not in changed}, **{k: v for k, v in nodes.items() if k in changed}}
+                w.nodes = {**{k: kinds.get(k, v) for k, v in w.nodes.items() if k not in changed}, **{k: v for k, v in nodes.items() if k in changed}}
+                w.clicks = [[sign, k, kinds.get(k, v)] for sign, k, v in w.clicks]
         self.current["nodes"] = dict(nodes)
         self.log["lost"] = [] if everything else [k for k in self.log.get("lost") or [] if k not in nodes]
         self._store()

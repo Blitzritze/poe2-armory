@@ -280,6 +280,22 @@ class Clicks(unittest.TestCase):
         self.click("").edited({"a": "main"}, everything=True)
         self.assertEqual((self.nodes(), "lost" in self.current["log"]), ("a", False))
 
+    def test_a_weapon_set_you_choose_yourself(self):
+        """The log does not know it. With the next area you entered, a new point was one for both sets again."""
+        def choose(**kinds):  # as server.save_tree
+            nodes = {**self.current["nodes"], **kinds}
+            self.click("").edited(nodes)
+            self.current["nodes"] = nodes
+        self.click("+c")
+        choose(c="set1")
+        self.click("").follow([])
+        self.assertEqual(self.current["nodes"], {"a": "main", "b": "main", "c": "set1"})
+        self.click("+d -b +x", "2")  # and while the app asks about something else
+        self.assertEqual(self.current["nodes"], {"a": "main", "b": "main", "c": "set1", "d": "main"})
+        choose(d="set2", a="set1")
+        self.click("").answer(True)
+        self.assertEqual(self.current["nodes"], {"a": "set1", "c": "set1", "d": "set2", "x": "main"})
+
     def test_unknown_points_do_no_harm(self):
         self.click("+new -new -d")
         self.assertEqual((self.nodes(), self.question()), ("a b", None))

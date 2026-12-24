@@ -423,6 +423,7 @@ class Saving(Case):
         clicks = [(f"2026-12-20 10:00:00 {i:012d}", "+", f"id{k}", "1") for i, k in enumerate("234")]
         with mock.patch.object(server, "GAME_LOG", log), mock.patch.object(server, "read_game_log", lambda *a: {"clicks": clicks}):
             r = server.tree_from_log()
+            server.points_from_log([], "1")  # the next look at the log does not change that
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "main", "4": "main"}, {"3": "dex"}))
         self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "main", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
 
