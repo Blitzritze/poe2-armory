@@ -2350,7 +2350,7 @@
     "This kind of weapon has elemental damage of its own, and the code does not say how much. Copy this item in the game.": "Este tipo de arma tiene daño elemental propio y el código no dice cuánto. Copia este objeto en el juego.",
     "The item bases could not be loaded. Is there a connection to the internet?": "No se han podido cargar las bases de los objetos. ¿Hay conexión a Internet?",
     "A modifier of this weapon makes others stronger, and the code does not say what the game shows then. Copy this item in the game.": "Un mod de esta arma refuerza otros y el código no dice qué muestra entonces el juego. Copia este objeto en el juego.",
-    "The app does not know passive points of a third weapon set. Left out: {0}": "La app no conoce los puntos de pasivas de un tercer conjunto de armas. Omitidos: {0}",
+    "The app does not know passive points of a third weapon set. Left out: {0}": "La app no conoce los puntos de pasivas de un tercer set de armas. Omitidos: {0}",
     "{0} could not be restored: {1}": "No se ha podido restaurar {0=}: {1}",
     "Something covers one of the bars, for example the mouse pointer. Take the picture again without it.": "Algo tapa una de las barras, por ejemplo el cursor. Haz la captura otra vez sin él.",
     "There are no damage numbers for this character, the settings say why.": "No hay números de daño para este personaje, los ajustes dicen por qué.",
