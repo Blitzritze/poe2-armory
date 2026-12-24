@@ -18,7 +18,7 @@ function pobHtml(p) {
   if (!p || p.refused || !pobInfo) return '';
   const head = L('<div class="pob-title">Damage and the largest hits you survive</div>');
   if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating</div>')}</div>`;
-  if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).map(G).join('; '))}`}</div></div>`;
+  if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).map(pobSay).join('; '))}`}</div></div>`;
   if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(pobSay(p.problems[0]))}</div></div>`;
   const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy, s.cost, s.area, s.life_cost, s.duration, s.cooldown, s.projectiles].some(x => x));
   const rows = changed.map(s => pobRow(esc(gameWord(s.name)) + (s.minion ? L(' <span class="quiet small">(minions)</span>') : '') + (s.set > 1 ? L` <span class="quiet small">(set ${s.set})</span>` : ''),

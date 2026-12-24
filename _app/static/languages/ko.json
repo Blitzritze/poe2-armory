@@ -1594,6 +1594,7 @@
     "Path of Building 2: {0}: {1}": "Path of Building 2: {0}: {1}",
     "This version of Path of Building 2 is too new for the app ({0}).": "이 Path of Building 2 버전은 앱이 지원하기에 너무 새것입니다 ({0}).",
     "{0}: Path of Building 2 does not have “{1}”.": "{0}: Path of Building 2에 “{1}”이(가) 없습니다.",
+    "the whole item": "아이템 전체",
     "Path of Building 2 does not know these gems, they are not counted: {0}.": "Path of Building 2가 이 젬을 몰라 계산에 넣지 않습니다: {0}.",
     "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "기록한 스킬에 가진 것보다 많은 Spirit이 필요합니다. Path of Building 2는 꺼 둔 스킬도 모두 계산합니다.",
     "Lines of your gear that Path of Building 2 does not count: {0}": "Path of Building 2가 계산하지 않는 장비 문구: {0}",

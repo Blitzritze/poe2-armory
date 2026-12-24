@@ -133,6 +133,15 @@ class Files(unittest.TestCase):
                     self.assertIn("poe2db.tw", shown)
                     self.assertNotRegex(shown, "could not|answer|broke")
 
+    def test_an_item_that_path_of_building_does_not_know(self):
+        """“Gürtel: Path of Building 2 hat „the whole item“ nicht.” in every language."""
+        self.addCleanup(translation.activate, translation.code())
+        for p in FILES:
+            translation.activate(p.stem)
+            shown = translation.ls("Belt: Path of Building 2 does not have “the whole item”.")
+            self.assertIn(translation.ls("the whole item"), shown, p.stem)
+            self.assertNotRegex(shown, "whole item|does not have|Belt", p.stem)
+
     def test_what_a_step_can_bring(self):
         """In Korean the word in front was “at most”. “Damage +2%” became the maximum damage, and in front of the largest hits the same word stood twice."""
         for p in FILES:

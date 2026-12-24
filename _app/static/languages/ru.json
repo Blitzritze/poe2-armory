@@ -1595,6 +1595,7 @@
     "Path of Building 2: {0}: {1}": "Path of Building 2: {0}: {1}",
     "This version of Path of Building 2 is too new for the app ({0}).": "Эта версия Path of Building 2 слишком новая для приложения ({0}).",
     "{0}: Path of Building 2 does not have “{1}”.": "{0}: в Path of Building 2 нет «{1}».",
+    "the whole item": "весь предмет",
     "Path of Building 2 does not know these gems, they are not counted: {0}.": "Path of Building 2 не знает этих камней, они не учитываются: {0}.",
     "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "Твоим записанным скиллам нужно больше Spirit, чем у тебя есть. Path of Building 2 считает все, в том числе выключенные.",
     "Lines of your gear that Path of Building 2 does not count: {0}": "Строки твоей экипировки, которые Path of Building 2 не учитывает: {0}",

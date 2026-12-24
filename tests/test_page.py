@@ -675,10 +675,10 @@ class PathOfBuilding(Page):
     def test_lines_of_an_item_in_the_language_of_the_game(self):
         """What Path of Building 2 does not know stood there in English, also if the item next to it was in German."""
         shown = self.run_page("pob-calc.js", ["pobSay", "pobHtml"], """
-            const words = { '+5 to Spirit': '+5 zu Wille', 'Belt: no “+5 to Spirit”.': 'Belt: no “+5 zu Wille”.' }, G = t => words[t] ?? t, LS = t => t.replace(/^Belt: no “(.*)”.$/, 'Gürtel ohne „$1“.');
+            const words = { '+5 to Spirit': '+5 zu Wille', 'Belt: no “+5 to Spirit”.': 'Belt: no “+5 zu Wille”.' }, G = t => words[t] ?? t, LS = t => t.replace(/^Belt: no “(.*)”.$/, 'Gürtel ohne „$1“.').replace('the whole item', 'das ganze Item');
             const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, pobInfo = {};
-            console.log(JSON.stringify([{ unknown: ['+5 to Spirit', 'New line'] }, { problems: ['Belt: no “+5 to Spirit”.'] }].map(p => pobHtml(p).match(/small">(.*?)<.div>/)[1])));""")
-        self.assertEqual(shown, ["No numbers: Path of Building 2 does not know this on the item: +5 zu Wille; New line", "Gürtel ohne „+5 zu Wille“."])
+            console.log(JSON.stringify([{ unknown: ['+5 to Spirit', 'New line'] }, { unknown: ['the whole item'] }, { problems: ['Belt: no “+5 to Spirit”.'] }].map(p => pobHtml(p).match(/small">(.*?)<.div>/)[1])));""")
+        self.assertEqual(shown, ["No numbers: Path of Building 2 does not know this on the item: +5 zu Wille; New line", "No numbers: Path of Building 2 does not know this on the item: das ganze Item", "Gürtel ohne „+5 zu Wille“."])
         for file in ("pob-calc.js", "pob-more.js", "wanted.js"):
             self.assertNotRegex((STATIC / file).read_text(encoding="utf-8"), r"[^y(]\(?LS\([^)]*problems\[0\]", file)
 

@@ -1595,6 +1595,7 @@
     "Path of Building 2: {0}: {1}": "Path of Building 2: {0}: {1}",
     "This version of Path of Building 2 is too new for the app ({0}).": "Bu Path of Building 2 sürümü uygulama için fazla yeni ({0}).",
     "{0}: Path of Building 2 does not have “{1}”.": "{0}: Path of Building 2’de “{1}” yok.",
+    "the whole item": "eşyanın tamamı",
     "Path of Building 2 does not know these gems, they are not counted: {0}.": "Path of Building 2 bu gem’leri bilmiyor, bu yüzden sayılmıyor: {0}.",
     "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "Kaydettiğin yetenekler sahip olduğundan fazla Spirit istiyor. Path of Building 2 kapattıkların dahil hepsini sayar.",
     "Lines of your gear that Path of Building 2 does not count: {0}": "Path of Building 2’nin saymadığı ekipman satırları: {0}",

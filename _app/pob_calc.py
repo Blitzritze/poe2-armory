@@ -291,13 +291,16 @@ def _rounded_apart(text: str, there: dict | None) -> int:
     return max(0, len(runes) - len(lines), *(n - 1 for n in collections.Counter(runes).values()))  # two of a rune with two lines have as many lines as runes
 
 
+WHOLE_ITEM = "the whole item"
+
+
 def item_problems(text: str, there: dict | None) -> list[str]:
     """What the game says on the item and Path of Building 2 does not have, or has with another number. An older version can lose a whole weapon without a message."""
     item = poeitem.parse(text)
     if not item:
         return []
     if not there or not there.get("base"):
-        return ["the whole item"]
+        return [WHOLE_ITEM]
     theirs = [y for lines in there["lines"].values() for x in lines for y in x.split("\n")]
     exact, similar = {x.lower() for x in theirs}, " / ".join(map(_words, theirs))
     rows = [x for m in item["mods"] for x in map(_row, m["lines"]) if not _STATE.match(x)]

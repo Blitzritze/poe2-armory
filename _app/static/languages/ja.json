@@ -1594,6 +1594,7 @@
     "Path of Building 2: {0}: {1}": "Path of Building 2: {0}: {1}",
     "This version of Path of Building 2 is too new for the app ({0}).": "このバージョンのPath of Building 2は、アプリには新しすぎます（{0}）。",
     "{0}: Path of Building 2 does not have “{1}”.": "{0}：Path of Building 2に「{1}」がありません。",
+    "the whole item": "アイテム全体",
     "Path of Building 2 does not know these gems, they are not counted: {0}.": "Path of Building 2はこれらのジェムを知らないため、計算に含まれません：{0}。",
     "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "記録したスキルには、手持ちより多くのSpiritが必要です。Path of Building 2は、オフにしたものも含めてすべて計算します。",
     "Lines of your gear that Path of Building 2 does not count: {0}": "Path of Building 2が計算しない装備の文：{0}",

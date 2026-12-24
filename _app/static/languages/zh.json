@@ -1594,6 +1594,7 @@
     "Path of Building 2: {0}: {1}": "Path of Building 2: {0}: {1}",
     "This version of Path of Building 2 is too new for the app ({0}).": "這個版本的 Path of Building 2 對程式來說太新了（{0}）。",
     "{0}: Path of Building 2 does not have “{1}”.": "{0}：Path of Building 2 沒有「{1}」。",
+    "the whole item": "整件物品",
     "Path of Building 2 does not know these gems, they are not counted: {0}.": "Path of Building 2 不認識這些寶石，所以沒有計入：{0}。",
     "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "你記錄的技能需要的 Spirit 比你擁有的多。Path of Building 2 會全部計入，包括你關閉的技能。",
     "Lines of your gear that Path of Building 2 does not count: {0}": "Path of Building 2 沒有計入的裝備內容：{0}",
