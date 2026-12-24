@@ -54,6 +54,7 @@ ATTRS = ("str", "dex", "int")
 _ATTR_KEY = {"Strength": "str", "Dexterity": "dex", "Intelligence": "int"}
 _RES_KEY = {"Fire": "fire", "Cold": "cold", "Lightning": "lightning", "Chaos": "chaos"}
 RESI_CAP = 75
+LAST_ACT = 7  # the endgame. The penalty to the resistances does not rise any further
 
 
 def slot_type(class_: str) -> str:
@@ -639,7 +640,7 @@ def calculate(equip: dict, char: dict) -> dict:
 
     return {
         "total": t, "attributes": attr, "requirements": reqs, "act": act,
-        "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, act + 1),
+        "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, min(act + 1, LAST_ACT)),
         "life_estimated": life, "quest": q,
         "es_estimated": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
         # 2 Mana for every Intelligence and 4 for every level, before increases. Passives with “increased maximum Mana” or Energy Shield make both more: the page says “estimated”
@@ -930,7 +931,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
                            "delta": round(b - a, 2), "unit": unit})
     resi = []
     for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):
-        for e in ELEMENTS:
+        for e in ELEMENTS if act <= LAST_ACT else ():
             a, b = before[act_key][e]["value"], after[act_key][e]["value"]
             ua, ub = before[act_key][e]["uncapped"], after[act_key][e]["uncapped"]
             if ua != ub:

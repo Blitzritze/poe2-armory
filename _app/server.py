@@ -2966,7 +2966,7 @@ def char_text(z: dict) -> str:
     tight = sorted((x for x in b["requirements"] if x["attr"] != "level"), key=lambda x: x["margin"])[:4]
     for x in tight:
         lines.append(f"  Requirement {poeitem.SLOT_LABEL[x['slot']]}: {x['needs']} {x['attr']} (margin {x['margin']})")
-    for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1)):
+    for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1))[:1 if b["act"] >= poeitem.LAST_ACT else 2]:
         r = b[key]
         lines.append(f"Resistances in Act {act}: " + ", ".join(
             f"{poeitem.ELEM_NAME[e]} {r[e]['value']} (uncapped {r[e]['uncapped']})" for e in poeitem.ELEMENTS))

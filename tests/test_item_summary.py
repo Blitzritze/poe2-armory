@@ -20,7 +20,7 @@ def compared(new: dict, pob: dict | None = None, focus: list = (), char: dict = 
     for va in c["variants"]:
         if pob:
             va["pob"] = pob
-    item_summary.add(c, 3, POOL, focus)
+    item_summary.add(c, char["act"], POOL, focus)
     return c
 
 
@@ -50,6 +50,16 @@ class Summary(unittest.TestCase):
     def test_the_heaviest_comes_first(self):
         s = answer(item("Boots", "+100 to maximum Life", "+5 to Dexterity"), boots=item("Boots", "+20% to Fire Resistance", "+3 to Intelligence"))
         self.assertEqual((s["tone"], s["gains"][0]["key"], s["losses"][0]["element"], s["losses"][0]["act"]), ("mixed", "life_eq", "fire", 4))
+
+    def test_nothing_comes_after_the_endgame(self):
+        """The penalty to the resistances rises with every act and ends with -60% in the endgame. There is no “Act 8” that takes another 10%."""
+        for act, more, acts in ((7, 0, [7]), (6, -10, [6, 7])):
+            char = {**CHAR, "act": act, "other_resi": {"fire": 132 + more, "cold": 140 + more}}
+            v = compared(item("Boots"), char=char, boots=item("Boots", "+13% to Fire Resistance"))["variants"][0]
+            self.assertEqual([r["act"] for r in v["resi"]], acts)
+            self.assertEqual([(r["element"], r["before"], r["after"]) for r in v["resi"] if r["act"] == act], [("fire", 75, 72)])
+        end = poeitem.calculate({}, {**CHAR, "act": 7, "other_resi": {"cold": 140}})
+        self.assertEqual((end["resi"], end["resi"]["cold"]), (end["resi_next"], {"value": 75, "uncapped": 80}))
 
     def test_runic_ward_weighs_like_energy_shield(self):
         """Path of Building 2 adds both to what a hit has to get through."""
