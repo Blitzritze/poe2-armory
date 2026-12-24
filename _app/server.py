@@ -5974,7 +5974,7 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
             if inside:
                 texts.append(x)
         elif isinstance(x, dict):
-            if x.get("rarity") == "Rare":
+            if x.get("rarity") == "Rare" and x.get("base") != "":  # not identified yet: its name is only its base
                 rare.add(x.get("name"))
             for k, v in x.items():
                 walk(v, inside or k in AI_TEXTS)
@@ -5989,9 +5989,9 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
     if translation.answer_code() == "en":
         s = read_skills()
         own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
-    rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare"}
+    rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare" and i["base"]}
     known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
-    rare.update(re.findall(r"^Rarity: Rare\n(.+)", known, re.M))  # an answer names items that do not come with it
+    rare.update(re.findall(r"^Rarity: Rare\n(.+)\n(?!-)", known, re.M))  # an answer names items that do not come with it
     return game_language.names_in("\n".join(texts), d, own, rare)
 
 
