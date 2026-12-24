@@ -176,10 +176,14 @@ class Dictionary(unittest.TestCase):
         text = "Dex-Falle: Körperrüstung (Grim Entangle) braucht 31, du hättest nur noch 27. Entangle"
         self.assertEqual(gl.names_in(text, self.d, None, {"Grim Entangle"}), {"Grim Entangle": "Grim Entangle", "Entangle": "Umschlingung"})
         worn = {"body": poeitem.parse("Item Class: Body Armours\nRarity: Rare\nGrim Entangle\nRusted Cuirass"), "boots": None}
-        with mock.patch.object(server, "read_gear", lambda: (worn, {})), mock.patch.object(server.translation, "answer_code", lambda: "de"):
+        with tempfile.TemporaryDirectory() as t, mock.patch.multiple(server, C=server.Paths(Path(t)), read_gear=lambda: (worn, {})), mock.patch.object(server.translation, "answer_code", lambda: "de"):
             self.assertEqual(server.names_of_game({"warnings": ["(Grim Entangle)"]}, self.d), {"Grim Entangle": "Grim Entangle"})
             kept = [{"item": {"name": "Storm Entangle", "rarity": "Rare"}, "ai": "Storm Entangle, Entangle"}]
             self.assertEqual(server.names_of_game({"kept": kept}, self.d), {"Storm Entangle": "Storm Entangle", "Entangle": "Umschlingung"})
+            for n, save in enumerate((server.new_drop, lambda x: server.write_kept([{"id": "1", "text": x}]), lambda x: server.put_in_archive([("2026-12-24 01:00:00", x)]))):
+                name = f"Gale{'e' * n} Entangle"  # an answer of the AI comes without the item it is about
+                save(f"Item Class: Gloves\nRarity: Rare\n{name}\nFirm Bracers")
+                self.assertEqual(server.names_of_game({"answer": f"### {name}\n{name}, Entangle"}, self.d), {name: name, "Entangle": "Umschlingung"})
 
     def test_the_name_of_the_last_copied_item(self):
         """The hint of the light at the top said “Last copied: Sapphire Ring” in a German game."""

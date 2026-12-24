@@ -5980,6 +5980,8 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
         s = read_skills()
         own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
     rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare"}
+    known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
+    rare.update(re.findall(r"^Rarity: Rare\n(.+)", known, re.M))  # an answer names items that do not come with it
     return game_language.names_in("\n".join(texts), d, own, rare)
 
 
