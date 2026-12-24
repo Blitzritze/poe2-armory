@@ -311,6 +311,15 @@ class ExampleCharacter(Profile):
         skills = {s["name"] for s in json.loads((introduction.EXAMPLE / "skills.json").read_text(encoding="utf-8"))["skills"]}
         self.assertLessEqual({s["name"] for s in introduction.numbers("pob_wanted")["skills"]}, skills)
 
+    def test_the_page_can_read_the_recorded_numbers(self):
+        """They are written down once and not made anew with the app. After a change of their form the tour had no numbers for the skills."""
+        skills = introduction.numbers("pob_supports")["skills"]
+        shown = Page.run_page(self, "pob-more.js", ["pobTotal", "pobBetter"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, G = esc, percentSpan = x => `+${x}%`, pobSide = () => [];
+            return pobBetter(given.filter(o => o.effect)).replace(/<[^>]+>/g, '');""", *([{k: o[k] for k in ("name", "effect", "replaces", "guide")} for o in s["others"]] for s in skills.values()))
+        self.assertEqual([sum(bool(o["effect"]) for o in s["others"]) for s in skills.values()], [t.count(" · ") + 1 if t else 0 for t in shown])
+        self.assertTrue(any("(instead of " in t for t in shown), "one takes the place of another")
+
     def test_it_has_always_just_played(self):
         now = datetime(2027, 3, 5, 9, 30)
         folder = introduction.build(self.base / "later", now)
