@@ -68,6 +68,19 @@ def plain(x) -> str:
     return re.sub(r"\s+", " ", x).strip()
 
 
+_NO_TEXT = re.compile(r" \[-?\d+(?:,-?\d+)*\]$")  # the game has no words for this effect, so poe2db shows its internal name: “companions gain onslaught when you parry [1]”
+
+
+def _in_words(lines: list[str]) -> list[str]:
+    """Internal names only stay if there is nothing else."""
+    return [z for z in lines if not _NO_TEXT.search(z)] or lines
+
+
+def _mod(x) -> str:
+    """The text of a modifier as the game shows it. “[Impales]” is its own mark for a word it explains."""
+    return re.sub(r"\[([A-Z]\w*)\]", r"\1", " / ".join(_in_words(plain(x).split(" / "))))
+
+
 def page_list(catalog: str) -> list[str]:
     return sorted(set(re.findall(r'href="/us/([^"#]+)#ModifiersCalc"', catalog)))
 
@@ -91,7 +104,7 @@ def read_page(text: str) -> dict:
         out = []
         for a in kinds:
             for x in j.get(a) or []:
-                e = [plain(x["Name"]), int(x["ModGenerationTypeID"]), int(x["Level"]), list(x["ModFamilyList"]), plain(x["str"])]
+                e = [plain(x["Name"]), int(x["ModGenerationTypeID"]), int(x["Level"]), list(x["ModFamilyList"]), _mod(x["str"])]
                 if e not in out:
                     out.append(e)
                     if a == "normal":
@@ -825,15 +838,12 @@ def bones_for(item: dict, has: dict) -> list[dict]:
     return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and level > GNAWED_UP_TO or n.startswith("Ancient") and level < ANCIENT_FROM)]
 
 
-_NO_TEXT = re.compile(r" \[-?\d+\]$")  # the game has no words for this effect, so poe2db shows its internal name: “companions gain onslaught when you parry [1]”
-
-
 def runes_for(page: str) -> dict[str, str]:
     """{rune: what it does on this kind of item}, in the words of the game. poe2db has two entries for the same one if a buckler is a shield as well."""
     found: dict[str, list[str]] = {}
     for n, text in data()["pages"][page]["sockets"]:
         found.setdefault(n, []).extend(text.split(" / "))
-    return {n: " / ".join(dict.fromkeys([z for z in lines if not _NO_TEXT.search(z)] or lines)) for n, lines in found.items()}
+    return {n: " / ".join(dict.fromkeys(_in_words(lines))) for n, lines in found.items()}
 
 
 def _amounts(lines: list[str]) -> dict[str, tuple[float, ...]]:
@@ -922,7 +932,8 @@ def compare_data(old: dict, new: dict) -> list[dict]:
         for part in ("normal", "essence", "perfect"):
             a, b = {}, {}
             for target, source in ((a, old[page]), (b, new[page])):
-                for e in source.get(part, []):
+                for *e, text in source.get(part, []):
+                    e.append(_mod(text))  # data from before still has the internal names
                     target.setdefault(_key(e), []).append((e[4], e[2]))
             for k in sorted(set(a) | set(b)):
                 va, vb = sorted(a.get(k, [])), sorted(b.get(k, []))

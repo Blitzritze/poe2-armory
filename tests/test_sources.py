@@ -140,6 +140,17 @@ class Lists(Folder):
         less = self.load({**self.SPLIT, "Idol": []})["changes"]
         self.assertEqual([(c["name"], c["kind"], len(c["pages"])) for c in less], [("Fox Idol", "removed", 50)], "a real change is still reported")
 
+    def test_internal_names_are_no_part_of_a_modifier(self):
+        """The page shows them where the game has no words. With them, every Time-Lost jewel with a larger radius contradicted the data."""
+        larger = {**self.MOD, "Name": "Greater", "ModFamilyList": ["Radius"], "str": "Upgrades Radius to Medium<br>local jewel effect base radius [150]"}
+        impales, only = {**self.MOD, "Name": "Hale", "str": "[Impales] (1—2) times on Hit"}, {**self.MOD, "str": "minion area of effect +% [3,6]"}
+        page = gamedata.read_page("new ModsView(" + json.dumps({"normal": [larger, impales, only]}) + ");")
+        self.assertEqual([m[4] for m in page["normal"]], ["Upgrades Radius to Medium", "Impales (1-2) times on Hit", "minion area of effect +% [3,6]"], "the last one has nothing else")
+        before = {"normal": [["Greater", 1, 1, ["Radius"], "Upgrades Radius to Medium / local jewel effect base radius [150]"], *page["normal"][1:]]}
+        self.assertEqual(gamedata.compare_data({"Time-Lost_Ruby": before}, {"Time-Lost_Ruby": page}), [], "nothing has changed in the game")
+        gamedata._write("mods.json", {"format": gamedata.FORMAT, "pages": {"Time-Lost_Ruby": page}, "bases": {}})
+        self.assertEqual(gamedata.conflicts(poeitem.parse('Item Class: Jewels\nRarity: Rare\nDoom Glance\nTime-Lost Ruby\n--------\nItem Level: 80\n--------\n{ Prefix Modifier "Greater" (Tier: 1) }\nUpgrades Radius to Medium')), [])
+
     def test_a_list_that_is_gone_is_no_change_of_the_game(self):
         self.load(self.ONE)
         with self.assertRaisesRegex(RuntimeError, "only 0 instead of 12 mods.*old data stays"):
