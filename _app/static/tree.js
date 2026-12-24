@@ -749,7 +749,7 @@ async function readScreenshot(kind, picture, button) {
     const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? target : undefined });
     rememberImport(id, a);
     loaded(a);
-    const name = k => TREE.K[k]?.n || k;
+    const name = k => TREE.K[k]?.name || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);
     const added = a.import.added, path = a.import.removed;
     TREE.message = L`<span class="good">${a.import.recognised} allocated nodes recognised (${esc(LS(a.import.source))}).</span> ` +

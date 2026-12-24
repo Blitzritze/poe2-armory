@@ -349,6 +349,15 @@ class Tree(Page):
         druid = ["Druid", "1", "3", "1235", "1"]
         self.assertEqual(r, [[[*druid, 1], [*druid, 1], ["Witch", "2", None, "125", "2", 2], ["Witch", "2", "4", "1245", "2", 3], 1, None, None, "background-witch"]] * 2)
 
+    def test_names_after_a_screenshot(self):
+        """They were English in a game in another language, next to a tree with its names."""
+        r = self.run_page("tree.js", ["readScreenshot"], """
+            const L = (x, ...v) => typeof x === 'string' ? x : String.raw({ raw: x }, ...v), LS = L, esc = L, rest = () => {}, targetKey = () => 'final', saveNow = rest, rememberImport = rest, loaded = rest, renderTreePage = rest, fitView = rest, draw = rest;
+            const node = (n, name, t = 'notable') => ({ n, name, t }), TREE = { K: { 1: node('Raw Power', 'Rohe Kraft'), 2: node('Mana', 'Mana', 'normal'), 3: node('Clarity', 'Klarheit', 'keystone') } };
+            const api = async () => ({ import: { recognised: 2, source: 'Screenshot', added: ['1', '2'], removed: ['3'], whole: true } });
+            return readScreenshot('current', {}, null).then(() => TREE.message.replace(/<[^>]+>/g, ''));""", 1)[0]
+        self.assertIn("+2 new: Rohe Kraft. −1 removed: Klarheit.", r)
+
     def test_an_ascendancy_with_the_passives_of_another(self):
         """The Abyssal Lich has those of the Lich, and a picture of its own in the middle"""
         r = self.run_page("tree.js", ["ownTree", "prepare"], """
