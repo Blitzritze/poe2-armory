@@ -72,7 +72,7 @@ class Pretended:
             items = {s: there(text_of(code["items"][i]).strip().replace(" - ", " — ")) for s, i in code["item_sets"][0]["slots"].items()}
             items.pop(self.lost, None)
             groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
-            return {"stats": self.stats, "items": items, "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
+            return {"stats": self.stats, "items": items or [], "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
         skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "EnemyDamage": 80, "Speed": 1.5, "TotalDot": 0}
         if command == "ignored":
             return {"lines": {"b": ["Plants are nice"], "11": ["Something of an allocated passive"]}}
@@ -471,6 +471,13 @@ class Calculating(unittest.TestCase):
         while (r := question()) is None and time.monotonic() < end:
             time.sleep(.005)
         return r
+
+    def test_a_character_who_wears_nothing(self):
+        """A new one. The bridge sends an empty table as a list, and the app said that Path of Building 2 does not start."""
+        for gear, lost, problem in (({}, "", []), ({"ring1": RING}, "Ring 1", ["Ring 1: Path of Building 2 does not have"])):
+            with self.subTest(gear=gear), mock.patch.object(self.process, "lost", lost):
+                known = self.until(lambda: self.c.character(self.asked(gear)))
+                self.assertEqual(([x[:len(problem[0])] for x in known["problems"]] if problem else known["problems"], self.reports), (problem, []))
 
     def test_an_item(self):
         a = self.asked()

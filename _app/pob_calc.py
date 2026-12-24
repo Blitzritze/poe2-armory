@@ -720,6 +720,8 @@ class Calculator:
             return self.loaded[1]
         self.loaded = None
         answer = self.process.ask("load", xml)
+        if answer.get("items") == []:  # who wears nothing: an empty table of Lua arrives as a list
+            answer["items"] = {}
         self.loaded = (xml, answer)
         return answer
 
