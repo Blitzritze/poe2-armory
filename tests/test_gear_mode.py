@@ -158,7 +158,7 @@ class GearMode(unittest.TestCase):
     def test_another_mode_ends_it(self):
         """With “Record supports” of a skill both were on, and a belt you found replaced the one you wear."""
         with self.page() as post:
-            for path, data in (("vendor/mode", {"on": True}), ("keep/mode", {"on": True}), ("skills/mode", {"on": True}), ("skills", {"action": "target", "id": "weapon"})):
+            for path, data in (("vendor/mode", {"on": True}), ("keep/mode", {"on": True}), ("stash/mode", {"on": True}), ("skills/mode", {"on": True}), ("skills", {"action": "target", "id": "weapon"})):
                 with self.subTest(path):
                     server.gear_mode(True)
                     post(path, data)

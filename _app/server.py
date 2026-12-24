@@ -6637,6 +6637,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
             if u == "/api/stash/mode":
                 STATUS["stash_mode"] = bool(d.get("on"))
+                if d.get("on"):
+                    gear_mode(False)
                 return self._json({"ok": True, "stash_mode": STATUS["stash_mode"]})
             if u == "/api/stash/set":
                 set_stash(str(d["name"]), int(d["amount"]))
