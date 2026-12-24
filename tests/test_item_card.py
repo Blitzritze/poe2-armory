@@ -70,6 +70,12 @@ class Server(unittest.TestCase):
         self.assertEqual((c["tag"], c["notes"][0]), ("Market · 5 Exalted Orb", "You have 2 Exalted Orb, that is not enough."))
         self.assertEqual(self.show(it, {"Exalted Orb": "Erhabene Sphäre"})["content"]["tag"], "Market · 5 Erhabene Sphäre", "as it is called in the game")
 
+    def test_the_class_in_a_remark(self):
+        """“Bows: not a weapon for your build according to the guide.” stood in English above an item called “Bögen”."""
+        with mock.patch.dict(CHAR, {"relevant_weapons": ["Wands"]}):
+            c = self.show(item("Bows"), {"Bows": "Bögen"})["content"]
+        self.assertEqual((c["class"], c["notes"]), ("Bögen", ["Bögen: not a weapon for your build according to the guide."]))
+
     def test_modes_only_say_where_it_went(self):
         c = self.show(item("Boots"), target="Gear: Boots", compared=False)["content"]
         self.assertEqual((c["target"], c["variants"]), ("Gear: Boots", []))

@@ -424,6 +424,12 @@ class Card(Page):
                               [True, "Caster's Bone Wand of Havoc statt Bone Wand, Ring (Tier 1)"], [True, None], [False, "Bone Wand"])
         self.assertEqual(shown, ["Caster's Bone Wand of Havoc statt Knochenzauberstab, Ring (Stufe 1)", "", "Bone Wand"])
 
+    def test_only_whole_words_are_names(self):
+        """“Spark” in “Sparks” became “Funkes”. The AI also writes ’ in a name."""
+        names = {"Spark": "Funke", "Caster's Focus": "Fokus des Zauberers"}
+        shown = self.run_page("card.html", ["inGame"], f"const names = {json.dumps(names)}; return inGame(given);", "Spark: more Sparks for the Caster’s Focus", "Caster's Focus, Spark-like")
+        self.assertEqual(shown, ["Funke: more Sparks for the Fokus des Zauberers", "Fokus des Zauberers, Spark-like"])
+
 
 class Busy(Page):
     def test_the_page_only_waits_for_its_own_questions(self):
@@ -596,6 +602,12 @@ class WordsOfTheGame(Page):
         price = {"quantity": 5, "name": "Exalted Orb", "short": "exalted", "display": "5 Exalted Orb", "raw": "~b/o 5 exalted", "has": 2, "affordable": False}
         shown = self.run_page("app.js", ["marketChip"], self.NEEDED + "return text(marketChip(given));", price, {**price, "name": None, "short": "mark", "display": "5 mark", "has": None, "affordable": None})
         self.assertEqual(shown, ["Market · 5 Erhabene Sphäre (you have 2: not enough)", "Market · 5 mark (stock unknown)"])
+
+    def test_a_remark_about_the_weapon(self):
+        """It starts with the class of the item. Only there it is replaced: “Rings” is also a German word."""
+        shown = self.run_page("app.js", ["remark"], """const G = t => ({ Bows: 'Bögen' })[t] ?? t, LS = t => t.replace('not a weapon', 'keine Waffe'), namesOfGame = t => t; return remark(...given);""",
+                              ["Bows: not a weapon", "Bows"], ["Requires Bows: 5", "Bows"], ["Bows: not a weapon", "Rings"])
+        self.assertEqual(shown, ["Bögen: keine Waffe", "Requires Bows: 5", "Bows: keine Waffe"])
 
     def test_the_values_of_a_base(self):
         base = {"own": "Rusted Cuirass", "own_level": 1, "own_values": [["Armour", "20"], ["Evasion Rating", "15"]], "own_implicit": [],

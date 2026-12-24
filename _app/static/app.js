@@ -379,6 +379,8 @@ function marketChip(m) {
   return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.name ? m.display.replace(m.name, G(m.name)) : m.display)}</span>` +
     ` <span class="quiet small">(${esc(status)})</span>`;
 }
+// A remark about the weapon starts with its class: “Bows: not a weapon for your build …”
+const remark = (t, cl) => namesOfGame(LS(t.startsWith(`${cl}:`) ? G(cl) + t.slice(cl.length) : t));
 function lootCard(d) {
   const it = d.item, v = d.comparison;
   if (!it) return `<div class="loot-card"><pre>${esc(d.text)}</pre></div>`;
@@ -389,7 +391,7 @@ function lootCard(d) {
   let r = state ? `<div class="cmp-header">${state}</div>` : '';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
     ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}.<span data-ai> The AI also gets the item before the craft and its own recommendation.</span></div>`;
-  r += v.notes.map(h => `<div class="note">${esc(namesOfGame(LS(h)))}</div>`).join('');
+  r += v.notes.map(h => `<div class="note">${esc(remark(h, it.class))}</div>`).join('');
   const equip = (slot, cls = 'small', text = '') => `<button class="button ${cls}" data-action="equip" data-id="${d.id}" data-slot="${slot}" title="${esc(`${forSale ? L('Bought: equip as') : L('Equip as')} ${LS(S.slot_label[slot])}`)}">` +
     `${text || (forSale ? L('Bought: equip') : L('Equip', 'button'))}</button>`;
   for (const va of v.variants) {

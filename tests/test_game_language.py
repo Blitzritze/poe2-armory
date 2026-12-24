@@ -159,9 +159,8 @@ class Dictionary(unittest.TestCase):
         self.assertEqual([(shown.get(k), v) for k, v in b["best_values"]], [("Rüstung", "80"), ("Ausweichwert", "70")])
 
     def test_item_classes_in_a_text(self):
-        """The remark about a weapon that the build does not use starts with its class. It stayed “Bows” in every language."""
-        self.assertEqual(gl.names_in("Rings: laut Guide keine Waffe deines Builds.", self.d), {"Rings": "Ringe"})
-        self.assertEqual(gl.names_in("Rings are not for your build.", self.d, set()), {}, "a normal word of an English sentence")
+        """“Rings” is also a German word: “das Leben des Rings” became “das Leben des Ringe”."""
+        self.assertEqual(gl.names_in("Das Leben des Rings ist besser. Rings: für den zweiten Ringslot.", self.d), {})
 
     def test_names_of_magic_items_stay_whole(self):
         """“Caster's Bone Wand of Havoc”: not only the part in the middle is replaced."""
