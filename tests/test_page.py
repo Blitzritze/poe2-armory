@@ -747,11 +747,11 @@ class PathOfBuilding(Page):
             const pobPoll = (name, path, tab, show) => show({ pob: { problems: [] }, skills: { s1: { own: given.own, others: given.others } } });
             const SKILLS = { groups: [{ id: 's1', info: { sockets: given.sockets }, supports: Object.keys(given.own) }] };
             eval(code.match(/^window\.pobSkills = [^]*?^}\);/m)[0]); window.pobSkills();
-            return [boxes['.sk-better'].innerHTML, boxes['.sk-best'].innerHTML];""", *({"sockets": n, "own": o, "others": others} for n, o in ((2, own), (3, own), (2, {}), (0, {}))))
+            return [boxes['.sk-better'].innerHTML, boxes['.sk-best'].innerHTML];""", *({"sockets": n, "own": o, "others": others} for n, o in ((2, own), (3, own), (2, {}), (0, {}), (0, own))))
         self.assertEqual(shown[0], [["Seal", "Siege"], ["Seal"]], "all sockets are taken: better than Echo, or in place of Heft")
         self.assertEqual(shown[1], [["Seal", "Focus", "Siege"], ["Seal"]], "a socket is free")
         self.assertEqual(shown[2], [["Seal", "Focus", "Siege"], ["Seal"]], "no support yet")
-        self.assertEqual(shown[3], [["Siege"], ["Siege"]], "no socket, nothing to put in")
+        self.assertEqual(shown[3:], [shown[2], shown[0]], "a gem from an export code: how many sockets it has is not known. Without a support one is free, otherwise nobody can say")
 
     def test_half_a_percent_has_a_number(self):
         """From half a percent on the server says that a modifier helps. The page added damage and speed without rounding like the server, so 0.5% had no number and 1.5% was “+1%”."""
