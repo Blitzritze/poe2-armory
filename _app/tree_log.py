@@ -161,7 +161,7 @@ class World:
         """The tree at the beginning of the sitting and after each click."""
         out = [self.nodes]
         for c in self.clicks:
-            out.append(tree.step(out[-1], *c) or out[-1])
+            out.append(out[-1] if (after := tree.step(out[-1], *c)) is None else after)  # without the last point the tree is empty
         return out
 
     def shown(self, tree: "Follower") -> dict:

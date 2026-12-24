@@ -100,6 +100,18 @@ class Clicks(unittest.TestCase):
         self.click("+c -c +x")
         self.assertEqual((self.nodes(), self.question()), ("a b x", None))
 
+    def test_everything_taken_back(self):
+        """The last point stayed, because a tree without points counted as an impossible one."""
+        self.click("-b -a")
+        self.assertEqual((self.nodes(), self.question()), ("a b", ("a b", "")))
+        self.click("").answer(True)
+        self.assertEqual((self.nodes(), self.question()), ("", None))
+        self.setUp()
+        self.current["nodes"] = {"a": "main", "o1": "main"}
+        self.click("-o1 -a +p1")
+        self.click("").answer(True)
+        self.assertEqual(self.nodes(), "p1", "everything again, with another ascendancy")
+
     def test_a_rebuild_is_open_until_you_answer(self):
         self.click("-b +x +y")
         self.assertEqual((self.nodes(), self.question()), ("a b", ("b", "x y")))
