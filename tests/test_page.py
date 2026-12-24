@@ -63,6 +63,18 @@ class Patches(Page):
         self.assertEqual(shown, [["", False], ["!", False]])
 
 
+class GameData(Page):
+    def test_the_version_of_the_passive_tree(self):
+        said = self.run_page("tree.js", ["treeVersion"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => x, shortTime = x => x, v = treeVersion(given);
+            return [v.text, v.old];""", {"version": None, "wanted": "1.0.1", "ok": None, "points": []}, {"version": "1.0.0", "wanted": "1.0.1", "ok": None, "points": []},
+                             {"version": "1.0.1", "wanted": "1.0.1", "ok": True, "points": [], "time": "today"}, {"version": "1.0.1", "wanted": "1.0.1", "ok": None, "points": []},
+                             {"version": "1.0.1", "wanted": "1.0.1", "ok": False, "points": ["GGG has released version 1.0.2, the app uses 1.0.1"], "time": "today"})
+        self.assertEqual([old for _, old in said], [False, True, False, False, True])
+        for (text, _), there in zip(said, ("", "Version 1.0.1 is not there yet", "newest one from Grinding Gear Games · checked today", "Not compared", "version 1.0.2, the app uses 1.0.1. It comes with an update")):
+            self.assertIn(there, text)
+
+
 class Setup(Page):
     def test_nothing_opens_while_the_setup_is_loading(self):
         """The page looks for new features right after it has started the setup. Their introduction came first, and then the window with the tour did not open."""

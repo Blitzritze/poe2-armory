@@ -256,7 +256,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
         <div class="tree-legend">
           <span><i style="background:#e8c56b"></i>allocated</span><span><i class="ring" style="border-color:#5aaaff"></i>missing from target</span>
           <span><i class="ring" style="border-color:#ff9a3c"></i>not in target</span><span><i style="background:#ef7560"></i>Set 1</span><span><i style="background:#5fd18c"></i>Set 2</span>
-          <span id="tree-asc"></span>
+          <span id="tree-asc"></span><span id="tree-version"></span>
         </div>
         <div id="tree-loading" class="tree-loading" hidden>Loading passive tree …</div>
       </div>
@@ -391,6 +391,7 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
             <div class="set-row"><span><span><span>Newest patch</span> <b id="patch-latest"></b></span><span class="quiet small">Evaluated up to <span id="patch-status"></span></span><span id="patch-new" class="small"></span></span>
               <span class="set-control"><button class="button small" id="patch-check">Check now</button><button class="button gold small" id="patch-evaluate" data-ai hidden>Evaluate with AI</button></span></div>
             <div id="patch-message" class="small"></div>
+            <div class="set-row"><span title="Not every patch changes the passive tree. A new one comes with an update of the app."><span><span>Passive Tree</span> <b id="tree-from"></b></span><span id="tree-from-info" class="quiet small"></span></span></div>
             <div class="set-row"><span><span><span>Game data</span> <b id="sd-status"></b></span><span id="sd-info" class="small"></span></span>
               <span class="set-control"><button class="button small" id="sd-check" title="Reloads the mod data and checks the app’s fixed lists. Takes about a minute.">Check game data</button></span></div>
             <details class="knowledge" data-open="patch-summary"><summary>What the app knows about the patches</summary><div id="patch-md" class="md"></div>

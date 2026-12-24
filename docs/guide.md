@@ -549,6 +549,8 @@ The language applies to everything, including the answers of the AI. **Automatic
 
 **Patches:** every 6 hours the app looks for new patches and hotfixes on poe2db.tw. **Newest patch** is what the game has, **Evaluated up to** is what the AI knows. If the notes of a patch are out before the patch, the app only says when it comes, and uses them from then on. **Evaluate with AI** adds what matters for your build, the first time from the newest version, and **What the app knows about the patches** shows the result. You can also put patch notes as a file into the `patchnotes` folder.
 
+**Passive Tree** says which version of the game the tree of the app is from, and whether it is the newest one of Grinding Gear Games. The version is also below the tree in the Passive Tree tab. Not every patch changes the tree, so it can be older than the newest patch. If there is a newer one, it comes with an update of the app, and the version is highlighted until then.
+
 **Game data** says when the app last loaded the modifiers, and whether anything contradicts the game. **Check game data** does it right away. See [Game data and images](#game-data-and-images).
 
 ## Updates

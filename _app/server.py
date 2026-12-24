@@ -2700,6 +2700,7 @@ def facts_tree() -> list[str]:
         raise RuntimeError(f"Page {page} has a different structure now")
     number = lambda v: gamedata.patch_order((v, 0))  # noqa: E731
     new = max(found, key=number)
+    gamedata.set_status(tree_checked={"version": tree.VERSION, "time": now()})
     return [f"GGG has released version {new}, the app uses {tree.VERSION}"] if number(new) > number(tree.VERSION) else []
 
 
@@ -2708,24 +2709,35 @@ FACTS = [("Quest rewards", "poe2db.tw", facts_quests), ("Areas", "poe2db.tw", fa
          ("Passive Tree", "GGG", facts_tree)]
 
 
-def check_facts() -> list[dict]:
-    """[{"topic", "source", "ok": True/False/None, "points"}]; None = cannot be checked right now."""
-    out = []
+def check_facts(only: str = "") -> list[dict]:
+    """[{"topic", "source", "ok": True/False/None, "points"}]; None = cannot be checked right now. only: this topic, the others stay as they are."""
+    out, known = [], {f["topic"]: f for f in gamedata.status().get("facts") or []}
     for topic, source, f in FACTS:
+        if only and topic != only:
+            out += [known[topic]] if topic in known else []
+            continue
         try:
             points = f()
             out.append({"topic": topic, "source": source, "ok": not points, "points": points[:20]})
         except Exception as e:  # noqa: BLE001 - one source must not hold up the others
             out.append({"topic": topic, "source": source, "ok": None, "points": [f"could not be checked: {str(e)[:200]}"]})
-    gamedata.set_status(facts=out, facts_time=now())
+    gamedata.set_status(facts=out, **({} if only else {"facts_time": now()}))
     return out
+
+
+def tree_version() -> dict:
+    """Which passive tree is in use, and whether it is the newest one of GGG. "ok" is None as long as this has not been compared."""
+    s, version = gamedata.status(), tree.stored_version()
+    checked = s.get("tree_checked") or {}
+    fact = next((f for f in s.get("facts") or [] if f["topic"] == "Passive Tree"), None) if checked.get("version") == version == tree.VERSION else None
+    return {"version": version, "wanted": tree.VERSION, "ok": fact and fact["ok"], "points": fact["points"] if fact and fact["ok"] is False else [], "time": checked.get("time") if fact else None}
 
 
 def game_data_short() -> dict:
     s = gamedata.status()
     known = {**(gamedata.data().get("pages") or {}), **(gamedata.data().get("bases") or {})}
     unread = {old: [p for p in s.get("unreadable") or {} if (p in known) == old] for old in (True, False)}
-    return {"checked": s.get("checked"), "failed": s.get("failed"), "old_pages": unread[True], "missing_pages": unread[False], "warnings": len(s.get("conflicts") or []) + len(s.get("affected") or [])
+    return {"checked": s.get("checked"), "failed": s.get("failed"), "old_pages": unread[True], "missing_pages": unread[False], "tree": tree_version(), "warnings": len(s.get("conflicts") or []) + len(s.get("affected") or [])
             + sum(1 for f in s.get("facts") or [] if f["ok"] is False), **(STATUS.get("game_data") or {"running": False})}
 
 
@@ -2739,6 +2751,9 @@ def load_tree() -> None:
             tree.ensure(progress=show)  # it knows the classes
         tree.ensure((tree.find_class(read_char().get("class", ""))[0] or {}).get("name", "Druid"), show)
         tree_texts(load=True)
+        s = gamedata.status()
+        if s.get("facts") and (s.get("tree_checked") or {}).get("version") != tree.VERSION == tree.stored_version():  # an update of the app has brought this tree, the last comparison was about the old one
+            check_facts("Passive Tree")
     except Exception as e:  # noqa: BLE001 - next attempt in the loop
         failed = True
         translation.report(f"Passive tree: {e}")

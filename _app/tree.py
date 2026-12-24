@@ -245,6 +245,14 @@ def node_ids() -> dict[str, str]:
     return {n["id"]: k for k, n in json.loads((DIR / "data.json").read_text(encoding="utf-8"))["nodes"].items() if n.get("id")}
 
 
+def stored_version() -> str | None:
+    """Of the tree that is in use, None without one. It is an older one than VERSION as long as the new one could not be loaded."""
+    try:
+        return compact().get("version") if existing() else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def compact_bytes() -> bytes:
     compact()
     return (DIR / "compact.json").read_bytes()

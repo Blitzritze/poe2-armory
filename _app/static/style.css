@@ -361,6 +361,7 @@ input[type=checkbox] { accent-color: #b8914e; }
 .tree-legend i { display: inline-block; width: 16px; height: 4px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
 .tree-legend i.ring { width: 10px; height: 10px; border: 2px solid; border-radius: 50%; background: none; }
 #tree-asc { color: #c9a8e8; }
+#tree-version { margin: 0; pointer-events: auto; cursor: help; }
 .tree-loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--gold); background: #05070ad9; }
 .tree-sidebar { display: flex; flex-direction: column; gap: 10px; height: 0; min-height: 100%; }  /* as high as the tree, never higher */
 .tree-count { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .tree-count b { font-size: 17px; }

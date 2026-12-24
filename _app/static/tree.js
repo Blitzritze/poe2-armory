@@ -651,7 +651,24 @@ function renderTreePage() {
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
   if (window.pobTree) window.pobTree();
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
+  drawTreeVersion();
 }
+// Is this the passive tree of the game as it is now? After a patch nobody should have to wonder. In the tree and in the settings
+function treeVersion(t) {
+  if (!t.version) return { text: '', old: false };
+  if (t.version !== t.wanted) return { text: L`Version ${t.wanted} is not there yet. The app loads it at the start and tries again every six hours.`, old: true };
+  if (t.ok === false) return { text: `${t.points.map(LS).join('; ')}. ${L('It comes with an update of the app.')}`, old: true };
+  return { text: t.ok ? L`The newest one from Grinding Gear Games · checked ${shortTime(t.time)}` : L('Not compared with the newest one from Grinding Gear Games yet'), old: false };
+}
+window.drawTreeVersion = () => {
+  const t = S?.game_data?.tree || {}, { text, old } = treeVersion(t);
+  $('#tree-from').textContent = t.version || L('not loaded yet');
+  $('#tree-from-info').textContent = text;
+  $('#tree-from-info').className = `${old ? 'note' : 'quiet'} small`;
+  $('#tree-version').textContent = t.version ? L`Tree ${t.version}` : '';
+  $('#tree-version').title = text;
+  $('#tree-version').className = old ? 'note' : '';
+};
 const nodeCount = ids => { const n = new Map(); for (const k of ids) { const x = TREE.K[k]?.name || k; n.set(x, (n.get(x) || 0) + 1); } return [...n].map(([x, a]) => esc(x) + (a > 1 ? ` ×${a}` : '')).join(', '); };
 const changedNodes = q => [[q.gone, '−', 'minus'], [q.new, '+', 'plus']].map(([ids, sign, cls]) => ids.length ? `<div class="small"><b class="${cls}">${sign}${ids.length}</b> ${nodeCount(ids)}</div>` : '').join('');
 // Above the three parts, so that nobody misses it: open questions, what does not fit, a pasted image and the result of reading

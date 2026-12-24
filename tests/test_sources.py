@@ -348,6 +348,26 @@ class Tree(Folder):
         self.assertEqual(tree.node_ids()["node2505"], "2505")
         self.assertFalse((self.dir / "new").exists())
 
+    def test_the_app_says_which_tree_it_has_and_whether_it_is_the_newest(self):
+        answers = []
+
+        def commits(*a, **k):
+            return io.BytesIO(json.dumps([{"commit": {"message": m}} for m in answers]).encode())
+        with mock.patch.object(gamedata, "DIR", self.dir), mock.patch.object(server.network, "urlopen", commits), mock.patch.multiple(server, tree_texts=mock.Mock(), read_char=dict, OFFLINE=False):
+            short = lambda: [server.tree_version()[k] for k in ("version", "wanted", "ok")]  # noqa: E731
+            gamedata.set_status(facts=[{"topic": "Areas", "source": "x", "ok": True, "points": []}, {"topic": "Passive Tree", "source": "GGG", "ok": False, "points": ["GGG has released version 1.1.0, the app uses 1.0.0"]}],
+                                tree_checked={"version": "1.0.0", "time": "2026-12-24 10:00:00"})
+            self.assertEqual(short(), ["1.0.0", "1.1.0", None], "the new one is not there yet")
+            answers[:] = ["1.1.0", "1.0.0"]
+            server.load_tree()
+            self.assertEqual(short(), ["1.1.0", "1.1.0", True], "compared again, the old note would be wrong now")
+            self.assertEqual([f["topic"] for f in gamedata.status()["facts"]], ["Areas", "Passive Tree"])
+            answers[:] = ["1.1.1"]
+            server.load_tree()
+            self.assertEqual(short()[2], True, "not with every start")
+            server.check_facts("Passive Tree")
+            self.assertEqual((short()[2], server.tree_version()["points"]), (False, ["GGG has released version 1.1.1, the app uses 1.1.0"]))
+
     def test_the_start_of_an_ascendancy_can_have_a_working_title(self):
         tree.VERSION, self.source = "1.0.0", tree_data()
         self.source["nodes"]["2"]["name"], self.source["classes"][0]["ascendancies"][0]["name"] = "Seer", "Oracle"  # as with “Brute” and Warbringer
