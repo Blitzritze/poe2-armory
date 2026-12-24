@@ -84,7 +84,8 @@ class Profile(unittest.TestCase):
         for p in (mock.patch.object(server, "BASE", self.base), mock.patch.object(server, "C", server.Paths(self.base / "A")), mock.patch.object(server, "APP_DIR", self.base / "_app"),
                   mock.patch.object(ai, "settings_file", lambda: self.base / "armory-settings.json"), mock.patch.object(ai_accounts, "missing", lambda a, fresh=False: self.ai),
                   mock.patch.dict(server.OVERLAY, overlay), mock.patch.dict(server.EXAMPLE), mock.patch.dict(server.STATUS), mock.patch.object(server, "dictionary", lambda: None),
-                  mock.patch.dict(server._EXAMPLE, of=None, paths=None, tracker_until=0), mock.patch.object(server, "EXAMPLE_DIR", self.base / "example")):
+                  mock.patch.dict(server._EXAMPLE, of=None, paths=None, tracker_until=0), mock.patch.object(server, "EXAMPLE_DIR", self.base / "example"),
+                  *(mock.patch.object(x, "OFFLINE", True) for x in (server, server.tree, server.images))):  # otherwise the passive tree and the pages of skills are loaded, and into the folder of the app
             p.start()
             self.addCleanup(p.stop)
 
