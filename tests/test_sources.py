@@ -432,6 +432,23 @@ class Tree(Folder):
         self.assertEqual([e for e in tree.compact()["edges"] if e[0] == e[1]], [])
         self.assertEqual(tree.graph()["5"], {"4", "6"})
 
+    def test_a_notable_that_holds_a_jewel(self):
+        """Crystalline Phylactery of the Lich. The app only saw a socket: the notable was missing in the questions to the AI, in the history and among the differences."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["2"]["isAscendancyStart"] = True
+        self.source["nodes"]["3"].update(name="Crystalline Phylactery", isNotable=True, isJewelSocket=True, ascendancyId="Druid1", stats=["Can Socket a Jewel into the Phylactery"])
+        self.source["nodes"]["5"].update(name="Jewel Socket", isJewelSocket=True)
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = tree._GRAPH = None
+        K = tree.compact()["nodes"]
+        self.assertEqual(([K[k]["t"] for k in "345"], [tree.holds_jewel(k) for k in "345"]), (["notable", "normal", "jewel"], [True, False, True]))
+        now, empty = {"nodes": {"3": "main", "5": "main"}, "attributes": {}}, {"nodes": {}, "attributes": {}}
+        text = tree.summary({"current": now, "target": empty, "targets": {}, "final_target": None}, "Druid / Oracle")
+        self.assertIn("Ascendancy notables:\n- Crystalline Phylactery: Can Socket a Jewel into the Phylactery\n", text)
+        self.assertIn("Jewel sockets allocated: 2", text)
+        self.assertEqual(tree.change_text({}, now["nodes"], "Druid / Oracle"), "new: Crystalline Phylactery")
+
     def test_what_a_passive_costs_and_brings(self):
         tree.VERSION, self.source = "1.0.0", tree_data()
         for k, more in (("3", {"isFree": True}), ("4", {"isMultipleChoiceOption": True}), ("5", {"grantedPassivePoints": 1}), ("6", {"passivePointsGranted": -100, "weaponPassivePointsGranted": 100})):  # the last one only turns points into others

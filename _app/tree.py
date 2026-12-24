@@ -158,10 +158,10 @@ def _compress(d: dict) -> dict:
             t = "asc-start"
         elif n.get("isKeystone"):
             t = "keystone"
-        elif n.get("isJewelSocket"):
-            t = "jewel"
         elif n.get("isNotable"):
             t = "notable"
+        elif n.get("isJewelSocket"):
+            t = "jewel"
         elif n.get("isGenericAttribute"):
             t = "attribute"
         else:
@@ -171,6 +171,8 @@ def _compress(d: dict) -> dict:
             e["a"] = n["ascendancyId"]
         if n.get("classStartIndex") is not None:
             e["k"] = n["classStartIndex"]
+        if n.get("isJewelSocket") and t != "jewel":
+            e["j"] = 1  # a notable that holds a jewel: Crystalline Phylactery of the Lich
         if n.get("grantedPassivePoints"):
             e["p"] = n["grantedPassivePoints"]
         if n.get("isFree") or n.get("isMultipleChoiceOption"):
@@ -658,6 +660,11 @@ def _totals(ids: list[str], K: dict) -> list[str]:
     return out
 
 
+def holds_jewel(k: str) -> bool:
+    v = compact()["nodes"][k]
+    return v["t"] == "jewel" or "j" in v
+
+
 def count_nodes(nodes: dict) -> dict:
     """How many points are in use, and how many passive points this tree can have at most: a few passives of an ascendancy bring one."""
     K = compact()["nodes"]
@@ -759,9 +766,8 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
             remaining = sum(1 for k in attr if k not in b["attributes"])
             lines.append(f"Attribute nodes: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
                          f"Int +{chosen['int']}" + (f", {remaining} with an unknown choice" if remaining else "") + ")")
-        jw = [k for k in kn if K[k]["t"] == "jewel"]
-        if jw:
-            lines.append(f"Jewel sockets allocated: {len(jw)}")
+        if jewels := sum(map(holds_jewel, kn)):
+            lines.append(f"Jewel sockets allocated: {jewels}")
 
     if limits:
         most = max(count_nodes(b["nodes"])["most"] for b in (current, target))

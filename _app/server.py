@@ -4909,7 +4909,7 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     begin = {x["start"] for x in (cl, asc) if x} | tree.given(asc)
     mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")} - begin
     # Points of weapon sets share their number, and what is in a jewel socket is not known: these stay
-    removable = {k for k in mine if nodes[k] == "main" and K[k]["t"] != "jewel"}
+    removable = {k for k in mine if nodes[k] == "main" and not tree.holds_jewel(k)}
     now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
     target = set(tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"])
     margins = {}
@@ -4956,7 +4956,7 @@ def pob_ignored() -> dict:
         shown = dict(zip(K[k]["s"], values)) if values and len(values) == len(K[k]["s"]) else {}
         return {"name": name or K[k]["n"], "lines": [shown.get(x, x) for x in known["ignored"][k]], "mine": k in mine}
     rows = sorted((row(k) for k in known["ignored"] if k in K), key=lambda r: r["name"])
-    jewels = sum(K[k]["t"] == "jewel" for k in mine if k in K)  # the app does not record them, so no number contains one
+    jewels = sum(tree.holds_jewel(k) for k in mine if k in K)  # the app does not record them, so no number contains one
     return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
 
 
