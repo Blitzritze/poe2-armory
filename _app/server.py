@@ -3467,10 +3467,10 @@ def gem_data(text: str) -> dict:
 _LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )??(?:Skills|(?:Skill )?Gems)(?: with an? (Str|Dex|Int)\w+ requirement)?$")
 
 
-def level_bonuses(equip: dict) -> list[tuple[int, str, str]]:
-    """What the gear adds: “+2 to Level of all Physical Spell Skills” is (2, "physical spell", ""), “… Skills with a Strength requirement” is (2, "", "str")."""
-    bonuses = []
-    for it in equip.values():
+def level_bonuses(equip: dict, number: int = 1) -> list[tuple[int, str, str]]:
+    """What the gear adds with this weapon set: “+2 to Level of all Physical Spell Skills” is (2, "physical spell", ""), “… Skills with a Strength requirement” is (2, "", "str")."""
+    bonuses, others = [], {s for n, pair in poeitem.WEAPON_SETS.items() if n != number for s in pair}
+    for it in (it for slot, it in equip.items() if slot not in others):
         for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n"):
             z = re.sub(r"\(-?[\d.]+-[\d.]+\)", "", z.strip())
             z = re.sub(r"\s*\((?:implicit|enchant|rune|desecrated|fractured|crafted|augmented)\)$", "", z)
@@ -3549,12 +3549,14 @@ def skills_answer() -> dict:
     d = read_skills()
     z = state()
 
-    bonuses = level_bonuses(z["equip"])
+    bonuses = {n: level_bonuses(z["equip"], n) for n in poeitem.WEAPON_SETS}
+    worn_sets = [n for n, both in poeitem.WEAPON_SETS.items() if any(z["equip"].get(s) for s in both)] or [1]
 
     def group(g: dict, name: str, weapon: bool = False) -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
                                                             "requirements": {}, "colour": None, "tags": "", "effect": []}
-        info["bonus"] = gem_level_bonus(info, bonuses) if info.get("level") else 0
+        # You only hold the weapons of one set. As for the damage it is the first one the skill works with
+        info["bonus"] = gem_level_bonus(info, bonuses[(weapon_sets_for(name, z["equip"]) or worn_sets)[0]]) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it
@@ -5188,17 +5190,23 @@ def ai_skills() -> dict:
     return r
 
 
+def weapon_sets_for(skill: str, equip: dict) -> list[int] | None:
+    """The weapon sets with a weapon this skill works with. None if it needs no particular one, or if the game data do not say which."""
+    kinds = {x.strip() for x in ((gamedata.supports().get(skill) or {}).get("weapon") or "").split(",")}
+    if not kinds <= {*WEAPON_CLASSES, "Traps"}:  # “Any Melee Martial Weapon”, “Armoured Shield”
+        return None
+    return [n for n, both in poeitem.WEAPON_SETS.items() if any((equip.get(s) or {}).get("class") in kinds for s in both)]
+
+
 def weapon_needed(skill: str, equip: dict) -> str:
     """“needs a weapon: Bows (worn in weapon set 2)”. Empty if the game data do not say it."""
-    weapon = (gamedata.supports().get(skill) or {}).get("weapon")
+    weapon, sets = (gamedata.supports().get(skill) or {}).get("weapon"), weapon_sets_for(skill, equip)
     if weapon is None:
         return ""
     if not weapon:
         return "needs no particular weapon"
-    kinds = [x.strip() for x in weapon.split(",")]
-    if not set(kinds) <= {*WEAPON_CLASSES, "Traps"}:  # “Any Melee Martial Weapon”, “Armoured Shield”: the AI has to see for itself
+    if sets is None:  # the AI has to see for itself
         return f"needs a weapon: {weapon}"
-    sets = [n for n, both in poeitem.WEAPON_SETS.items() if any((equip.get(s) or {}).get("class") in kinds for s in both)]
     return f"needs a weapon: {weapon} ({'worn in weapon set ' + ' and '.join(map(str, sets)) if sets else 'NOT worn'})"
 
 

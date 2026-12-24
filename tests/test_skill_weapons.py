@@ -146,6 +146,15 @@ class Levels(unittest.TestCase):
                            ("Skills with an Intelligence requirement", (2, 2)), ("Fire Skills with a Dexterity requirement", (0, 0))):
             self.assertEqual(self.levels(amulet=f"+2(1-2) to Level of all {line}"), {"Entangle": 10 + more[0], "Fireball": 10 + more[1]}, line)
 
+    def test_only_the_weapons_of_one_set(self):
+        """The first set the skill works with. The same weapon in two sets is there twice, but it is one."""
+        self.record(self.gem("Contagion", "Spell"), self.gem("Lightning Arrow", "Attack, Projectile"))
+        gamedata.load_supports(["Contagion", "Lightning Arrow"], pause=0)
+        all_ = "+{} to Level of all Skills".format
+        self.assertEqual(self.levels(weapon=all_(2), weapon2=all_(3), weapon3=all_(5), amulet=all_(1)), {"Contagion": 13, "Lightning Arrow": 14})
+        self.assertEqual(self.levels(weapon2=all_(3)), {"Contagion": 13, "Lightning Arrow": 13}, "nothing in the first set")
+        self.assertEqual(self.levels(weapon=all_(2), offhand=all_(1), offhand2=all_(1)), {"Contagion": 13, "Lightning Arrow": 13}, "no bow at all")
+
 
 if __name__ == "__main__":
     unittest.main()
