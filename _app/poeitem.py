@@ -458,9 +458,13 @@ def total(equip: dict) -> dict:
     one, two = (values(equip.get(s)) for s in ("weapon", "offhand"))
     if one.get("dps") and two.get("dps"):  # two weapons: the attacks alternate, so it is the average and not the sum
         t.update({k: round((one.get(k, 0) + two.get(k, 0)) / 2, 2) for k in WEAPON_KEYS if k in one or k in two})
-    per_str = 1 if "Giant's Blood" in allocated() else 2  # PoE 2: 1 Str = +2 Life (checked in the game)
-    t["life_eq"] = t.get("life", 0) + per_str * t.get("str", 0)
+    t["life_eq"] = t.get("life", 0) + life_per_str() * t.get("str", 0)
     return t
+
+
+def life_per_str() -> int:
+    """PoE 2: 1 Str = +2 Life (checked in the game)"""
+    return 1 if "Giant's Blood" in allocated() else 2
 
 
 # --- Weapon sets ------------------------------------------------------------------------------------
@@ -627,7 +631,7 @@ def calculate(equip: dict, char: dict) -> dict:
     if sync.get("life") is not None and sync.get("life_from_gear") is not None:
         # +12 Life per level-up: confirmed in the game (level 36 → 37: 862 → 874)
         life = (sync["life"] + (t["life_eq"] - sync["life_from_gear"])
-                + 12 * (level - sync.get("level", level)) + (q["life"] - q_old.get("life", q["life"])))
+                + 12 * (level - sync.get("level", level)) + (q["life"] - q_old.get("life", q["life"])) + life_per_str() * (q["str"] - q_old.get("str", q["str"])))
 
     def carry_on(field, delta):
         return sync[field] + delta if sync.get(field) is not None else None

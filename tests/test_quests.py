@@ -72,6 +72,23 @@ class Choices(unittest.TestCase):
         self.assertEqual(poeitem.calculate({}, char)["attributes"]["dex"], 10)
         self.assertEqual(poeitem.quest_bonuses({"quests": campaign.apply_choices(done("tawhoa", "lightning"))[0]})["lightning"], 5)
 
+    def test_a_reward_after_the_values_were_entered(self):
+        """+5 Strength counted if the quest was done before that, and never if it came later: only Life and Spirit from quests were remembered."""
+        char = {"level": 50, "act": 4, "quests": list(rewards().values())}
+        panel = {"level": 50, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60, "resi_uncapped": {}}
+        server.sync_values(char, {}, panel)
+        for quest, pick in (("ngamahu", "str"), ("tawhoa", "dex"), ("tasalio", "int")):
+            next(q for q in char["quests"] if q["id"] == quest).update(pick=pick, done=True)
+        char["quests"] = campaign.apply_choices(char["quests"])[0]
+        c = poeitem.calculate({}, char)
+        self.assertEqual(c["attributes"], {"str": 45, "dex": 55, "int": 65})
+        self.assertEqual((c["life_estimated"], c["mana_estimated"]), (1010, 510), "2 Life for every Strength, 2 Mana for every Intelligence")
+        server.sync_values(char, {}, {**panel, "str": 45, "dex": 55, "int": 65, "life": 1010, "mana": 510})  # read again, now they are in the panel
+        c = poeitem.calculate({}, char)
+        self.assertEqual((c["attributes"], c["life_estimated"], c["mana_estimated"]), ({"str": 45, "dex": 55, "int": 65}, 1010, 510))
+        char["sync"]["quest_at_sync"] = {"life": 0, "spirit": 0}  # an older version did not say it
+        self.assertEqual(poeitem.calculate({}, char)["attributes"], {"str": 45, "dex": 55, "int": 65})
+
     def test_what_the_ai_gets(self):
         q = rewards(GUIDE)
         text = lambda i, act=4: server.quest_reward_text(q[i], act)  # noqa: E731

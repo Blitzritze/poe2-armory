@@ -5840,7 +5840,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
         "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
         "life_from_gear": t["life_eq"], "enchants": True,
         "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
-        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
+        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit", *poeitem.ATTRS)},
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
         "resi_uncapped": {e: int(uncapped.get(e) or 0) for e in poeitem.ELEMENTS},
         "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
