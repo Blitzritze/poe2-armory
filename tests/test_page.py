@@ -604,7 +604,7 @@ class Busy(Page):
 class SmallChanges(Page):
     """The server compares with two decimals, the page shows one: 0.2 → 0.18 charges per second was “0.2 → 0.2 -0”, and “-0” was on the list of what gets worse."""
     BEFORE = "const Language = { locale: 'en-GB' }, ELEM = {}, esc = x => x, LS = x => x, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x);"
-    CASES = [(.2, .18), (.2, .25), (5, 5.05), (197, 55), (1.25, 1.1), (7, 7)]
+    CASES = [(.2, .18), (.2, .25), (5, 5.05), (197, 55), (1.25, 1.1), (7, 7), (.3 - .1 - .2, .05)]  # the last one begins a little below 0
 
     def functions(self, *names):
         code = (STATIC / "app.js").read_text(encoding="utf-8")
@@ -612,7 +612,7 @@ class SmallChanges(Page):
 
     def test_in_the_list_of_all_numbers(self):
         shown = self.run_page("app.js", ["fmt", "finer", "deltaRow"], self.BEFORE.replace("esc = x => x, ", "") + "return deltaRow('', ...given).replace(/<[^>]+>/g, '');", *self.CASES)
-        self.assertEqual(shown, ["0.2 → 0.18 -0.02", "0.2 → 0.25 +0.05", "5 → 5.05 +0.05", "197 → 55 -142", "1.3 → 1.1 -0.1", "7 → 7 0"])
+        self.assertEqual(shown, ["0.2 → 0.18 -0.02", "0.2 → 0.25 +0.05", "5 → 5.05 +0.05", "197 → 55 -142", "1.3 → 1.1 -0.1", "7 → 7 0", "0 → 0.05 +0.05"])
 
     def test_in_the_answer(self):
         shown = self.run_page("loot.js", ["signed", "pointHtml"], self.functions("fmt", "finer") + "return pointHtml({ kind: 'value', label: 'x', before: given[0], after: given[1] }, true);", *self.CASES[:5])

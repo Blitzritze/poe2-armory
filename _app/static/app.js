@@ -9,7 +9,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.round(n * 10) / 10 + 0).toLocaleString(Language.locale);  // + 0: never “-0”
 // A change that one decimal would hide gets a second one: 0.2 → 0.18 charges per second
-const finer = (...changes) => (changes.some(c => c && Math.abs(c) < .1) ? n => (Math.round(n * 100) / 100).toLocaleString(Language.locale) : fmt);
+const finer = (...changes) => (changes.some(c => c && Math.abs(c) < .1) ? n => (Math.round(n * 100) / 100 + 0).toLocaleString(Language.locale) : fmt);
 const ELEM = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 const ATTR = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4,
