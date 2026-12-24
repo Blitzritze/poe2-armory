@@ -57,6 +57,43 @@ def patiently(job, *arguments):
             time.sleep(.005)
 
 
+def _between(p: Path) -> bool:
+    """While Windows replaces a file, the old one can be gone before the new one has its name. Measured up to a tenth of a second, a few times in ten thousand."""
+    try:
+        if time.time() - p.with_suffix(p.suffix + ".tmp").stat().st_mtime < 5:  # an older one was left behind by a crash
+            return True
+    except OSError:
+        pass
+    return p.exists()
+
+
+def _there(p: Path, job):
+    while True:
+        try:
+            return patiently(job)
+        except FileNotFoundError:
+            if not _between(p):
+                raise
+            time.sleep(.005)
+
+
+def read_bytes(p: Path) -> bytes:
+    """FileNotFoundError only if the file is really not there, and not just being replaced."""
+    return _there(p, p.read_bytes)
+
+
+def stat(p: Path) -> os.stat_result:
+    return _there(p, p.stat)
+
+
+def exists(p: Path) -> bool:
+    """For files the app writes. Whoever believes too early that there is none would start with an empty one."""
+    try:
+        return bool(stat(p))
+    except OSError:
+        return False
+
+
 def save(p: Path, text: str) -> None:
     """Replaces a file in one step. The new one is really on the disk before it gets the name: after a power failure there is the old or the new content, never an empty file."""
     tmp = p.with_suffix(p.suffix + ".tmp")
@@ -69,7 +106,7 @@ def save(p: Path, text: str) -> None:
 
 def read_text(p: Path) -> str:
     """A file the player can have changed, whatever their editor makes of it: a mark at the start, UTF-16, or letters in the old encoding of Windows."""
-    raw = patiently(p.read_bytes)
+    raw = read_bytes(p)
     text = raw.decode("utf-16" if raw[:2] in UTF16 else "utf-8-sig", "old windows")
     return text.replace("\r\n", "\n").replace("\r", "\n")
 

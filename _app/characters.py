@@ -216,14 +216,14 @@ def set_up(base: Path, folder: str | None) -> Path:
             translation.report(f"Profile {o.name}: {n} files and folders now have English names, backup in archive/backups.")
     REPAIRED[:] = [x for o in sorted(base.iterdir()) if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists() for x in repair(o)]
     for o in base.iterdir():
-        if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
+        if o.is_dir() and o.name not in RESERVED and translation.exists(o / "character.json"):
             if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):
                 translation.report(f"Profile {o.name}: {n} files now have English field names, backup in archive/backups.")
     d = index(base)
     known = {p["folder"] for p in d["profiles"]}
     if not d["profiles"]:  # first use with profiles: take over existing character folders
         for o in sorted(base.iterdir()):
-            if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
+            if o.is_dir() and o.name not in RESERVED and translation.exists(o / "character.json"):
                 d["profiles"].append({"folder": o.name, "created": _now()})
         known = {p["folder"] for p in d["profiles"]}
     if folder:

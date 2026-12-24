@@ -202,7 +202,7 @@ def goes_live(text: str) -> int:
 
 def _read(name: str, default):
     try:
-        return json.loads(translation.patiently((DIR / name).read_bytes))
+        return json.loads(translation.read_bytes(DIR / name))
     except (FileNotFoundError, ValueError):  # damaged: load it again
         return default
 
@@ -216,7 +216,7 @@ def _write(name: str, content) -> None:
 def data() -> dict:
     """{"loaded", "patch", "pages": {page: …}}; empty as long as nothing is loaded."""
     try:
-        st = translation.patiently((DIR / "mods.json").stat)
+        st = translation.stat(DIR / "mods.json")
         key = (st.st_mtime_ns, st.st_size)
     except FileNotFoundError:
         key = None

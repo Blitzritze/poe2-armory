@@ -1,6 +1,7 @@
 """Data files that another program has saved: with a mark at the start (UTF-8 with BOM) or in the old encoding of Windows. The app starts and
 keeps what can be read. Run: python -m unittest discover tests"""
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -154,6 +155,25 @@ class Busy(unittest.TestCase):
                 t.join()
         self.assertEqual(errors, [])
         self.assertGreater(saved, 5)
+
+    def test_the_old_file_is_gone_before_the_new_one_has_its_name(self):
+        """Windows does that now and then. The app took the file for a new one, and would have started again with an empty list."""
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "searches.json"
+            new = file.with_name("searches.json.tmp")
+            new.write_text('{"strings": [1]}', encoding="utf-8")
+            for look in (lambda: server.read_json(file, None), lambda: translation.exists(file) and server.read_json(file, None), lambda: json.loads(translation.read_bytes(file))):
+                timer = threading.Timer(.05, lambda: os.replace(new, file))
+                timer.start()
+                self.assertEqual(look(), {"strings": [1]})
+                timer.join()
+                file.rename(new)
+            os.utime(new, (time.time() - 60,) * 2)  # left behind by a crash
+            start = time.monotonic()
+            self.assertEqual((server.read_json(file, "none"), server.read(file), translation.exists(file)), ("none", "", False))
+            new.unlink()
+            self.assertEqual((server.read_json(file, "none"), server.read(file), translation.exists(file)), ("none", "", False))
+            self.assertLess(time.monotonic() - start, .5, "nobody waits for a file that is not coming")
 
     def test_a_file_that_stays_locked(self):
         locked = mock.Mock(side_effect=PermissionError(13, "in use"))

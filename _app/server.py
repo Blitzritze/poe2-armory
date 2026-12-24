@@ -165,7 +165,7 @@ def append(p: Path, text: str, newline: str | None = "") -> None:
 
 def read_json(p: Path, default):
     try:
-        return json.loads(read(p)) if p.exists() else default
+        return json.loads(read(p)) if translation.exists(p) else default
     except json.JSONDecodeError:
         return default
 
@@ -645,7 +645,7 @@ def remember_death(stamp: str, area: str | None, live: bool = False) -> None:
 
 def deaths_text() -> str:
     from collections import Counter
-    d = read_json(C.deaths, {"deaths": []}) if C.deaths.exists() else {"deaths": []}
+    d = read_json(C.deaths, {"deaths": []}) if translation.exists(C.deaths) else {"deaths": []}
     offer = "The player has not read in a Death Summary of the game yet. It shows what killed them, and the app can read it from a screenshot: Campaign tab, “What killed me?”."
     if not d["deaths"] and not d.get("summaries"):
         return "None recorded. " + offer
@@ -703,7 +703,7 @@ def read_death(d: dict) -> dict:
 
 def death_answer(time_: str | None = None) -> dict:
     """The death summary of this time, without one the latest, with what would have helped: {"summary", "latest", "main", "how", "help", "earlier", "pob", "pending"}"""
-    read = (read_json(C.deaths, {"deaths": []}) if C.deaths.exists() else {}).get("summaries") or []
+    read = (read_json(C.deaths, {"deaths": []}) if translation.exists(C.deaths) else {}).get("summaries") or []
     one = next((x for x in read if x["time"] == time_), read[-1] if read else None)
     if not one:
         return {"summary": None, "pending": 0}
@@ -865,7 +865,7 @@ def ai_endgame() -> dict:
 def map_current(maps: dict | None = None) -> dict | None:
     """The running map; a paused one for 30 minutes only, then it counts as finished."""
     if maps is None:
-        maps = read_json(C.maps, {"runs": []}) if C.maps.exists() else {"runs": []}
+        maps = read_json(C.maps, {"runs": []}) if translation.exists(C.maps) else {"runs": []}
     runs = maps.get("runs", [])
     if not (maps.get("active") and runs and (maps.get("inside_since") or endgame._seconds(runs[-1]["end"], now()) < 1800)):
         return None
@@ -875,10 +875,10 @@ def map_current(maps: dict | None = None) -> dict | None:
 
 
 def endgame_answer() -> dict:
-    maps = read_json(C.maps, {"runs": []}) if C.maps.exists() else {"runs": []}
+    maps = read_json(C.maps, {"runs": []}) if translation.exists(C.maps) else {"runs": []}
     runs = maps.get("runs", [])
     current = map_current(maps)
-    d = read_json(C.endgame, {"checklist": []}) if C.endgame.exists() else {"checklist": []}
+    d = read_json(C.endgame, {"checklist": []}) if translation.exists(C.endgame) else {"checklist": []}
     return {"checks": endgame_checks(), "checklist": d.get("checklist", []), "checklist_status": d.get("status"),
             "maps": {"current": current, "statistics": endgame.statistics(maps, datetime.now().strftime("%Y-%m-%d")),
                      "runs": runs[-25:][::-1]},
@@ -886,7 +886,7 @@ def endgame_answer() -> dict:
 
 
 def maps_text() -> str:
-    d = read_json(C.maps, {"runs": []}) if C.maps.exists() else {"runs": []}
+    d = read_json(C.maps, {"runs": []}) if translation.exists(C.maps) else {"runs": []}
     if not d.get("runs"):
         return "No maps run yet."
     st = endgame.statistics(d, datetime.now().strftime("%Y-%m-%d"))
@@ -1188,7 +1188,7 @@ def add_quests_from_guide() -> None:
 # --- Search strings (search field of vendors and the stash) ----------------------------------------
 
 def read_searches() -> list[dict]:
-    if not C.searches.exists():
+    if not translation.exists(C.searches):
         start = [{"id": secrets.token_hex(4), "name": "Vendor: gear for the build (from the guide)", "string": s,
                   "source": "Guide", "explanation": "Regex from the guide (Build.txt).", "created": now()}
                  for s in campaign.regex_from_guide(read(C.guide))]
@@ -1574,7 +1574,7 @@ def set_slots(texts: dict[str, str]) -> dict[str, str | None]:
     backup = C.archive / "backups"
     backup.mkdir(parents=True, exist_ok=True)
     copy = backup / f"gear_{datetime.now():%Y%m%d_%H%M%S}.txt"
-    if C.gear.exists() and not copy.exists():  # a two-handed weapon also takes off the shield: the first copy has both
+    if translation.exists(C.gear) and not copy.exists():  # a two-handed weapon also takes off the shield: the first copy has both
         shutil.copy2(C.gear, copy)
         for old in sorted(backup.glob("gear_*.txt"))[:-30]:
             old.unlink()
@@ -2482,7 +2482,7 @@ def evaluate_patch() -> dict:
     if not new_md.startswith(tuple(f"# {x}" for x in translation.in_all_languages("Patch status"))):
         raise RuntimeError("Unexpected answer from the AI: " + new_md[:200])
     with LOCK:
-        if C.patch_md.exists():
+        if translation.exists(C.patch_md):
             C.archive.mkdir(exist_ok=True)
             shutil.copy2(C.patch_md, C.archive / f"patch-status_{datetime.now():%Y%m%d_%H%M}.md")
         write(C.patch_md, new_md + "\n")
@@ -2517,7 +2517,7 @@ def own_items() -> list[tuple[str, dict]]:
 
 
 def own_skills() -> list[str]:
-    return [s["name"] for s in read_skills()["skills"]] if C.skills.exists() else []
+    return [s["name"] for s in read_skills()["skills"]] if translation.exists(C.skills) else []
 
 
 def load_missing_supports(names: list[str] | None = None) -> threading.Thread | None:
@@ -3472,7 +3472,7 @@ def gem_level_bonus(tags: str, bonuses: list[tuple[int, list[str]]]) -> int:
 
 def gem_requirements() -> list[dict]:
     """Attribute requirements of the recorded skill gems, to check for attribute traps."""
-    if C is None or not C.skills.exists():
+    if C is None or not translation.exists(C.skills):
         return []
     d = read_skills()
     out = [{"name": s["name"], "requirements": gem_data(s["text"])["requirements"]} for s in d["skills"] if s.get("text")]
@@ -5210,7 +5210,7 @@ def weapon_needed(skill: str, equip: dict) -> str:
 
 
 def skills_text(z: dict) -> str:
-    if C is None or not C.skills.exists():
+    if C is None or not translation.exists(C.skills):
         return "Not recorded yet."
     a = skills_answer()
     k, m = a["capacity"], a["capacity_max"]
@@ -6105,7 +6105,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),
                            **({"missing": None, "off": False, "declined": False} if is_example() else {})},  # the tour shows everything, also what is not set up yet
-                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if C.skills.exists() else 0),
+                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if translation.exists(C.skills) else 0),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/loading":
@@ -6163,7 +6163,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/profiles":
                 return self._json({"profiles": characters.profiles(BASE), "active": C.dir.name})
             if u.path == "/api/campaign":
-                deaths = read_json(C.deaths, {"deaths": []})["deaths"] if C.deaths.exists() else []
+                deaths = read_json(C.deaths, {"deaths": []})["deaths"] if translation.exists(C.deaths) else []
                 return self._json({"area": area_now(), "next_point": next_point(), **steps(),
                                    "note": None if is_example() else STATUS.get("note"), "log": bool(GAME_LOG) or is_example(),
                                    "deaths": {"amount": len(deaths), "last": deaths[-1] if deaths else None}})
@@ -6765,7 +6765,7 @@ def setup_status() -> dict:
         current_n, target_n = len(status["current"]["nodes"]), len(status["target"]["nodes"])
     except Exception:  # noqa: BLE001
         current_n = target_n = 0
-    skills_n = len(read_json(C.skills, {}).get("skills", [])) if C.skills.exists() else 0
+    skills_n = len(read_json(C.skills, {}).get("skills", [])) if translation.exists(C.skills) else 0
     stash_n = len(read_stash()["items"])
     quests_n = sum(1 for q in char.get("quests", []) if q.get("done"))
     lv = int(char.get("level") or 1)
@@ -6902,7 +6902,7 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
     if not section.startswith("## Build"):
         section = f"## Build: {name}\n{section}"
     with LOCK:
-        if guide and not (from_file and C.guide.exists()):  # a guide you have pasted says more: quest rewards and search strings come from it
+        if guide and not (from_file and translation.exists(C.guide)):  # a guide you have pasted says more: quest rewards and search strings come from it
             write(C.guide, guide)
         write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), section))
         char = read_char()

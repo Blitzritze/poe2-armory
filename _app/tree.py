@@ -90,7 +90,7 @@ def _readable(p: Path) -> bool:
 
 def _stored() -> dict:
     try:
-        d = json.loads(translation.patiently((DIR / "compact.json").read_bytes))
+        d = json.loads(translation.read_bytes(DIR / "compact.json"))
         return d if d.get("nodes") else {}
     except (OSError, ValueError, AttributeError):
         return {}
@@ -253,7 +253,7 @@ def stored_version() -> str | None:
 
 def compact_bytes() -> bytes:
     compact()
-    return translation.patiently((DIR / "compact.json").read_bytes)
+    return translation.read_bytes(DIR / "compact.json")
 
 
 # --- Class, graph -----------------------------------------------------------------------------

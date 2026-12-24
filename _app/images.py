@@ -52,7 +52,7 @@ def _now() -> str:
 
 def _read(p: Path, default):
     try:
-        return json.loads(translation.patiently(p.read_bytes))
+        return json.loads(translation.read_bytes(p))
     except (FileNotFoundError, ValueError):  # damaged: load it again
         return default
 
