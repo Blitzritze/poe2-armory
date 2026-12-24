@@ -41,6 +41,8 @@ class Card(unittest.TestCase):
         self.assertEqual((labels(["minions"]), len(labels(["minions", "attacks"])), len(labels(["minions", "spells"]))), ([], 2, 2), "minions do not get it")
         mace = item("One Hand Maces", extra="Physical Damage: 10-20\nAttacks per Second: 1.40\n--------\n")
         self.assertEqual([r["label"] for f in (["minions"], ["minions", "attacks"]) for r in card(mace, f)["variants"][0]["rows"]], ["Total weapon DPS", "Attacks per second"], "minions do not hit with it")
+        staff = item("Staves", "40% increased Spell Damage", extra="Physical Damage: 20-40\nAttacks per Second: 1.20\n--------\n")
+        self.assertEqual([len(labels) for labels in ([r["label"] for r in card(staff, f)["variants"][0]["rows"]] for f in (["spells"], ["spells", "totems"], ["spells", "attacks"]))], [1, 1, 3], "nor do spells")
 
     def test_warnings_and_both_rings(self):
         c = card(item("Rings"), ring1=item("Rings", "+30 to Dexterity"), boots=poeitem.parse(

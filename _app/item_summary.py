@@ -43,7 +43,7 @@ def points(va: dict, act: int, pool: float, focus: list[str] = ()) -> list[dict]
     """Everything that changes: {"kind", "good", "weight", …}, the heaviest first. pool: Life and Energy Shield of the character. focus: what the build uses."""
     pob = va.get("pob") or {}
     out = _damage(pob) if pob.get("skills") else []
-    skip = PARTS | (SPELLS | EXTRA | WEAPON if pob.get("skills") else unused(focus) or (WEAPON if focus and "attacks" not in focus else set()))  # part of the damage, or of no use for the build
+    skip = PARTS | (SPELLS | EXTRA | WEAPON if pob.get("skills") else unused(focus))  # part of the damage, or of no use for the build
     out += [{"kind": "value", **{k: d[k] for k in ("key", "label", "before", "after", "unit")}, "good": (d["after"] > d["before"]) != bool(d.get("lower_is_better")), "weight": _delta(d, pool)}
             for d in va["deltas"] if d["key"] not in skip]
     now, later = ({r["element"]: r for r in va["resi"] if r["act"] == a} for a in (act, act + 1))

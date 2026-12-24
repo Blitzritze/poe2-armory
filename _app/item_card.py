@@ -13,9 +13,11 @@ FIRST = ["dps", "life_eq", "es", "ward", "ms", "spirit", "armour", "evasion"]  #
 
 
 def unused(focus: list[str]) -> set[str]:
-    """Values that do nothing for the build. The weapon and extra damage are for the hits of the character, not for those of its minions."""
-    if not focus or "spells" in focus:
+    """Values that do nothing for the build. The weapon is for attacks, extra damage for all hits of the character, and neither for those of its minions."""
+    if not focus:
         return set()
+    if "spells" in focus:
+        return set() if "attacks" in focus else WEAPON
     return SPELLS | (EXTRA | WEAPON if "minions" in focus and "attacks" not in focus and "totems" not in focus else set())
 
 
