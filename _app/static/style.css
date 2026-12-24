@@ -122,9 +122,9 @@ main { padding: 26px 22px 50px; }
 .resi-ok { color: var(--warn); } .resi-bad { color: var(--bad); }
 .value-field { display: grid; gap: 3px; min-width: 0; } .value-field.wide { grid-column: span 3; } .value-field input { width: 100%; } .value-field.changed input { border-color: var(--gold); } #char-edit-bar:not([hidden]) { margin-top: 12px; }
 .stands-out { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 3px 0; } .stands-out > i { width: 9px; height: 9px; border-radius: 50%; background: var(--quiet); } .stands-out.bad > i { background: var(--bad); } .stands-out.soon > i { background: var(--warn); }
-.pob-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 28px; }
+.pob-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 0 28px; }
 .char-fold > summary { cursor: pointer; font-weight: 600; } .char-fold[open] > summary { margin-bottom: 8px; }
-@media (max-width: 1150px) { .char-columns { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 620px) { .value-tiles, .value-tiles.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1150px) { .char-columns { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 620px) { .value-tiles, .value-tiles.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } .value-field.wide { grid-column: 1 / -1; } }
 .inventory { position: relative; width: 100%; aspect-ratio: 875 / 786; container-type: inline-size; background: url('/static/frames/inventory.webp') 0 0 / 100% 100%;
   border-radius: 6px; box-shadow: 0 10px 34px #000d; }
 .inv-area { position: absolute; inset: 0; }
@@ -183,7 +183,7 @@ main { padding: 26px 22px 50px; }
 
 /* Build overview below the windows (in the style of a large tooltip) */
 .build { max-width: 1784px; margin: 30px auto 0; text-align: left; }
-.build-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 26px; padding: 2px 2px 4px; color: var(--text); }
+.build-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 4px 26px; padding: 2px 2px 4px; color: var(--text); }
 .notice { margin-top: 6px; } .notice summary { cursor: pointer; color: var(--quiet); font-size: 13px; }
 .notice summary:hover { color: var(--gold); }
 .build h4 { margin: 4px 0 6px; font-variant: small-caps; color: var(--gold); font-weight: 600; letter-spacing: .4px; border-bottom: 1px solid #3a3020; padding-bottom: 3px; }

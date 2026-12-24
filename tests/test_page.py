@@ -159,6 +159,16 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"\n\.tt \{ min-width: \d+px;", "otherwise this is not needed any more")
         self.assertRegex(css, r"\.loot-left > :last-child \{[^}]*min-width: 0;")
 
+    def test_the_values_of_the_character_in_a_narrow_window(self):
+        """Below 620 pixels there are two columns. The place, three columns wide, made a third one, and nobody could read what is in the fields next to it.
+        What your gear gives and the damage of your skills ran out of their card."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        narrow = re.search(r"@media \(max-width: 620px\) \{ (\.value-tiles.*) \}\n", css)[1]
+        self.assertIn("repeat(2, minmax(0, 1fr))", narrow)
+        self.assertIn(".value-field.wide { grid-column: 1 / -1; }", narrow)
+        for box in (".pob-rows", ".build-grid"):
+            self.assertRegex(css, re.escape(f"\n{box} {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(") + r"\d+px, 100%\), 1fr\)\);", box)
+
     def test_the_weapon_sets_end_before_the_gloves(self):
         """With Manifold Master there is a third button. In a window of 1366 pixels it stood 5 pixels below the gloves, in narrow ones already the second did."""
         css, slots = (STATIC / "style.css").read_text(encoding="utf-8"), json.loads((STATIC / "layout/inventory.json").read_text(encoding="utf-8"))["slots"]
