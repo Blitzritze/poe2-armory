@@ -702,12 +702,13 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
-    order = next_nodes(set(current), set(due), start, asc_start, steps=steps_at(get_target(status, target_key), level)) if start and due else []
+    order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level)) if start and wanted else []  # noqa: E731
     missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
         "class": class_["name"] if class_ else None, "start": start,
-        "ascendancy": asc, "next": order, "missing": missing, "extra": extra,
+        "ascendancy": asc, "next": order(set(due), 8), "missing": missing, "extra": extra,
+        "next_point": next(iter(order({k for k in due if not K[k].get("a")}, 1)), None),  # what a passive point can buy: an ascendancy has points of its own
         "counts": {"current": count_nodes(current), "target": count_nodes(due)},
         "open": len(set(due) - set(current)),
         "later": {"amount": len(later), "level": min(later.values()), "nodes": sorted(later)} if later else None, "over": sorted(over),

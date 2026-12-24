@@ -173,6 +173,20 @@ class Passives(Case):
         status["target"]["steps"] = [[0, 30, {"2": 1, "3": 2, "9": 3, "4": 4}], [31, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]
         self.assertEqual([tree.overview(status, "Druid / Oracle", level=v)["next"] for v in (10, 40, None)], [["2", "3", "9", "4"], ["9", "2", "3", "4"], ["9", "2", "3", "4"]])
 
+    def test_a_level_brings_no_ascendancy_point(self):
+        """With the final tree of a guide the first passives were those of the ascendancy, and every level-up named one of them."""
+        (self.dir / "compact.json").write_text("{}", encoding="utf-8")
+        status = {**tree.empty(), "target": {"nodes": dict.fromkeys("2349", "main"), "attributes": {}, "steps": [[0, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]}}
+        server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7})
+        for mine, point, first in (("", "2", "9"), ("9", "2", "2"), ("2", "3", "9"), ("234", None, "9"), ("2349", None, None)):
+            status["current"]["nodes"] = dict.fromkeys(mine, "main")
+            server.write_json(server.C.tree, status)
+            with mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict):
+                self.assertEqual((server.next_point() or {}).get("name"), point and f"Node {point}", mine)
+                self.assertIn(f"Next towards the target: Node {point}" if point else "set it in the game" if server.follows("log_tree") else "allocate it in the game", server.level_message(12)[1])
+            info = tree.overview(status, "Druid / Oracle")
+            self.assertEqual((info["next_point"], next(iter(info["next"]), None)), (point, first), mine)
+
     def test_not_part_of_the_tree(self):
         """Rewards of quests and notables from an amulet cost no points."""
         t = self.passives("id2", "id3", "id5", "id4", "QuestFlagRewardPassiveTattoo1_", "DeliriumAnoint_Dominion")

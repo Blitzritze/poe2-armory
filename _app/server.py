@@ -348,9 +348,8 @@ def next_point() -> dict | None:
             return None
         status, char = tree.read(C.tree), read_char()
         info = tree.overview(status, char.get("class", ""), tree.active_target_key(status, int(char.get("act") or 1)), int(char.get("level") or 1))
-        if not info.get("next"):
+        if not (k := info["next_point"]):
             return None
-        k = info["next"][0]
         n = tree.passives(*tree.find_class(char.get("class", "")))[k]
         name, values = tree_texts().get("nodes", {}).get(k) or (n["n"], None)
         return {"id": k, "name": n["n"], "value": (n["s"] or [""])[0].split("\n")[0], "type": n["t"],
@@ -6582,7 +6581,7 @@ class Handler(BaseHTTPRequestHandler):
                     char = read_char()
                     info = tree.overview(status, char.get("class", ""), tree.active_target_key(status, int(char.get("act") or 1)), int(char.get("level") or 1))
                     k = str(d.get("nodes") or "")
-                    if k not in (info.get("next") or []):
+                    if k not in [*info["next"], info["next_point"]]:
                         return self._json({"error": "This node is not connected to your tree."}, 400)
                     kn = dict(status["current"]["nodes"])
                     kn[k] = "main"
