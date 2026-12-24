@@ -114,6 +114,14 @@ class Files(unittest.TestCase):
                     self.assertIn("poe2db.tw", shown)
                     self.assertNotRegex(shown, "could not|answer|broke")
 
+    def test_what_a_step_can_bring(self):
+        """In Korean the word in front was “at most”. “Damage +2%” became the maximum damage, and in front of the largest hits the same word stood twice."""
+        for p in FILES:
+            texts = translation.catalog(p.stem)["texts"]
+            for effect in ("Damage {0}", "Largest hits {0}", "Mana cost {0}"):
+                words = texts["can bring {0}"].replace("{0}", texts[effect]).split()
+                self.assertFalse([a for a, b in zip(words, words[1:]) if a == b], f"{p.stem}: {' '.join(words)}")
+
     def test_second_trial_with_a_name_from_the_game(self):
         """The name of the trial is replaced first, the sentence around it has to be found anyway."""
         old = translation._active["code"]

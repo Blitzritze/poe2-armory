@@ -137,7 +137,7 @@
     "can make it worse for good": "영구히 나빠질 수 있음",
     "can cost {0}": "{0} 손실 가능",
     "a modifier can go": "속성 하나가 사라질 수 있음",
-    "can bring {0}": "최대 {0} 가능",
+    "can bring {0}": "{0} 가능",
     "{0} of {1} help": "{1}개 중 {0}개 도움",
     "Locks a random modifier for good, each with a chance of about {0}": "무작위 속성 하나를 영구히 고정합니다. 각각의 확률은 약 {0}입니다",
     "Corrupts it. After that, hardly anything on it can be changed. Players report four results: nothing else happens, it gets a modifier that only corruption gives, its modifiers or their values change, or it gets one more socket. Nobody has published how likely they are": "타락시킵니다. 그 후에는 거의 아무것도 바꿀 수 없습니다. 플레이어들이 알려 준 결과는 네 가지입니다. 다른 변화가 없거나, 타락으로만 얻는 속성이 붙거나, 속성 또는 수치가 바뀌거나, 홈이 하나 늘어납니다. 각각의 확률은 공개된 적이 없습니다",
