@@ -172,6 +172,16 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"\n\.tt \{ min-width: \d+px;", "otherwise this is not needed any more")
         self.assertRegex(css, r"\.loot-left > :last-child \{[^}]*min-width: 0;")
 
+    def test_the_supports_of_a_skill_fit_into_a_narrow_window(self):
+        """“Accelerated Growth -100% · Mana cost -85.1%, Area +71.5%” in one line made the whole tab wider than a window of 380 pixels as soon as a skill was opened, and the buttons at the top went out of view.
+        An inline block goes to the next line as a whole, and only breaks if it is longer than one."""
+        css, page = ((STATIC / f).read_text(encoding="utf-8") for f in ("style.css", "pob-more.js"))
+        for name in ("sk-recommended-gem", "sk-whole"):
+            rule = re.search(rf"\.{name} \{{([^}}]*)\}}", css)[1]
+            self.assertIn("display: inline-block;", rule, name)
+            self.assertNotIn("nowrap", rule, name)
+        self.assertRegex(page, r'<span class="sk-whole">\$\{esc\(G\(o\.name\)\)\}', "a support that would add damage, with its number")
+
     def test_the_values_of_the_character_in_a_narrow_window(self):
         """Below 620 pixels there are two columns. The place, three columns wide, made a third one, and nobody could read what is in the fields next to it.
         What your gear gives and the damage of your skills ran out of their card."""

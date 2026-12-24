@@ -759,7 +759,7 @@ html[data-theme] .tag.highest, .tag.highest { color: #8fd18f; border-color: #3f6
 .mini-gem { display: inline-block; width: 22px; height: 22px; vertical-align: middle; margin-right: 4px; }
 .mini-gem img { width: 100%; height: 100%; object-fit: contain; }
 .mini-gem .gem-fallback { display: block; margin: 15%; }
-.sk-recommended-gem { display: inline-block; white-space: nowrap; margin: 1px 8px 1px 0; }
+.sk-recommended-gem { display: inline-block; margin: 1px 8px 1px 0; }
 .quest-image { flex: none; align-self: flex-start; display: block; width: 24px; height: 24px; margin: -2px 0 -2px; }
 .quest-image img { width: 100%; height: 100%; object-fit: contain; }
 .setup-portrait { display: flex; gap: 14px; min-height: 132px; margin: 4px 0 14px; }
@@ -818,7 +818,7 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 .near-choice { display: flex; align-items: center; gap: 10px; margin: 2px 4px 6px; } .near-choice select { flex: 1 1 auto; min-width: 0; } .near-choice .tree-follow { flex: none; margin: 0; }
 .near-value { display: grid; justify-items: end; line-height: 1.25; white-space: nowrap; }
 .near-row.chosen { background: #c08cff22; } .near-target { color: var(--gold); }
-.nowrap { white-space: nowrap; }
+.sk-whole { display: inline-block; }
 .sk-better:empty { display: none; }
 .tt-pob { display: grid; gap: 1px; } .tt-pob > .tt-grey:not(:first-child) { margin-top: 5px; }
 .pob-ignored { max-width: 420px; }

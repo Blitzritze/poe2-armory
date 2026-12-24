@@ -194,9 +194,9 @@ function pobNodeText(k) {
 }
 
 // ---------- Skills ----------
-// What else would add damage to a skill. Only the name and its number stay in one line, the rest may wrap: the column next to the arrow is narrow
+// What else would add damage to a skill. The name and its number stay together as long as the column next to the arrow is wide enough
 function pobBetter(list) {
-  const one = o => `<span class="nowrap">${esc(G(o.name))} ${percentSpan(Math.round(pobTotal(o.effect) * 10) / 10)}</span>` + (pobSide(o.effect).length ? ` <span class="quiet">(${pobSide(o.effect).join(', ')})</span>` : '') +
+  const one = o => `<span class="sk-whole">${esc(G(o.name))} ${percentSpan(Math.round(pobTotal(o.effect) * 10) / 10)}</span>` + (pobSide(o.effect).length ? ` <span class="quiet">(${pobSide(o.effect).join(', ')})</span>` : '') +
     (o.replaces.length ? L` <span class="quiet">(instead of ${esc(o.replaces.map(G).join(' + '))})</span>` : '') + (o.guide ? L(' <span class="near-target" title="Your guide takes it as well">★</span>') : '');
   return list.length ? L`<span class="quiet">Would add damage:</span> ` + list.map(one).join(' · ') : '';
 }
