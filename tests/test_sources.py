@@ -248,6 +248,20 @@ class Lists(Folder):
 updates_look = updates.look
 
 
+class DamagedData(Folder):
+    def test_something_else_in_a_file(self):
+        """It counts as not loaded yet. The list of bases is asked for on every page, so each of them ended with an error."""
+        p = mock.patch.object(gamedata, "DIR", self.dir)
+        p.start()
+        self.addCleanup(p.stop)
+        for content in ("[]", "null", '"x"', '{"values"', ""):
+            for name in ("names.json", "mods.json", "status.json", "supports.json"):
+                (self.dir / name).write_text(content, encoding="utf-8")
+            gamedata._KNOWN.clear()
+            with self.subTest(content):
+                self.assertEqual((gamedata.known_bases(), gamedata.data().get("pages"), gamedata.status(), gamedata.supports()), ({}, None, {}, {}))
+
+
 class Patches(Folder):
     """The notes of a patch can be on poe2db before the game has it. On 2026-12-23 those of 1.0.1 were there 13 hours early, and the app took it for the version of the game."""
     LIVE = 1798059600

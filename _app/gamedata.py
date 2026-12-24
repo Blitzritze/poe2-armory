@@ -217,11 +217,12 @@ def goes_live(text: str) -> int:
 
 # --- Storage ------------------------------------------------------------------------------------
 
-def _read(name: str, default):
+def _read(name: str, default: dict) -> dict:
     try:
-        return json.loads((DIR / name).read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):  # damaged: load it again
+        d = json.loads((DIR / name).read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
         return default
+    return d if isinstance(d, dict) else default  # damaged: load it again
 
 
 def _write(name: str, content) -> None:
