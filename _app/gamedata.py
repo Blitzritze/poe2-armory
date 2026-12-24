@@ -696,9 +696,9 @@ def skills_named(text: str, shown=lambda n: n) -> list[str]:
     low, found = f" {text.lower()} ", {}
     names = {(x.lower(), n) for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem") for x in (n, shown(n))}
     for x, n in sorted(names, key=lambda y: (-len(y[0]), y)):
-        if n not in found and (at := _place_of(x, low)) >= 0:
-            found[n] = at
-            low = low[:at] + "\0" * len(x) + low[at + len(x):]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
+        while (at := _place_of(x, low)) >= 0:  # everywhere: “Ice Shot” is not in “Ice Shot of the Tempest” as well
+            found[n] = min(at, found.get(n, at))
+            low = low[:at] + "\0" * len(x) + low[at + len(x):]
     return sorted(found, key=found.get)
 
 
