@@ -426,9 +426,10 @@ class Card(Page):
 
     def test_only_whole_words_are_names(self):
         """“Spark” in “Sparks” became “Funkes”. The AI also writes ’ in a name."""
-        names = {"Spark": "Funke", "Caster's Focus": "Fokus des Zauberers"}
-        shown = self.run_page("card.html", ["inGame"], f"const names = {json.dumps(names)}; return inGame(given);", "Spark: more Sparks for the Caster’s Focus", "Caster's Focus, Spark-like")
-        self.assertEqual(shown, ["Funke: more Sparks for the Fokus des Zauberers", "Fokus des Zauberers, Spark-like"])
+        names = json.dumps({"Spark": "Funke", "Caster's Focus": "Fokus des Zauberers"})
+        texts = ["Spark: more Sparks for the Caster’s Focus", "Caster's Focus, l’Spark, d'Spark, Spark-Wurf, Sparkを, Mega-Spark"]
+        for page, function, scenario in (("card.html", "inGame", f"const names = {names}; return inGame(given);"), ("app.js", "namesOfGame", f"let NAMES_RX = null; const NAMES = {names}; return namesOfGame(given);")):
+            self.assertEqual(self.run_page(page, [function], scenario, *texts), ["Funke: more Sparks for the Fokus des Zauberers", "Fokus des Zauberers, l’Funke, d'Funke, Funke-Wurf, Funkeを, Mega-Spark"])
 
 
 class Busy(Page):

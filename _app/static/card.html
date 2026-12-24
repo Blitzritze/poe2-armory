@@ -66,7 +66,7 @@ let names = {};
 // Names of items in a text of the server, as they are in the game. All at once: “Bone Wand” must not be replaced in a whole name that contains it, and “Arc” not in “Arcane”
 function inGame(t) {
   const all = Object.keys(names).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]"));
-  return all.length ? (t || '').replace(new RegExp(`(?<![\\w'’-])(?:${all.join('|')})(?![\\w-])`, 'g'), k => names[k.replace(/’/g, "'")] ?? k) : t || '';
+  return all.length ? (t || '').replace(new RegExp(`(?<![\\w-])(?:${all.join('|')})(?!\\w)`, 'g'), k => names[k.replace(/’/g, "'")] ?? k) : t || '';
 }
 
 const row = r => { const d = (r.after ?? 0) - (r.before ?? 0); return `<div class="row"><span>${esc(LS(r.label))}</span><span class="${r.good ? 'good' : 'bad'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${n(Math.abs(d))}${esc(r.unit || '')}</span></div>`; };

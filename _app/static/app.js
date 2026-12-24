@@ -55,7 +55,7 @@ let gameLanguage = 'en', gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = 
 function namesOfGame(t) {
   const all = Object.keys(NAMES);
   if (!all.length) return t;
-  NAMES_RX ??= new RegExp(`(?<![\\w'’-])(?:${all.sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|')})(?![\\w-])`, 'g');
+  NAMES_RX ??= new RegExp(`(?<![\\w-])(?:${all.sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|')})(?!\\w)`, 'g');  // also in “l’Exalted Orb” and “Exalted Orb-Wurf”
   return t.replace(NAMES_RX, n => NAMES[n.replace(/’/g, "'")] ?? n);
 }
 const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
