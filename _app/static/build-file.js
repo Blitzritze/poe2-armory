@@ -2,7 +2,7 @@
 // Build files (*.build) of the build planner in the game: choose, look at them, read them in, undo.
 //   await importBuildFiles()   {text, link} of the files that were read in, or null
 
-const BUILD_TARGETS = () => [...[1, 2, 3, 4, 5, 6].map(a => [String(a), L('Act ') + a]),
+const BUILD_TARGETS = () => [...[1, 2, 3, 4, 5, 6].map(a => [String(a), L`Act ${a}`]),
   ['5,6', L('Acts 5 and 6')], ['1,2,3,4,5,6', L('The whole campaign')], ['final', L('Endgame or the whole build')], ['level', L('From level …')], ['new', L('Your own target')],
   ['skip', L('Do not read in')]];
 // Files for different levels belong together, everything else needs its place for itself. CAMPAIGN_LEVEL as in build_file.py
@@ -14,7 +14,7 @@ function sameTarget(a, b) {
   const keys = (la ? b : a).split(',');
   return la || lb ? keys.includes('final') || (la || lb) < CAMPAIGN_LEVEL : b.split(',').some(k => keys.includes(k));
 }
-const buildTargetName = v => (BUILD_TARGETS().find(([k]) => k === v) || [])[1] || v.split(',').map(a => L('Act ') + a).join(', ');
+const buildTargetName = v => (BUILD_TARGETS().find(([k]) => k === v) || [])[1] || v.split(',').map(a => L`Act ${a}`).join(', ');
 const fromLevel = v => !v ? '' : v[1] >= 100 ? L`from level ${v[0]}` : L`level ${v[0]} to ${v[1]}`;
 const levelNote = v => v ? ` <span class="quiet small">${fromLevel(v)}</span>` : '';
 

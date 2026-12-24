@@ -581,6 +581,18 @@ class OneItem(Page):
                                  "Arquivar 1 item?", "Arquivar 3 itens?", "1個のアイテムをアーカイブに移しますか？"])
 
 
+class Acts(Page):
+    def test_the_number_stands_where_the_language_wants_it(self):
+        """In Chinese it was “章節 3” for the targets of the guide, the quests and the setup. The game writes 第 3 章."""
+        shown = self.run_page("character.js", ["actName", "guideAct", "build-file.js:buildTargetName"], f"""
+            const Language = require({json.dumps(str(STATIC / "language.js"))}), fs = require('fs'), L = Language.L, esc = String, BUILD_TARGETS = () => [];
+            const file = l => JSON.parse(fs.readFileSync({json.dumps(str(STATIC / "languages"))} + '/' + l + '.json', 'utf8'));
+            Language.activate(given, given === 'en' ? null : file(given), file('de'));
+            return [actName(3), guideAct({{ act: '3' }}), buildTargetName('2,3')];""", "en", "de", "ja", "zh")
+        self.assertEqual(shown, [["Act 3", "Act 3", "Act 2, Act 3"], ["Akt 3", "Akt 3", "Akt 2, Akt 3"], ["アクト3", "アクト3", "アクト2, アクト3"], ["第 3 章", "第 3 章", "第 2 章, 第 3 章"]])
+        self.assertEqual([p.name for p in STATIC.glob("*.js") if "L('Act ')" in p.read_text(encoding="utf-8")], [])  # the word alone, with the number behind it
+
+
 class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"

@@ -101,7 +101,7 @@ function renderQuests() {
   box.innerHTML = [...byAct].map(([act, qs]) => {
     const n = qs.filter(q => q.done).length, mine = act === currentAct, key = `${currentAct}:${act}`, open = renderQuests.open.get(key) ?? mine;
     const count = n === qs.length ? `<span class="good">✓ ${L('all done')}</span>` : act > currentAct && !n ? L`${qs.length} rewards` : `<span class="${act < currentAct ? 'left-behind' : ''}">${L`${n} of ${qs.length} done`}</span>`;
-    return `<details class="act-part${mine ? ' now' : ''}" data-act="${key}" ${open ? 'open' : ''}><summary><span class="fold-arrow" aria-hidden="true">▸</span><span>${act >= 7 ? L('Endgame') : L('Act ') + act}${mine ? L(' · you are here') : ''}</span><span class="act-count small quiet">${count}</span></summary>` +
+    return `<details class="act-part${mine ? ' now' : ''}" data-act="${key}" ${open ? 'open' : ''}><summary><span class="fold-arrow" aria-hidden="true">▸</span><span>${actName(act)}${mine ? L(' · you are here') : ''}</span><span class="act-count small quiet">${count}</span></summary>` +
       `<div class="quests">${qs.map(row).join('')}${everything(act)}</div></details>`;
   }).join('');
 }

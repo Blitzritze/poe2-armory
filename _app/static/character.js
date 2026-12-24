@@ -176,7 +176,7 @@ function renderBuild() {
 }
 
 // ---------- Character: gear according to the guide (per act, via screenshot) ----------
-const guideAct = g => g.name ? esc(g.name) : g.act === 'final' ? L('Endgame') : L('Act ') + esc(g.act);
+const guideAct = g => g.name ? esc(g.name) : g.act === 'final' ? L('Endgame') : L`Act ${esc(g.act)}`;
 function renderGuideGear() {
   const g = S.guide_gear;
   $('#guide-gear-act').innerHTML = g ? `· ${guideAct(g)}` : '';
