@@ -13,6 +13,7 @@ import ctypes
 import ctypes.wintypes as wt
 import functools
 import hashlib
+import io
 import json
 import os
 import platform
@@ -6631,6 +6632,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": str(e)}, 500)
 
 
+class LogFile(io.TextIOWrapper):
+    """On a full disk the log cannot grow either. That must not stop what wanted to write a line, for example the loop that looks for copied items."""
+
+    def write(self, text: str) -> int:
+        with contextlib.suppress(OSError):
+            super().write(text)
+        return len(text)
+
+    def flush(self) -> None:
+        with contextlib.suppress(OSError):
+            super().flush()
+
+
 def output_to_file() -> None:
     """Without a console window (pythonw) there is no stdout: messages and errors go to _app\\armory.log."""
     if sys.stdout is not None and sys.stderr is not None and Path(sys.executable).stem.lower() != "pythonw":  # after an update it has one that leads nowhere
@@ -6638,8 +6652,7 @@ def output_to_file() -> None:
     log = APP_DIR / "armory.log"
     if log.exists() and log.stat().st_size > 2_000_000:
         log.replace(log.with_name("armory.old.log"))
-    f = open(log, "a", encoding="utf-8", buffering=1)
-    sys.stdout = sys.stderr = f
+    sys.stdout = sys.stderr = LogFile(open(log, "ab"), encoding="utf-8", line_buffering=True)
     print(f"\n===== {now()} PoE 2 Armory =====")
 
 

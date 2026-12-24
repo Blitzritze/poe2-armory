@@ -1,4 +1,5 @@
 """Copying items in the game: what goes where, copying the same item again, and keeping what you take off. The clipboard is simulated."""
+import io
 import json
 import shutil
 import sys
@@ -146,6 +147,37 @@ class Copying(unittest.TestCase):
         finally:
             server.append, server.STATUS["note"] = old
         self.assertEqual((self.loot(), note.get("title"), note.get("text")), ([], "Item not saved", "No space left on device"))
+
+    def test_a_log_that_cannot_grow(self):
+        """On a full disk the line for the log failed as well. The loop ended with it, and nothing was recorded until the next start."""
+        class Disk(io.RawIOBase):
+            full = True
+
+            def writable(self):
+                return True
+
+            def write(self, data):
+                if self.full:
+                    raise OSError(28, "No space left on device")
+                return len(data)
+
+        def on_disk(f, mode="r", **k):
+            if Path(f).name != "armory.log":
+                return open(f, mode, **k)
+            file = io.BufferedWriter(disk)
+            return file if "b" in mode else io.TextIOWrapper(file, encoding="utf-8", line_buffering=True)
+
+        disk = Disk()
+        with mock.patch.multiple(sys, stdout=None, stderr=None), mock.patch.object(server, "APP_DIR", self.dir), mock.patch.dict(server.STATUS, {"note": None}), \
+                mock.patch.object(server, "open", on_disk, create=True):
+            server.output_to_file()
+            with mock.patch.object(server, "append", side_effect=OSError(28, "No space left on device")):
+                self.copy(ITEMS[0])
+            title = (server.STATUS["note"] or {}).get("title")
+            server.translation.problem(ValueError("x"), "/api/state")
+            self.assertEqual((title, self.copy(ITEMS[1]), len(self.loot())), ("Item not saved", "Drops", 1))
+            print("a long line " * 1000, flush=True)
+            disk.full = False
 
     def test_an_item_that_is_saved_although_something_else_fails(self):
         """The list of the map or the loot could not be written: “Item not saved” was wrong then."""
