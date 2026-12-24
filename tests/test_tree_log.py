@@ -294,6 +294,12 @@ class Lines(unittest.TestCase):
         s = [c[3] for c in self.read()["clicks"]]
         self.assertEqual((s[0] == s[1], len(set(s))), (True, 3))
 
+    def test_a_level_up_of_somebody_else_ends_no_sitting(self):
+        """In a party. “I cancelled that” only took back what you had set after it."""
+        self.write(self.LOGIN, self.ME, self.SET.format("a"), self.SOMEBODY, self.SET.format("b"))
+        s = [c[3] for c in self.read()["clicks"]]
+        self.assertEqual(s[0], s[1])
+
     def test_a_closed_window_ends_a_sitting(self):
         self.write(self.LOGIN, self.ME, self.SET.format("a"), "Atlas input suspension DISABLED", self.BACK.format("a"))
         s = [c[3] for c in self.read()["clicks"]]

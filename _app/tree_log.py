@@ -69,7 +69,7 @@ def last_key(path: Path) -> str:
 def read(path: Path, since: str, own: str, named=lambda message: None) -> dict:
     """What happened after “since” while this character was playing:
     {"clicks": [(time, "+" or "-", id of the node, sitting)], "points": [(time, amount, id of the area, its name)], "last": time of the last line,
-    "sitting": the current one}. A sitting ends with a new area, a level-up, the selection of the characters and sometimes when you close a window.
+    "sitting": the current one}. A sitting ends with a new area, a level-up of yours, the selection of the characters and sometimes when you close a window.
 
     named: gives the name if a message of the game is about one of the characters of the app. After the selection of the characters it is open who
     plays, the first level-up says it. Without one the clicks count, because they also have to fit the tree. If only others level up, they do not."""
@@ -104,7 +104,7 @@ def read(path: Path, since: str, own: str, named=lambda message: None) -> dict:
             level = _LEVEL.match(text)
             if who := named(text) or (level and level[1]):
                 seen["own" if who == own else "other"] = True  # others can be in your party
-                if level:
+                if level and who == own:
                     sitting = key
                 before = None
             elif amount := _two_lines(before, key, text):
