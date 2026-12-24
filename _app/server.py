@@ -1172,6 +1172,10 @@ def log_answer(status: dict, char: dict) -> dict:
             "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char, b["nodes"])}
 
 
+def gives_points(q: dict) -> bool:
+    return "Weapon Set Passive Skill Points" in translation.english(q.get("reward") or "")
+
+
 def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
     """You got passive points from a quest. Which one, the log does not say: it is the one of this area, or in a town an open one of its act whose
     area you have visited. If several are possible, the app asks."""
@@ -1180,7 +1184,7 @@ def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
     with LOCK:
         char = read_char()
         char["quest_log"] = stamp
-        points = [q for q in char.get("quests", []) if "Weapon Set Passive Skill Points" in translation.english(q.get("reward") or "")]
+        points = [q for q in char.get("quests", []) if gives_points(q)]
         just = (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
         here = [q for q in points if q.get("area") == area]
         if not here:
@@ -5872,13 +5876,14 @@ def change_character(d: dict) -> None:
                 char[k] = int(d[k])
         if "charm_slots" in d:  # None: the app counts them
             char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
-        asked = char.get("quest_question") or {"ids": []}
+        asked = char.get("quest_question")
         for q in char.get("quests", []):
             if q["id"] in (d.get("quests") or {}):
                 q["done"] = bool(d["quests"][q["id"]])
                 q["done_at"] = now()
-                if q["id"] in asked["ids"]:  # your answer: the points in the log are from this one
+                if asked and q["done"] and gives_points(q):  # your answer: the points in the log are from this one
                     q["from_log"] = asked["time"]
+                    char.pop("quest_question", None)
                 if not q["done"]:
                     q.pop("from_log", None)
                     there = (char.get("sync") or {}).get("unknown_rewards") or []
@@ -5887,8 +5892,6 @@ def change_character(d: dict) -> None:
                     q.pop("done_at")
             if q["id"] in (d.get("picks") or {}):
                 q["pick"], q["done"] = str(d["picks"][q["id"]]), True
-        if d.get("quests"):
-            char.pop("quest_question", None)
         if d.get("quests") or d.get("picks"):
             char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
         if d.get("side_quests"):

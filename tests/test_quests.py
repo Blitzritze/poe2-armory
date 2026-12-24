@@ -323,6 +323,14 @@ class InTheApp(unittest.TestCase):
         got("13:00:00", "Ziggurat Encampment")
         self.assertEqual(self.ticked(), ["final-letter", "mighty-silverfist"])
 
+    def test_the_question_stays_until_it_is_answered(self):
+        """It went away as soon as you ticked off anything in the list."""
+        for answer in ("una-s-hut", "kabala-constrictor-queen"):  # one of the choices, or another one in the list
+            self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")("10:00:00", "Clearfell Encampment")
+            for id_, there in (("king", True), (answer, True), (answer, False)):
+                server.change_character({"quests": {id_: there}})
+                self.assertEqual("quest_question" in server.read_char(), id_ == "king", id_)
+
     def test_the_endgame_is_not_act_7(self):
         """The campaign has six acts. The message, the history and the text for the AI said “Act 7”, and for the resistances also “Act 8”."""
         with mock.patch.dict(server.STATUS, {"note": None}):
