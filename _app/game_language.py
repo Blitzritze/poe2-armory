@@ -494,22 +494,28 @@ def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
     return gems[name]
 
 
-def read_tree(raw: str, ours: dict) -> dict:
+def read_tree(raw: str, ours: dict, english: str) -> dict:
     """The passive tree of poe2db in one language → {"nodes": {key: [name, [values]]}, "classes": {English: name in the game}}.
 
-    The keys of the nodes are the ones of the official tree. A node whose values do not match ours in number only gets its name."""
+    The keys of the nodes are the ones of the official tree. english: the same file in English. After a patch poe2db.tw has the old tree for some days,
+    so a name or values that are different there stay English, otherwise the tree would show old numbers. "behind": how many nodes this concerns."""
     def plain(text: str) -> str:
         text = re.sub(r"\[(?:[^\[\]|]*\|)?([^\[\]|]*)\]", r"\1", text or "")  # “[Hit|Treffer]”
         while (short := re.sub(r"<[^<>]+>\{([^{}]*)\}", r"\1", text)) != text:  # “<underline>{…}”
             text = short
         return text
 
-    theirs, nodes = json.loads(raw), {}
+    def same(a: list, b: list) -> bool:
+        return [" ".join(plain(z).split()) for z in a] == [" ".join(plain(z).split()) for z in b]
+
+    theirs, known, nodes, behind = json.loads(raw), json.loads(english)["nodes"], {}, 0
     for k, n in ours["nodes"].items():
-        x = theirs["nodes"].get(k)
+        x, e = theirs["nodes"].get(k), known.get(k) or {}
+        fits = same([e.get("name") or ""], [n["n"]]), same(e.get("stats") or [], n["s"])
+        behind += n["t"] != "asc-start" and not all(fits)
         if x and x.get("name"):
             values = [plain(z) for z in x.get("stats") or []]
-            nodes[k] = [plain(x["name"]), values if len(values) == len(n["s"]) else None]
+            nodes[k] = [plain(x["name"]) if fits[0] or n["t"] == "asc-start" else n["n"], values if fits[1] and len(values) == len(n["s"]) else None]
     if len(nodes) < 0.9 * sum(bool(n["n"]) for n in ours["nodes"].values()):
         raise ValueError(f"the passive tree is incomplete: {len(nodes)} nodes")
     classes = {}
@@ -517,7 +523,7 @@ def read_tree(raw: str, ours: dict) -> dict:
         for x, y in [(a, b), *zip(a.get("ascendancies") or [], b.get("ascendancies") or [])]:
             if x.get("name") and y.get("name"):
                 classes[x["name"]] = y["name"]
-    return {"nodes": nodes, "classes": classes}
+    return {"nodes": nodes, "classes": classes, "behind": behind}
 
 
 def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, source=_fetch) -> dict:
@@ -526,10 +532,11 @@ def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, so
     with _TREE_LOCK:
         known = d.tree or gamedata._read(name, {})
         fits = known.get("format") == TREE_FORMAT and known.get("version") == version
-        old = not fits or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= RELOAD_DAYS
+        old = not fits or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= (1 if known.get("behind") else RELOAD_DAYS)
         if load and old:
             try:
-                found = read_tree(source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{LANGUAGES[d.code]['db']}.json"), ours)
+                files = [source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{x}.json") for x in (LANGUAGES[d.code]["db"], "us")]
+                found = read_tree(files[0], ours, files[1])
                 for k, (_, values) in found["nodes"].items():  # what is still English there can be in the dictionary
                     english = ours["nodes"][k]["s"]
                     found["nodes"][k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, english)]

@@ -9,6 +9,7 @@ import tempfile
 import types
 import unittest
 import urllib.error
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -190,13 +191,29 @@ class PassiveTree(unittest.TestCase):
                         "2": {"name": "Mana", "stats": ["eine", "zwei"]}, "3": {"stats": []}},
               "classes": [{"name": "Druide", "ascendancies": [{"name": "Orakel"}]}]}
 
+    ENGLISH = {"nodes": {"1": {"name": "Critical Overload", "stats": ["15% increased [Critical|Critical Hit Chance]", "Second <underline>{<size:37>{line}}"]},
+                         "2": {"name": "Mana", "stats": ["10% increased Mana Regeneration Rate"]}, "3": {"stats": []}}}
+
     def test_reading(self):
-        t = gl.read_tree(json.dumps(self.THEIRS), self.OURS)
+        t = gl.read_tree(json.dumps(self.THEIRS), self.OURS, json.dumps(self.ENGLISH))
+        self.assertEqual(t["behind"], 0)
         self.assertEqual(t["nodes"], {"1": ["Kritische Überlastung", ["15% erhöhte kritische Trefferchance", "Zweite Zeile"]],
                                       "2": ["Mana", None]})  # another number of values: they stay English
         self.assertEqual(t["classes"], {"Druid": "Druide", "Oracle": "Orakel"})
         with self.assertRaises(ValueError):
-            gl.read_tree(json.dumps({"nodes": {}}), self.OURS)
+            gl.read_tree(json.dumps({"nodes": {}}), self.OURS, json.dumps(self.ENGLISH))
+
+    def test_an_old_tree_after_a_patch_shows_no_old_numbers(self):
+        ours = json.loads(json.dumps(self.OURS))
+        ours["nodes"]["1"]["s"][0] = "20% increased Critical Hit Chance"  # another number
+        t = gl.read_tree(json.dumps(self.THEIRS), ours, json.dumps(self.ENGLISH))
+        self.assertEqual((t["nodes"]["1"], t["behind"]), (["Kritische Überlastung", None], 1))
+        ours["nodes"]["1"]["n"], ours["nodes"]["4"] = "Critical Overload and Mana", {"n": "Quite New", "s": ["1% more"], "t": "normal"}
+        theirs = {**self.THEIRS, "nodes": {**self.THEIRS["nodes"], "5": {"name": "Nur dort", "stats": []}}}
+        with self.assertRaises(ValueError):
+            gl.read_tree(json.dumps(theirs), {**ours, "nodes": {"4": ours["nodes"]["4"]}}, json.dumps(self.ENGLISH))
+        del ours["nodes"]["4"]
+        self.assertEqual(gl.read_tree(json.dumps(theirs), ours, json.dumps(self.ENGLISH))["nodes"]["1"], ["Critical Overload and Mana", None])
 
     def test_loading_once(self):
         old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
@@ -204,13 +221,19 @@ class PassiveTree(unittest.TestCase):
 
         def source(url):
             calls.append(url)
-            return json.dumps(self.THEIRS)
+            return json.dumps(self.ENGLISH if url.endswith("_us.json") else self.THEIRS)
         try:
             d = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"])))
             self.assertEqual(gl.tree_texts(d, self.OURS, "1.0.0", False, source), {})
             self.assertEqual(gl.tree_texts(d, self.OURS, "1.0.0", True, source)["nodes"]["1"][0], "Kritische Überlastung")
             gl.tree_texts(d, self.OURS, "1.0.0", True, source)
-            self.assertEqual(calls, ["https://poe2db.tw/data/passive-skill-tree/1.0/data_de.json"])
+            self.assertEqual(calls, [f"https://poe2db.tw/data/passive-skill-tree/1.0/data_{x}.json" for x in ("de", "us")])
+            for behind, days, again in ((0, 2, False), (0, 8, True), (3, 0, False), (3, 2, True)):  # after a patch it looks every day
+                with self.subTest(behind=behind, days=days):
+                    calls.clear()
+                    d.tree |= {"behind": behind, "loaded": (datetime.now() - timedelta(days=days, minutes=1)).strftime(gamedata.TIME_FORMAT)}
+                    gl.tree_texts(d, self.OURS, "1.0.0", True, source)
+                    self.assertEqual(bool(calls), again)
             self.assertEqual(gl.names_in("Nimm Critical Overload und Mana.", d), {"Critical Overload": "Kritische Überlastung"})
             self.assertEqual(gl.tree_texts(d, self.OURS, "1.1.0", False, source), {}, "texts of an older tree do not count")
             ours = {**self.OURS, "classes": [{"name": "Druid", "ascendancies": [{"name": "Shaman", "title": "Oracle"}]}]}  # stored with the working title of an ascendancy
