@@ -178,6 +178,21 @@ class GearMode(unittest.TestCase):
                 self.assertFalse(server.STATUS["gem_mode"])
         self.assertEqual(said(), [["Arc", "Comet", "Spark"], ["Orb"]])
 
+    def test_supports_after_a_full_disk(self):
+        """The first support after a skill takes the place of the old ones. On a full disk it was not saved, and copied once more it stood next to them: more supports than the skill has sockets."""
+        skill, support = ("Item Class: {}\r\nRarity: Gem\r\n{}\r\n--------\r\nSpell\r\nLevel: 5".format(kind, "{}") for kind in ("Skill Gems", "Support Gems"))
+        mine = lambda: [x["name"] for s in server.read_skills()["skills"] if s["name"] == "Spark" for x in s["supports"]]  # noqa: E731
+        with self.page() as post:
+            post("skills/mode", {"on": True})
+            for text in (skill.format("Spark"), support.format("Heft"), support.format("Unleash"), skill.format("Spark")):
+                self.copy(text)
+            with mock.patch.object(server, "write_json", side_effect=OSError(28, "No space left on device")):
+                self.copy(support.format("Zenith I"))
+            self.assertEqual((server.STATUS["note"]["title"], mine()), ("Item not saved", ["Heft", "Unleash"]))
+            self.copy(support.format("Zenith I"))
+            self.copy(support.format("Heft"))
+            self.assertEqual(mine(), ["Zenith I", "Heft"])
+
     def test_off(self):
         server.gear_mode(False)
         self.copy(item("Loot"))

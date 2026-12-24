@@ -3544,7 +3544,6 @@ def record_gem(item: dict, text: str) -> str:
                 return "not assigned: copy the skill first"
             if z.get("new"):
                 group["supports"] = []
-                z["new"] = False
             group["supports"] = [s for s in group["supports"] if s["name"] != item["name"]]
             group["supports"].append({"name": item["name"], "text": text, "recorded": now()})
             target = f"Support for {z['name']}"
@@ -3559,6 +3558,8 @@ def record_gem(item: dict, text: str) -> str:
             target = "Skill (now copy the supports)"
         d["changed"] = now()
         write_json(C.skills, d)
+        if gem_kind(item) == "support":
+            z["new"] = False  # only now: if the disk was full, the next copy still takes the place of the old supports
         STATUS.setdefault("gem_session", [])
         if item["name"] not in STATUS["gem_session"]:
             STATUS["gem_session"].append(item["name"])
