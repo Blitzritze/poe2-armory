@@ -686,8 +686,9 @@ def flask_values(item: dict) -> dict:
          "cost": None, "max": None, "uses": None, "charges_per_s": 0.0, "instant": 0,
          "quality": item.get("quality") or 0, "level": item["requirements"].get("level"), "mods": [], "drawbacks": []}
     for z in free + mods:
-        if m := re.match(rf"Recovers {_DECIMAL} (Life|Mana) over {_DECIMAL} Seconds?", z):
-            w["quantity"], w["duration"] = _decimal(m.group(1)), _decimal(m.group(3))
+        if m := re.match(rf"Recovers {_DECIMAL} (?:Life|Mana) (?:over {_DECIMAL} Seconds?|instantly)", z, re.I):  # both lines if only a part of it comes at once
+            w["quantity"] = (w["quantity"] or 0) + _decimal(m.group(1))
+            w["duration"] = _decimal(m.group(2)) if m.group(2) else w["duration"]
         elif m := re.match(rf"Consumes {_DECIMAL} of {_DECIMAL} Charges", z):
             w["cost"], w["max"] = _decimal(m.group(1)), _decimal(m.group(2))
         elif m := re.search(r"Gains (\d+(?:[.,]\d+)?) Charges? per Second", z):

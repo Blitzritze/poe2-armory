@@ -134,6 +134,16 @@ class Summary(unittest.TestCase):
         slow, fast = flask("Recovers 450 Life over 4 Seconds"), flask("Recovers 450 Life over 2 Seconds")
         self.assertEqual([p["key"] for p in answer(slow, flask1=fast)["losses"]], ["per_s", "duration"], "with one it counts")
 
+    def test_a_flask_that_works_at_once(self):
+        """It has no duration, but how much it recovers still counts: “Seething” halves it."""
+        flask = lambda name, *lines: poeitem.parse(f"Item Class: Life Flasks\nRarity: Magic\n{name}Colossal Life Flask\n--------\n{lines[0]}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 60\n--------\n" + "\n".join(lines[1:]))  # noqa: E731,E501
+        normal, seething = flask("", "Recovers 920 Life over 3 Seconds"), flask("Seething ", "Recovers 460 (augmented) Life instantly", "50% reduced Amount Recovered", "Instant Recovery")
+        for new, old, more, less in ((seething, normal, "instant", "quantity"), (normal, seething, "quantity", "instant")):
+            s = answer(new, flask1=old)
+            self.assertEqual((s["tone"], [p["key"] for p in s["gains"]], [p["key"] for p in s["losses"]]), ("mixed", [more], [less]))
+        both = poeitem.flask_values(flask("Bubbling ", "Recovers 644 Life over 3 Seconds\nRecovers 276 Life instantly", "30% of Recovery applied Instantly"))
+        self.assertEqual((both["quantity"], both["duration"], both["instant"]), (920, 3, 30))
+
     def test_what_the_app_cannot_read_is_no_zero(self):
         flask = lambda recovers: poeitem.parse(f"Item Class: Life Flasks\nRarity: Normal\nColossal Life Flask\n--------\n{recovers}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 30\n")  # noqa: E731
         known, unknown = flask("Recovers 450 Life over 4 Seconds"), flask("Recovers 450 Life in a way nobody has seen yet")
