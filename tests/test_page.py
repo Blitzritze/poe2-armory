@@ -105,12 +105,15 @@ class Setup(Page):
 
 class Panel(Page):
     def test_the_act_of_the_values(self):
-        """The field shows the place of the last time. Whoever only enters new values in act 5 is not in the town of act 3 any more, and every act makes 10% of the resistances."""
+        """The field shows the place of the last time. Whoever only enters new values in act 5 is not in the town of act 3 any more, and every act makes 10% of the resistances.
+        The act that was read from a screenshot belongs to the place on it. It also stayed if you corrected that place."""
+        read = {"place": "Ziggurat Encampment", "act": 3}
         shown = self.run_page("character.js", ["actOfThePanel"], """
             const PLACE_ACT = { 'ziggurat encampment': 3, 'kingsmarch': 4 }, charPlaceAct = given.picture, S = { char: { act: 5, sync: given.sync } };
             return actOfThePanel(given.place) ?? 'the server knows it';""", *[{"picture": None, "sync": {"place": "Ziggurat Encampment"}, **x} for x in (
-                {"place": "Ziggurat Encampment"}, {"place": "Kingsmarch"}, {"place": "Zikkurat-Lager"}, {"place": ""}, {"place": "Ziggurat Encampment", "picture": 3}, {"place": "Ziggurat Encampment", "sync": None})])
-        self.assertEqual(shown, [5, 4, "the server knows it", 5, 3, 3])
+                {"place": "Ziggurat Encampment"}, {"place": "Kingsmarch"}, {"place": "Zikkurat-Lager"}, {"place": ""}, {"place": "Ziggurat Encampment", "picture": read}, {"place": "Ziggurat Encampment", "sync": None},
+                {"place": "Kingsmarch", "picture": read}, {"place": "", "picture": {"place": "", "act": 2}})])
+        self.assertEqual(shown, [5, 4, "the server knows it", 5, 3, 3, 4, 2])
 
     def test_life_from_strength(self):
         """“What your gear gives” doubled the Strength itself. With Giant's Blood the server only counts it once."""

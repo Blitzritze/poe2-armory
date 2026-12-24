@@ -2,7 +2,7 @@
 // The character tab: on the left what you wear (the inventory is drawn in app.js), on the right what stands out and your values.
 // Attributes and resistances come from the gear, Life, Energy Shield, Mana and Spirit are carried on from the last time you entered your
 // values. What has changed since then is blue, as “augmented” values in the game, with an explanation in the tooltip.
-let charEditing = false, charDirty = false, charSource = null, charPlaceAct = null;
+let charEditing = false, charDirty = false, charSource = null, charPlaceAct = null;  // charPlaceAct: {place, act} as read from a screenshot
 function charValues() {
   const c = S.char, b = S.calculated, sy = c.sync || {};
   const r = e => b.resi[e].uncapped;
@@ -103,7 +103,7 @@ function charField(k) {
 // The act the values belong to. Until you change it, the field shows the place of the last time, which says nothing about now.
 // A place the page does not know can be in the language of the game, the server translates it.
 function actOfThePanel(place) {
-  if (charPlaceAct) return charPlaceAct;
+  if (charPlaceAct?.place === place) return charPlaceAct.act;
   return place && place !== S.char.sync?.place ? PLACE_ACT[place.trim().toLowerCase()] : S.char.act;
 }
 $('#char-apply').addEventListener('click', async () => {
@@ -144,7 +144,7 @@ $('#char-screenshot').addEventListener('click', async e => {
       editCharacter(true);
       for (const [f, v] of Object.entries({ level: w.level, place: w.place, str: w.str, dex: w.dex, int: w.int, life: w.life,
         es: w.es, mana: w.mana, spirit: w.spirit, armour: w.armour_pct, evasion: w.evasion_pct, block: w.block_pct, ...ru })) setField(f, v);
-      charSource = r.source; charPlaceAct = w.act || null;
+      charSource = r.source; charPlaceAct = w.act ? { place: charField('place') || '', act: w.act } : null;
     }
     $('#char-note').innerHTML = (w.is_character_panel === false
       ? L('<span class="warning">According to the AI, this picture does not show the character panel.</span>')
