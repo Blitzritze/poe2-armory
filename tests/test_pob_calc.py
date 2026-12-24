@@ -817,11 +817,12 @@ class App(WithApp):
         self.assertTrue(self.finished()["ok"], "and goes on without another click")
 
     def test_a_newer_version_is_named(self):
-        asked = []
-        with mock.patch.object(pob_calc, "newest", lambda: asked.append(1) or "0.99.0"), mock.patch.object(server, "OFFLINE", False):
+        asked, answer = [], threading.Event()
+        with mock.patch.object(pob_calc, "newest", lambda: asked.append(1) or answer.wait(5) and "0.99.0"), mock.patch.object(server, "OFFLINE", False):
             server.look_for_pob()
             self.assertEqual((asked, "update" in server.pob_status()), ([], False), "nothing is asked as long as it is off")
             self.assertTrue(server.pob_action({"action": "on", "on": True})["update"]["looking"], "so the page asks again")
+            answer.set()
             end = time.monotonic() + 5
             while (s := server.pob_status())["update"]["looking"] and time.monotonic() < end:
                 time.sleep(.005)
@@ -839,6 +840,26 @@ class App(WithApp):
                 server.look_for_pob()
                 self.assertFalse(server.pob_action({"action": "on", "on": True})["update"]["looking"])
         self.assertEqual(asked, [], "nor without the program or a connection")
+
+    def test_the_mark_for_a_newer_version_goes_when_it_was_seen(self):
+        self.assertIsNone(server.pob_news(), "it is off")
+        server.pob_action({"action": "on", "on": True})
+        self.finished()
+        server.POB_NEWEST.update(version="0.27.0")
+        self.assertIsNone(server.pob_news(), "it is the newest")
+        server.POB_NEWEST.update(version="0.28.0")
+        self.assertEqual(server.pob_news(), {"newest": "0.28.0", "seen": False})
+        started, results = self.process.started, server.STATUS["pob_results"]
+        self.assertTrue(server.pob_action({"action": "seen", "version": "0.28.0"})["ok"])
+        self.assertEqual((server.pob_news(), self.process.started, server.STATUS["pob_results"]), ({"newest": "0.28.0", "seen": True}, started, results), "nothing is calculated again")
+        server.pob_action({"action": "enemy", "enemy": pob_calc.ENEMIES[1]})
+        self.assertTrue(server.pob_news()["seen"], "it stays seen")
+        server.POB_NEWEST.update(version="0.29.0")
+        self.assertFalse(server.pob_news()["seen"], "until the next one")
+        with mock.patch.object(pob_calc, "version", side_effect=PermissionError):
+            self.assertIsNone(server.pob_news(), "it is just being updated")
+        self.found = None
+        self.assertIsNone(server.pob_news())
 
     def test_a_program_that_does_not_start(self):
         with mock.patch.object(self.process, "problem", {"load": pob_calc.Refused("module 'lzip' not found")}):

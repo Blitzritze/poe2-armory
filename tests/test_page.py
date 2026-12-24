@@ -108,6 +108,24 @@ class PobVersion(Page):
                                 ["quiet", "This is its newest version. Not tested with the app yet.", False, True]])
 
 
+    def test_the_line_counts_as_seen_when_it_was_on_the_screen(self):
+        """given: [visible, version in the line, tour, hidden window, what the server knows]"""
+        news = {"newest": "0.28.1", "seen": False}
+        sent = self.run_page("pob-calc.js", ["pobSeen"], """
+            const [visible, shown, TOUR, hidden, pob_update] = given, out = [], S = { pob_update }, document = { hidden }, api = async (...a) => { out.push(a); }, poll = async () => { out.push('poll'); };
+            Object.assign(pobSeen, { visible, shown });
+            return pobSeen().then(() => out);""", [True, "0.28.1", None, False, news], [False, "0.28.1", None, False, news], [True, "", None, False, news], [True, "0.28.1", {}, False, news],
+                             [True, "0.28.1", None, True, news], [True, "0.28.1", None, False, {**news, "seen": True}], [True, "", None, False, None])
+        self.assertEqual(sent, [[["/api/pob-calc", {"action": "seen", "version": "0.28.1"}], "poll"], [], [], [], [], [], []])
+
+    def test_the_mark_for_a_newer_version(self):
+        shown = self.run_page("app.js", ["uncheckedText", "renderPatch"], """
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = L, esc = x => x, shortTime = x => x, loadGameData = () => 0;
+            global.S = { pob_update: given }; renderPatch();
+            return $('#settings-new').textContent;""", None, {"newest": "0.28.1", "seen": False}, {"newest": "0.28.1", "seen": True})
+        self.assertEqual(shown, ["", "!", ""])
+
+
 class Setup(Page):
     def test_nothing_opens_while_the_setup_is_loading(self):
         """The page looks for new features right after it has started the setup. Their introduction came first, and then the window with the tour did not open."""

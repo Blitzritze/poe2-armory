@@ -703,7 +703,7 @@ function renderPatch() {
     pages[0].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[0].length}. The app uses the last loaded data there.`, pages[0].join(', ').replace(/_/g, ' ')) : '',
     pages[1].length ? hint(L`Pages of poe2db.tw that could not be read: ${pages[1].length}. Their data is missing for now.`, pages[1].join(', ').replace(/_/g, ' ')) : '',
     sd.unchecked?.length ? hint(uncheckedText(sd.unchecked), sd.unchecked.map(f => `${LS(f.topic)} (${LS(f.why)})`).join('; ')) : ''].join('');
-  $('#settings-new').textContent = (fresh.length && p.status) || sd.warnings || old ? '!' : '';  // for a new player nothing has happened yet
+  $('#settings-new').textContent = (fresh.length && p.status) || sd.warnings || old || S.pob_update && !S.pob_update.seen ? '!' : '';  // for a new player nothing has happened yet
   $('#sd-status').textContent = sd.checked ? `${shortTime(sd.checked)}` : L('not loaded yet');
   const note = sd.warnings ? L`<button class="as-text note" data-sd-show>${sd.warnings} note${sd.warnings > 1 ? 's' : ''}, see below</button>`
     : sd.marks ? L`<button class="as-text quiet" data-sd-show>${sd.marks} note${sd.marks > 1 ? 's' : ''}, already read</button>` : '';
@@ -828,7 +828,7 @@ async function poll(force) {
     if (force || txt !== stateText) {
       stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
-      tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); window.loadCraft(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); window.drawTreeVersion?.(); renderSettings(); lootInfo(); renderUpdate(S.update);
+      tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); window.loadCraft(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); window.drawTreeVersion?.(); window.pobNews?.(); renderSettings(); lootInfo(); renderUpdate(S.update);
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     window.introState?.(j.introduction);

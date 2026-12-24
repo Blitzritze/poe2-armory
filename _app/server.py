@@ -4256,7 +4256,7 @@ CALCULATOR = pob_calc.Calculator(_pob_changed, lambda text: translation.report(t
 
 def pob_settings() -> dict:
     s = ai._read().get("path_of_building")
-    return {"on": False, "folder": "", "enemy": pob_calc.ENEMIES[0], **(s if isinstance(s, dict) else {})}
+    return {"on": False, "folder": "", "enemy": pob_calc.ENEMIES[0], "seen": "", **(s if isinstance(s, dict) else {})}
 
 
 POB_NEWEST = {"version": "", "failed": False, "looking": False}
@@ -4273,6 +4273,18 @@ def look_for_pob() -> None:
         POB_NEWEST["failed"] = True
     finally:
         POB_NEWEST["looking"] = False
+
+
+def pob_news() -> dict | None:
+    """{"newest", "seen"} if there is a newer version than the installed one. The mark on the settings tab stays until the player has seen the line about it there."""
+    s = pob_settings()
+    if is_example() or not s["on"] or not POB_NEWEST["version"]:
+        return None
+    try:
+        u = (folder := pob_calc.find(s["folder"])) and pob_calc.compare_versions(pob_calc.version(folder), POB_NEWEST["version"])
+    except OSError:  # it is just being updated
+        return None
+    return {"newest": u["newest"], "seen": s["seen"] == u["newest"]} if u and u["older"] else None
 
 
 def pob_character(char: dict | None = None) -> dict:
@@ -4353,7 +4365,7 @@ def pob_status() -> dict:
     if is_example():
         with as_character(None):
             real = pob_status()
-        return {**real, "problems": [], "notes": [], "checking": False, "same_since": None, "unfinished": False, "retry": False, "on": True, "found": "Path of Building 2", **introduction.numbers("pob_status"), "app": real}
+        return {**real, "problems": [], "notes": [], "checking": False, "same_since": None, "unfinished": False, "retry": False, "on": True, "found": "Path of Building 2", "update": {}, **introduction.numbers("pob_status"), "app": real}
     return pob_real()
 
 
@@ -4404,10 +4416,14 @@ def pob_action(d: dict) -> dict:
         if folder and not pob_calc.find(folder):
             raise RuntimeError("Path of Building 2 is not in this folder. It is the one with “Launch.lua” and “lua51.dll”.")
         s["folder"] = folder
+    elif a == "seen":
+        s["seen"] = str(d.get("version") or "")[:20]
     elif a != "again":
         raise RuntimeError("Unknown action.")
     with ai._LOCK:
-        ai._write({**ai._read(), "path_of_building": {k: s[k] for k in ("on", "folder", "enemy")}})
+        ai._write({**ai._read(), "path_of_building": {k: s[k] for k in ("on", "folder", "enemy", "seen")}})
+    if a == "seen":  # no number changes
+        return pob_status()
     if a != "enemy":
         CALCULATOR.stop()
     if a in ("on", "folder") and s["on"] and not POB_NEWEST["version"]:
@@ -6084,7 +6100,7 @@ class Handler(BaseHTTPRequestHandler):
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
                     "profile": C.dir.name, "profiles": characters.profiles(BASE) if not is_example() else [{"folder": C.dir.name, "active": True, **{k: z["char"].get(k) for k in ("name", "class", "level")}}],
                     "setup": setup_short(),
-                    "game_data": game_data_short(), "images": STATUS.get("images") or {"running": False}, "loading": LOADING.running(),
+                    "game_data": game_data_short(), "pob_update": pob_news(), "images": STATUS.get("images") or {"running": False}, "loading": LOADING.running(),
                     "portrait": portrait_names(), "quest_images": campaign.quest_images(z["char"].get("quests", [])), "quest_choices": campaign.CHOICES, "log_quests": follows("log_quests"), "log_tree": follows("log_tree"),
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),
