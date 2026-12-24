@@ -4,8 +4,8 @@
 //   window.pobSkills()   after the skills tab has been drawn
 //   window.pobGoOn(id)   after a tab has been opened, with the id of its section
 
-// Damage of one skill as a single number: more damage per hit and more hits per second together. In percent
-const pobTotal = e => !e ? 0 : e.over_time != null ? e.over_time : ((1 + (e.hit || 0) / 100) * (1 + (e.speed || 0) / 100) - 1) * 100;
+// Damage of one skill as a single number: more damage per hit and more hits per second together. In percent, rounded as in pob_calc.total(), which decides what helps
+const pobTotal = e => !e ? 0 : e.over_time != null ? e.over_time : Math.round(((1 + (e.hit || 0) / 100) * (1 + (e.speed || 0) / 100) - 1) * 1000) / 10;
 // The largest hits together: the average of all five kinds
 const pobSurvive = p => p.defence.reduce((sum, d) => sum + (d.percent || 0), 0) / 5;
 const pobParts = e => [[e.hit, x => L`Hit ${x}`], [e.over_time, x => L`Damage over time ${x}`], [e.speed, x => L`Speed ${x}`]].filter(([x]) => Math.abs(x || 0) >= .05).map(([x, f]) => f(percentSpan(x))).concat(pobSide(e)).join(' · ');

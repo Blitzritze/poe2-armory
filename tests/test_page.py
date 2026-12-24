@@ -546,6 +546,14 @@ class PathOfBuilding(Page):
         self.assertEqual(nothing, "")
 
 
+    def test_half_a_percent_has_a_number(self):
+        """From half a percent on the server says that a modifier helps. The page added damage and speed without rounding like the server, so 0.5% had no number and 1.5% was “+1%”."""
+        shown = self.run_page("pob-more.js", ["pobTotal"], """
+            const sums = [[.5, 0], [1.5, 0], [0, .5], [-.5, 0], [10, 10], [null, 3], [.4, 0]].map(([hit, speed]) => pobTotal({ hit, speed }));
+            console.log(JSON.stringify([sums, sums.map(Math.round), pobTotal({ over_time: .5 }), pobTotal(null)]));""")
+        self.assertEqual(shown, [[.5, 1.5, .5, -.5, 21, 3, .4], [1, 2, 1, 0, 21, 3, 0], .5, 0])
+
+
     def test_what_a_modifier_changes_in_a_few_words(self):
         """The two biggest effects. Damage is one number, or from the smallest to the largest of all skills. The Stun Threshold comes with Life and only stands there alone."""
         shown = self.run_page("wanted.js", ["wantedShort", "wantedParts"], """
