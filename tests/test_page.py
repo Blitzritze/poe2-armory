@@ -319,6 +319,19 @@ class Calculating(Page):
         self.assertEqual(shown, [["tab-loot", True], ["tab-character", True]], "after the tab is open")
 
 
+class Updates(Page):
+    def test_the_numbers_in_the_open_tab_follow_the_gear(self):
+        """The tree tab kept the numbers of the old weapon until something in the tree changed. “tree” is the tab that is open."""
+        r = self.run_page("app.js", ["poll"], """
+            let S = null, stateText = '', dropsHash = null, state; const asked = [], rest = () => {}, G = {}, gameTexts = 0, L = String, LS = String, TREE = { ready: given.ready };
+            const $ = n => ({ classList: { contains: () => n === '#tab-' + given.tab } }), document = { querySelector: () => null }, isBusy = () => false, api = async () => state, loadDrops = async () => { dropsHash = state.drops_hash; };
+            const window = { LANGUAGE: {}, watchLoading: rest, loadCraft: rest, loadCampaign: rest, loadSkills: () => asked.push('skills'), loadPobCalc: async () => asked.push('character'), pobTree: () => asked.push('tree') };
+            const [tellRepaired, renderHeader, renderCharacter, renderInventory, renderBuild, renderGuideGear, renderStash, renderGoals, renderQuests, renderPatch, renderSettings, lootInfo, renderUpdate] = Array(13).fill(rest);
+            return (async () => { for (const hash of ['old', 'old', 'new', 'new']) { state = { drops_hash: hash, status: {}, char: {}, slot_label: {} }; await poll(); } return asked; })();""",
+                          *({"tab": tab, "ready": ready} for tab, ready in (("tree", True), ("tree", False), ("character", True), ("skills", True), ("loot", True))))
+        self.assertEqual(r, [["tree", "tree"], [], ["character", "character"], ["skills"], []])
+
+
 class Tree(Page):
     """Clicks in the passive tree: saved after a moment, while the server is slow, brings something new itself or cannot be reached."""
 
