@@ -30,8 +30,9 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
-READER = 4             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+READER = 5             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
 SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
+_MARK = re.compile(r"no_\w+_spell_mods|\w+_implicit_skill")  # staves and wands have such marks, and modifiers bring them: some others cannot come then
 BLOOD = {"karui": "Komaki", "ezomyte": "Eldra", "maraketh": "Rithva", "vampire": "Sevira"}  # {tag on poe2db: the name in “Bloodvial of …”}
 ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
 BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
@@ -39,7 +40,7 @@ BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields
 SUPPORTS_DAYS = 7
 GEM_NAMES_DAYS = 7
 CHARMS_DAYS = 30
-NAMES_FORMAT = 2  # raise this when the structure of names.json changes
+NAMES_FORMAT = 3  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
 MONSTERS_URL = "https://repoe-fork.github.io/poe2/default_monster_stats.min.json"
@@ -74,7 +75,8 @@ def page_list(catalog: str) -> list[str]:
 def read_page(text: str) -> dict:
     """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text].
 
-    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself. The community measured it in Early Access, nobody knows whether it is still right, and 1 stands for “not estimated yet”."""
+    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself. The community measured it in Early Access, nobody knows whether it is still right, and 1 stands for “not estimated yet”.
+    marks: for every entry of "normal" [with which marks on the item it cannot come, which ones it brings], empty for most. Only staves and wands have them: a modifier for fire spells brings “no_cold_spell_mods”."""
     m = re.search(r"new ModsView\((\{.*?\})\);", text, re.S)
     if not m:
         raise ValueError("no mod data on the page")
@@ -83,6 +85,7 @@ def read_page(text: str) -> dict:
         x["Name"] = ", ".join(who for tag, who in BLOOD.items() if f"conquerors_{tag}_mod" in (x.get("fossil_no") or []))
 
     weights: list[int] = []
+    marks: list[list] = []
 
     def entries(*kinds: str) -> list:
         out = []
@@ -93,11 +96,13 @@ def read_page(text: str) -> dict:
                     out.append(e)
                     if a == "normal":
                         weights.append(int(w) if (w := str(x.get("DropChance") or 0)).isdigit() else 0)
+                        found = [[t for t in x.get(tags) or [] if _MARK.fullmatch(t)] for tags in ("spawn_no", "adds_no")]
+                        marks.append(found if any(found) else [])
         return out
 
     d = {"normal": entries("normal"), "essence": entries("essence"), "perfect": entries("perfect_essence"),
          "desecrated": entries("desecrated"), "corrupted": entries("corrupted"), "upgraded": entries("corruption_upgrade"), "bloodmark": entries("bloodmark")}
-    d["weights"] = weights
+    d.update(weights=weights, marks=marks)
     d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
     if not d["normal"]:
         raise ValueError("no normal mods on the page")
@@ -280,10 +285,13 @@ def _index(page: str) -> dict:
     data()
     ix = _CACHE["index"].get(page)
     if ix is None:
-        ix = {"name": {}, "order": {}}
-        for e in _CACHE["data"]["pages"][page]["normal"]:
+        ix, d = {"name": {}, "order": {}, "marks": {}}, _CACHE["data"]["pages"][page]
+        for e, marks in itertools.zip_longest(d["normal"], d.get("marks") or []):
+            key = (e[1], tuple(e[3]), _template(e[4]))
             ix["name"].setdefault((e[1], e[0]), []).append(e)
-            ix["order"].setdefault((e[1], tuple(e[3]), _template(e[4])), []).append(e)
+            ix["order"].setdefault(key, []).append(e)
+            if marks:
+                ix["marks"][key] = marks
         for r in ix["order"].values():
             r.sort(key=lambda e: -e[2])
         _CACHE["index"][page] = ix
@@ -492,6 +500,15 @@ def open_affixes(item: dict) -> dict | None:
     return {k: max(0, most - sum(m["kind"] == k for m in item["mods"])) for k, most in most_affixes(item, item["rarity"]).items()}
 
 
+def marks_of(item: dict) -> set[str]:
+    """Marks of this base that rule out modifiers. A Frigid Wand only gets some for cold spells, an Attuned Wand has no mark and gets them for every kind."""
+    if item["class"] not in ("Staves", "Wands"):
+        return set()
+    header, bases = f"{item.get('name', '')} {item.get('base') or ''}", _read("names.json", {}).get("values") or {}
+    name = max((n for n in bases if n in header), key=len, default=None)
+    return set.intersection(*(set(b.get("marks") or []) for b in bases[name])) if name else set()
+
+
 def enrich(item: dict | None) -> dict | None:
     """Adds the classification to every mod (mod["info"]) and the open affixes to the item."""
     if not item or item.get("rarity") not in ("Magic", "Rare"):
@@ -502,6 +519,8 @@ def enrich(item: dict | None) -> dict | None:
         for m in item["mods"]:
             m["info"] = mod_info(item, m, page)
             m["groups"] = groups_of(m, page)
+            if m["info"] and (marks := _index(page)["marks"].get((1 if m["kind"] == "prefix" else 2, tuple(m["groups"]), _template(_mod_text(m))))):
+                m["marks"] = marks
     return item
 
 
@@ -678,7 +697,7 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
 def base_values(wanted: list[str], source=None) -> dict[str, list[dict]]:
     """{name of a base: [{"id", "class", "level", "str", "dex", "int", …}]}, for export codes of Path of Building. Some names belong to several bases.
     Weapons also have “low”, “high” (damage), “crit” (%) and “time” (ms per attack), flasks and charms “life”, “mana”, “duration” (s), “charges” and “use”.
-    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much."""
+    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much. “marks”: see read_page()."""
     d = _names(lambda d: "values" not in d or {n for n in wanted if n not in d["values"]}, source)
     if "values" not in d:
         raise RuntimeError("The item bases could not be loaded. Is there a connection to the internet?")
@@ -688,10 +707,10 @@ def base_values(wanted: list[str], source=None) -> dict[str, list[dict]]:
 def _names(missing, source=None) -> dict:
     """The content of names.json. missing(content): whether something is not in there that should be."""
     d, now = _read("names.json", {}), datetime.now()
-    d = d if d.get("format") in (1, NAMES_FORMAT) else {}  # the first format has no values of the bases, everything else is the same
+    d = d if d.get("format") in (1, 2, NAMES_FORMAT) else {}  # the first format has no values of the bases, the second one has no marks
     gems = d.get("gems") or {}
     age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
-    if age is None or age.days >= GEM_NAMES_DAYS or (d["format"] != NAMES_FORMAT or age.total_seconds() > 3600) and missing(d):
+    if age is None or age.days >= GEM_NAMES_DAYS or d["format"] != NAMES_FORMAT or age.total_seconds() > 3600 and missing(d):
         try:
             everything = json.loads((source or _base_items)())
             _enough({i for i, x in everything.items() if x.get("name") and GEM_ID.search(i)}, gems)
@@ -717,6 +736,7 @@ def _base_value(id_: str, x: dict) -> dict:
     out = {"level": r.get("level"), "str": r.get("strength"), "dex": r.get("dexterity"), "int": r.get("intelligence"), "low": p.get("physical_damage_min"), "high": p.get("physical_damage_max"),
            "crit": (p.get("critical_strike_chance") or 0) / 100, "time": p.get("attack_time"), "life": p.get("life_per_use"), "mana": p.get("mana_per_use"),
            "duration": (p.get("duration") or 0) / 10, "charges": p.get("charges_max"), "use": p.get("charges_per_use"),
+           "marks": [t for t in x.get("tags") or [] if _MARK.fullmatch(t)],
            "more": bool(p.get("attack_time")) and any(re.search(r"(?:Fire|Cold|Lightning|Chaos)(?:Damage(?!Per)|Convert|To[A-Z])|DamageIs", m) for m in x.get("implicits") or [])}
     return {"id": id_, "class": x.get("item_class") or "", **{k: v for k, v in out.items() if v}}
 

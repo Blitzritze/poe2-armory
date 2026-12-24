@@ -599,6 +599,11 @@ class BaseValues(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "item bases could not be loaded"):
             gamedata.base_values([], self.offline)
         self.assertIn("Short Bow", gamedata.base_values([], self.load))
+        known = gamedata._read("names.json", {})
+        gamedata._write("names.json", {**known, "format": 2, "values": {}})  # it did not have the marks of staves and wands yet
+        self.assertEqual(gamedata.names([], self.offline)[1], set(known["bases"]))
+        gamedata.names([], self.load)
+        self.assertEqual(gamedata._read("names.json", {})["values"], known["values"], "loaded again at once, not only after a week")
 
 
 class TakingOver(unittest.TestCase):

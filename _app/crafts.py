@@ -178,14 +178,24 @@ def affixes(item: dict) -> list[dict]:
     return [m for m in item["mods"] if m["kind"] in KINDS]
 
 
+def _needs(m: dict) -> set[str]:
+    """What the item must not have yet, so that this modifier can come: its groups, and marks such as “no_fire_spell_mods”."""
+    return {*(m.get("groups") or []), *(m.get("marks") or [[], []])[0]}
+
+
+def _takes(m: dict) -> set[str]:
+    """What the item has with this modifier: its groups, and the marks it brings."""
+    return {*(m.get("groups") or []), *(m.get("marks") or [[], []])[1]}
+
+
 def pool(item: dict, kinds: list[str], taken: set[str], least: int = 0) -> list[dict]:
     """Every tier of every modifier that a random step can add: [{"kind", "name", "groups", "text", "level", "weight"}]. weight: None if the data has none.
 
     least: a Minimum Modifier Level takes the weaker tiers away, but never the best one, so no modifier is excluded by it."""
     page, level, found = gamedata.data()["pages"][gamedata.page_for(item)], item.get("ilvl") or 0, {}
-    for e, w in itertools.zip_longest(page["normal"], page.get("weights") or []):
-        m = _entry(e)
-        if m["level"] <= level and m["kind"] in kinds and not taken & set(m["groups"]):
+    for e, w, marks in itertools.zip_longest(page["normal"], page.get("weights") or [], page.get("marks") or []):
+        m = {**_entry(e), "marks": marks or []}
+        if m["level"] <= level and m["kind"] in kinds and not taken & _needs(m):
             found.setdefault((m["kind"], tuple(m["groups"]), gamedata._template(m["text"])), []).append({**m, "weight": w})
     return [t for tiers in found.values() for t in tiers if t["level"] >= min(least, max(x["level"] for x in tiers))]
 
@@ -206,23 +216,23 @@ def chances(tiers: list[dict], top: int) -> list[tuple[float, float]] | None:
 
 def chances_of_four(tiers: list[dict], top: int, room: dict[str, int], new: int) -> list[tuple[float, float]] | None:
     """The same for an Orb of Alchemy: how likely each tier is among the new ones. One group only comes once and a kind only as often as there is room."""
-    return None if chances(tiers, top) is None else _drawn(tuple((t["kind"], frozenset(t["groups"]), t["weight"]) for t in tiers), top, tuple(room.items()), new)
+    return None if chances(tiers, top) is None else _drawn(tuple((t["kind"], frozenset(_needs(t)), frozenset(_takes(t)), t["weight"]) for t in tiers), top, tuple(room.items()), new)
 
 
 @functools.lru_cache(maxsize=32)  # it takes a moment, and the page asks again and again while it waits for the numbers
-def _drawn(tiers: tuple[tuple[str, frozenset, int], ...], top: int, places: tuple[tuple[str, int], ...], new: int) -> list[tuple[float, float]]:
+def _drawn(tiers: tuple[tuple[str, frozenset, frozenset, int], ...], top: int, places: tuple[tuple[str, int], ...], new: int) -> list[tuple[float, float]]:
     """One draw after the other, for everything that can be there already: {what has been drawn, as bits: [how likely, what can no longer come, the weight of the rest]}"""
     seen, room = [], dict(places)
     for unknown in (0, top):
         same: dict[tuple, list] = {}
-        for n, (kind, groups, w) in enumerate(tiers):
+        for n, (*alike, w) in enumerate(tiers):
             if weight := w if w > NOT_ESTIMATED else unknown:
-                same.setdefault((kind, groups), []).append((n, weight))
+                same.setdefault(tuple(alike), []).append((n, weight))
         if not same:
             continue
         weights, bits = [sum(w for _, w in x) for x in same.values()], range(len(same))
-        kinds = {k: sum(1 << b for b, (kind, _) in zip(bits, same) if kind == k) for k in room}
-        out = [1 << b | sum(1 << c for c, (_, other) in zip(bits, same) if other & groups) for b, (_, groups) in zip(bits, same)]  # what one of them rules out
+        kinds = {k: sum(1 << b for b, (kind, *_) in zip(bits, same) if kind == k) for k in room}
+        out = [1 << b | sum(1 << c for c, (_, needs, _) in zip(bits, same) if needs & takes) for b, (_, _, takes) in zip(bits, same)]  # what one of them rules out
         weigh = lambda x: sum(weights[b] for b in bits if x >> b & 1)  # noqa: B023, E731
         full = sum(kinds[k] for k in room if room[k] < 1)
         states, got = {0: [1.0, full, weigh(~full)]}, [0.0] * len(weights)
@@ -269,7 +279,7 @@ def by_modifier(item: dict, tiers: list[dict], chance: list | None = None) -> li
     for t, c in zip(tiers, chance or [None] * len(tiers)):
         key = (1 if t["kind"] == "prefix" else 2, tuple(t["groups"]), gamedata._template(t["text"]))
         levels = sorted({e[2] for e in order.get(key, [])}, reverse=True)
-        out.setdefault((*key, t.get("n")), []).append({**{k: v for k, v in t.items() if k != "weight"}, "chance": c, "estimated": (t["weight"] or 0) > NOT_ESTIMATED,
+        out.setdefault((*key, t.get("n")), []).append({**{k: v for k, v in t.items() if k not in ("weight", "marks")}, "chance": c, "estimated": (t["weight"] or 0) > NOT_ESTIMATED,
                                                        "tier": levels.index(t["level"]) + 1 if t["level"] in levels else None})
     found = []
     for same in out.values():
@@ -356,6 +366,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
     count = {k: sum(m["kind"] == k for m in own) for k in KINDS}
     unnamed = rarity != "Normal" and item.get("open_affixes") is None  # copied without Alt: prefixes and suffixes are not known
     groups = {g for m in own for g in (m.get("groups") or [])}
+    base = gamedata.marks_of(item) if what_comes and any(data.get("marks") or []) else set()
     limit = {r: gamedata.most_affixes(item, r) for r in ("Magic", "Rare")}
     free = lambda r: [k for k in KINDS if count[k] < limit[r][k]]  # noqa: E731
     everything, fractured = [n for n, m in enumerate(own) if "fractured" not in m["flags"]], any("fractured" in m["flags"] for m in own) or "Fractured Item" in item["flags"]
@@ -394,7 +405,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         if not kinds:  # some amulets have no place for one as long as they are magic
             return
         for o in orbs(orb, LEVELS.get(orb, (0,))):
-            tiers, fits = draw(kinds, groups if taken is None else taken, o["least"]), omens(orb, kinds)
+            tiers, fits = draw(kinds, base.union(*map(_takes, own)) if taken is None else taken, o["least"]), omens(orb, kinds)
             for t in tiers:
                 t["with"] = {}
             for omen in (x for x in fits if x["does"] in KINDS):
@@ -407,7 +418,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         """Four modifiers. A fractured one is locked, so it stays and is one of them."""
         stay = [m for m in own if "fractured" in m["flags"]]
         room = {k: n - sum(m["kind"] == k for m in stay) for k, n in limit["Rare"].items()}
-        come("alchemy", "loses" if everything else "open", "Orb of Alchemy", [k for k in KINDS if room[k] > 0], {g for m in stay for g in (m.get("groups") or [])},
+        come("alchemy", "loses" if everything else "open", "Orb of Alchemy", [k for k in KINDS if room[k] > 0], base.union(*map(_takes, stay)),
              lambda tiers, top: chances_of_four(tiers, top, room, 4 - len(stay)), loses=everything, stays=bool(stay))
 
     def after_one(least: int, special: list[dict] | tuple = (), swapped: bool = False) -> list[dict]:
@@ -416,7 +427,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         found: dict[tuple, dict] = {}
         for n in everything:
             rest = [m for k, m in enumerate(own) if k != n]
-            kept, its = {x for m in rest for x in (m.get("groups") or [])}, set(own[n].get("groups") or [])
+            kept, its = base.union(*map(_takes, rest)), set(own[n].get("groups") or [])
             room = [own[n]["kind"]] if swapped else [k for k in KINDS if sum(m["kind"] == k for m in rest) < limit["Rare"][k]]
             tiers = [m for m in special if m["kind"] in room and not kept & set(m["groups"])] + draw(room, kept, least)
             for t, c in zip(tiers, chances(tiers, top) or [None] * len(tiers)):
@@ -490,7 +501,7 @@ def steps(item: dict | None, stash: dict, what_comes: bool = True) -> list[dict]
         for least in sorted({b["least"] for b in all_bones}):  # an Ancient bone does not bring the weak tiers, so it is a step of its own
             bones, special = [b for b in all_bones if b["least"] == least], [{**_entry(e), "special": True, "lord": _lord(e[0]), "weight": None} for e in data["desecrated"] if e[2] <= level]
             if kinds:
-                tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + draw(kinds, groups, least)
+                tiers = [m for m in special if m["kind"] in kinds and not groups & set(m["groups"])] + draw(kinds, base.union(*map(_takes, own)), least)
             else:
                 tiers = after_one(least, special)
             fits = omens("Desecration", kinds or [*KINDS])

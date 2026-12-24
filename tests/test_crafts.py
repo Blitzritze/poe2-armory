@@ -85,14 +85,36 @@ class Rules(unittest.TestCase):
 
     def test_an_orb_of_alchemy_exactly(self):
         """Three prefixes with the weights 2, 1 and 1 and one suffix with 1, two are drawn and only one prefix has room."""
-        tiers = (("prefix", frozenset("A"), 200), ("prefix", frozenset("B"), 100), ("prefix", frozenset("C"), 100), ("suffix", frozenset("D"), 100))
+        tiers = tuple((kind, frozenset(group), frozenset(group), weight) for kind, group, weight in (("prefix", "A", 200), ("prefix", "B", 100), ("prefix", "C", 100), ("suffix", "D", 100)))
         found = crafts._drawn(tiers, 100, (("prefix", 1), ("suffix", 1)), 2)
         for (low, high), wanted in zip(found, (.5, .25, .25, 1)):  # the suffix always comes, first or second
             self.assertAlmostEqual(low, wanted)
             self.assertAlmostEqual(high, wanted)
-        same = crafts._drawn((("prefix", frozenset("A"), 200), ("prefix", frozenset("AB"), 100), ("prefix", frozenset("B"), 100)), 100, (("prefix", 3),), 2)
+        same = crafts._drawn(tuple(("prefix", frozenset(group), frozenset(group), weight) for group, weight in (("A", 200), ("AB", 100), ("B", 100))), 100, (("prefix", 3),), 2)
         for (low, _), wanted in zip(same, (.5 + .25, .25, .25 + .5)):  # the middle one rules out both others, and is ruled out by them
             self.assertAlmostEqual(low, wanted)
+
+    def test_staves_and_wands_for_one_kind_of_spells(self):
+        """A Frigid Wand has no modifiers for fire spells, and on every other one a modifier for cold spells rules them out. The app listed them, with a chance."""
+        normal = [["Scorching", 1, 2, ["Levels"], "+1 to Level of all Fire Spell Skills"], ["Freezing", 1, 2, ["Levels"], "+1 to Level of all Cold Spell Skills"], ["Teal", 1, 5, ["Mana"], "+(20-29) to maximum Mana"],
+                  ["of Ignition", 2, 15, ["Ignite"], "(51-60)% increased Flammability Magnitude"], ["of Freezing", 2, 15, ["Freeze"], "(31-40)% increased Freeze Buildup"], ["of the Fox", 2, 5, ["Fire"], "+(6-10)% to Fire Resistance"]]
+        data = {**DATA, "normal": normal, "weights": [1000] * 6, "marks": [[[f"no_{a}_spell_mods"], [f"no_{b}_spell_mods"]] if a else [] for a, b in (("fire", "cold"), ("cold", "fire"), ("", ""), ("fire", "cold"), ("cold", "fire"), ("", ""))]}
+        for p in (mock.patch.object(gamedata, "data", lambda: {"pages": {"Wands": data}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Wands": data}}, "index": {}}),
+                  mock.patch.object(gamedata, "_read", lambda name, default: {"values": {"Attuned Wand": [{"id": "a"}], "Wand": [{"id": "b", "marks": ["no_cold_spell_mods"]}], "Frigid Wand": [{"id": "c", "marks": ["no_fire_spell_mods"]}]}})):
+            p.start()
+            self.addCleanup(p.stop)
+        wand = lambda base, rarity="Magic", *mods: "\n--------\n".join([f"Item Class: Wands\nRarity: {rarity}\n" + ("Doom Call\n" if rarity == "Rare" else "") + base, "Requires: Level 10, 20 Int", "Item Level: 34", *(["\n".join(mods)] if mods else [])])  # noqa: E731
+        mana, freeze, fox = '{ Prefix Modifier "Teal" (Tier: 1) — Mana }\n+25(20-29) to maximum Mana', '{ Suffix Modifier "of Freezing" (Tier: 1) }\n35(31-40)% increased Freeze Buildup', '{ Suffix Modifier "of the Fox" (Tier: 1) }\n+8(6-10)% to Fire Resistance'
+        cold = {"Freezing", "of Freezing", "of the Fox"}
+        for base, mods, come in (("Teal Frigid Wand", (mana,), cold - {"Freezing"}), ("Teal Attuned Wand", (mana,), {"of Ignition", "of Freezing", "of the Fox"}), ("Attuned Wand of Freezing", (freeze,), {"Teal", "Freezing"})):
+            self.assertEqual(self.come(self.steps(wand(base, "Magic", *mods), "Orb of Augmentation")["augment"]), come, base)
+        self.assertEqual(self.come(self.steps(wand("Frigid Wand", "Normal"), "Orb of Alchemy")["alchemy"]), {"Teal", *cold})
+        four = {m["name"]: m["chance"][0] for m in self.steps(wand("Attuned Wand", "Normal"), "Orb of Alchemy")["alchemy"]["mods"]}
+        self.assertAlmostEqual(four["Scorching"] + four["Freezing"], 1, msg="four are drawn, and one kind has only four: they have to come together")
+        self.assertAlmostEqual(four["Scorching"], four["of Ignition"])
+        chaos = self.steps(wand("Attuned Wand", "Rare", mana, freeze, fox), "Chaos Orb")["chaos"]["mods"]
+        self.assertEqual({m["name"] for m in chaos}, {"Scorching", "Freezing", "Teal", "of Ignition", "of Freezing", "of the Fox"})
+        self.assertEqual({m["name"]: sorted(m["tiers"][0]["after"]) for m in chaos if m["name"] in ("Scorching", "Freezing")}, {"Scorching": [1], "Freezing": [0, 1, 2]}, "fire only if the modifier for cold spells goes")
 
     def test_the_missing_kind_is_certain(self):
         self.assertEqual(self.steps(text("Magic", "life"), "Orb of Augmentation")["augment"]["kinds"], ["suffix"])
@@ -614,6 +636,14 @@ class Weights(unittest.TestCase):
         mods = [mod("Hale", "1000"), mod("Hale", "1000"), mod("Healthy", 250), mod("Stout One", None), mod("Odd", "a few")]
         r = gamedata.read_page(f"<script>new ModsView({json.dumps({'normal': mods, 'essence': [mod('Essence', '5')]})});</script>")
         self.assertEqual([(e[0], w) for e, w in zip(r["normal"], r["weights"], strict=True)], [("Hale", 1000), ("Healthy", 250), ("Stout One", 0), ("Odd", 0)])
+
+    def test_the_marks_of_staves_and_wands(self):
+        fire = {"Name": "Scorching", "ModGenerationTypeID": "1", "Level": "2", "ModFamilyList": ["Levels"], "str": "+1 to Level of all Fire Spell Skills", "spawn_no": ["no_fire_spell_mods", "wand", "default"], "adds_no": ["no_cold_spell_mods", "no_chaos_spell_mods"]}
+        life = {"Name": "Hale", "ModGenerationTypeID": "1", "Level": "1", "ModFamilyList": ["Life"], "str": "+9 to maximum Life", "spawn_no": ["wand", "default"], "adds_no": []}
+        most = {"Name": "of Hording", "ModGenerationTypeID": "2", "Level": "79", "ModFamilyList": ["Infusion"], "str": "+2 to maximum number of Elemental Infusions", "spawn_no": ["physical_implicit_skill", "wand", "default"], "adds_no": []}
+        r = gamedata.read_page(f"<script>new ModsView({json.dumps({'normal': [fire, life, most]})});</script>")
+        self.assertEqual(r["marks"], [[["no_fire_spell_mods"], ["no_cold_spell_mods", "no_chaos_spell_mods"]], [], [["physical_implicit_skill"], []]])
+        self.assertEqual(gamedata._base_value("x", {"tags": ["no_fire_spell_mods", "onehand", "physical_implicit_skill", "wand"]}).get("marks"), ["no_fire_spell_mods", "physical_implicit_skill"])
 
 
 if __name__ == "__main__":
