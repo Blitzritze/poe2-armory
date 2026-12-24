@@ -5384,7 +5384,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
     here, target, NODES = C.dir, C.images / "_tree.png", tree.compact()["nodes"]
     source = take_picture(picture, target)
     r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
-                        str(target), class_["start"], *([NODES[asc["start"]]["a"]] if asc else [])], capture_output=True, text=True, encoding="utf-8",
+                        str(target), class_["start"], *sorted({NODES[a["start"]]["a"] for a in ([asc] if asc else class_["ascendancies"])})], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=180, creationflags=NO_WINDOW)
     try:
         result = json.loads(r.stdout)

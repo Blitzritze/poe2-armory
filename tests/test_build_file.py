@@ -365,7 +365,10 @@ class Saving(Case):
             self.assertEqual(self.tree("target", act)["nodes"], {"2": "main", "3": "main"})
             server.save_tree("target", {"2": ["set1"]}, {"3": ["dex"]}, target_key=act, clicks=True)
             answer = server.tree_screenshot("target", {}, None)
-        self.assertEqual(run.call_args[0][0][-2:], ["1", "Druid1"], "the start of your class, and the ascendancy: some passives only appear with it")
+            self.assertEqual(run.call_args[0][0][-2:], ["1", "Druid1"], "the start of your class, and the ascendancy: some passives only appear with it")
+            server.write_json(server.C.character, {**server.read_char(), "class": "Druid"})
+            server.tree_screenshot("target", {}, None)
+            self.assertEqual(run.call_args[0][0][-2:], ["1", "Druid1"], "without an ascendancy all of your class, so that nobody else gets these passives")
         self.assertEqual(list(self.tree("target", act)["nodes"]), ["2", "3", "4"], "without a choice it is the target of your act")
         self.assertEqual(answer["import"]["before"], {"nodes": {"2": "set1", "3": "main"}, "attributes": {"3": "dex"}}, "for “Undo” on the page")
 
