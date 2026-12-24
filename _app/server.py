@@ -1201,6 +1201,9 @@ def add_quests_from_guide() -> None:
         char = read_char()
         new, changed = campaign.merge_quests(char.get("quests", []), guide) if guide else (char.get("quests", []), False)
         new, g2 = campaign.add_trials(new, ascendancy_points())
+        if (sync := char.get("sync")) and "unknown_rewards" not in sync:  # until 1.15 the app did not keep that
+            sync["unknown_rewards"] = campaign.unknown_rewards([q for q in new if "guide" in q and (q.get("done_at") or "") <= (sync.get("time") or "")])
+            changed = True
         new, g3 = campaign.apply_choices(new, read(C.guide), translation.english)
         changed = changed or g2 or g3
         if changed:
@@ -4022,8 +4025,8 @@ def pob_values_problem(code: dict, *sets) -> dict:
 
 
 def has_reward(q: dict, pick: str | None) -> bool:
-    """Whether this quest is ticked off with this reward. Without a choice of yours it shows the one of the guide, which can be the same."""
-    return bool(q.get("done")) and (not pick or q.get("pick") == pick or not q.get("pick") and any(o["key"] == pick and o["reward"] == q.get("reward") for o in campaign.CHOICES.get(q["id"]) or []))
+    """Whether this quest is ticked off with this reward. If you only ticked it, it has the one of your guide (campaign.apply_choices)."""
+    return bool(q.get("done")) and (not pick or q.get("pick") == pick)
 
 
 def own_gems() -> tuple[dict, dict]:
@@ -4315,6 +4318,8 @@ def pob_asked() -> pob_calc.Asked | None:
     c, gear = pob_character(), pob_gear()
     then = read_json(C.at_sync, {})
     if then.get("time") == c["sync"]["time"]:
+        known = {q["id"]: q["pick"] for q in c["quests"]}  # you had this reward then, even if the app only learned later which one it is
+        then["character"]["quests"] = [{**q, "pick": q.get("pick") or known.get(q["id"])} for q in then["character"].get("quests") or []]
         if c["ascendancy"] and (then["character"].get("ascendancy") or {}).get("id") == c["ascendancy"]["id"]:
             then["character"]["ascendancy"] = c["ascendancy"]  # until 1.12.1 some had another name
         if then != at_sync(c, gear):  # something has changed since the panel was read
@@ -5838,7 +5843,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
     t = poeitem.total(equip)
     place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
     char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
-    q = poeitem.quest_bonuses(char)
+    q = poeitem.quest_bonuses({"quests": char.get("quests", [])})  # without the last sync, this is a new one
     pen = poeitem.penalty(char, place_act)
     uncapped = d.get("resi_uncapped") or d.get("resi") or {}
     char["other_resi"] = {
@@ -5854,7 +5859,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
         "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
         "life_from_gear": t["life_eq"], "enchants": True,
         "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
-        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit", *poeitem.ATTRS)},
+        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit", *poeitem.ATTRS)}, "unknown_rewards": campaign.unknown_rewards(char.get("quests", [])),
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
         "resi_uncapped": {e: int(uncapped.get(e) or 0) for e in poeitem.ELEMENTS},
         "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
@@ -7040,6 +7045,7 @@ def setup_action(d: dict) -> dict:
                 for q in char.get("quests", []):
                     if not q["id"].startswith("trial"):
                         q["done"] = q.get("act", 99) < until or (q.get("done") and q.get("act", 99) >= until)
+                char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
             write_json(C.character, char)
     else:
         raise RuntimeError("Unknown action.")

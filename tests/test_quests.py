@@ -89,6 +89,32 @@ class Choices(unittest.TestCase):
         char["sync"]["quest_at_sync"] = {"life": 0, "spirit": 0}  # an older version did not say it
         self.assertEqual(poeitem.calculate({}, char)["attributes"], {"str": 45, "dex": 55, "int": 65})
 
+    def test_what_you_only_ticked_off_is_the_one_of_your_guide(self):
+        """Path of Building 2 was not told which one, so its values did not match and there were no numbers. And another guide changed what you had taken."""
+        ticked = rewards(GUIDE, [{**q, "done": q["id"] in ("tawhoa", "tasalio")} for q in rewards(GUIDE).values()])
+        self.assertEqual([(ticked[i].get("pick"), ticked[i].get("attributes")) for i in ("tawhoa", "tasalio", "venom-draught")], [("dex", {"dex": 5}), (None, None), (None, None)])
+        self.assertEqual(server.pob_calc.rewards(list(ticked.values()))[1], [(server.pob_calc.QUESTS["tawhoa"], server.pob_calc.CHOSEN["dex"])])
+        for other in ("", "Take Kaom's Lesson.", GUIDE.replace("+5 to Dexterity", "+5% to Lightning Resistance")):
+            self.assertEqual(rewards(other, list(ticked.values()))["tawhoa"]["reward"], "+5 Dexterity")
+
+    def test_a_reward_that_becomes_known_later(self):
+        """The values of the character panel have it already. It counted once more as soon as a guide or you named it."""
+        char = {"level": 50, "act": 5, "quests": campaign.apply_choices([{**q, "done": q["act"] < 5} for q in rewards().values()])[0]}
+        server.sync_values(char, {}, {"level": 50, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60, "resi_uncapped": {"cold": 40}})
+        c, now = poeitem.calculate({}, char), lambda: poeitem.calculate({}, char)
+        self.assertEqual((c["attributes"], c["resi"]["cold"]["uncapped"], c["life_estimated"]), ({"str": 40, "dex": 50, "int": 60}, 40, 1000))
+        char["quests"] = campaign.apply_choices(char["quests"], GUIDE)[0]  # Tawhoa: Dexterity
+        for quest, pick in (("ngamahu", "str"), ("tasalio", "cold")):
+            next(q for q in char["quests"] if q["id"] == quest).update(pick=pick)
+        char["quests"] = campaign.apply_choices(char["quests"], GUIDE)[0]
+        self.assertEqual([q["reward"] for q in char["quests"] if q["id"] in ("ngamahu", "tasalio", "tawhoa")], ["+5 Dexterity", "+5% Cold", "+5 Strength"])
+        self.assertEqual([now()[k] for k in ("attributes", "resi", "life_estimated", "mana_estimated")], [c[k] for k in ("attributes", "resi", "life_estimated", "mana_estimated")])
+        server.sync_values(char, {}, {"level": 50, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60, "resi_uncapped": {"cold": 40}})
+        self.assertEqual([now()[k] for k in ("attributes", "resi", "life_estimated")], [c[k] for k in ("attributes", "resi", "life_estimated")], "entered once more")
+        next(q for q in char["quests"] if q["id"] == "tasalio").update(pick="int")  # now it is known what the values had
+        char["quests"] = campaign.apply_choices(char["quests"], GUIDE)[0]
+        self.assertEqual((now()["attributes"]["int"], now()["resi"]["cold"]["uncapped"]), (65, 35))
+
     def test_what_the_ai_gets(self):
         q = rewards(GUIDE)
         text = lambda i, act=4: server.quest_reward_text(q[i], act)  # noqa: E731
@@ -166,6 +192,51 @@ class InTheApp(unittest.TestCase):
         server.change_character({"picks": {"tawhoa": "lightning"}})
         self.assertEqual([self.quest("tawhoa").get(k) for k in ("done", "pick", "resi")], [True, "lightning", {"lightning": 5}])
         self.assertFalse(self.quest("tasalio").get("done"))
+
+    PANEL = {"level": 40, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60, "resi_uncapped": {"cold": 40}}
+
+    def intelligence(self):
+        return server.state()["calculated"]["attributes"]["int"]
+
+    def test_ticked_off_while_the_values_were_entered(self):
+        """Then they have the reward, whichever it is. Naming it must not add it."""
+        server.write(server.C.guide, "")
+        server.change_character({"quests": {"tasalio": True}})
+        server.sync_character(self.PANEL)
+        for change in ({"picks": {"tasalio": "int"}}, {"quests": {"tasalio": False}}, {"picks": {"tasalio": "int"}}):  # you have to take the tick away to be asked
+            server.change_character(change)
+            self.assertEqual(self.intelligence(), 60, change)
+        self.assertEqual(self.quest("tasalio")["reward"], "+5 Intelligence")
+        server.change_character({"quests": {"tasalio": False}})
+        server.sync_character(self.PANEL)
+        server.change_character({"picks": {"tasalio": "int"}})
+        self.assertEqual(self.intelligence(), 65, "the values were entered without it")
+
+    def test_a_profile_of_an_older_version(self):
+        """1.15.0 did not keep which rewards were unknown when the values were entered. What you have done since then counts."""
+        server.write(server.C.guide, "")
+        server.add_quests_from_guide()
+        for done_at, there in ((None, 60), ("2026-12-01 10:00:00", 60), ("2026-12-03 10:00:00", 65)):
+            server.change_character({"quests": {"tasalio": False}})
+            server.change_character({"quests": {"tasalio": True}})
+            char = server.read_char()
+            next(q for q in char["quests"] if q["id"] == "tasalio")["done_at"] = done_at
+            server.sync_values(char, server.read_gear()[0], self.PANEL)
+            char["sync"] = {**{k: v for k, v in char["sync"].items() if k != "unknown_rewards"}, "time": "2026-12-02 10:00:00"}
+            server.write_json(server.C.character, char)
+            server.add_quests_from_guide()
+            self.assertEqual(self.intelligence(), 60)
+            server.change_character({"picks": {"tasalio": "int"}})
+            self.assertEqual(self.intelligence(), there, done_at)
+
+    def test_everything_before_your_act(self):
+        """The button of the setup. It has to settle the rewards as well, before you enter your values."""
+        server.write(server.C.guide, GUIDE)
+        server.setup_action({"action": "quests_until", "act": 5})
+        self.assertEqual([(self.quest(i)["done"], self.quest(i).get("pick")) for i in ("tawhoa", "tasalio")], [(True, "dex"), (True, None)])
+        server.sync_character(self.PANEL)
+        self.assertEqual([i in server.read_char()["sync"]["unknown_rewards"] for i in ("tawhoa", "tasalio", "ngamahu", "king")], [False, True, True, False])
+        self.assertEqual(server.state()["calculated"]["attributes"], {"str": 40, "dex": 50, "int": 60})
 
     def test_ticking_off(self):
         server.change_character({"quests": {"king": True}})

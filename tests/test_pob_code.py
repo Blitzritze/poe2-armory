@@ -1053,14 +1053,14 @@ class TakingOver(unittest.TestCase):
         self.assertEqual([(x["same"], x["no_tier"]) for x in server.check_pob_code({"code": code})["items"]], [(True, False)])
 
     def test_a_reward_the_guide_has_settled(self):
-        """Ticked off without a choice of your own, the app shows the reward of the guide. If the code says the same, nothing is new."""
+        """Ticked off without a choice of your own, it is the reward of the guide. If the code says the same, nothing is new."""
         server.C.guide.write_text("Quest Rewards\nAct 2\nValley of the Titans — Medallion\n30% increased Charm Effect Duration\n+1 Charm Slot\n", encoding="utf-8")
         char = server.read_char()
         char["quests"] = [{k: v for k, v in q.items() if k != "pick"} for q in char["quests"]]
         server.write_json(server.C.character, char)
         server.change_character({"quests": {"medallion": True}})
         quest = next(q for q in server.read_char()["quests"] if q["id"] == "medallion")
-        self.assertEqual((quest["done"], quest.get("pick"), quest["guide"]), (True, None, "duration"))
+        self.assertEqual((quest["done"], quest.get("pick"), quest["guide"]), (True, "duration", "duration"))
         for effect, same in (("53229", True), ("59392", False)):
             code = self.panel(quests=",22820", overrides=f'<VariantOverride nodeId="22820" effectId="{effect}"/>')
             self.assertEqual([q["same"] for q in server.check_pob_code({"code": code})["quests"]], [same])

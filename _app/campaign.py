@@ -87,6 +87,8 @@ def apply_choices(quests: list[dict], guide: str = "", english=lambda t: t) -> t
         taken = q.get("pick") if q.get("pick") in {c["key"] for c in choices} else None
         if not taken and q.get("done") and "guide" not in q:
             taken = _fitting(choices, english(q.get("reward") or ""))
+        if not taken and q.get("done"):  # only ticked off: it is the one of your guide, and another guide does not change what you took
+            taken = advice
         chosen = next((c for c in choices if c["key"] == (taken or advice)), None)
         for k in (*VALUES, "pick", "guide"):
             q.pop(k, None)
@@ -99,6 +101,11 @@ def apply_choices(quests: list[dict], guide: str = "", english=lambda t: t) -> t
     if {q["id"] for q in out} - {q["id"] for q in quests}:  # new ones at their place, your own order stays
         out.sort(key=lambda q: (q.get("act", 99), 0 if any(x["id"] == q["id"] for x in quests) else 1, rank.get(q["id"], 999)))
     return out, out != quests
+
+
+def unknown_rewards(quests: list[dict]) -> list[str]:
+    """Quests you have done, and neither you nor your guide has said which reward it was. The values of the character panel have it nevertheless."""
+    return [q["id"] for q in quests if q.get("done") and q["id"] in CHOICES and not q.get("pick") and not q.get("guide")]
 
 
 def _slug(s: str) -> str:

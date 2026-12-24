@@ -775,6 +775,21 @@ class App(WithApp):
             c = server.pob_asked().character
             self.assertEqual((c["ascendancy"]["name"], c.get("then")), ("Warbringer", None), "nothing has changed since the panel was read")
 
+    def test_a_reward_named_after_the_panel_was_read(self):
+        """You had it by then. Without it the values of Path of Building 2 do not match, and there are no numbers until you read the panel again."""
+        server.write(server.C.guide, "")
+        server.pob_action({"action": "on", "on": True})
+        for done in (False, True):  # the first time, the profile takes over the rewards of this version
+            server.change_character({"quests": {"tawhoa": done}})
+        server.sync_character({"level": 40, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60})
+        there = lambda c: {q["id"]: q["pick"] for q in c["quests"]}["tawhoa"]  # noqa: E731
+        self.assertIsNone(there(server.pob_asked().character))
+        server.change_character({"picks": {"tawhoa": "dex"}})
+        c = server.pob_asked().character
+        self.assertEqual((there(c), c.get("then")), ("dex", None), "nothing has changed since the panel was read")
+        server.set_slots({"ring1": RING})
+        self.assertEqual(there(server.pob_asked().character["then"]["character"]), "dex")
+
     def test_off_by_default(self):
         s = server.pob_status()
         self.assertEqual((s["on"], s["ok"], s["checking"], s["problems"]), (False, False, False, []))

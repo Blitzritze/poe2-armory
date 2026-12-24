@@ -573,8 +573,9 @@ def quest_bonuses(char: dict) -> dict:
     out["spirit"] = 0
     out["life"] = 0
     out.update({a: 0 for a in ATTRS})
+    there_already = (char.get("sync") or {}).get("unknown_rewards") or ()  # in the values you have entered, even if the app only learned later which one it is
     for q in char.get("quests", []):
-        if q.get("done"):
+        if q.get("done") and q.get("id") not in there_already:
             for k, v in {**(q.get("resi") or {}), **(q.get("attributes") or {})}.items():
                 out[k] = out.get(k, 0) + v
             out["spirit"] += q.get("spirit", 0)
