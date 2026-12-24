@@ -540,11 +540,13 @@ def read_tree(raw: str, ours: dict) -> dict:
     classes = {}
     for a, b in zip(ours.get("classes") or [], theirs.get("classes") or []):
         for x, y in [(a, b), *zip(a.get("ascendancies") or [], b.get("ascendancies") or [])]:
+            named = {x["start"]: [y["name"], []]} if x.get("start") and x is not a and y.get("name") else {}  # their start has a working title too: “Barbar” for the Warbringer
             if x.get("name") and y.get("name"):
                 classes[x["name"]] = y["name"]
             if mine := (ours.get("by_class") or {}).get(x.get("id") or x["name"]):
                 pairs, other = y.get("overridePairs") or {}, theirs.get("skillOverrides") or {}
-                by_class[x.get("id") or x["name"]] = read(mine, lambda k: other.get(str(pairs.get(k))))  # noqa: B023 - used right away
+                by_class[x.get("id") or x["name"]] = read(mine, lambda k: other.get(str(pairs.get(k)))) | {k: v for k, v in named.items() if k in mine}  # noqa: B023 - used right away
+            nodes.update((k, v) for k, v in named.items() if k in nodes and ours["nodes"][k]["n"] == x["name"])
     return {"nodes": nodes, "classes": classes, "by_class": by_class}
 
 

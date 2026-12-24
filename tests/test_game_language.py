@@ -459,6 +459,14 @@ class PassiveTree(unittest.TestCase):
             self.assertEqual(gl.tree_texts(d, self.OURS_BY_CLASS, "1.0.0", True, lambda url: json.dumps(self.THEIRS_BY_CLASS))["by_class"]["Druid"]["1"][0], "Vorbote des Unglücks")
             self.assertEqual(gl.names_in("Nimm Critical Overload und Harbinger of Disaster.", d), {"Critical Overload": "Kritische Überlastung", "Harbinger of Disaster": "Vorbote des Unglücks"})
 
+    def test_the_start_of_an_ascendancy(self):
+        """It has a working title in every language: “Barbar” for the Warbringer. In English the app already shows the right name."""
+        ours = {"nodes": {"1": {"n": "Warbringer", "s": [], "t": "asc-start"}, "2": {"n": "Warbringer", "s": [], "t": "notable"}}, "by_class": {"W2b": {"1": {"n": "Dark Warbringer", "s": []}}},
+                "classes": [{"name": "Warrior", "start": "2", "ascendancies": [{"id": "W2", "name": "Warbringer", "start": "1"}, {"id": "W2b", "name": "Dark Warbringer", "start": "1"}]}]}
+        theirs = {"nodes": {"1": {"name": "Barbar"}, "2": {"name": "Kriegsbringer (klein)"}}, "classes": [{"name": "Krieger", "ascendancies": [{"name": "Kriegsbringer"}, {"name": "Dunkler Kriegsbringer"}]}]}
+        t = gl.read_tree(json.dumps(theirs), ours)
+        self.assertEqual((t["nodes"], t["by_class"]), ({"1": ["Kriegsbringer", []], "2": ["Kriegsbringer (klein)", []]}, {"W2b": {"1": ["Dunkler Kriegsbringer", []]}}))
+
     def test_loading_once(self):
         old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())
         calls = []
