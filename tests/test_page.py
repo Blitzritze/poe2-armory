@@ -576,6 +576,11 @@ class PathOfBuilding(Page):
             console.log(JSON.stringify([...lists, ...waiting, pobShort({ skills: [], defence: [] }, 1, true), pobShort(null)]));""")
         self.assertEqual(shown, [[], [], [], [], "string", [], ""])
 
+    def test_no_minus_in_front_of_nothing(self):
+        """The hit changes by less than .05% and only the damage against the enemy by more. The server rounds that to -0.0, and the page wrote “Hit -0%”."""
+        shown = self.run_page("pob-calc.js", ["percentSpan", "app.js:fmt"], "const Language = { locale: 'en' }; return percentSpan(given).replace(/<[^>]+>/g, '');", *json.loads("[-0.0, 0.0, -0.1, 0.1, -1234.5]"))
+        self.assertEqual(shown, ["0%", "0%", "-0.1%", "+0.1%", "-1,234.5%"])
+
     def test_a_better_support_wraps(self):
         """Next to a skill there is little room. Only the name and its number stay together, otherwise the text runs over the arrow."""
         shown = self.run_page("pob-more.js", ["pobTotal", "pobBetter"], """
