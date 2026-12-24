@@ -257,8 +257,9 @@ class Dictionary(unittest.TestCase):
                 self.assertEqual(server.names_of_game({"answer": base, **more}, self.d), {base: local})
             earlier = f"## 2026-01-02 03:04:05 · Check: Past Entangle, {base}, Rage Entangle (+3) · Opus\n\n### 1. Past Entangle\n**Keep**\n- Entangle\n\n### {base}\n**Keep**\n\n**Discard:** Rage Entangle"  # not there any more
             self.assertEqual(server.names_of_game({"ai": earlier}, self.d), {"Past Entangle": "Past Entangle", "Rage Entangle": "Rage Entangle", "Entangle": "Umschlingung", base: local})
-            advice = "## 2026-01-02 03:04:05 · Question · Opus\n\n### Rapid Casting\nReplace Rapid Casting I."  # a heading can also be the beginning of a name
-            self.assertIn("Rapid Casting I", server.names_of_game({"ai": advice}, self.d))
+            advice = "## 2026-01-02 03:04:05 · Question · Opus\n\n### Rapid Casting\nReplace Rapid Casting I.\n\n### Gone Entangle\nIt stays."  # a heading can also be the beginning of a name
+            found = server.names_of_game({"ai": advice}, self.d)
+            self.assertEqual((found["Rapid Casting I"], found["Gone Entangle"]), ("Schnelles Zaubern I", "Gone Entangle"))
             with mock.patch.object(server, "read", side_effect=PermissionError(13, "used by another process")):  # the answer comes all the same
                 self.assertEqual(server.names_of_game({"answer": "Entangle"}, self.d), {"Entangle": "Umschlingung"})
                 with mock.patch.object(server.translation, "answer_code", lambda: "en"), mock.patch.object(server, "read_skills", side_effect=PermissionError(13, "used by another process")):

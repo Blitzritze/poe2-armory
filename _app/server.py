@@ -5998,8 +5998,10 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
         known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
         rare.update(re.findall(r"^Rarity: Rare\n(.+)\n(?!-)", known, re.M))  # an answer names items that do not come with it
     text = "\n".join(texts)
-    for title in re.findall(r"^## \d{4}-\d\d-\d\d .+", text, re.M):  # earlier answers: the title names the items, and you do not have all of them any more
-        rare.update(x for x in checked_items(title, "") if x and not game_language.names_in(x, d).get(x))
+    # Earlier answers are about items you do not have any more. The title of a check names all of them, in other answers they are headings. But “Rapid Casting” is the beginning of a name
+    gone = [x for title in re.findall(r"^## \d{4}-\d\d-\d\d .+", text, re.M) for x in checked_items(title, "")]
+    gone += [x for x in re.findall(r"^#{2,4} +([A-Z][\w'’-]+ [A-Z][\w'’-]+) *$", text, re.M) if not any(n.startswith(x + " ") for n in d.local_names)]
+    rare.update(x for x in gone if x and not game_language.names_in(x, d).get(x))
     return game_language.names_in(text, d, own, rare, translation.answer_code())
 
 
