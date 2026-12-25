@@ -1046,7 +1046,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent
                 if following or for_the_rest(z) or more and k in used or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
                     break  # something else, the verdict of another item, or the reasons start
-                if t and not (more and _verdict(t[1]) == "Discard" and re.match(r"[\s*]*[:：]", z[t.end(1):])):
+                if t and not (more and _verdict(t[1]) == "Discard" and re.match(r"[\s*]*[:：]", without_brackets(z[t.end(1):]))):  # “**Discard** (no Life): …”
                     used.add(k)
                     return _verdict(t[1])  # name, verdict below
         return None

@@ -611,6 +611,14 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(ai.read_verdicts("**末日之握**（手套）→ 裝備\n混濁之環（丟棄）", names), {"末日之握": "Equip", "混濁之環": "Discard", "海怪念珠": None})
         self.assertEqual(ai.read_verdicts("### 末日之握\n**製作**\n- **其他：** 混濁之環、海怪念珠", names), {"末日之握": "Craft", "混濁之環": None, "海怪念珠": None}, "a reason, no list")
 
+    def test_the_list_at_the_end_is_not_about_the_reason_above_it(self):
+        """A reason can begin with the name of another item. The list behind it then went to that item, and nobody on the list had a verdict"""
+        names = ["Storm Crown", "Doom Hold", "Murky Loop", "Old Rag"]
+        for end in ("**Discard:** Murky Loop, Old Rag", "**Discard** (no Life): Murky Loop, Old Rag", "**Discard**（no Life）：Murky Loop、Old Rag"):
+            answer = f"### Storm Crown\n**Craft**\nDoom Hold is replaced by it.\nLightning Resistance falls to 44%.\n\n{end}"
+            self.assertEqual(ai.read_verdicts(answer, names), {"Storm Crown": "Craft", "Doom Hold": None, "Murky Loop": "Discard", "Old Rag": "Discard"}, end)
+        self.assertEqual(ai.read_verdicts("Doom Hold\n**Discard** (no Life): two better rings", names)["Doom Hold"], "Discard", "its own verdict")
+
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))
