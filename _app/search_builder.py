@@ -21,7 +21,13 @@ RARITIES = ("Normal", "Magic", "Rare", "Unique")
 KINDS = ("normal", "essence", "perfect", "desecrated", "corrupted")
 PROPERTIES = ("Requires: Level #, # Str, # Dex, # Int", "Sockets: S S S", "Quality: #%", "Armour: #", "Evasion Rating: #", "Energy Shield: #", "Block chance: #%", "Spirit: #",
               "Physical Damage: #-#", "Fire Damage: #-#", "Cold Damage: #-#", "Lightning Damage: #-#", "Chaos Damage: #-#", "Critical Hit Chance: #%",
-              "Attacks per Second: #", "Reload Time: #", "Corrupted", "Mirrored", "Unidentified", "Grants Skill: Level #", "Stack Size: #/#")
+              "Attacks per Second: #", "Reload Time: #", "Corrupted", "Mirrored", "Unidentified", "Grants Skill: Level #", "Stack Size: #/#", "Runic Ward: #",
+              "Fractured Item", "Sanctified", "Unmodifiable", "Twice Corrupted", "Throw Time: # Sec", "Detonation Type: Proximity", "Detonation Type: Manual",
+              "Recovers # Life over # Seconds", "Recovers # Mana over # Seconds", "Lasts # Seconds", "Consumes # of # Charges on use", "Currently has # Charges")
+# What flasks, charms and jewels explain about themselves. In other languages the texts of the game do not have it
+HELP = ("Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.",
+        "Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.",
+        "Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.")
 TAGS = ("Attribute", "Mana", "Caster", "Gem", "Elemental", "Fire", "Cold", "Lightning", "Chaos", "Physical", "Life", "Speed", "Critical", "Ailment", "Damage", "Curse",
         "Minion", "Resistance", "Attack", "Defences", "Aura", "Charm", "Flask", "Energy Shield", "Armour", "Evasion")
 ENOUGH = 4  # of a text next to a value: items also have lines that are not in the game data, for example those of uniques
@@ -74,6 +80,14 @@ def _everything(stamp: str) -> dict[str, dict]:
         out[text] = {"classes": sorted({c for c, _ in entries}), "from": min((a for a, _ in ends), default=None), "to": max((b for _, b in ends), default=None),
                      "whole": all(float(x).is_integer() for e in ends for x in e)}
     return out
+
+
+def _whole() -> list[str]:
+    """Lines that can belong together, for example “Notable Passive Skills in Radius” or “Hit equal to #% of Damage dealt”."""
+    data = gamedata.data()
+    texts = {m[-1] for d in (data.get("pages") or {}).values() for k in KINDS for m in d.get(k, [])} | {i for rows in (data.get("bases") or {}).values() for b in rows if len(b) > 4 for i in b[4]}
+    rows = [t.split(" / ") for t in sorted(texts) if " / " in t]
+    return list(dict.fromkeys(_VALUE.sub("#", "\n".join(z[a:b])) for z in rows for a in range(len(z)) for b in range(a + 2, len(z) + 1)))
 
 
 def everything() -> dict[str, dict]:
@@ -161,10 +175,15 @@ class Words:
         skills = [shown(n) for n in gems] + [x.replace("@", n) for x in self.skill_lines for n, _ in self.gems]
         affixes = [m[0] for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])]
         own = [self.item_class(c) for c in classes()] + [self.rarity(r) for r in RARITIES] + [self.level_label + "#"]
-        own += [f"— {x}" for x in (self.d.data["tags"] if self.d else TAGS)]  # the line above a modifier: { Prefix Modifier "Robust" (Tier: 5) — Life }
-        own += [re.sub(r"[:：«»]", "", self.d.words.get(k) or x) if self.d else x for k, x in (*game_language.KINDS, *game_language.STATES)]
+        # The line above a modifier: { Fractured Suffix Modifier "of Skill" (Tier: 5) — Attack, Speed }
+        tags = list(self.d.data["tags"] if self.d else TAGS)
+        kinds, states = ([re.sub(r"[:：«»]", "", self.d.words.get(k) or x).strip() if self.d else x for k, x in z] for z in (game_language.KINDS, game_language.STATES))
+        own += [f"— {x}" for x in tags] + kinds + states + [f"{x} {y}" for x in states for y in kinds]
+        own.append(f'{{ {" ".join(states + kinds)} "" ({self.d.words.get("TIER") if self.d else "Tier:"} #) — {", ".join(f"{x}, {y}" for x in tags for y in tags if x != y)} }}')
+        if self.d:  # some texts are only known as a whole, and every language breaks them somewhere else
+            own += [z for t in _whole() for x in self.d.to_local.options(t) for z in x.split("\n")]
         mine = [x for t in modifiers(wanted) for x in self.wordings(t)]
-        return list(dict.fromkeys(x.casefold() for x in own + mine + [shown(x) for x in names] + skills + self.properties + ([] if self.d else affixes)))
+        return list(dict.fromkeys(x.casefold() for x in own + mine + [shown(x) for x in names] + skills + self.properties + ([] if self.d else [*HELP, *affixes])))
 
     @functools.cached_property
     def properties(self) -> list[str]:

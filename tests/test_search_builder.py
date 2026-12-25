@@ -242,6 +242,31 @@ class Builder(unittest.TestCase):
         for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
             self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
 
+    def not_in(self, t: str, right: str, *wrong: str, words=None, others: tuple = ()):
+        """The search for this modifier finds this line of an item and none of the other ones."""
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys((t, *others))):
+            s = sb.modifier(words or sb.Words(), t)
+        self.assertEqual([z for z in (right, *wrong) if s and re.search(s, z, re.I)], [right], s)
+
+    def test_what_every_flask_and_jewel_says(self):
+        for t, line in (("Life over time", "Recovers 788 (augmented) Life over 4 Seconds"), ("Charges on use", "Consumes 10 of 75 Charges on use"), ("Currently", "Currently has 75 Charges"),
+                        ("Hold charges", "Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters."), ("Lasts", "Lasts 3 Seconds"),
+                        ("Place into", "Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket."), ("Used automatically", "Used automatically when condition is met."),
+                        ("Runic Ward", "Runic Ward: 550"), ("Item", "Fractured Item"), ("Modifiable", "Unmodifiable"), ("Throw Time", "Throw Time: 0.80 Sec"), ("Proximity", "Detonation Type: Proximity")):
+            with self.subTest(t):
+                self.not_in(t, t, line)
+
+    def test_what_stands_above_a_modifier(self):
+        above = '{ Fractured Suffix Modifier "of Skill" (Tier: 5) — Attack, Speed }'
+        self.not_in("Block, Speed and Life", "Block, Speed and Life", above, "{ Prefix Modifier — Life, Speed }")
+        self.not_in("#% increased Surrounded Area", "12% increased Surrounded Area", above)
+        lines = ("Fix # Life lost", "Fix # Mana", "Gain # Life lost")
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(lines)), mock.patch.object(sb, "everything", lambda: {lines[0]: {"whole": False, "from": 1, "to": 9.5}}):
+            s = sb.modifier(sb.Words(), lines[0], 3)
+        self.assertEqual([bool(re.search(s, z, re.I)) for z in ("Fix 3.5(1-9.5) Life lost", '{ Prefix Modifier "Vampiric" (Tier: 3) — Life, Attack }')], [True, False], s)
+        german = Other(data={"tags": {"Mana": "Mana", "Angriff": "Attack"}}, known={"Mana, Life": "Mana, Leben"}, words={"SUFFIX": "Suffix-Modifikator", "FRACTURED": "Brüchig"})
+        self.not_in("Mana, Life", "Mana, Leben", "{ Präfix — Mana, Angriff }", "{ Präfix — Angriff, Mana }", words=sb.Words(german))
+
     def test_a_modifier_with_two_texts(self):
         """The texts of the game have two German lines for this one, both are in use."""
         t, first, second = "#% increased Armour, Evasion and Energy Shield", "#% erhöhte Rüstung, Ausweichen und Energieschild", "#% erhöhte Rüstung, Ausweichwert und Energieschild"
@@ -254,6 +279,16 @@ class Builder(unittest.TestCase):
                 self.assertFalse(re.search(s, "45(41-50)% erhöhte Rüstung", re.I), s)
             s = sb.modifier(words, LIFE)  # and no other search finds the second line of a modifier
             self.assertEqual([bool(re.search(s, z, re.I)) for z in ("+12 zu Kälte", "+12% zu Kältewiderstand", "+12% Widerstand gegen Kälte")], [True, False, False], s)
+
+    def test_a_modifier_of_several_lines(self):
+        """Every language breaks it somewhere else, so its lines are only known together."""
+        both, bleeding = "Hits with this Weapon inflict Corrupted Blood on / Hit equal to (21-37)% of Damage dealt", "Hits with this Weapon inflict Bleeding"
+        words = sb.Words(Other(known={"Hits with this Weapon inflict Corrupted Blood on\nHit equal to #% of Damage dealt": "Treffer mit dieser Waffe verursachen bei Treffer\nverderbtes Blut in Höhe von #%",
+                                      bleeding: "Treffer mit dieser Waffe verursachen Blutung", "Corrupted Blood cannot be inflicted on you": "Verderbtes Blut kann nicht verursacht werden"}))
+        lines = ("Treffer mit dieser Waffe verursachen bei Treffer", "verderbtes Blut in Höhe von 27(21-37)%")
+        with mock.patch.dict(DATA, bases={"Daggers": [["Ritual Dagger", 78, [], {}, [both]]]}, loaded="lines"):
+            self.not_in(bleeding, "Treffer mit dieser Waffe verursachen Blutung", *lines, words=words)
+            self.not_in("Corrupted Blood cannot be inflicted on you", "Verderbtes Blut kann nicht verursacht werden", *lines, words=words)
 
     def test_a_value_at_the_end_of_the_line(self):
         """In Korean and Thai the value stands behind the text, and nothing has to follow it."""
