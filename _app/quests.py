@@ -45,7 +45,7 @@ def _cards(page: str) -> list[dict]:
     for s in _section(page, True).split('<div class="col">')[1:]:
         names = [x for x in (gamedata.plain(z) for z in re.findall(r'<a class="Quest"[^>]*>(.*?)</a>', s, re.S)) if x]
         properties = re.findall(r'<div class="property">(.*?)</div>', s, re.S)
-        text = " ".join(gamedata.plain(z) for z in re.findall(r'<div class="implicitMod">(.*?)</div>', s, re.S))
+        text = " ".join(gamedata.plain(z) for z in re.findall(r'<div class="implicitMod">(.*?)</div>', s, re.S)).strip(" /")  # some start with a new line
         reward = next((re.sub(r"^[^:：<]*[:：]", "", z) for z in properties[2:]), "")
         pictures = re.findall(rf'<img[^>]*alt="(?:{PICTURES})"[^>]*>', "".join(properties[3:]))
         out.append({"address": _address(s), "name": names[-1] if names else "", "kind": gamedata.plain(properties[0]) if properties else "",

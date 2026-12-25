@@ -163,7 +163,7 @@ def page(names, gold="Gold", act="Act", missing=()):
     item = lambda a: link(a, names.get(a, a.replace("_", " ")), "Item") + "(iLv5)"  # noqa: E731
     picture = lambda kind, name: f'<img alt="reward{kind}" data-bs-title="{names.get(name, name)}&lt;br&gt;This quest will reward you.">'  # noqa: E731
     table = [("Pick_One", 1, ["Red_Ring", "Blue_Ring", "Big_Gem"]), ("Plain", 2, ["Big_Gem"]), ("Bog", 3, ["Red_Ring", "Blue_Ring"]), ("Smith", 4, ["Ore"])] + [(f"T{n}", 5, ["Big_Gem"]) for n in range(30)]
-    cards = [("Pick_One", "Optional", 1, "100 Gold, " + item("Red_Ring") + " , " + item("Big_Gem"), "Find, the ring."), ("Plain", "Normal", 2, item("Big_Gem"), "Go."),
+    cards = [("Pick_One", "Optional", 1, "100 Gold, " + item("Red_Ring") + " , " + item("Big_Gem"), "<br>Find, the ring."), ("Plain", "Normal", 2, item("Big_Gem"), "Go."),
              ("Master", "MasterMission", 1, "", ""), ("Pick_One", "Optional", 2, "", "Complete {0}."),
              ("Bog", "Normal", 3, item("Red_Ring") + '</div><div class="property">' + picture("flasks", "Flask") + picture("spiritdraught", "Skull"), ""),
              ("Smith", "Normal", 4, link("Ore", names.get("Ore", "Ore"), "Item") + ' x30</div><div class="property">' + picture("craftingbench", "Anvil Unlock"), "")] + [
