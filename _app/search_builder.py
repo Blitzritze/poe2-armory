@@ -265,7 +265,7 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
     at = places[1] if len(places) == 2 and t.startswith("Adds # to #") else places[0]
     before, after = line[:at], line[at + 1:]
     # Right behind the value comes its range or the text. Inside of the range a number is followed by - or )
-    stop = "" if not whole else "\\(" if after[0] == "$" else f"[({after[0] if after[0] not in ']-' else ''}]"
+    stop = "" if not whole else "(\\(|$)" if after[0] == "$" else f"[({after[0] if after[0] not in ']-' else ''}]"
     # With 1.5 the 5 alone is not the value, so what is in front of it counts as well. ^ and + also help if another line ends with the same words
     signs = [x for x in ("^", "+", "^+") if before.endswith(x)]
     guards = (["", *signs] if whole else signs[-1:] or [before[-1]])

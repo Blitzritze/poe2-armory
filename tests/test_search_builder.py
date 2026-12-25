@@ -219,6 +219,13 @@ class Builder(unittest.TestCase):
             s = sb.modifier(words, LIFE)  # and no other search finds the second line of a modifier
             self.assertEqual([bool(re.search(s, z, re.I)) for z in ("+12 zu Kälte", "+12% zu Kältewiderstand", "+12% Widerstand gegen Kälte")], [True, False, False], s)
 
+    def test_a_value_at_the_end_of_the_line(self):
+        """In Korean and Thai the value stands behind the text, and nothing has to follow it."""
+        words = sb.Words(Other(known={"+# to Strength": "힘 +#", "+# to all Strength": "모든 힘 +#"}))
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("+# to Strength", "+# to all Strength"))):
+            s = sb.modifier(words, "+# to Strength")
+        self.assertEqual([bool(re.search(s, z)) for z in ("힘 +10", "힘 +10(8-12)", "모든 힘 +10", "모든 힘 +10(8-12)")], [True, True, False, False], s)
+
     def test_a_number_of_the_text_can_be_the_value_of_another_line(self):
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Also: 1 bolt", "Arrows also: # shots", "Also: a bolt"))), mock.patch.object(sb.Words, "properties", []):
             s = sb.modifier(sb.Words(), "Also: 1 bolt")
