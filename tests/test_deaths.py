@@ -230,6 +230,21 @@ class Picture(unittest.TestCase):
                         continue
                     self.assertEqual([b["covered"] for b in found], [i == n for i in range(5)])
 
+    def test_another_window_on_a_bar(self):
+        """It can leave one of the two lines of the frame alone, or hide most of both. Then the bar looks shorter than it is."""
+        both = {"taken": 1, "all": 1}
+        for width in (224, 336, 670):
+            clean, h = self.window(width, [NO_DAMAGE, both, NO_DAMAGE, both, NO_DAMAGE], at=(300, 60)), round(width * death_image.HEIGHT)
+            self.assertFalse(any(b["covered"] for b in death_image.recognise(clean)[0]))
+            y = round(60 + 3 * width * death_image.STEP)
+            for name, box in (("the lower line", (300 + width // 2, y + h // 2, 1190, y + 2 * h)), ("the upper line", (300 + width // 2, y - h, 1190, y + h // 2)), ("both", (300 + width // 4, y - h, 1190, y + 2 * h)),
+                              ("the beginning", (200, y + h // 2, 300 + width // 2, y + 2 * h))):
+                for colour in ((14, 14, 18), (70, 60, 44)):
+                    picture = clean.copy()
+                    ImageDraw.Draw(picture).rectangle(box, fill=colour, outline=(60, 60, 70))
+                    with self.subTest(name, width=width, colour=colour):
+                        self.assertEqual([b["covered"] for b in death_image.recognise(picture)[0]], [False, False, False, True, False])
+
     def test_as_a_program(self):
         with tempfile.TemporaryDirectory() as d:
             self.window(336, BARS).save(Path(d) / "picture.png")

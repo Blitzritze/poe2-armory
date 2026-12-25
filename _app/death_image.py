@@ -89,21 +89,21 @@ def framed(A: np.ndarray, row: list[tuple[int, int, int, int]]) -> bool:
 
 
 def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> bool:
-    """Whether something lies on a bar, for example the mouse pointer. It interrupts the frame, whose lines have the same colour everywhere, or hides it. G: gold(A)"""
+    """Whether something lies on a bar, for example the mouse pointer or another window. It interrupts the frame, whose lines have the same colour everywhere, or hides it. G: gold(A)"""
     x0, y0, x1, y1 = box
     w = x1 - x0
-    seen, reach, end = False, round(.004 * w), 2 + round(.02 * w)  # reach: as in five()
-    for y, up, down in ((y0, reach + 1, reach), (y1, reach, reach + 1)):  # hardly into the bar, it has nearly the same colour
-        rows = [n for n in range(max(0, y - up), min(len(A), y + down + 1)) if min(G[n, x0 + 2:x0 + 2 + end].mean(), G[n, x1 - 1 - end:x1 - 1].mean(), G[n, x0:x1 + 1].mean()) >= .5]
-        if not rows:  # in a small picture one of the two can be missing
+    seen, reach, wide = False, round(.004 * w), max(8, round(.02 * w))  # reach: as in five()
+    for rows in (range(max(0, y0 - reach - 1), y0 + reach + 1), range(min(len(A) - 1, y1 + reach + 1), y1 - reach - 1, -1)):  # from outside to the bar, it has nearly the same colour
+        bright = [(A[n, x0 + 1:x1].max(axis=1) * G[n, x0 + 1:x1]).mean() for n in rows]
+        k = next((k for k, b in enumerate(bright) if b >= 6 and b == max(bright[k:k + 2])), None)  # a tenth of the line is enough to know its colour
+        if k is None:  # in a small picture one of the two can be missing
             continue
-        at = max(rows, key=lambda n: G[n, x0:x1 + 1].mean())
-        seen, line = True, A[at, x0 + 1:x1].astype(int)
-        own = np.median(line, axis=0)
-        other, wide = abs(line - own).max(axis=1) > max(30, OTHER * own.max()), max(8, round(.02 * w))
+        seen, line = True, A[rows[k], x0 + 1:x1].astype(int)
+        own = np.median(line[G[rows[k], x0 + 1:x1]], axis=0)
+        other = abs(line - own).max(axis=1) > max(30, OTHER * own.max())
         if np.convolve(other, np.ones(wide), "valid").max() >= .75 * wide:
             return True
-    return not seen and w >= 300
+    return not seen
 
 
 def fill(A: np.ndarray, box: tuple[int, int, int, int], black: float = 0) -> tuple[float, float, bool]:
