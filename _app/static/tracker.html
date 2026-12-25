@@ -76,8 +76,8 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign();
 <div class="frame" id="frame">
   <div class="header">
     <div class="title" id="title">Quest rewards</div>
-    <button id="fold" title="Collapse/expand">▾</button>
-    <button id="close" title="Dismiss: comes back as soon as you enter an area with an open reward">×</button>
+    <button id="fold" title="Collapse/expand" aria-label="Collapse/expand">▾</button>
+    <button id="close" title="Dismiss: comes back as soon as you enter an area with an open reward" aria-label="Close">×</button>
   </div>
   <div class="list" id="list"></div>
 </div>

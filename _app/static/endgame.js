@@ -25,7 +25,7 @@ function renderEndgame() {
     `<span class="${x.done ? 'done' : ''}"><b class="${x.important ? 'eg-important' : ''}">${inline(esc(aiText(x.text)))}</b>` +
     `${x.why ? `<span class="quiet small eg-why">${inline(esc(aiText(x.why)))}</span>` : ''}</span></label>` +
     `<span class="button-group">${x.as_goal ? L('<span class="quiet small">Goal ✓</span>') : L`<button class="button mini" data-eg="goal" data-id="${x.id}" title="Add to your goals">→ Goal</button>`}` +
-    L`<button class="button mini" data-eg="delete" data-id="${x.id}" title="Remove entry">×</button></span></div>`).join('')
+    L`<button class="button mini" data-eg="delete" data-id="${x.id}" title="Remove entry" aria-label="Remove entry">×</button></span></div>`).join('')
     : L('<div class="quiet small">No checklist yet. The AI creates it from everything the app knows (gear, tree, gems, guide).</div>');
 
   const m = ENDGAME.maps, a = m.current, st = m.statistics;

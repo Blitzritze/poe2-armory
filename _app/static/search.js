@@ -36,7 +36,7 @@ function drawBuilder() {
       <label class="small sb-level">Item level from <input type="number" min="1" max="99" id="sb-level" value="${c.level || ''}"></label></div></div>` +
     L`<div class="sb-line"><span class="sb-name">Modifiers</span><div><div id="sb-rows">${c.rows.map(searchRow).join('')}</div>
       <input type="search" id="sb-find" autocomplete="off" placeholder="Add a modifier, e.g. movement speed" value="${esc(BUILDER.find)}"><div id="sb-hits"></div></div></div>` +
-    (c.rest.length ? L`<div class="sb-line"><span class="sb-name">Unchanged</span><div>${c.rest.map((t, i) => `<code class="sb-rest">${esc(t)}<button type="button" data-build="rest" data-i="${i}" title="${esc(L('Remove'))}">×</button></code>`).join('')}
+    (c.rest.length ? L`<div class="sb-line"><span class="sb-name">Unchanged</span><div>${c.rest.map((t, i) => `<code class="sb-rest">${esc(t)}<button type="button" data-build="rest" data-i="${i}" title="${esc(L('Remove'))}" aria-label="${esc(L('Remove'))}">×</button></code>`).join('')}
       <div class="quiet small">These parts cannot be shown as clicks. They stay as they are.</div></div></div>` : '') +
     L`<div id="sb-result"></div>
     <div class="search-own sb-paste"><div class="search-new"><input id="sb-paste" type="text" placeholder="Paste a search string to go on with it"><button type="button" class="button small" data-build="read">Read</button></div></div>`;
@@ -46,7 +46,7 @@ function drawBuilder() {
 function searchRow(row, r) {
   return `<div class="sb-row${row.not ? ' not' : ''}"><button type="button" class="button mini" data-build="not" data-r="${r}" title="${esc(L('Switch between must have and must not have'))}">${row.not ? L('without') : L('with')}</button><div>` +
     row.mods.map((m, i) => `<span class="sb-mod">${i ? L('<i>or</i> ') : ''}${esc(modText(m.text))}${m.text.includes('#') ? L` <label>from <input type="number" min="0" data-least data-r="${r}" data-i="${i}" value="${m.min ?? ''}" placeholder="${BUILDER.options.byText[m.text]?.range || ''}"></label>` : ''}` +
-      `<button type="button" data-build="drop" data-r="${r}" data-i="${i}" title="${esc(L('Remove'))}">×</button></span>`).join(' ') +
+      `<button type="button" data-build="drop" data-r="${r}" data-i="${i}" title="${esc(L('Remove'))}" aria-label="${esc(L('Remove'))}">×</button></span>`).join(' ') +
     `<button type="button" class="button mini${BUILDER.or === r ? ' gold' : ''}" data-build="or" data-r="${r}" title="${esc(L('One of these modifiers is enough'))}">${L('+ or')}</button></div></div>`;
 }
 // The modifiers these items can have, that fit what has been typed, in the language of the game or in English

@@ -749,6 +749,26 @@ class Tree(Page):
         self.assertEqual(now, [["1", "1+2", "4", "the same", ""]])
 
 
+class Names(Page):
+    def test_a_button_with_only_a_sign_says_what_it_does(self):
+        """A screen reader reads what stands on a button: “times” for “×”. The title is only an explanation behind it."""
+        code, attributes = r"\$\{(?:[^{}]|\{[^{}]*\})*\}", r'(?:"(?:\$\{(?:[^{}]|\{[^{}]*\})*\}|[^"])*"|[^">])*'
+        silent = [f"{f.name}: {b[0]}" for f in sorted(STATIC.glob("*.js")) + sorted(STATIC.glob("*.html")) for b in re.finditer(rf"<button\b({attributes})>([^<]*)</button>", f.read_text(encoding="utf-8"))
+                  if b[2] and not re.search(r"\w", re.sub(code, "x", b[2])) and "aria-label=" not in b[1]]
+        self.assertEqual(silent, [])
+
+    def test_windows_and_their_field(self):
+        """The field had no name at all, and the window was only called “dialog”."""
+        shown = self.run_page("dialog.js", ["openDialog"], r"""
+            const runDialog = eval(code.match(/^const runDialog = ([^]*?\n}\));/m)[1]);
+            const element = (name = '') => { const e = { name, dataset: {}, attributes: {}, setAttribute: (n, v) => { e.attributes[n] = v; }, addEventListener: (what, f) => { e[what] = f; }, textContent: '', select() {}, focus() {}, showModal: () => e.close(), remove() {} }; return e; };
+            const p = element(), yes = element(), input = element(), d = element();
+            d.querySelector = s => ({ p, 'h3, h4, p': p, '[value="yes"]': yes, input }[s] || (s.startsWith('input') ? input : null));
+            globalThis.document = { createElement: () => d, body: { append() {} } };
+            return openDialog({ text: given, yes: 'OK', value: '' }).then(() => [d.attributes, input.attributes]);""", "What is it called?")
+        self.assertEqual(shown, [[{"aria-label": "What is it called?"}] * 2])
+
+
 class Overlay(Page):
     def test_a_language_file_with_a_mark_at_the_start(self):
         """The app itself can read it. Then the overlay must not appear in English."""

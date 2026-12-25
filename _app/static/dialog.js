@@ -29,6 +29,7 @@ const runDialog = (html, prepare) => new Promise(done => {
   d.addEventListener('mousedown', e => { if (e.target === d && !('stay' in d.dataset)) d.close(''); });
   d.addEventListener('close', () => { d.remove(); done(d.returnValue); });
   prepare(d);
+  d.setAttribute('aria-label', (d.querySelector('h3, h4, p') || d).textContent.trim());  // what a screen reader calls the window
   document.body.append(d);
   d.showModal();
   const input = d.querySelector('input:not([type="file"], [type="checkbox"], [type="radio"], [data-level])');
@@ -46,6 +47,7 @@ async function openDialog({ text, yes, no, value }) {
     if (!no) d.dataset.stay = '';  // a message: a click next to it does not close it
     input = d.querySelector('input');
     if (!input) return;
+    input.setAttribute('aria-label', text);
     if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
     input.value = value;
   });

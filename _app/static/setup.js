@@ -290,7 +290,7 @@ const SETUP_PAGES = {
         <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('off', 'button') : L('on')}</button></div>
       ${logger === false ? L('<div class="warning small">The item logger is not running, Ctrl+Alt+C is not being picked up right now.</div>') : ''}
       <div class="setup-slots">${[...SETUP_SLOTS, ...charms, ...sets].map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
-        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot">×</button>` : SET_SLOTS.includes(s) && a[s.slice(0, -1)] ? L`<button class="button mini" data-setup="same" data-slot="${s}" title="You use the same one in both sets">as in set 1</button>` : ''}</div>`).join('')}</div>
+        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot" aria-label="Clear slot">×</button>` : SET_SLOTS.includes(s) && a[s.slice(0, -1)] ? L`<button class="button mini" data-setup="same" data-slot="${s}" title="You use the same one in both sets">as in set 1</button>` : ''}</div>`).join('')}</div>
       <p class="quiet small">New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1
       first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.</p>
       <button class="button gold" data-setup="confirm" data-id="gear" ${Object.keys(a).length ? '' : 'disabled'}>Everything recorded</button>`;

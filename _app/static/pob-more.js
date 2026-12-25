@@ -132,7 +132,7 @@ function renderWay() {
   box.hidden = !way;
   if (!way) return;
   const goal = TREE.K[way.at(-1)], count = {};
-  let r = L`<div class="way-title"><b>${esc(goal.name)}</b><button class="button mini" data-way-close title="Close">×</button></div>`;
+  let r = L`<div class="way-title"><b>${esc(goal.name)}</b><button class="button mini" data-way-close title="Close" aria-label="Close">×</button></div>`;
   if (!d || d.error) { box.innerHTML = r + (d ? `<div class="error small">${esc(LS(d.error))}</div>` : ''); return; }
   r += L`<div class="small">Costs <b>${pointsText(d.need, d.kind)}</b>. You have <b>${d.free}</b> free now and can still get ${Math.max(0, d.left - d.free)} more (at most ${d.most}).</div>`;
   if (d.over) r += L`<div class="warning small">⚠ That is ${d.over} more than possible, even at level 100. Something has to go.</div>`;

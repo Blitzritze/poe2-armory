@@ -626,7 +626,7 @@ function nodeRow(k, withButton) {
   const n = TREE.K[k], s = n.values[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
     `<span class="tree-name"><b>${esc(n.name)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}${withButton ? `<span class="pob-node" data-pob-node="${k}"></span>` : ''}</span>` +
-    (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
+    (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree" aria-label="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {
   if (!z) return '';
