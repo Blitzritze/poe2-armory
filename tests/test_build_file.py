@@ -440,7 +440,7 @@ class Saving(Case):
             server.save_tree("target", {"4": ["main"]}, {}, target_key=life, clicks=True)
         self.assertEqual([z for z in said if "Endziel" in z], [f"Passivbaum: Endziel ist jetzt „{x}“" for x in ("Life", "Endbaum", "Life")])
         self.assertRegex(said[-1], "^Passivbaum .Ziel „Life“. ")
-        for current, points in (({}, "3 Punkte fehlen"), ({"2": "main", "3": "main", "4": "main"}, "0 Punkte fehlen")):
+        for current, points in (({}, "3 Punkte fehlen"), ({"2": "main", "3": "main"}, "1 Punkt fehlt"), ({"2": "main", "3": "main", "4": "main"}, "0 Punkte fehlen")):
             server.save_tree("current", current, {})
             self.assertIn(f"Passivbaum: {points} bis zum Endziel („Life“)", [translation.ls(p["text"]) for p in server.endgame_checks()])
         self.assertEqual([translation.ls(f"Guide gems for {server.guide_label(k)} read in: Entangle") for k in (life, "final", "3")],

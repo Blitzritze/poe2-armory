@@ -1717,6 +1717,7 @@
     "The first waystones have area level 65.": "첫 Waystone의 지역 레벨은 65입니다.",
     "Ascendancy points: {0} of 8": "전직 포인트: {0}/8",
     "Stage 3: Trial of Chaos with 7 rooms (from level 55) or Sekhemas from area level 60.": "3차 전직: Trial of Chaos 방 7개(레벨 55부터) 또는 지역 레벨 60 이상의 Sekhemas.",
+    "Passive tree: 1 point missing to the final target ({0})": "패시브 트리: 최종 목표({0})까지 1포인트 남음",
     "Passive tree: {0} points missing to the final target ({1})": "패시브 트리: 최종 목표({1})까지 {0}포인트 남음",
     "Life (estimated): {0}, Energy Shield: {1}": "생명력(추정): {0}, Energy Shield: {1}",
     "Vendor: gear for the build (from the guide)": "상인: 빌드용 장비 (가이드)",
