@@ -185,6 +185,14 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"@container \(max-width: \d+px\) \{ \.tree-left, \.tree-right \{ flex-wrap: wrap; \}")
         self.assertRegex(css, r"#tree-search \{[^}]*text-overflow: ellipsis;")
 
+    def test_the_stash_fits_into_a_narrow_window(self):
+        """In a window of 380 pixels the last of the tabs with runes, soul cores and idols were out of view, and in the list the fields for the amounts were cut off."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        for name in ("stash-tabs", "stash-subtabs"):
+            self.assertIn("flex-wrap: wrap;", re.search(rf"\n\.{name} \{{([^}}]*)\}}", css)[1], name)
+        self.assertIn("minmax(min(260px, 100%), 1fr)", re.search(r"\n\.list \{([^}]*)\}", css)[1])
+        self.assertRegex(re.search(r"\n\.list-row \{([^}]*)\}", css)[1], r"minmax\(0, 1fr\) \d+px;.*overflow-wrap: anywhere;", "“Transmutation” is wider than its column there")
+
     def test_the_supports_of_a_skill_fit_into_a_narrow_window(self):
         """“Accelerated Growth -100% · Mana cost -85.1%, Area +71.5%” in one line made the whole tab wider than a window of 380 pixels as soon as a skill was opened, and the buttons at the top went out of view.
         An inline block goes to the next line as a whole, and only breaks if it is longer than one."""
