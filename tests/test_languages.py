@@ -132,6 +132,36 @@ class Files(unittest.TestCase):
             for t in ("Items you have archived", next(k for k in texts if k.startswith("<b>Your gear is being overwritten."))):
                 self.assertIn(word, texts[t], code)
 
+    # One name for one thing: the word on its button, tab or switch. These are the other ones that were in use, mostly in the introduction
+    OTHER_NAMES = {
+        "de": "Loot-Tab|Suchtext|Charm-Pl[aä]tz|Resistenz-Abzug|der Abzug|Item dieser Stufe",
+        "fr": "les paramètres|malus|planque|compétences|profané",
+        "es": "rastreador|ventana fijada|ventana sobre el juego|puntos? pasivos?|refugio|habilidades|profanado|tu moneda|en tu zona",
+        "pt": "rastreador|pontos? passivos?|esconderijo|habilidades|profanado|opções da IA|personagens e opções|Notas de atualização",
+        "ru": "журнал\\w* игры|[Сс]наряжени|панел\\w+ персонажа|Ступень|окне умений|записанных умений|значимые|очернённый",
+        "th": "บันทึกของเกม|พ่อค้า|แมป|คลาสขั้นสูง|สามานย์",
+        "ko": "죽은 횟수|지도를 돌|주요 (노드|패시브)|훼손된|이유와 함께 판단|한꺼번에 판단|^판단은",
+        "ja": "エクスポートコード|ゲームのログ|ハイドアウト|死亡数|ノータブル|冒涜",
+        "zh": "覆蓋層|疊加介面|紀錄|更新檔|改版說明|工藝|核心天賦|褻瀆|[給次][^。]*評價|^評價會",
+        "tr": "(bu|sonraki) bölümde|[Bb]ulunduğun bölüm|[Bb]ölüm, seviye|Seviye(,| ve) bölüm|bir bölümün tam|oyun kaydı|Kademe|beceri|Paraların|Sığınağ"}
+
+    def test_one_name_for_one_thing(self):
+        """The introduction sent a French player to the “paramètres”, but the tab is called “Réglages”. In Turkish an act was a “perde” in one text and a “bölüm” in the next."""
+        self.assertEqual({p.stem for p in FILES}, set(self.OTHER_NAMES))
+        for code, other in self.OTHER_NAMES.items():
+            own = translation.catalog(code)
+            self.assertEqual([t for part in ("texts", "server") for t in own[part].values() if re.search(other, t)], [], code)
+        self.assertEqual(translation.catalog("pt")["texts"]["Tier {0}"], "Tier {0}")  # it was “Nível”, the word for a level
+
+    def test_a_word_of_the_game_in_both_games(self):
+        """Whoever plays in English reads “desecrated” on the item, whoever plays in French “profané”."""
+        for code in {p.stem for p in FILES} - {"tr"}:
+            own = translation.catalog(code)
+            for key in ("removes only the desecrated modifier", "item already has a desecrated mod"):
+                part = "texts" if key in own["texts"] else "server"
+                self.assertRegex(own[part][key].lower(), "desecrat", code)
+                self.assertNotRegex(own["_same_as_game"][part][key].lower(), "desecrat", code)
+
     def test_another_slot_is_not_a_better_one(self):
         """The button “Ring 2 instead” said “Mejor Anillo 2” and “Лучше Кольцо 2”, and in the comparison the same word stands for “Better:”."""
         for p in FILES:
