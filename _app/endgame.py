@@ -65,7 +65,7 @@ def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
         if b:
             bonuses[b.group(1)] = b.group(2)
             continue
-        if (not re.search(r"\d|Monsters|Players|Area|Map", z) or z in (item.get("name"), item.get("base"))
+        if (not re.search(r"\d|Monsters|Players|Area|Map|Abyss", z) or z in (item.get("name"), item.get("base"))
                 or z.endswith(".") or z == "Corrupted" or z.startswith("Unidentified")):
             continue
         level, reason = None, None
