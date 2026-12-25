@@ -938,13 +938,13 @@ class Advisor(Page):
         self.assertEqual(done, [["/api/ai/question", "earlier answers"], ["/api/ai/overall", "earlier answers"]])
 
     def test_a_model_that_has_been_downloaded(self):
-        """The list of the models on this PC was loaded when the download began. At its end the new one was missing: “please choose” instead of its name, and the button to download it was still there."""
+        """The list of the models on this PC was loaded when the download began. At its end the new one was missing: “please choose” instead of its name, and the button to download it was still there. So was “The download is running”."""
         done = self.run_page("ai.js", ["aiState"], r"""
             const boxes = {}, $ = n => boxes[n] ??= { setAttribute() {} }, L = x => `${x}`, LS = x => x, esc = x => x, aiLocalText = () => '', document = { documentElement: { classList: { toggle: (_, on) => on } } };
-            const AI = { models: { ollama: ['a small one'] }, wasRunning: false, off: false }, lists = [], loadAi = () => lists.push(AI.models.ollama);
+            const AI = { models: { ollama: ['a small one'] }, wasRunning: false, off: false }, lists = [], loadAi = () => lists.push(AI.models.ollama); let said = 'The download is running'; const aiMessage = x => { said = x; };
             for (const progress of given) aiState({ name: 'x', provider: 'Ollama', progress });
-            return [lists, AI.models.ollama];""", [{}, {"running": True, "text": "a big one"}, {"running": True, "text": "a big one"}, {"running": False, "text": "ready"}, {"running": False}], [{}, {}])
-        self.assertEqual(done, [[[None], None], [[], ["a small one"]]])
+            return [lists, AI.models.ollama, said];""", [{}, {"running": True, "text": "a big one"}, {"running": True, "text": "a big one"}, {"running": False, "text": "ready"}, {"running": False}], [{}, {}], [{"running": True}])
+        self.assertEqual(done, [[[None], None, ""], [[], ["a small one"], "The download is running"], [[], ["a small one"], "The download is running"]])
 
     def test_ollama_that_has_just_been_installed(self):
         """“Ollama is not installed … Then continue here.” stayed there after you had installed it, and nothing on the page looked again."""
@@ -960,7 +960,7 @@ class Advisor(Page):
         """Without a connection all six tasks fail before the page asks for the state again. It never saw the test running, and the result of the one before stayed: “6 of 6 passed”."""
         done = self.run_page("ai.js", ["aiState"], r"""
             const boxes = {}, $ = n => boxes[n] ??= { setAttribute() {} }, L = x => `${x}`, LS = x => x, esc = x => x, aiLocalText = () => '', document = { documentElement: { classList: { toggle: (_, on) => on } } };
-            const AI = { d: { provider: 'own' }, models: {}, wasRunning: false, off: false }, out = [], loadAi = () => out.push('the result'), aiDo = async d => { out.push(d.action); await null; };
+            const AI = { d: { provider: 'own' }, models: {}, wasRunning: false, off: false }, out = [], loadAi = () => out.push('the result'), aiMessage = () => {}, aiDo = async d => { out.push(d.action); await null; };
             const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]);
             return click({ target: { closest: () => ({ dataset: { ai: 'test' } }) } }).then(() => { aiState({ progress: { running: false, text: '0 of 6 passed' } }); aiState({ progress: {} }); return out; });""", 1)
         self.assertEqual(done, [["test", "the result"]])
