@@ -1329,6 +1329,18 @@ class Chances(Page):
 
 
 class WordsOfTheGame(Page):
+    def test_the_note_about_the_language_of_the_game(self):
+        """The settings are drawn before the page has heard in which language the game runs. Whoever chose a language there read “Your game is in English” until they opened the tab again."""
+        shown = self.run_page("theme.js", [], r"""
+            const box = {}, listeners = {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, Language = { tag: x => x };
+            globalThis.window = { addEventListener: (what, f) => { listeners[what] = f; }, LANGUAGE: { code: 'de', choice: 'de', own: null, list: [{ code: 'en', name: 'English' }, { code: 'de', name: 'Deutsch' }, { code: 'fr', name: 'Français' }] } };
+            globalThis.document = { addEventListener() {}, documentElement: { dataset: {} }, getElementById: () => box }; globalThis.localStorage = { getItem: () => null };
+            let gameLanguage = 'en';  // what app.js begins with
+            eval(code);
+            gameLanguage = given; listeners.gamelanguage?.();
+            return box.innerHTML.match(/Your game is in ([^.]+)\./)?.[1] || null;""", "de", "fr")
+        self.assertEqual(shown, [None, "Französisch"])
+
     def test_never_html(self):
         """The words of the game are loaded from poe2db.tw and stand in the page as they are."""
         shown = self.run_page("app.js", ["api"], """
