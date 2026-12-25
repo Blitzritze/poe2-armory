@@ -796,6 +796,32 @@ class Busy(Page):
         self.assertEqual(shown, [False, False, False, True, False, True, False])
 
 
+class UpdateWindow(Page):
+    HERE = """
+        const window = { TOKEN: 't' }, WHOSE = {}, L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), LS = x => x, poll = {}, said = [], out = {}, esc = String, sessionStorage = {}, UPDATE_STEP = { download: 'Downloading', restart: 'Restarting' };
+        const SECTION_NAME = {}, megabytes = String, showMessage = t => said.push(t), box = { textContent: '', removeAttribute() {} }, runDialog = async t => { said.push(t.replace(/<[^>]+>|\\s+/g, ' ').trim().slice(0, 6)); return ''; };
+        const document = { createElement: () => ({ addEventListener() {}, showModal() {}, remove: () => { out.closed = true; }, querySelector: () => box }), body: { append() {} } }, location = { reload: () => { out.reloaded = true; } };
+        let running = 0, gameTexts, IN_GAME = {}, NAMES = {}; const answers = [...given.answers], setTimeout = f => { if (answers.length) queueMicrotask(f); };
+        const fetch = async (path, o) => { if (o.method) return { ok: true, status: 200, json: async () => ({ ok: true }) }; const j = answers.shift(); if (!j) throw new TypeError('Failed to fetch'); return { ok: !j.status, status: j.status || 200, json: async () => { if (j.no_json) throw new SyntaxError(); return j; } }; };
+    """
+
+    def test_an_update_that_fails(self):
+        """The server says why, but the request took every answer with an “error” for one that has failed. The window said “Restarting” for three minutes, and then that the app does not answer."""
+        loads, failed = {"step": "download", "percent": 40, "error": None}, {"step": None, "percent": 0, "error": "The download is damaged. Please try again."}
+        shown = self.run_page("updates.js", ["app.js:api", "installUpdate"], self.HERE + """
+            return Promise.race([installUpdate('9.9.9'), new Promise(done => globalThis.setTimeout(done, 200))]).then(() => [said, !!out.closed, !!out.reloaded, box.textContent]);""",
+                              {"answers": [loads, failed]}, {"answers": [loads, None, {**failed, "error": None}]}, {"answers": [loads, None, None]}, {"answers": [loads, {"status": 500, "error": "x"}, loads]})
+        self.assertEqual(shown, [[["The download is damaged. Please try again."], True, False, "Downloading"], [[], False, True, "Restarting"], [[], False, False, "Restarting"], [[], False, False, "Downloading"]])
+
+    def test_trying_again(self):
+        """After a failed update the window with what has changed opened no more, only the old error came."""
+        new = {"available": "9.9.9", "version": "1.0.0", "changes": [], "kind": "package", "size": 1}
+        shown = self.run_page("updates.js", ["app.js:api", "changesHtml", "showUpdate"], self.HERE + "return showUpdate().then(() => said);", {"answers": [{**new, "error": "The download is damaged. Please try again."}]},
+                              {"answers": [{**new, "available": None, "error": "GitHub cannot be reached. Please try again later."}]}, {"answers": [{**new, "available": None, "error": None}]},
+                              {"answers": [{"status": 500, "error": "Broken"}]}, {"answers": [{"status": 500}]}, {"answers": [{"no_json": True}]})
+        self.assertEqual(shown, [["Update"], ["GitHub cannot be reached. Please try again later."], ["You have the newest version (1.0.0)."], ["Broken"], ["Error 500"], ["Response 200"]])
+
+
 class State(Page):
     """The page asks the app every two seconds, and after everything it has saved."""
 

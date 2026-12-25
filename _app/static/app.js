@@ -37,8 +37,8 @@ async function api(path, data, retry = true) {
     const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(path, data, false); }
   }
-  const j = await r.json().catch(() => ({ error: L`Response ${r.status}` }));
-  if (!r.ok || j.error) throw new Error(LS(j.error) || L`Error ${r.status}`);
+  const unread = { error: L`Response ${r.status}` }, j = await r.json().catch(() => unread);
+  if (!r.ok || j === unread) throw new Error(LS(j.error) || L`Error ${r.status}`);  // the state of the update also has an “error”, that is an answer
   if (j.game_language && j.game_language !== gameTexts) {
     gameTexts = j.game_language; gameLanguage = gameTexts.split('+')[0]; IN_GAME = {}; NAMES = {}; NAMES_RX = null;
     if (gameLanguage !== 'en') api('/api/stash-names').catch(() => {}); // also what is not in the stash yet
