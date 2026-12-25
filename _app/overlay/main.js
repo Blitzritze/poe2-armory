@@ -271,6 +271,8 @@ ipcMain.handle('ov:room', (e, d) => {
 // Quest tracker: open permanent rewards of the act, like the quest log in the game. Can be moved (header) and dismissed
 // (until the next area with an open reward), never takes the focus, only visible while the game is in front.
 const TRACKER_WIDTH = 340;
+// A remembered place can be on a screen that is gone by now
+const canBeReached = b => { const a = screen.getDisplayMatching(b).workArea; return b.x < a.x + a.width - 60 && b.x + b.width > a.x + 60 && b.y >= a.y - 10 && b.y < a.y + a.height - 40; };
 function trackerDefault(rect) {
   const d = rect
     ? screen.getDisplayMatching({ x: rect[0], y: rect[1], width: rect[2] - rect[0], height: rect[3] - rect[1] })
@@ -279,7 +281,7 @@ function trackerDefault(rect) {
   return { x: wa.x + wa.width - TRACKER_WIDTH - 30, y: wa.y + Math.round(wa.height * 0.22) };
 }
 function createTracker(rect) {
-  const pos = settings.tracker_pos || trackerDefault(rect);
+  const p = settings.tracker_pos, pos = p && canBeReached({ ...p, width: TRACKER_WIDTH, height: trackerHeight }) ? p : trackerDefault(rect);
   trackerWin = new BrowserWindow({ x: pos.x, y: pos.y, width: TRACKER_WIDTH, height: trackerHeight, show: false, frame: false,
     transparent: true, resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false,
     backgroundColor: '#00000000', title: L('Quest tracker'),
@@ -401,9 +403,8 @@ ipcMain.handle('ov:card', (e, d) => {
 // moved and resized, and is only there while the game or the overlay is in front.
 const ANSWER_SIZE = { width: 470, height: 560 };
 function createAnswer() {
-  const b = settings.answer_bounds, area = b && screen.getDisplayMatching(b).workArea, d = displayOfGame().workArea;
-  const there = b && b.x < area.x + area.width - 60 && b.x + b.width > area.x + 60 && b.y >= area.y - 10 && b.y < area.y + area.height - 40;  // the screen could be gone
-  answerWin = new BrowserWindow({ ...(there ? b : { x: d.x + 24, y: d.y + Math.round(d.height * 0.18), ...ANSWER_SIZE }), minWidth: 260, minHeight: 140, show: false, frame: false,
+  const b = settings.answer_bounds, d = displayOfGame().workArea;
+  answerWin = new BrowserWindow({ ...(b && canBeReached(b) ? b : { x: d.x + 24, y: d.y + Math.round(d.height * 0.18), ...ANSWER_SIZE }), minWidth: 260, minHeight: 140, show: false, frame: false,
     resizable: true, maximizable: false, fullscreenable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#0f0f13', title: 'PoE 2 Armory',
     webPreferences: { preload: path.join(__dirname, 'answer-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
   answerWin.setAlwaysOnTop(true, 'screen-saver');

@@ -760,6 +760,18 @@ class Overlay(Page):
             console.log(JSON.stringify(used));""")
         self.assertEqual([shown[0], *(x and x["texts"]["Close"][-7:] for x in shown[1:])], ["fr", "fr.json", "de.json"])
 
+    def test_the_quest_tracker_on_a_screen_that_is_gone(self):
+        """It was put back to where it had been, also if nobody could see it there. It was switched on, and still it was not there."""
+        shown = self.run_page("../overlay/main.js", ["TRACKER_WIDTH", "canBeReached", "trackerDefault", "createTracker"], """
+            const SCREENS = [{ x: 0, y: 0, width: 1920, height: 1040 }, { x: 1920, y: 0, width: 2560, height: 1400 }].slice(0, given.screens), at = (a, x, y) => x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height;
+            const screen = { getPrimaryDisplay: () => ({ workArea: SCREENS[0] }), getDisplayMatching: r => ({ workArea: SCREENS.find(a => at(a, r.x + r.width / 2, r.y + r.height / 2)) || SCREENS[0] }) };
+            const settings = { tracker_pos: given.pos }, path = { join: String }, __dirname = '', L = x => x, baseUrl = () => ''; let trackerWin, trackerHeight = 160, made;
+            class BrowserWindow { constructor(o) { made = [o.x, o.y]; this.webContents = { setWindowOpenHandler() {}, on() {} }; } setAlwaysOnTop() {} on() {} loadURL() { return Promise.resolve(); } }
+            createTracker([0, 0, 1920, 1080]);
+            return made;""", *({"screens": n, "pos": pos} for n, pos in ((1, None), (1, {"x": 300, "y": 400}), (2, {"x": 2500, "y": 200}), (1, {"x": 2500, "y": 200}), (1, {"x": 300, "y": 1100}))))
+        usual = [1550, 229]
+        self.assertEqual(shown, [usual, [300, 400], [2500, 200], usual, usual])
+
 
 class Card(Page):
     def test_it_appears_for_every_item(self):
