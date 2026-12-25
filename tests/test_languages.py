@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -115,6 +116,13 @@ class Files(unittest.TestCase):
         for p in FILES:
             d = translation.catalog(p.stem)
             self.assertEqual([n for n in names if n not in d["server"] and n not in d["texts"]], [], p.name)
+
+    def test_a_sentence_added_to_another_one(self):
+        """“250 characters” + “. That is too long …”: in Thai a blank separates two sentences, and it was missing."""
+        for p in FILES:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            together = [v for part in ("texts", "server") for k, v in d[part].items() if v and k[0] in ".,;:·" and (v[0].isalnum() or unicodedata.category(v[0]) == "Lo")]
+            self.assertEqual(together, [], p.name)
 
     def test_one_word_for_the_archive(self):
         """“Items you have archived” had the words for the kept items in Korean and for the stash in Thai."""

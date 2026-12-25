@@ -1293,7 +1293,7 @@
     "Text for a bug report": "ข้อความสำหรับแจ้งข้อผิดพลาด",
     "Checks the game log, copying items, the overlay, the game data and the AI": "ตรวจล็อกของเกม การคัดลอกไอเทม โอเวอร์เลย์ ข้อมูลเกม และ AI",
     "+ or": "+ หรือ",
-    ". That is too long for the search field. Leave something out or split it into two searches.": "ยาวเกินไปสำหรับช่องค้นหา ตัดบางอย่างออกหรือแบ่งเป็นสองคำค้นหา",
+    ". That is too long for the search field. Leave something out or split it into two searches.": " ยาวเกินไปสำหรับช่องค้นหา ตัดบางอย่างออกหรือแบ่งเป็นสองคำค้นหา",
     "Adapt": "ปรับ",
     "Add a modifier, e.g. movement speed": "เพิ่มม็อด เช่น ความเร็วเคลื่อนที่",
     "Build a search": "ประกอบคำค้นหา",
