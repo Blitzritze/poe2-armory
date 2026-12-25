@@ -1161,6 +1161,18 @@ def log_message(message: str, names: list[str]) -> tuple[str, str, int] | None:
     return None
 
 
+# The world map of an act is an area of its own (“G2_WorldMap”), so the log names it like one: “Act 2”, “Akt 2”, “2장”, “第二章”
+_WORLD_MAP = re.compile(r"(?:Act|Akt|Acte|Acto|Ato|Акт|บทที่|アクト)\s*(\d+)\s*|(\d+)\s*장|第\s*(\d+|[一二三四五六七八九])\s*章")
+
+
+def act_named(name: str) -> int | None:
+    """2 for “Act 2”, in any language. It is no area you are in: you are still where you were."""
+    if not (m := _WORLD_MAP.fullmatch(name)):
+        return None
+    n = m[m.lastindex]
+    return int(n) if n.isdecimal() else "一二三四五六七八九".index(n) + 1
+
+
 def code_of_config(text: str) -> str | None:
     """Language of the game from its settings file, None if it is not one the app knows."""
     m = re.search(r"^\[LANGUAGE\][^\[]*?^language=([\w-]+)", text.replace("\r", ""), re.M | re.S)

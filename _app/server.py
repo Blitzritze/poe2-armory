@@ -316,6 +316,8 @@ def area_in_english(name: str, area_id: str | None, live: bool = False) -> str:
     """The log names an area in the language of the game, its internal name is the same everywhere. English names stay as they are.
 
     live: the line was just written, so it is in the current language. Older lines can be from a time when the game ran in another one."""
+    if act := game_language.act_named(name):
+        return f"Act {act}"
     if language_of_game() == "en":
         return name
     known = gamedata.areas()

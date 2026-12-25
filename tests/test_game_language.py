@@ -727,5 +727,16 @@ class Copying(unittest.TestCase):
         self.assertIsNone(poeitem.parse(DATA["items"][0][0]))  # without the dictionary it is no item, but nothing breaks
 
 
+class GameLog(unittest.TestCase):
+    def test_the_world_map_of_an_act(self):
+        """The names of the areas “G1_WorldMap” to “G6_WorldMap” in the languages of the game"""
+        names = {2: ("Act 2", "Akt 2", "Acte 2", "Acto 2", "Ato 2", "Акт 2", "บทที่ 2", "アクト2", "アクト 2", "2장", "第二章", "第 2 章"), 6: ("Act 6", "アクト6 ", "6장", "第六章")}
+        for act, texts in names.items():
+            for text in texts:
+                self.assertEqual(gl.act_named(text), act, text)
+        for area in ("Keth", "Mawdun-Steinbruch", "ExileCon 2023 Hideout", "The Trial of Chaos", "Act", "Actual 2", "第一次審判"):
+            self.assertIsNone(gl.act_named(area), area)
+
+
 if __name__ == "__main__":
     unittest.main()

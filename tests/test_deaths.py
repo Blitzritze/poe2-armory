@@ -352,6 +352,17 @@ class App(WithApp):
                 server.game_log_lines(lines(*step), True)
             self.assertEqual((server.STATUS["area"], server.read_json(server.C.deaths, {})["deaths"][-1]["area"]), ("Halls of the Dead", "Halls of the Dead"))
 
+    def test_the_act_in_another_language(self):
+        """“Akt 2” was taken for the name of the area you are in, and the act stayed the old one"""
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        server.write_json(server.C.character, {**server.read_char(), "name": "Briarwen", "act": 1})
+        with (mock.patch.object(server, "language_of_game", lambda: "de"), mock.patch.object(server.gamedata, "areas", lambda: {"G2_10_1": "Mawdun Quarry"}),
+              mock.patch.dict(server._GAME, areas={}), mock.patch.dict(server.STATUS, area=None, area_id=None)):
+            for step in (['Generating level 25 area "G2_10_1" with seed 1', "[SCENE] Set Source [Mawdun-Steinbruch]"], ["[SCENE] Set Source [Akt 2]"], [": Briarwen wurde getötet."]):
+                server.game_log_lines(lines(*step), True)
+            self.assertEqual((server.STATUS["area"], server.place_in_game("Mawdun Quarry"), server.read_char()["act"]), ("Mawdun Quarry", "Mawdun-Steinbruch", 2))
+            self.assertEqual(server.read_json(server.C.deaths, {})["deaths"][-1]["area"], "Mawdun Quarry")
+
     def test_an_old_picture(self):
         """Only the newest ones are kept. The one that has just been read is shown nevertheless, and not another one in its place."""
         times = lambda: [x["time"] for x in server.read_json(server.C.deaths, {})["summaries"]]  # noqa: E731
