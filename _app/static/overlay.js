@@ -33,7 +33,10 @@
 
   $('#ov-close').addEventListener('click', () => ov.hide());
   $('#ov-pin').addEventListener('click', async () => { settings = await ov.pin(!settings.pinned); show(); });
-  $('#ov-settings').addEventListener('click', async () => { showTab('settings'); settings = await ov.settings(); show(); });
+  // Pinned and the quest tracker can also be changed in the menu next to the clock, and only the program knows whether it has seen the game and got the hotkey
+  const again = async () => { settings = await ov.settings(); show(); if (settings.room) drawRoom(); };
+  $('#ov-settings').addEventListener('click', () => { showTab('settings'); again(); });
+  $('#tabs [data-tab="settings"]').addEventListener('click', again);
   $('#ov-opacity').addEventListener('input', e => document.documentElement.style.setProperty('--glass', e.target.value));
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
@@ -99,5 +102,5 @@
   });
 
   // Get fresh data right away when opening, and draw the tree again
-  ov.onShow(() => { poll(true); if (window.showTree && $('#tab-tree').classList.contains('active')) window.showTree(); });
+  ov.onShow(() => { again(); poll(true); if (window.showTree && $('#tab-tree').classList.contains('active')) window.showTree(); });
 })();

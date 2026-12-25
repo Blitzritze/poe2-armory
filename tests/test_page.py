@@ -773,6 +773,34 @@ class Overlay(Page):
         self.assertEqual(shown, [usual, [300, 400], [2500, 200], usual, usual])
 
 
+class OverlayPanel(Page):
+    """The settings of the overlay (overlay.js) with a stand-in for its program and for the page."""
+    WORLD = r"""
+        const hears = on => ({ addEventListener: (what, f) => { (on[what] ??= new Set()).add(f); }, removeEventListener: (what, f) => { on[what]?.delete(f); } });
+        const box = () => { const on = {}, classes = new Set(); return { on, classes, innerHTML: '', textContent: '', ...hears(on),
+          classList: { toggle: (c, yes) => (yes ? classes.add(c) : classes.delete(c)), add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) } }; };
+        const boxes = {}, $ = s => boxes[s] ??= box(), $$ = () => [], page = {}, { addEventListener, removeEventListener } = hears(page), click = s => $(s).on.click?.forEach(f => f());
+        const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, poll = () => {}, showTab = () => {}, wait = () => new Promise(done => setTimeout(done, 5));
+        const api = async path => (path === '/api/game-keys' ? { windows: [{ id: 'inventory', keys: ['I'] }], close: ['Space'] } : { on: false });
+        const program = { hotkey: 'F2', opacity: 1, pinned: false, tracker: true, room: false, room_windows: ['inventory'], gameSeen: false }, asked = [];
+        let opened;
+        const overlay = { settings: async () => ({ ...program }), onShow: f => { opened = f; }, hide: () => asked.push('hide'), setHotkey: async k => { asked.push(k); program.hotkey = k; return { ok: true, settings: { ...program } }; } };
+        globalThis.window = { overlay }; globalThis.document = { documentElement: { classList: { contains: () => true }, style: { setProperty() {} } } };
+        eval(code);"""
+
+    def test_it_shows_what_is_on(self):
+        """Pinned and the quest tracker can also be changed in the menu next to the clock, and the game is only seen later. The panel went on showing how it was when the app
+        started: “The game has not been in the foreground yet” in the middle of the game, and one click on the pin did nothing."""
+        shown = self.run_page("overlay.js", [], self.WORLD + r"""
+            return wait().then(async () => {
+              Object.assign(program, { pinned: true, tracker: false, room: true, gameSeen: true });
+              if (given) click(given); else opened();
+              await wait();
+              return [$('#ov-pin').classes.has('on'), $('#ov-tracker').checked, $('#ov-status').innerHTML.includes('Game detected'), $('#ov-room-more').innerHTML.includes('data-room="inventory"')];
+            });""", "", '#tabs [data-tab="settings"]', "#ov-settings")
+        self.assertEqual(shown, [[True, False, True, True]] * 3)
+
+
 class Card(Page):
     def test_it_appears_for_every_item(self):
         """Its window is hidden until the page has said how high it is. A hidden window draws no frames, so only the first item after the start got a card."""
