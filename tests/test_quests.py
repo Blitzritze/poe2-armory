@@ -161,13 +161,18 @@ def page(names, gold="Gold", act="Act", missing=()):
     """Made up in the structure of the source: first the table with all rewards, then the cards."""
     link = lambda a, text, kind="Quest": f'<a class="{kind}" href="{a}">{text}</a>'  # noqa: E731
     item = lambda a: link(a, names.get(a, a.replace("_", " ")), "Item") + "(iLv5)"  # noqa: E731
-    table = [("Pick_One", 1, ["Red_Ring", "Blue_Ring", "Big_Gem"]), ("Plain", 2, ["Big_Gem"])] + [(f"T{n}", 5, ["Big_Gem"]) for n in range(30)]
+    picture = lambda kind, name: f'<img alt="reward{kind}" data-bs-title="{names.get(name, name)}&lt;br&gt;This quest will reward you.">'  # noqa: E731
+    table = [("Pick_One", 1, ["Red_Ring", "Blue_Ring", "Big_Gem"]), ("Plain", 2, ["Big_Gem"]), ("Bog", 3, ["Red_Ring", "Blue_Ring"]), ("Smith", 4, ["Ore"])] + [(f"T{n}", 5, ["Big_Gem"]) for n in range(30)]
     cards = [("Pick_One", "Optional", 1, "100 Gold, " + item("Red_Ring") + " , " + item("Big_Gem"), "Find, the ring."), ("Plain", "Normal", 2, item("Big_Gem"), "Go."),
-             ("Master", "MasterMission", 1, "", ""), ("Pick_One", "Optional", 2, "", "Complete {0}.")] + [(f"T{n}", "Normal", 5, item("Big_Gem"), "") for n in range(70)]
+             ("Master", "MasterMission", 1, "", ""), ("Pick_One", "Optional", 2, "", "Complete {0}."),
+             ("Bog", "Normal", 3, item("Red_Ring") + '</div><div class="property">' + picture("flasks", "Flask") + picture("spiritdraught", "Skull"), ""),
+             ("Smith", "Normal", 4, link("Ore", names.get("Ore", "Ore"), "Item") + '</div><div class="property">' + picture("craftingbench", "Anvil Unlock"), "")] + [
+             (f"T{n}", "Normal", 5, item("Big_Gem"), "") for n in range(70)]
     return ('<div id="QuestRewards" class="tab-pane fade"><table>' + "".join(f"<tr><td>{link(a, names.get(a, a))}<div>{act} {n}</div></td><td>{', '.join(map(item, i))}</td></tr>" for a, n, i in table if a not in missing) +
             '</table></div><div id="Anything" class="tab-pane fade"><div class="row">' + f'<img src="x/rewardgold.webp" data-bs-title="{gold}&lt;br&gt;Money">' +
             "".join(f'<div class="col">{link(a, "<img>")}{link(a, names.get(a, a))}<div class="property">{k}</div><div class="property">{act} {n}</div>' +
-                    (f'<div class="property">Reward: {r}</div>' if r else "") + f'<div class="implicitMod">{t}</div></div>' for a, k, n, r, t in cards if a not in missing) + '</div></div><div id="Last" class="tab-pane"></div>')
+                    (f'<div class="property">Reward: {r}</div>' if r else "") + f'<div class="implicitMod">{t}</div></div>' for a, k, n, r, t in cards if a not in missing) +
+            f'<div class="col">{link("End", "End")}<div class="property">Normal</div><div class="property">{act} 6</div><div class="property">{picture("book", "Book") * 2}</div></div></div></div><div id="Last" class="tab-pane"></div>')
 
 
 ENGLISH = page({"Pick_One": "Pick One"})
@@ -462,6 +467,14 @@ class AllQuests(unittest.TestCase):
         self.assertEqual((q["pick-one-2"]["rewards"], q["pick-one-2"]["text"]), ([], ""))
         self.assertNotIn("master-1", q)
 
+    def test_what_only_a_picture_names(self):
+        """Two bosses give Spirit, and the list only had their charms. The books with passive points and the workbenches were missing as well."""
+        german = page({"Red_Ring": "Roter Ring", "Blue_Ring": "Ring, blau", "Ore": "Erz", "Skull": "Sch&auml;del", "Anvil Unlock": "Amboss", "Book": "Buch"}, act="Akt")
+        q, own = ({x["id"]: x["rewards"] for x in quests.read(ENGLISH, z)} for z in (None, german))
+        for id_, want, local in (("bog-3", [["Skull"], ["Red Ring", "Blue Ring"]], [["Schädel"], ["Roter Ring", "Ring, blau"]]), ("smith-4", [["Anvil Unlock"], ["Ore"]], [["Amboss"], ["Erz"]]),
+                                 ("end-6", [["Book"], ["Book"]], [["Buch"], ["Buch"]])):
+            self.assertEqual(([[a for a, _ in g] for g in q[id_]], [[b for _, b in g] for g in own[id_]]), (want, local))
+
     def test_another_language(self):
         local = page({"Pick_One": "Wähl, was du willst", "Red_Ring": "Roter Ring", "Blue_Ring": "Ring, blau", "Big_Gem": "Große Gemme"}, "Münzen", "Akt", missing=("Plain",))
         q = {x["id"]: x for x in quests.read(ENGLISH, local)}
@@ -488,6 +501,8 @@ class AllQuests(unittest.TestCase):
             self.assertEqual(quests.load("de", offline=True, source=source), [])
             first = quests.load("de", source=source)
             self.assertEqual((len(asked), quests.load("de", source=source) == first, len(asked)), (2, True, 2))
+            gamedata._write("quests-de.json", {**gamedata._read("quests-de.json", {}), "format": 1})  # until 1.15.0 many rewards were missing
+            self.assertEqual((quests.load("de", source=source) == first, len(asked)), (True, 4))
 
             def broken(url):
                 raise OSError("no connection")

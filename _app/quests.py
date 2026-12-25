@@ -14,8 +14,9 @@ import gamedata
 
 PAGE = "Quest"
 DAYS = 14       # a patch can add quests
-FORMAT = 1
+FORMAT = 2      # of the stored list. A new number loads it again
 KINDS = {"Normal": "main", "Important": "main", "Optional": "side"}  # the others are no quests of the log
+PICTURES = "rewardbook|rewardspiritdraught|rewardcraftingbench"  # a card names these only with a picture. The others show what kind of thing the reward is
 _LOCK = threading.Lock()
 
 
@@ -29,7 +30,7 @@ def _section(page: str, next_one: bool = False) -> str:
 def _items(cell: str) -> list[str]:
     """“Uncut Skill Gem Level 5(iLv15), Ruby Charm (iLv11)” → the names without the level of the item. Names can contain commas,
     so only a comma before the next link or number separates two of them."""
-    cell = re.sub(r'<img[^>]*data-bs-title="([^"<&]+)[^>]*>', r"\1", cell)  # a workbench is only a picture with an explanation
+    cell = re.sub(r'<img[^>]*data-bs-title="(.*?)(?:&lt;|<|")[^>]*>', r"\1<br>", cell)  # a workbench is only a picture with an explanation
     return [z for x in re.split(r"<br\s*/?>|\s*[,、，]\s*(?=<a |\d)", cell) if (z := re.sub(r"\s*\(iLv\d+\)", "", gamedata.plain(x)).strip())]
 
 
@@ -46,9 +47,10 @@ def _cards(page: str) -> list[dict]:
         properties = re.findall(r'<div class="property">(.*?)</div>', s, re.S)
         text = " ".join(gamedata.plain(z) for z in re.findall(r'<div class="implicitMod">(.*?)</div>', s, re.S))
         reward = next((re.sub(r"^[^:：<]*[:：]", "", z) for z in properties[2:]), "")
+        pictures = re.findall(rf'<img[^>]*alt="(?:{PICTURES})"[^>]*>', "".join(properties[3:]))
         out.append({"address": _address(s), "name": names[-1] if names else "", "kind": gamedata.plain(properties[0]) if properties else "",
                     "act": int(m[1]) if len(properties) > 1 and (m := re.search(r"(\d+)", gamedata.plain(properties[1]))) else 0,
-                    "text": "" if "{0}" in text else text, "rewards": _items(reward)})
+                    "text": "" if "{0}" in text else text, "rewards": _items(reward), "pictures": _items("".join(pictures))})
     return out
 
 
@@ -88,11 +90,12 @@ def read(english: str, local: str | None = None) -> list[dict]:
         if not kind or not c["act"] or not c["name"] or "[DNT]" in c["name"]:
             continue
         rewards, mine = [], _same(c["rewards"], own["rewards"])
+        pictures = [x for x in _same(c["pictures"], own["pictures"]) if x[0] not in c["rewards"]]
         if gold:
             mine = [[a, b.replace("Gold", gold[1]) if re.fullmatch(r"[\d,.]+ Gold", b) else b] for a, b in mine]
         n = next((i for i, (x, _) in enumerate(table) if (x["address"], x["act"]) == (c["address"], c["act"])), None) if mine else None
         if n is None:
-            rewards = [[x] for x in mine]
+            rewards = [[x] for x in mine + pictures]
         else:
             x, y = table.pop(n)
             for pair in _same(x["rewards"], y["rewards"]):
@@ -102,7 +105,7 @@ def read(english: str, local: str | None = None) -> list[dict]:
                 elif pair not in rewards[-1]:
                     rewards[-1].append(pair)
             there = {a for group in rewards for a, _ in group}
-            rewards = [[x] for x in mine if x[0] not in there and re.match(r"[\d,.]+ |.*Unlock$", x[0])] + rewards  # gold, points, workbenches
+            rewards = [[x] for x in mine if x[0] not in there and re.match(r"[\d,.]+ |.*Unlock$", x[0])] + [[x] for x in pictures] + rewards  # gold, points, workbenches
         key = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-") + f"-{c['act']}"
         if old := out.get(key):  # listed twice, once without a reward
             old["rewards"] += [x for x in rewards if x not in old["rewards"]]
