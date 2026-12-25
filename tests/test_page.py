@@ -931,6 +931,13 @@ class Switches(Page):
                 box.dataset.follow = '{name}'; draw();
                 return click(listener('#log-settings', 'change')).then(() => [box.checked, real.on, said]);""")
 
+    def test_hints_that_are_off(self):
+        """Every time the settings were opened the switch showed for up to two seconds that they are on."""
+        shown = self.run_page("settings.js", ["setRow", "setSwitch", "drawVersion"], """
+            const window = { LANGUAGE: { version: '1.0.0' } }, $ = () => $.box, L = String, esc = String, fillUpdateChoice = () => {}, S = given; $.box = {}; drawVersion();
+            return /data-intro-hints checked/.test($.box.innerHTML.replace(/ +/g, ' '));""", None, {"introduction": None}, {"introduction": {"hints": True}}, {"introduction": {"hints": False}})
+        self.assertEqual(shown, [True, True, True, False])
+
     def test_updates_and_path_of_building(self):
         self.shows("updates.js", [], r"""
             box.dataset.update = 'at-start'; box.closest = () => box; const f = eval(code.match(/^document\.addEventListener\('click', (async e => \{[^]*?\n\})\);/m)[1]);
