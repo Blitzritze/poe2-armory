@@ -1985,6 +1985,8 @@
     "Skill {0} removed": "スキルを削除：{0}",
     "Passive tree: own target “{0}” created": "パッシブツリー：自分の目標「{0}」を作成",
     "Passive tree: own target “{0}” deleted": "パッシブツリー：自分の目標「{0}」を削除",
+    "“{0}”": "「{0=}」",
+    "Passive tree: the final target is now “Final tree”": "パッシブツリー：最終目標を「最終ツリー」に変更",
     "Passive tree: the final target is now “{0}”": "パッシブツリー：最終目標を「{0}」に変更",
     "Build set up: {0}.": "ビルドを設定：{0}。",
     "Character set up: {0}, {1}, level {2}, Act {3}.": "キャラクターを設定：{0}、{1}、レベル{2}、アクト{3}。",

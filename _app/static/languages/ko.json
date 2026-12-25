@@ -1985,6 +1985,8 @@
     "Skill {0} removed": "스킬 제거: {0}",
     "Passive tree: own target “{0}” created": "패시브 트리: 목표 “{0}” 생성",
     "Passive tree: own target “{0}” deleted": "패시브 트리: 목표 “{0}” 삭제",
+    "“{0}”": "“{0=}”",
+    "Passive tree: the final target is now “Final tree”": "패시브 트리: 최종 목표가 “최종 트리”(으)로 바뀜",
     "Passive tree: the final target is now “{0}”": "패시브 트리: 최종 목표가 “{0}”(으)로 바뀜",
     "Build set up: {0}.": "빌드 설정: {0}.",
     "Character set up: {0}, {1}, level {2}, Act {3}.": "캐릭터 설정: {0}, {1}, 레벨 {2}, 액트 {3}.",

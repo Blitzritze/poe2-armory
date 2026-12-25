@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import build_file  # noqa: E402
 import server  # noqa: E402
+import translation  # noqa: E402
 import tree  # noqa: E402
 
 # 1 start - 2 - 3 (attribute) - 4 (notable) - 5 - 6 (attribute), 7 (attribute) is not connected to anything, 8 start of the ascendancy - 9
@@ -414,6 +415,36 @@ class Saving(Case):
         with mock.patch.dict(server.STATUS, port=web.server_address[1]):
             urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree", json.dumps(clicks).encode(), {"X-Token": server.TOKEN}), timeout=10).close()
         self.assertEqual([(t["nodes"], t["attributes"]) for t in (self.tree("target", k) for k in (act, other))], [({"2": "main"}, {}), ({"2": "main", "3": "set2"}, {"3": "dex"})])
+
+    def post(self, address, **data):
+        """What a click on the page sends."""
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]):
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}{address}", json.dumps(data).encode(), {"X-Token": server.TOKEN}), timeout=10).close()
+
+    def test_the_name_of_your_own_target(self):
+        """“Life” is a word of the app. As the name of your target it stays as you have typed it, wherever the app writes it into a longer text. Its own names are translated."""
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("de")
+        said, life, mana = [], "e-aaaaaa", "e-bbbbbb"
+        with mock.patch.object(server, "add_to_history", lambda text: said.append(translation.ls(text))), mock.patch.object(server.secrets, "token_hex", side_effect=[life[2:], mana[2:]]):
+            server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key="3")
+            self.post("/api/tree/targets", action="new", name="Life", copy_of="3")
+            self.post("/api/tree/targets", action="new", name="Mana", copy_of=life)
+            self.assertEqual([translation.ls(self.tree("target", k)["source"]) for k in (life, mana)], ["Kopie von Akt 3", "Kopie von „Life“"])
+            for key in (life, "final", life):
+                self.post("/api/tree/targets", action="final_target", key=key)
+            server.save_tree("target", {"4": ["main"]}, {}, target_key=life, clicks=True)
+        self.assertEqual([z for z in said if "Endziel" in z], [f"Passivbaum: Endziel ist jetzt „{x}“" for x in ("Life", "Endbaum", "Life")])
+        self.assertRegex(said[-1], "^Passivbaum .Ziel „Life“. ")
+        for current, points in (({}, "3 Punkte fehlen"), ({"2": "main", "3": "main", "4": "main"}, "0 Punkte fehlen")):
+            server.save_tree("current", current, {})
+            self.assertIn(f"Passivbaum: {points} bis zum Endziel („Life“)", [translation.ls(p["text"]) for p in server.endgame_checks()])
+        self.assertEqual([translation.ls(f"Guide gems for {server.guide_label(k)} read in: Entangle") for k in (life, "final", "3")],
+                         [f"Guide-Gems für {x} eingelesen: Entangle" for x in ("„Life“", "Endgame", "Akt 3")])
 
     def test_the_tree_from_the_game_log(self):
         """It knows neither weapon sets nor attributes: yours stay. The page needs the tree from before for its “Undo”."""

@@ -1986,6 +1986,8 @@
     "Skill {0} removed": "Yetenek kaldırıldı: {0}",
     "Passive tree: own target “{0}” created": "Pasif ağacı: kendi hedefin “{0}” oluşturuldu",
     "Passive tree: own target “{0}” deleted": "Pasif ağacı: kendi hedefin “{0}” silindi",
+    "“{0}”": "“{0=}”",
+    "Passive tree: the final target is now “Final tree”": "Pasif ağacı: son hedef artık “Son ağaç”",
     "Passive tree: the final target is now “{0}”": "Pasif ağacı: son hedef artık “{0}”",
     "Build set up: {0}.": "Build kuruldu: {0}.",
     "Character set up: {0}, {1}, level {2}, Act {3}.": "Karakter kuruldu: {0}, {1}, seviye {2}, Perde {3}.",

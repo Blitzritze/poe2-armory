@@ -1985,6 +1985,8 @@
     "Skill {0} removed": "เอาสกิลออกแล้ว: {0}",
     "Passive tree: own target “{0}” created": "ตารางพาสซีฟ: สร้างเป้าหมาย “{0}” แล้ว",
     "Passive tree: own target “{0}” deleted": "ตารางพาสซีฟ: ลบเป้าหมาย “{0}” แล้ว",
+    "“{0}”": "“{0=}”",
+    "Passive tree: the final target is now “Final tree”": "ตารางพาสซีฟ: เป้าหมายสุดท้ายตอนนี้คือ “ตารางสุดท้าย”",
     "Passive tree: the final target is now “{0}”": "ตารางพาสซีฟ: เป้าหมายสุดท้ายตอนนี้คือ “{0}”",
     "Build set up: {0}.": "ตั้งค่าบิลด์แล้ว: {0}",
     "Character set up: {0}, {1}, level {2}, Act {3}.": "ตั้งค่าตัวละครแล้ว: {0}, {1}, เลเวล {2}, บทที่ {3}",

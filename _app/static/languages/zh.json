@@ -1985,6 +1985,8 @@
     "Skill {0} removed": "已移除技能：{0}",
     "Passive tree: own target “{0}” created": "天賦樹：建立自訂目標「{0}」",
     "Passive tree: own target “{0}” deleted": "天賦樹：刪除自訂目標「{0}」",
+    "“{0}”": "「{0=}」",
+    "Passive tree: the final target is now “Final tree”": "天賦樹：最終目標改為「最終天賦樹」",
     "Passive tree: the final target is now “{0}”": "天賦樹：最終目標改為「{0}」",
     "Build set up: {0}.": "已設定流派：{0}。",
     "Character set up: {0}, {1}, level {2}, Act {3}.": "已設定角色：{0}，{1}，等級 {2}，第 {3} 章。",

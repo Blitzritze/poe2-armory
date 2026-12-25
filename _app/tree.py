@@ -557,6 +557,12 @@ def target_name(status: dict, key: str) -> str:
     return TARGET_NAMES.get(key, "Final tree")
 
 
+def quoted_name(status: dict, key: str) -> str:
+    """For texts that get translated: a name you have typed yourself is in quotes, and what is in quotes stays as it is (“{0}” in the language files)."""
+    name = target_name(status, key)
+    return f"“{name}”" if is_own(key) and name != "Your own target" else name
+
+
 def final_target_key(status: dict) -> str:
     k = status.get("final_target") or "final"
     return k if valid_key(status, k) else "final"

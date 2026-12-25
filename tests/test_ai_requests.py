@@ -385,7 +385,7 @@ class Requests(unittest.TestCase):
     def test_a_picture_of_the_guide_shows_where_you_read_it(self):
         """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
         p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)
-        for act, final, older, name in ((3, None, True, "Act 3"), (6, None, True, "Act 6"), (7, None, False, "Endgame"), (7, None, True, "Endgame"), (7, "e-1", True, "My bosses")):
+        for act, final, older, name in ((3, None, True, "Act 3"), (6, None, True, "Act 6"), (7, None, False, "Endgame"), (7, None, True, "Endgame"), (7, "e-1", True, "“My bosses”")):
             with self.subTest(act=act, final=final, older=older):
                 server.change_character({"act": act})
                 status = server.tree.read(server.C.tree)

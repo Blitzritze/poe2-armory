@@ -848,8 +848,8 @@ def endgame_checks() -> list[dict]:
     try:
         status = tree.read(C.tree)
         info = tree.overview(status, char.get("class", ""), tree.final_target_key(status), int(char.get("level") or 1))
-        remaining = info.get("open", 0)
-        p.append({"text": f"Passive tree: {remaining} points missing to the final target ({info.get('target_name')})", "ok": remaining == 0, "tip": ""})
+        remaining, name = info.get("open", 0), tree.quoted_name(status, tree.final_target_key(status))
+        p.append({"text": f"Passive tree: {remaining} points missing to the final target ({name})", "ok": remaining == 0, "tip": ""})
     except Exception:  # noqa: BLE001
         pass
     if b.get("life_estimated"):
@@ -3688,8 +3688,8 @@ def guide_name(key: str) -> str:
 
 
 def guide_label(key: str) -> str:
-    """What messages and the AI call it: the act, the endgame or your own target."""
-    return guide_name(key) or ("Endgame" if key == "final" else f"Act {key}")
+    """What messages and the AI call it: the act, the endgame or the name of your own target."""
+    return tree.quoted_name(tree.read(C.tree), key) if tree.is_own(key) else "Endgame" if key == "final" else f"Act {key}"
 
 
 def guide_gems_for(act: int) -> tuple[str | None, dict | None]:
@@ -4002,7 +4002,7 @@ def undo_build_files() -> dict:
                 final_tree = part == "tree" and k == "final"
                 there = status["target"] if final_tree else d.get(k)
                 if there != last["after"][part][k]:
-                    kept.append(tree.target_name(status, k))
+                    kept.append(tree.quoted_name(status, k))
                     continue
                 undone[part][k] = True
                 if final_tree:
@@ -5414,7 +5414,7 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         write_json(C.tree, status)
         txt = tree.change_text(old, kn, read_char().get("class", ""))
     if txt:
-        add_to_history(f"Passive tree ({'current' if kind == 'current' else 'target ' + tree.target_name(tree.read(C.tree), target_key)}) {txt}")
+        add_to_history(f"Passive tree ({'current' if kind == 'current' else 'target ' + tree.quoted_name(tree.read(C.tree), target_key)}) {txt}")
     if kind == "current":
         add_quests_from_guide()  # ascendancy points → tick off the ascendancy trials
     return tree_answer(target_key if kind == "target" else None)
@@ -6746,7 +6746,7 @@ class Handler(BaseHTTPRequestHandler):
                         template = tree.get_target(status, d["copy_of"]) if tree.valid_key(status, d.get("copy_of")) else None
                         status["targets"][key] = {"name": name, "nodes": dict(template["nodes"]) if template else {},
                                                 "attributes": dict(template["attributes"]) if template else {}, "changed": now(),
-                                                "source": f"Copy of {tree.target_name(status, d['copy_of'])}" if template else "your own target",
+                                                "source": f"Copy of {tree.quoted_name(status, d['copy_of'])}" if template else "your own target",
                                                 **{f: template[f] for f in tree.GUIDE_FIELDS if template and f in template}}
                         add_to_history(f"Passive tree: own target “{name}” created")
                     elif action == "rename" and tree.is_own(key) and key in status["targets"] and name:
@@ -6763,7 +6763,7 @@ class Handler(BaseHTTPRequestHandler):
                         key = None
                     elif action == "final_target" and (key == "final" or (tree.is_own(key) and key in status["targets"])):
                         status["final_target"] = key
-                        add_to_history(f"Passive tree: the final target is now “{tree.target_name(status, key)}”")
+                        add_to_history("Passive tree: the final target is now “Final tree”" if key == "final" else f"Passive tree: the final target is now “{tree.target_name(status, key)}”")
                     else:
                         return self._json({"error": "Unknown action."}, 400)
                     write_json(C.tree, status)

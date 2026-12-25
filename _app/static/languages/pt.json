@@ -1986,6 +1986,8 @@
     "Skill {0} removed": "Skill {0} removida",
     "Passive tree: own target “{0}” created": "Árvore de passivas: objetivo próprio “{0}” criado",
     "Passive tree: own target “{0}” deleted": "Árvore de passivas: objetivo próprio “{0}” excluído",
+    "“{0}”": "“{0=}”",
+    "Passive tree: the final target is now “Final tree”": "Árvore de passivas: o objetivo final agora é “Árvore final”",
     "Passive tree: the final target is now “{0}”": "Árvore de passivas: o objetivo final agora é “{0}”",
     "Build set up: {0}.": "Build configurada: {0}.",
     "Character set up: {0}, {1}, level {2}, Act {3}.": "Personagem configurado: {0}, {1}, nível {2}, Ato {3}.",
