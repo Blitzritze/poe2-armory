@@ -34,8 +34,8 @@ WAYSTONE_RULES = [
     (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "yellow", "enemies inflict ailments more easily"),
     (r"reduced Flask Charges", "yellow", "flasks gain charges more slowly"),
 ]
-WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Monsters", "Magic Monsters",
-                    "Waystone Drop Chance", "Revives Available", "Waystone Tier")
+WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Pack Size", "Rare Monsters", "Magic Monsters", "Monster Rarity",
+                    "Monster Effectiveness", "Monster Level", "Waystone Drop Chance", "Revives Available", "Waystone Tier")
 
 
 def rules(focus: list[str] | None = None) -> list[tuple]:
@@ -59,7 +59,7 @@ def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
     lines = text.split("\n")
     for z in lines:
         z = re.sub(r"\s*\((augmented|implicit|rune|desecrated|fractured|crafted|enchant)\)$", "", z.strip())
-        if not z or z.startswith(("Item Class", "Rarity", "--------", "{", "Item Level", "Requires", "Waystone (")):
+        if not z or z.startswith(("Item Class", "Rarity", "--------", "{", "Item Level", "Requires", "Waystone (", "Note:")):
             continue
         b = re.match(r"^(" + "|".join(WAYSTONE_BONUSES) + r"):\s*(.+)$", z)
         if b:
