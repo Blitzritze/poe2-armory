@@ -139,6 +139,7 @@ function prepare(d, info) {
 // Target: per act (1–6), final tree or your own (“e-…”); without a choice the active target of your act
 const treePath = () => '/api/tree' + (TREE.targetChoice ? '?target=' + TREE.targetChoice : '');
 const targetKey = () => TREE.targetChoice || TREE.info?.target_key || 'final';
+const targetName = (key, name) => key?.startsWith('e-') ? name : LS(name) || L('Final tree');  // you have named your own ones: that is not translated
 function targetTree(k) {
   if (!TREE.status) return { nodes: {}, attributes: {} };
   if (k === 'final') return TREE.status.target;
@@ -579,8 +580,8 @@ $('#tree-search').addEventListener('input', e => { TREE.search = e.target.value.
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });
 function renderTargetChoice() {
   const info = TREE.info || {}, list = info.target_list || [];
-  const name = k => LS((list.find(z => z.key === k) || {}).name) || L('Final tree');
-  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Target: ${esc(LS(z.name))}` +
+  const name = k => targetName(k, list.find(z => z.key === k)?.name);
+  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Target: ${esc(targetName(z.key, z.name))}` +
     `${z.key === info.final_target ? L(' (final target)') : ''}${z.filled ? ' ✓' : L(' (empty)')}</option>`;
   $('#tree-target').innerHTML = L`<option value="auto">Target: automatic (${esc(name(info.target_active))})</option>` +
     L`<optgroup label="Acts">${list.filter(z => /^[1-6]$/.test(z.key)).map(opt).join('')}</optgroup>` +
@@ -603,7 +604,7 @@ $('#tree-target').addEventListener('change', async e => {
     const name = await askText(L('Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:'));
     if (!name || !name.trim()) return renderTargetChoice();
     const template = targetKey();
-    const copy = await askYesNo(L`Start from the tree of “${LS(TREE.info?.target_name) || L('Final tree')}”?`, L('Copy this tree'), L('Start empty'));
+    const copy = await askYesNo(L`Start from the tree of “${targetName(template, TREE.info?.target_name)}”?`, L('Copy this tree'), L('Start empty'));
     if (copy === null) return renderTargetChoice();
     return manageTargets({ action: 'new', name: name.trim(), copy_of: copy ? template : null });
   }
@@ -664,7 +665,7 @@ function renderTreePage() {
   $('#tree-ask').innerHTML = ask;
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind), log = kind === 'current' && info.log?.there ? info.log : null;
-    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Your tree') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
+    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Your tree') : L('Target · ') + esc(targetName(info.target_key, info.target_name))}</span>` +
       `<span class="value quiet small">${counterText(info.counts?.[kind])}</span></div>${kind === 'target' ? pointLimit(info.counts?.target) : ''}` +
       `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
       `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}${b.from_log && !LS(b.source || '').includes(LS('the game log')) ? L(' · points from the game until ') + date(b.from_log) : ''}</div>` +

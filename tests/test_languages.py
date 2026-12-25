@@ -174,6 +174,18 @@ class Files(unittest.TestCase):
         finally:
             translation.activate(old)
 
+    def test_your_own_name_for_a_target(self):
+        """A target called “Boss” was “a boss” in the English archive, and one called “Life” was “Leben” in the German one."""
+        self.addCleanup(translation.activate, translation.code())
+        for code in ("en", *(p.stem for p in FILES)):
+            translation.activate(code)
+            for what in ("created", "deleted"):
+                for name in ("Boss", "Life"):
+                    shown = translation.ls(f"Passive tree: own target “{name}” {what}")
+                    with self.subTest(code, shown=shown):
+                        self.assertRegex(shown, rf"\W{name}\W")
+                        self.assertEqual("own target" in shown, code == "en")
+
     def test_verdicts(self):
         """The app reads the verdicts of every language from older answers. One word must not stand for two of them, not even in two languages."""
         words = {}
