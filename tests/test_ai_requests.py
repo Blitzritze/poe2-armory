@@ -628,6 +628,18 @@ class Verdicts(unittest.TestCase):
                             (f"### {a}\n**裝備**\n\n**Discard：** all others", "Equip", "Discard", "Discard")):
             self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
 
+    def test_names_in_brackets_behind_a_verdict(self):
+        """Brackets with nothing but names say whom it is about, all others are a reason"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"**購入**（{a}）\n{b} はライフが少ない。", "Buy", None, None), (f"**Discard** ({b}, {c})\n{a} is your only upgrade", None, "Discard", "Discard"),
+                            (f"**裝備**（{a}）\n- 生命 +72\n- {b}：比較弱", "Equip", None, None),
+                            (f"### {a}\n**裝備**\n\n**保留**（{b}（以後用）、{c}（備用））\n\n**Discard:** all others", "Equip", "Keep", "Keep"),
+                            (f"### {a}\n**Equip**\n- +72 Life\n\n**Keep (until {a} is crafted):**\n{b}\n\n**Discard:** all others", "Equip", "Keep", "Discard"),
+                            (f"### {a}\n**Equip**\n- +72 Life\n\n**Discard (all worse than {a}):**\n{b}, {c}", "Equip", "Discard", "Discard"),
+                            (f"**Buy ({a})**\n{b} is worse", "Buy", None, None),
+                            (f"### {a}\n*兜・レベル40*\n**装備：**\n- **交換対象：** {b}\n- **ライフ：** +72", "Equip", None, None)):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
     def test_the_list_at_the_end_is_not_about_the_reason_above_it(self):
         """A reason can begin with the name of another item. The list behind it then went to that item, and nobody on the list had a verdict"""
         names = ["Storm Crown", "Doom Hold", "Murky Loop", "Old Rag"]

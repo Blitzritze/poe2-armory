@@ -821,6 +821,13 @@ def name_rx(name: str, others: list[str] | tuple = ()) -> str:
     return rf"{before}(?:{re.escape(name)}|{re.escape(k)}\b(?! of\b))"
 
 
+def names_out(t: str, rxs: list[str]) -> str:
+    """“**Buy**（Storm Crown）” → “**Buy** Storm Crown”: brackets with nothing but names say whom the verdict is about, they are no reason."""
+    while (short := re.sub(r"([(（][^()（）]*)[(（](?!Tier \d+\))[^()（）]*[)）]", r"\1", t)) != t:  # “（Murky Loop（weak）、Old Rag）”
+        t = short
+    return re.sub(rf"[(（]((?:[\s*,，、；;&/+]|\b(?:and|und|sowie)\b|[と和與와과]|{'|'.join(rxs)})+)[)）]", r" \1 ", t)
+
+
 def without_brackets(t: str) -> str:
     """The “(Tier 5)” of a waystone belongs to its name. In Chinese and Japanese brackets can be wide ones."""
     while (short := re.sub(r"[(（](?!Tier \d+\))(?:[^()（）]|\(Tier \d+\))*[)）]", "", t)) != t:
@@ -906,6 +913,7 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
     “- Trübring stays in your stash” is a remark, unless it is certain that these words do not name an item and they end with a colon.
 
     `taken`: lines with the verdict of an item, also if its name is not in a heading or something stands between them. Below there are its reasons."""
+    rxs = [rx or name_rx(name), *others]
     lines = text.splitlines()
     for z, above in zip(lines, _above(lines)):
         lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
@@ -915,12 +923,12 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
             if number in taken and not (listed and _ONLY_VERDICT.fullmatch(top)):
                 continue
             t, heading = _VERDICT.match(top), before if before.startswith("#") else ""
-            if not t or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(top)) or re.search(o, heading) for o in others):
+            if not t or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(names_out(top, rxs))) or re.search(o, heading) for o in others):
                 continue
             more = without_brackets(top[t.end():])
             if shared or not more.strip(" :.：。") or (_LISTED_SOMEHOW if others else _LISTED).match(z[lead.end():]) or others and more.rstrip().endswith((":", "：")):
                 return _verdict(t.group(1))
-        elif t := _grouped_bullet(z, above, rx or name_rx(name)):
+        elif above[2] not in taken and (t := _grouped_bullet(z, above, rx or name_rx(name))):
             return t
     return None
 
@@ -956,11 +964,11 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         """Is it a verdict on this item? Not “not worth a **Buy**”, “**Equip** the Storm Crown instead”, “Murky Loop: **Discard**” or “**Discard:** Murky Loop,
         Old Rag”. At its place a sign is followed by the reason: “**Discard:** Storm Crown is better”"""
         before, rest = z[:t.start(1)], z[t.end(1):]
-        reason = place and re.match(r"[\s*]*[^\w\s*]", rest)
+        reason, named = place and re.match(r"[\s*]*[^\w\s*]", rest), without_brackets(names_out(rest, list(rx.values())))
         if _NOT.search(before[-80:]):
             return False
         for m in names:
-            if m != n and (re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", before) or (x := re.match(rf"{_TO}{rx[m]}", rest)) and (not reason or _LISTED_SOMEHOW.match(rest[x.end():]))):
+            if m != n and (re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", before) or (x := re.match(rf"{_TO}{rx[m]}", named)) and (not reason or _LISTED_SOMEHOW.match(named[x.end():]))):
                 return False
         return bool(reason or not _ANOTHER.match(rest))
 
@@ -1058,8 +1066,9 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             if i in used or not said or not re.fullmatch(_SIGNS, z[:said[0].start()]):
                 continue
             for t, end in zip(said, [*(x.start() for x in said[1:]), len(z)]):
-                rest = without_brackets(z[t.end():end]).lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
-                if not rest.strip(" :：.。") and end == len(z) and i + 1 < len(lines) and not foreign(n, t[0]):  # not below “**Buy: Storm Crown**”
+                bold, rest = (without_brackets(names_out(x, list(rx.values()))) for x in (t[0], z[t.end():end]))
+                rest = rest.lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
+                if not rest.strip(" :：.。") and end == len(z) and i + 1 < len(lines) and not foreign(n, bold):  # not below “**Buy: Storm Crown**”
                     rest = clean[i + 1]  # the names only come in the next line
                     if re.match(_BULLET, rest):
                         if not any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", rest) for x in rx.values()):
