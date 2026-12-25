@@ -698,7 +698,11 @@ function renderGoals(force) {
     L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete">×</button></div>`).join('')
     : L('<div class="quiet">No goals.</div>');
 }
-async function goalAction(d) { try { S.goals = (await api('/api/goals', d)).goals; renderGoals(true); } catch (e) { showMessage(e.message); } }
+async function goalAction(d) {
+  try { S.goals = (await api('/api/goals', d)).goals; }
+  catch (e) { showMessage(e.message); if (d.action === 'new') $('#goal-text').value ||= d.text; }
+  renderGoals(true);  // also without the tick that could not be saved
+}
 $('#goals').addEventListener('change', e => { const cb = e.target.closest('[data-goal]'); if (cb) goalAction({ action: 'done', id: cb.dataset.goal, done: cb.checked }); });
 $('#goals').addEventListener('click', async e => { const b = e.target.closest('[data-goal-delete]'); if (b && await askYesNo(L('Delete goal?'), L('Delete'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
 $('#goal-add').addEventListener('click', () => { const t = $('#goal-text').value.trim(); if (t) { $('#goal-text').value = ''; goalAction({ action: 'new', text: t }); } });

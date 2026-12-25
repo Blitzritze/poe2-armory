@@ -943,6 +943,17 @@ class Advisor(Page):
             return click({ target: { closest: () => ({ dataset: { ai: 'test' } }) } }).then(() => { aiState({ progress: { running: false, text: '0 of 6 passed' } }); aiState({ progress: {} }); return out; });""", 1)
         self.assertEqual(done, [["test", "the result"]])
 
+    def test_a_goal_that_cannot_be_saved(self):
+        """The tick stayed on the page although it was not saved, and a new goal you had typed was gone."""
+        done = self.run_page("app.js", [], r"""
+            const goalAction = eval(`(${code.match(/async function goalAction\(d\) \{(?:.*\}\n|[^]*?\n\})/)[0]})`);
+            const out = [], field = { value: given.typed }, $ = () => field, showMessage = x => out.push(x), renderGoals = () => out.push('drawn: ' + S.goals), S = { goals: 'as before' };
+            const api = async () => { if (given.fails) throw new Error('The disk is full.'); return { goals: 'as saved' }; };
+            return goalAction(given.d).then(() => [out, field.value]);""",
+            {"d": {"action": "done"}, "typed": ""}, {"d": {"action": "done"}, "typed": "", "fails": True},
+            {"d": {"action": "new", "text": "Buy boots"}, "typed": "", "fails": True}, {"d": {"action": "new", "text": "Buy boots"}, "typed": "the next one", "fails": True})
+        self.assertEqual(done, [[["drawn: as saved"], ""], [["The disk is full.", "drawn: as before"], ""], [["The disk is full.", "drawn: as before"], "Buy boots"], [["The disk is full.", "drawn: as before"], "the next one"]])
+
     def test_signed_out(self):
         """Every button first says what is missing. Two let you choose a screenshot before, and the others left “No AI is set up yet.” on the page."""
         for file, boxes in (("skills.js", ["#guide-shot"]), ("character.js", ["#gear-shot", "#char-screenshot"]), ("campaign.js", ["#search-ai", "#search-list"]),
