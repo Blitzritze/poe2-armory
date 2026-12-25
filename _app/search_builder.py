@@ -121,7 +121,8 @@ class Words:
         return self.rarity_label + ((self.d.words.get(f"RARITY_{name.upper()}") if self.d else None) or name)
 
     def known(self, t: str) -> bool:
-        return not self.d or self.modifier(t) != t
+        """Has the game a text for it in this language? Some lines are in English there as well."""
+        return not self.d or self.modifier(t) != t or bool(self.d.to_local.options(t))
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019 - there is one of these for each language
     def modifier(self, t: str) -> str:

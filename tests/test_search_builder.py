@@ -179,12 +179,14 @@ class Builder(unittest.TestCase):
         class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}
             local_classes, data = {"Rings": "Ringe"}, {"tags": {"Feuer": "Fire"}}
-            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit"}  # noqa: RUF012
+            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit", REGEN: REGEN}  # noqa: RUF012
         w = sb.Words(German())
         r = sb.build({"classes": ["Rings"], "rarities": ["Rare"], "rows": [{"mods": [{"text": FIRE, "min": 30}]}, {"mods": [{"text": LIFE, "min": None}]}]}, w)
         self.assertTrue(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Feuerwiderstand"))
         self.assertFalse(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Kältewiderstand"))
         self.assertEqual(r["unknown"], [LIFE])  # never an English word in a German search
+        r = sb.build({"rows": [{"mods": [{"text": REGEN, "min": None}]}]}, w)
+        self.assertEqual((finds(r["string"], "12.5 Life Regeneration per second"), r["unknown"]), (True, []))  # but the game has a few lines in English there, too
 
     def test_the_other_lines_in_another_language(self):
         class German(Other):
