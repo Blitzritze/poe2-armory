@@ -177,8 +177,10 @@ const aiClick = async e => {
       const m = b.dataset.model || $('#ai-ollama-name').value.trim();
       if (!m) return aiMessage(L('Please enter a model name.'), 'warning');
       AI.models.ollama = null; await aiDo({ action: what, model: m }, L('The download is running, you can keep playing.'));
-    } else if (what === 'test') await aiDo({ action: what, provider: AI.d.provider }, '');
-    else if (what === 'use') await aiDo({ action: what }, L('Applies from the next request on, for all profiles.'));
+    } else if (what === 'test') {
+      AI.wasRunning = true;  // without a connection all six fail before the page asks the next time
+      await aiDo({ action: what, provider: AI.d.provider }, '');
+    } else if (what === 'use') await aiDo({ action: what }, L('Applies from the next request on, for all profiles.'));
   } finally { b.disabled = false; }
 };
 for (const box of ['#ai-window', '#setup']) $(box).addEventListener('click', aiClick); // the setup borrows the settings, see setup.js

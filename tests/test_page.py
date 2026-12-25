@@ -934,6 +934,15 @@ class Advisor(Page):
             return [lists, AI.models.ollama];""", [{}, {"running": True, "text": "a big one"}, {"running": True, "text": "a big one"}, {"running": False, "text": "ready"}, {"running": False}], [{}, {}])
         self.assertEqual(done, [[[None], None], [[], ["a small one"]]])
 
+    def test_a_suitability_test_that_fails_at_once(self):
+        """Without a connection all six tasks fail before the page asks for the state again. It never saw the test running, and the result of the one before stayed: “6 of 6 passed”."""
+        done = self.run_page("ai.js", ["aiState"], r"""
+            const boxes = {}, $ = n => boxes[n] ??= { setAttribute() {} }, L = x => `${x}`, LS = x => x, esc = x => x, aiLocalText = () => '', document = { documentElement: { classList: { toggle: (_, on) => on } } };
+            const AI = { d: { provider: 'own' }, models: {}, wasRunning: false, off: false }, out = [], loadAi = () => out.push('the result'), aiDo = async d => { out.push(d.action); await null; };
+            const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]);
+            return click({ target: { closest: () => ({ dataset: { ai: 'test' } }) } }).then(() => { aiState({ progress: { running: false, text: '0 of 6 passed' } }); aiState({ progress: {} }); return out; });""", 1)
+        self.assertEqual(done, [["test", "the result"]])
+
     def test_signed_out(self):
         """Every button first says what is missing. Two let you choose a screenshot before, and the others left “No AI is set up yet.” on the page."""
         for file, boxes in (("skills.js", ["#guide-shot"]), ("character.js", ["#gear-shot", "#char-screenshot"]), ("campaign.js", ["#search-ai", "#search-list"]),
