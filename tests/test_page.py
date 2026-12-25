@@ -988,6 +988,19 @@ class Advisor(Page):
                 return listener(given, 'click')({ target: button, preventDefault() {} }).then(() => [out, !!button.disabled]);""", *boxes)
             self.assertEqual(done, [[["what is missing"], False]] * len(boxes), file)
 
+    def test_a_picture_pasted_while_signed_out(self):
+        """The buttons recommend Ctrl+V, but that went on: “The AI is reading …”, and then only an error without the way to the settings"""
+        for file in ("skills.js", "character.js"):
+            done = self.run_page(file, [], r"""
+                const out = [], $ = () => ({ classList: { contains: () => true } }), S = { ai: {} }, aiReady = async () => { out.push('ready?'); return given; };
+                const pastedPicture = () => 'file', pictureData = async f => `the ${f}`, readGuide = d => out.push(d.image), readGear = readGuide;
+                let paste;
+                const addEventListener = (name, f) => { paste = f; };
+                eval(code.match(/^addEventListener\('paste', [^]*?\n\}\);/m)[0]);
+                paste({ preventDefault: () => out.push('taken') });
+                return new Promise(done => setTimeout(() => done(out), 20));""", True, False)
+            self.assertEqual(done, [["taken", "ready?", "the file"], ["taken", "ready?"]], file)
+
 
 class Titles(Page):
     def test_the_title_of_a_check(self):

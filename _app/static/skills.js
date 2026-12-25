@@ -105,12 +105,12 @@ $('#guide-shot').addEventListener('click', async e => {
   if (picture) readGuide(picture, e.target);
 });
 $('#guide-ai').addEventListener('click', e => askAi($('#ai-skills'), '/api/ai/skills', {}, e.target, L('Skills')));
-addEventListener('paste', e => {
+addEventListener('paste', async e => {
   if (!$('#tab-skills').classList.contains('active') || S?.ai?.off) return;
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  pictureData(file).then(image => readGuide({ image }, $('#guide-shot')));
+  if (await aiReady()) readGuide({ image: await pictureData(file) }, $('#guide-shot'));
 });
 async function skillAction(data, path = '/api/skills') {
   try { SKILLS = await api(path, data); renderSkills(); poll(true); } catch (e) { showMessage(e.message); }

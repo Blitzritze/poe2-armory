@@ -203,10 +203,10 @@ $('#gear-shot').addEventListener('click', async e => {
   const picture = await chooseScreenshot(L('It should show the section “Equipment” of your guide.'));
   if (picture) readGear(picture, e.target);
 });
-addEventListener('paste', e => {
+addEventListener('paste', async e => {
   if (!$('#tab-character').classList.contains('active') || S?.ai?.off) return;
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  pictureData(file).then(image => readGear({ image }, $('#gear-shot')));
+  if (await aiReady()) readGear({ image: await pictureData(file) }, $('#gear-shot'));
 });
