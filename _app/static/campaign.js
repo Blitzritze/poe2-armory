@@ -131,7 +131,8 @@ $('#quests').addEventListener('change', async e => {
   if (cb.dataset.side) {
     ALL_QUESTS.done = cb.checked ? [...ALL_QUESTS.done, cb.dataset.side] : ALL_QUESTS.done.filter(x => x !== cb.dataset.side);
     renderQuests();
-    return saveChar({ side_quests: { [cb.dataset.side]: cb.checked } });
+    await saveChar({ side_quests: { [cb.dataset.side]: cb.checked } });
+    return loadAllQuests();  // a tick that could not be saved goes away again
   }
   const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id);
   if (cb.checked && S.quest_choices[id] && !q.guide) {  // without a guide only you know what you took

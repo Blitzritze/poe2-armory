@@ -861,6 +861,19 @@ class Quests(Page):
         self.assertEqual(shown, [[False, False, "choose one:", "INTCOLDYour guide does not say which one. Ask AI", 2], [False, False, "choose one:", "★ INTCOLD", 2],
                                  [True, False, "", "Which reward did you take?INTCOLD", 2], [True, True, "int", "", 0]], "a click on the label is a click on the tick, so the question is not in it")
 
+    def test_a_tick_that_is_not_saved(self):
+        """It stayed, so the quest seemed to be done until the next start of the app."""
+        shown = self.run_page("campaign.js", ["loadAllQuests"], self.LISTENER + r"""
+            const stored = [], out = [], S = {}, renderQuests = () => out.push(ALL_QUESTS.done.join()); let ALL_QUESTS = { list: [], done: [] };
+            const api = async () => ({ list: [], done: [...stored] }), saveChar = async d => { if (given) stored.push(...Object.keys(d.side_quests)); };
+            return listener('#quests', 'change')({ target: { dataset: { side: 'lost-lute' }, checked: true, blur() {} } }).then(() => out);""", True, False)
+        self.assertEqual(shown, [["lost-lute", "lost-lute"], ["lost-lute", ""]])
+        shown = self.run_page("tracker.html", [], self.LISTENER + r"""
+            const out = [], box = { dataset: { id: 'beira' }, checked: true }, data = {}, load = () => out.push('load');
+            const post = async (_, d) => { out.push(d.quests.beira); if (given === 'gone') throw new Error('Failed to fetch'); return given ? { error: given } : { ok: true }; };
+            return listener('#list', 'change')({ target: { closest: () => box } }).then(() => [...out, box.checked]);""", "", "No space left", "gone")
+        self.assertEqual(shown, [[True, "load", True], [True, "load", False], [True, "load", False]])
+
 
 class Titles(Page):
     def test_the_title_of_a_check(self):

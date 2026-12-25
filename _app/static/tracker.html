@@ -136,7 +136,9 @@ async function load() {
 document.getElementById('list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-id]');
   if (!cb || data.example) return;  // it would tick off a real quest
-  await post('/api/character', { quests: { [cb.dataset.id]: cb.checked } });
+  let saved = false;
+  try { saved = !(await post('/api/character', { quests: { [cb.dataset.id]: cb.checked } })).error; } catch { /* app not reachable */ }
+  if (!saved) cb.checked = !cb.checked;
   load();
 });
 document.getElementById('fold').addEventListener('click', () => {
