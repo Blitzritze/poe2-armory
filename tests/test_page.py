@@ -907,6 +907,16 @@ class Quests(Page):
         self.assertEqual(shown, [[True], ["No space left", False]], "a point of the checklist for maps")
 
 
+class Advisor(Page):
+    def test_every_answer_is_among_the_earlier_ones(self):
+        """“× closes the answer. You still find it in the Advisor.” The one of “Re-check everything” was only there after opening the tab again."""
+        done = self.run_page("app.js", [], r"""
+            const out = [], $ = x => ({ value: 'What now?', id: x }), L = x => x, askAi = async (_, path) => { await null; out.push(path); }, loadAdvisor = () => out.push('earlier answers');
+            const click = eval(code.match(new RegExp(`\\$\\('${given}'\\)\\.addEventListener\\('click', ([^]*?)\\);\\n\\$\\(`))[1]);
+            return click({ target: {} }).then(() => out);""", "#question-send", "#overall-advisor")
+        self.assertEqual(done, [["/api/ai/question", "earlier answers"], ["/api/ai/overall", "earlier answers"]])
+
+
 class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"
