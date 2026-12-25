@@ -22,7 +22,7 @@ _CLICK = re.compile(r"^Successfully (un)?allocated passive skill id: (\w+)")
 _LOGIN = re.compile(r"^Async connecting to \S*login|^\[SCENE\] Set Source \[\(unknown\)\]$")  # back at the selection of the characters
 _WINDOW = "Atlas input suspension DISABLED"  # some window was closed. Between two clicks it shows that you were not in the tree all the time
 _AREA = re.compile(r'^Generating level \d+ area "([^"]+)"')
-_PLACE = re.compile(r"^\[SCENE\] Set Source \[(.+)\]$")
+_PLACE = re.compile(r"^\[SCENE\] Set Source \[(?!\(null\)\]|\(unknown\)\]|Act \d+\]$)(.+)\]$")  # “Act 2” is no area, you are still where you were
 _LEVEL = re.compile(r"^: (\S+?) ?[(（][^()（）]+[)）]\D*?\d+\D*$")  # the same in every language
 _LIMIT = 64_000_000
 
@@ -98,7 +98,7 @@ def read(path: Path, since: str, own: str, named=lambda message: None) -> dict:
             sitting = key
         elif a := _AREA.match(text):
             area, sitting = a[1], key
-        elif (a := _PLACE.match(text)) and a[1] != "(null)":
+        elif a := _PLACE.match(text):
             place = a[1]
         elif text.startswith(": "):
             level = _LEVEL.match(text)
@@ -135,7 +135,7 @@ def places(path: Path) -> set[tuple[str, str]]:
         if m := _LINE.match(z):
             if a := _AREA.match(m[6]):
                 area = a[1]
-            elif (a := _PLACE.match(m[6])) and a[1] not in ("(null)", "(unknown)"):
+            elif a := _PLACE.match(m[6]):
                 out.add((area, a[1]))
     return out
 

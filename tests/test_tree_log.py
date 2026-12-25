@@ -349,6 +349,14 @@ class Lines(unittest.TestCase):
                 self.write(self.LOGIN, self.ME, 'Generating level 5 area "G1_11" with seed 1', "[SCENE] Set Source [Hunting Grounds]", a, b)
                 self.assertEqual([p[1:] for p in self.read()["points"]], [(2, "G1_11", "Hunting Grounds")])
 
+    def test_an_act_is_no_place(self):
+        """In a game in English the quest is found through the name of the area. With the line “Act 2” after it, the app looked in the act of the character."""
+        self.write(self.LOGIN, self.ME, 'Generating level 5 area "G2_town" with seed 1', "[SCENE] Set Source [The Ardura Caravan]")
+        for line in ("Act 2", "(null)", "(unknown)"):
+            self.write(f"[SCENE] Set Source [{line}]", ": You have received 2 Passive Skill Points.", ": You have received 2 Weapon Set Passive Skill Points.")
+        self.assertEqual([p[1:] for p in self.read()["points"]], [(2, "G2_town", "The Ardura Caravan")] * 3)
+        self.assertEqual(tree_log.places(self.path), {("G2_town", "The Ardura Caravan")})
+
     def test_other_messages_are_no_points(self):
         self.write(self.LOGIN, self.ME, ": 3 Items identified", ": 3 Items identified", ": 5 Items identified", ": 1 Item identified", ": Trade accepted.", ": Trade accepted.")
         self.write(": You have received 2 Passive Skill Points.")
