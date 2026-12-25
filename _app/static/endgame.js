@@ -31,7 +31,7 @@ function renderEndgame() {
   const m = ENDGAME.maps, a = m.current, st = m.statistics;
   $('#eg-map-now').innerHTML = a
     ? `<div class="eg-map-active"><div><div class="quiet small">${a.inside ? L('In the map') : L('Paused (not in the map)')}</div>` +
-      L`<div class="camp-large">${esc(a.name)}</div><div class="quiet small">Area level ${a.level}</div></div>` +
+      L`<div class="camp-large">${esc(G(a.name))}</div><div class="quiet small">Area level ${a.level}</div></div>` +
       L`<div><div class="quiet small">Time</div><div class="camp-large" id="eg-timer">${mmss(a.seconds_now)}</div></div>` +
       L`<div><div class="quiet small">Deaths</div><div class="camp-large">${a.deaths}</div></div>` +
       L`<div><div class="quiet small">Items</div><div class="camp-large">${a.items.length}</div></div></div>`
@@ -40,7 +40,7 @@ function renderEndgame() {
   $('#eg-map-list').innerHTML = m.runs.length
     ? L`<table class="eg-table"><tr><th>Start</th><th>Map</th><th>${L('Level', 'area')}</th><th>Time</th><th>Deaths</th><th>Items</th></tr>` +
       m.runs.map(l => `<tr><td>${shortTime(l.start)}</td><td>${esc(G(l.name))}</td>` +
-        `<td>${l.level}</td><td>${mmss(l.seconds)}</td><td>${l.deaths}</td><td title="${esc(l.items.join(', '))}">${l.items.length}</td></tr>`).join('') + '</table>'
+        `<td>${l.level}</td><td>${mmss(l.seconds)}</td><td>${l.deaths}</td><td title="${esc(l.items.map(G).join(', '))}">${l.items.length}</td></tr>`).join('') + '</table>'
     : '';
   $('#eg-rules').innerHTML = ENDGAME.rules.map(r => `<span class="ws-rule ${r.level}">${esc(LS(r.reason))}</span>`).join('');
 }

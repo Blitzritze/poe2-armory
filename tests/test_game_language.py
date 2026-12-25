@@ -657,6 +657,13 @@ class Copying(unittest.TestCase):
         self.assertEqual(sent[0]["in_game"].get("+12 to Intelligence"), "+12 zu Intelligenz")
         self.assertIn("Requires", sent[0]["in_game"])
 
+    def test_items_of_a_map(self):
+        """The Endgame tab shows what you have copied in a map."""
+        server.set_language_of_game("de")
+        sent = []
+        server.Handler._json(types.SimpleNamespace(_send=lambda code, body, *more: sent.append(json.loads(body))), {"checklist": [], "maps": {"current": None, "runs": [{"name": "Burial Bog", "items": ["Anchorite Garb"]}]}})
+        self.assertEqual(sent[0]["in_game"].get("Anchorite Garb"), "Anachoret-Gewandung")
+
     def test_language_changed_in_the_game(self):
         """The game writes its settings file when the player changes the language. The app notices it without a copied item."""
         old, server.GAME_SETTINGS = server.GAME_SETTINGS, self.dir / "Config.ini"

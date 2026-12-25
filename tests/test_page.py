@@ -1110,6 +1110,16 @@ class WordsOfTheGame(Page):
                               {"id": 1, "time": "2026-12-20 10:00:00", "item": {}, "waystone": {"verdict": "ok", "tier": 5, "bonuses": {"Pack Size": "+16%"}, "mods": [{"text": "Monsters are Evasive"}, {"text": "Not translated"}]}})
         self.assertEqual(shown, [["Monstergruppengröße: +16%", "Monster sind ausweichend", "Not translated"]])
 
+    def test_the_map_you_are_in(self):
+        """It had its English name in a German game, in the list below it was right. The items of a map were in English as well."""
+        run = {"name": "Burial Bog", "items": ["Exalted Orb", "Murky Loop"], "level": 70, "deaths": 0}
+        shown = self.run_page("endgame.js", ["renderEndgame", "mmss"], """const WORDS = { 'Exalted Orb': 'Erhabene Sphäre', 'Burial Bog': 'Begräbnissumpf' }, G = t => WORDS[t] || t, esc = x => x, LS = x => x, stayOpen = () => '';
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), shortTime = x => x, boxes = {}, $ = n => boxes[n] ??= { toggleAttribute() {} };
+            globalThis.ENDGAME = { checks: [], checklist: [], rules: [], maps: { current: given, statistics: {}, runs: [given] } };
+            renderEndgame();
+            return [boxes['#eg-map-now'].innerHTML.match(/camp-large">(.*?)</)[1], ...boxes['#eg-map-list'].innerHTML.match(/<td>(Beg.*?)<|title="(.*?)"/g)];""", run)
+        self.assertEqual(shown, [["Begräbnissumpf", "<td>Begräbnissumpf<", 'title="Erhabene Sphäre, Murky Loop"']])
+
     def test_a_remark_about_the_weapon(self):
         """It starts with the class of the item. Only there it is replaced: “Rings” is also a German word."""
         shown = self.run_page("app.js", ["remark"], """const G = t => ({ Bows: 'Bögen' })[t] ?? t, LS = t => t.replace('not a weapon', 'keine Waffe'), namesOfGame = t => t; return remark(...given);""",

@@ -6107,7 +6107,7 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=ut
 
 
 # Parts of an answer with items, gems or currency. Their texts are shown as they are in the game
-IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills", "calculated", "runs", "quests", "area", "deaths", "pob", "notes", "problems"}
+IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills", "calculated", "maps", "quests", "area", "deaths", "pob", "notes", "problems"}
 
 
 # Texts of the AI. It only knows the English names, the player sees the ones of the game
