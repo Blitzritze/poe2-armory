@@ -99,15 +99,29 @@ def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> boo
     x0, y0, x1, y1 = box
     w = x1 - x0
     seen, reach, wide = False, round(.004 * w), max(8, round(.02 * w))  # reach: as in five()
-    for rows in (range(max(0, y0 - reach - 1), y0 + reach + 1), range(min(len(A) - 1, y1 + reach + 1), y1 - reach - 1, -1)):  # from outside to the bar, it has nearly the same colour
+
+    def whole(line: np.ndarray, own: np.ndarray, least: int) -> bool:
+        """Whether this line has its own colour everywhere."""
+        other = abs(line - own).max(axis=1) > max(least, OTHER * own.max())
+        return np.convolve(other, np.ones(wide), "valid").max() < .75 * wide
+
+    def faint(line: np.ndarray, around: np.ndarray) -> bool:
+        """Whether this is a line of the frame that is too dark for gold(). In a blurred picture it can lie between two pixels."""
+        own = np.median(line, axis=0)
+        red, _, blue = own - around
+        return red >= 10 and red - blue >= .2 * red and whole(line, own, 12)
+
+    for rows, outside in ((range(max(0, y0 - reach - 1), y0 + reach + 1), max(0, y0 - reach - 3)),
+                          (range(min(len(A) - 1, y1 + reach + 1), y1 - reach - 1, -1), min(len(A) - 1, y1 + reach + 3))):  # from outside to the bar, it has nearly the same colour
         bright = [(A[n, x0 + 1:x1].max(axis=1) * G[n, x0 + 1:x1]).mean() for n in rows]
         k = next((k for k, b in enumerate(bright) if b >= 6 and b == max(bright[k:k + 2])), None)  # a tenth of the line is enough to know its colour
         if k is None:  # in a small picture one of the two can be missing
             continue
         seen, line = True, A[rows[k], x0 + 1:x1].astype(int)
-        own = np.median(line[G[rows[k], x0 + 1:x1]], axis=0)
-        other = abs(line - own).max(axis=1) > max(30, OTHER * own.max())
-        if np.convolve(other, np.ones(wide), "valid").max() >= .75 * wide:
+        if whole(line, np.median(line[G[rows[k], x0 + 1:x1]], axis=0), 30):
+            continue
+        around = np.median(A[outside, x0 + 1:x1].astype(int), axis=0)
+        if not any(faint(A[n, x0 + 1:x1].astype(int), around) for n in rows[:k]):  # otherwise the row above was the bar
             return True
     return not seen
 

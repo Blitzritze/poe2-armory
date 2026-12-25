@@ -216,6 +216,19 @@ class Picture(unittest.TestCase):
                     self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
 
+    def test_a_blurred_picture(self):
+        """Made smaller, a line of the frame can lie between two pixels and be too dark to be seen. The bar behind it is not the frame then, and nothing lies on it."""
+        sharp, read = self.window(670, BARS, size=(750, 900), at=(31, 27)), 0
+        for width in range(210, 421, 7):
+            with self.subTest(width=width):
+                try:
+                    found = death_image.recognise(sharp.resize((round(750 * width / 670), round(900 * width / 670)), Image.Resampling.BILINEAR))[0]
+                except ValueError:  # not a single line left of the frame
+                    continue
+                read += 1
+                self.assertEqual([b["covered"] for b in found], [False] * 5)
+        self.assertGreater(read, 15)
+
     def test_the_mouse_pointer_on_a_bar(self):
         clean = self.window(336, BARS, at=(300, 200))
         self.assertFalse(any(b["covered"] for b in death_image.recognise(clean)[0]))
