@@ -720,7 +720,7 @@ def read_death(d: dict) -> dict:
             of = {**of, "pool": pool if now - datetime.strptime(of["time"], _TIME_FORMAT) <= minutes else 0}
         entry = {**{k: of.get(k) for k in ("time", "area", "level", "act", "pool")}, "picture": result.get("picture"), **found}
         others = [x for x in all_.get("summaries", []) if x["time"] != entry["time"] and x is not same]
-        all_["summaries"] = sorted([*others, entry], key=lambda x: x["time"])[-DEATHS_KEPT:]
+        all_["summaries"] = sorted([*others[1 - DEATHS_KEPT:], entry], key=lambda x: x["time"])  # the one you have just read stays, however old it is
         write_json(here.deaths, all_)
     return death_answer(entry["time"])
 

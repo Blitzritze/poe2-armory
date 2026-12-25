@@ -317,6 +317,18 @@ class App(WithApp):
             with self.subTest(known=known, log=log):
                 self.assertEqual([t["level"] for t in server.read_json(server.C.deaths, {})["deaths"]], levels)
 
+    def test_an_old_picture(self):
+        """Only the newest ones are kept. The one that has just been read is shown nevertheless, and not another one in its place."""
+        times = lambda: [x["time"] for x in server.read_json(server.C.deaths, {})["summaries"]]  # noqa: E731
+        with mock.patch.object(server, "DEATHS_KEPT", 3):
+            for day in (20, 18, 22):
+                self.read(f"2026-12-{day} 10:00:00")
+            r = self.read("2026-12-01 10:00:00")
+            self.assertEqual((r["summary"]["time"], r["latest"]), ("2026-12-01 10:00:00", "2026-12-22 10:00:00"))
+            self.assertEqual(times(), [f"2026-12-{day} 10:00:00" for day in ("01", 20, 22)])
+            self.read("2026-12-21 10:00:00")
+            self.assertEqual(times(), [f"2026-12-{day} 10:00:00" for day in (20, 21, 22)])
+
     def test_the_page_knows_the_latest(self):
         self.read("2026-12-15 18:00:00")
         self.assertEqual(self.read("2026-12-15 16:40:00")["latest"], "2026-12-15 18:00:00")
