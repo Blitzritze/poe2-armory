@@ -196,6 +196,14 @@ class Builder(unittest.TestCase):
             c = sb.read(f'"{term}"', self.words)
             self.assertEqual((c[kind], c["rest"]), (there, []), term)  # “Iron Ring” is no other word than “ring”
 
+    def test_reading_a_number_with_an_upper_end(self):
+        """This term finds +30 to +99, so it is no least value for a modifier that goes up to +119. Only those with fewer digits were shown."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(30-61) to Spirit")}}, loaded="spirit"):
+            words = sb.Words()
+            for term, there in ((r"\+[3-9]\d to", None), (r"\+[3-9]\d to s", ["+# to Spirit"]), (r"\d\d to (max|sp)", [LIFE, "+# to Spirit"]), (r"\+[3-9]\d[( ].*to max", None)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
+
     def test_another_language(self):
         class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}

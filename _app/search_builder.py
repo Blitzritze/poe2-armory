@@ -487,6 +487,10 @@ class TooSlow(Exception):
     pass
 
 
+class NotShown(Exception):
+    """This term finds something that no click can stand for."""
+
+
 def _explodes(pattern: str) -> bool:
     """Is there a repeated group with a choice inside, for example “(.*)*” or “(a|b)+”? Or does it look at what comes later?"""
     groups: list[bool] = []  # those that are open: is there a choice inside?
@@ -546,7 +550,7 @@ def read(string: str, words: Words) -> dict:
             found = {m[0] for z in (*properties, *bases, *level, *kinds.values(), *rarities.values()) if (m := rx.search(z))}
             only = lambda those, also=(): all(any(x in z for z in those) for x in (*found, *also))  # noqa: B023, E731 - used right away
             found_mods = {m.pop("found") for m in mods}
-        except (re.error, OverflowError, RecursionError, TooSlow):
+        except (re.error, OverflowError, RecursionError, TooSlow, NotShown):
             choice["rest"].append(whole)
             continue
         if in_rarities and not in_classes and not no and not choice["rarities"] and len(in_rarities) < len(RARITIES) and only([rarities[x] for x in in_rarities], found_mods):
@@ -577,6 +581,8 @@ def _finds(rx: Limited, line: str, t: str) -> dict | None:
     ranged = lambda v: (line.replace("#", "1(1-1)", 1) if two else line).replace("#", f"{v}(0-0)", 1).replace("#", "1")  # noqa: E731
     show = plain if rx.search(plain(top)) else ranged  # perhaps it only finds values with a range
     if not (found := rx.search(show(top))):
+        if any(rx.search(z(v)) for z in (plain, ranged) for v in (1, 5, 9, 15, 35, 55, 75, 95) if v < top):  # “[+][3-9][0-9] to” finds +99, but not +100
+            raise NotShown
         return None
     steps = range(1, top + 1) if top <= 300 else range(1, top + 1, max(1, top // 300))
     least = next(v for v in (*steps, top) if rx.search(show(v)))
