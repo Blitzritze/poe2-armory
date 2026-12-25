@@ -793,6 +793,16 @@ class Dictionary:
     def local_name(self, name: str, kinds: tuple = ("ITEM", "UNIQUE", "GEM")) -> str | None:
         return next((n for n, k in self.local_names.get(name, ()) if k in kinds), None)
 
+    def granted(self, skill: str) -> list[tuple[str, str]]:
+        """A skill that an item grants: [(its name in the game, a line that an item can have for it)], # stands for its level. The name is only known from this line, and
+        every language puts the level somewhere else, some with another ending and a small word before it: “… # уровня”, “… de nivel #”. The sources can have different names.
+        The item says “Skeletal Warrior Minion”, everything else “Skeletal Warrior”."""
+        level = re.escape(self.words["LEVEL"][:4]) + r"\w*"
+        find = lambda name: [z.strip() for x in ("Level # ", "") for z in self.to_local.options(f"Grants Skill: {x}{name}")]  # noqa: E731
+        lines = find(skill) or find(f"{skill} Minion")
+        names = [squeeze(re.sub(rf"(?: (?:de|du))? ?{level} ?#|# ?{level}", "", _COLON.split(z, maxsplit=1)[-1], flags=re.I)) for z in lines]
+        return [x for x in zip(names, lines) if x[0]]
+
     def shown(self, text: str) -> str:
         """Any text of an item, a gem or the stash as the player knows it: names, classes, properties, modifiers. Otherwise unchanged."""
         if text not in self.seen:
@@ -836,15 +846,13 @@ class Dictionary:
         if text.startswith("Superior ") and (n := self.local_name(text[9:])):
             return n
         if m := re.match(r"(?:Level (\d+) )?([A-Z][\w'’ -]+)$", text):  # a skill of an item is only known together with “Grants Skill: Level 7”
-            whole = f"Grants Skill: Level {m[1] or 1} {m[2]}"
-            if (z := self.local(whole)) != whole:
-                z = _COLON.split(z, maxsplit=1)[-1]
-                word = re.escape(self.words["LEVEL"][:4]) + r"\w*"  # in some languages with another ending and a small word before it: “… 1 уровня”, “… de nivel 1”
-                return z if m[1] else squeeze(re.sub(rf"(?: (?:de|du))? ?{word} ?1(?!\d)|(?<!\d)1 ?{word}", "", z, flags=re.I))
+            whole = f"Grants Skill: {text}"
+            if m[1] and (z := self.local(whole)) != whole:
+                return _COLON.split(z, maxsplit=1)[-1]
+            if not m[1] and (known := self.granted(text)):
+                return known[0][0]
             if m[1] and (n := self.local_name(m[2], ("GEM",))):
                 return f"{self.words['LEVEL']} {m[1]} {n}"
-            if not m[1] and (z := self.local(f"Grants Skill: {text}")) != f"Grants Skill: {text}":
-                return _COLON.split(z, maxsplit=1)[-1]
         if text.endswith(" ( )"):  # a part of a support that brings its own skill
             return f"{self.shown(text[:-4])} ( )"
         if " / " in text:  # several lines of a modifier in one

@@ -169,6 +169,12 @@ class Dictionary(unittest.TestCase):
             d = gl.Dictionary(data)
             self.assertEqual(d.shown("Crushing Earth"), name)
             self.assertIn("12", d.shown("Level 12 Crushing Earth"))
+            self.assertEqual(d.granted("Crushing Earth"), [(name, line)])
+        data["stats"].append(["スキルを付与: 大地粉砕", "Grants Skill: Crushing Earth"])  # the sources can have two names, and not every item shows the level
+        self.assertEqual(gl.Dictionary(data).granted("Crushing Earth"), [(name, line), ("大地粉砕", "スキルを付与: 大地粉砕")])
+        self.assertEqual(d.granted("Unheard Of"), [])
+        data["stats"].append(["スキルを付与: レベル# スケルトンミニオン", "Grants Skill: Level # Skeletal Warrior Minion"])  # only the line of the sceptre calls it a minion
+        self.assertEqual(gl.Dictionary(data).shown("Skeletal Warrior"), "スケルトンミニオン")
 
     def test_unknown_lines_are_marked(self):
         text = ("Gegenstandsklasse: Ringe\nSeltenheit: Selten\nErfundener Ring\nSaphirring\n--------\nGegenstandsstufe: 30\n--------\n"

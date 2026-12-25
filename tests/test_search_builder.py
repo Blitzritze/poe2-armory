@@ -53,6 +53,7 @@ class Other:
     def options(self, t): return x if isinstance(x := self.known.get(t, []), list) else [x]  # noqa: E704
     def local(self, t): return next(iter(self.options(t)), t)  # noqa: E704
     def shown(self, t): return t  # noqa: E704
+    def granted(self, skill): return [(z.split(": ")[1].replace(" Stufe #", ""), z) for x in ("Level # ", "") for z in self.options(f"Grants Skill: {x}{skill}")]  # noqa: E704
 
 
 class Builder(unittest.TestCase):
@@ -205,6 +206,41 @@ class Builder(unittest.TestCase):
             s = sb.modifier(sb.Words(), "Lightning Bolts deal #% increased Damage")
         self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
         self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
+
+    def test_the_skill_that_a_weapon_grants(self):
+        """The data of a sceptre say “Grants Skill: Discipline”, but the item shows a level: “Grants Skill: Level 12 Discipline”. In other languages it can stand behind the name."""
+        bases = {"Sceptres": ["Grants Skill: Discipline"], "Amulets": ["Grants Skill: Level 11 Blink"], "Spears": ["Grants Skill: Spear Throw"], "Wands": ["Grants Skill: Bone Blast"]}
+        gems = {f"SkillGem{n.replace(' ', '')}": n for n in ("Discipline", "Blink", "Sand Blink", "Spear Throw", "Bone Blast", "Lightning Bolt")}
+        discipline, blink, throw, blast = "Grants Skill: Discipline", "Grants Skill: Level # Blink", "Grants Skill: Spear Throw", "Grants Skill: Bone Blast"
+        with mock.patch.dict(DATA, bases={p: [[f"Base of {p}", 1, [], {}, i]] for p, i in bases.items()}, loaded="skills"), mock.patch.dict(NAMES, gems=gems):
+            for t, right, wrong in ((discipline, "Grants Skill: Level 12 Discipline", "Grants Skill: Level 9 Lightning Bolt"), (blink, "Grants Skill: Level 11 Blink", "Grants Skill: Level 7 Sand Blink"),
+                                    (throw, "Grants Skill: Spear Throw", "Grants Skill: Level 9 Lightning Bolt")):
+                s = sb.build({"rows": [{"mods": [{"text": t}]}]}, sb.Words())["string"]
+                self.assertEqual((finds(s, right), finds(s, wrong)), (True, False), s)
+            s = sb.build({"rows": [{"mods": [{"text": blink, "min": 12}]}]}, sb.Words())["string"]
+            self.assertEqual([finds(s, f"Grants Skill: Level {n} Blink") for n in (9, 11, 12, 20)], [False, False, True, True], s)
+
+            words = sb.Words(Other(known={"Grants Skill: Level # Discipline": "Gewährt: Disziplin Stufe #", "Grants Skill: Level # Blink": "Gewährt: Blinzeln Stufe #",
+                                          "Grants Skill: Level # Sand Blink": "Gewährt: Sandblinzeln Stufe #", "Grants Skill: Spear Throw": "Gewährt: Speerwurf"}))
+            words.skill_label = "Gewährt: "
+            r = sb.build({"rows": [{"mods": [{"text": t}]} for t in (discipline, blink, throw, blast)]}, words)
+            self.assertEqual(r["unknown"], [blast])  # no source has a name for it
+            self.assertEqual(words.modifier(discipline), "Gewährt: Disziplin")
+            for t, right in ((discipline, "Gewährt: Disziplin Stufe 12"), (discipline, "Gewährt: Stufe 12 Disziplin"), (blink, "Gewährt: Blinzeln Stufe 11"), (throw, "Gewährt: Speerwurf")):
+                s = sb.build({"rows": [{"mods": [{"text": t}]}]}, words)["string"]
+                self.assertTrue(finds(s, right), (s, right))
+                self.assertFalse(finds(s, "Gewährt: Sandblinzeln Stufe 7"), s)
+
+    def test_the_level_of_a_skill_on_either_side_of_its_name(self):
+        """The sources do not agree where another language writes it, and for many skills only one of the lines is known."""
+        t, line = "Grants Skill: Level # Lightning Arrow", "Gewährt Fertigkeit: {}".format
+        both = {"Lightning Arrow": [("Blitzpfeil", line("Stufe # Blitzpfeil")), ("Blitzpfeil", line("Blitzpfeil Stufe #"))], "Lightning Bolt": [("Blitzschlag", line("Blitzschlag Stufe #"))]}
+        words = sb.Words(Other(granted=lambda skill: both.get(skill, []), known={t: [z for _, z in both["Lightning Arrow"]]}))
+        with mock.patch.dict(NAMES["gems"], SkillGemLightningArrow="Lightning Arrow"), mock.patch.object(sb, "modifiers", lambda wanted=(): {t: {}}), \
+                mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 20}}):
+            s = sb.modifier(words, t, 3)
+        for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
+            self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
 
     def test_a_modifier_with_two_texts(self):
         """The texts of the game have two German lines for this one, both are in use."""

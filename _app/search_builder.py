@@ -97,6 +97,7 @@ class Words:
         w = d.words if d else {}
         label = lambda k, english: re.sub(r"\s+", " ", w.get(k) or english)  # noqa: E731
         self.class_label, self.rarity_label, self.level_label = label("ITEM_CLASS", "Item Class: "), label("RARITY", "Rarity: "), label("ITEM_LEVEL", "Item Level: ")
+        self.skill_label = label("GRANTS_SKILL", "Grants Skill: ")
 
     def item_class(self, name: str) -> str:
         return self.class_label + (self.d.local_classes.get(name, name) if self.d else name)
@@ -109,13 +110,37 @@ class Words:
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019 - there is one of these for each language
     def modifier(self, t: str) -> str:
-        return self.d.local(t) if self.d else t
+        line = self.d.local(t) if self.d else t
+        if self.d and line == t and (skills := self.skill(t)):
+            return next((z for _, z in skills if ("#" in z) == ("#" in t)), skills[0][1])
+        return line
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019
     def wordings(self, t: str) -> list[str]:
         """Every line the game can write for a modifier, in small letters. Usually one, but in German “Armour, Evasion and Energy Shield” is “…, Ausweichen und …” and
         “…, Ausweichwert und …”."""
-        return list(dict.fromkeys(x.casefold() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()))))
+        return list(dict.fromkeys(x.casefold() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))))
+
+    @functools.lru_cache(maxsize=400)  # noqa: B019
+    def skill(self, t: str) -> list[tuple[str, str]]:
+        """“Grants Skill: Discipline” → [(name of the skill, a line an item can have for it)], nothing for any other modifier. The data of a wand or a sceptre do not say
+        that it shows the level of its skill as well: “Grants Skill: Level # Discipline”. A shield or a spear really shows none."""
+        if not (m := re.match(r"Grants Skill: (?:Level # )?(.+)", t)):
+            return []
+        found = self.d.granted(m[1]) if self.d else [(m[1], f"Grants Skill: Level # {m[1]}")]
+        return list(dict.fromkeys(found + [(n, x.replace("@", n)) for n in dict.fromkeys(n for n, _ in found) for x in (*self.skill_lines, self.skill_label + "@")]))
+
+    @functools.cached_property
+    def gems(self) -> list[tuple[str, str]]:
+        """(name of a skill, a line with its level) of every skill, as the texts of the game have them"""
+        names = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
+        return [x for n in names for x in self.d.granted(n)] if self.d else [(n, f"Grants Skill: Level # {n}") for n in names]
+
+    @functools.cached_property
+    def skill_lines(self) -> list[str]:
+        """The line of a skill, @ stands for its name. In some languages there are two, “Level # @” and “@ Level #”: the sources do not agree, and for many skills only one
+        of them is known."""
+        return list(dict.fromkeys(z.replace(n, "@") for n, z in self.gems))
 
     @functools.lru_cache(maxsize=40)  # noqa: B019
     def parts(self, wanted: tuple[str, ...]) -> list[tuple[str, str, str, str]]:
@@ -133,13 +158,13 @@ class Words:
         shown = (lambda x: self.d.shown(x)) if self.d else (lambda x: x)
         names = [b[0] for rows in (gamedata.data().get("bases") or {}).values() for b in rows]
         gems = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
-        skills = [x for n in gems for x in (n, f"Grants Skill: Level # {n}")]  # not every language knows the whole line
+        skills = [shown(n) for n in gems] + [x.replace("@", n) for x in self.skill_lines for n, _ in self.gems]
         affixes = [m[0] for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])]
         own = [self.item_class(c) for c in classes()] + [self.rarity(r) for r in RARITIES] + [self.level_label + "#"]
         own += [f"— {x}" for x in (self.d.data["tags"] if self.d else TAGS)]  # the line above a modifier: { Prefix Modifier "Robust" (Tier: 5) — Life }
         own += [re.sub(r"[:：«»]", "", self.d.words.get(k) or x) if self.d else x for k, x in (*game_language.KINDS, *game_language.STATES)]
         mine = [x for t in modifiers(wanted) for x in self.wordings(t)]
-        return list(dict.fromkeys(x.casefold() for x in own + mine + [shown(x) for x in names + skills] + self.properties + ([] if self.d else affixes)))
+        return list(dict.fromkeys(x.casefold() for x in own + mine + [shown(x) for x in names] + skills + self.properties + ([] if self.d else affixes)))
 
     @functools.cached_property
     def properties(self) -> list[str]:
@@ -237,6 +262,8 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     None if every expression would also find another line."""
     first, *more = words.wordings(t)
     same = same.union([first, *more])
+    if (not least or "#" not in t) and (skills := words.skill(t)):
+        return _skill([(n.casefold(), z.casefold()) for n, z in skills], words.lines(wanted), same)
     if (out := _line(words, t, first, least, same, wanted)) and more:
         top = str(int(max((everything().get(t) or {}).get("to") or 1, least or 1)))
         out = join([out, *(x for z in more if not re.search(out, z.replace("#", top)) and (x := _line(words, t, z, least, same, wanted)))])
@@ -287,6 +314,21 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
         guard = "" if whole else _regex(guards[0]) if guards[0].startswith("^") else _escape(guards[0])
         return _next_to_it(line, [at], others, f"{guard}{number}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", len(before) - (0 if whole else len(guards[0])))
     return min(options, key=len)
+
+
+def _skill(skills: list[tuple[str, str]], lines: list[str], same: set[str]) -> str | None:
+    """The skill of an item. Its level can be in front of its name, behind it or missing, so a piece of the name is best. If another skill has the same word in its name,
+    “Blink” and “Sand Blink”, each line needs a piece of its own."""
+    others, out = "\n".join(f"^{z}$" for z in lines if z not in same.union(*skills)), []
+    for name in dict.fromkeys(n for n, _ in skills):
+        if piece := next((p for p in _pieces(f" {name}", min(SHORTEST, len(name) + 1)) if not _found(p, others)), None):
+            out.append(_regex(piece))
+            continue
+        for line in (f"^{z}$" for n, z in skills if n == name):
+            if not (piece := next((p for p in _pieces(line, len(name), True) if name in p and not _found(p, others)), None)):
+                return None
+            out.append(_regex(piece).replace("\\d", "\\d+"))
+    return join(out)
 
 
 def _heads(texts) -> str:
