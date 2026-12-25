@@ -1172,6 +1172,17 @@ class Search(Page):
             renderSearches(); return (boxes['#search-list'].innerHTML.match(/<div class="note">(.*?)<.div>/) || [])[1] || '';""", *({"search": {"string": "a" * n}} for n in (250, 251)))
         self.assertEqual(shown, ["", "251 of 250 characters. That is too long for the search field. Leave something out or split it into two searches."])
 
+    def test_a_search_that_is_not_saved(self):
+        """On a full disk “Save” and “Delete” did nothing, and nobody said why."""
+        shown = self.run_page("campaign.js", [], self.LIST + r"""
+            const askYesNo = async t => { done.push(t); return true; };
+            $('#search-name').value = 'Mine'; $('#search-string').value = '"xyz"'; renderSearches();
+            return listener('#search-add', 'click')().then(() => {
+              done.push(names(), $('#search-string').value);
+              return listener('#search-list', 'click')({ preventDefault() {}, target: { closest: () => ({ dataset: { id: 'a', search: 'delete' } }) } });
+            }).then(() => [...done, names()]);""", {}, {"full": True})
+        self.assertEqual(shown, [["new", "Mine,Life", "", "Delete “Mine”?", "delete", ""], ["No space left", "Life", '"xyz"', "Delete “Life”?", "No space left", "Life"]])
+
 
 if __name__ == "__main__":
     unittest.main()

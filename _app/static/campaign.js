@@ -194,7 +194,8 @@ $('#search-list').addEventListener('click', async e => {
     return renderSearches();
   }
   if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {
-    SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; renderSearches();
+    try { SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; } catch (err) { showMessage(err.message); }
+    renderSearches();
   }
 });
 $('#search-ai').addEventListener('click', async e => {
@@ -214,7 +215,7 @@ $('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#
 $('#search-add').addEventListener('click', async () => {
   const string = $('#search-string').value.trim();
   if (!string) return;
-  SEARCHES = (await api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })).strings;
+  try { SEARCHES = (await api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })).strings; } catch (err) { return showMessage(err.message); }
   $('#search-name').value = ''; $('#search-string').value = ''; renderSearches();
 });
 
