@@ -31,10 +31,12 @@ function aiState(k) {
 }
 
 async function loadAi(fresh) {
-  const first = !AI.d && !fresh;
+  const first = !AI.d && !fresh, now = AI.asked = (AI.asked || 0) + 1;
   if (first) aiMessage(L('One moment'), 'thinking'); // asking all programs on this PC takes a second or two
   try {
-    AI.d = fresh || await api('/api/ai');
+    const d = fresh || await api('/api/ai');
+    if (now !== AI.asked) return true;  // you have chosen something else meanwhile, and that is already there
+    AI.d = d;
     AI.shown = AI.shown || AI.d.provider;
     renderAi();
     if (first) aiMessage('');

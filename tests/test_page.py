@@ -965,6 +965,15 @@ class Advisor(Page):
             return loadAi().then(async () => { said.length = 0; const first = await press(); gone = true; await press(); gone = false; installed = true; await press(); return [first, said, fields.match(/data-ai="(\w+)"/)[1]]; });""", 1)
         self.assertEqual(done, [["ollama_check", ["One moment", "", "One moment", "The app is gone.", "One moment", ""], "start_ollama"]])
 
+    def test_an_answer_that_comes_late(self):
+        """The settings were opened, which asks all programs, and another model was chosen at once. The older answer came last: the model before was shown again, with its result."""
+        done = self.run_page("ai.js", ["loadAi"], r"""
+            const drawn = [], waiting = [], AI = { d: { provider: 'claude', model: 'a' }, shown: 'claude' }, L = x => x, aiMessage = () => {}, renderAi = () => drawn.push(AI.d.model), api = () => new Promise(done => waiting.push(done));
+            const asked = given.map(x => loadAi(x && { provider: 'claude', model: x }));
+            for (const n of waiting.keys()) waiting[waiting.length - 1 - n]({ provider: 'claude', model: `answer ${waiting.length - n}` });
+            return Promise.all(asked).then(ok => [drawn, AI.d.model, ok.every(x => x)]);""", [None], [None, "b"], [None, None], ["b", None])
+        self.assertEqual(done, [[["answer 1"], "answer 1", True], [["b"], "b", True], [["answer 2"], "answer 2", True], [["b", "answer 1"], "answer 1", True]])
+
     def test_a_suitability_test_that_fails_at_once(self):
         """Without a connection all six tasks fail before the page asks for the state again. It never saw the test running, and the result of the one before stayed: “6 of 6 passed”."""
         done = self.run_page("ai.js", ["aiState"], r"""
