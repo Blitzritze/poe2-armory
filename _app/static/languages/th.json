@@ -2497,7 +2497,18 @@
       "Nothing in your stash works on what you wear. Copy your currency and runes with Ctrl+Alt+C, then the app knows them.": "ไม่มีอะไรในคลังที่ใช้กับของที่คุณสวมอยู่ได้ คัดลอกเงินตราและอักขระด้วย Ctrl+Alt+C แล้วแอปจะรู้จัก",
       "On every level-up the app shows the next point towards the target. If you like, switch on “Take over points from the game” there, then new points appear by themselves. A screenshot does not contain the ascendancy: set it by clicking.": "ทุกครั้งที่เลเวลอัพ แอปจะแสดงแต้มถัดไปสู่เป้าหมาย ถ้าต้องการ ให้เปิด “ใช้แต้มจากเกม” ที่นั่น แล้วแต้มใหม่จะปรากฏเอง ภาพหน้าจอไม่มีข้อมูลคลาสเสริม ให้คลิกตั้งเอง",
       "The app checks your resistances, movement speed, level, ascendancy and passive points, and tells you what is still missing.": "แอปตรวจค่าต้านทาน ความเร็วเคลื่อนที่ เลเวล คลาสเสริม และแต้มพาสซีฟ แล้วบอกว่ายังขาดอะไร",
-      "removes only the desecrated modifier": "ลบเฉพาะม็อดสามานย์"
+      "removes only the desecrated modifier": "ลบเฉพาะม็อดสามานย์",
+      "Strong notables nearby": "พาสซีฟกลางที่แข็งแกร่งใกล้ ๆ",
+      "You also see what every point brings, and strong notables nearby.": "คุณยังเห็นว่าแต่ละแต้มให้อะไร และพาสซีฟกลางที่แข็งแกร่งใกล้ ๆ",
+      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "ยังไม่มีสกิล เปิดโหมดหินแล้วคัดลอกหินสกิลแรกของคุณในเกม",
+      "The target tree, the gems and the gear are read in. Now enter the rest here.": "นำเข้าตารางเป้าหมาย หินสกิล และอุปกรณ์แล้ว กรอกส่วนที่เหลือที่นี่ได้เลย",
+      "You are wearing {0} charms. Please choose the right number.": "ใส่ของขลังอยู่ {0} ชิ้น เลือกจำนวนที่ถูกต้อง",
+      "This charm slot is not unlocked yet.": "ช่องของขลังนี้ยังไม่ปลดล็อก",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "ของขลังชิ้นใหม่จะเทียบแค่ตามจำนวนนี้ แอปนับเข็มขัด เควสต์ ตารางพาสซีฟ อักขระ และเทวรูปให้เอง",
+      "Your game is in {0}. So items, gems, quests and modifiers keep the names they have there.": "เกมใช้ภาษา {0} ไอเทม หินสกิล เควสต์ และม็อดจึงแสดงชื่อตามในเกม",
+      "{0} of at most {1} ascendancy points": "{0} จากสูงสุด {1} แต้มคลาสเสริม",
+      "Ascendancy {0} of {1}": "คลาสเสริม {0} จาก {1}",
+      "Skill gems": "หินสกิล"
     },
     "server": {
       "Life Flask": "ขวดยาพลังชีวิต",
@@ -2586,7 +2597,13 @@
       "Boots with Movement Speed": "รองเท้าที่มีความเร็วในการเคลื่อนที่",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "กำจัด Ignagduk ใน Azak Bog จะได้พลังวิญญาณเพิ่มอีก 30",
       "What counts: levels of physical spells, Spell Damage, Cast Speed.": "สิ่งที่สำคัญ: เลเวลเวทกายภาพ, ความเสียหายเวท, ความเร็วในการร่าย",
-      "Any rune is better than none.": "อักขระใดก็ดีกว่าไม่มี"
+      "Any rune is better than none.": "อักขระใดก็ดีกว่าไม่มี",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "สกิลที่บันทึกไว้ต้องใช้พลังวิญญาณมากกว่าที่คุณมี Path of Building 2 นับทุกสกิล รวมถึงที่คุณปิดไว้",
+      "A charm slot is empty": "ช่องของขลังว่างอยู่หนึ่งช่อง",
+      "{0} charm slots are empty": "ช่องของขลังว่างอยู่ {0} ช่อง",
+      "Every charm protects you against something by itself.": "ของขลังแต่ละอันช่วยป้องกันบางอย่างให้เอง",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "มีขวดยาหรือของขลังเปิดอยู่ใน Path of Building 2 ค่าจึงสูงกว่าในเกม ปิดในโปรแกรมนั้น แล้วสร้างและคัดลอกโค้ดอีกครั้ง",
+      "This build is empty: no items, no gems and no passives. Import your character in Path of Building 2 first (“Passive Tree and Jewels” and “Items and Skills”), then generate and copy the code again.": "บิลด์นี้ว่างเปล่า ไม่มีไอเทม ไม่มีหินสกิล และไม่มีพาสซีฟ นำเข้าตัวละครใน Path of Building 2 ก่อน (“Passive Tree and Jewels” และ “Items and Skills”) แล้วสร้างและคัดลอกโค้ดอีกครั้ง"
     }
   }
 }

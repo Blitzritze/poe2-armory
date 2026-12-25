@@ -1513,7 +1513,7 @@
     "Your tree and the one of your guide": "Sua árvore e a do seu guia",
     "<b>Current</b> is yours, <b>Target</b> the one of your guide, and <b>Comparison</b> shows both: you have the golden ones, the blue ones are missing, and the orange ones are not in the target. Click a passive to see the way to it.": "<b>Atual</b> é a sua, <b>Objetivo</b> é a do seu guia, e <b>Comparação</b> mostra as duas: as douradas você tem, as azuis faltam, e as laranjas não estão no objetivo. Clique em uma passiva para ver o caminho até ela.",
     "Which points come next on the way to the target.": "Quais pontos vêm a seguir no caminho até o objetivo.",
-    "You also see what every point brings, and strong notables nearby.": "Você também vê o que cada ponto traz e as notáveis fortes por perto.",
+    "You also see what every point brings, and strong notables nearby.": "Você também vê o que cada ponto traz e os notables fortes por perto.",
     "Your stash": "Seu baú",
     "Switch on <b>Stash mode</b> at the top and copy your currency, runes and essences in the game. The app uses them to show you what you can craft. What you do not have is dimmed.": "Ligue o <b>Modo Baú</b> no topo e copie no jogo suas moedas, runas e essências. Com elas, o app mostra o que você pode craftar. O que você não tem fica escurecido.",
     "Every answer stays here, also those about items. <b>⧉</b> opens an answer in a small window on top of the game, for example while you craft.": "Toda resposta fica aqui, também as sobre itens. <b>⧉</b> abre uma resposta em uma janelinha por cima do jogo, por exemplo enquanto você crafta.",
@@ -2486,7 +2486,24 @@
       "Time, deaths and copied items for every map, from the game log. In your hideout and in towns the time stops.": "Tempo, mortes e itens copiados de cada mapa, do log do jogo. No refúgio e nas cidades o tempo para.",
       "removes only the desecrated modifier": "remove só o mod profanado",
       "Tier {0}": "Nível {0}",
-      "As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.": "Como na janela de habilidades do jogo, com Vida e Mana cheias. Entre parênteses está o que sobra depois da armadura e das resistências. Não compare as skills entre si: algumas acertam várias vezes por uso."
+      "As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.": "Como na janela de habilidades do jogo, com Vida e Mana cheias. Entre parênteses está o que sobra depois da armadura e das resistências. Não compare as skills entre si: algumas acertam várias vezes por uso.",
+      "Strong notables nearby": "Passivas notáveis fortes por perto",
+      "You also see what every point brings, and strong notables nearby.": "Você também vê o que cada ponto traz e as passivas notáveis fortes por perto.",
+      "The damage of your skills stays the same.": "O dano das suas habilidades continua igual.",
+      "Calculated by Path of Building 2 {0}: damage as in the skill window of the game, largest hits against {1}. A good estimate, not a fact.": "Calculado pelo Path of Building 2 {0}: dano como na janela de habilidades do jogo, maiores golpes para o inimigo “{1}”. Uma boa estimativa, não um fato.",
+      "Which item makes you stronger? If you have <a>Path of Building 2</a> on this PC, the app lets it calculate how every item you copy changes the damage of your skills and the largest hits you survive. It only reads the program files. Your builds in it are not touched.": "Qual item deixa você mais forte? Se você tem o <a>Path of Building 2</a> neste PC, o app faz ele calcular como cada item copiado muda o dano das suas habilidades e os maiores golpes a que você sobrevive. Ele só lê os arquivos do programa. Suas builds não são tocadas.",
+      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Ainda não há habilidades. Ligue o modo Gemas e copie sua primeira gema de habilidade no jogo.",
+      "You can skip this step: without a build the AI goes by your skills, your weapon and your passive tree. With one it knows exactly what matters to you. Paste the text of your guide, for example from mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is useless.": "Você pode pular esta etapa: sem build, a IA se guia pelas suas habilidades, sua arma e sua árvore de passivas. Com uma, ela sabe exatamente o que importa para você. Cole o texto do seu guia, por exemplo do mobalytics ou do maxroll: na página, aperte <kbd>Ctrl</kbd>+<kbd>A</kbd> e depois <kbd>Ctrl</kbd>+<kbd>C</kbd>. Sem guia, bastam o arquivo de build ou algumas frases sobre o que você joga. A IA resume quais mods importam, quais armas servem e o que é inútil.",
+      "This charm slot is not unlocked yet.": "Este espaço de patuá ainda não foi liberado.",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Um patuá novo só é comparado com essa quantidade. O app conta sozinho o cinto, a missão, a árvore de passivas, as runas e os ídolos.",
+      "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Lê seus valores, seu equipamento, as habilidades e a árvore de passivas de um código de exportação do Path of Building 2, sem IA",
+      "The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all weapon sets, the character panel, the quest rewards, the skills and the passive tree. No AI is needed, and you see everything before it is taken over.": "O jeito mais rápido e com menos erros: um código de exportação preenche sua classe e nível, o equipamento com todos os conjuntos de armas, o painel do personagem, as recompensas de missão, as habilidades e a árvore de passivas. Não precisa de IA, e você vê tudo antes de ser aplicado.",
+      "Ailments, stunning enemies and special effects of a skill are not part of the damage.": "Afecções, atordoar inimigos e efeitos especiais de uma habilidade não fazem parte do dano.",
+      "How you play, how many enemies you hit and how often a skill really hits is something nobody can calculate.": "Como você joga, quantos inimigos acerta e com que frequência uma habilidade realmente acerta, ninguém consegue calcular.",
+      "Nothing that makes the skill cost more": "Nada que deixe a habilidade mais cara",
+      "Remove skill": "Remover habilidade",
+      "You are wearing {0} charms. Please choose the right number.": "Você está usando {0} patuás. Escolha o número certo.",
+      "Skill gems": "Gemas de habilidade"
     },
     "server": {
       "Life Flask": "Frasco de Vida",
@@ -2579,7 +2596,14 @@
       "Boots with Movement Speed": "Botas com velocidade de movimento",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "Mate Ignagduk no Azak Bog, isso dá mais 30 de espírito.",
       "What counts: levels of physical spells, Spell Damage, Cast Speed.": "O que conta: níveis de magias físicas, dano mágico, velocidade de conjuração.",
-      "It is not among your recorded skills.": "Não está entre as suas habilidades registradas."
+      "It is not among your recorded skills.": "Não está entre as suas habilidades registradas.",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "Suas habilidades registradas precisam de mais espírito do que você tem. O Path of Building 2 conta todas, também as que você desativou.",
+      "With it the AI knows exactly which mods matter to you. Without one it goes by your skills, your weapon and your passive tree.": "Com ela, a IA sabe exatamente quais mods importam para você. Sem build, ela se guia pelas suas habilidades, sua arma e sua árvore de passivas.",
+      "A charm slot is empty": "Um espaço de patuá está vazio",
+      "{0} charm slots are empty": "{0} espaços de patuá estão vazios",
+      "A newer flask recovers much more.": "Um frasco mais novo recupera muito mais.",
+      "Every charm protects you against something by itself.": "Cada patuá protege você sozinho contra alguma coisa.",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Há um frasco ou patuá ativado no Path of Building 2, por isso eles são maiores do que no jogo. Desative-o lá e depois gere e copie o código de novo."
     }
   }
 }

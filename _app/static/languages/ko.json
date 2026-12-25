@@ -2466,7 +2466,12 @@
       "For a waystone you see at once whether its modifiers are dangerous for your build.": "경로석의 속성이 내 빌드에 위험한지 바로 볼 수 있습니다.",
       "Strong notables nearby": "가까운 강력한 주요 패시브",
       "You also see what every point brings, and strong notables nearby.": "포인트마다 무엇을 주는지, 가까이에 있는 강한 주요 패시브도 볼 수 있습니다.",
-      "removes only the desecrated modifier": "훼손된 속성만 제거"
+      "removes only the desecrated modifier": "훼손된 속성만 제거",
+      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "아직 스킬이 없습니다. 젬 모드를 켜고 게임에서 첫 스킬 젬을 복사하세요.",
+      "You are wearing {0} charms. Please choose the right number.": "호신부를 {0}개 착용 중입니다. 올바른 개수를 고르세요.",
+      "This charm slot is not unlocked yet.": "아직 열리지 않은 호신부 슬롯입니다.",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "새 호신부는 이 개수만큼만 비교합니다. 허리띠, 퀘스트, 패시브 트리, 룬, 우상은 앱이 직접 셉니다.",
+      "Skill gems": "스킬 젬"
     },
     "server": {
       "Life Flask": "생명력 플라스크",
@@ -2548,7 +2553,12 @@
       "Find boots with at least 25% Movement Speed.": "이동 속도가 25% 이상인 장화 찾기.",
       "Boots with Movement Speed": "이동 속도가 있는 장화",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "Azak Bog에서 Ignagduk을 처치하세요. 정신력을 30 더 줍니다.",
-      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "중요한 것: 물리 주문 레벨, 주문 피해, 시전 속도."
+      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "중요한 것: 물리 주문 레벨, 주문 피해, 시전 속도.",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "기록한 스킬에 가진 것보다 많은 정신력이 필요합니다. Path of Building 2는 꺼 둔 스킬도 모두 계산합니다.",
+      "A charm slot is empty": "호신부 슬롯 하나가 비어 있음",
+      "{0} charm slots are empty": "호신부 슬롯 {0}개가 비어 있음",
+      "Every charm protects you against something by itself.": "호신부는 저마다 무언가로부터 저절로 지켜 줍니다.",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2에서 플라스크나 호신부가 켜져 있어 게임보다 높습니다. 그곳에서 끈 다음 코드를 다시 생성해 복사하세요."
     }
   }
 }

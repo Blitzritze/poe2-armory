@@ -2449,7 +2449,14 @@
       "Everything that stays for good: resistances, Spirit, Life and passive points. Tick off what you have, then the app counts it. <b>★</b> is what your guide takes, and <b>All quests</b> opens the complete list of an act.": "Alles, was für immer bleibt: Resistenzen, Wille, Leben und Passivpunkte. Hak ab, was du hast, dann rechnet die App damit. <b>★</b> ist die Wahl deines Guides, und <b>Alle Quests</b> öffnet die ganze Liste eines Akts.",
       "Waystones too": "Auch Wegsteine",
       "For a waystone you see at once whether its modifiers are dangerous for your build.": "Bei einem Wegstein siehst du sofort, ob seine Mods für deinen Build gefährlich sind.",
-      "removes only the desecrated modifier": "entfernt nur den entweihten Mod"
+      "removes only the desecrated modifier": "entfernt nur den entweihten Mod",
+      "This charm slot is not unlocked yet.": "Dieser Phiolen-Platz ist noch nicht freigeschaltet.",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Eine neue Phiole wird nur mit so vielen verglichen. Gürtel, Quest, Passivbaum, Runen und Götzen zählt die App selbst.",
+      "Strong notables nearby": "Starke bedeutende Fertigkeiten in der Nähe",
+      "Notables": "Bedeutende Fertigkeiten",
+      "You also see what every point brings, and strong notables nearby.": "Du siehst auch, was jeder Punkt bringt, und starke bedeutende Fertigkeiten in der Nähe.",
+      "Ailments": "Beeinträchtigungen",
+      "You are wearing {0} charms. Please choose the right number.": "Du trägst {0} Phiolen. Bitte wähle die richtige Anzahl."
     },
     "server": {
       "Augments": "Augmentationen",
@@ -2518,7 +2525,16 @@
       "Find boots with at least 25% Movement Speed.": "Stiefel mit mindestens 25 % Bewegungsgeschwindigkeit finden.",
       "Boots with Movement Speed": "Stiefel mit Bewegungsgeschwindigkeit",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "Besiege Ignagduk im Azak Bog, das gibt dir 30 Wille mehr.",
-      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Was zählt: Level von physischen Zaubern, Zauberschaden, Zaubergeschwindigkeit."
+      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Was zählt: Level von physischen Zaubern, Zauberschaden, Zaubergeschwindigkeit.",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "Deine erfassten Skills brauchen mehr Wille, als du hast. Path of Building 2 zählt alle, auch die ausgeschalteten.",
+      "A charm slot is empty": "Ein Phiolen-Platz ist leer",
+      "{0} charm slots are empty": "{0} Phiolen-Plätze sind leer",
+      "A newer flask recovers much more.": "Ein neueres Fläschchen stellt viel mehr wieder her.",
+      "Every charm protects you against something by itself.": "Jede Phiole schützt dich von selbst gegen etwas.",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "In Path of Building 2 ist ein Fläschchen oder eine Phiole eingeschaltet, deshalb sind sie höher als im Spiel. Schalte das dort aus, dann erzeuge und kopiere den Code neu.",
+      "ailments are harder to apply (your build needs them)": "Gegner schwerer mit Beeinträchtigungen zu treffen (dein Build braucht sie)",
+      "enemies inflict ailments more easily": "Gegner verursachen leichter Beeinträchtigungen",
+      "make it magic with Transmutation first": "erst mit einer Umwandlungssphäre magisch machen"
     }
   }
 }

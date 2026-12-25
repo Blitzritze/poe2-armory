@@ -2452,7 +2452,13 @@
       "Waystones too": "換界石也可以",
       "For a waystone you see at once whether its modifiers are dangerous for your build.": "複製換界石後，你會立刻看到它的詞綴對你的流派是否危險。",
       "You also see what every point brings, and strong notables nearby.": "你還會看到每一點帶來什麼，以及附近強力的核心天賦。",
-      "removes only the desecrated modifier": "只移除褻瀆詞綴"
+      "removes only the desecrated modifier": "只移除褻瀆詞綴",
+      "Strong notables nearby": "附近的強力核心天賦",
+      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "還沒有技能。請開啟寶石模式，並在遊戲中複製第一顆技能寶石。",
+      "You are wearing {0} charms. Please choose the right number.": "你配戴了 {0} 個護符。請選擇正確的數量。",
+      "This charm slot is not unlocked yet.": "這個護符欄位還沒有解鎖。",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新的護符只會和這個數量比較。腰帶、任務、天賦樹、符文和神像由程式自動計算。",
+      "Skill gems": "技能寶石"
     },
     "server": {
       "Life Flask": "生命藥劑",
@@ -2530,7 +2536,12 @@
       "Find boots with at least 25% Movement Speed.": "找一雙至少有 25% 移動速度的鞋子。",
       "Boots with Movement Speed": "有移動速度的鞋子",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "在 Azak Bog 擊敗 Ignagduk，這會再給你 30 點精魂。",
-      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重點：物理法術等級、法術傷害、施法速度。"
+      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重點：物理法術等級、法術傷害、施法速度。",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "你記錄的技能需要的精魂比你擁有的多。Path of Building 2 會全部計入，包括你關閉的技能。",
+      "A charm slot is empty": "有一個護符欄位是空的",
+      "{0} charm slots are empty": "有 {0} 個護符欄位是空的",
+      "Every charm protects you against something by itself.": "每個護符都會自動替你抵擋某種傷害。",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2 中有藥劑或護符處於開啟狀態，因此數值比遊戲中高。請在那裡關閉，再重新產生並複製代碼。"
     }
   }
 }

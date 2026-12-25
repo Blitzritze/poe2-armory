@@ -2459,7 +2459,18 @@
       "Waystones too": "ウェイストーンも",
       "For a waystone you see at once whether its modifiers are dangerous for your build.": "ウェイストーンのモッドが自分のビルドに危険かどうか、すぐにわかります。",
       "You also see what every point brings, and strong notables nearby.": "各ポイントの効果と、近くにある強いノータブルもわかります。",
-      "removes only the desecrated modifier": "冒涜モッドだけを消す"
+      "removes only the desecrated modifier": "冒涜モッドだけを消す",
+      "Strong notables nearby": "近くの強力なノータブル",
+      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "スキルはまだありません。ジェムモードをオンにして、ゲームで最初のスキルジェムをコピーしてください。",
+      "You are wearing {0} charms. Please choose the right number.": "チャームを{0}個装備しています。正しい数を選んでください。",
+      "This charm slot is not unlocked yet.": "このチャームスロットはまだ解放されていません。",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "新しいチャームはこの数だけと比較します。ベルト、クエスト、パッシブツリー、ルーン、偶像はアプリが自動で数えます。",
+      "Remove support": "サポートジェムを外す",
+      "no supports recorded": "サポートジェムの記録なし",
+      "Record supports": "サポートジェムを記録",
+      "Remove a support:": "サポートジェムを外す：",
+      "your skills and their supports": "スキルとそのサポートジェム",
+      "Skill gems": "スキルジェム"
     },
     "server": {
       "Life Flask": "ライフフラスコ",
@@ -2538,7 +2549,12 @@
       "Find boots with at least 25% Movement Speed.": "移動スピードが25%以上の靴を見つける。",
       "Boots with Movement Speed": "移動スピード付きの靴",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "Azak BogでIgnagdukを倒しましょう。スピリットがさらに30もらえます。",
-      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重要なもの：物理スペルのレベル、スペルダメージ、キャストスピード。"
+      "What counts: levels of physical spells, Spell Damage, Cast Speed.": "重要なもの：物理スペルのレベル、スペルダメージ、キャストスピード。",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "記録したスキルには、手持ちより多くのスピリットが必要です。Path of Building 2は、オフにしたものも含めてすべて計算します。",
+      "A charm slot is empty": "チャームスロットが1つ空いています",
+      "{0} charm slots are empty": "チャームスロットが{0}つ空いています",
+      "Every charm protects you against something by itself.": "チャームはそれぞれ、何かから自動で守ってくれます。",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Path of Building 2でフラスコまたはチャームが有効になっているため、ゲームより高くなっています。そこで無効にしてから、コードをもう一度生成してコピーしてください。"
     }
   }
 }

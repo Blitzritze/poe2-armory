@@ -2483,7 +2483,24 @@
       "Waystones too": "Les pierres de téléportation aussi",
       "For a waystone you see at once whether its modifiers are dangerous for your build.": "Pour une pierre de téléportation, tu vois tout de suite si ses mods sont dangereux pour ton build.",
       "Time, deaths and copied items for every map, from the game log. In your hideout and in towns the time stops.": "Temps, morts et objets copiés pour chaque map, d’après le journal du jeu. Dans ton repaire et dans les villes, le temps s’arrête.",
-      "removes only the desecrated modifier": "ne retire que le mod profané"
+      "removes only the desecrated modifier": "ne retire que le mod profané",
+      "Strong notables nearby": "Talents éminents puissants à proximité",
+      "You also see what every point brings, and strong notables nearby.": "Tu vois aussi ce que chaque point apporte, et les talents éminents puissants à proximité.",
+      "The damage of your skills stays the same.": "Les dégâts de tes aptitudes ne changent pas.",
+      "Calculated by Path of Building 2 {0}: damage as in the skill window of the game, largest hits against {1}. A good estimate, not a fact.": "Calculé par Path of Building 2 {0} : dégâts comme dans la fenêtre des aptitudes du jeu, plus gros coups pour l’ennemi « {1} ». Une bonne estimation, pas un fait.",
+      "Which item makes you stronger? If you have <a>Path of Building 2</a> on this PC, the app lets it calculate how every item you copy changes the damage of your skills and the largest hits you survive. It only reads the program files. Your builds in it are not touched.": "Quel objet te rend plus fort ? Si tu as <a>Path of Building 2</a> sur ce PC, l’app lui fait calculer comment chaque objet copié change les dégâts de tes aptitudes et les plus gros coups auxquels tu survis. Elle ne lit que les fichiers du programme. Tes builds restent intacts.",
+      "As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.": "Comme dans la fenêtre des aptitudes du jeu, avec Vie et Mana au maximum. Entre parenthèses, ce qui reste après l’armure et les résistances. Ne compare pas les aptitudes entre elles : certaines touchent plusieurs fois par utilisation.",
+      "No skills yet. Turn on Gem mode and copy your first skill gem in the game.": "Pas encore d’aptitudes. Active le mode Gemmes et copie ta première gemme d’aptitude dans le jeu.",
+      "You can skip this step: without a build the AI goes by your skills, your weapon and your passive tree. With one it knows exactly what matters to you. Paste the text of your guide, for example from mobalytics or maxroll: on the page press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>. Without a guide, the build file or a few sentences about what you play are enough. The AI summarises which mods matter, which weapons fit and what is useless.": "Tu peux passer cette étape : sans build, l’IA se base sur tes aptitudes, ton arme et ton arbre des talents. Avec un build, elle sait exactement ce qui compte pour toi. Colle le texte de ton guide, par exemple depuis mobalytics ou maxroll : sur la page, appuie sur <kbd>Ctrl</kbd>+<kbd>A</kbd>, puis <kbd>Ctrl</kbd>+<kbd>C</kbd>. Sans guide, le fichier de build ou quelques phrases sur ce que tu joues suffisent. L’IA résume quels mods comptent, quelles armes conviennent et ce qui ne sert à rien.",
+      "This charm slot is not unlocked yet.": "Cet emplacement de Charme n’est pas encore débloqué.",
+      "A new charm is only compared with this many. The app counts belt, quest, passive tree, runes and idols by itself.": "Un nouveau Charme n’est comparé qu’à ce nombre. L’app compte elle-même la ceinture, la quête, l’arbre des talents, les runes et les idoles.",
+      "Reads your values, your gear, the skills and the passive tree from an export code of Path of Building 2, without an AI": "Lit tes valeurs, ton équipement, les aptitudes et l’arbre des talents depuis un code d’export de Path of Building 2, sans IA",
+      "The quickest way and the one with the fewest mistakes: one export code fills in your class and level, the gear with all weapon sets, the character panel, the quest rewards, the skills and the passive tree. No AI is needed, and you see everything before it is taken over.": "La méthode la plus rapide et avec le moins d’erreurs : un code d’export remplit ta classe et ton niveau, l’équipement avec tous les ensembles d’armes, le panneau du personnage, les récompenses de quête, les aptitudes et l’arbre des talents. Aucune IA n’est nécessaire, et tu vois tout avant que ce soit repris.",
+      "Ailments, stunning enemies and special effects of a skill are not part of the damage.": "Les altérations, l’étourdissement des ennemis et les effets spéciaux d’une aptitude ne font pas partie des dégâts.",
+      "Nothing that makes the skill cost more": "Rien qui rende l’aptitude plus chère",
+      "Remove skill": "Retirer l’aptitude",
+      "You are wearing {0} charms. Please choose the right number.": "Tu portes {0} Charmes. Choisis le bon nombre.",
+      "Skill gems": "Gemmes d’aptitude"
     },
     "server": {
       "Body Armour": "Armure de torse",
@@ -2577,7 +2594,14 @@
       "Boots with Movement Speed": "Bottes avec vitesse de déplacement",
       "Kill Ignagduk in the Azak Bog, that gives you 30 more Spirit.": "Tue Ignagduk dans l’Azak Bog, ça te donne 30 points d’Esprit de plus.",
       "What counts: levels of physical spells, Spell Damage, Cast Speed.": "Ce qui compte : niveaux des sorts physiques, dégâts des sorts, vitesse d’incantation.",
-      "It is not among your recorded skills.": "Elle n’est pas parmi tes aptitudes enregistrées."
+      "It is not among your recorded skills.": "Elle n’est pas parmi tes aptitudes enregistrées.",
+      "Your recorded skills need more Spirit than you have. Path of Building 2 counts all of them, also the ones you have switched off.": "Tes aptitudes enregistrées demandent plus d’Esprit que tu n’en as. Path of Building 2 les compte toutes, même celles que tu as désactivées.",
+      "With it the AI knows exactly which mods matter to you. Without one it goes by your skills, your weapon and your passive tree.": "Avec lui, l’IA sait exactement quels mods comptent pour toi. Sans build, elle se base sur tes aptitudes, ton arme et ton arbre des talents.",
+      "A charm slot is empty": "Un emplacement de Charme est vide",
+      "{0} charm slots are empty": "{0} emplacements de Charme sont vides",
+      "A newer flask recovers much more.": "Un Flacon plus récent rend beaucoup plus.",
+      "Every charm protects you against something by itself.": "Chaque Charme te protège tout seul contre quelque chose.",
+      "A flask or charm is switched on in Path of Building 2, so they are higher than in the game. Switch it off there, then generate and copy the code again.": "Un Flacon ou un Charme est activé dans Path of Building 2, elles sont donc plus élevées que dans le jeu. Désactive-le là-bas, puis génère et copie le code à nouveau."
     }
   }
 }

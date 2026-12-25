@@ -162,6 +162,14 @@ class Files(unittest.TestCase):
                 self.assertRegex(own[part][key].lower(), "desecrat", code)
                 self.assertNotRegex(own["_same_as_game"][part][key].lower(), "desecrat", code)
 
+    def test_the_word_of_the_game_in_every_text(self):
+        """With a German game one text said “Phiole” and the next one “Charm”. Every text with such a word needs a line for players whose game is in the same language."""
+        words = {"de": "ailments?", "fr": "skills?", "es": "skills?|currency", "pt": "skills?", "ru": r"скилл\w*|саппорт\w*|чарм\w*|фласк\w*", "ja": "サポートを|サポートの|サポート$"}
+        for code in {p.stem for p in FILES} - {"tr"}:
+            own, word = translation.catalog(code), re.compile(rf"(?<![A-Za-z])(flasks?|charms?|spirit|(?<!forma )notables?|skill gems?|{words.get(code, 'flasks?')})(?![A-Za-z])", re.I)
+            left = [k for part in ("texts", "server") for k, t in own[part].items() if k not in own["_same_as_game"][part] and word.search(re.sub("“[^”]*”|«[^»]*»|„[^“]*“|「[^」]*」", "", t))]
+            self.assertEqual(left, [], code)
+
     def test_another_slot_is_not_a_better_one(self):
         """The button “Ring 2 instead” said “Mejor Anillo 2” and “Лучше Кольцо 2”, and in the comparison the same word stands for “Better:”."""
         for p in FILES:
