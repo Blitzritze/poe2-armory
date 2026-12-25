@@ -656,14 +656,14 @@ def life_now() -> int:
     return round((c.get("life_estimated") or 0) + (c.get("es_estimated") or 0))
 
 
-def remember_death(stamp: str, area: str | None, live: bool = False) -> None:
-    """live: it has just happened. Otherwise nobody knows how much Life the character had."""
+def remember_death(stamp: str, area: str | None, live: bool = False, level: int | None = None) -> None:
+    """live: it has just happened. Otherwise nobody knows how much Life the character had. level: at that time, if the log says it"""
     with LOCK:
         d = read_json(C.deaths, {"deaths": []})
         if any(t["time"] == stamp for t in d["deaths"]):
             return
         char = read_char()
-        d["deaths"].append({"time": stamp, "area": area, "level": char.get("level"), "act": char.get("act"), **({"pool": life_now()} if live else {})})
+        d["deaths"].append({"time": stamp, "area": area, "level": level or char.get("level"), "act": char.get("act"), **({"pool": life_now()} if live else {})})
         write_json(C.deaths, d)
 
 
@@ -924,6 +924,7 @@ def maps_text() -> str:
 def game_log_lines(lines: list[str], live: bool) -> None:
     name = read_char().get("name") or ""
     last_level, last_area, area_id = None, None, None
+    died = []  # while the app was off: [time, area, level]
     place = STATUS.get("area")
     foreign_game = language_of_game() != "en"
     for z in lines:
@@ -943,7 +944,10 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 except RuntimeError as e:
                     translation.report(f"Profile switch postponed: {e}")
         if name and msg == f": {name} has been slain.":
-            remember_death(stamp, place, live)
+            if live:
+                remember_death(stamp, place, True)
+            else:
+                died.append([stamp, place, last_level])
             map_death_or_item("death", stamp=stamp)
             continue
         generated = re.match(r'Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?', msg)
@@ -957,6 +961,8 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 level_reached(int(lv.group(3)), True)
             else:
                 last_level = int(lv.group(3))
+                for death in died:
+                    death[2] = death[2] or last_level - 1
             continue
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc and sc.group(1) not in ("(null)", "(unknown)"):
@@ -968,6 +974,8 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 area_entered(scene, True)
             else:
                 last_area = scene
+    for stamp, area, level in died:
+        remember_death(stamp, area, level=level)
     if last_level:  # at the start: catch up on what happened while the app was off (without a notification)
         level_reached(last_level, False)
     if last_area:

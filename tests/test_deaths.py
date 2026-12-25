@@ -306,6 +306,17 @@ class App(WithApp):
             self.assertEqual(self.pasted("2026-12-20 10:00:00")["pool"], 1500, "just now")
             self.assertEqual(self.read("2026-12-01 10:00:00")["how"], "", "nobody knows how large the hits were for you")
 
+    def test_the_level_at_the_time_of_a_death(self):
+        """The app was off in the meantime: it only knows the level of before, the game log says the one at that time."""
+        slain, level = ": Briarwen has been slain.", ": Briarwen (Druid) is now level {}".format
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        for known, log, levels in ((30, (slain, level(31), slain, level(32), slain, slain), [30, 31, 32, 32]), (40, (slain,), [40]), (40, (slain, level(12), slain), [11, 12])):
+            server.write_json(server.C.character, {**server.read_char(), "name": "Briarwen", "level": known})
+            server.C.deaths.unlink(missing_ok=True)
+            server.game_log_lines(lines(*log), False)
+            with self.subTest(known=known, log=log):
+                self.assertEqual([t["level"] for t in server.read_json(server.C.deaths, {})["deaths"]], levels)
+
     def test_the_page_knows_the_latest(self):
         self.read("2026-12-15 18:00:00")
         self.assertEqual(self.read("2026-12-15 16:40:00")["latest"], "2026-12-15 18:00:00")
