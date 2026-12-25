@@ -543,6 +543,12 @@ class Verdicts(unittest.TestCase):
         text = "### Storm Crown\nGood values, no free suffix.\n\n**Keep:**\n- Murky Loop: for the next act"  # with a colon it is the heading of a list
         self.assertEqual(ai.read_verdicts(text, names)["Murky Loop"], "Keep")
 
+    def test_a_sentence_below_a_verdict_with_a_name(self):
+        names = ["Storm Crown", "Murky Loop"]
+        for text in ("**Buy: Storm Crown**\nMurky Loop has less Life.", "**Buy: Storm Crown**\nMurky Loop has less Life.\n\n**Discard:** Murky Loop"):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Buy", "Discard" if "Discard" in text else None), text)
+        self.assertEqual(tuple(ai.read_verdicts("**Discard (salvage):**\nStorm Crown, Murky Loop", names).values()), ("Discard", "Discard"))
+
     def test_a_list_below_a_verdict_with_a_reason(self):
         """The heading says why, the lines below it belong to it: after a colon, and with every sign or “and” behind the name."""
         names = ["Storm Crown", "Murky Loop"]

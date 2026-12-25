@@ -1040,7 +1040,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 continue
             for t, end in zip(said, [*(x.start() for x in said[1:]), len(z)]):
                 rest = without_brackets(z[t.end():end]).lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
-                if not rest.strip(" :：.") and end == len(z) and i + 1 < len(lines):
+                if not rest.strip(" :：.") and end == len(z) and i + 1 < len(lines) and not foreign(n, t[0]):  # not below “**Buy: Storm Crown**”
                     rest = clean[i + 1]  # the names only come in the next line
                     if re.match(_BULLET, rest) and not any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", rest) for x in rx.values()):
                         continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
