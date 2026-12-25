@@ -581,6 +581,14 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Buy", "Discard" if "Discard" in text else None), text)
         self.assertEqual(tuple(ai.read_verdicts("**Discard (salvage):**\nStorm Crown, Murky Loop", names).values()), ("Discard", "Discard"))
 
+    def test_a_reason_behind_a_name_in_a_list(self):
+        """“- Doom Hold: Hate Song is better” gave Hate Song the verdict of the list, although its own one stands above"""
+        names = ["Doom Hold", "Hate Song", "Old Rag"]
+        for reason in ("Hate Song is better", "no Life, Hate Song is better", "**Hate Song** is better"):
+            answer = f"**Craft: Hate Song**\n\n**Discard:**\n- Doom Hold: {reason}\n- Old Rag: no Life"
+            self.assertEqual(ai.read_verdicts(answer, names), {"Doom Hold": "Discard", "Hate Song": "Craft", "Old Rag": "Discard"}, reason)
+        self.assertEqual(ai.read_verdicts("**Discard:**\n- Doom Hold, Hate Song: both are weak\n- Old Rag", names), dict.fromkeys(names, "Discard"), "several names")
+
     def test_verdicts_in_capital_letters(self):
         for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP")):
             self.assertEqual(ai.read_verdicts(f"### Storm Crown\n**{own}**", ["Storm Crown"]), {"Storm Crown": verdict})

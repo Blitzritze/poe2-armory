@@ -1061,8 +1061,10 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 rest = without_brackets(z[t.end():end]).lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
                 if not rest.strip(" :：.") and end == len(z) and i + 1 < len(lines) and not foreign(n, t[0]):  # not below “**Buy: Storm Crown**”
                     rest = clean[i + 1]  # the names only come in the next line
-                    if re.match(_BULLET, rest) and not any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", rest) for x in rx.values()):
-                        continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
+                    if re.match(_BULLET, rest):
+                        if not any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", rest) for x in rx.values()):
+                            continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
+                        rest = re.split("[:：]", rest)[0]  # “- Murky Loop: Pallid Robe is better”: behind the colon is the reason
                 if re.search(rf"(?:^|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
                              rf"|\.\s*[*“„\"'`_]*{rx[n]}(?=[\s*]*(?:[^\w\s]|$))", rest.strip()):  # “…, Old Rag. Storm Crown is your only upgrade”
                     return _verdict(t[1])
