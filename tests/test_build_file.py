@@ -417,15 +417,15 @@ class Saving(Case):
 
     def test_the_tree_from_the_game_log(self):
         """It knows neither weapon sets nor attributes: yours stay. The page needs the tree from before for its “Undo”."""
-        server.save_tree("current", {"2": "set1", "3": "main", "5": "main"}, {"3": "dex"})
+        server.save_tree("current", {"2": "set1", "3": "set2", "5": "main"}, {"3": "dex"})
         log = self.dir / "Client.txt"
         log.write_text("", encoding="utf-8")
-        clicks = [(f"2026-12-20 10:00:00 {i:012d}", "+", f"id{k}", "1") for i, k in enumerate("234")]
+        clicks = [(f"2026-12-20 10:00:00 {int(k):012d}", "+", f"id{k}", sitting) for k, sitting in (("2", "1"), ("3", "2"), ("4", "2"))]
         with mock.patch.object(server, "GAME_LOG", log), mock.patch.object(server, "read_game_log", lambda *a: {"clicks": clicks}):
             r = server.tree_from_log()
-            server.points_from_log([], "1")  # the next look at the log does not change that
-        self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "main", "4": "main"}, {"3": "dex"}))
-        self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "main", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
+            server.points_from_log([], "2")  # the next look at the log does not change that
+        self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "set2", "4": "main"}, {"3": "dex"}))
+        self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "set2", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
 
 
 class Import(Case):
