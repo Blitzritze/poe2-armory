@@ -56,6 +56,8 @@ $('#eg-list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-eg="tick"]');
   if (!cb) return;
   try { ENDGAME = await api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked }); renderEndgame(); } catch (err) { showMessage(err.message); }
+}); } catch (err) { showMessage(err.message); }
+  renderEndgame();  // also without the tick that could not be saved
 });
 $('#eg-ai').addEventListener('click', async e => {
   e.target.disabled = true;

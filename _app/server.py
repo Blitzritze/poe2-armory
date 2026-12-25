@@ -804,8 +804,8 @@ def map_scene(stamp: str, name: str) -> None:
     """Remembers the display name of the map (the first scene after entering)."""
     with LOCK:
         d = read_json(C.maps, {"runs": []})
-        if not d.get("inside_since") or not d.get("runs") or d["runs"][-1].get("scene"):
-            return
+        if not d.get("inside_since") or not d.get("runs") or d["runs"][-1].get("scene") or stamp < d["runs"][-1]["start"]:
+            return  # at the start the app reads the areas before this map again
         run = d["runs"][-1]
         run["scene"] = run["name"] = name
         write_json(C.maps, d)
