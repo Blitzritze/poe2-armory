@@ -147,6 +147,15 @@ class Builder(unittest.TestCase):
         self.assertTrue(finds(s, "+31% to Cold Resistance"))
         self.assertFalse(finds(s, "+20 to maximum Life"))
 
+    def test_the_name_of_a_magic_item(self):
+        """“ed at” of “increased Attack Speed” is also in “Focused Atlatl”: the end of one name and the beginning of the next. So is “age o” in “Carnage of Skill”."""
+        pages = {**DATA["pages"], "Spears": {"normal": [["Focused", 1, 1, ["X"], "+(5-9) to Accuracy Rating"], ["of Skill", 2, 1, ["X"], "(5-9)% increased Attack Speed"], *mod("Gain (1-5) Rage on Melee Hit")]}}
+        with mock.patch.dict(DATA, pages=pages, bases={"Spears": [["Atlatl", 1, [], {}, []], ["Carnage", 1, [], {}, []]]}, loaded="names"):
+            words = sb.Words()
+            for text in ("#% increased Attack Speed", "Gain # Rage on Melee Hit"):
+                s = sb.build({"rows": [{"mods": [{"text": text, "min": None}], "not": False}]}, words)["string"]
+                self.assertEqual([finds(s, x) for x in (text.replace("#", "9"), "Focused Atlatl", "Focused Carnage of Skill")], [True, False, False], s)
+
     def test_reading_what_was_built(self):
         choice = {"classes": ["Rings", "Boots"], "rarities": ["Rare"], "level": 60, "rest": ["abc"],
                   "rows": [{"mods": [{"text": FIRE, "min": 25}, {"text": COLD, "min": 25}], "not": False}, {"mods": [{"text": LIFE, "min": None}], "not": True}]}

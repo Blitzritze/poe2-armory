@@ -155,6 +155,20 @@ class Words:
         return [self.d.shown(b[0]) if self.d else b[0] for rows in (gamedata.data().get("bases") or {}).values() for b in rows]
 
     @functools.cached_property
+    def names(self) -> tuple[set[str], set[str]]:
+        """How the words of a magic item can end and how the next ones can begin, “Focused” and “Montante of Skill”. Only in English: how other languages put them together is not known."""
+        if self.d:
+            return set(), set()
+        affixes = {(m[1], m[0].casefold()) for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])}
+        bases, before, after = {b.casefold() for b in self.bases}, {n for kind, n in affixes if kind == 1}, {n for kind, n in affixes if kind == 2}
+        return {f"^{x}"[i:] for x in before | bases for i in range(len(x) + 2)}, {f"{x}$"[:i] for x in after | bases for i in range(len(x) + 2)}
+
+    def in_a_name(self, piece: str) -> bool:
+        """“ed mo” of “increased Movement Speed” is also in “Focused Montante”."""
+        ends, starts = self.names
+        return any(piece[:m.start()] in ends and piece[m.end():] in starts for m in re.finditer(" ", piece))
+
+    @functools.cached_property
     def gems(self) -> list[tuple[str, str]]:
         """(name of a skill, a line with its level) of every skill, as the texts of the game have them"""
         names = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
@@ -305,7 +319,7 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
     places, info = [m.start() for m in re.finditer("#", line)], everything().get(t) or {}
     if not least or least <= 0 or not places:
         everywhere = "\n".join(f"^{z}$" for z, *_ in others)
-        if piece := next((p for p in _pieces(line, min(SHORTEST, len(line))) if not _found(p, everywhere)), None):
+        if piece := next((p for p in _pieces(line, min(SHORTEST, len(line))) if not _found(p, everywhere) and not words.in_a_name(p)), None):
             return _regex(piece)
         if not places:
             return None
