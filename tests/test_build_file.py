@@ -446,6 +446,17 @@ class Saving(Case):
         self.assertEqual([translation.ls(f"Guide gems for {server.guide_label(k)} read in: Entangle") for k in (life, "final", "3")],
                          [f"Guide-Gems für {x} eingelesen: Entangle" for x in ("„Life“", "Endgame", "Akt 3")])
 
+    def test_nothing_is_known_without_a_target(self):
+        """“✓ Passive tree: 0 points missing to the final target” for a new character: it counted as passed, and the AI was told that the tree is fine."""
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("en")
+        tree_ = lambda: [(p["text"], p["ok"]) for p in server.endgame_checks() if "Passive tree" in p["text"]]  # noqa: E731
+        server.save_tree("target", {}, {}, target_key="final")
+        server.save_tree("current", {"2": "main"}, {})
+        self.assertEqual(tree_(), [])
+        server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key="final")
+        self.assertEqual(tree_(), [("Passive tree: 1 point missing to the final target (Final tree)", False)])
+
     def test_the_question_counts_the_points(self):
         """The message on top of the game: “1 Punkte” was wrong."""
         self.addCleanup(translation.activate, translation.code())

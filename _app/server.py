@@ -847,10 +847,11 @@ def endgame_checks() -> list[dict]:
               "tip": "" if asc >= 6 else "Stage 3: Trial of Chaos with 7 rooms (from level 55) or Sekhemas from area level 60."})
     try:
         status = tree.read(C.tree)
-        info = tree.overview(status, char.get("class", ""), tree.final_target_key(status), int(char.get("level") or 1))
-        remaining, name = info.get("open", 0), tree.quoted_name(status, tree.final_target_key(status))
-        p.append({"text": f"Passive tree: 1 point missing to the final target ({name})" if remaining == 1 else f"Passive tree: {remaining} points missing to the final target ({name})",
-                  "ok": remaining == 0, "tip": ""})
+        key = tree.final_target_key(status)
+        if tree.get_target(status, key)["nodes"]:  # without a target nobody knows what is missing
+            remaining, name = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)).get("open", 0), tree.quoted_name(status, key)
+            p.append({"text": f"Passive tree: 1 point missing to the final target ({name})" if remaining == 1 else f"Passive tree: {remaining} points missing to the final target ({name})",
+                      "ok": remaining == 0, "tip": ""})
     except Exception:  # noqa: BLE001
         pass
     if b.get("life_estimated"):
