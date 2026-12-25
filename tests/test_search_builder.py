@@ -188,6 +188,14 @@ class Builder(unittest.TestCase):
             c = sb.read(term, sb.Words())
             self.assertEqual(([[m["text"] for m in x["mods"]] for x in c["rows"]], c["rest"]), ([[FIRE]], []), term)
 
+    def test_reading_one_thing_or_another(self):
+        """Websites put everything a vendor should have into one term. Only the first kind of it was shown, and the rest was gone without a word."""
+        for term in ("(ement speed|y: ra|to fire res)", "y: rare|ement speed", "item class: rings|to fire res", "item class: rings|rarity: rare", "ement speed|y: rare", "class: ri|ruby r", "item level: ([4-9]\\d)|y: rare"):
+            self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
+        for term, kind, there in (("ring", "classes", ["Rings"]), ("(ring|wand)", "classes", ["Rings", "Wands"]), ("y: (rare|magic)", "rarities", ["Magic", "Rare"]), ("item level: [4-9]\\d", "level", 40)):
+            c = sb.read(f'"{term}"', self.words)
+            self.assertEqual((c[kind], c["rest"]), (there, []), term)  # “Iron Ring” is no other word than “ring”
+
     def test_another_language(self):
         class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}

@@ -150,6 +150,11 @@ class Words:
         return list(dict.fromkeys(found + [(n, x.replace("@", n)) for n in dict.fromkeys(n for n, _ in found) for x in (*self.skill_lines, self.skill_label + "@")]))
 
     @functools.cached_property
+    def bases(self) -> list[str]:
+        """The names of all base types."""
+        return [self.d.shown(b[0]) if self.d else b[0] for rows in (gamedata.data().get("bases") or {}).values() for b in rows]
+
+    @functools.cached_property
     def gems(self) -> list[tuple[str, str]]:
         """(name of a skill, a line with its level) of every skill, as the texts of the game have them"""
         names = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
@@ -175,7 +180,6 @@ class Words:
     def lines(self, wanted: tuple[str, ...] = ()) -> list[str]:
         """Every line an item of these classes can have, in small letters. A search must only find the one that is meant."""
         shown = (lambda x: self.d.shown(x)) if self.d else (lambda x: x)
-        names = [b[0] for rows in (gamedata.data().get("bases") or {}).values() for b in rows]
         gems = [n for i, n in (gamedata._read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")]
         skills = [shown(n) for n in gems] + [x.replace("@", n) for x in self.skill_lines for n, _ in self.gems]
         affixes = [m[0] for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])]
@@ -188,7 +192,7 @@ class Words:
         if self.d:  # some texts are only known as a whole, and every language breaks them somewhere else
             own += [z for t in _whole() for x in self.d.to_local.options(t) for z in x.split("\n")]
         mine = [x for t in modifiers(wanted) for x in self.wordings(t)]
-        return list(dict.fromkeys(x.casefold() for x in own + mine + [shown(x) for x in names] + skills + self.properties + ([] if self.d else [*HELP, *affixes])))
+        return list(dict.fromkeys(x.casefold() for x in own + mine + self.bases + skills + self.properties + ([] if self.d else [*HELP, *affixes])))
 
     @functools.cached_property
     def properties(self) -> list[str]:
@@ -522,8 +526,9 @@ def read(string: str, words: Words) -> dict:
     """The other way round: what does this search find? → choice as for build(). What cannot be shown by clicking stays as it is in “rest”."""
     choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
     level = [f"{words.level_label}{n}".casefold() for n in range(1, 100)]
+    kinds, rarities, bases = {c: words.item_class(c).casefold() for c in classes()}, {x: words.rarity(x).casefold() for x in RARITIES}, [x.casefold() for x in words.bases]
     properties, lines = [x.casefold().replace("#", "50") for x in words.properties], {t: words.modifier(t).casefold() for t in everything() if words.known(t)}
-    texts = sorted({*level[-1:], *properties, *(words.item_class(c).casefold() for c in classes()), *(words.rarity(x).casefold() for x in RARITIES), *(z.replace("#", "100(0-0)") for z in lines.values())}, key=len)
+    texts = sorted({*level[-1:], *properties, *kinds.values(), *rarities.values(), *(z.replace("#", "100(0-0)") for z in lines.values())}, key=len)
     end = time.thread_time() + ALL_TERMS
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
         term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
@@ -533,20 +538,24 @@ def read(string: str, words: Words) -> dict:
         try:
             rx = Limited(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), texts, end)
             other = any(rx.search(x) for x in properties)  # also finds something that is no modifier
-            in_classes = [c for c in classes() if rx.search(words.item_class(c).casefold())]
-            in_rarities = [x for x in RARITIES if rx.search(words.rarity(x).casefold())]
+            in_classes = [c for c, z in kinds.items() if rx.search(z)]
+            in_rarities = [x for x, z in rarities.items() if rx.search(z)]
             levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
             mods = [m for t, z in lines.items() if (m := _finds(rx, z, t))]
+            # “rarity: rare|movement speed” finds more than rare items: a click only stands for the whole term if everything else it finds has the same words, like “ring” in “Iron Ring”
+            found = {m[0] for z in (*properties, *bases, *level, *kinds.values(), *rarities.values()) if (m := rx.search(z))}
+            only = lambda those, also=(): all(any(x in z for z in those) for x in (*found, *also))  # noqa: B023, E731 - used right away
+            found_mods = {m.pop("found") for m in mods}
         except (re.error, OverflowError, RecursionError, TooSlow):
             choice["rest"].append(whole)
             continue
-        if in_rarities and not in_classes and not no and not choice["rarities"] and len(in_rarities) < len(RARITIES):
+        if in_rarities and not in_classes and not no and not choice["rarities"] and len(in_rarities) < len(RARITIES) and only([rarities[x] for x in in_rarities], found_mods):
             choice["rarities"] = in_rarities
-        elif in_classes and not no and not choice["classes"] and len(in_classes) < len(classes()) and len(mods) <= 2 * MOST:
+        elif in_classes and not no and not choice["classes"] and len(in_classes) < len(classes()) and len(mods) <= 2 * MOST and only([kinds[c] for c in in_classes], found_mods):
             choice["classes"] = in_classes
-        elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"]:
+        elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"] and only(level):
             choice["level"] = levels[0]
-        elif 0 < len(mods) <= MOST and not other and not (no and (in_classes or in_rarities or levels)):  # !rare: no rare items at all
+        elif 0 < len(mods) <= MOST and not other and not (no and (in_classes or in_rarities or levels)) and only([lines[m["text"]] for m in mods]):  # !rare: no rare items at all
             choice["rows"].append({"mods": mods, "not": no})
         else:
             choice["rest"].append(whole)
@@ -558,20 +567,20 @@ def read(string: str, words: Words) -> dict:
 
 
 def _finds(rx: Limited, line: str, t: str) -> dict | None:
-    """{"text", "min"} if the expression finds this modifier, min is the least value it accepts."""
+    """{"text", "min", "found"} if the expression finds this modifier, min is the least value it accepts, found the part of the line that it finds."""
     info = everything()[t]
     if "#" not in line:
-        return {"text": t, "min": None} if rx.search(line) else None
+        return {"text": t, "min": None, "found": m[0]} if (m := rx.search(line)) else None
     two = "# to #" in t and line.count("#") == 2
     top = max(1, int(info["to"] or 1))
-    show = lambda v: (line.replace("#", "1", 1) if two else line).replace("#", str(v), 1).replace("#", "1")  # noqa: E731
-    if not rx.search(show(top)):  # perhaps it only finds values with a range
-        show = lambda v: (line.replace("#", "1(1-1)", 1) if two else line).replace("#", f"{v}(0-0)", 1).replace("#", "1")  # noqa: E731
-    if not rx.search(show(top)):
+    plain = lambda v: (line.replace("#", "1", 1) if two else line).replace("#", str(v), 1).replace("#", "1")  # noqa: E731
+    ranged = lambda v: (line.replace("#", "1(1-1)", 1) if two else line).replace("#", f"{v}(0-0)", 1).replace("#", "1")  # noqa: E731
+    show = plain if rx.search(plain(top)) else ranged  # perhaps it only finds values with a range
+    if not (found := rx.search(show(top))):
         return None
     steps = range(1, top + 1) if top <= 300 else range(1, top + 1, max(1, top // 300))
     least = next(v for v in (*steps, top) if rx.search(show(v)))
-    return {"text": t, "min": least if least > max(1, int(info["from"] or 1)) or least > 1 and not rx.search(show(1)) else None}
+    return {"text": t, "min": least if least > max(1, int(info["from"] or 1)) or least > 1 and not rx.search(show(1)) else None, "found": found[0]}
 
 
 # --- Suggestions ----------------------------------------------------------------------------------------------
