@@ -186,6 +186,20 @@ class Files(unittest.TestCase):
                         self.assertRegex(shown, rf"\W{name}\W")
                         self.assertEqual("own target" in shown, code == "en")
 
+    def test_only_one_point(self):
+        """Whoever takes back a single point in the game was asked about “1 Punkte”."""
+        self.addCleanup(translation.activate, translation.code())
+        words = {"de": ("Punkt", "Punkte"), "es": ("punto", "puntos"), "pt": ("ponto", "pontos")}
+        for p in FILES:
+            translation.activate(p.stem)
+            one, many = (translation.ls(f"You took back {n} and set 7. Did you confirm that in the game? Please answer in the Passive Tree tab.") for n in ("1 point", "3 points"))
+            with self.subTest(p.stem):
+                self.assertNotRegex(one + many, "took|point and|points and")
+                self.assertTrue("1" in one and "3" in many and "7" in one and "7" in many, one + many)
+                if p.stem in words:
+                    self.assertRegex(one, rf"1 {words[p.stem][0]}\b")
+                    self.assertRegex(many, rf"3 {words[p.stem][1]}\b")
+
     def test_verdicts(self):
         """The app reads the verdicts of every language from older answers. One word must not stand for two of them, not even in two languages."""
         words = {}

@@ -889,6 +889,16 @@ class PathOfBuilding(Page):
         self.assertEqual(shown[1], ["", ""])
         self.assertIn('title="b\nc\nd e"', shown[2][0], "whole values, as in “The numbers do not show”")
 
+    def test_only_one_point(self):
+        """Every passive of an ascendancy costs one, and above the way to it stood “Costs 1 ascendancy points”."""
+        shown = self.run_page("pob-more.js", ["pointsText", "pointsLeft", "pobNodeText"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), TREE = { K: { 1: { t: 'notable' }, 2: { t: 'notable', f: 1 } }, points: { passive: { left: given } } };
+            const pobNodes = new Map([['1', { alone: 1, ignored: [] }]]), pobOneSet = () => '', pobShort = () => ['+1%'], pobIgnored = pobOneSet, pointsFor = way => way.length, pobBestWay = () => ({ way: Array(given).fill('1'), effect: 1 }), treeOf = () => ({});
+            const far = pointsLeft('1', ['1', '1', '1', '1']);
+            return [pointsText(given, 'ascendancy'), pointsText(given), pobNodeText('1').match(/With[^<]*/)[0], far.match(/You[^.]*/)[0]];""", 1, 3)
+        self.assertEqual(shown, [["1 ascendancy point", "1 point", "With the way there, 1 point", "You can only get 1 more point"],
+                                 ["3 ascendancy points", "3 points", "With the way there, 3 points", "You can only get 3 more points"]])
+
     def test_no_minus_in_front_of_nothing(self):
         """The hit changes by less than .05% and only the damage against the enemy by more. The server rounds that to -0.0, and the page wrote “Hit -0%”."""
         shown = self.run_page("pob-calc.js", ["percentSpan", "app.js:fmt"], "const Language = { locale: 'en' }; return percentSpan(given).replace(/<[^>]+>/g, '');", *json.loads("[-0.0, 0.0, -0.1, 0.1, -1234.5]"))

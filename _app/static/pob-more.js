@@ -123,7 +123,7 @@ window.chooseWay = way => {
   if (!TREE.way) { pobPoll.swap = null; return; }
   pobPoll('swap', () => `/api/pob-calc/swap?way=${way.join(',')}&skill=${encodeURIComponent(pobNearValue.chosen === 'survive' ? '' : pobNearValue.chosen || '')}`, 'tab-tree', d => { pobSwap = d; renderWay(); });
 };
-const pointsText = (n, kind) => kind === 'ascendancy' ? L`${n} ascendancy points` : n === 1 ? L('1 point') : L`${n} points`;
+const pointsText = (n, kind) => kind === 'ascendancy' ? L`${n} ascendancy point${n === 1 ? '' : 's'}` : n === 1 ? L('1 point') : L`${n} points`;
 function renderWay() {
   const box = $('#tree-way'), way = TREE.way, d = pobSwap;
   box.hidden = !way;
@@ -186,7 +186,7 @@ function pobBestWay(k) {
 // In the tooltip: is the way too long for the points that are left until the maximum?
 function pointsLeft(k, way) {
   const p = TREE.points?.[TREE.K[k].a ? 'ascendancy' : 'passive'];
-  return p && pointsFor(way) > p.left ? L`<div class="warning">⚠ You can only get ${p.left} more points. Click to see which ones you could take back.</div>` : '';
+  return p && pointsFor(way) > p.left ? L`<div class="warning">⚠ You can only get ${p.left} more point${p.left === 1 ? '' : 's'}. Click to see which ones you could take back.</div>` : '';
 }
 function pobNodeText(k) {
   const d = pobNodes.get(k);
@@ -197,7 +197,7 @@ function pobNodeText(k) {
   const attribute = nothing + (TREE.K[k].t === 'attribute' && !treeOf('current').attributes[k] ? L('<div class="tt-grey">The attribute you choose is not included.</div>') : '');
   if (d.taken) return block(L('This point gives you'), d.alone, d.set) + attribute + pobIgnored(d.ignored, k);
   const way = pobBestWay(k);
-  return block(way ? L('This point alone') : L('This point would change'), d.alone, d.set) + attribute + pobIgnored(d.ignored, k) + (way ? block(L`With the way there, ${pointsFor(way.way)} points`, way.effect, way.set) : '') + pointsLeft(k, way?.way || [k]);
+  return block(way ? L('This point alone') : L('This point would change'), d.alone, d.set) + attribute + pobIgnored(d.ignored, k) + (way ? block(L`With the way there, ${pointsText(pointsFor(way.way))}`, way.effect, way.set) : '') + pointsLeft(k, way?.way || [k]);
 }
 
 // ---------- Skills ----------

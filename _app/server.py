@@ -1101,7 +1101,7 @@ def points_from_log(clicks: list, sitting: str) -> None:
             text += f" · next point: {p['shown'][0]}"
         set_notification("points", names, text)
     if ask:
-        set_notification("points", "Passive tree", f"You took back {len(q['gone'])} points and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
+        set_notification("points", "Passive tree", f"You took back {len(q['gone'])} point{'' if len(q['gone']) == 1 else 's'} and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
 
 
 def tree_from_log() -> dict:
