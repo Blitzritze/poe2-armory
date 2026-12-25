@@ -44,6 +44,22 @@ class Kept(WithApp):
         self.assertEqual(self.better(), ["Too early", "Better"])
         self.assertEqual(self.better(above=34), ["Too early"], "only what the last level has made possible")
 
+    def test_only_what_can_be_worn_helps_a_resistance(self):
+        cold = lambda name, needs, n: f"Item Class: Gloves\nRarity: Rare\n{name}\nGoldcast Cuffs\n--------\nRequires: {needs}\n--------\nItem Level: 60\n--------\n+{n}% to Cold Resistance"  # noqa: E731
+        server.set_slots(dict.fromkeys(("ring1", "ring2", "belt", "boots"), ""))
+        items = cold("Too early", "Level 35", 45), cold("Too heavy", "Level 30, 400 Str", 42), cold("Fits", "Level 30", 35)
+
+        def named():
+            z = server.state()
+            self.assertLess(z["calculated"]["resi"]["cold"]["value"], 40)
+            return (server.best_kept(z, "cold", z["calculated"]["act"]) or (0, "", ""))[2], next((i for i in ("Too early", "Too heavy", "Fits") if i in server.resi_warning()), "")
+        self.keep(*items[:2])
+        self.assertEqual(named(), ("", ""))
+        self.keep(*items)
+        self.assertEqual(named(), ("Fits", "Fits"))
+        self.level(35)
+        self.assertEqual(named(), ("Too early", "Too early"))
+
     def test_no_shield_next_to_a_two_handed_weapon(self):
         shield = "Item Class: Crest Shields\nRarity: Rare\nTest Wall\nHardwood Crest\n--------\nRequires: Level 5\n--------\nItem Level: 30\n--------\n+90 to maximum Life\n+17% to Chaos Resistance"
         self.keep(shield)

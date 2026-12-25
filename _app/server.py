@@ -422,7 +422,7 @@ def resi_warning() -> str:
         for a in read_kept():
             it = poeitem.parse(a["text"])
             v = poeitem.compare(it, z["equip"], z["char"]) if it else None
-            for va in (x for x in (v or {}).get("variants", []) if not x.get("impossible")):
+            for va in (x for x in (v or {}).get("variants", []) if not x.get("blocked")):
                 for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                     if r["act"] == b["act"] and r["element"] == e and r["after"] - r["before"] > (best or (0, 0, ""))[0]:
                         best = (r["after"] - r["before"], va["slot_label"], it["name"])
@@ -434,10 +434,10 @@ def resi_warning() -> str:
 # --- What to do next ----------------------------------------------------------------------------------
 
 def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
-    """The kept item that helps this resistance most: (by how much, slot, name)."""
+    """The kept item that helps this resistance most and can be worn: (by how much, slot, name)."""
     best = None
     for it in filter(None, (poeitem.parse(a["text"]) for a in read_kept())):
-        for va in (x for x in poeitem.compare(it, z["equip"], z["char"])["variants"] if not x.get("impossible")):
+        for va in (x for x in poeitem.compare(it, z["equip"], z["char"])["variants"] if not x.get("blocked")):
             for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                 if r["act"] == act and r["element"] == element and r["after"] - r["before"] > (best or (0,))[0]:
                     best = (r["after"] - r["before"], va["slot_label"], it["name"])
