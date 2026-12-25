@@ -153,6 +153,7 @@ $('#quests').addEventListener('click', e => {
 });
 
 // ---------- Search strings ----------
+const SEARCH_LIMIT = 250; // characters in the search field of the game, as in search_builder.py
 function renderSearches() {
   $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(LS(s.name))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
     `<button class="button gold small" data-search="copy" data-id="${s.id}">${L('Copy')}</button><span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
@@ -160,6 +161,7 @@ function renderSearches() {
     L`<div class="button-group"><button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
     L`<span class="quiet small">${s.string.length} characters</span> <span class="search-source">${esc(LS(s.source))}</span></div></details>` +
+    (s.string.length > SEARCH_LIMIT ? L`<div class="note">${s.string.length} of ${SEARCH_LIMIT} characters${L('. That is too long for the search field. Leave something out or split it into two searches.')}</div>` : '') +
     ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-ai data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>');
 }
 async function copyText(text) {

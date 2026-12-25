@@ -1,10 +1,13 @@
 """Search strings by clicking, without an AI. The data are a small part of real ones. Run: python -m unittest discover tests"""
+import json
 import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -416,6 +419,26 @@ class Server(unittest.TestCase):
             self.assertIs(server.search_words(), before, "nothing new")
             gamedata._write("names.json", NAMES)
             self.assertIn("lightning bolt", server.search_words().lines())
+
+    def test_a_long_string_stays_whole(self):
+        """It was cut after 250 characters without a word, in the middle of a term. That is more than the search field takes, but the player has to decide what to leave out."""
+        web, long = server.SingleServer(("127.0.0.1", 0), server.Handler), " ".join(f'"abc{n:03}"' for n in range(40))
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+
+        def post(**data):
+            request = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/searches", json.dumps(data).encode(), {"X-Token": server.TOKEN})
+            with urllib.request.urlopen(request, timeout=10) as r:
+                return json.load(r)["strings"]
+        with (tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "C", server.Paths(Path(folder))), mock.patch.object(server, "language_of_game", lambda: "en"),
+              mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": json.dumps({"name": "x", "string": long})}),
+              mock.patch.object(server, "context", lambda *a: "")):
+            mine = post(action="new", name="Mine", string=long)[0]
+            self.assertEqual(mine["string"], long)
+            self.assertEqual(post(action="change", id=mine["id"], string=long + ' "d"')[0]["string"], long + ' "d"')
+            self.assertEqual((r := server.ai_search("everything"))["new"]["string"], long)
+            self.assertEqual(r["length"], len(long))
 
 
 class Page(unittest.TestCase):

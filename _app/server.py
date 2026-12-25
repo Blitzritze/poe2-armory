@@ -1279,6 +1279,8 @@ def read_searches() -> list[dict]:
     return read_json(C.searches, {"strings": []}).get("strings", [])
 
 
+SEARCH_STORED = 5000  # characters of a stored search string. More than search_builder.LIMIT do not fit into the field of the game: the page says so, half a string would find something else
+
 SYSTEM_SEARCH = "You create search strings for the search field at vendors and in the stash of Path of Exile 2. Answer only with JSON."
 
 
@@ -1308,7 +1310,7 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
     s = str(d.get("string") or "").strip()
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
-    entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:250],
+    entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:SEARCH_STORED],
              "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now(), "game": code}
     with LOCK:
         everything = read_searches()
@@ -6590,10 +6592,10 @@ class Handler(BaseHTTPRequestHandler):
                     everything = read_searches()
                     if d.get("action") == "new" and str(d.get("string") or "").strip():
                         everything.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Own search")[:80],
-                                              "string": str(d["string"]).strip()[:250], "source": "your own", "explanation": "",
+                                              "string": str(d["string"]).strip()[:SEARCH_STORED], "source": "your own", "explanation": "",
                                               "created": now(), "game": language_of_game(), **({"choice": search_choice(d["choice"])} if d.get("choice") else {})})
                     elif d.get("action") == "change" and (old := next((s for s in everything if s["id"] == d.get("id")), None)) and str(d.get("string") or "").strip():
-                        old.update(name=str(d.get("name") or old["name"])[:80], string=str(d["string"]).strip()[:250], game=language_of_game(), choice=search_choice(d.get("choice")))
+                        old.update(name=str(d.get("name") or old["name"])[:80], string=str(d["string"]).strip()[:SEARCH_STORED], game=language_of_game(), choice=search_choice(d.get("choice")))
                     elif d.get("action") == "delete":
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
@@ -7070,7 +7072,7 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
         if rx:
             strings = read_searches()
             if rx not in {x["string"] for x in strings}:
-                strings.append({"id": secrets.token_hex(4), "name": "Vendor: gear for the build (from the guide)", "string": rx[:250],
+                strings.append({"id": secrets.token_hex(4), "name": "Vendor: gear for the build (from the guide)", "string": rx[:SEARCH_STORED],
                                 "source": "Guide", "explanation": "Taken from the guide by the AI.", "created": now()})
                 write_json(C.searches, {"strings": strings})
     try:

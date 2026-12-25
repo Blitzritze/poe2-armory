@@ -25,6 +25,11 @@ else (async () => { const out = []; for (const c of JSON.parse(cases)) out.push(
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
 class Page(unittest.TestCase):
+    # The function that a script gives to addEventListener for this box
+    LISTENER = r"""const listener = (box, what) => {
+          const m = code.match(new RegExp(`(?:\\$|getElementById)\\('#?${box.slice(1)}'\\)\\.addEventListener\\('${what}', ([^]*?\\n})\\);`)); return eval(`(${m[1]})`); };
+    """
+
     def run_page(self, file: str, names: list[str], scenario: str, *cases):
         """What the scenario prints. With cases: what it returns for each of them, as “given”. A name can be from another file: “app.js:fmt”."""
         r = subprocess.run(["node", "-e", RUN, str(STATIC / file), json.dumps(names), scenario, *([json.dumps(cases)] if cases else [])], capture_output=True, text=True, encoding="utf-8", timeout=20)
@@ -1143,6 +1148,22 @@ class Search(Page):
             const showMessage = m => messages.push(m), emptyChoice = () => ({}), drawResult = () => {}, api = async () => { throw new Error('The game data are not loaded yet.'); };
             readSearch('"life"', { id: 'a', name: 'My search', choice: {} }).then(() => console.log(JSON.stringify([box.innerHTML, messages])));""")
         self.assertEqual(shown, ['<span class="error">The game data are not loaded yet.</span>', []])
+
+    # The list with one search (“given.search”), in the language “given.lang”. With “given.full” nothing can be saved
+    LIST = Page.LISTENER + r"""
+        const here = path.dirname(file), Language = require(path.join(here, 'language.js')), { L, LS } = Language, words = l => JSON.parse(read(path.join(here, 'languages', l + '.json'))), lang = given.lang || 'en';
+        Language.activate(lang, lang === 'en' ? null : words(lang), words('de'));
+        const esc = String, stayOpen = () => '', gameLanguage = 'en', boxes = {}, $ = n => boxes[n] ??= {}, done = [], showMessage = t => done.push(t);
+        let SEARCHES = [{ id: 'a', name: 'Life', string: '"life"', source: 'your own', explanation: '', ...given.search }];
+        const names = () => [...boxes['#search-list'].innerHTML.matchAll(/<b>(.*?)<.b>/g)].map(m => m[1]).join();
+        const api = async (_, d) => { if (given.full) throw new Error('No space left'); done.push(d.action); return { strings: d.action === 'new' ? [{ ...SEARCHES[0], ...d }, ...SEARCHES] : [] }; };
+        eval(code.match(/^.. -+ Search strings -+$[^]*?(?=^async function copyText)/m)[0]);  // renderSearches and what it needs
+    """
+
+    def test_too_long_for_the_game(self):
+        shown = self.run_page("campaign.js", [], self.LIST + r"""
+            renderSearches(); return (boxes['#search-list'].innerHTML.match(/<div class="note">(.*?)<.div>/) || [])[1] || '';""", *({"search": {"string": "a" * n}} for n in (250, 251)))
+        self.assertEqual(shown, ["", "251 of 250 characters. That is too long for the search field. Leave something out or split it into two searches."])
 
 
 if __name__ == "__main__":
