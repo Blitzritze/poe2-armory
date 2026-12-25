@@ -57,6 +57,13 @@ def five(found: list[tuple[int, int, int]]) -> list[tuple[int, int, int, int]] |
     ys, lefts, rights = np.array(found).T
     places = np.array([k * STEP + edge for k in range(KINDS) for edge in (0, HEIGHT)])  # of the ten lines, from the first upper edge on
     best = None
+
+    def near(like: np.ndarray, at: np.ndarray, w: int) -> tuple[np.ndarray, np.ndarray]:
+        """The next one of these lines for every place, and whether it is close enough."""
+        k = np.searchsorted(ys[like], at).clip(1, len(like) - 1)
+        nearest = like[np.where(at - ys[like[k - 1]] <= ys[like[k]] - at, k - 1, k)]
+        return nearest, abs(ys[nearest] - at) <= 1.2 + .004 * w
+
     for y, x0, x1 in found:
         w = x1 - x0
         if best and w < .9 * best[1]:
@@ -65,14 +72,13 @@ def five(found: list[tuple[int, int, int]]) -> list[tuple[int, int, int, int]] |
         if len(like) < LEAST_LINES:
             continue
         for n in range(KINDS):  # this line is the upper edge of the bar n
-            first = y - n * STEP * w
-            at = first + places * w
-            k = np.searchsorted(ys[like], at).clip(1, len(like) - 1)
-            nearest = like[np.where(at - ys[like[k - 1]] <= ys[like[k]] - at, k - 1, k)]
-            fits = abs(ys[nearest] - at) <= 1.2 + .004 * w
+            nearest, fits = near(like, y + (places - n * STEP) * w, w)
             if fits.sum() >= LEAST_LINES and fits[:2].any() and fits[-2:].any() and (best is None or (fits.sum(), w) > best[:2]):
                 left, right = int(np.median(lefts[nearest[fits]])), int(np.median(rights[nearest[fits]]))
-                best = (fits.sum(), w, [(left, round(first + k * STEP * w), right, round(first + (k * STEP + HEIGHT) * w)) for k in range(KINDS)])
+                at = np.polyval(np.polyfit(places[fits], ys[nearest[fits]], 1), places)  # all lines together know better where the missing ones are
+                there, seen = near(like, at, w)
+                edge = np.where(seen, ys[there], at.round()).astype(int).tolist()  # in a small picture two pixels beside it are the frame instead of the bar
+                best = (fits.sum(), w, [(left, edge[2 * k], right, edge[2 * k + 1]) for k in range(KINDS)])
     return best and best[2]
 
 

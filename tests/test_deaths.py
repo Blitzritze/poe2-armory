@@ -173,19 +173,20 @@ class Picture(unittest.TestCase):
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
 
     def test_small_pictures(self):
-        """The frame is a part of the height, so only two or three rows of pixels are left for the bar. The black line next to them is not a part of it."""
-        for width, top in ((w, t) for w in range(104, 200, 6) for t in (20, 20.3, 20.6)):
+        """The frame is a part of the height, so only two or three rows of pixels are left for the bar. The black line next to them is not a part of it.
+        The last bars are far away from the first line of the window: rounded places must not add up there, otherwise a full bar is read as an empty one."""
+        for width, top, shares in ((w, t, s) for w in range(101, 200, 3) for t in (20, 20.3, 20.6) for s in ([1, .3, 0, 0, 0], [0, 0, 0, .3, 1])):
             picture, h = Image.new("RGB", (400, 300), (14, 14, 14)), round(width * death_image.HEIGHT)
-            for i, all_ in enumerate((1, .3, 0, 0, 0)):
+            for i, all_ in enumerate(shares):
                 y = round(top + i * width * death_image.STEP)
                 d = ImageDraw.Draw(picture)
                 d.rectangle((30, y, 30 + width - 1, y + h - 1), fill=(3, 3, 3), outline=(142, 125, 78))
                 if all_:
                     d.rectangle((32, y + 2, 32 + round((width - 4) * all_) - 1, y + h - 3), fill=(126, 116, 88))
-            with self.subTest(width=width, top=top):
+            with self.subTest(width=width, top=top, shares=shares):
                 bars = death_image.recognise(picture)[0]
-                self.assertEqual([round(b["taken"], 1) for b in bars], [1, .3, 0, 0, 0])
-                self.assertEqual([round(b["all"], 1) for b in bars], [1, .3, 0, 0, 0])
+                self.assertEqual([round(b["taken"], 1) for b in bars], shares)
+                self.assertEqual([round(b["all"], 1) for b in bars], shares)
 
     def test_another_picture(self):
         four = self.window(336, BARS)
