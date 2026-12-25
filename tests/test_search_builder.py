@@ -319,6 +319,14 @@ class Builder(unittest.TestCase):
         for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
             self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
 
+    def test_a_skill_behind_a_wide_colon(self):
+        """In Chinese “賦予技能: 等級 # 釋放” and “賦予技能：釋放”. The expression began with the blank."""
+        t, rows = "Grants Skill: Level # Unleash", [("釋放", "賦予技能: 等級 # 釋放"), ("釋放", "賦予技能：釋放")]
+        words = sb.Words(Other(granted=lambda skill: rows if skill == "Unleash" else [], known={t: [z for _, z in rows]}))
+        with mock.patch.dict(NAMES["gems"], SkillGemUnleash="Unleash"), mock.patch.object(sb, "modifiers", lambda wanted=(): {t: {}}), mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 20}}):
+            s = sb.modifier(words, t)
+        self.assertEqual([bool(re.search(s, z)) for z in ("賦予技能: 等級 11 釋放", "賦予技能：釋放", "賦予技能：分解")], [True, True, False], s)
+
     def test_one_of_two_skills_with_the_level_on_either_side(self):
         line, skills = "Gewährt Fertigkeit: {}".format, {"Discipline": "Disziplin", "Malice": "Bosheit"}
         both = {n: [(z, line(f"Stufe # {z}")), (z, line(f"{z} Stufe #"))] for n, z in skills.items()}

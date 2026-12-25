@@ -400,10 +400,11 @@ def _skill(words: Words, skills: list[tuple[str, str]], lines: list[str], same: 
     “Blink” and “Sand Blink”, each line needs a piece of its own."""
     others, out = "\n".join(f"^{z}$" for z in lines if z not in same.union(*skills)), []
     for name in dict.fromkeys(n for n, _ in skills):
-        if piece := next((p for p in _pieces(f" {name}", min(SHORTEST, len(name) + 1)) if not _found(p, others) and not words.in_a_name(p)), None):
+        mine = [f"^{z}$" for n, z in skills if n == name]  # “賦予技能: 等級 # 釋放” and “賦予技能：釋放”: the blank is only in one of them
+        if piece := next((p for p in _pieces(f" {name}", min(SHORTEST, len(name) + 1)) if all(p in z for z in mine) and not _found(p, others) and not words.in_a_name(p)), None):
             out.append(_regex(piece))
             continue
-        for line in (f"^{z}$" for n, z in skills if n == name):
+        for line in mine:
             if not (piece := next((p for p in _pieces(line, len(name), True) if name in p and not _found(p, others)), None)):
                 return None
             out.append(_regex(piece).replace("\\d", "\\d+"))
