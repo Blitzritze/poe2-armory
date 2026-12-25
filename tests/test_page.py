@@ -946,6 +946,16 @@ class Advisor(Page):
             return [lists, AI.models.ollama];""", [{}, {"running": True, "text": "a big one"}, {"running": True, "text": "a big one"}, {"running": False, "text": "ready"}, {"running": False}], [{}, {}])
         self.assertEqual(done, [[[None], None], [[], ["a small one"]]])
 
+    def test_ollama_that_has_just_been_installed(self):
+        """“Ollama is not installed … Then continue here.” stayed there after you had installed it, and nothing on the page looked again."""
+        done = self.run_page("ai.js", ["aiOllama", "loadAi"], r"""
+            const boxes = {}, $ = n => boxes[n] ??= {}, L = x => `${x}`, LS = x => x, esc = x => x, aiImages = () => '', said = [], aiMessage = x => said.push(x), renderAi = () => { fields = aiOllama({ model: '' }); };
+            let fields = '', installed = false, gone = false; const AI = { d: null, models: {}, shown: 'ollama' };
+            const api = async () => { if (gone) throw new Error('The app is gone.'); return { provider: 'claude', ollama: { installed, running: false, recommended: [] } }; };
+            const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]), press = () => { const what = fields.match(/data-ai="(\w+)"/)?.[1]; return click({ target: { closest: () => ({ dataset: { ai: what } }) } }).then(() => what); };
+            return loadAi().then(async () => { said.length = 0; const first = await press(); gone = true; await press(); gone = false; installed = true; await press(); return [first, said, fields.match(/data-ai="(\w+)"/)[1]]; });""", 1)
+        self.assertEqual(done, [["ollama_check", ["One moment", "", "One moment", "The app is gone.", "One moment", ""], "start_ollama"]])
+
     def test_a_suitability_test_that_fails_at_once(self):
         """Without a connection all six tasks fail before the page asks for the state again. It never saw the test running, and the result of the one before stayed: “6 of 6 passed”."""
         done = self.run_page("ai.js", ["aiState"], r"""

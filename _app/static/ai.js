@@ -38,6 +38,7 @@ async function loadAi(fresh) {
     AI.shown = AI.shown || AI.d.provider;
     renderAi();
     if (first) aiMessage('');
+    return true;
   } catch (e) { aiMessage(e.message, 'error'); }
 }
 const aiMessage = (t, cls = 'quiet') => { $('#ai-message').innerHTML = t ? `<span class="${cls}">${esc(t)}</span>` : ''; };
@@ -80,7 +81,7 @@ function aiOllama(a) {
   const o = AI.d.ollama, l = AI.models.ollama || [];
   let h = '';
   if (!o.installed && !o.running) {
-    h += L('<div class="note">Ollama is not installed. It is free: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>. Then continue here.</div>');
+    h += L('<div class="note">Ollama is not installed. It is free: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>. Then continue here.</div>') + `<div class="ai-row"><button class="button small" data-ai="ollama_check">${L('Check again')}</button></div>`;
   } else if (!o.running) {
     h += L('<div class="ai-row"><button class="button small gold" data-ai="start_ollama">Start Ollama</button><span class="quiet">installed, not running right now</span></div>');
   } else {
@@ -172,6 +173,7 @@ const aiClick = async e => {
     else if (what === 'subscription_sign_in') { AI.models[AI.shown] = null; await aiDo({ action: what }, L('Sign in in the new window, then click “Check again”.')); }
     else if (what === 'subscription_check') await aiDo({ action: what }, '');
     else if (what === 'models') { aiMessage(L('Loading models'), 'thinking'); if (await loadAiModels()) aiMessage(''); }
+    else if (what === 'ollama_check') { aiMessage(L('One moment'), 'thinking'); if (await loadAi()) aiMessage(''); }
     else if (what === 'start_ollama') { AI.models.ollama = null; if (await aiDo({ action: what }, L('Ollama is running.'))) await loadAiModels(); }
     else if (what === 'pull_ollama') {
       const m = b.dataset.model || $('#ai-ollama-name').value.trim();
