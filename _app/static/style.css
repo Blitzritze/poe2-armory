@@ -511,9 +511,13 @@ input[type=checkbox] { accent-color: #b8914e; }
 .eg-why { display: block; }
 .eg-important { color: var(--gold); }
 .eg-map-active { display: grid; grid-template-columns: 1fr auto auto auto; gap: 22px; padding-bottom: 8px; border-bottom: 1px solid #2e261b; }
+#eg-list, #eg-map-now, #eg-map-list { container-type: inline-size; } #eg-map-list { overflow-x: auto; }
+@container (max-width: 380px) { .eg-map-active { grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 14px; } .eg-map-active > :first-child { grid-column: 1 / -1; } }
+.eg-check, .eg-item { overflow-wrap: anywhere; } @container (max-width: 300px) { .eg-item { grid-template-columns: minmax(0, 1fr); } .eg-item > .button-group { justify-self: end; } }
 .eg-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
 .eg-table th { text-align: left; color: var(--gold); font-weight: 600; border-bottom: 1px solid #3a3020; padding: 2px 6px; }
 .eg-table td { border-bottom: 1px solid #241d15; padding: 2px 6px; }
+@container (max-width: 380px) { .eg-table th, .eg-table td { padding: 2px 3px; } }
 .eg-h { margin: 12px 0 6px; color: var(--gold); font-variant: small-caps; font-weight: 600; }
 .eg-rules { display: flex; flex-wrap: wrap; gap: 4px; }
 .ws-rule { font-size: 12px; border-radius: 10px; padding: 0 8px; border: 1px solid; }

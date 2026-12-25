@@ -216,6 +216,13 @@ class Styles(unittest.TestCase):
         for box in (r"\.search-builder", "#sb-result"):
             self.assertRegex(css, rf"\n{box} \{{[^}}]*display: grid; grid-template-columns: minmax\(0, 1fr\);", "otherwise the longest word makes it wider than its card")
 
+    def test_the_endgame_in_a_narrow_window(self):
+        """In a window of 380 pixels the deaths and items of the running map were 67 pixels and the last columns of the list 105 pixels outside of their window. So were long words of the checklist and its buttons."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\n#eg-list, #eg-map-now, #eg-map-list \{ container-type: inline-size; \} #eg-map-list \{ overflow-x: auto; \}\n")
+        self.assertRegex(css, r"\n@container \(max-width: \d+px\) \{ \.eg-map-active \{ grid-template-columns: repeat\(3, auto\);[^}]*\} \.eg-map-active > :first-child \{ grid-column: 1 / -1; \} \}")
+        self.assertRegex(css, r"\n\.eg-check, \.eg-item \{ overflow-wrap: anywhere; \} @container \(max-width: \d+px\) \{ \.eg-item \{ grid-template-columns: minmax\(0, 1fr\); \}")
+
     def test_the_weapon_sets_end_before_the_gloves(self):
         """With Manifold Master there is a third button. In a window of 1366 pixels it stood 5 pixels below the gloves, in narrow ones already the second did."""
         css, slots = (STATIC / "style.css").read_text(encoding="utf-8"), json.loads((STATIC / "layout/inventory.json").read_text(encoding="utf-8"))["slots"]
