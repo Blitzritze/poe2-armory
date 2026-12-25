@@ -30,7 +30,7 @@ async function api(path, data, retry = true) {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(data),
   };
   if (data !== undefined) running++;
-  const r = await fetch(path, opt).finally(() => { if (data !== undefined) running--; });
+  const r = await fetch(path, opt).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
   if (r.status === 403 && data !== undefined && retry) {
     // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
@@ -826,7 +826,9 @@ function isBusy() {
 }
 async function poll(force) {
   try {
-    const j = await api('/api/state');
+    const n = poll.asked = (poll.asked || 0) + 1, j = await api('/api/state');
+    if (n <= poll.newest) return force && poll(true);  // it was on its way while something was saved, or a newer one was faster: what is new would be gone again
+    poll.newest = n;
     if (j.language && j.language !== window.LANGUAGE.key && !isBusy()) { location.reload(); return; } // changed in another window or in the game
     if (j.update?.version !== window.LANGUAGE.version && !document.querySelector('dialog[open]')) { location.reload(); return; } // another version of the app is running
     if (window.setupState) window.setupState(j);

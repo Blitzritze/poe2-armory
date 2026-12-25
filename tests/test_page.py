@@ -784,7 +784,7 @@ class Busy(Page):
         """The page follows another language as soon as nothing gets lost. “… is calculating” in a tab nobody looks at and the check of the game data held it back, the first one for ever."""
         shown = self.run_page("app.js", ["api", "isBusy"], """
             const window = { TOKEN: 't' }, WHOSE = {}, L = x => x, LS = L, aiReady = async () => true, answers = [], out = [], document = { querySelector: s => (s.includes('.thinking') ? {} : null) };
-            let running = 0, gameTexts = 'en', IN_GAME = {}, NAMES = {};
+            let running = 0, gameTexts = 'en', IN_GAME = {}, NAMES = {}; const poll = {};
             const fetch = (path, o) => new Promise(done => answers.push(error => done({ ok: !error, status: 200, json: async () => (error ? { error } : {}) })));
             const wait = () => new Promise(done => setTimeout(done, 5)), note = () => out.push(isBusy());
             return (async () => {
@@ -794,6 +794,28 @@ class Busy(Page):
               return out;
             })();""", 1)[0]
         self.assertEqual(shown, [False, False, False, True, False, True, False])
+
+
+class State(Page):
+    """The page asks the app every two seconds, and after everything it has saved."""
+
+    def test_an_answer_that_comes_late(self):
+        """It was on its way while a goal was added: the goal was there, gone again, and back with the next question.
+
+        “ask” and “ask again” (also draws what is the same), “save”, “outside” = another page changes something, a number = this request is answered."""
+        done = self.run_page("app.js", ["api", "poll"], r"""
+            const drawn = [], sent = [], window = { LANGUAGE: {}, watchLoading() {} }, document = {}, TREE = {}, WHOSE = {}, IN_GAME = {}, box = { classList: { contains: () => false } }, $ = () => box, L = x => x, LS = x => x;
+            for (const n of ['tellRepaired', 'renderHeader', 'renderCharacter', 'renderInventory', 'renderBuild', 'renderGuideGear', 'renderStash', 'renderQuests', 'renderPatch', 'renderSettings', 'lootInfo', 'renderUpdate']) globalThis[n] = () => {};
+            let saved = 0, S, stateText = '', dropsHash, running = 0, gameTexts; window.loadCraft = () => {}; globalThis.renderGoals = () => drawn.push(S.saved);
+            globalThis.fetch = (path, opt) => new Promise(done => { if (opt.method) saved++; const j = opt.method ? {} : { saved, status: {}, char: {} }; sent.push(() => done({ ok: true, status: 200, json: async () => j })); });
+            return (async () => {
+                for (const x of given) {
+                    if (x === 'ask' || x === 'ask again') poll(x !== 'ask'); else if (x === 'save') api('/api/goals', {}); else if (x === 'outside') saved++; else sent[x - 1]?.();
+                    await new Promise(done => setTimeout(done, 1));
+                }
+                return [drawn, sent.length, running];
+            })();""", ["ask", 1, "save", 2, "ask", 3], ["ask", "save", 2, 1, "ask", 3], ["ask", "outside", "ask", 2, 1], ["ask", "outside", "ask", 1, 2], ["ask again", "save", 2, 1, 3], ["ask again", "outside", "ask", 2, 1, 3], ["ask", 1, "ask", 2, "ask again", 3])
+        self.assertEqual(done, [[[0, 1], 3, 0], [[1], 3, 0], [[1], 2, 0], [[0, 1], 2, 0], [[1], 3, 0], [[1, 1], 3, 0], [[0, 0], 3, 0]])
 
 
 class SmallChanges(Page):
