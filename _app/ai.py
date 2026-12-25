@@ -297,6 +297,11 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
+def _dict(x) -> dict:
+    """Part of an answer that should be an object. Services can send anything there."""
+    return x if isinstance(x, dict) else {}
+
+
 def _json(url: str, data: dict | None = None, key: str = "", timeout: float = 30) -> dict:
     header = {"User-Agent": UA, "Accept": "application/json"}
     if key:
@@ -657,17 +662,26 @@ def pull_ollama(m: str) -> None:
     def run() -> None:
         try:
             req = urllib.request.Request(ollama_url() + "/api/pull", data=json.dumps({"model": m}).encode(), headers={"Content-Type": "application/json", "User-Agent": UA})
-            parts: dict = {}
-            with _OPENER.open(req, timeout=600) as r:
-                for line in r:
-                    x = json.loads(line)
-                    if x.get("error"):
-                        raise AiError(str(x["error"])[:300])
-                    if x.get("total"):
-                        parts[x.get("digest")] = (x.get("completed") or 0, x["total"])
-                        finished, whole = (sum(t[i] for t in parts.values()) for i in (0, 1))
-                        sizes = _sizes(f"{finished / 1e9:.1f} of {whole / 1e9:.1f} GB")
-                        PROGRESS.update(text=f"{m}: {sizes}", percent=round(100 * finished / whole))
+            parts, x = {}, {}
+            try:
+                with _OPENER.open(req, timeout=600) as r:
+                    for line in r:
+                        x = _dict(json.loads(line))
+                        if x.get("error"):
+                            raise AiError(str(x["error"])[:300])
+                        if x.get("total"):
+                            parts[x.get("digest")] = (x.get("completed") or 0, x["total"])
+                            finished, whole = (sum(t[i] for t in parts.values()) for i in (0, 1))
+                            sizes = _sizes(f"{finished / 1e9:.1f} of {whole / 1e9:.1f} GB")
+                            PROGRESS.update(text=f"{m}: {sizes}", percent=round(100 * finished / whole))
+            except urllib.error.HTTPError as e:
+                raise AiError(_error_text(e) or str(e)) from None
+            except (http.client.HTTPException, ConnectionError, ValueError):
+                x = {}
+            except OSError as e:
+                raise _not_reachable("ollama", e) from None
+            if x.get("status") != "success":  # the last line of a complete download. Between two lines a connection breaks off without an error
+                raise AiError("Ollama: the connection broke off")
             _OLLAMA_INFO.pop(m, None)
             set_model("ollama", m)
             PROGRESS.update(running=False, text=f"{m} is ready.", percent=100)

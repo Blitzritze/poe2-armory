@@ -1,4 +1,5 @@
 """Which models the app offers: the ones the program of the provider lists, otherwise those from its manual. No program is started here."""
+import http.client
 import http.server
 import json
 import os
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -81,7 +83,7 @@ class Models(unittest.TestCase):
             self.assertEqual([(m["id"], m["name"], m["image"]) for m in ai.models("mistral")], [("large", "LARGE", True), ("small", "SMALL", False)])
 
     def test_the_name_of_a_local_model_stays_during_its_download(self):
-        lines = [json.dumps({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}).encode()]
+        lines = [json.dumps(x).encode() for x in ({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}, {"status": "success"})]
         answer, seen = mock.MagicMock(), []
         answer.__enter__.return_value = lines
         with mock.patch.object(ai, "PROGRESS", mock.MagicMock(update=lambda **k: seen.append(k.get("text")), get=lambda *a: None)), \
@@ -89,6 +91,28 @@ class Models(unittest.TestCase):
                 mock.patch.object(ai._OPENER, "open", mock.Mock(return_value=answer)), mock.patch.object(ai.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
             ai.pull_ollama("qwen3.5:9b")
         self.assertEqual(seen, ["qwen3.5:9b is being prepared", "qwen3.5:9b: 1.2 of 6.6 GB", "qwen3.5:9b is ready."])
+
+    def test_a_download_that_breaks_off(self):
+        """It was “ready” with 1.2 of 6.6 GB, and the app chose the model"""
+        part, done = (json.dumps(x).encode() + b"\n" for x in ({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}, {"status": "success"}))
+
+        def lines(*those):
+            for z in those:
+                if isinstance(z, Exception):
+                    raise z
+                yield z
+        broke_off, refused = "Download failed: Ollama: the connection broke off", urllib.error.URLError(ConnectionRefusedError())
+        for case, message in (((part, done), None), ((part,), broke_off), ((part, b'{"digest": "a", "to'), broke_off), ((part, http.client.IncompleteRead(b"")), broke_off),
+                              ((part, ConnectionResetError(104, "Connection reset by peer")), broke_off), ((), broke_off), ((b"[]\n",), broke_off),
+                              ((part, TimeoutError("timed out")), "Download failed: Ollama (local) did not answer in time."),
+                              ((refused,), "Download failed: Ollama is not running. Click “Start Ollama” in the AI settings."),
+                              ((part, b'{"error": "no space left on device"}\n'), "Download failed: no space left on device")):
+            answer, chosen, progress = mock.MagicMock(), mock.Mock(), {}
+            answer.__enter__.return_value = lines(*case)
+            with mock.patch.object(ai, "PROGRESS", progress), mock.patch.object(ai, "ollama_status", lambda: {"running": True}), mock.patch.object(ai, "set_model", chosen), \
+                    mock.patch.object(ai._OPENER, "open", mock.Mock(return_value=answer)), mock.patch.object(ai.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
+                ai.pull_ollama("qwen3.5:9b")
+            self.assertEqual((progress["running"], progress.get("error"), chosen.called), (False, message, message is None), case)
 
     def test_sizes_with_the_decimal_sign_of_the_language(self):
         """“4,3B” and “6,6 GB” were written with a comma in every language, also in English."""
