@@ -960,10 +960,21 @@ class Advisor(Page):
         """Without a connection all six tasks fail before the page asks for the state again. It never saw the test running, and the result of the one before stayed: “6 of 6 passed”."""
         done = self.run_page("ai.js", ["aiState"], r"""
             const boxes = {}, $ = n => boxes[n] ??= { setAttribute() {} }, L = x => `${x}`, LS = x => x, esc = x => x, aiLocalText = () => '', document = { documentElement: { classList: { toggle: (_, on) => on } } };
-            const AI = { d: { provider: 'own' }, models: {}, wasRunning: false, off: false }, out = [], loadAi = () => out.push('the result'), aiMessage = () => {}, aiDo = async d => { out.push(d.action); await null; };
+            const AI = { d: { provider: 'own' }, models: {}, wasRunning: false, off: false }, out = [], loadAi = () => out.push('the result'), aiMessage = () => {}, aiDo = async d => { out.push(d.action); await null; return true; };
             const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]);
             return click({ target: { closest: () => ({ dataset: { ai: 'test' } }) } }).then(() => { aiState({ progress: { running: false, text: '0 of 6 passed' } }); aiState({ progress: {} }); return out; });""", 1)
         self.assertEqual(done, [["test", "the result"]])
+
+    def test_a_download_that_fails_at_once(self):
+        """With a wrong name it failed before the page asked for the state again, and “The download is running” stayed below “Download failed”. But the reason why nothing began has to stay."""
+        done = self.run_page("ai.js", ["aiState"], r"""
+            const boxes = { '#ai-ollama-name': { value: ' a b ' } }, $ = n => boxes[n] ??= { setAttribute() {} }, L = x => `${x}`, LS = x => x, esc = x => x, aiLocalText = () => '', document = { documentElement: { classList: { toggle: (_, on) => on } } };
+            const AI = { d: { provider: 'ollama' }, models: {}, wasRunning: false, off: false }, loadAi = () => {}; let said = '';
+            const aiMessage = x => { said = x; }, aiDo = async (_, ok) => { await null; said = given.refused || ok; return !given.refused; };
+            const click = eval(code.match(/const aiClick = (async e => \{[^]*?\n\});/)[1]);
+            return click({ target: { closest: () => ({ dataset: { ai: given.what } }) } }).then(() => { aiState({ progress: { running: false, error: given.error } }); aiState({ progress: {} }); return said; });""",
+            {"what": "pull_ollama", "error": "Download failed"}, {"what": "pull_ollama", "refused": "The model name contains invalid characters."}, {"what": "test", "refused": "A download or test is already running."})
+        self.assertEqual(done, ["", "The model name contains invalid characters.", "A download or test is already running."])
 
     def test_a_goal_that_cannot_be_saved(self):
         """The tick stayed on the page although it was not saved, and a new goal you had typed was gone."""
