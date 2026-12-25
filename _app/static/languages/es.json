@@ -2318,6 +2318,7 @@
     "Buy: {0}": "Comprar: {0}",
     "Craft: {0}": "Craftear: {0}",
     "Keep: {0}": "Guardar: {0}",
+    "Discard: {0}": "Descartar: {0}",
     "Run: {0}": "Jugar: {0}",
     "Reroll: {0}": "Rerollear: {0}",
     "The passive tree in the code is from version {0} of the game, the app uses {1}. It is left out.": "El árbol de pasivas del código es de la versión {0} del juego, la app usa la {1}. Se omite.",

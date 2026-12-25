@@ -2148,13 +2148,15 @@ _ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+\**([^*\n]+?)\** *$")
 
 
 def answer_text(answer: str) -> str:
-    """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins."""
+    """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins.
+
+    Already in the language of the app: the overlay looks up a message as a whole and does not know one with several verdicts."""
     by_verdict, d = {}, dictionary()
     for name, word in _ITEM_VERDICT.findall(answer):
         v = translation.canonical(word.strip(" .:"))
         if v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE):
             by_verdict.setdefault(v, []).append(d.shown(name.strip("*_` ")) if d else name.strip("*_` "))
-    parts = [f"{v}: {', '.join(by_verdict[v])}" for v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE) if v in by_verdict]
+    parts = [translation.ls(f"{v}: {', '.join(by_verdict[v])}") for v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE) if v in by_verdict]
     if parts:
         return " · ".join(parts)[:260]
     plain = re.sub(r"[*_`#>]|^\s*[-\d.]+\s+", "", answer, flags=re.M)

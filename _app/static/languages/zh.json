@@ -2318,6 +2318,7 @@
     "Buy: {0}": "購買：{0}",
     "Craft: {0}": "製作：{0}",
     "Keep: {0}": "保留：{0}",
+    "Discard: {0}": "丟棄：{0}",
     "Run: {0}": "直接打：{0}",
     "Reroll: {0}": "重洗：{0}",
     "The passive tree in the code is from version {0} of the game, the app uses {1}. It is left out.": "代碼裡的天賦樹來自遊戲版本 {0}，程式使用 {1}，所以略過。",

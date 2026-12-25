@@ -1,4 +1,5 @@
 """The message when the AI has answered. Run: python -m unittest discover tests"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import server  # noqa: E402
+import translation  # noqa: E402
 
 CHECK = """### Frosted Pearl Ring of the Newt
 **Craft**
@@ -35,6 +37,17 @@ class Answers(unittest.TestCase):
 
     def test_in_the_language_of_the_app(self):
         self.assertEqual(server.answer_text("### Ring\n**Anlegen**\n- gut"), "Equip: Ring")
+
+    def test_every_verdict_is_translated(self):
+        """The overlay looks up a message as a whole, so with two verdicts the second one stayed English, and “Discard” in any case"""
+        self.addCleanup(translation.activate, translation.code())
+        verdicts = (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE)
+        answer = "\n\n".join(f"### Item {n}\n**{v}**\n- why" for n, v in enumerate(verdicts))
+        for code in ("en", "de", "es", "fr", "ja", "ko", "pt", "ru", "th", "tr", "zh"):
+            translation.activate(code)
+            with self.subTest(code):
+                found = [re.split(r"\s?[:：]\s?", part) for part in server.answer_text(answer).split(" · ")]
+                self.assertEqual(found, [[translation.word(v), f"Item {n}"] for n, v in enumerate(verdicts)])
 
     def test_without_verdicts(self):
         self.assertEqual(server.answer_text("## Next\n1. **Do** this:\n- first `a`"), "Next Do this: first a")

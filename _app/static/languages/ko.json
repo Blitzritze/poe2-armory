@@ -2318,6 +2318,7 @@
     "Buy: {0}": "구매: {0}",
     "Craft: {0}": "제작: {0}",
     "Keep: {0}": "킵: {0}",
+    "Discard: {0}": "버리기: {0}",
     "Run: {0}": "돌기: {0}",
     "Reroll: {0}": "리롤: {0}",
     "The passive tree in the code is from version {0} of the game, the app uses {1}. It is left out.": "코드의 패시브 트리는 게임 버전 {0}의 것이고 앱은 {1}을(를) 씁니다. 그래서 제외했습니다.",
