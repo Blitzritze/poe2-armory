@@ -26,7 +26,7 @@ function aiState(k) {
   $('#ai-progress').innerHTML = l.running ? `<span class="thinking">${esc(LS(l.text))}</span><div class="ai-progress"><i style="width:${l.percent || 0}%"></i></div>`
     : l.error ? `<span class="error">${esc(LS(l.error))}</span>` : l.text ? `<span class="quiet">${esc(LS(l.text))}</span>`
     : k.missing ? `<span class="warning">${esc(LS(k.missing))}</span>` : '';
-  if (AI.wasRunning && !l.running) loadAi();
+  if (AI.wasRunning && !l.running) { AI.models.ollama = null; loadAi(); }  // with the model that has just been downloaded
   AI.wasRunning = !!l.running;
 }
 

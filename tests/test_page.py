@@ -925,6 +925,15 @@ class Advisor(Page):
             return click({ target: {} }).then(() => out);""", "#question-send", "#overall-advisor")
         self.assertEqual(done, [["/api/ai/question", "earlier answers"], ["/api/ai/overall", "earlier answers"]])
 
+    def test_a_model_that_has_been_downloaded(self):
+        """The list of the models on this PC was loaded when the download began. At its end the new one was missing: “please choose” instead of its name, and the button to download it was still there."""
+        done = self.run_page("ai.js", ["aiState"], r"""
+            const boxes = {}, $ = n => boxes[n] ??= { setAttribute() {} }, L = x => `${x}`, LS = x => x, esc = x => x, aiLocalText = () => '', document = { documentElement: { classList: { toggle: (_, on) => on } } };
+            const AI = { models: { ollama: ['a small one'] }, wasRunning: false, off: false }, lists = [], loadAi = () => lists.push(AI.models.ollama);
+            for (const progress of given) aiState({ name: 'x', provider: 'Ollama', progress });
+            return [lists, AI.models.ollama];""", [{}, {"running": True, "text": "a big one"}, {"running": True, "text": "a big one"}, {"running": False, "text": "ready"}, {"running": False}], [{}, {}])
+        self.assertEqual(done, [[[None], None], [[], ["a small one"]]])
+
     def test_signed_out(self):
         """Every button first says what is missing. Two let you choose a screenshot before, and the others left “No AI is set up yet.” on the page."""
         for file, boxes in (("skills.js", ["#guide-shot"]), ("character.js", ["#gear-shot", "#char-screenshot"]), ("campaign.js", ["#search-ai", "#search-list"]),
