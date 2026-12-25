@@ -305,7 +305,7 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     first, *more = words.wordings(t)
     same = same.union([first, *more])
     if (not least or "#" not in t) and (skills := words.skill(t)):
-        return _skill([(n.casefold(), z.casefold()) for n, z in skills], words.lines(wanted), same)
+        return _skill(words, [(n.casefold(), z.casefold()) for n, z in skills], words.lines(wanted), same)
     if (out := _line(words, t, first, least, same, wanted)) and more:
         top = str(int(max((everything().get(t) or {}).get("to") or 1, least or 1)))
         out = join([out, *(x for z in more if not re.search(out, z.replace("#", top)) and (x := _line(words, t, z, least, same, wanted)))])
@@ -362,12 +362,12 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
     return min(options, key=len)
 
 
-def _skill(skills: list[tuple[str, str]], lines: list[str], same: set[str]) -> str | None:
+def _skill(words: Words, skills: list[tuple[str, str]], lines: list[str], same: set[str]) -> str | None:
     """The skill of an item. Its level can be in front of its name, behind it or missing, so a piece of the name is best. If another skill has the same word in its name,
     “Blink” and “Sand Blink”, each line needs a piece of its own."""
     others, out = "\n".join(f"^{z}$" for z in lines if z not in same.union(*skills)), []
     for name in dict.fromkeys(n for n, _ in skills):
-        if piece := next((p for p in _pieces(f" {name}", min(SHORTEST, len(name) + 1)) if not _found(p, others)), None):
+        if piece := next((p for p in _pieces(f" {name}", min(SHORTEST, len(name) + 1)) if not _found(p, others) and not words.in_a_name(p)), None):
             out.append(_regex(piece))
             continue
         for line in (f"^{z}$" for n, z in skills if n == name):
