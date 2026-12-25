@@ -302,6 +302,10 @@ def _dict(x) -> dict:
     return x if isinstance(x, dict) else {}
 
 
+def _dicts(x) -> list[dict]:
+    return [z for z in x if isinstance(z, dict)] if isinstance(x, list) else []
+
+
 def _json(url: str, data: dict | None = None, key: str = "", timeout: float = 30) -> dict:
     header = {"User-Agent": UA, "Accept": "application/json"}
     if key:
@@ -323,7 +327,7 @@ def _error_text(e: urllib.error.HTTPError, key: str = "") -> str:
     """Message of the service, without the key."""
     try:
         t = e.read(20_000).decode("utf-8", "replace")
-    except OSError:
+    except (OSError, http.client.HTTPException):
         t = ""
     try:
         j = json.loads(t)
@@ -364,9 +368,9 @@ def _not_reachable(a: str, e: Exception) -> AiError:
 
 # --- Asking ------------------------------------------------------------------------------------------------------
 
-def _without_reasoning(t: str) -> str:
+def _without_reasoning(t) -> str:
     """Some open models write their reasoning into the answer."""
-    return re.sub(r"^.*?</think>", "", re.sub(r"<think>.*?</think>", "", t or "", flags=re.S), flags=re.S).strip()
+    return re.sub(r"^.*?</think>", "", re.sub(r"<think>.*?</think>", "", t if isinstance(t, str) else "", flags=re.S), flags=re.S).strip()
 
 
 def claude_exe() -> str:
@@ -448,19 +452,19 @@ def _openai(a: str, prompt: str, system: str, image: Path | None, timeout: int, 
             raise _not_reachable(a, e) from None
         except json.JSONDecodeError:
             raise AiError(f"{on['name']} did not send a valid answer.") from None
-    w = (j.get("choices") or [{}])[0]
+    w = (_dicts(j.get("choices")) or [{}])[0]
     if w.get("error") or j.get("error"):
         f = w.get("error") or j["error"]
         raise AiError(f"{on['name']}: {str(f.get('message') if isinstance(f, dict) else f)[:300]}")
-    t = (w.get("message") or {}).get("content") or ""
+    t = _dict(w.get("message")).get("content")
     if isinstance(t, list):  # some services separate reasoning and text
-        t = "".join(x.get("text") or "" for x in t if isinstance(x, dict) and x.get("type") == "text")
+        t = "".join(x["text"] for x in _dicts(t) if x.get("type") == "text" and isinstance(x.get("text"), str))
     t = _without_reasoning(t)
     if w.get("finish_reason") == "content_filter":
         raise AiError(f"{on['name']} blocked the answer with its content filter.")
     if not t:
         raise AiError(f"{on['name']} sent an empty answer" + (" (its reasoning used up all the space)." if w.get("finish_reason") == "length" else "."))
-    u = j.get("usage") or {}
+    u = _dict(j.get("usage"))
     return {"answer": t + (f"\n\n_({translation.word('Answer was cut off at the length limit.')})_" if w.get("finish_reason") == "length" else ""),
             "costs": u.get("cost"), "duration_ms": round((time.monotonic() - start) * 1000),
             "token": [u.get("prompt_tokens"), u.get("completion_tokens")]}
@@ -480,8 +484,8 @@ def ollama_info(m: str) -> dict:
     """Capabilities (vision, thinking) and maximum context length of a model."""
     if m not in _OLLAMA_INFO:
         j = _json(ollama_url() + "/api/show", {"model": m}, timeout=15)
-        lang = next((v for k, v in (j.get("model_info") or {}).items() if k.endswith(".context_length")), None)
-        g = re.fullmatch(r"([\d.]+)([MBT])", str((j.get("details") or {}).get("parameter_size") or ""))
+        lang = next((v for k, v in _dict(j.get("model_info")).items() if k.endswith(".context_length")), None)
+        g = re.fullmatch(r"([\d.]+)([MBT])", str(_dict(j.get("details")).get("parameter_size") or ""))
         _OLLAMA_INFO[m] = {"capabilities": j.get("capabilities") or [], "context": lang,
                            "size": float(g.group(1)) * {"M": .001, "B": 1, "T": 1000}[g.group(2)] if g else None}
     return _OLLAMA_INFO[m]
@@ -515,7 +519,7 @@ def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_ans
         raise AiError("Ollama did not send a valid answer.") from None
     if (j.get("prompt_eval_count") or 0) >= ctx - 1:
         raise AiError(f"The request does not fit into the context length ({ctx} tokens), the result would be unreliable.")
-    t = _without_reasoning((j.get("message") or {}).get("content") or "")
+    t = _without_reasoning(_dict(j.get("message")).get("content"))
     if not t:
         raise AiError(f"{m} sent an empty answer.")
     return {"answer": t + (f"\n\n_({translation.word('Answer was cut off at the length limit.')})_" if j.get("done_reason") == "length" else ""),
@@ -560,11 +564,11 @@ def models(a: str) -> list[dict]:
     try:
         if a == "ollama":
             out = []
-            for x in _json(ollama_url() + "/api/tags", timeout=10).get("models", [])[:40]:
+            for x in [m for m in _dicts(_json(ollama_url() + "/api/tags", timeout=10).get("models")) if m.get("name")][:40]:
                 capable = ollama_info(x["name"])["capabilities"]
                 if "completion" in capable or not capable:
                     out.append({"id": x["name"], "name": x["name"], "image": "vision" in capable,
-                                "info": _sizes(f"{(x.get('details') or {}).get('parameter_size', '')} · {x.get('size', 0) / 1e9:.1f} GB")})
+                                "info": _sizes(f"{_dict(x.get('details')).get('parameter_size', '')} · {(x.get('size') or 0) / 1e9:.1f} GB")})
             return out
         if not key and not on.get("key_optional") and a != "openrouter":
             raise AiError(f"The API key for {on['name']} is missing.")
@@ -576,7 +580,7 @@ def models(a: str) -> list[dict]:
     except json.JSONDecodeError:
         raise AiError(f"{on['name']} did not send a model list.") from None
     out = []
-    for x in j.get("data") or []:
+    for x in _dicts(j.get("data")):
         i = str(x.get("id") or "").removeprefix("models/")
         capable, architecture = x.get("capabilities") or {}, x.get("architecture") or {}
         if not i or (isinstance(capable, dict) and capable.get("completion_chat") is False):

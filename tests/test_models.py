@@ -150,14 +150,21 @@ class WithoutAnAnswer(unittest.TestCase):
         body = self.body = {}
 
         class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
             def do_POST(self):
-                self.rfile.read(int(self.headers["Content-Length"]))
-                text, missing = (b'{"capabilities": ["completion"]}', 0) if self.path == "/api/show" else (body["text"], body["missing"])
-                self.send_response(200)
-                self.send_header("Content-Length", str(len(text) + missing))
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                text, missing, code = (b'{"capabilities": ["completion"]}', 0, 200) if self.path == "/api/show" else (body["text"], body["missing"], body["code"])
+                self.send_response(code)
+                if code == 200:
+                    self.send_header("Content-Length", str(len(text) + missing))
+                else:  # in pieces, and the last one does not come
+                    self.send_header("Transfer-Encoding", "chunked")
+                    text = b"%x\r\n" % (len(text) + 50) + text
                 self.end_headers()
                 self.wfile.write(text)
                 self.close_connection = True
+            do_GET = do_POST
 
             def log_message(self, *a):
                 pass
@@ -172,8 +179,8 @@ class WithoutAnAnswer(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def message(self, ask, text, missing=0):
-        self.body.update(text=text, missing=missing)
+    def message(self, ask, text, missing=0, code=200):
+        self.body.update(text=text, missing=missing, code=code)
         with self.assertRaises(ai.AiError) as e:
             ask()
         return str(e.exception)
@@ -183,6 +190,20 @@ class WithoutAnAnswer(unittest.TestCase):
         for case in ((b'{"choices": [{"message": {"content": "Eq', 40), (b"", 0), (b"\xff\xfe\x80{}", 0), (b"<html>Sign in to the Wi-Fi</html>", 0), (b"[]", 0), (b"null", 0)):
             self.assertEqual(self.message(own, *case), "Own server (e.g. LM Studio) did not send a valid answer.", case)
             self.assertEqual(self.message(ollama, *case), "Ollama did not send a valid answer.", case)
+        for ask in (own, ollama, lambda: ai.models("own"), lambda: ai.models("ollama")):
+            self.assertRegex(self.message(ask, b'{"error": "x', code=400), "^(Own server .*reports error 400: |Ollama: 400|Ollama .*reports error 400: )$")
+
+    def test_an_answer_of_another_service(self):
+        """It is JSON, but has another shape"""
+        own, ollama = (lambda: ai._openai("own", "Question", "Rules", None, 10, False)), (lambda: ai._ollama("Question", "Rules", None, 10, False))
+        for text in (b'{"message": "hello"}', b'{"message": ["hello"]}', b'{"message": {"content": {"a": 1}}}', b'{"choices": [null]}', b'{"choices": {"a": 1}}',
+                     b'{"choices": [{"message": "hello"}]}', b'{"choices": [{"message": {"content": [{"type": "text", "text": 5}, "x"]}}], "usage": [1]}', b'{"ok": true}'):
+            self.assertEqual(self.message(own, text), "Own server (e.g. LM Studio) sent an empty answer.", text)
+            self.assertEqual(self.message(ollama, text), "small sent an empty answer.", text)
+        for provider, texts in (("own", (b'{"data": "x"}', b'{"data": {"a": 1}}', b'{"data": ["x", null]}')), ("ollama", (b'{"models": null}', b'{"models": {"a": 1}}', b'{"models": ["x", {}]}'))):
+            for text in texts:
+                self.body.update(text=text, missing=0, code=200)
+                self.assertEqual(ai.models(provider), [], text)
 
     def test_claude(self):
         def ask(output, errors=""):
