@@ -67,21 +67,28 @@
   });
   $('#ov-reset').addEventListener('click', () => ov.reset());
 
-  // Record a new hotkey: the next key (with Ctrl/Alt/Shift) becomes the hotkey
-  const KEY_NAMES = { ' ': 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', '+': 'Plus' };
+  // Record a new hotkey: the next key (with Ctrl/Alt/Shift) becomes the hotkey.
+  // Windows is asked for a key by its number, not by its place: on a German keyboard Z lies where others have Y, and the 1 of the number pad is not the 1 above the letters.
+  // For Electron a sign is the key it has on an American keyboard. If it is another one on yours, it cannot be the hotkey
+  const KEY_NAMES = { 32: 'Space', 37: 'Left', 38: 'Up', 39: 'Right', 40: 'Down', 106: 'NumMult', 107: 'NumAdd', 109: 'NumSub', 110: 'NumDec', 111: 'NumDiv' };
+  const SIGNS = { 186: ';:', 187: '=+', 188: ',<', 189: '-_', 190: '.>', 191: '/?', 192: '`~', 219: '[{', 220: '\\|', 221: ']}', 222: '\'"' };  // without and with Shift
+  const keyName = e => {
+    const n = e.keyCode, letter = String.fromCharCode(n);
+    if (/[A-Z0-9]/.test(letter)) return letter;
+    if (n >= 96 && n <= 105) return `Num${n - 96}`;
+    return KEY_NAMES[n] || (e.key.length > 1 ? e.key : SIGNS[n]?.[+e.shiftKey] === e.key ? SIGNS[n][0] : '');
+  };
   $('#ov-hotkey').addEventListener('click', () => {
     const k = $('#ov-hotkey');
     k.classList.add('waiting'); k.textContent = L('Press a key …');
     $('#ov-hotkey-info').textContent = L('Esc cancels. Tip: use a key that is free in the game (e.g. F2 to F7).');
     const capture = async e => {
       e.preventDefault(); e.stopPropagation();
-      if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+      if (['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) return;
       removeEventListener('keydown', capture, true);
       k.classList.remove('waiting');
       if (e.key === 'Escape') { show(); $('#ov-hotkey-info').textContent = L('Click, then press the new key or combination.'); return; }
-      let hotkey = KEY_NAMES[e.key] || (e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key);
-      const parts = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', hotkey].filter(Boolean);
-      const r = await ov.setHotkey(parts.join('+'));
+      const r = await ov.setHotkey([e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', keyName(e)].filter(x => x !== false).join('+'));
       if (r.ok) settings = r.settings;
       $('#ov-hotkey-info').textContent = r.ok ? L('Saved.') : r.error;
       show();
@@ -93,8 +100,7 @@
   const matches = e => {
     const parts = settings.hotkey.split('+'), k = parts.pop().toLowerCase();
     if (e.ctrlKey !== parts.includes('Control') || e.altKey !== parts.includes('Alt') || e.shiftKey !== parts.includes('Shift')) return false;
-    const c = e.code.toLowerCase();
-    return e.key.toLowerCase() === k || c === k || c === 'key' + k || c === 'digit' + k || (k === 'plus' && e.key === '+');
+    return [keyName(e), e.key].some(x => x.toLowerCase() === k) || (k === 'plus' && e.key === '+');
   };
   addEventListener('keydown', e => {
     if (e.defaultPrevented) return;

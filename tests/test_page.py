@@ -800,6 +800,19 @@ class OverlayPanel(Page):
             });""", "", '#tabs [data-tab="settings"]', "#ov-settings")
         self.assertEqual(shown, [[True, False, True, True]] * 3)
 
+    def test_the_key_that_was_pressed(self):
+        """The place of a key was taken for its name: on a German keyboard Ctrl+Z became Ctrl+Y, and Ctrl and the 1 of the number pad the 1 above the letters. The arrows opened
+        the overlay, but did not close it. Electron takes “#” for Shift+3 and “<” for Shift+comma, so on a keyboard that has a key for them another key was the hotkey."""
+        keys = {"F4": ("F4", "F4", 115), "Z on a German keyboard": ("z", "KeyY", 90), "A on a French one": ("a", "KeyQ", 65), "Ф on a Russian one": ("ф", "KeyA", 65), "5": ("5", "Digit5", 53), "1 of the number pad": ("1", "Numpad1", 97),
+                "+ of the number pad": ("+", "NumpadAdd", 107), "↑": ("ArrowUp", "ArrowUp", 38), "Space": (" ", "Space", 32), "` on an American one": ("`", "Backquote", 192), "- on a German one": ("-", "Slash", 189),
+                "# on a German one": ("#", "Backslash", 191), "< on a German one": ("<", "IntlBackslash", 226), "+ on a German one": ("+", "BracketRight", 187), "ü": ("ü", "BracketLeft", 186)}
+        shown = self.run_page("overlay.js", [], self.WORLD + r"""
+            const [key, place, keyCode] = given, e = { key, code: place, keyCode, ctrlKey: true, altKey: false, shiftKey: false, preventDefault() {}, stopPropagation() {} }, press = () => [...page.keydown].forEach(f => f(e));
+            return wait().then(async () => { click('#ov-hotkey'); press(); await wait(); press(); return asked; });""", *keys.values())
+        want = {"F4": "F4", "Z on a German keyboard": "Z", "A on a French one": "A", "Ф on a Russian one": "A", "5": "5", "1 of the number pad": "Num1", "+ of the number pad": "NumAdd", "↑": "Up", "Space": "Space", "` on an American one": "`", "- on a German one": "-"}
+        self.assertEqual({k: x[0] for k, x in zip(keys, shown)}, {k: "Control+" + want.get(k, "") for k in keys})  # nothing behind Ctrl+: the program refuses it
+        self.assertEqual({k: x[1:] for k, x in zip(keys, shown) if k in want}, {k: ["hide"] for k in want})  # and the same key closes the overlay
+
 
 class Card(Page):
     def test_it_appears_for_every_item(self):
