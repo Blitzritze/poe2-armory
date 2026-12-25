@@ -249,5 +249,16 @@ class DamagedAnswers(unittest.TestCase):
         self.assertEqual(server.json_of('```json\n{"points": [{"text": "a"}]}\n```'), {"points": [{"text": "a"}]})
 
 
+class Quitting(unittest.TestCase):
+    def test_ollama_ends_with_the_app(self):
+        """“Quit Armory” ended the app at once, without what is registered for the end: Ollama went on running although only the app had started it."""
+        gone, ollama = [], mock.Mock(poll=lambda: None)
+        with mock.patch.object(ai, "_OLLAMA_PROCESS", ollama), mock.patch.object(server.os, "_exit", gone.append), mock.patch.object(server.time, "sleep"), \
+                mock.patch.object(server.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
+            server.quit_soon()
+        ollama.terminate.assert_called_once_with()
+        self.assertEqual(gone, [0])
+
+
 if __name__ == "__main__":
     unittest.main()

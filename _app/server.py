@@ -5877,6 +5877,7 @@ def quit_soon() -> None:
     """Quits the app shortly after the answer (tray icon “Quit Armory”)."""
     def gone():
         time.sleep(0.4)
+        ai.stop_ollama()  # what belongs to the end of Python does not run with _exit
         os._exit(0)
     threading.Thread(target=gone, daemon=True).start()
 
