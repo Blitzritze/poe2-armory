@@ -130,6 +130,15 @@ class Builder(unittest.TestCase):
         self.assertIn('"!corrupted"', c["rest"])
         self.assertIn('"(broken"', c["rest"])
 
+    def test_items_that_are_not_wanted(self):
+        """“!rare” became “no modifier about rare monsters”, and the new string found the rare items that were not wanted."""
+        mods = [*DATA["pages"]["Bows"]["normal"], *mod("Projectiles deal 20% increased Damage against Rare Enemies", "Offerings have (10-20)% increased Maximum Life")]
+        with mock.patch.dict(DATA["pages"], {"Bows": {"normal": mods}}), mock.patch.dict(DATA, loaded="more"):
+            for term in ("!rare", '"!rarity: rare"', "!rings"):
+                c = sb.read(f'{term} "fire res"', sb.Words())
+                self.assertEqual((c["rest"], [[m["text"] for m in r["mods"]] for r in c["rows"]]), ([term], [[FIRE]]))
+            self.assertEqual([r["not"] for r in sb.read('"!offerings have"', sb.Words())["rows"]], [True])
+
     def test_a_string_that_would_keep_the_app_busy_forever(self):
         """Every letter more takes twice as long, or one repetition after the other. In a process of its own: a single search cannot be interrupted."""
         program = ("import sys, test_search_builder as t; from unittest import mock\n"
