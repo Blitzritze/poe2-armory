@@ -877,10 +877,11 @@ def ai_endgame() -> dict:
         raise RuntimeError("The AI did not deliver a checklist.")
     with LOCK:
         d = read_json(C.endgame, {"checklist": []})
-        done = {x["text"]: x.get("done") for x in d.get("checklist", [])}
+        old = {x["text"]: x for x in d.get("checklist", [])}
         d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x["text"])[:300], "why": str(x.get("why") or "")[:600],
-                            "important": bool(x.get("important")), "done": bool(done.get(str(x["text"])))}
-                           for x in points[:15]]
+                           "important": bool(x.get("important")), "done": bool(old.get(str(x["text"]), {}).get("done")),
+                           "as_goal": bool(old.get(str(x["text"]), {}).get("as_goal"))}
+                          for x in points[:15]]
         d["status"] = now()
         write_json(C.endgame, d)
     ai_history("Endgame checklist", "\n".join(f"- {x['text']} ({x['why']})" for x in d["checklist"]))
@@ -6541,6 +6542,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Entry not found."}, 400)
                     if d.get("action") == "tick":
                         entry["done"] = bool(d.get("done"))
+                    elif d.get("action") == "goal" and entry.get("as_goal"):
+                        pass  # a double click, or another page
                     elif d.get("action") == "goal":
                         z = read_goals()
                         z["goals"].append({"id": secrets.token_hex(4), "text": entry["text"][:300], "done": False, "created": now()})

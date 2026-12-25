@@ -1,7 +1,10 @@
 """The endgame: the rating of a waystone, the map tracker and the checklist. Run: python -m unittest discover tests"""
+import json
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -49,6 +52,38 @@ class Maps(unittest.TestCase):
             self.assertEqual(server.map_current()["name"], "Burial Bog")
             server.game_log_lines([*log, line.format(21, "[SCENE] Set Source [Bog of Burials]")], False)
             self.assertEqual(server.map_current()["name"], "Bog of Burials")
+
+
+class Checklist(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.points = []
+        self.web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=self.web.serve_forever, daemon=True).start()
+        self.addCleanup(self.web.server_close)
+        self.addCleanup(self.web.shutdown)
+        for part in (mock.patch.object(server, "C", server.Paths(Path(folder.name))), mock.patch.dict(server.STATUS, port=self.web.server_address[1]), mock.patch.object(server, "context", lambda *a: ""),
+                     mock.patch.object(server, "endgame_checks", lambda: []), mock.patch.object(server, "state", lambda: {}), mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": json.dumps({"points": self.points})})):
+            part.start()
+            self.addCleanup(part.stop)
+
+    def post(self, action, number=0):
+        entry = server.read_json(server.C.endgame, {})["checklist"][number]
+        request = urllib.request.Request(f"http://127.0.0.1:{self.web.server_address[1]}/api/endgame", json.dumps({"action": action, "id": entry["id"], "done": True}).encode(), {"X-Token": server.TOKEN})
+        with urllib.request.urlopen(request, timeout=10) as r:
+            return json.load(r)["checklist"]
+
+    def test_a_point_is_a_goal_only_once(self):
+        """Every click on “→ Goal” made another goal: a double click, a second page, and the same point in a new list."""
+        self.points = [{"text": "Cap Fire Resistance"}, {"text": "Buy boots"}]
+        server.ai_endgame()
+        for _ in range(2):
+            self.assertEqual([bool(x.get("as_goal")) for x in self.post("goal")], [True, False])
+        again = [bool(x.get("as_goal")) for x in server.ai_endgame()["checklist"]]
+        self.post("goal")
+        self.assertEqual([x["text"] for x in server.read_goals()["goals"]], ["Cap Fire Resistance"])
+        self.assertEqual(again, [True, False], "the new list says so too")
 
 
 if __name__ == "__main__":
