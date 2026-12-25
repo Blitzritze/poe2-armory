@@ -767,6 +767,7 @@ $('#patch-check').addEventListener('click', async e => {
   e.target.disabled = false;
 });
 $('#patch-evaluate').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const k = e.target;
   k.disabled = true; $('#patch-message').innerHTML = L('<span class="thinking">The AI is evaluating the patch notes, this can take a few minutes</span>');
   try {

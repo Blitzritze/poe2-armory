@@ -100,6 +100,7 @@ async function readGuide(picture, button) {
   if (button) button.disabled = false;
 }
 $('#guide-shot').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const picture = await chooseScreenshot(L('It should show the section “Skill Gems” of your guide.'));
   if (picture) readGuide(picture, e.target);
 });

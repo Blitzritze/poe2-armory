@@ -190,6 +190,7 @@ $('#search-list').addEventListener('click', async e => {
   }
   if (b.dataset.search === 'change') return readSearch(s.string, { game: 'en', ...s });
   if (b.dataset.search === 'adapt') {
+    if (!await aiReady()) return;
     b.disabled = true; b.textContent = L('The AI is building the search string');
     try { SEARCHES = (await api('/api/ai/search', { adapt: s.id })).strings; } catch (err) { showMessage(err.message); }
     return renderSearches();
@@ -202,6 +203,7 @@ $('#search-list').addEventListener('click', async e => {
 $('#search-ai').addEventListener('click', async e => {
   const wish = $('#search-wish').value.trim();
   if (!wish) return $('#search-wish').focus();
+  if (!await aiReady()) return;
   e.target.disabled = true;
   $('#search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>');
   try {

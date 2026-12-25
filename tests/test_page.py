@@ -916,6 +916,18 @@ class Advisor(Page):
             return click({ target: {} }).then(() => out);""", "#question-send", "#overall-advisor")
         self.assertEqual(done, [["/api/ai/question", "earlier answers"], ["/api/ai/overall", "earlier answers"]])
 
+    def test_signed_out(self):
+        """Every button first says what is missing. Two let you choose a screenshot before, and the others left “No AI is set up yet.” on the page."""
+        for file, boxes in (("skills.js", ["#guide-shot"]), ("character.js", ["#gear-shot", "#char-screenshot"]), ("campaign.js", ["#search-ai", "#search-list"]),
+                            ("endgame.js", ["#eg-ai", "#eg-search"]), ("app.js", ["#patch-evaluate"])):
+            done = self.run_page(file, [], self.LISTENER + r"""
+                const out = [], page = { value: 'rings', set innerHTML(x) { out.push(x); } }, $ = () => page, L = x => `${x}`, esc = x => x, SEARCHES = [{ id: 'a', string: '"x"' }];
+                const aiReady = async () => { out.push('what is missing'); return false; }, api = async path => { out.push(path); throw new Error('No AI is set up yet.'); };
+                const chooseScreenshot = async () => { out.push('a screenshot'); }, showMessage = x => out.push(x), renderSearches = () => out.push('the list');
+                const button = { closest: () => button, dataset: { search: 'adapt', id: 'a' } };
+                return listener(given, 'click')({ target: button, preventDefault() {} }).then(() => [out, !!button.disabled]);""", *boxes)
+            self.assertEqual(done, [[["what is missing"], False]] * len(boxes), file)
+
 
 class Titles(Page):
     def test_the_title_of_a_check(self):

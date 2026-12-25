@@ -199,6 +199,7 @@ async function readGear(picture, button) {
   if (button) button.disabled = false;
 }
 $('#gear-shot').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const picture = await chooseScreenshot(L('It should show the section “Equipment” of your guide.'));
   if (picture) readGear(picture, e.target);
 });

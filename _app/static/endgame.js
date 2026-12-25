@@ -59,6 +59,7 @@ $('#eg-list').addEventListener('change', async e => {
   renderEndgame();  // also without the tick that could not be saved
 });
 $('#eg-ai').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   e.target.disabled = true;
   $('#eg-message').innerHTML = L('<span class="thinking">The AI is creating the checklist, usually 20–60 seconds</span>');
   try { ENDGAME = await api('/api/ai/endgame', {}); $('#eg-message').innerHTML = ''; renderEndgame(); }
@@ -66,6 +67,7 @@ $('#eg-ai').addEventListener('click', async e => {
   e.target.disabled = false;
 });
 $('#eg-search').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   e.target.disabled = true;
   $('#eg-search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>', 'endgame');
   try {
