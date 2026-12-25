@@ -330,6 +330,19 @@ class App(WithApp):
             with self.subTest(known=known, log=log):
                 self.assertEqual([t["level"] for t in server.read_json(server.C.deaths, {})["deaths"]], levels)
 
+    def test_an_act_is_no_area(self):
+        """The game log names acts in the same way. The next death was noted in “Act 2” then, and the page showed no quests of the area any more."""
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        there, act, slain = ('Generating level 20 area "G2_4_1" with seed 1', "[SCENE] Set Source [Keth]"), "[SCENE] Set Source [Act 2]", ": Briarwen has been slain."
+        server.write_json(server.C.character, {**server.read_char(), "name": "Briarwen", "act": 1})
+        for live in (True, False):
+            with self.subTest(live=live), mock.patch.dict(server.STATUS, area=None):
+                server.C.deaths.unlink(missing_ok=True)
+                server.game_log_lines(lines(*there, act), live)
+                self.assertEqual((server.STATUS["area"], server.read_char()["act"]), ("Keth", 2))
+                server.game_log_lines(lines(slain), True)
+                self.assertEqual(server.read_json(server.C.deaths, {})["deaths"][-1]["area"], "Keth")
+
     def test_an_old_picture(self):
         """Only the newest ones are kept. The one that has just been read is shown nevertheless, and not another one in its place."""
         times = lambda: [x["time"] for x in server.read_json(server.C.deaths, {})["summaries"]]  # noqa: E731

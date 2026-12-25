@@ -384,12 +384,13 @@ def level_reached(level: int, live: bool) -> None:
 
 
 def area_entered(area: str, live: bool) -> None:
-    STATUS["area"] = area
+    m = re.fullmatch(r"Act (\d+)", area)  # no area: you are still where you were
+    if not m:
+        STATUS["area"] = area
     ROOM.everything_closed()
     char = read_char()
     quests = char.get("quests", [])
     act_old = int(char.get("act") or 1)
-    m = re.fullmatch(r"Act (\d+)", area)
     act_new = int(m.group(1)) if m else campaign.TOWN_ACT.get(area)
     # Only the next act: the log does not name the character, a trip with another one must not change anything
     if act_new == act_old + 1:
@@ -982,6 +983,7 @@ def game_log_lines(lines: list[str], live: bool) -> None:
         level_reached(last_level, False)
     if last_area:
         area_entered(last_area, False)
+        STATUS["area"] = place  # an act can be the last line
 
 
 def game_log_loop() -> None:
