@@ -1158,7 +1158,7 @@ class Stash(Page):
     LIST = r"""
         const S = {}, LAYOUT = { tabs: [{ id: 'currency', title: 'Currency' }] }, TAB_COLOUR = {}, stashTab = 'currency', stashAsList = true, L = x => x, LS = L, esc = L, panelWord = L;
         const done = [], stored = { 'Divine Orb': 1, 'Chaos Orb': 5 }, stashAmount = n => stored[n], boxes = {}, $ = n => boxes[n] ??= { contains: x => fields.includes(x) }, listHtml = () => 'list';
-        const field = name => ({ value: `${stored[name]}`, defaultValue: `${stored[name]}`, dataset: { stash: name }, addEventListener(what, f) { this[what] = f; }, focus() { document.activeElement = this; }, select() { done.push('cursor in ' + name); }, closest() { return this; } });
+        const field = name => ({ value: `${stored[name]}`, defaultValue: `${stored[name]}`, dataset: { stash: name }, addEventListener(what, f) { this[what] = f; }, focus() { done.push('cursor in ' + name); }, select() {}, replaceWith(x) { fields[fields.indexOf(this)] = x; }, closest() { return this; } });
         let fields = []; const document = { activeElement: null }, $$ = () => fields.length && boxes['#stash'].innerHTML !== 'list' ? fields : (boxes['#stash'].innerHTML = '', fields = [field('Divine Orb'), field('Chaos Orb')]);
         const shown = () => fields.map(x => x.value).join(' ');
     """
@@ -1175,13 +1175,15 @@ class Stash(Page):
                              [6, "1 7", "poll"]], "with the arrow keys the next number is there before the first is saved")
 
     def test_the_list_goes_on_while_the_cursor_is_in_it(self):
-        """After “Enter” the cursor stays in the field. Whatever you copied in the game then was missing in the list until you clicked somewhere else."""
+        """After “Enter” the cursor stays in the field. Whatever you copied in the game then was missing in the list until you clicked somewhere else.
+        It is the field from before: with the cursor behind the 5 of a new one, 0 did not make 50, but replaced the marked number and left nothing in the stash."""
         r = self.run_page("app.js", ["renderStash"], self.LIST + r"""
             renderStash();
-            if (given.cursor) { document.activeElement = fields[1]; fields[1].value = given.typed; }
+            const mine = fields[1];
+            if (given.cursor) { document.activeElement = mine; mine.value = given.typed; }
             stored['Divine Orb'] = 2; stored['Chaos Orb'] = 6; renderStash();
-            return [shown(), ...done];""", {}, {"cursor": True, "typed": "5"}, {"cursor": True, "typed": "50"})
-        self.assertEqual(r, [["2 6"], ["2 6", "cursor in Chaos Orb"], ["1 50"]], "a number you are typing stays")
+            return [shown(), fields[1] === mine, ...done];""", {}, {"cursor": True, "typed": "5"}, {"cursor": True, "typed": "50"})
+        self.assertEqual(r, [["2 6", False], ["2 6", True, "cursor in Chaos Orb"], ["1 50", True]], "a number you are typing stays")
 
     def test_the_question_names_the_item_as_the_game_does(self):
         """The tooltip and the list did, but the question for the amount had the English name."""

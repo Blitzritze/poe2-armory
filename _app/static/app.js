@@ -636,7 +636,7 @@ function renderStash() {
     renderStash();
   }));
   const again = field && $$('[data-stash]').find(inp => inp.dataset.stash === field.dataset.stash);
-  if (again) { again.focus({ preventScroll: true }); again.select(); }
+  if (again) { field.value = field.defaultValue = again.value; again.replaceWith(field); field.focus({ preventScroll: true }); }  // the same field: the cursor stays where it is
 }
 const switchStash = e => { const b = e.target.closest('[data-tab]'); if (b) { stashTab = b.dataset.tab; stashAsList = false; renderStash(); history.replaceState(null, '', '#stash/' + stashTab); } };
 $('#stash-tabs').addEventListener('click', switchStash);
