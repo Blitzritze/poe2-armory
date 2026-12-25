@@ -140,6 +140,13 @@ class Words:
         “…, Ausweichwert und …”."""
         return list(dict.fromkeys(x.lower() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))))
 
+    @functools.lru_cache(maxsize=4000)  # noqa: B019
+    def highest(self, t: str, wanted: tuple[str, ...] = ()) -> float:
+        """The highest value a line with these words can have on items of these classes. In Korean leech reads the same on a ring and on a weapon, but on a weapon it goes up to
+        20%: a search for “from 3%” that only looks for one digit would not find it."""
+        mine = set(self.wordings(t))
+        return max((x.get("to") or 1 for u, x in {**modifiers(wanted), t: everything().get(t)}.items() if x and (u == t or mine.intersection(self.wordings(u)))), default=1)
+
     @functools.cached_property
     def values(self) -> dict[str, tuple[str, str]]:
         """{modifier: (a line for each value it can have, a line for each number of digits)} in small letters, first as “+12% to”, then with the range, “+12(0-0)% to”."""
@@ -359,7 +366,7 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
         number, whole = "\\d", True  # any value
     else:
         whole = info.get("whole", True)
-        number = at_least(int(-(-least // 1)) if whole else int(least), len(str(int(info.get("to") or least))))
+        number = at_least(int(-(-least // 1)) if whole else int(least), len(str(int(words.highest(t, wanted) if info.get("to") else least))))
     # The last digits are enough for a number. If the sign in front of it counts as well, all of them have to fit
     signed = number + "+" if number.endswith("\\d") else number
     if number == "\\d" and whole and not info.get("whole", True):
@@ -389,7 +396,7 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
     if not options:
         guard = "" if whole else _regex(guards[0]) if guards[0].startswith("^") else _escape(guards[0])
         return (_next_to_it(line, [at], others, f"{guard}{number}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", len(before) - (0 if whole else len(guards[0])))
-                or _in_front(before, after, others, signed, stop, int(max(info.get("to") or 1, least or 1)))
+                or _in_front(before, after, others, signed, stop, int(max(words.highest(t, wanted), least or 1)))
                 # “#% de vie régénérée …” next to “# de vie régénérée …” and “… octroient également #% de vie régénérée …”
                 or (_next_to_it(line, [at], [x for x in others if x[3] == "^"], f"^{signed}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", 0) if before == "^" else None))
     return min(options, key=len)

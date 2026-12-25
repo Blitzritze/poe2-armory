@@ -455,6 +455,18 @@ class Builder(unittest.TestCase):
         for t in ("Loads an additional bolt", "Loads # additional bolts"):
             self.not_in(t, "볼트 1개 추가 장전", "화살 1개 추가 장전", words=words, others=tuple(words.d.known))
 
+    def test_two_modifiers_with_the_same_words(self):
+        """English has “Leech #% …” on rings and “Leeches #% …” on weapons, in Korean both are the same line. The one on weapons has two digits."""
+        ring, weapon, line = "Leech #% of Physical Attack Damage as Life", "Leeches #% of Physical Damage as Life", "물리 공격 피해의 #%를 생명력으로 흡수"
+        both = {ring: {"whole": False, "from": 3, "to": 9.9, "classes": ["Rings"]}, weapon: {"whole": False, "from": 6, "to": 20, "classes": ["Bows"]}}
+        with mock.patch.object(sb, "everything", lambda: both):
+            words = sb.Words(Other(known={ring: line, weapon: line}))
+            for t in both:
+                s = sb.modifier(words, t, 4)
+                self.assertEqual([bool(re.search(s, line.replace("#", n))) for n in ("3.5(3-4.9)", "4(3-4.9)", "9.9", "12.5(10-15)", "20")], [False, True, True, True, True], (t, s))
+                self.assertEqual({m["text"]: m["min"] for m in sb.read(f'"{s}"', words)["rows"][0]["mods"]}, {ring: 4, weapon: 4})
+            self.assertFalse(re.search(sb.modifier(words, ring, 4, wanted=("Rings",)), line.replace("#", "12")))  # there is none on a ring, so the shorter expression is enough
+
     def test_a_number_of_the_text_can_be_the_value_of_another_line(self):
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Also: 1 bolt", "Arrows also: # shots", "Also: a bolt"))), mock.patch.object(sb.Words, "properties", []):
             s = sb.modifier(sb.Words(), "Also: 1 bolt")
