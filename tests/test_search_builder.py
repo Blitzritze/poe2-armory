@@ -224,6 +224,14 @@ class Builder(unittest.TestCase):
                 c = sb.read(f'"{term}"', words)
                 self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
 
+    def test_reading_an_exact_number(self):
+        """“+18 to” finds nothing with +19. Only the modifier that ends at 18 was shown, as “from 18”, and the others were gone."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(9-18) to Spirit")}}, loaded="exact"):
+            words = sb.Words()
+            for term, there in ((r"\+18 to", None), (r"\+18 to s", ["+# to Spirit"]), (r"\+17 to s", None)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
+
     def test_another_language(self):
         class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}

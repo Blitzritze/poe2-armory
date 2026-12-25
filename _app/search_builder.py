@@ -538,6 +538,7 @@ class Limited:
 
     def __init__(self, pattern: str, texts: list[str], end: float):
         self.rx, self.end = re.compile(pattern, re.I), min(time.thread_time() + SECONDS, end)
+        self.numbers = [int(x) for x in re.findall(r"\d{1,4}", pattern)]
         if _explodes(pattern):
             raise TooSlow
         if len(re.findall(r"[*+?{|]", pattern)) > 1:
@@ -607,7 +608,7 @@ def _finds(rx: Limited, line: str, t: str) -> dict | None:
     ranged = lambda v: (line.replace("#", "1(1-1)", 1) if two else line).replace("#", f"{v}(0-0)", 1).replace("#", "1")  # noqa: E731
     show = plain if rx.search(plain(top)) else ranged  # perhaps it only finds values with a range
     if not (found := rx.search(show(top))):
-        if any(rx.search(z(v)) for z in (plain, ranged) for v in (1, 5, 9, 15, 35, 55, 75, 95) if v < top):  # “[+][3-9][0-9] to” finds +99, but not +100
+        if any(rx.search(z(v)) for z in (plain, ranged) for v in (1, 5, 9, 15, 35, 55, 75, 95, *rx.numbers) if v < top):  # “[+][3-9][0-9] to” finds +99, but not +100, and “+18 to” only +18
             raise NotShown
         return None
     steps = range(1, top + 1) if top <= 300 else range(1, top + 1, max(1, top // 300))
