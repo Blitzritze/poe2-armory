@@ -559,7 +559,7 @@ def read(string: str, words: Words) -> dict:
             choice["classes"] = in_classes
         elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"] and only(level):
             choice["level"] = levels[0]
-        elif 0 < len(mods) <= MOST and not other and not (no and (in_classes or in_rarities or levels)) and only([lines[m["text"]] for m in mods]):  # !rare: no rare items at all
+        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([lines[m["text"]] for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
             choice["rows"].append({"mods": mods, "not": no})
         else:
             choice["rest"].append(whole)

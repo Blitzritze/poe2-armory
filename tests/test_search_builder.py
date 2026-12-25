@@ -199,6 +199,13 @@ class Builder(unittest.TestCase):
             c = sb.read(f'"{term}"', self.words)
             self.assertEqual((c[kind], c["rest"]), (there, []), term)  # “Iron Ring” is no other word than “ring”
 
+    def test_reading_a_word_that_every_item_has(self):
+        """The game finds every item with “rarity”. It was shown as “increased Rarity of Items found”, and the new string only found items with this modifier."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("(10-20)% increased Rarity of Items found")}}, loaded="rarity"):
+            words = sb.Words()
+            self.assertEqual((c := sb.read('"rarity"', words))["rest"], ['"rarity"'], c)
+            self.assertEqual([[m["text"] for m in r["mods"]] for r in sb.read('"rarity of"', words)["rows"]], [["#% increased Rarity of Items found"]])
+
     def test_reading_a_number_with_an_upper_end(self):
         """This term finds +30 to +99, so it is no least value for a modifier that goes up to +119. Only those with fewer digits were shown."""
         with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(30-61) to Spirit")}}, loaded="spirit"):
