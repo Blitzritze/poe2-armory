@@ -926,7 +926,8 @@ def maps_text() -> str:
 
 def game_log_lines(lines: list[str], live: bool) -> None:
     name = read_char().get("name") or ""
-    last_level, last_area, area_id = None, None, None
+    last_level, last_area = None, None
+    area_id = STATUS.get("area_id") if live else None  # the name follows after the loading screen, often in the next reading
     died = []  # while the app was off: [time, area, level]
     place = STATUS.get("area")
     foreign_game = language_of_game() != "en"

@@ -343,6 +343,15 @@ class App(WithApp):
                 server.game_log_lines(lines(slain), True)
                 self.assertEqual(server.read_json(server.C.deaths, {})["deaths"][-1]["area"], "Keth")
 
+    def test_the_name_of_an_area_after_the_loading_screen(self):
+        """In another language only its internal name says which area it is. The app reads every two seconds, and the name often came in the next reading."""
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        with (mock.patch.object(server, "language_of_game", lambda: "ru"), mock.patch.object(server.gamedata, "areas", lambda: {"G4_4_2": "Halls of the Dead"}),
+              mock.patch.dict(server._GAME, areas={}), mock.patch.dict(server.STATUS, area=None, area_id=None)):
+            for step in (['Generating level 50 area "G4_4_2" with seed 1', "[SCENE] Set Source [(null)]"], ["[SCENE] Set Source [Залы мёртвых]"], [": Briarwen has been slain."]):
+                server.game_log_lines(lines(*step), True)
+            self.assertEqual((server.STATUS["area"], server.read_json(server.C.deaths, {})["deaths"][-1]["area"]), ("Halls of the Dead", "Halls of the Dead"))
+
     def test_an_old_picture(self):
         """Only the newest ones are kept. The one that has just been read is shown nevertheless, and not another one in its place."""
         times = lambda: [x["time"] for x in server.read_json(server.C.deaths, {})["summaries"]]  # noqa: E731
