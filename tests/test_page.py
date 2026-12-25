@@ -1102,6 +1102,14 @@ class WordsOfTheGame(Page):
         shown = self.run_page("app.js", ["marketChip"], self.NEEDED + "return text(marketChip(given));", price, {**price, "name": None, "short": "mark", "display": "5 mark", "has": None, "affordable": None})
         self.assertEqual(shown, ["Market · 5 Erhabene Sphäre (you have 2: not enough)", "Market · 5 mark (stock unknown)"])
 
+    def test_the_check_of_a_waystone(self):
+        """The item next to it and the card on top of the game had the German lines, this box the English ones."""
+        shown = self.run_page("app.js", ["waystoneCard"], """const WORDS = { 'Pack Size': 'Monstergruppengröße', 'Monsters are Evasive': 'Monster sind ausweichend' }, G = t => WORDS[t] || t, esc = x => x, LS = x => x;
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), iconImg = () => '', itemHtml = () => '';
+            return waystoneCard(given).match(/ws-(?:bonus|mod )[^]*?<\\/(?:span|div)>/g).map(h => h.replace(/^[^>]*>|<[^>]+>/g, ''));""",
+                              {"id": 1, "time": "2026-12-20 10:00:00", "item": {}, "waystone": {"verdict": "ok", "tier": 5, "bonuses": {"Pack Size": "+16%"}, "mods": [{"text": "Monsters are Evasive"}, {"text": "Not translated"}]}})
+        self.assertEqual(shown, [["Monstergruppengröße: +16%", "Monster sind ausweichend", "Not translated"]])
+
     def test_a_remark_about_the_weapon(self):
         """It starts with the class of the item. Only there it is replaced: “Rings” is also a German word."""
         shown = self.run_page("app.js", ["remark"], """const G = t => ({ Bows: 'Bögen' })[t] ?? t, LS = t => t.replace('not a weapon', 'keine Waffe'), namesOfGame = t => t; return remark(...given);""",
