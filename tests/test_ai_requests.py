@@ -580,6 +580,18 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:** Storm Crown (weak)\n- Murky Loop's resistances are better, it stays", ("Discard", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_lists_with_wide_signs(self):
+        """In Chinese and Japanese an AI writes “：”, “、” and “（）”. An item in such brackets got the verdict of the one in front of them, and a list sorted by
+        the kind of item was only read with “:” and “,”."""
+        names = ["末日之握", "混濁之環", "海怪念珠"]
+        for answer in ("**Discard:**\n- **戒指:** 混濁之環 (太弱), 海怪念珠\n- **手套:** 末日之握", "**Discard：**\n- **戒指：** 混濁之環（太弱）、海怪念珠\n- **手套：** 末日之握", "**丟棄**：\n- **戒指**：混濁之環，海怪念珠。\n- **手套**：末日之握",
+                       "**丟棄：**\n- **混濁之環、海怪念珠：** 兩件都太弱\n- 末日之握：沒有生命"):
+            self.assertEqual(ai.read_verdicts(answer, names), dict.fromkeys(names, "Discard"), answer)
+        for answer in ("**丟棄：** 混濁之環（太弱、末日之握 比較好）、海怪念珠", "**Discard:** 混濁之環 (太弱, 末日之握 比較好), 海怪念珠"):
+            self.assertEqual(ai.read_verdicts(answer, names), {"末日之握": None, "混濁之環": "Discard", "海怪念珠": "Discard"}, answer)
+        self.assertEqual(ai.read_verdicts("**末日之握**（手套）→ 裝備\n混濁之環（丟棄）", names), {"末日之握": "Equip", "混濁之環": "Discard", "海怪念珠": None})
+        self.assertEqual(ai.read_verdicts("### 末日之握\n**製作**\n- **其他：** 混濁之環、海怪念珠", names), {"末日之握": "Craft", "混濁之環": None, "海怪念珠": None}, "a reason, no list")
+
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))

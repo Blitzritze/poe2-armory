@@ -817,8 +817,8 @@ def name_rx(name: str, others: list[str] | tuple = ()) -> str:
 
 
 def without_brackets(t: str) -> str:
-    """The “(Tier 5)” of a waystone belongs to its name."""
-    while (short := re.sub(r"\((?!Tier \d+\))(?:[^()]|\(Tier \d+\))*\)", "", t)) != t:
+    """The “(Tier 5)” of a waystone belongs to its name. In Chinese and Japanese brackets can be wide ones."""
+    while (short := re.sub(r"[(（](?!Tier \d+\))(?:[^()（）]|\(Tier \d+\))*[)）]", "", t)) != t:
         t = short
     return t
 
@@ -828,13 +828,13 @@ _BULLET = r"\s*(?:[-*•]|\d{1,2}[.)])\s"  # also “1. ”
 
 def _shared_bullet(line: str, rx: str, others: list[str]) -> bool:
     """“- **Hypnotic Pole, Hate Song:** both …”: the bullet starts with several names."""
-    lead = re.match(rf"{_BULLET}\s*([^:]+)", without_brackets(line))
+    lead = re.match(rf"{_BULLET}\s*([^:：]+)", without_brackets(line))
     if not lead or not re.search(rx, lead[1]):
         return False
     rest = lead[1]
     for x in (rx, *others):
         rest = re.sub(x, "", rest)
-    return not re.sub(r"[\s*,&/+]|\b(?:and|und|as well as|sowie)\b", "", rest)
+    return not re.sub(r"[\s*,，、&/+]|\b(?:and|und|as well as|sowie)\b", "", rest)
 
 
 def _grouped_bullet(line: str, above: tuple[str, str, int], rx: str) -> str | None:
@@ -842,10 +842,10 @@ def _grouped_bullet(line: str, above: tuple[str, str, int], rx: str) -> str | No
 
     Only below a line that says nothing but the verdict and does not belong to the heading of an item: there a bullet like
     “- **Alternatives:** Storm Cuffs” is part of the reasons."""
-    label = re.match(rf"{_BULLET}\s*\*\*([^*:\n]{{1,40}})(?::\*\*|\*\*:)", line)
+    label = re.match(rf"{_BULLET}\s*\*\*([^*:：\n]{{1,40}})(?:[:：]\*\*|\*\*[:：])", line)
     if not label or re.fullmatch(_WORDS, label[1].strip(), re.I):
         return None
-    if not re.search(rf"(?:^|[,;]|\b(?:and|und|sowie)\b)\s*(?:\*\*)?{rx}(?:\*\*)?\s*(?=[,;.]|$|(?:and|und|sowie)\b)", without_brackets(line[label.end():]).strip()):
+    if not re.search(rf"(?:^|[,;，、；]|\b(?:and|und|sowie)\b)\s*(?:\*\*)?{rx}(?:\*\*)?\s*(?=[,;.，、；。]|$|(?:and|und|sowie)\b)", without_brackets(line[label.end():]).strip()):
         return None
     top, before, _ = above
     return _verdict(t.group(1)) if (t := _ONLY_VERDICT.fullmatch(top)) and not before.startswith("#") else None
@@ -863,7 +863,7 @@ def _above(lines: list[str]) -> list[tuple[str, str, int]]:
     return out
 
 
-_ONLY_VERDICT = re.compile(rf"\*\*\s*({_WORDS})\s*(?::\s*\*\*|\*\*\s*:)", re.I)  # “**Weg:**”
+_ONLY_VERDICT = re.compile(rf"\*\*\s*({_WORDS})\s*(?:[:：]\s*\*\*|\*\*\s*[:：])", re.I)  # “**Weg:**”
 # “**Discard:** all seven. None has sockets …”. Group 2 is there if it is certain that all others are meant, not for “all rings” or “everything without sockets”
 _THINGS = r"(?:items?|ones|drops?|finds?|pieces?|things?|stuff|loot|gear|gegenständen?|funden?|teilen?|stücken?|sachen|dingen?)\b"
 _ONLY_SOME = r"(?!\s*,?\s*(?:except|but|apart|with|without|that|which|whose|who|außer|bis|mit|ohne|was|die|deren)\b)"
@@ -961,7 +961,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
 
     def behind(n: str, z: str, name_end: int) -> str | None:
         """“**Storm Crown: Equip**”, “Sturmkrone: **Anlegen**”, “**Storm Crown** (Helmet) → Equip”, “| Storm Crown | Equip |”"""
-        t = re.match(rf"[\s*_”\"'`\]>)]*(?:\([^()]*\)[\s*_]*)?[:：–—|→(-]+[\s*_>]*{_HERE}", z[name_end:], re.I)
+        t = re.match(rf"[\s*_”\"'`\]>)]*(?:[(（][^()（）]*[)）][\s*_]*)?[:：–—|→(（-]+[\s*_>]*{_HERE}", z[name_end:], re.I)
         t = t or next((t for t in _VERDICT.finditer(z, name_end) if counts(n, z, t)), None)
         return _verdict(t[1]) if t else None
 
