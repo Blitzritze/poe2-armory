@@ -143,6 +143,11 @@ class Requests(unittest.TestCase):
         ring = "Item Class: Rings\nRarity: Rare\nStorm Loop\nTopaz Ring\n--------\nItem Level: 40\n--------\n+24% to Lightning Resistance\n--------\n+72 to maximum Life\n8% increased Cast Speed"
         self.assertEqual(server.gear_short({"equip": {"ring1": server.poeitem.parse(ring), "ring2": None}}),
                          "- Ring 1: Storm Loop (Topaz Ring, item level 40): +24% to Lightning Resistance; +72 to maximum Life; 8% increased Cast Speed")
+        charm = ("Item Class: Charms\nRarity: Normal\nRuby Charm\n--------\nLasts 4 Seconds\nConsumes 80 of 80 Charges on use\nCurrently has 80 Charges\nGrants 25% increased Fire Resistance\n--------\n"
+                 "Requires: Level 5\n--------\nItem Level: 40\n--------\nUsed when you take Fire damage from a Hit\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. "
+                 "Refill at Wells or by killing monsters.")  # what every charm says about itself only takes up room
+        self.assertEqual(server.gear_short({"equip": {"charm1": server.poeitem.parse(charm)}}),
+                         "- Charm 1: Ruby Charm (Ruby Charm, item level 40): Lasts 4 Seconds; Consumes 80 of 80 Charges on use; Grants 25% increased Fire Resistance; Used when you take Fire damage from a Hit")
 
     def test_the_verdict_the_app_shows(self):
         """It is about the item itself: neither about the one it is compared with nor a word in an explanation. Real answers have the first three forms."""

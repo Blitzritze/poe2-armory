@@ -3122,13 +3122,16 @@ SETS_FOR_AI = ("The player has several weapon sets. Only one is active at a time
                "the other one. If the guide names a set that the player has not recorded yet, the comparison shows it as empty.\n\n")
 
 
+_EXPLAINS = re.compile(r"Right click |Used automatically |Place into |Currently has \d")  # what every flask, charm and jewel says about itself
+
+
 def gear_short(z: dict) -> str:
     """Equipped gear in short form for models with little room: name, item level and mods."""
     out = []
     for s, it in z["equip"].items():
         if it:
             least, most = gamedata.free_sockets(it)
-            texts = [x for m in it["mods"] for x in m["lines"]] or it["other"]  # Ctrl+C without Alt: no header line, as in poeitem.values()
+            texts = [x for m in it["mods"] for x in m["lines"]] or [x for x in it["other"] if not _EXPLAINS.match(x)]  # Ctrl+C without Alt: no header line, as in poeitem.values()
             mods = [re.sub(r"\([\d.\-]+\)", "", x) for x in texts if not x.startswith("(")]
             out.append(f"- {poeitem.SLOT_LABEL.get(s, s)}: {it['name']} ({it['base'] or it['class']}, item level {it['ilvl'] or '?'}"
                        f"{', sockets: ' + str(it['sockets']) if it['sockets'] else ''}{f' ({least} empty)' if least else ' (perhaps one empty)' if most else ''}): " + "; ".join(mods + [r + " (rune)" for r in it["runes"]]))
