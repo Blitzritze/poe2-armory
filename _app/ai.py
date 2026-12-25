@@ -823,7 +823,7 @@ def _shared_bullet(line: str, rx: str, others: list[str]) -> bool:
     return not re.sub(r"[\s*,&/+]|\b(?:and|und|as well as|sowie)\b", "", rest)
 
 
-def _grouped_bullet(line: str, above: tuple[str, str], rx: str) -> str | None:
+def _grouped_bullet(line: str, above: tuple[str, str, int], rx: str) -> str | None:
     """“**Discard:**” followed by “- **Gloves:** Storm Cuffs (weak), Dusk Grip (…)”: names sorted by the kind of item.
 
     Only below a line that says nothing but the verdict and does not belong to the heading of an item: there a bullet like
@@ -833,18 +833,18 @@ def _grouped_bullet(line: str, above: tuple[str, str], rx: str) -> str | None:
         return None
     if not re.search(rf"(?:^|[,;]|\b(?:and|und|sowie)\b)\s*(?:\*\*)?{rx}(?:\*\*)?\s*(?=[,;.]|$|(?:and|und|sowie)\b)", without_brackets(line[label.end():]).strip()):
         return None
-    top, before = above
+    top, before, _ = above
     return _verdict(t.group(1)) if (t := _ONLY_VERDICT.fullmatch(top)) and not before.startswith("#") else None
 
 
-def _above(lines: list[str]) -> list[tuple[str, str]]:
-    """For every line: the one it belongs to if it is a bullet, and what stands before that one."""
-    out, top, last = [], ("", ""), ""
-    for z in lines:
+def _above(lines: list[str]) -> list[tuple[str, str, int]]:
+    """For every line: the one it belongs to if it is a bullet, what stands before that one, and its number."""
+    out, top, last = [], ("", "", -1), ""
+    for i, z in enumerate(lines):
         out.append(top)
         if z.strip():
             if not re.match(_BULLET, z) and not z.startswith("  "):
-                top = z.strip(), last
+                top = z.strip(), last, i
             last = z.strip()
     return out
 
@@ -879,17 +879,22 @@ _LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$
 _LISTED_SOMEHOW = re.compile(r"[\s*]*(?:[^\w\s'’*]|(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과]|$)")
 
 
-def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = ()) -> str | None:
+def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = (), taken: set | tuple = ()) -> str | None:
     """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
     Only counts if the bullet starts with the name. Otherwise it merely mentions the item. Below the verdict of another item, no matter if its name is in
     the same line or in the heading above, there are only the reasons for that one. If the heading of the list goes on with other words, a sentence like
-    “- Trübring stays in your stash” is a remark, unless it is certain that these words do not name an item and they end with a colon."""
+    “- Trübring stays in your stash” is a remark, unless it is certain that these words do not name an item and they end with a colon.
+
+    `taken`: lines with the verdict of an item, also if its name is not in a heading or something stands between them. Below there are its reasons."""
     lines = text.splitlines()
     for z, above in zip(lines, _above(lines)):
         lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
         if lead or shared:
-            top, before = above
+            top, before, number = above
+            listed = shared or _LISTED_SOMEHOW.match(z[lead.end():])
+            if number in taken and not (listed and _ONLY_VERDICT.fullmatch(top)):
+                continue
             t, heading = _VERDICT.match(top), before if before.startswith("#") else ""
             if not t or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(top)) or re.search(o, heading) for o in others):
                 continue
@@ -1020,8 +1025,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 z = z if z.startswith("**") else z.lstrip("-*• ")
                 t = re.match(rf"(?:{_SAYS})?{_HERE}", z, re.I) or _VERDICT.match(z)
                 following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent
-                if following or for_the_rest(z) or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
-                    break  # something else, or the reasons start
+                if following or for_the_rest(z) or more and k in used or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
+                    break  # something else, the verdict of another item, or the reasons start
                 if t and not (more and _verdict(t[1]) == "Discard" and re.match(r"[\s*]*[:：]", z[t.end(1):])):
                     used.add(k)
                     return _verdict(t[1])  # name, verdict below
@@ -1080,7 +1085,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         rank, says = said[n]
         # Named somewhere, and not only compared with another one: something is said about it, only not what. So it is not one of the “others”
         unclear = any((not about[i] or n in about[i]) and re.search(rx[n], z) and not FOR_ALL.match(z) for i, z in enumerate(clean))
-        elsewhere = rank > 2 and (own[n] or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n]) or enumeration(n) or sentence(n))
+        elsewhere = rank > 2 and (own[n] or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n], used) or enumeration(n) or sentence(n))
         out[n] = elsewhere or says or (None if unclear and not everyone else others)
     return out, sections
 

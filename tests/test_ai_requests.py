@@ -532,6 +532,17 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:** どれもソケットなし\n- Murky Loop（弱い）", (None, "Discard"))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_reasons_that_name_another_item(self):
+        """The verdict belongs to the item above it, also if its name is only bold or a line stands between them. A reason below it that begins with the name of
+        another item gave that one the same verdict."""
+        names = ["Storm Crown", "Murky Loop"]
+        for head in ("**Storm Crown**", "### Storm Crown\n*Helmet · Level 40*", "### Storm Crown\nMuch more Life than your helmet.", "### Storm Crown\n*Murky Loop is the weaker one*"):
+            for end, expected in (("", None), ("\n\n**Discard:** Murky Loop (no Life)", "Discard"), ("\n\n**Discard:**\n- Murky Loop: no Life", "Discard")):
+                text = f"{head}\n**Keep**\n- Murky Loop has more Cold Resistance{end}"
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Keep", expected), text)
+        text = "### Storm Crown\nGood values, no free suffix.\n\n**Keep:**\n- Murky Loop: for the next act"  # with a colon it is the heading of a list
+        self.assertEqual(ai.read_verdicts(text, names)["Murky Loop"], "Keep")
+
     def test_a_list_below_a_verdict_with_a_reason(self):
         """The heading says why, the lines below it belong to it: after a colon, and with every sign or “and” behind the name."""
         names = ["Storm Crown", "Murky Loop"]
