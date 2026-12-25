@@ -176,6 +176,13 @@ class Dictionary(unittest.TestCase):
         data["stats"].append(["スキルを付与: レベル# スケルトンミニオン", "Grants Skill: Level # Skeletal Warrior Minion"])  # only the line of the sceptre calls it a minion
         self.assertEqual(gl.Dictionary(data).shown("Skeletal Warrior"), "スケルトンミニオン")
 
+    def test_two_labels_with_the_same_word(self):
+        """Korean has “아이템 희귀도: ” for the rarity of an item and for “Item Rarity” of a waystone. Its value was taken for the rarity and left out."""
+        data = json.loads(json.dumps(DATA["dictionary"]))
+        data["words"]["WAYSTONE_RARITY"], data["words_en"]["WAYSTONE_RARITY"] = data["words"]["RARITY"], "Item Rarity: "
+        found = gl.english("Gegenstandsklasse: Ringe\nSeltenheit: Selten\nErfundener Ring\nSaphirring\n--------\nSeltenheit: +59% (augmented)", gl.Dictionary(data), None)
+        self.assertEqual((found["text"].split("\n")[1], found["text"].split("\n")[-1], found["unknown"]), ("Rarity: Rare", "Item Rarity: +59% (augmented)", []))
+
     def test_unknown_lines_are_marked(self):
         text = ("Gegenstandsklasse: Ringe\nSeltenheit: Selten\nErfundener Ring\nSaphirring\n--------\nGegenstandsstufe: 30\n--------\n"
                 "{ Suffix-Modifikator \"des Unbekannten\" (Level: 3) }\n12(10-15)% mehr Glück beim Würfeln")

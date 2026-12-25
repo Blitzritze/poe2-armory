@@ -678,7 +678,8 @@ class Dictionary:
         # “Ausweichwert: ” → “Evasion Rating: ”
         labels: dict[str, str] = {}
         local_labels: dict[str, str] = {}
-        fixed = [(w[k], e[k]) for k in w if k in e and isinstance(w[k], str) and w[k].rstrip().endswith((":", "：")) and e[k].rstrip().endswith(":")]
+        # Korean calls the rarity of an item and “Item Rarity: +59%” of a waystone the same. Only that one can stand below the head of an item
+        fixed = [(w[k], e[k]) for k in sorted(w, key=lambda k: k == "RARITY") if k in e and isinstance(w[k], str) and w[k].rstrip().endswith((":", "：")) and e[k].rstrip().endswith(":")]
         more = [(a[:x.end()], b[:y.end()]) for a, b in d["lines"] if (x := re.match(r"[^:：\d]+[:：]", a)) and (y := re.match(r"[^:\d]+:", b))]
         for local, english in fixed + more:
             labels.setdefault(squeeze(local).rstrip(":： ").casefold(), squeeze(english).rstrip(": "))
