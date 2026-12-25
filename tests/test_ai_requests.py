@@ -640,6 +640,30 @@ class Verdicts(unittest.TestCase):
                             (f"### {a}\n*兜・レベル40*\n**装備：**\n- **交換対象：** {b}\n- **ライフ：** +72", "Equip", None, None)):
             self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
 
+    def test_a_list_is_not_about_the_item_above_it(self):
+        """The line above the list looks like the verdict of an item, but is about the ones in the list"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        keep = f"**Keep** (for later):\n- {b} (Cold Resistance for act 4)"
+        for text, *want in ((f"### {a}\n**Craft**\n- one free suffix\n\n### Next steps for {a}\n1. Use a Regal Orb\n\n{keep}\n\n**Discard:** all others", "Craft", "Keep", "Discard"),
+                            (f"### {a}\n**Craft**\n- one free suffix\n\n### Next steps for {a}\n1. Use a Regal Orb\n\n**Keep** (for later): {b}\n\n**Discard:** all others", "Craft", "Keep", "Discard"),
+                            (f"### {a}\n- +72 Life\n- put it on now\n\n{keep}\n\n**Discard:** all others", None, "Keep", "Discard"),
+                            (f"### {a}\n**Equip**\n{c} has less Life and no resistances.\n\n{keep}\n\n**Discard:** all others", "Equip", "Keep", "Discard"),
+                            (f"### {a}\n**Craft**\n\n### Next steps for {a}\n1. Use a Regal Orb\n\n**Discard** (no sockets):\n- {b} (weak)\n- {c}", "Craft", "Discard", "Discard"),
+                            (f"**{a}**\n**Craft** it\n{b} has less Life.\n\n**Keep** ({b}, {c})\n\n**Discard:** all others", "Craft", "Keep", "Keep"),
+                            (f"### {a}\n**Equip**\n\n#### Crafting {a}\n- Regal Orb first\n\n**{b}** (Ring)\n**Buy**\n\n**Discard:** all others", "Equip", "Buy", "Discard")):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_the_verdict_in_the_line_below_a_name(self):
+        """“1. **Storm Crown**” is like a heading, and its verdict is no list for the next number"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"1. **{a}**\n**Equip**\n- +72 Life\n\n2. **{b}**\n**Discard**\n- no Life", "Equip", "Discard", None),
+                            (f"1. **{a}**\n**Equip – more Life**\n{b} has less Life.", "Equip", None, None),
+                            (f"### {a}\n*Helmet · Level 40*\n**Keep:**\n- {b}: weaker, but more Cold Resistance\n- **Alternatives:** {c}", "Keep", None, None),
+                            (f"**{a}**\n結論：**裝備**\n\n**Discard:** all others", "Equip", "Discard", "Discard"),
+                            (f"**Discard:**\n- {a}\n- {b}\n**Keep:**\n- {c}", "Discard", "Discard", "Keep"),
+                            (f"**Keep: your old ring**\n{b} is worse in every value.", None, None, None)):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
     def test_the_list_at_the_end_is_not_about_the_reason_above_it(self):
         """A reason can begin with the name of another item. The list behind it then went to that item, and nobody on the list had a verdict"""
         names = ["Storm Crown", "Doom Hold", "Murky Loop", "Old Rag"]

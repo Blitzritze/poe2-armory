@@ -919,8 +919,7 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
         lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
         if lead or shared:
             top, before, number = above
-            listed = shared or _LISTED_SOMEHOW.match(z[lead.end():])
-            if number in taken and not (listed and _ONLY_VERDICT.fullmatch(top)):
+            if number in taken:
                 continue
             t, heading = _VERDICT.match(top), before if before.startswith("#") else ""
             if not t or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(names_out(top, rxs))) or re.search(o, heading) for o in others):
@@ -954,17 +953,36 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     clean, above = [without_brackets(z) for z in lines], _above(lines)
     rx = {n: name_rx(n, names) for n in names}
 
+    def opened(z: str) -> str:
+        """Without brackets, but with the names in them"""
+        return without_brackets(names_out(z, list(rx.values())))
+
     def foreign(n: str, z: str) -> bool:
         return any(re.search(rx[m], z) for m in names if m != n)
 
     def for_the_rest(z: str) -> bool:
         return bool((t := FOR_ALL.match(z)) and t["rest"])
 
+    def only_names(z: str) -> bool:
+        """“- Murky Loop (for later)”, “Murky Loop, Old Rag”: begins a list of items, not “Murky Loop has less Life”"""
+        return any((t := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{x}", z)) and _LISTED_SOMEHOW.match(z[t.end():]) for x in rx.values())
+
+    def heads_list(k: int) -> bool:
+        """“**Keep** (for later):” with “- Murky Loop” below it is about the items in the list, not about the one above it"""
+        z, below = clean[k].strip(), next((z for z in lines[k + 1:] if z.strip()), "")
+        if not (z.rstrip(" *").endswith((":", "：")) or _ONLY_VERDICT.match(z)):
+            return False
+        return only_names(below) or not lines[k - 1].strip() and any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", below) for x in rx.values())  # “- Murky Loop has …”
+
+    def names_other(n: str, z: str) -> bool:
+        """“**Murky Loop** (Ring)”: nothing but the name of another item, so what follows is about that one"""
+        return any(m != n and re.fullmatch(rf"{_SIGNS}(?:Item \d+[:,.：，、]?\s*)?{rx[m]}[\W_]*", z) for m in names)
+
     def counts(n: str, z: str, t: re.Match, place: bool = False) -> bool:
         """Is it a verdict on this item? Not “not worth a **Buy**”, “**Equip** the Storm Crown instead”, “Murky Loop: **Discard**” or “**Discard:** Murky Loop,
         Old Rag”. At its place a sign is followed by the reason: “**Discard:** Storm Crown is better”"""
         before, rest = z[:t.start(1)], z[t.end(1):]
-        reason, named = place and re.match(r"[\s*]*[^\w\s*]", rest), without_brackets(names_out(rest, list(rx.values())))
+        reason, named = place and re.match(r"[\s*]*[^\w\s*]", rest), opened(rest)
         if _NOT.search(before[-80:]):
             return False
         for m in names:
@@ -1006,8 +1024,9 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             out.append(k)
         return out
 
-    def in_section(n: str, i: int) -> tuple[int, str | None, int]:
-        """What the section below a heading of the item says → how certain (0 to 2: it is the verdict, more: only if there is nothing better), verdict, heading.
+    def in_section(n: str, i: int) -> tuple[int, str | None, int, int | None]:
+        """What the section below a heading of the item says → how certain (0 to 2: it is the verdict, more: only if there is nothing better), verdict, heading,
+        line.
 
         The AI is asked for the verdict right below the heading, so that line counts whatever comes later."""
         found = []
@@ -1020,11 +1039,11 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             plain = said or first and re.match(rf"{_SIGNS if bullet else _LABEL}{_HERE}", z, re.I)  # not “- Old helmet: Discard”
             for t in [*filter(None, [plain]), *(t for t in _VERDICT.finditer(z) if not plain or t.start(1) != plain.start(1))]:
                 before, rest, says = z[:t.start(1)], z[t.end(1):], _verdict(t[1])
-                begins, colon = re.fullmatch(_SIGNS, before), re.match(r"[\s*]*[:：]", rest) or re.search(r"[:：]\s*\*\*$", t[0])
+                begins, colon = re.fullmatch(_SIGNS, before), re.match(r"[\s*]*[:：]", without_brackets(rest)) or re.search(r"[:：]\s*\*\*$", t[0])
                 place = first and re.fullmatch(_LABEL, before)
                 closing = says == "Discard" and (begins and colon and not first or for_the_rest(z))
-                if closing or not counts(n, z, t, bool(place)):
-                    continue  # the line at the end of the answer, or about something else
+                if closing or not counts(n, z, t, bool(place)) or not first and (not lines[k - 1].strip() and heads_list(k) or names_other(n, clean[k - 1])):
+                    continue  # the line at the end of the answer, a list after the section, or about something else
                 if place and not bullet:
                     rank = 0
                 elif t is said or begins and not re.search(r"\w", rest):
@@ -1033,8 +1052,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                     rank = 2 if first and not bullet or begins else 3
                 found.append((rank, says, k))
         rank, says, k = min(found, key=lambda x: x[0], default=(5, None, None))
-        used.add(k)
-        return rank, says, i
+        return rank, says, i, k
 
     def own_verdict(n: str) -> str | None:
         """Outside of its section: behind its name or in the lines below"""
@@ -1044,15 +1062,19 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 continue
             if v := behind(n, lines[i], header.end()):
                 return v
-            if foreign(n, clean[i]) or lines[i].lstrip().startswith("|") or _ONLY_VERDICT.fullmatch(above[i][0] if bullet else lines[i - 1].strip() if i else ""):
+            top, before, number = above[i]  # “1. **Old Rag**” with its verdict in the next line is no list, although a “2. **Murky Loop**” may follow
+            in_list = bullet and number not in used and not re.match(_BULLET, before) and (_VERDICT.match(top) or re.match(rf"{_SIGNS}{_HERE}", top, re.I))
+            if foreign(n, clean[i]) or lines[i].lstrip().startswith("|") or (in_list and _ONLY_VERDICT.fullmatch(without_brackets(top)) if bullet else i and _ONLY_VERDICT.fullmatch(clean[i - 1].strip())):
                 continue  # a list, a comparison or a row of a table: its verdict is not below
             more, indent = re.search(r"\w", without_brackets(lines[i][header.end():])), re.match(r"\s*", lines[i]).end()
             for k in range(i + 1, min(i + 5, len(lines))):
                 z, sub = lines[k].strip(), re.match(_BULLET, lines[k])
                 z = z if z.startswith("**") else z.lstrip("-*• ")
-                t = re.match(rf"(?:{_SAYS})?{_HERE}", z, re.I) or _VERDICT.match(z)
-                following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent
-                if following or for_the_rest(z) or more and k in used or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
+                right_below = k == i + 1 and not (more or sub)  # as below a heading: “**Storm Crown**” and in the next line “結論：**裝備**”
+                t = re.match(rf"{_LABEL if right_below else f'(?:{_SAYS})?'}{_HERE}", z, re.I) or _VERDICT.match(z)
+                alone = t and right_below and not in_list  # “1. **Storm Crown**” is like a heading, too
+                following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent and not alone
+                if following or for_the_rest(z) or (more or k > i + 1) and (k in used or heads_list(k) or t and re.search(rx[n], opened(lines[k]))) or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
                     break  # something else, the verdict of another item, or the reasons start
                 if t and not (more and _verdict(t[1]) == "Discard" and re.match(r"[\s*]*[:：]", without_brackets(z[t.end(1):]))):  # “**Discard** (no Life): …”
                     used.add(k)
@@ -1066,10 +1088,11 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             if i in used or not said or not re.fullmatch(_SIGNS, z[:said[0].start()]):
                 continue
             for t, end in zip(said, [*(x.start() for x in said[1:]), len(z)]):
-                bold, rest = (without_brackets(names_out(x, list(rx.values()))) for x in (t[0], z[t.end():end]))
-                rest = rest.lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
+                bold, rest = opened(t[0]), opened(z[t.end():end]).lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
                 if not rest.strip(" :：.。") and end == len(z) and i + 1 < len(lines) and not foreign(n, bold):  # not below “**Buy: Storm Crown**”
-                    rest = clean[i + 1]  # the names only come in the next line
+                    said_more, rest = rest, clean[i + 1]  # the names only come in the next line
+                    if not re.fullmatch(rf"\*\*\s*(?:{_WORDS})\s*\*\*|.*[:：]\W*", bold + said_more, re.I) and not only_names(rest):
+                        continue  # “**Keep: your old ring**” and then a sentence
                     if re.match(_BULLET, rest):
                         if not any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", rest) for x in rx.values()):
                             continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
@@ -1093,10 +1116,12 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         headings[i] = {n: h for n in there if (h := heading(n, lines[i], there)) is not None}
     said, sections = {}, {}
     for n in names:
-        found = [(0, h[n], i) if h[n] else in_section(n, i) for i, h in headings.items() if n in h]
-        rank, says, i = min(found, key=lambda x: x[0], default=(5, None, None))
+        found = [(0, h[n], i, None) if h[n] else in_section(n, i) for i, h in headings.items() if n in h]
+        rank, says, i, k = min(found, key=lambda x: x[0], default=(5, None, None, None))
+        used.add(k)
         said[n], sections[n] = (rank, says), "" if i is None else "\n".join(lines[k] for k in (i, *below(i, n))).strip()
-    own = {n: own_verdict(n) for n in names if said[n][0] > 2}
+    in_turn = sorted(names, key=lambda n: next((i for i, z in enumerate(lines) if re.search(rx[n], z)), 0))  # as they stand in the text: “used” grows with it
+    own = {n: own_verdict(n) for n in in_turn if said[n][0] > 2}
     for_all = [t for i, z in enumerate(lines) if i not in used and (t := FOR_ALL.match(z))]  # after “**Run:** all waystones” nobody knows what “everything else” is
     others = _verdict(for_all[0][1]) if for_all and all(t[2] is not None for t in for_all) else None
     # “**Discard:** all seven” of seven items: nobody is left out, also if there is more about them below, without a verdict (“Closest calls: …”)
@@ -1107,6 +1132,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     for i, z in enumerate(lines):
         if i in headings or z.startswith("---"):
             section_of = now = set(headings.get(i, ()))
+        elif section_of and i not in used and _VERDICT.match(z) and not lines[i - 1].strip():
+            section_of = now = set()  # “**Craft:** …” after the section of an item: a list of others
         elif not section_of:
             now = {n for n in names if re.match(rf"{_SIGNS}{rx[n]}", z)} or (now if about and re.match(_BULLET, z) else set())
         about.append(now)
