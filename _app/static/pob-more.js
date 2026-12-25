@@ -105,12 +105,15 @@ $('#tree-near').addEventListener('change', e => {
     if (e.target.id === 'near-cheap') localStorage.setItem('armory-near-cheap', e.target.checked ? '1' : '');
   } catch { /* private window */ }
   renderPobNear();
-  if (e.target.id === 'near-choice' && TREE.way) chooseWay(TREE.way);  // other points are the easiest to do without now
+  if (!TREE.way) return;
+  // The list can show another way to the same passive now, and other points are the easiest to do without
+  const goal = TREE.way.at(-1), row = $$('#tree-near [data-way]').find(z => z.dataset.node === goal);
+  chooseWay(row?.dataset.way.split(',') || e.target.id === 'near-choice' && pobBestWay(goal)?.way || TREE.way);
 });
 $('#tree-near').addEventListener('click', e => {
   const row = e.target.closest('[data-way]');
   if (!row) return;
-  chooseWay(TREE.way?.at(-1) === row.dataset.node ? null : row.dataset.way.split(','));
+  chooseWay(String(TREE.way) === row.dataset.way ? null : row.dataset.way.split(','));
 });
 
 // ---------- The way that was clicked: are there enough points, and which ones could be taken back? ----------

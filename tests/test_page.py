@@ -360,12 +360,21 @@ class Updates(Page):
                              [["swap", "swap", "tree"], [None], ["b"], None], [["swap", "tree"], [None], None, None]])
 
     def test_the_way_follows_what_it_is_best_for(self):
-        """With another choice under “Best for” the list was sorted anew, but the points to give up for the chosen way stayed the ones that cost the choice before the least."""
+        """With another choice under “Best for” the list was sorted anew, but the points to give up for the chosen way stayed the ones that cost the choice before the least.
+        The list can also show another way to the same passive then. The box stayed at the old one, and a click on the row closed it."""
+        there, other = [["x"], ["a", "b"]], [["x"], ["c", "d", "b"]]
+        cases = (("near-choice", ["a", "b"], there, None), ("near-choice", ["a", "b"], other, None), ("near-choice", ["a", "b"], [["x"]], ["e", "b"]), ("near-choice", ["a", "b"], [], None),
+                 ("near-choice", None, there, None), ("near-cheap", ["a", "b"], other, None), ("near-cheap", ["a", "b"], [["x"]], ["e", "b"]))
+        clicks = ((None, there[1:]), (["a", "b"], there[1:]), (["a", "b"], other[1:]), (["x"], there[1:]))
         r = self.run_page("pob-more.js", [], """
             const asked = [], TREE = { way: given.way }, localStorage = { setItem: () => {} }, renderPobNear = () => asked.push('list'), chooseWay = w => asked.push(w);
-            eval('(' + code.match(/\\$\\('#tree-near'\\)\\.addEventListener\\('change', (e => \\{[^]*?\\n\\})\\);/)[1] + ')')({ target: { id: given.id, value: 'survive' } });
-            return asked;""", {"id": "near-choice", "way": ["a", "b"]}, {"id": "near-choice", "way": None}, {"id": "near-cheap", "way": ["a", "b"]})
-        self.assertEqual(r, [["list", ["a", "b"]], ["list"], ["list"]])
+            const rows = given.rows.map(way => ({ dataset: { node: way.at(-1), way: String(way) } })), $$ = () => rows, pobBestWay = () => given.best && { way: given.best };
+            const [change, click] = [...code.matchAll(/\\$\\('#tree-near'\\)\\.addEventListener\\('\\w+', (e => \\{[^]*?\\n\\})\\);/g)].map(m => eval('(' + m[1] + ')'));
+            if (given.id === 'row') click({ target: { closest: () => rows[0] } });
+            else change({ target: { id: given.id, value: 'survive' } });
+            return asked;""", *({"id": i, "way": way, "rows": rows, "best": best} for i, way, rows, best in cases), *({"id": "row", "way": way, "rows": rows, "best": None} for way, rows in clicks))
+        self.assertEqual(r[:len(cases)], [["list", ["a", "b"]], ["list", ["c", "d", "b"]], ["list", ["e", "b"]], ["list", ["a", "b"]], ["list"], ["list", ["c", "d", "b"]], ["list", ["a", "b"]]])
+        self.assertEqual(r[len(cases):], [[["a", "b"]], [None], [["c", "d", "b"]], [["a", "b"]]])
 
 
 class Tree(Page):
