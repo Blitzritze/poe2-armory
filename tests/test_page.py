@@ -880,12 +880,13 @@ class Quests(Page):
                                  [True, False, "", "Which reward did you take?INTCOLD", 2], [True, True, "int", "", 0]], "a click on the label is a click on the tick, so the question is not in it")
 
     def test_a_tick_that_is_not_saved(self):
-        """It stayed, so the quest seemed to be done until the next start of the app."""
-        shown = self.run_page("campaign.js", ["loadAllQuests"], self.LISTENER + r"""
-            const stored = [], out = [], S = {}, renderQuests = () => out.push(ALL_QUESTS.done.join()); let ALL_QUESTS = { list: [], done: [] };
-            const api = async () => ({ list: [], done: [...stored] }), saveChar = async d => { if (given) stored.push(...Object.keys(d.side_quests)); };
-            return listener('#quests', 'change')({ target: { dataset: { side: 'lost-lute' }, checked: true, blur() {} } }).then(() => out);""", True, False)
-        self.assertEqual(shown, [["lost-lute", "lost-lute"], ["lost-lute", ""]])
+        """It stayed, so the quest seemed to be done until the next start of the app. With the app closed the whole list was gone instead."""
+        shown = self.run_page("campaign.js", ["app.js:saveChar", "loadAllQuests"], self.LISTENER + r"""
+            const out = [], S = {}, poll = () => {}, renderQuests = () => out.push(ALL_QUESTS ? ALL_QUESTS.done.join() : 'no list'), showMessage = t => out.push(t); let ALL_QUESTS = { list: [], done: ['lost-lute'] };
+            const api = async (_, d) => { if (!d) throw new Error('Failed to fetch'); if (given.includes(Object.keys(d.side_quests)[0])) throw new Error('No space left'); };
+            const click = (side, checked) => listener('#quests', 'change')({ target: { dataset: { side }, checked, blur() {} } });
+            return Promise.all([click('finn', true), click('lost-lute', false)]).then(() => out);""", [], ["finn"], ["finn", "lost-lute"])
+        self.assertEqual(shown, [["lost-lute,finn", "finn"], ["lost-lute,finn", "finn", "No space left", ""], ["lost-lute,finn", "finn", "No space left", "No space left", "", "lost-lute"]])
         shown = self.run_page("tracker.html", [], self.LISTENER + r"""
             const out = [], box = { dataset: { id: 'beira' }, checked: true }, data = {}, load = () => out.push('load');
             const post = async (_, d) => { out.push(d.quests.beira); if (given === 'gone') throw new Error('Failed to fetch'); return given ? { error: given } : { ok: true }; };

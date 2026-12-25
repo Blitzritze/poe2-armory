@@ -129,10 +129,10 @@ $('#quests').addEventListener('change', async e => {
   const cb = e.target;
   cb.blur();  // the list is not drawn again while something in it has the focus
   if (cb.dataset.side) {
-    ALL_QUESTS.done = cb.checked ? [...ALL_QUESTS.done, cb.dataset.side] : ALL_QUESTS.done.filter(x => x !== cb.dataset.side);
-    renderQuests();
-    await saveChar({ side_quests: { [cb.dataset.side]: cb.checked } });
-    return loadAllQuests();  // a tick that could not be saved goes away again
+    const id = cb.dataset.side, done = cb.checked, tick = on => { ALL_QUESTS.done = on ? [...ALL_QUESTS.done, id] : ALL_QUESTS.done.filter(x => x !== id); renderQuests(); };
+    tick(done);
+    if (!await saveChar({ side_quests: { [id]: done } })) tick(!done);  // a tick that could not be saved goes away again
+    return;
   }
   const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id);
   if (cb.checked && S.quest_choices[id] && !q.guide) {  // without a guide only you know what you took

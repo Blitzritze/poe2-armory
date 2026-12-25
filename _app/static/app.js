@@ -293,7 +293,9 @@ function renderGearMode(st) {
   if (html !== gearNote) $('#gear-note').innerHTML = gearNote = html;  // not at every update, a click could get lost
 }
 $('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
-async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }
+async function saveChar(d) {  // false: not saved, the player knows it
+  try { await api('/api/character', d); return true; } catch (e) { showMessage(e.message); return false; } finally { poll(true); }
+}
 
 // ---------- Character: inventory (gear) ----------
 let weaponSet = 1; // which weapon set the inventory shows
