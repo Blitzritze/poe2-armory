@@ -134,13 +134,13 @@ $('#quests').addEventListener('change', async e => {
     if (!await saveChar({ side_quests: { [id]: done } })) tick(!done);  // a tick that could not be saved goes away again
     return;
   }
-  const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id);
+  const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id), save = async d => { if (!await saveChar(d)) renderQuests(); };  // the same here
   if (cb.checked && S.quest_choices[id] && !q.guide) {  // without a guide only you know what you took
     const key = await runDialog(L`<p>Which reward did you take?</p><div class="ask-options">${S.quest_choices[id].map(o => `<button class="button" value="${esc(o.key)}">${esc(rewardText(o.reward))}</button>`).join('')}</div>`, () => {});
     if (!key) { cb.checked = false; return; }
-    return saveChar({ picks: { [id]: key } });
+    return save({ picks: { [id]: key } });
   }
-  saveChar({ quests: { [id]: cb.checked } });
+  save({ quests: { [id]: cb.checked } });
 });
 $('#quests').addEventListener('click', e => {
   const b = e.target.closest('[data-pick], [data-ask-reward]');

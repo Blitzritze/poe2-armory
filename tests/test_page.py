@@ -916,6 +916,15 @@ class Quests(Page):
             const click = (side, checked) => listener('#quests', 'change')({ target: { dataset: { side }, checked, blur() {} } });
             return Promise.all([click('finn', true), click('lost-lute', false)]).then(() => out);""", [], ["finn"], ["finn", "lost-lute"])
         self.assertEqual(shown, [["lost-lute,finn", "finn"], ["lost-lute,finn", "finn", "No space left", ""], ["lost-lute,finn", "finn", "No space left", "No space left", "", "lost-lute"]])
+
+    def test_the_tick_of_a_reward_that_is_not_saved(self):
+        """With the app closed it stayed, because the list was only drawn again with a new state of the app."""
+        shown = self.run_page("campaign.js", ["app.js:saveChar"], self.LISTENER + r"""
+            const out = [], S = { char: { quests: [{ id: 'blackjaw' }, { id: 'venom' }] }, quest_choices: { venom: [{ key: 'str', reward: '+5 Strength' }] } }, poll = () => {}, renderQuests = () => out.push('as saved');
+            const esc = x => x, L = x => `${x}`, rewardText = x => x, showMessage = t => out.push(t), runDialog = async () => 'str', api = async (_, d) => { if (given) throw new Error(given); out.push(d); };
+            const click = quest => listener('#quests', 'change')({ target: { dataset: { quest }, checked: true, blur() {} } });
+            return click('blackjaw').then(() => click('venom')).then(() => out);""", "", "Failed to fetch")
+        self.assertEqual(shown, [[{"quests": {"blackjaw": True}}, {"picks": {"venom": "str"}}], ["Failed to fetch", "as saved", "Failed to fetch", "as saved"]])
         shown = self.run_page("tracker.html", [], self.LISTENER + r"""
             const out = [], box = { dataset: { id: 'beira' }, checked: true }, data = {}, load = () => out.push('load');
             const post = async (_, d) => { out.push(d.quests.beira); if (given === 'gone') throw new Error('Failed to fetch'); return given ? { error: given } : { ok: true }; };
