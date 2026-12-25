@@ -3434,7 +3434,7 @@ def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
     r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
-    ai_history("Question: " + question.strip()[:80], r["answer"])
+    ai_history("Question: " + " ".join(question.split())[:80], r["answer"])  # the title is one line, the answer begins below it
     return r
 
 

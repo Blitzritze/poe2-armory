@@ -97,6 +97,13 @@ class Requests(unittest.TestCase):
             self.assertEqual("Answer in English" in system, not expected)
             self.assertEqual("Weapon = Waffe" in system, expected)
 
+    def test_a_question_of_several_lines(self):
+        """The title of an answer is one line. The other lines of the question stood in the answer, as if the AI had written them."""
+        question = "Which ring?\r\n\r\nI have\ttwo of them."
+        self.assertIn(question, self.ask("en", lambda: server.ai_question(question + "\n"))[0][0], "the AI gets it as it was written")
+        title, _, answer = server.read(server.C.ai).rpartition("\n## ")[2].partition("\n")
+        self.assertEqual((title.partition(" · ")[2], answer.strip()), ("Question: Which ring? I have two of them.", "# Patch status\n\n**Equip**: nothing"))
+
     def test_stored_texts_in_another_language(self):
         """Entries by the app that were written while it was set to German reach the AI in English. What the player wrote stays."""
         server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n- 2026-12-17 20:00 Mein eigener Eintrag\n")
