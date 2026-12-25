@@ -127,6 +127,9 @@ class Copying(unittest.TestCase):
         server.STATUS["stash_mode"] = True
         self.copy(ORBS)
         self.assertEqual((self.loot(), server.read_stash()["items"]["Exalted Orb"]["amount"]), ([], 7))
+        for typed, stored in ((12, 12), (0, 0), (-5, 0)):  # by hand: less than nothing is nothing
+            server.set_stash("Exalted Orb", typed)
+            self.assertEqual(server.read_stash()["items"]["Exalted Orb"]["amount"], stored)
 
     def test_an_error_does_not_stop_the_logger(self):
         new_drop, server.new_drop = server.new_drop, lambda text: 1 / 0

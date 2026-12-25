@@ -1738,7 +1738,7 @@ def set_stash(name: str, amount: int, class_: str = "") -> None:
     with LOCK:
         stash = read_stash()
         entry = stash["items"].get(name, {})
-        entry.update({"amount": int(amount), "class": class_ or entry.get("class", ""),
+        entry.update({"amount": max(0, int(amount)), "class": class_ or entry.get("class", ""),
                       "updated": now(), "estimated": False})
         stash["items"][name] = entry
         stash["updated"] = now()
