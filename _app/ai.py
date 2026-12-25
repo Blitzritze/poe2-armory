@@ -70,8 +70,8 @@ ANSWER_TOKENS = 3000         # room for the answer of local models
 CHARS_PER_TOKEN = 2.7       # a careful estimate for German with English item texts
 MIN_PARAMETER, MIN_VRAM = 16, 16  # billions of parameters and GB of graphics memory: below this the app gives an explicit warning
 RECOMMENDED = [  # Ollama models that also read images, with the download size according to the Ollama library
-    ("qwen3.5:9b", "6,6 GB", "the better one in our test, but its reasons are sometimes wrong"),
-    ("qwen3.5:4b", "3,3 GB", "faster, but its verdicts are often wrong")]
+    ("qwen3.5:9b", "6.6 GB", "the better one in our test, but its reasons are sometimes wrong"),
+    ("qwen3.5:4b", "3.3 GB", "faster, but its verdicts are often wrong")]
 NOT_A_TEXT_MODEL = re.compile(r"embed|tts|whisper|audio|realtime|transcri|moderation|dall-e|image|imagen|veo|lyria|sora|video|ocr|"
                               r"babbage|davinci|instruct|computer-use|robotics|live|aqa", re.I)
 
@@ -193,6 +193,11 @@ def graphics_card() -> dict | None:
     return best
 
 
+def _sizes(text: str) -> str:
+    """With the decimal sign of the language, as the page writes its numbers: “6.6 GB”, in German “6,6 GB”."""
+    return text.replace(".", ",") if translation.code() in ("de", "es", "fr", "pt", "ru", "tr") else text
+
+
 def parameters(m: str) -> float | None:
     """Size of a model in billions of parameters, from its name (“qwen3.5:4b”) or from Ollama."""
     t = re.search(r"(?<![a-z0-9.])e?(\d+(?:\.\d+)?)b(?![a-z0-9])", m.lower())
@@ -206,7 +211,7 @@ def local_note(a: str) -> dict | None:
     m, reasons = model(a), []
     p = parameters(m) if m else None
     if p is not None and p < MIN_PARAMETER:
-        number = f"{p:g}".replace(".", ",")
+        number = _sizes(f"{p:g}")
         reasons.append(f"{m} is too small at {number}B.")
     host = urllib.parse.urlsplit(ollama_url() if a == "ollama" else address(a)).hostname
     g = graphics_card() if host in ("127.0.0.1", "localhost", "::1") else None
@@ -554,7 +559,7 @@ def models(a: str) -> list[dict]:
                 capable = ollama_info(x["name"])["capabilities"]
                 if "completion" in capable or not capable:
                     out.append({"id": x["name"], "name": x["name"], "image": "vision" in capable,
-                                "info": f"{(x.get('details') or {}).get('parameter_size', '')} · {x.get('size', 0) / 1e9:.1f} GB".replace(".", ",")})
+                                "info": _sizes(f"{(x.get('details') or {}).get('parameter_size', '')} · {x.get('size', 0) / 1e9:.1f} GB")})
             return out
         if not key and not on.get("key_optional") and a != "openrouter":
             raise AiError(f"The API key for {on['name']} is missing.")
@@ -610,7 +615,7 @@ def ollama_status() -> dict:
         v = _json(ollama_url() + "/api/version", timeout=1.5).get("version")
     except (OSError, ValueError):
         v = None
-    return {"installed": Path(exe).is_file(), "running": bool(v), "version": v, "recommended": [dict(zip(("id", "size", "info"), e)) for e in RECOMMENDED]}
+    return {"installed": Path(exe).is_file(), "running": bool(v), "version": v, "recommended": [{"id": m, "size": _sizes(size), "info": info} for m, size, info in RECOMMENDED]}
 
 
 def start_ollama() -> dict:
@@ -661,7 +666,7 @@ def pull_ollama(m: str) -> None:
                     if x.get("total"):
                         parts[x.get("digest")] = (x.get("completed") or 0, x["total"])
                         finished, whole = (sum(t[i] for t in parts.values()) for i in (0, 1))
-                        sizes = f"{finished / 1e9:.1f} of {whole / 1e9:.1f} GB".replace(".", ",")
+                        sizes = _sizes(f"{finished / 1e9:.1f} of {whole / 1e9:.1f} GB")
                         PROGRESS.update(text=f"{m}: {sizes}", percent=round(100 * finished / whole))
             _OLLAMA_INFO.pop(m, None)
             set_model("ollama", m)

@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 import ai  # noqa: E402
 import ai_accounts  # noqa: E402
 import server  # noqa: E402
+import translation  # noqa: E402
 
 CLAUDE = [{"value": "default", "resolvedModel": "claude-opus-5-6", "displayName": "Default (recommended)"},
           {"value": "opus", "resolvedModel": "claude-opus-5-6", "displayName": "Opus 5.6"},
@@ -87,7 +88,20 @@ class Models(unittest.TestCase):
                 mock.patch.object(ai, "ollama_status", lambda: {"running": True}), mock.patch.object(ai, "set_model", mock.Mock()), \
                 mock.patch.object(ai._OPENER, "open", mock.Mock(return_value=answer)), mock.patch.object(ai.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
             ai.pull_ollama("qwen3.5:9b")
-        self.assertEqual(seen, ["qwen3.5:9b is being prepared", "qwen3.5:9b: 1,2 of 6,6 GB", "qwen3.5:9b is ready."])
+        self.assertEqual(seen, ["qwen3.5:9b is being prepared", "qwen3.5:9b: 1.2 of 6.6 GB", "qwen3.5:9b is ready."])
+
+    def test_sizes_with_the_decimal_sign_of_the_language(self):
+        """“4,3B” and “6,6 GB” were written with a comma in every language, also in English."""
+        tags = {"models": [{"name": "qwen", "size": 3.3e9, "details": {"parameter_size": "4.3B"}}]}
+        info = {"details": {"parameter_size": "4.3B"}, "capabilities": ["completion"]}
+        self.addCleanup(translation.activate, translation.code())
+        for code, sign in (("en", "."), ("de", ","), ("ru", ","), ("ko", ".")):
+            translation.activate(code)
+            with mock.patch.object(ai, "_json", lambda url, *a, **k: info if url.endswith("/show") else tags if url.endswith("/tags") else {"version": "1"}), \
+                    mock.patch.object(ai, "_OLLAMA_INFO", {}), mock.patch.object(ai, "model", lambda *a: "qwen"):
+                self.assertEqual(ai.models("ollama")[0]["info"], f"4{sign}3B · 3{sign}3 GB", code)
+                self.assertEqual(ai.local_note("ollama")["reasons"][0], f"qwen is too small at 4{sign}3B.", code)
+                self.assertEqual([x["size"] for x in ai.ollama_status()["recommended"]], [f"6{sign}6 GB", f"3{sign}3 GB"], code)
 
     def test_the_choice_stays(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(ai, "settings_file", lambda: Path(folder) / "settings.json"):
