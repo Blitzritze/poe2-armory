@@ -190,7 +190,7 @@ class World:
 class Follower:
     """Brings the current tree up to date. current: part of passive-tree.json, is changed in place. Its field “log” keeps what is not settled:
     {"until": time of the last click, "sitting", "lost": [points without a connection], "open": [{"id", "time", "gone", "new", "ask"}] the changes
-    that are not certain, "worlds": all possibilities, the first one is shown}.
+    that are not certain, "worlds": all possibilities, the first one is shown, "attributes": what you have chosen for points that are only in another one}.
 
     A change makes two possibilities out of one. As soon as a click is impossible in one of them, it is dropped. World.yes has the changes that are
     the other way round than shown."""
@@ -212,17 +212,24 @@ class Follower:
         shown = self.worlds[0].shown(self)
         old, attributes = self.current["nodes"], self.current["attributes"]
         self.current["nodes"] = shown
-        for k in [k for k in attributes if k not in shown]:
-            del attributes[k]
+        chosen = self.log["attributes"] = {**(self.log.get("attributes") or {}), **{k: attributes.pop(k) for k in list(attributes) if k not in shown}}
         for k in shown:
-            if k not in old and self.K[k]["t"] == "attribute" and (choice := (self.wish.get("attributes") or {}).get(k)):
+            if k not in old and self.K[k]["t"] == "attribute" and (choice := chosen.get(k) or (self.wish.get("attributes") or {}).get(k)):
                 attributes[k] = choice
+        possible = {k for w in self.worlds for k in (*w.nodes, *(c[1] for c in w.clicks))}
+        for k in [k for k in chosen if k in shown or k not in possible]:
+            del chosen[k]
         worlds = [{"gone": [k for k in shown if k not in w.nodes], "new": [[k, v] for k, v in w.nodes.items() if shown.get(k) != v], "clicks": w.clicks, "yes": w.yes, "means": w.means}
                   for w in self.worlds]
         self.log["worlds"] = [{k: v for k, v in w.items() if v} for w in worlds]
-        for k in ("worlds", "open", "lost"):
+        for k in ("worlds", "open", "lost", "attributes"):
             if not self.log.get(k) or self.log[k] == [{}]:
                 self.log.pop(k, None)
+
+    def choose(self, attributes: dict) -> None:
+        """Takes over the attributes you have chosen, also for points that only come with your answer."""
+        self.current["attributes"].update(attributes)
+        self._store()
 
     @property
     def new(self) -> list[str]:

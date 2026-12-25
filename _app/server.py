@@ -1114,12 +1114,12 @@ def tree_from_log() -> dict:
         old = status["current"]
         status["current"] = {"nodes": {}, "attributes": {}}
         f = follower(status, char)
+        f.wish["nodes"].update(old["nodes"])  # the log does not know the weapon sets
         f.follow(clicks)
         b = status["current"]
         if not b["nodes"]:
             raise RuntimeError("The game log has no passive points of this character.")
-        b["attributes"].update({k: v for k, v in old["attributes"].items() if k in b["nodes"]})  # the log does not know them
-        f.edited({k: old["nodes"].get(k, v) for k, v in b["nodes"].items()})  # nor the weapon sets
+        f.choose(old["attributes"])  # nor the attributes
         b.update(changed=now(), from_log=now(), source="the game log")
         b["log"]["until"] = tree_log.last_key(GAME_LOG)
         write_json(C.tree, status)

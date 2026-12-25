@@ -427,6 +427,20 @@ class Saving(Case):
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "set2", "4": "main"}, {"3": "dex"}))
         self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "set2", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
 
+    def test_the_tree_from_the_game_log_with_a_question(self):
+        """The last change in the log was a rebuild, and the app asks whether you have confirmed it. It forgot what you had chosen for its points."""
+        clicks = [(f"2026-12-20 10:00:00 {n:012d}", c[0], f"id{c[1:]}", str(n // 2)) for n, c in enumerate(("+2", "+9", "-9", "+3"))]
+        log = self.dir / "Client.txt"
+        log.write_text("", encoding="utf-8")
+        for confirmed, there in ((True, ({"2": "set1", "3": "set2"}, {"3": "dex"})), (False, ({"2": "set1", "9": "main"}, {}))):
+            server.save_tree("current", {"2": "set1", "3": "set2"}, {"3": "dex"})
+            with mock.patch.object(server, "GAME_LOG", log), mock.patch.object(server, "read_game_log", lambda *a: {"clicks": clicks}):
+                server.tree_from_log()
+                self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "9": "main"}, {}))
+                server.answer_rebuild(confirmed)
+            t = self.tree("current")
+            self.assertEqual(((t["nodes"], t["attributes"]), {"attributes", "worlds", "open"} & t["log"].keys()), (there, set()))
+
 
 class Import(Case):
     ALL = ["tree", "skills", "gear"]
