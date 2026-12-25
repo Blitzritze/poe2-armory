@@ -588,14 +588,16 @@ function stashHtml(t) {
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>` +
     (loose.length > reserve.length ? L`<div class="quiet small">No spare slot left for: ${esc(loose.slice(reserve.length).map(G).join(', '))}</div>` : '');
 }
+const inTab = (n, id) => LAYOUT.tabs.find(t => t.id === id).slots.some(s => s.item === n);  // “Thrud's Might” is a rune, and only its place says so
 const LIST_GROUPS = [
-  [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n)], [L('Runes'), n => /Rune$/.test(n)],
+  [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n) && !inTab(n, 'ancient-augments')],
+  [L('Runes'), n => /\bRune\b|^Legacy of /.test(n) || inTab(n, 'kalguuran-runes')],
   [L('Essences'), n => /Essence/.test(n)], [L('Desecration'), n => /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/.test(n)],
-  [L('Castle materials'), n => /^(Crimson|Scarlet|Vermilion|Sanguar)|Bloodstone/.test(n)],
-  [L('Quality'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)/.test(n)],
+  [L('Castle materials'), n => /^(Crimson|Sanguar) |^(Sanguine|Sovereign) Iron|^(Scarlet|Incurable|Undying) Hide|^(Vermilion|Auric|Eternal) Gold|Bloodstone|Bloodvial/.test(n)],
+  [L('Quality'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)$/.test(n)],
   [L('Omens'), n => /^Omen of|Saga$/.test(n)], [L('Breach'), n => /Catalyst|Breach|Wombgift/.test(n)],
-  [L('Delirium'), n => /Liquid|Simulacrum|Raven's Reflection/.test(n)],
-  [L('Expedition'), n => /Alloy|Flux$|Verisium|Crest of|Logbook|Triskelion|Starlit/.test(n)],
+  [L('Delirium'), n => /Liquid (?!Verisium)|Simulacrum|Raven's Reflection/.test(n)],
+  [L('Expedition'), n => /Alloy|\bFlux\b|Verisium|Crest of|Logbook|Triskelion|Starlit/.test(n)],
   [L('Fragments'), n => /Fragment|Fate$|^Origin|King$|Shadows|Kulemak|Tablet|Ultimatum|Reliquary/.test(n)], [L('Other'), () => true],
 ];
 function listHtml() {

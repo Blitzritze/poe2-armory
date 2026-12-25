@@ -1081,6 +1081,21 @@ class WordsOfTheGame(Page):
         self.assertEqual(shown, "Base: Rusted Cuirass (from level 1: Rüstung 20, Ausweichwert 15). For your level there is Mail Vestments (from level 26: Rüstung 80, Ausweichwert 70, 4% increased Movement Speed).")
 
 
+class Stash(Page):
+    def test_groups_of_the_list(self):
+        """Most runes stood under “Other”, and so did two of three castle materials of a kind: only the name of the lowest one was known."""
+        groups = {"Orbs": ["Chaos Orb", "Orb of Chance"], "Shards": ["Regal Shard"], "Runes": ["Lesser Iron Rune", "Rune of the Prism", "Farrul's Rune of Grace", "Thrud's Might", "Legacy of Quill Rain"],
+                  "Castle materials": ["Crimson Iron", "Sovereign Iron", "Scarlet Hide", "Undying Hide", "Auric Gold", "Sanguar Resin", "Raw Bloodstone", "Bloodvial of Eldra"],
+                  "Quality": ["Gemcutter's Prism", "Arcanist's Etcher"], "Delirium": ["Diluted Liquid Guilt"], "Expedition": ["Liquid Verisium", "Prismatic Alloy", "Thaumaturgic Flux (Level 7)"],
+                  "Other": ["Raven-Touched Shard", "Scroll of Wisdom"]}
+        names = [n for x in groups.values() for n in x]
+        found = self.run_page("app.js", [], r"""
+            const L = x => x, LAYOUT = JSON.parse(read(path.join(path.dirname(file), 'layout', 'stash.json')));
+            const groups = new Function('L', 'LAYOUT', code.match(/^(?:const inTab.*\n)?const LIST_GROUPS = \[[^]*?^\];/m)[0] + ' return LIST_GROUPS;')(L, LAYOUT);
+            return groups.find(([, f]) => f(given))[0];""", *names)
+        self.assertEqual(dict(zip(names, found)), {n: g for g, x in groups.items() for n in x})
+
+
 class Search(Page):
     def test_a_saved_search_without_game_data(self):
         """The message of the server is enough, not an error of the page on top of it."""
