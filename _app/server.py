@@ -1288,6 +1288,7 @@ def read_searches() -> list[dict]:
 
 
 SEARCH_STORED = 5000  # characters of a stored search string. More than search_builder.LIMIT do not fit into the field of the game: the page says so, half a string would find something else
+SEARCH_PARTS = 100  # at most so many conditions in one search, and modifiers in one of them. A string for the game never has more
 
 SYSTEM_SEARCH = "You create search strings for the search field at vendors and in the stash of Path of Exile 2. Answer only with JSON."
 
@@ -1372,11 +1373,11 @@ def search_options() -> dict:
 def search_choice(d) -> dict:
     """What comes from the page, only with the parts and sizes the builder knows."""
     d = d if isinstance(d, dict) else {}
-    texts = lambda x, n: [str(y)[:300] for y in x or [] if isinstance(y, (str, int))][:n]  # noqa: E731
+    texts = lambda x, n, most=300: [str(y)[:most] for y in x or [] if isinstance(y, (str, int))][:n]  # noqa: E731
     least = lambda v: float(v) if isinstance(v, (int, float)) and 0 < v < 1e6 else None  # noqa: E731
-    rows = [{"mods": [{"text": str(m.get("text"))[:300], "min": least(m.get("min"))} for m in r.get("mods") or [] if isinstance(m, dict)][:20], "not": bool(r.get("not"))}
-            for r in d.get("rows") or [] if isinstance(r, dict)][:20]
-    return {"classes": texts(d.get("classes"), 60), "rarities": texts(d.get("rarities"), 4), "level": int(least(d.get("level")) or 0), "rows": rows, "rest": texts(d.get("rest"), 20)}
+    rows = [{"mods": [{"text": str(m.get("text"))[:300], "min": least(m.get("min"))} for m in r.get("mods") or [] if isinstance(m, dict)][:SEARCH_PARTS], "not": bool(r.get("not"))}
+            for r in d.get("rows") or [] if isinstance(r, dict)][:SEARCH_PARTS]
+    return {"classes": texts(d.get("classes"), 60), "rarities": texts(d.get("rarities"), 4), "level": int(least(d.get("level")) or 0), "rows": rows, "rest": texts(d.get("rest"), SEARCH_STORED, SEARCH_STORED)}
 
 
 # --- Recognising crafts ------------------------------------------------------------------------
@@ -6613,7 +6614,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/search/build":
                 return self._json(search_builder.build(search_choice(d.get("choice")), search_words()))
             if u == "/api/search/read":
-                return self._json({"choice": search_builder.read(str(d.get("string") or "")[:1000], search_words(d.get("game") if d.get("game") in game_language.LANGUAGES or d.get("game") == "en" else None))})
+                return self._json({"choice": search_builder.read(str(d.get("string") or "")[:SEARCH_STORED], search_words(d.get("game") if d.get("game") in game_language.LANGUAGES or d.get("game") == "en" else None))})
             if u == "/api/ai/search":
                 return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt")))
             if u == "/api/tree/log":

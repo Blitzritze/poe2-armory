@@ -469,18 +469,26 @@ class Server(unittest.TestCase):
         self.addCleanup(web.server_close)
         self.addCleanup(web.shutdown)
 
-        def post(**data):
-            request = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/searches", json.dumps(data).encode(), {"X-Token": server.TOKEN})
+        def post(to="searches", **data):
+            request = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/{to}", json.dumps(data).encode(), {"X-Token": server.TOKEN})
             with urllib.request.urlopen(request, timeout=10) as r:
-                return json.load(r)["strings"]
+                return json.load(r)
         with (tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "C", server.Paths(Path(folder))), mock.patch.object(server, "language_of_game", lambda: "en"),
               mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": json.dumps({"name": "x", "string": long})}),
-              mock.patch.object(server, "context", lambda *a: "")):
-            mine = post(action="new", name="Mine", string=long)[0]
+              mock.patch.object(server, "context", lambda *a: ""), mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(server, "search_words", lambda *a: sb.Words())):
+            mine = post(action="new", name="Mine", string=long)["strings"][0]
             self.assertEqual(mine["string"], long)
-            self.assertEqual(post(action="change", id=mine["id"], string=long + ' "d"')[0]["string"], long + ' "d"')
+            self.assertEqual(post(action="change", id=mine["id"], string=long + ' "d"')["strings"][0]["string"], long + ' "d"')
+            self.assertEqual(" ".join(post("search/read", string=f"{long} {long} {long}")["choice"]["rest"]), f"{long} {long} {long}", "also to go on with it")
             self.assertEqual((r := server.ai_search("everything"))["new"]["string"], long)
             self.assertEqual(r["length"], len(long))
+
+    def test_every_part_stays(self):
+        """The page showed all parts that cannot be clicked, but the string only had the first 20 of them, and 300 characters of each."""
+        parts = [f'"abc{n:03}"' for n in range(40)] + ['"' + "|".join(f"zq{n}x" for n in range(60)) + '"']
+        self.assertEqual(server.search_choice({"rest": parts})["rest"], parts)
+        rows = [{"mods": [{"text": f"#% to {n} {k}", "min": None} for k in range(25)], "not": True} for n in range(30)]
+        self.assertEqual(server.search_choice({"rows": rows})["rows"], rows)
 
 
 class Page(unittest.TestCase):
