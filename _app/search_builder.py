@@ -76,7 +76,7 @@ def _everything(stamp: str) -> dict[str, dict]:
         parts = t.split("#")
         text = "".join(p + ("" if i >= len(values) else values[i][0] if fixed[i] else "#") for i, p in enumerate(parts))
         rolled = [v for v, f in zip(values, fixed) if not f]
-        main = rolled[1 if re.match(r"Adds # to #", text) and len(rolled) > 1 else 0] if rolled else ()
+        main = rolled[1 if "# to #" in text and len(rolled) > 1 else 0] if rolled else ()  # “10 to 25”: the higher one counts
         ends = [_ends(v) for v in main]
         out[text] = {"classes": sorted({c for c, _ in entries}), "from": min((a for a, _ in ends), default=None), "to": max((b for _, b in ends), default=None),
                      "whole": all(float(x).is_integer() for e in ends for x in e)}
@@ -314,7 +314,7 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
     if number == "\\d" and whole and not info.get("whole", True):
         signed = "[\\d.,]+"
     number, signed = (f"({x})" if "|" in x else x for x in (number, signed))
-    at = places[1] if len(places) == 2 and t.startswith("Adds # to #") else places[0]
+    at = places[1] if len(places) == 2 and "# to #" in t else places[0]
     before, after = line[:at], line[at + 1:]
     # Right behind the value comes its range or the text. Inside of the range a number is followed by - or )
     stop = "" if not whole else "(\\(|$)" if after[0] == "$" else f"[({after[0] if after[0] not in ']-' else ''}]"
@@ -562,7 +562,7 @@ def _finds(rx: Limited, line: str, t: str) -> dict | None:
     info = everything()[t]
     if "#" not in line:
         return {"text": t, "min": None} if rx.search(line) else None
-    two = t.startswith("Adds # to #") and line.count("#") == 2
+    two = "# to #" in t and line.count("#") == 2
     top = max(1, int(info["to"] or 1))
     show = lambda v: (line.replace("#", "1", 1) if two else line).replace("#", str(v), 1).replace("#", "1")  # noqa: E731
     if not rx.search(show(top)):  # perhaps it only finds values with a range

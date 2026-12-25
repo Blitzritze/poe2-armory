@@ -103,6 +103,19 @@ class Builder(unittest.TestCase):
             for z in bad:
                 self.assertFalse(finds(s, z), f"{s} {z}")
 
+    def test_the_higher_one_of_two_numbers(self):
+        """“1 to 60”: the higher one says how good a modifier is, in every line like this and not only in “Adds # to #”."""
+        allies, thorns = "Allies in your Presence deal # to # added Attack Lightning Damage", "# to # Physical Thorns damage"
+        more = {"Sceptres": {"normal": mod("Allies in your Presence deal (1-4) to (12-71) added Attack Lightning Damage")}, "Belts": {"normal": mod("(1-9) to (3-16) Physical Thorns damage")}}
+        with mock.patch.dict(DATA, pages={**DATA["pages"], **more}, loaded="two numbers"):
+            self.assertEqual([(sb.everything()[t]["from"], sb.everything()[t]["to"]) for t in (allies, thorns)], [(12, 71), (3, 16)])
+            self.words = sb.Words()
+            s = self.build([(allies, 5)])
+            for z in ("1 to 60", "1(1-4) to 60(45-71)", "3(1-4) to 12(12-19)"):
+                self.assertTrue(finds(s, f"Allies in your Presence deal {z} added Attack Lightning Damage"), (s, z))
+            self.assertFalse(finds(s, "Allies in your Presence deal 1 to 4 added Attack Lightning Damage"), s)
+            self.assertEqual(sb.read(s, self.words)["rows"], [{"mods": [{"text": allies, "min": 5}], "not": False}])
+
     def test_no_other_modifier(self):
         s = self.build([(SPELL, None)])
         self.assertTrue(finds(s, "40% increased Spell Damage"))
