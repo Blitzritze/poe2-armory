@@ -446,6 +446,18 @@ class Saving(Case):
         self.assertEqual([translation.ls(f"Guide gems for {server.guide_label(k)} read in: Entangle") for k in (life, "final", "3")],
                          [f"Guide-Gems für {x} eingelesen: Entangle" for x in ("„Life“", "Endgame", "Akt 3")])
 
+    def test_the_question_counts_the_points(self):
+        """The message on top of the game: “1 Punkte” was wrong."""
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("de")
+        for hour, clicks, said in (("10", "-3 +9", "1 Punkt zurückgenommen und 1 gesetzt"), ("11", "-4 -3 +9", "2 Punkte zurückgenommen und 1 gesetzt")):
+            server.save_tree("current", {"2": "main", "3": "main", **({"4": "main"} if "4" in clicks else {})}, {"3": "dex"})
+            clicks, notes = [(f"2026-12-20 {hour}:00:00 {n:012d}", c[0], f"id{c[1:]}", hour) for n, c in enumerate(clicks.split())], []
+            with mock.patch.object(server, "set_notification", lambda kind, title, text, *a: notes.append(translation.ls(text))):
+                server.points_from_log(clicks, hour)
+            self.assertEqual(len(notes), 1)
+            self.assertIn(f"Du hast {said}.", notes[0])
+
     def test_the_tree_from_the_game_log(self):
         """It knows neither weapon sets nor attributes: yours stay. The page needs the tree from before for its “Undo”."""
         server.save_tree("current", {"2": "set1", "3": "set2", "5": "main"}, {"3": "dex"})

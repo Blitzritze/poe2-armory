@@ -72,15 +72,18 @@ class Clicks(unittest.TestCase):
 
     def test_new_points_that_were_a_rebuild(self):
         """With d still there, e only looks like a new point: c has to stay for d. Your answer says that d is gone, so c is as well, if you have confirmed that. It was taken out without a question."""
-        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e"}, "e": {"c", "y"}}
-        with mock.patch.dict(K, {"e": {"t": "normal", "n": "E", "s": []}}), mock.patch.dict(NB, near):
-            for next_, confirmed, nodes in (("+at", False, "a at b c x y"), ("+at", True, "a at b e x y"), ("", False, "a at b c x y")):
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e"}, "e": {"c", "y"}, "s": {"start"}, "start": NB["start"] | {"s"}}
+        with mock.patch.dict(K, {k: {"t": "normal", "n": k.upper(), "s": []} for k in "es"}), mock.patch.dict(NB, near):
+            for later, confirmed, nodes in (("+at", False, "a at b c x y"), ("+at", True, "a at b e x y"), ("", False, "a at b c x y"), ("+at +s", False, "a at b c s x y"), ("+at +s", True, "a at b e s x y")):
                 self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
-                self.click("-d +y"), self.click("-c +e", "2"), self.click(next_, "3")
-                self.assertEqual((self.nodes(), self.question()), ("a at b c d e x", ("d", "y")))
-                self.click("", "3").answer(True)
-                self.assertEqual((self.nodes(), self.question()), ("a at b c x y", ("c", "e")))
-                self.click("", "3").answer(confirmed)
+                self.click("-d +y"), self.click("-c +e", "2")
+                for sitting, c in enumerate(later.split(), 3):
+                    self.click(c, str(sitting))
+                s = " s" if "s" in later else ""
+                self.assertEqual((self.nodes(), self.question()), (f"a at b c d e{s} x", ("d", "y")))
+                self.click("").answer(True)
+                self.assertEqual((self.nodes(), self.question()), (f"a at b c{s} x y", ("c", "e")))
+                self.click("").answer(confirmed)
                 self.assertEqual((self.nodes(), self.question()), (nodes, None))
 
     def test_new_points_from_before_the_last_two_changes_are_certain(self):
@@ -292,6 +295,16 @@ class Clicks(unittest.TestCase):
         self.click("+d", "2")
         self.click("").edited({"a": "main"}, everything=True)
         self.assertEqual((self.nodes(), "lost" in self.current["log"]), ("a", False))
+
+    def test_changing_what_only_your_answer_makes_a_question(self):
+        """As long as the app asks about d and y, c only goes if you have confirmed that. Without c in your own tree there is nothing left to ask."""
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e"}, "e": {"c", "y"}}
+        with mock.patch.dict(K, {"e": {"t": "normal", "n": "E", "s": []}}), mock.patch.dict(NB, near):
+            for other, asked in (("x", ("d", "y")), ("c", None)):  # x has nothing to do with any of it
+                self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
+                self.click("-d +y"), self.click("-c +e", "2"), self.click("+at", "3")
+                self.click("", "3").edited({k: v for k, v in self.current["nodes"].items() if k != other})
+                self.assertEqual((other in self.nodes().split(), self.question()), (False, asked))
 
     def test_a_weapon_set_you_choose_yourself(self):
         """The log does not know it. With the next area you entered, a new point was one for both sets again."""

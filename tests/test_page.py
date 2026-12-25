@@ -907,6 +907,11 @@ class PathOfBuilding(Page):
             return [pointsText(given, 'ascendancy'), pointsText(given), pobNodeText('1').match(/With[^<]*/)[0], far.match(/You[^.]*/)[0]];""", 1, 3)
         self.assertEqual(shown, [["1 ascendancy point", "1 point", "With the way there, 1 point", "You can only get 1 more point"],
                                  ["3 ascendancy points", "3 points", "With the way there, 3 points", "You can only get 3 more points"]])
+        shown = self.run_page("tree.js", [], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), box = { innerHTML: '' }, $ = () => box, info = { later: { amount: given, level: 41 } };
+            eval(code.match(/if \\(info\\.later\\) [^]*?`;$/m)[0]);
+            return box.innerHTML.replace(/<[^>]*>/g, '');""", 1, 3)
+        self.assertEqual(shown, ["According to the guide, one more point follows, from level 41.", "According to the guide, 3 more points follow, the first from level 41."])
 
     def test_no_minus_in_front_of_nothing(self):
         """The hit changes by less than .05% and only the damage against the enemy by more. The server rounds that to -0.0, and the page wrote “Hit -0%”."""
