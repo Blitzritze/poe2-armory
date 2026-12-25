@@ -419,7 +419,7 @@ $('#setup').addEventListener('change', async e => {
   if (e.target.id === 'setup-asc') setupPortrait();
   const q = e.target.closest('[data-quest]');
   if (q) {
-    try { await api('/api/character', { quests: { [q.dataset.quest]: q.checked } }); await loadSetup(); } catch (err) { showMessage(err.message); }
+    try { await api('/api/character', { quests: { [q.dataset.quest]: q.checked }, earlier: true }); await loadSetup(); } catch (err) { showMessage(err.message); }
   }
 });
 

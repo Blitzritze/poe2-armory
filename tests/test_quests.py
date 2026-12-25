@@ -2,7 +2,9 @@
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -282,7 +284,8 @@ class InTheApp(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         char = server.read_char()
-        server.write_json(server.C.character, {**char, "act": act, "quests": [{**q, "done": False} for q in char["quests"]]})
+        quests_ = [{**{k: v for k, v in q.items() if k not in ("done_at", "from_log")}, "done": False} for q in char["quests"]]
+        server.write_json(server.C.character, {**{k: v for k, v in char.items() if k not in ("quest_question", "points_back")}, "act": act, "quests": quests_})
         return lambda time_, place: server.quest_from_log(f"2026-12-01 {time_} 000000001000", 2, "", place)
 
     def ticked(self):
@@ -323,13 +326,119 @@ class InTheApp(unittest.TestCase):
         got("13:00:00", "Ziggurat Encampment")
         self.assertEqual(self.ticked(), ["final-letter", "mighty-silverfist"])
 
+    def possible(self):
+        """The quests the app asks about, for each reward that is open."""
+        return [x["ids"] for q in [server.read_char().get("quest_question")] if q for x in (q, *q.get("more", []))]
+
     def test_the_question_stays_until_it_is_answered(self):
-        """It went away as soon as you ticked off anything in the list."""
-        for answer in ("una-s-hut", "kabala-constrictor-queen"):  # one of the choices, or another one in the list
-            self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")("10:00:00", "Clearfell Encampment")
-            for id_, there in (("king", True), (answer, True), (answer, False)):
-                server.change_character({"quests": {id_: there}})
-                self.assertEqual("quest_question" in server.read_char(), id_ == "king", id_)
+        """It went away as soon as you ticked off or unticked anything in the list."""
+        self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")("10:00:00", "Clearfell Encampment")
+        for id_, there, asked in (("king", True, 1), ("final-letter", True, 1), ("final-letter", False, 1), ("una-s-hut", False, 1), ("una-s-hut", True, 0), ("una-s-hut", False, 0)):
+            server.change_character({"quests": {id_: there}})
+            self.assertEqual(self.possible(), [["the-crowbell", "una-s-hut"]] * asked, id_)
+
+    def test_a_quest_of_another_act_is_no_answer(self):
+        """The points of act 1 were gone then, and the next ones in act 2 ticked off a quest that was not done."""
+        got = self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment", "Keth", "Deshar", "The Ardura Caravan")
+        got("10:00:00", "Clearfell Encampment")
+        with mock.patch.object(server, "now", lambda: "2026-12-01 11:00:00"):
+            server.change_character({"quests": {"kabala-constrictor-queen": True}, "act": 2})
+            got("11:05:00", "The Ardura Caravan")
+        self.assertEqual((self.ticked(), self.possible()), (["kabala-constrictor-queen"], [["the-crowbell", "una-s-hut"]]))
+
+    def test_two_rewards_before_your_answer(self):
+        """The second one took the place of the first, and two points were never entered."""
+        got = self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")
+        with mock.patch.dict(server.STATUS, {"note": None}):
+            got("10:00:00", "Clearfell Encampment")
+            got("10:00:04", "Clearfell Encampment")
+            self.assertEqual((self.ticked(), self.possible()), (["the-crowbell", "una-s-hut"], []), "as many as there are quests")
+            self.assertEqual([server.STATUS["note"][k] for k in ("title", "text")], ["Quest rewards", "Ticked off: you got 4 passive points."])
+
+    def test_one_question_after_the_other(self):
+        here = ["captain-hartlin", "yama-the-white", "trial-of-the-ancestors"]
+        for answer, ticked, asked in ((here[1], [here[1]], [[here[0], here[2]]]), (None, [], [here])):
+            got = self.points(4, "Journey's End", "Halls of the Dead", "Trial of the Ancestors", "Kingsmarch")
+            got("10:00:00", "Kingsmarch")
+            got("10:20:00", "Kingsmarch")
+            self.assertEqual((self.ticked(), self.possible()), ([], [here, here]))
+            with mock.patch.dict(server.STATUS, {"note": None}):
+                if answer:
+                    server.change_character({"quests": {answer: True}})
+                else:
+                    self.none_of_them()
+                self.assertEqual((self.ticked(), self.possible()), (ticked, asked))
+                server.change_character({"quests": {asked[0][0]: True}})
+                self.assertEqual((len(self.ticked()), self.possible()), (len(ticked) + 1, []))
+
+    def test_a_question_that_is_already_there(self):
+        """From 1.15.0, or from the time before you had been to the other areas."""
+        got = self.points(1, "Hunting Grounds", "Clearfell Encampment")
+        server.write_json(server.C.character, {**server.read_char(), "quest_question": {"time": "2026-12-01 09:30:00", "points": 2, "ids": ["the-crowbell", "una-s-hut", "blackjaw"]}})  # 1.15.0
+        got("10:00:00", "Clearfell Encampment")
+        self.assertEqual((self.ticked(), self.possible()), (["the-crowbell"], [["una-s-hut", "blackjaw"]]))
+
+    def none_of_them(self):
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]):
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/quests/log", b'{"none": true}', {"X-Token": server.TOKEN})).read()
+        web.shutdown()
+        web.server_close()
+
+    def test_quests_of_the_past_explain_no_points(self):
+        """You tick them off in the setup or read in an export code, and within the hour you get the next reward."""
+        def setup():
+            server.change_character({"quests": {"kabala-constrictor-queen": True}, "earlier": True})
+
+        def button():
+            server.setup_action({"action": "quests_until", "act": 3})
+            server.change_character({"quests": {"final-letter": False}})
+        for tick in (setup, button):
+            got = self.points(2, "Keth", "Deshar", "The Ardura Caravan")
+            with mock.patch.object(server, "now", lambda: "2026-12-01 10:00:00"):
+                tick()
+                got("10:40:00", "The Ardura Caravan")
+            self.assertEqual([self.quest(k)["done"] for k in ("kabala-constrictor-queen", "final-letter")], [True, True], tick.__name__)
+        self.assertIn("quests: { [q.dataset.quest]: q.checked }, earlier: true", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))
+
+    def test_a_corrected_answer(self):
+        """The right quest, ticked off instead of the wrong one, was taken for a tick before the next points."""
+        for corrected, ticked in (({"una-s-hut": False, "the-crowbell": True}, ["the-crowbell"]), ({"una-s-hut": False}, []), ({}, ["una-s-hut"])):
+            got = self.points(1, "Hunting Grounds", "Ogham Farmlands", "Clearfell Encampment")
+            with mock.patch.object(server, "now", lambda: "2026-12-01 10:02:00"):
+                got("10:00:00", "Clearfell Encampment")
+                server.change_character({"quests": {"una-s-hut": True}})
+                for id_, there in corrected.items():
+                    server.change_character({"quests": {id_: there}})
+                if not corrected:  # unticked by mistake
+                    server.change_character({"quests": {"una-s-hut": False}})
+                    server.change_character({"quests": {"una-s-hut": True}})
+                self.assertEqual(self.ticked(), ticked)
+                got("10:30:00", "Clearfell Encampment")
+            self.assertEqual((self.ticked(), self.possible()), ((["the-crowbell", "una-s-hut"], []) if ticked else ([], [["the-crowbell", "una-s-hut"]])), corrected)
+
+    def test_a_tick_of_your_own_only_counts_for_an_hour(self):
+        for minutes, ticked in (("05", ["kabala-constrictor-queen"]), ("59", ["kabala-constrictor-queen"]), (None, ["kabala-constrictor-queen", "final-letter"])):
+            got = self.points(2, "Keth", "Deshar", "The Ardura Caravan")
+            with mock.patch.object(server, "now", lambda: "2026-12-01 10:00:00"):
+                server.change_character({"quests": {"kabala-constrictor-queen": True}})
+                got(f"10:{minutes}:00" if minutes else "11:00:01", "The Ardura Caravan")
+            self.assertEqual(self.ticked(), ticked, minutes)
+
+    def test_ticked_off_again_later(self):
+        """What the log said before you took the tick away says nothing about the next points."""
+        got = self.points(2, "Keth", "Deshar", "The Ardura Caravan")
+        clock = mock.patch.object(server, "now", lambda: self.time)
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.time = "2026-12-01 10:00:00"
+        got("10:00:00", "Keth")
+        server.change_character({"quests": {"kabala-constrictor-queen": False}})
+        self.time = "2026-12-01 12:00:00"
+        server.change_character({"quests": {"kabala-constrictor-queen": True}})
+        got("12:10:00", "The Ardura Caravan")
+        self.assertEqual(self.ticked(), ["kabala-constrictor-queen"], "you were faster this time")
 
     def test_the_endgame_is_not_act_7(self):
         """The campaign has six acts. The message, the history and the text for the AI said “Act 7”, and for the resistances also “Act 8”."""

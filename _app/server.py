@@ -1186,27 +1186,64 @@ def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
         char = read_char()
         char["quest_log"] = stamp
         points = [q for q in char.get("quests", []) if gives_points(q)]
-        just = (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
         here = [q for q in points if q.get("area") == area]
         if not here:
-            act = campaign.area_act(area, char["quests"]) or int(char.get("act") or 1)  # you can be further by now, or back in an older act
+            act = campaign.area_act(area, char.get("quests", [])) or int(char.get("act") or 1)  # you can be further by now, or back in an older act
             visited = {known.get(i) or area_in_english(n, i) for i, n in tree_log.places(GAME_LOG)}
             here = [q for q in points if q["act"] == act and (q.get("done") or q.get("area") in visited)]
-        hits = [q for q in here if not q.get("done")]
-        yours = [q for q in here if q.get("done") and (q.get("done_at") or "") > just and not q.get("from_log")]
-        if yours:  # you were faster and have ticked it off yourself: these points are from that one, the next ones are not
-            yours[0]["from_log"], hits = stamp[:19], []
-        if len(hits) == 1:
-            hits[0].update(done=True, done_at=now(), from_log=stamp[:19])
+        hits, certain = [q["id"] for q in here if not q.get("done")], []
+        if yours := next((q for q in here if q.get("done") and (q.get("done_at") or "") > hour_before(stamp) and not q.get("from_log")), None):
+            yours["from_log"], hits = stamp[:19], []  # you were faster and have ticked it off yourself: these points are from that one, the next ones are not
         elif hits:
-            char["quest_question"] = {"time": stamp[:19], "points": amount, "ids": [q["id"] for q in hits]}
+            certain = settle_points(char, [*points_open(char), {"time": stamp[:19], "points": amount, "ids": hits}])
         write_json(C.character, char)
-    if len(hits) == 1:
-        q = quest_in_game(hits[0])
-        add_to_history(f"Quest reward ticked off (from the game log): {hits[0]['name']}")
-        set_notification("quest", q["name"], f"Ticked off: you got {amount} passive points.")
-    elif hits:
+    tell_points(certain)
+    if hits and not certain:
         set_notification("quest", "Quest rewards", f"You got {amount} passive points. From which quest? Please answer in the Campaign tab.")
+
+
+def hour_before(stamp: str) -> str:
+    return (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def points_open(char: dict) -> list[dict]:
+    """Points from the game log whose quest is not certain, the oldest first: [{"time", "points", "ids": [possible quests]}]. The page asks about the first."""
+    q = char.get("quest_question")
+    return [{k: v for k, v in q.items() if k != "more"}, *q.get("more", [])] if q else []
+
+
+def settle_points(char: dict, open_: list[dict], yours: list[str] | tuple = ()) -> list[tuple[dict, int]]:
+    """Finds the quests for these points. yours: the ones you have just ticked off, each of them is an answer, or corrects the last one. If there are
+    points for every quest that is possible, all of them are done. The rest stays a question. → [(quest the app has ticked off, points)]"""
+    quests, certain = {q["id"]: q for q in char.get("quests", [])}, []
+    for k in yours:
+        if x := next((x for x in open_ if k in x["ids"]), None):
+            quests[k]["from_log"], open_ = x["time"], [y for y in open_ if y is not x]
+        elif k in quests and gives_points(quests[k]) and char.pop("points_back", "") > hour_before(now()):  # of a quest you have just unticked
+            quests[k]["from_log"] = now()
+    while True:
+        open_ = [{**x, "ids": ids} for x in open_ if (ids := [k for k in x["ids"] if k in quests and not quests[k].get("done")])]
+        for x in open_:
+            same = [y for y in open_ if set(y["ids"]) <= set(x["ids"])]
+            if len(same) >= len(x["ids"]):
+                break
+        else:
+            break
+        for k, y in zip(x["ids"], same):
+            quests[k].update(done=True, done_at=now(), from_log=y["time"])
+            certain.append((quests[k], y["points"]))
+    char.pop("quest_question", None)
+    if open_:
+        char["quest_question"] = {**open_[0], **({"more": open_[1:]} if open_[1:] else {})}
+    return certain
+
+
+def tell_points(certain: list[tuple[dict, int]]) -> None:
+    for q, _ in certain:
+        add_to_history(f"Quest reward ticked off (from the game log): {q['name']}")
+    if certain:
+        name = quest_in_game(certain[0][0])["name"] if len(certain) == 1 else "Quest rewards"
+        set_notification("quest", name, f"Ticked off: you got {sum(n for _, n in certain)} passive points.")
 
 
 def add_quests_from_guide() -> None:
@@ -5869,7 +5906,8 @@ PLACE_ACT = {**{town.lower(): act for town, act in campaign.TOWN_ACT.items()}, "
 
 
 def change_character(d: dict) -> None:
-    """Level, act, charm slots and quests that you have changed in the app. picks: {quest: which of several rewards you have taken}"""
+    """Level, act, charm slots and quests that you have changed in the app. picks: {quest: which of several rewards you have taken}.
+    earlier: the setup, it is not known when you did these quests"""
     with LOCK:
         char = read_char()
         for k in ("level", "act"):
@@ -5877,19 +5915,18 @@ def change_character(d: dict) -> None:
                 char[k] = int(d[k])
         if "charm_slots" in d:  # None: the app counts them
             char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
-        asked = char.get("quest_question")
+        yours = [k for k, v in (d.get("quests") or {}).items() if v]
         for q in char.get("quests", []):
             if q["id"] in (d.get("quests") or {}):
                 q["done"] = bool(d["quests"][q["id"]])
                 q["done_at"] = now()
-                if asked and q["done"] and gives_points(q):  # your answer: the points in the log are from this one
-                    q["from_log"] = asked["time"]
-                    char.pop("quest_question", None)
                 if not q["done"]:
-                    q.pop("from_log", None)
+                    if q.pop("from_log", None):
+                        char["points_back"] = now()
                     there = (char.get("sync") or {}).get("unknown_rewards") or []
                     if not q.pop("pick", None) and q["id"] in there:  # nobody has named a reward: you did not have one when you entered your values
                         there.remove(q["id"])
+                if d.get("earlier") or not q["done"]:
                     q.pop("done_at")
             if q["id"] in (d.get("picks") or {}):
                 q["pick"], q["done"] = str(d["picks"][q["id"]]), True
@@ -5897,7 +5934,9 @@ def change_character(d: dict) -> None:
             char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
         if d.get("side_quests"):
             char["side_quests"] = sorted({*(char.get("side_quests") or []), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
+        certain = settle_points(char, points_open(char), yours)
         write_json(C.character, char)
+    tell_points(certain)
 
 
 def sync_values(char: dict, equip: dict, d: dict) -> None:
@@ -6588,7 +6627,9 @@ class Handler(BaseHTTPRequestHandler):
                     set_follows("log_quests", bool(d["on"]))
                 else:  # none of the quests
                     with LOCK:
-                        write_json(C.character, {k: v for k, v in read_char().items() if k != "quest_question"})
+                        char = read_char()
+                        settle_points(char, points_open(char)[1:])
+                        write_json(C.character, char)
                 return self._json({"on": follows("log_quests")})
             if u == "/api/tree/point":  # enter the next point towards the target as allocated (button in Campaign/notification)
                 with LOCK:
@@ -7118,10 +7159,12 @@ def setup_action(d: dict) -> dict:
                 set_slot(d["slot"], poeitem.SAME)
             elif a == "quests_until":
                 until = int(d.get("act") or 0)
+                yours = [q["id"] for q in char.get("quests", []) if not q.get("done") and q.get("act", 99) < until]
                 for q in char.get("quests", []):
                     if not q["id"].startswith("trial"):
                         q["done"] = q.get("act", 99) < until or (q.get("done") and q.get("act", 99) >= until)
                 char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
+                tell_points(settle_points(char, points_open(char), yours))
             write_json(C.character, char)
     else:
         raise RuntimeError("Unknown action.")
