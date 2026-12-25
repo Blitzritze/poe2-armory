@@ -106,10 +106,12 @@ def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> boo
         return np.convolve(other, np.ones(wide), "valid").max() < .75 * wide
 
     def faint(line: np.ndarray, around: np.ndarray) -> bool:
-        """Whether this is a line of the frame that is too dark for gold(). In a blurred picture it can lie between two pixels."""
+        """Whether this is a line of the frame that is too dark for gold(). In a blurred picture it can lie between two pixels. The edge of a window on the bar can
+        have the same colour, but there it is not brighter than what is outside."""
         own = np.median(line, axis=0)
-        red, _, blue = own - around
-        return red >= 10 and red - blue >= .2 * red and whole(line, own, 12)
+        red, _, blue = own - np.median(around, axis=0)
+        same = np.convolve((line - around)[:, 0] < 5, np.ones(wide), "valid").max() >= .75 * wide
+        return red >= 10 and red - blue >= .2 * red and not same and whole(line, own, 12)
 
     for rows, outside in ((range(max(0, y0 - reach - 1), y0 + reach + 1), max(0, y0 - reach - 3)),
                           (range(min(len(A) - 1, y1 + reach + 1), y1 - reach - 1, -1), min(len(A) - 1, y1 + reach + 3))):  # from outside to the bar, it has nearly the same colour
@@ -120,7 +122,7 @@ def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> boo
         seen, line = True, A[rows[k], x0 + 1:x1].astype(int)
         if whole(line, np.median(line[G[rows[k], x0 + 1:x1]], axis=0), 30):
             continue
-        around = np.median(A[outside, x0 + 1:x1].astype(int), axis=0)
+        around = A[outside, x0 + 1:x1].astype(int)
         if not any(faint(A[n, x0 + 1:x1].astype(int), around) for n in rows[:k]):  # otherwise the row above was the bar
             return True
     return not seen

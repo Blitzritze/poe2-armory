@@ -229,6 +229,15 @@ class Picture(unittest.TestCase):
                 self.assertEqual([b["covered"] for b in found], [False] * 5)
         self.assertGreater(read, 15)
 
+    def test_a_window_on_a_blurred_picture(self):
+        """It hides the upper half of a bar from its middle on. Its edge looked like the line of the frame that is too dark."""
+        for colour, width in (((14, 14, 18), 300), ((70, 60, 44), 240), ((70, 60, 44), 270)):
+            for how in (Image.Resampling.BILINEAR, Image.Resampling.LANCZOS):
+                picture = self.window(670, BARS, size=(750, 900), at=(31, 27))
+                ImageDraw.Draw(picture).rectangle((366, -11, 749, 46), fill=colour, outline=(60, 60, 70))
+                with self.subTest(colour=colour, width=width, how=how):
+                    self.assertTrue(death_image.recognise(picture.resize((round(750 * width / 670), round(900 * width / 670)), how))[0][0]["covered"])
+
     def test_the_mouse_pointer_on_a_bar(self):
         clean = self.window(336, BARS, at=(300, 200))
         self.assertFalse(any(b["covered"] for b in death_image.recognise(clean)[0]))
