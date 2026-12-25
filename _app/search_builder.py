@@ -124,9 +124,12 @@ class Words:
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019 - there is one of these for each language
     def modifier(self, t: str) -> str:
-        line = self.d.local(t) if self.d else t
+        line, info = self.d.local(t) if self.d else t, everything().get(t) or {}
         if self.d and line == t and (skills := self.skill(t)):
             return next((z for _, z in skills if ("#" in z) == ("#" in t)), skills[0][1])
+        if self.d and line == t and "#" in t and info.get("from") == info.get("to"):  # “Gain 1 Tailwind …”: some texts only exist with this number
+            fixed = t.replace("#", f"{info.get('to') or 0:g}", 1)
+            return local if (local := self.d.local(fixed)) != fixed else t
         return line
 
     @functools.lru_cache(maxsize=4000)  # noqa: B019

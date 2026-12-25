@@ -290,6 +290,14 @@ class Builder(unittest.TestCase):
             self.not_in(bleeding, "Treffer mit dieser Waffe verursachen Blutung", *lines, words=words)
             self.not_in("Corrupted Blood cannot be inflicted on you", "Verderbtes Blut kann nicht verursacht werden", *lines, words=words)
 
+    def test_a_text_that_only_exists_with_its_number(self):
+        t = "Gain # Tailwind after expending a total of 10 Combo"
+        german = Other(known={t.replace("#", "1"): "Erhaltet 1 Rückenwind, nachdem ihr 10 Kombo verbraucht habt", "Gain # Tailwind when you Dodge": "Erhaltet # Rückenwind beim Ausweichen"})
+        with mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 3}}):
+            self.assertFalse(sb.Words(german).known(t))  # with another number it could be another text
+        with mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 1}}):
+            self.not_in(t, "Erhaltet 1 Rückenwind, nachdem ihr 10 Kombo verbraucht habt", "Erhaltet 1 Rückenwind beim Ausweichen", words=sb.Words(german), others=("Gain # Tailwind when you Dodge",))
+
     def test_a_value_at_the_end_of_the_line(self):
         """In Korean and Thai the value stands behind the text, and nothing has to follow it."""
         words = sb.Words(Other(known={"+# to Strength": "힘 +#", "+# to all Strength": "모든 힘 +#"}))
