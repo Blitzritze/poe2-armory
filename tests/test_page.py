@@ -194,6 +194,14 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"@container \(max-width: \d+px\) \{ \.tree-left, \.tree-right \{ flex-wrap: wrap; \}")
         self.assertRegex(css, r"#tree-search \{[^}]*text-overflow: ellipsis;")
 
+    def test_the_browser_knows_every_font(self):
+        """“font: 11.5px/1.2 inherit” is no font, a browser leaves such a line out. The names of the accent colours were larger than meant, and in a window of 380 pixels the fourth one was cut off."""
+        for file in (*STATIC.glob("*.css"), *STATIC.glob("*.html")):
+            fonts = re.findall(r"[{;\s]font:\s*([^;}]+)", file.read_text(encoding="utf-8"))
+            self.assertEqual([f for f in fonts if "inherit" in f and f.strip() != "inherit"], [], file.name)
+        columns = re.search(r"\n\.dw-palettes \{[^}]*grid-template-columns: ([^;]+);", (STATIC / "style.css").read_text(encoding="utf-8"))[1]
+        self.assertIn("auto-fill", columns, "four next to each other only if there is room for their names")
+
     def test_the_stash_fits_into_a_narrow_window(self):
         """In a window of 380 pixels the last of the tabs with runes, soul cores and idols were out of view, and in the list the fields for the amounts were cut off."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")

@@ -733,9 +733,9 @@ html[data-theme="modern"] .info-box, html[data-theme="modern"] .info-i { --info:
 .dw-modern i:nth-child(1) { left: 8px; top: 8px; width: 12px; height: 38px; border-radius: 4px; background: #ffffff10; }
 .dw-modern i:nth-child(2) { left: 28px; right: 8px; top: 8px; height: 38px; border-radius: 6px; background: #ffffff0a; border: 1px solid #ffffff14; }
 .dw-modern i:nth-child(3) { left: 36px; top: 16px; width: 46px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--a, #f5b544), var(--b, #f97316)); }
-.dw-palettes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.dw-palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(62px, 22%), 1fr)); gap: 6px; }
 .dw-palettes.off { opacity: .55; }
-.dw-colour { display: grid; justify-items: center; gap: 4px; padding: 7px 2px 5px; cursor: pointer; font: 11.5px/1.2 inherit; color: var(--text);
+.dw-colour { display: grid; justify-items: center; gap: 4px; padding: 7px 2px 5px; cursor: pointer; font: inherit; font-size: 11.5px; line-height: 1.2; color: var(--text);
   background: none; border: 1px solid transparent; border-radius: 10px; }
 .dw-colour:hover { background: #ffffff08; }
 .dw-colour i { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--s1), var(--s2)); box-shadow: 0 0 0 1px #0008; }
