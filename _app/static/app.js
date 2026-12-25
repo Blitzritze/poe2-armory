@@ -258,9 +258,10 @@ function renderHeader() {
   $('#banner').innerHTML = S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
 $('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
-$('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });
-$('#keep-mode').addEventListener('change', async e => { await api('/api/keep/mode', { on: e.target.checked }); poll(true); });
-$('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
+const copyMode = (what, box) => api(`/api/${what}/mode`, { on: box.checked }).catch(e => { showMessage(e.message); }).then(() => poll(true));  // then the switch shows what is on
+$('#vendor-mode').addEventListener('change', e => copyMode('vendor', e.target));
+$('#keep-mode').addEventListener('change', e => copyMode('keep', e.target));
+$('#stash-mode').addEventListener('change', e => copyMode('stash', e.target));
 async function gearMode(on) { try { await api('/api/gear/mode', { on, set: weaponSet }); } catch (e) { showMessage(e.message); } poll(true); }
 // The set the inventory shows is the one that is overwritten, so there is only one switch
 async function chooseWeaponSet(n) {
@@ -292,7 +293,7 @@ function renderGearMode(st) {
       `${last.others.map(o => ` <button class="button mini" data-gear="${o.slot}" title="${esc(L`Replaces ${G(o.name)}`)}">${esc(L`${LS(o.label)} instead`)}</button>`).join('')}</span>`] : [])]);
   if (html !== gearNote) $('#gear-note').innerHTML = gearNote = html;  // not at every update, a click could get lost
 }
-$('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
+$('#gem-mode').addEventListener('change', e => copyMode('skills', e.target));
 async function saveChar(d) {  // false: not saved, the player knows it
   try { await api('/api/character', d); return true; } catch (e) { showMessage(e.message); return false; } finally { poll(true); }
 }
@@ -344,10 +345,7 @@ function renderCharmSlots() {
     ` <span class="quiet small">${c.sources.map(x => `${esc(name(x))} +${x.n}`).join(' · ')}</span>` +
     (c.worn > c.count ? L`<div class="warning small">You are wearing ${c.worn} charms. Please choose the right number.</div>` : '');
 }
-$('#charm-slots').addEventListener('change', async e => {
-  e.target.blur();
-  try { await api('/api/character', { charm_slots: +e.target.value || null }); await poll(true); } catch (err) { showMessage(err.message); }
-});
+$('#charm-slots').addEventListener('change', e => { e.target.blur(); saveChar({ charm_slots: +e.target.value || null }); });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 

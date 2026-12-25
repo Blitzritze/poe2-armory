@@ -60,7 +60,7 @@
   if (settings.room) drawRoom();
   api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
   $('#ov-autostart').addEventListener('change', async e => {
-    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { showMessage(err.message); }
+    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { e.target.checked = !e.target.checked; showMessage(err.message); }
   });
   $('#ov-reset').addEventListener('click', () => ov.reset());
 

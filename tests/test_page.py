@@ -897,6 +897,49 @@ class Clicks(Page):
         self.assertEqual(shown, ["Remove “Saphirring” from the list (sold, salvaged or gone)?"])
 
 
+class Switches(Page):
+    """A switch that could not be saved stayed where the click had put it, and the ones at the top did not even say that something went wrong."""
+    HERE = """
+        const boxes = {}, $ = n => boxes[n] ??= { innerHTML: '', addEventListener(name, f) { this.f = f; } }, L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), esc = String, said = [], document = { addEventListener() {} };
+        const real = { on: given.on }, api = async (path, d) => { if (d && given.refused) throw new Error('No space left on device'); if (d) real.on = d.on; return { on: real.on }; }, showMessage = t => said.push(t);
+        let drawn = given.on; const box = { checked: given.on, dataset: {} }, click = f => { box.checked = !box.checked; return f({ target: box, currentTarget: box }); }, wait = () => new Promise(done => setTimeout(done, 5));
+    """
+    CASES = tuple({"on": on, "refused": refused} for on in (False, True) for refused in (False, True))
+
+    def shows(self, file: str, names: list[str], scenario: str, *more) -> None:
+        for case, (box, real, said) in zip(self.CASES, self.run_page(file, names, self.HERE + scenario, *({**c, **dict(more)} for c in self.CASES))):
+            with self.subTest(file, **case):
+                self.assertEqual((box, real), (case["on"], case["on"]) if case["refused"] else (not case["on"], not case["on"]))
+                self.assertEqual(said, ["No space left on device"] if case["refused"] else [])
+
+    def test_at_the_top(self):
+        code = (STATIC / "app.js").read_text(encoding="utf-8")
+        helper = "".join(re.findall(r"^const copyMode = .*\n", code, re.M))
+        for name in ("vendor", "keep", "stash", "gem"):
+            line = re.search(rf"^\$\('#{name}-mode'\)\.addEventListener\('change', .*\);", code, re.M)[0]
+            self.shows("app.js", [], f"""
+                const poll = async () => {{ box.checked = real.on; }};
+                {helper} {line}
+                return Promise.resolve(click(boxes['#{name}-mode'].f)).catch(() => {{}}).then(wait).then(() => [box.checked, real.on, said]);""")
+
+    def test_in_the_settings(self):
+        """Points and quests from the game log are only drawn anew if something has changed."""
+        for name in ("tree", "quests"):
+            self.shows("settings.js", ["renderSettings"], self.LISTENER + f"""
+                let logSettings = '', S; const TREE = {{}}, setSwitch = (a, t, on) => a + (on ? ':on ' : ':off '), draw = () => {{ S = {{ game: {{ log: 1 }}, log_{name}: real.on }}; renderSettings(); }}, poll = async () => draw();
+                const area = $('#log-settings'); let html = ''; Object.defineProperty(area, 'innerHTML', {{ get: () => html, set: t => {{ html = t; box.checked = t.includes('"{name}":on'); }} }});
+                box.dataset.follow = '{name}'; draw();
+                return click(listener('#log-settings', 'change')).then(() => [box.checked, real.on, said]);""")
+
+    def test_updates_and_path_of_building(self):
+        self.shows("updates.js", [], r"""
+            box.dataset.update = 'at-start'; box.closest = () => box; const f = eval(code.match(/^document\.addEventListener\('click', (async e => \{[^]*?\n\})\);/m)[1]);
+            return click(f).then(wait).then(() => [box.checked, real.on, said]);""")
+        self.shows("pob-calc.js", ["pobAction"], r"""
+            const renderPobCalc = p => { box.checked = p.on; }, loadPobCalc = async () => renderPobCalc(await api('/api/pob-calc')), f = eval(code.match(/^\$\('#pob-settings'\)\.addEventListener\('change', (.*)\);/m)[1]);
+            return click(f).then(() => [box.checked, real.on, said]);""")
+
+
 class OneItem(Page):
     def test_archiving_a_single_item(self):
         """It was “Move all 1 items to the archive?”."""

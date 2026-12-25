@@ -134,9 +134,9 @@ function renderPobCalc(p) {
   clearTimeout(renderPobCalc.timer);
   if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
 }
-async function pobAction(d) {
+async function pobAction(d, tell = t => { $('#pob-message').innerHTML = `<span class="error">${esc(t)}</span>`; }) {
   try { renderPobCalc(await api('/api/pob-calc', d)); }
-  catch (e) { $('#pob-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+  catch (e) { await loadPobCalc().catch(() => {}); tell(e.message); }  // drawn again, so that everything shows what is set
 }
 $('#pob-calc').addEventListener('change', e => {
   if (e.target.id === 'pob-on') pobAction({ action: 'on', on: e.target.checked });
@@ -152,4 +152,4 @@ document.addEventListener('click', e => {
   showTab('character');
   $('#pob-calc').scrollIntoView({ block: 'center' });
 });
-$('#pob-settings').addEventListener('change', e => pobAction({ action: 'on', on: e.target.checked }));
+$('#pob-settings').addEventListener('change', e => pobAction({ action: 'on', on: e.target.checked }, showMessage));

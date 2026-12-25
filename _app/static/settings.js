@@ -28,7 +28,7 @@ $('#log-settings').addEventListener('change', async e => {
       const a = await api('/api/tree/log', { on, target: TREE.targetChoice || undefined });
       if (TREE.ready) { loaded(a); renderTreePage(); }
     }
-  } catch (err) { showMessage(err.message); }
+  } catch (err) { logSettings = ''; showMessage(err.message); }  // drawn again, so that the switch shows what is on
   poll(true);
 });
 

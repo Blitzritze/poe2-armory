@@ -112,7 +112,7 @@ document.addEventListener('click', async e => {
   if (what === 'show') showUpdate();
   if (what === 'later') { sessionStorage.setItem('update-later', S.update.available); renderUpdate(S.update); }
   if (what === 'new') showChangelog();
-  if (what === 'at-start') api('/api/update', { action: 'at_start', on: b.checked }).catch(err => showMessage(err.message));
+  if (what === 'at-start') api('/api/update', { action: 'at_start', on: b.checked }).catch(err => { b.checked = !b.checked; showMessage(err.message); });
   if (what === 'check') {
     b.disabled = true;
     try { await api('/api/update', { action: 'check' }); sessionStorage.removeItem('update-later'); await showUpdate(); } catch (err) { showMessage(err.message); }
