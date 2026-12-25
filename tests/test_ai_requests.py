@@ -619,6 +619,15 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(ai.read_verdicts("**末日之握**（手套）→ 裝備\n混濁之環（丟棄）", names), {"末日之握": "Equip", "混濁之環": "Discard", "海怪念珠": None})
         self.assertEqual(ai.read_verdicts("### 末日之握\n**製作**\n- **其他：** 混濁之環、海怪念珠", names), {"末日之握": "Craft", "混濁之環": None, "海怪念珠": None}, "a reason, no list")
 
+    def test_wide_signs_right_behind_a_verdict(self):
+        """A comma, a full stop or a colon as wide as a letter, as in Chinese and Japanese"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"### {a}\n**裝備**，{b}、{c} 可以丟掉。", "Equip", None, None), (f"### {a}\n生命較多。\n**裝備**。{b} 可以丟掉。", "Equip", None, None),
+                            (f"### {b}\n比現在的戒指弱。\n**丟棄**，{a} 比較好", None, "Discard", None),
+                            (f"**Item 1：{a}：Equip**\n\n**丟棄**\n- Item 2：{b}：太弱", "Equip", "Discard", None),
+                            (f"### {a}\n**裝備**\n\n**Discard：** all others", "Equip", "Discard", "Discard")):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
     def test_the_list_at_the_end_is_not_about_the_reason_above_it(self):
         """A reason can begin with the name of another item. The list behind it then went to that item, and nobody on the list had a verdict"""
         names = ["Storm Crown", "Doom Hold", "Murky Loop", "Old Rag"]
