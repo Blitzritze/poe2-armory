@@ -293,6 +293,23 @@ class Builder(unittest.TestCase):
         for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
             self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
 
+    def test_one_of_two_skills_with_the_level_on_either_side(self):
+        line, skills = "Gewährt Fertigkeit: {}".format, {"Discipline": "Disziplin", "Malice": "Bosheit"}
+        both = {n: [(z, line(f"Stufe # {z}")), (z, line(f"{z} Stufe #"))] for n, z in skills.items()}
+        rows = {f"Grants Skill: Level # {n}": {"whole": True, "from": 1, "to": 20} for n in skills}
+        words = sb.Words(Other(granted=lambda skill: both.get(skill, []), known={t: [z for _, z in both[t.split("# ")[1]]] for t in rows}))
+        with mock.patch.dict(NAMES["gems"], {f"SkillGem{n}": n for n in skills}), mock.patch.object(sb, "modifiers", lambda wanted=(): rows), mock.patch.object(sb, "everything", lambda: rows):
+            s = sb.build({"rows": [{"mods": [{"text": t, "min": 11} for t in rows]}]}, words)["string"]
+        for name in skills.values():
+            for n, want in ((11, True), (19, True), (4, False)):
+                self.assertEqual([finds(s, line(z)) for z in (f"Stufe {n} {name}", f"{name} Stufe {n}")], [want, want], (s, n))
+
+    def test_what_several_expressions_have_in_common(self):
+        for options, text in ((["% to fire", "% to cold"], "% to (fire|cold)"), (["1.*a|a.*1", "1.*b|b.*1"], "1.*a|a.*1|1.*b|b.*1"), (["(1|2)% to fire|x", "(1|2)% to cold"], "(1|2)% to fire|x|(1|2)% to cold"),
+                              (["a\\|bc", "a\\|bd"], "a\\|b(c|d)"), (["[|(]% to fire", "[|(]% to cold"], "[|(]% to (fire|cold)"), (["a|b"], "a|b"), ([], "")):
+            with self.subTest(options):
+                self.assertEqual(sb.join(options), text)
+
     def not_in(self, t: str, right: str, *wrong: str, words=None, others: tuple = ()):
         """The search for this modifier finds this line of an item and none of the other ones."""
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys((t, *others))):

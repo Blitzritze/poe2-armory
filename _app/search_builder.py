@@ -248,9 +248,21 @@ def _escape(text: str) -> str:
     return _SPECIAL.sub(".", text).replace("+", "\\+")  # one character for one, the game has very little room
 
 
+def _ways(text: str) -> list[str]:
+    """“a|b(c|d)” → ["a", "b(c|d)"]"""
+    out, depth = [""], 0
+    for x in re.findall(r"\\.|\[(?:\\.|[^\]\\])*\]|.", text):  # what is in [ ] or behind \ has no special meaning
+        depth += (x == "(") - (x == ")")
+        if x == "|" and not depth:
+            out.append("")
+        else:
+            out[-1] += x
+    return out
+
+
 def join(options: list[str]) -> str:
     """a|b|c, with what they have in common in front of the bracket: % to (fire|cold)."""
-    options = list(dict.fromkeys(options))
+    options = list(dict.fromkeys(way for o in options for way in _ways(o)))  # “1.*a|a.*1” and “1.*b|b.*1” only look as if they had the beginning and the end in common
     if len(options) < 2:
         return options[0] if options else ""
     plain = "|".join(options)
