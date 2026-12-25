@@ -2152,7 +2152,7 @@ _ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+\**([^*\n]+?)\** *$")
 def answer_text(answer: str) -> str:
     """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins.
 
-    Already in the language of the app: the overlay looks up a message as a whole and does not know one with several verdicts."""
+    The verdicts are already in the language of the app."""
     by_verdict, d = {}, dictionary()
     for name, word in _ITEM_VERDICT.findall(answer):
         v = translation.canonical(word.strip(" .:。："))

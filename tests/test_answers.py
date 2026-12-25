@@ -40,7 +40,7 @@ class Answers(unittest.TestCase):
         self.assertEqual(server.answer_text("### Ring\n**裝備：**\n- 生命 +72\n\n### Belt\n**Discard。**\n- 沒有生命"), "Equip: Ring · Discard: Belt")
 
     def test_every_verdict_is_translated(self):
-        """The overlay looks up a message as a whole, so with two verdicts the second one stayed English, and “Discard” in any case"""
+        """“Discard: …” was in none of the language files. The overlay showed it in English next to the others."""
         self.addCleanup(translation.activate, translation.code())
         verdicts = (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE)
         answer = "\n\n".join(f"### Item {n}\n**{v}**\n- why" for n, v in enumerate(verdicts))
