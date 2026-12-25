@@ -305,6 +305,35 @@ class Builder(unittest.TestCase):
             s = sb.modifier(words, "+# to Strength")
         self.assertEqual([bool(re.search(s, z)) for z in ("힘 +10", "힘 +10(8-12)", "모든 힘 +10", "모든 힘 +10(8-12)")], [True, True, False, False], s)
 
+    def test_lines_that_are_nearly_the_same(self):
+        """In some languages a line is so short, or so much like another one, that only the text directly next to its value or the end of the line makes the difference."""
+        cases = (  # the line that is meant, then others
+            ("+#%火焰抗性", "+#%最大火焰抗性", "傷害穿透#%火焰抗性", "召喚物+#%火焰抗性"),
+            ("방어도 #% 증가", "방어도 및 회피 #% 증가", "장착한 갑옷으로 얻는 방어도 #% 증가", "방어도 #% 감소"),
+            ("เพิ่มความเสียหาย #%", "เพิ่มความเสียหาย #% ขณะที่คุณมี โทเทม", "เพิ่มความเสียหาย เวท #%", "เพิ่มความเสียหาย โจมตี #%"),
+            ("Small Skills in Radius also grant #% increased Armour", "Small Skills in Radius also grant Break #% increased Armour", "Small Skills in Radius also grant #% increased Life",
+             "Notable Skills in Radius also grant #% increased Armour", "#% increased Armour"),
+            ("-# Prefix Modifier allowed", "+# Prefix Modifier allowed", "-# Prefix Modifiers allowed", "-# Suffix Modifier allowed"),
+            ("#% de vie régénérée par seconde", "# de vie régénérée par seconde", "Les talents octroient également #% de vie régénérée par seconde"),
+            ("撲殺", "撲殺傳奇敵人", "撲殺弱者"))
+        for line, *others in cases:
+            # known as “mine”, “other 0”, …: only the words of the language count
+            words = sb.Words(Other(known={"mine #": line, **{f"other {n} #": z for n, z in enumerate(others)}}))
+            for least in (None, 30, 150) if "#" in line else (None,):  # 150 is more than there is: then nothing may be found
+                with self.subTest(line, least=least), mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(words.d.known)), \
+                        mock.patch.object(sb, "everything", lambda: {"mine #": {"whole": True, "from": 1, "to": 100}}):
+                    s = sb.modifier(words, "mine #", least)
+                    self.assertIsNotNone(s)
+                    for value in ("7", "7(5-40)", "42", "42(31-50)", "100(1-100)", "150", "160(101-200)"):
+                        self.assertEqual(bool(re.search(s, line.replace("#", value), re.I)), not least or int(value.partition("(")[0]) >= least, (s, value))
+                        self.assertEqual([z for z in others if re.search(s, z.replace("#", value), re.I)], [], (s, value))
+
+    def test_the_same_line_with_a_certain_number(self):
+        """English has “Loads an additional bolt” and “Loads # additional bolts”. In Korean that is one line, so a search for it may find both."""
+        words = sb.Words(Other(known={"Loads an additional bolt": "볼트 1개 추가 장전", "Loads # additional bolts": "볼트 #개 추가 장전", "Loads # additional arrows": "화살 #개 추가 장전"}))
+        for t in ("Loads an additional bolt", "Loads # additional bolts"):
+            self.not_in(t, "볼트 1개 추가 장전", "화살 1개 추가 장전", words=words, others=tuple(words.d.known))
+
     def test_a_number_of_the_text_can_be_the_value_of_another_line(self):
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Also: 1 bolt", "Arrows also: # shots", "Also: a bolt"))), mock.patch.object(sb.Words, "properties", []):
             s = sb.modifier(sb.Words(), "Also: 1 bolt")

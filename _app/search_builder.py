@@ -10,6 +10,7 @@ behind it: “+35(31-35)% to Fire Resistance”. The numbers of the range must n
 from __future__ import annotations
 
 import functools
+import itertools
 import re
 import time
 
@@ -294,11 +295,12 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
 
 def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[str], wanted: tuple[str, ...]) -> str | None:
     """The expression for one line of a modifier."""
-    line, others = f"^{low}$", [x for x in words.parts(wanted) if x[0] not in same]
+    bare = re.sub(r"\d+", "#", low)  # “볼트 1개 추가 장전” is “볼트 #개 추가 장전” with a certain value, so that one may be found
+    line, others = f"^{low}$", [x for x in words.parts(wanted) if x[0] not in same and re.sub(r"\d+", "#", x[0]) != bare]
     places, info = [m.start() for m in re.finditer("#", line)], everything().get(t) or {}
     if not least or least <= 0 or not places:
         everywhere = "\n".join(f"^{z}$" for z, *_ in others)
-        if piece := next((p for p in _pieces(line, SHORTEST) if not _found(p, everywhere)), None):
+        if piece := next((p for p in _pieces(line, min(SHORTEST, len(line))) if not _found(p, everywhere)), None):
             return _regex(piece)
         if not places:
             return None
@@ -316,7 +318,7 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
     # Right behind the value comes its range or the text. Inside of the range a number is followed by - or )
     stop = "" if not whole else "(\\(|$)" if after[0] == "$" else f"[({after[0] if after[0] not in ']-' else ''}]"
     # With 1.5 the 5 alone is not the value, so what is in front of it counts as well. ^ and + also help if another line ends with the same words
-    signs = [x for x in ("^", "+", "^+") if before.endswith(x)]
+    signs = [x for x in ("^", "+", "^+", "^-") if before.endswith(x)]
     guards = (["", *signs] if whole else signs[-1:] or [before[-1]])
     options, behind = [], after[1:] if whole else after
     for guard in guards:
@@ -334,7 +336,10 @@ def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[s
                 options += _both(front, behind, rows, lambda a, p: f"{_regex(a)}.*{value}.*{_regex(p)}")  # noqa: B023 - used right here
     if not options:
         guard = "" if whole else _regex(guards[0]) if guards[0].startswith("^") else _escape(guards[0])
-        return _next_to_it(line, [at], others, f"{guard}{number}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", len(before) - (0 if whole else len(guards[0])))
+        return (_next_to_it(line, [at], others, f"{guard}{number}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", len(before) - (0 if whole else len(guards[0])))
+                or _in_front(before, after, others, signed, stop, int(max(info.get("to") or 1, least or 1)))
+                # “#% de vie régénérée …” next to “# de vie régénérée …” and “… octroient également #% de vie régénérée …”
+                or (_next_to_it(line, [at], [x for x in others if x[3] == "^"], f"^{signed}" + ("" if whole else "[.\\d]*") + "(\\(.*\\))?", 0) if before == "^" else None))
     return min(options, key=len)
 
 
@@ -360,7 +365,8 @@ def _heads(texts) -> str:
 
 def _before(front: str, heads: str) -> str | None:
     """The shortest piece in front of a value that is not in these lines. Another value can only be at its end, because in the game its range comes behind it."""
-    return next((a for a in _pieces(front, 2, True) if "#" not in a[:-1] and not _found(a, heads)), None)
+    first = [front[:k] for k in (2, 3)] if front[:1] == "^" else []  # “^+”: at the beginning of a line a single character can be enough
+    return next((a for a in itertools.chain(_pieces(front, 2, True), first) if "#" not in a[:-1] and not _found(a, heads)), None)
 
 
 def _both(front: str, behind: str, rows: list, text) -> list[str]:
@@ -381,7 +387,7 @@ def _next_to_it(line: str, places: list[int], others: list, value: str, front: i
     best = None
     for at in places:
         after, before = line[at + 1:], line[:at if front is None else front]
-        for k in range(2, len(after) + 1):
+        for k in range(min(2, len(after)), len(after) + 1):
             piece = after[:k]
             if "#" in piece or best and k >= len(best):
                 break
@@ -395,6 +401,24 @@ def _next_to_it(line: str, places: list[int], others: list, value: str, front: i
             if text and (not best or len(text) < len(best)):
                 best = text
     return best
+
+
+def _in_front(before: str, after: str, others: list, number: str, stop: str, top: int) -> str | None:
+    """If no piece is enough, the text directly in front of the value, as much of it as it takes: “방어도 #% 증가” next to “방어도 및 회피 #% 증가”. If that is not enough
+    either, a piece behind it, “… also grant #% increased Armour” next to “… also grant Break #% increased Armour”, or all that is behind it."""
+    lines = "\n".join(x[0].replace("#", n) for x in others for n in (f"{top}", f"{top}(1-{top})"))
+    for value, behind in ((number + stop, after[1:] if stop else after), (f"{number}(\\(.*\\))?{_regex(after)}", "")):
+        head = ""
+        for k in range(2, len(before) + 1):
+            if "#" in before[-k:]:
+                break
+            head = _regex(before[-k:]) + value
+            if not re.search(head, lines, re.M):
+                return head
+        rest = "\n".join(lines[m.end():].partition("\n")[0] + "$" for m in re.finditer(head, lines, re.M)) if head and behind else ""
+        if rest and (piece := next((p for p in _pieces(behind, 2) if not _found(p, rest)), None)):
+            return f"{head}.*{_regex(piece)}"
+    return None
 
 
 def _labelled(words: Words, label: str, chosen: list[str]) -> str:
