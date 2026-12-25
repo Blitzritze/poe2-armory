@@ -549,6 +549,10 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Buy", "Discard" if "Discard" in text else None), text)
         self.assertEqual(tuple(ai.read_verdicts("**Discard (salvage):**\nStorm Crown, Murky Loop", names).values()), ("Discard", "Discard"))
 
+    def test_verdicts_in_capital_letters(self):
+        for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP")):
+            self.assertEqual(ai.read_verdicts(f"### Storm Crown\n**{own}**", ["Storm Crown"]), {"Storm Crown": verdict})
+
     def test_a_list_below_a_verdict_with_a_reason(self):
         """The heading says why, the lines below it belong to it: after a colon, and with every sign or “and” behind the name."""
         names = ["Storm Crown", "Murky Loop"]
