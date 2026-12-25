@@ -884,6 +884,11 @@ class Quests(Page):
             const post = async (_, d) => { out.push(d.quests.beira); if (given === 'gone') throw new Error('Failed to fetch'); return given ? { error: given } : { ok: true }; };
             return listener('#list', 'change')({ target: { closest: () => box } }).then(() => [...out, box.checked]);""", "", "No space left", "gone")
         self.assertEqual(shown, [[True, "load", True], [True, "load", False], [True, "load", False]])
+        shown = self.run_page("endgame.js", [], self.LISTENER + r"""
+            let ENDGAME = { done: false }; const out = [], renderEndgame = () => out.push(ENDGAME.done), showMessage = t => out.push(t), box = { dataset: { id: 'a1' }, checked: true };
+            const api = async (_, d) => { if (given) throw new Error(given); return { done: d.done }; };
+            return listener('#eg-list', 'change')({ target: { closest: () => box } }).then(() => out);""", "", "No space left")
+        self.assertEqual(shown, [[True], ["No space left", False]], "a point of the checklist for maps")
 
 
 class Titles(Page):
