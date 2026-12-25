@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import ai  # noqa: E402
+import characters  # noqa: E402
 import server  # noqa: E402
 import translation  # noqa: E402
 
@@ -69,6 +70,24 @@ class Requests(unittest.TestCase):
                 "skills": server.ai_skills, "search": lambda: server.ai_search("rings with life"), "endgame": server.ai_endgame, "panel": lambda: server.ai_screenshot(dict(picture)),
                 "gems": lambda: server.read_guide_gems(3, dict(picture)), "gear": lambda: server.read_guide_gear(3, dict(picture)), "suitability test": instruction,
                 "build": lambda: server.setup_build("A guide. " * 40, "Entangle druid with a staff", "")}
+
+    def test_the_character_stays_while_a_question_is_prepared(self):
+        """With Path of Building 2 this takes seconds. In this time you could change the character, and the answer was stored for the other one."""
+        shutil.copytree(self.dir / "Briarwen", self.dir / "Other")
+        characters.write_index(self.dir, {"active": "Briarwen", "profiles": [{"folder": n, "created": ""} for n in ("Briarwen", "Other")]})
+        everything, context, prepared = self.everything(), server.context, []
+
+        def slowly(*args, **kwargs):
+            with self.assertRaisesRegex(RuntimeError, "working for the current character"):
+                server.switch_profile("Other")
+            prepared.append(1)
+            return context(*args, **kwargs)
+        with mock.patch.object(server, "context", slowly):
+            for what in ("check", "kept", "full check", "question", "skills", "search", "endgame"):
+                everything[what]()
+        self.assertEqual(len(prepared), 7)
+        server.switch_profile("Other")
+        self.assertEqual((server.C.dir.name, server.STATUS["ai_active"]), ("Other", 0), "and afterwards it works")
 
     def test_the_town_tells_the_act(self):
         """The resistances on the panel already have the penalty of this act, and the app can still have an older one stored."""

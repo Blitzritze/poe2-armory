@@ -143,6 +143,18 @@ def is_example() -> bool:
     return getattr(ASKED, "example", None) is not None
 
 
+@contextlib.contextmanager
+def ai_at_work():
+    """No change of the character while the AI works for it, from the first look at its data until the answer is stored. With Path of Building 2 a question alone takes seconds."""
+    with LOCK:
+        STATUS["ai_active"] = STATUS.get("ai_active", 0) + 1
+    try:
+        yield
+    finally:
+        with LOCK:
+            STATUS["ai_active"] -= 1
+
+
 # --- Files ---------------------------------------------------------------------------------
 
 def read(p: Path) -> str:
@@ -861,6 +873,7 @@ def endgame_checks() -> list[dict]:
     return p
 
 
+@ai_at_work()
 def ai_endgame() -> dict:
     """The AI creates a checklist for the step into maps (saved in endgame.json)."""
     z = state()
@@ -1299,6 +1312,7 @@ SEARCH_PARTS = 100  # at most so many conditions in one search, and modifiers in
 SYSTEM_SEARCH = "You create search strings for the search field at vendors and in the stash of Path of Exile 2. Answer only with JSON."
 
 
+@ai_at_work()
 def ai_search(wish: str, adapt: str | None = None) -> dict:
     """adapt: id of a search string for a game in another language, it is replaced by one for the current language."""
     old = next((s for s in read_searches() if s["id"] == adapt), None) if adapt else None
@@ -2598,6 +2612,7 @@ def system_patch() -> str:
             f"Answer only with the complete new content of the file in Markdown, starting with '# {translation.word('Patch status')}', without an introduction.")
 
 
+@ai_at_work()
 def evaluate_patch() -> dict:
     check_patch()
     st = patch_status()
@@ -3012,13 +3027,8 @@ _SHORT = threading.local()  # what context() left out for small models
 
 def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
     """A question to the selected AI (provider and model: Settings → AI)."""
-    with LOCK:
-        STATUS["ai_active"] = STATUS.get("ai_active", 0) + 1  # no change of the profile while this is running
-    try:
+    with ai_at_work():
         r = ai.ask(prompt, system, C.dir, image, timeout, json_answer)
-    finally:
-        with LOCK:
-            STATUS["ai_active"] -= 1
     r["shortened"], _SHORT.left_out = getattr(_SHORT, "left_out", []), []
     r["experimental"] = not ai.tested()
     return r
@@ -3296,6 +3306,7 @@ def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
     )
 
 
+@ai_at_work()
 def ai_check(ids: list[str]) -> dict:
     z = state()
     z["stash"] = read_stash()["items"]
@@ -3369,6 +3380,7 @@ def ai_check(ids: list[str]) -> dict:
     return r
 
 
+@ai_at_work()
 def ai_kept() -> dict:
     """Only the kept items: against the equipped gear and with the currency in the stash."""
     items = read_kept()
@@ -3392,6 +3404,7 @@ def ai_kept() -> dict:
     return r
 
 
+@ai_at_work()
 def ai_overall() -> dict:
     """Judges everything again without new drops: kept items, gear, passive tree, currency, goals."""
     z = state()
@@ -3430,6 +3443,7 @@ def skills_in_question(question: str, z: dict) -> str:
     return "\n\n# Skills in the question that the player has not recorded (from the game data)\n" + "\n".join(lines) if lines else ""
 
 
+@ai_at_work()
 def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
@@ -5276,6 +5290,7 @@ def guide_skill_text(g: dict, level: int) -> str:
     return "\n".join(rows)
 
 
+@ai_at_work()
 def ai_skills() -> dict:
     z = state()
     act = z["calculated"]["act"]
@@ -7035,6 +7050,7 @@ SYSTEM_BUILD = ("You set up a character in a local app for Path of Exile 2 (vers
                 "Answer only with JSON.")
 
 
+@ai_at_work()
 def setup_build(guide: str, description: str, link: str, from_file: bool = False) -> dict:
     guide, description, link = guide.strip()[:80000], description.strip()[:3000], link.strip()[:300]
     if len(guide) < 200 and len(description) < 15:
