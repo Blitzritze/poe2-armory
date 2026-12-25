@@ -502,10 +502,11 @@ class AllQuests(unittest.TestCase):
             first = quests.load("de", source=source)
             self.assertEqual((len(asked), quests.load("de", source=source) == first, len(asked)), (2, True, 2))
             gamedata._write("quests-de.json", {**gamedata._read("quests-de.json", {}), "format": 1})  # until 1.15.0 many rewards were missing
-            self.assertEqual((quests.load("de", source=source) == first, len(asked)), (True, 4))
 
             def broken(url):
                 raise OSError("no connection")
+            self.assertEqual([quests.load("de", offline=True, source=source), quests.load("de", source=broken)], [first, first], "better than none")
+            self.assertEqual((quests.load("de", source=source) == first, len(asked)), (True, 4))
             self.assertEqual(quests.load("fr", source=broken), [])
         finally:
             gamedata.DIR = old

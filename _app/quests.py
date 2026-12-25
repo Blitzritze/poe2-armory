@@ -14,7 +14,7 @@ import gamedata
 
 PAGE = "Quest"
 DAYS = 14       # a patch can add quests
-FORMAT = 2      # of the stored list. A new number loads it again
+FORMAT = 2      # of the stored list. A new number loads it again, the old one stays in use until then
 KINDS = {"Normal": "main", "Important": "main", "Optional": "side"}  # the others are no quests of the log
 PICTURES = "rewardbook|rewardspiritdraught|rewardcraftingbench"  # a card names these only with a picture. The others show what kind of thing the reward is
 _LOCK = threading.Lock()
@@ -116,17 +116,12 @@ def read(english: str, local: str | None = None) -> list[dict]:
     return sorted(out.values(), key=lambda q: q["act"])  # stable: the order of the page within an act
 
 
-def stored(code: str) -> dict:
-    d = gamedata._read(f"quests-{code}.json", {})
-    return d if d.get("format") == FORMAT else {}
-
-
 def load(code: str, offline: bool = False, source=game_language._fetch) -> list[dict]:
     """code: language of the game. Without a connection the stored list stays in use."""
     with _LOCK:
-        d = stored(code)
-        age = (datetime.now() - datetime.strptime(d["time"], gamedata.TIME_FORMAT)).days if d else None
-        if offline or age is not None and age < DAYS:
+        d = gamedata._read(f"quests-{code}.json", {})
+        age = (datetime.now() - datetime.strptime(d["time"], gamedata.TIME_FORMAT)).days if d.get("format") == FORMAT else DAYS
+        if offline or age < DAYS:
             return d.get("quests", [])
         try:
             english = source(f"{game_language.DB_URL}us/{PAGE}")
