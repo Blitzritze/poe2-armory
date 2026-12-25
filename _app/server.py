@@ -882,7 +882,7 @@ def ai_endgame() -> dict:
         d = read_json(C.endgame, {"checklist": []})
         old = {x["text"]: x for x in d.get("checklist", [])}
         d["checklist"] = [{"id": secrets.token_hex(3), "text": text, "why": why, "important": important,
-                           "done": bool(old.get(text, {}).get("done")), "as_goal": bool(old.get(text, {}).get("as_goal"))}
+                           "done": bool(old.get(text, {}).get("done"))}
                           for text, why, important in points[:15]]
         d["status"] = now()
         write_json(C.endgame, d)
@@ -907,7 +907,8 @@ def endgame_answer() -> dict:
     runs = maps.get("runs", [])
     current = map_current(maps)
     d = read_json(C.endgame, {"checklist": []}) if C.endgame.exists() else {"checklist": []}
-    return {"checks": endgame_checks(), "checklist": d.get("checklist", []), "checklist_status": d.get("status"),
+    goals = {x["text"] for x in read_goals()["goals"]}  # a goal can be deleted, and a new list can have the same point
+    return {"checks": endgame_checks(), "checklist": [{**x, "as_goal": x["text"] in goals} for x in d.get("checklist", [])], "checklist_status": d.get("status"),
             "maps": {"current": current, "statistics": endgame.statistics(maps, datetime.now().strftime("%Y-%m-%d")),
                      "runs": runs[-25:][::-1]},
             "rules": [{"level": r[1], "reason": r[2]} for r in endgame.rules(focus())]}
@@ -6547,13 +6548,11 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Entry not found."}, 400)
                     if d.get("action") == "tick":
                         entry["done"] = bool(d.get("done"))
-                    elif d.get("action") == "goal" and entry.get("as_goal"):
-                        pass  # a double click, or another page
                     elif d.get("action") == "goal":
                         z = read_goals()
-                        z["goals"].append({"id": secrets.token_hex(4), "text": entry["text"][:300], "done": False, "created": now()})
-                        write_json(C.goals, z)
-                        entry["as_goal"] = True
+                        if all(x["text"] != entry["text"] for x in z["goals"]):  # a double click, or another page
+                            z["goals"].append({"id": secrets.token_hex(4), "text": entry["text"], "done": False, "created": now()})
+                            write_json(C.goals, z)
                     elif d.get("action") == "delete":
                         eg["checklist"] = [p for p in eg["checklist"] if p["id"] != entry["id"]]
                     else:

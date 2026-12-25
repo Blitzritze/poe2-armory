@@ -68,11 +68,11 @@ class Checklist(unittest.TestCase):
             part.start()
             self.addCleanup(part.stop)
 
-    def post(self, action, number=0):
-        entry = server.read_json(server.C.endgame, {})["checklist"][number]
-        request = urllib.request.Request(f"http://127.0.0.1:{self.web.server_address[1]}/api/endgame", json.dumps({"action": action, "id": entry["id"], "done": True}).encode(), {"X-Token": server.TOKEN})
+    def post(self, action, number=0, path="endgame", key="checklist"):
+        entry = server.read_json(getattr(server.C, path), {})[key][number]
+        request = urllib.request.Request(f"http://127.0.0.1:{self.web.server_address[1]}/api/{path}", json.dumps({"action": action, "id": entry["id"], "done": True}).encode(), {"X-Token": server.TOKEN})
         with urllib.request.urlopen(request, timeout=10) as r:
-            return json.load(r)["checklist"]
+            return json.load(r)[key]
 
     def test_a_point_is_a_goal_only_once(self):
         """Every click on “→ Goal” made another goal: a double click, a second page, and the same point in a new list."""
@@ -84,6 +84,8 @@ class Checklist(unittest.TestCase):
         self.post("goal")
         self.assertEqual([x["text"] for x in server.read_goals()["goals"]], ["Cap Fire Resistance"])
         self.assertEqual(again, [True, False], "the new list says so too")
+        self.post("delete", 0, "goals", "goals")
+        self.assertEqual([[x["as_goal"] for x in z] for z in (server.endgame_answer()["checklist"], server.ai_endgame()["checklist"], self.post("goal"))], [[False, False], [False, False], [True, False]], "a deleted goal can be added again")
 
     def test_texts_in_a_list(self):
         """They were shown as “['Cap Fire Resistance']”."""
