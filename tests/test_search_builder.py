@@ -232,6 +232,17 @@ class Builder(unittest.TestCase):
                 c = sb.read(f'"{term}"', words)
                 self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
 
+    def test_reading_a_span_of_numbers(self):
+        """“2\\d” finds +20 to +29. Only the modifier that ends there was shown, and a click also stands for the values between “9\\d” and “11\\d”."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(9-27) to Spirit", "+(11-650) to Accuracy Rating")}}, loaded="span"):
+            words = sb.Words()
+            for term, there in ((r"\+2\d to", None), (r"\+2\d to s", ("+# to Spirit", 20)), (r"\+(9|11)\d to max", None), (r"\+(9|1\d)\d to max", (LIFE, 90)), (r"\+4\d to acc", None)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual(([(m["text"], m["min"]) for r in c["rows"] for m in r["mods"]], c["rest"]), ([there], []) if there else ([], [f'"{term}"']), term)
+            for least in (330, 501, 649):  # every value is tried, not only every second one
+                s = sb.build({"rows": [{"mods": [{"text": "+# to Accuracy Rating", "min": least}], "not": False}]}, words)["string"]
+                self.assertEqual(sb.read(s, words)["rows"][0]["mods"][0]["min"], least)
+
     def test_another_language(self):
         class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}

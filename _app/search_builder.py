@@ -140,6 +140,20 @@ class Words:
         “…, Ausweichwert und …”."""
         return list(dict.fromkeys(x.casefold() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))))
 
+    @functools.cached_property
+    def values(self) -> dict[str, tuple[str, str]]:
+        """{modifier: (a line for each value it can have, a line for each number of digits)} in small letters, first as “+12% to”, then with the range, “+12(0-0)% to”."""
+        out = {}
+        for t in filter(self.known, everything()):
+            line = self.modifier(t).casefold()
+            top, two, every, few = max(1, int(everything()[t]["to"] or 1)), "# to #" in t and line.count("#") == 2, [], []
+            for first, behind in (("1", ""), ("1(1-1)", "(0-0)")) if "#" in line else ():
+                front, _, back = (line.replace("#", first, 1) if two else line).partition("#")
+                lines = [f"{front}{v}{behind}{back.replace('#', '1')}" for v in range(1, top + 1)]
+                every, few = every + lines, few + [lines[10 ** k - 1] for k in range(len(str(top)))]
+            out[t] = "\n".join(every or [line]), "\n".join(few or [line])
+        return out
+
     @functools.lru_cache(maxsize=400)  # noqa: B019
     def skill(self, t: str) -> list[tuple[str, str]]:
         """“Grants Skill: Discipline” → [(name of the skill, a line an item can have for it)], nothing for any other modifier. The data of a wand or a sceptre do not say
@@ -507,6 +521,8 @@ def build(choice: dict, words: Words) -> dict:
 MOST = 12  # a term that finds more modifiers than this says too little to show them one by one
 SECONDS = .3  # for one term
 ALL_TERMS = 2
+WAYS = 500_000  # through one expression. With more of them it gets the beginnings of the texts first
+_TOKEN = re.compile(r"\\.|\[\^?\]?(?:\\.|[^\]\\])*\]|\(\?:|[*+?]|\{[\d,]*\}|.")
 
 
 class TooSlow(Exception):
@@ -532,25 +548,65 @@ def _explodes(pattern: str) -> bool:
     return False
 
 
+def _ways_through(pattern: str) -> int:
+    """How many ways there can be through a line of 100 letters, at most."""
+    groups = [[0, 1]]  # those that are open: the sum of the alternatives before, the product of this one
+    times = lambda x: 100 if x in ("*", "+") or x.endswith(",}") else 2 if x == "?" else 100 if "," in x else 1  # noqa: E731
+    for x in _TOKEN.findall(pattern):
+        if x in ("(", "(?:"):
+            groups.append([0, 1])
+        elif x == ")" and len(groups) > 1:
+            groups[-2][1] *= sum(groups.pop())
+        elif x == "|":
+            groups[-1] = [sum(groups[-1]), 1]
+        elif x in ("*", "+", "?") or x[0] == "{" and len(x) > 1:
+            groups[-1][1] *= times(x)
+    return sum(groups[0])
+
+
+def _any_number(pattern: str) -> str | None:
+    """The same expression for all numbers: “[3-9]\\d% to” → “\\d+% to”. None if it has something like “[^0-4]”."""
+    out, number = [], False
+    for x in _TOKEN.findall(pattern):
+        if x.isdigit() or x == "\\d" or re.fullmatch(r"\[[\d-]+\]", x):
+            x, number = "" if number else "\\d+", True
+        elif x[0] == "[" and re.search(r"\d|\\[dDwW]", x):
+            return None
+        elif number and (x in ("*", "+", "?") or x[0] == "{"):
+            x = ""
+        else:
+            number = False
+        out.append(x)
+    return "".join(out)
+
+
 class Limited:
     """An expression with a time limit. Some would keep the app busy forever, for example “.*.*.*.*.*.*x”. A single search cannot be interrupted, but they
     need longer for every letter more. So they get the beginnings of the texts first, one letter more each time."""
 
     def __init__(self, pattern: str, texts: list[str], end: float):
         self.rx, self.end = re.compile(pattern, re.I), min(time.thread_time() + SECONDS, end)
-        self.numbers = [int(x) for x in re.findall(r"\d{1,4}", pattern)]
+        loose = _any_number(pattern)
+        self.loose = re.compile(loose, re.I | re.M) if loose else None
+        self.one_by_one = bool(re.search(r"\[\^|\\[ADWZ]", pattern))  # “[^:]*” would go on into the next lines
         if _explodes(pattern):
             raise TooSlow
-        if len(re.findall(r"[*+?{|]", pattern)) > 1:
+        if _ways_through(pattern) > WAYS:
             for x in texts:
                 for n in range(len(x)):
                     self.search(x[:n + 1])
 
     def search(self, text: str) -> re.Match | None:
-        found = self.rx.search(text)
+        return self._in_time(self.rx.search(text))
+
+    def _in_time(self, found: re.Match | None) -> re.Match | None:
         if time.thread_time() > self.end:
             raise TooSlow
         return found
+
+    def might_find(self, lines: str) -> bool:
+        """Whether it finds one of these lines if their numbers were different ones. That is quick to say, and most of them it does not find."""
+        return not self.loose or any(self._in_time(self.loose.search(x)) for x in (lines.split("\n") if self.one_by_one else (lines,)))
 
 
 def read(string: str, words: Words) -> dict:
@@ -558,8 +614,8 @@ def read(string: str, words: Words) -> dict:
     choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
     level = [f"{words.level_label}{n}".casefold() for n in range(1, 100)]
     kinds, rarities, bases = {c: words.item_class(c).casefold() for c in classes()}, {x: words.rarity(x).casefold() for x in RARITIES}, [x.casefold() for x in words.bases]
-    properties, lines = [x.casefold().replace("#", "50") for x in words.properties], {t: words.modifier(t).casefold() for t in everything() if words.known(t)}
-    texts = sorted({*level[-1:], *properties, *kinds.values(), *rarities.values(), *(z.replace("#", "100(0-0)") for z in lines.values())}, key=len)
+    properties = [x.casefold().replace("#", "50") for x in words.properties]
+    texts = sorted({*level[-1:], *properties, *kinds.values(), *rarities.values(), *(few.rpartition("\n")[2] for _, few in words.values.values())}, key=len)
     end = time.thread_time() + ALL_TERMS
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
         term, whole = quoted or bare, f'"{quoted}"' if quoted else bare
@@ -572,7 +628,7 @@ def read(string: str, words: Words) -> dict:
             in_classes = [c for c, z in kinds.items() if rx.search(z)]
             in_rarities = [x for x, z in rarities.items() if rx.search(z)]
             levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
-            mods = [m for t, z in lines.items() if (m := _finds(rx, z, t))]
+            mods = [m for t, z in words.values.items() if (m := _finds(rx, *z, t))]
             # “rarity: rare|movement speed” finds more than rare items: a click only stands for the whole term if everything else it finds has the same words, like “ring” in “Iron Ring”
             found = {m[0] for z in (*properties, *bases, *level, *kinds.values(), *rarities.values()) if (m := rx.search(z))}
             only = lambda those, also=(): all(any(x in z for z in those) for x in (*found, *also))  # noqa: B023, E731 - used right away
@@ -586,7 +642,7 @@ def read(string: str, words: Words) -> dict:
             choice["classes"] = in_classes
         elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"] and only(level):
             choice["level"] = levels[0]
-        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([lines[m["text"]] for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
+        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([words.modifier(m["text"]).casefold() for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
             choice["rows"].append({"mods": mods, "not": no})
         else:
             choice["rest"].append(whole)
@@ -597,23 +653,24 @@ def read(string: str, words: Words) -> dict:
     return choice
 
 
-def _finds(rx: Limited, line: str, t: str) -> dict | None:
-    """{"text", "min", "found"} if the expression finds this modifier, min is the least value it accepts, found the part of the line that it finds."""
-    info = everything()[t]
-    if "#" not in line:
-        return {"text": t, "min": None, "found": m[0]} if (m := rx.search(line)) else None
-    two = "# to #" in t and line.count("#") == 2
-    top = max(1, int(info["to"] or 1))
-    plain = lambda v: (line.replace("#", "1", 1) if two else line).replace("#", str(v), 1).replace("#", "1")  # noqa: E731
-    ranged = lambda v: (line.replace("#", "1(1-1)", 1) if two else line).replace("#", f"{v}(0-0)", 1).replace("#", "1")  # noqa: E731
-    show = plain if rx.search(plain(top)) else ranged  # perhaps it only finds values with a range
-    if not (found := rx.search(show(top))):
-        if any(rx.search(z(v)) for z in (plain, ranged) for v in (1, 5, 9, 15, 35, 55, 75, 95, *rx.numbers) if v < top):  # “[+][3-9][0-9] to” finds +99, but not +100, and “+18 to” only +18
-            raise NotShown
+def _finds(rx: Limited, every: str, few: str, t: str) -> dict | None:
+    """{"text", "min", "found"} if the expression finds this modifier, min is the least value it accepts, found the part of the line that it finds. every, few: Words.values"""
+    if not rx.might_find(few):
         return None
-    steps = range(1, top + 1) if top <= 300 else range(1, top + 1, max(1, top // 300))
-    least = next(v for v in (*steps, top) if rx.search(show(v)))
-    return {"text": t, "min": least if least > max(1, int(info["from"] or 1)) or least > 1 and not rx.search(show(1)) else None, "found": found[0]}
+    lines = every.split("\n")
+    if len(lines) == 1:
+        return {"text": t, "min": None, "found": m[0]} if (m := rx.search(every)) else None
+    half = len(lines) // 2
+    for shown in (lines[:half], lines[half:]):  # perhaps it only finds values with a range
+        if found := rx.search(shown[-1]):
+            fits = [bool(rx.search(z)) for z in shown]
+            least = fits.index(True)
+            if not all(fits[least:]):  # “[13]\d”: a click stands for every value from the least one on
+                raise NotShown
+            return {"text": t, "min": least + 1 if least else None, "found": found[0]}
+    if any(rx.search(z) for z in lines):  # “2\d”, or “[+][3-9][0-9] to” finds +99, but not +100
+        raise NotShown
+    return None
 
 
 # --- Suggestions ----------------------------------------------------------------------------------------------
