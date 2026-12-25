@@ -174,7 +174,7 @@ html[data-theme="modern"] .md th, html[data-theme="modern"] .md td { border-colo
 html[data-theme="modern"] .md th, html[data-theme="modern"] .md code { background: var(--m-f3); }
 html[data-theme="modern"] .md code { border-radius: 5px; }
 html[data-theme="modern"] .md hr { background: var(--m-line2); }
-html[data-theme="modern"] .md table { border-radius: 10px; overflow: hidden; }
+html[data-theme="modern"] .md table { border-radius: 10px; }
 html[data-theme="modern"] .ai-answer:not(:empty) {
   background: rgba(var(--a-rgb), .045); border: 1px solid rgba(var(--a-rgb), .22); border-left: 3px solid var(--a); border-radius: 12px; padding: 12px 18px;
 }

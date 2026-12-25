@@ -240,6 +240,18 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"\n@container \(max-width: \d+px\) \{ \.eg-map-active \{ grid-template-columns: repeat\(3, auto\);[^}]*\} \.eg-map-active > :first-child \{ grid-column: 1 / -1; \} \}")
         self.assertRegex(css, r"\n\.eg-check, \.eg-item \{ overflow-wrap: anywhere; \} @container \(max-width: \d+px\) \{ \.eg-item \{ grid-template-columns: minmax\(0, 1fr\); \}")
 
+    def test_the_advisor_and_the_archive_in_a_narrow_window(self):
+        """In a window of 380 pixels the field for your question was 14 pixels wide, in one of 560 pixels 70, because its buttons keep 300 pixels. A link among the goals made the page wider in every window, and tables of an answer ran out of it."""
+        css, modern = ((STATIC / name).read_text(encoding="utf-8") for name in ("style.css", "modern.css"))
+        self.assertRegex(css, r"\n\.conversation, \.archive-content \{ container-type: inline-size; \}\n")
+        width = int(re.search(r"\n@container \(max-width: (\d+)px\) \{ \.question-box \{ grid-template-columns: minmax\(0, 1fr\); \} \.question-buttons \{ width: auto; \} \}\n", css)[1])
+        self.assertGreater(width, 300 + 8 + 200, "next to the buttons the field has at least 200 pixels")
+        self.assertRegex(css, r"\n@container \(max-width: \d+px\) \{ \.history-row \{ grid-template-columns: minmax\(0, 1fr\);")
+        self.assertRegex(css, r"\.goals \{ grid-template-columns: minmax\(0, 1fr\); overflow-wrap: anywhere; \}")
+        self.assertRegex(css, r"\n\.goal-new \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto;")
+        self.assertRegex(css, r"\n\.md table \{ display: block; width: max-content; max-width: 100%; overflow-x: auto;")
+        self.assertNotRegex(modern, r"\.md table \{[^}]*overflow: hidden", "the same in the modern design")
+
     def test_the_weapon_sets_end_before_the_gloves(self):
         """With Manifold Master there is a third button. In a window of 1366 pixels it stood 5 pixels below the gloves, in narrow ones already the second did."""
         css, slots = (STATIC / "style.css").read_text(encoding="utf-8"), json.loads((STATIC / "layout/inventory.json").read_text(encoding="utf-8"))["slots"]
