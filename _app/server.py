@@ -1522,7 +1522,7 @@ def last_advice(name: str) -> tuple[str, str | None]:
     return "", None
 
 
-_VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*")
+_VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*", re.I)
 
 
 def checked_items(header: str, name: str) -> list[str]:

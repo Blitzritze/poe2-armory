@@ -71,6 +71,16 @@ class Requests(unittest.TestCase):
                 "gems": lambda: server.read_guide_gems(3, dict(picture)), "gear": lambda: server.read_guide_gear(3, dict(picture)), "suitability test": instruction,
                 "build": lambda: server.setup_build("A guide. " * 40, "Entangle druid with a staff", "")}
 
+    def test_a_small_model_that_writes_in_capital_letters(self):
+        """It is asked for each item alone. The card showed “Discard”, but below the answer the app said that there was no valid verdict."""
+        name = server.poeitem.parse(server.read_drops()[0]["text"])["name"]
+        for code, said in (("en", "DISCARD"), ("tr", "ÇÖPE AT"), ("de", "WEG")):
+            with self.subTest(code), mock.patch.object(ai, "limit_chars", lambda: 40_000), mock.patch.object(ai, "ask", lambda *a, **k: {"answer": f"**{said}**\n- +72 Life", "duration_ms": 1}):
+                translation.activate(code)
+                answer = server.ai_check([])["answer"]
+                self.assertNotIn(translation.word("No valid verdict for:"), answer)
+                self.assertEqual((server.ai_verdict(name), server.ai_advice(name).split("\n")[1:]), ("Discard", [f"### {name}", f"**{said}**", "- +72 Life"]))
+
     def test_the_character_stays_while_a_question_is_prepared(self):
         """With Path of Building 2 this takes seconds. In this time you could change the character, and the answer was stored for the other one."""
         shutil.copytree(self.dir / "Briarwen", self.dir / "Other")
@@ -590,7 +600,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(ai.read_verdicts("**Discard:**\n- Doom Hold, Hate Song: both are weak\n- Old Rag", names), dict.fromkeys(names, "Discard"), "several names")
 
     def test_verdicts_in_capital_letters(self):
-        for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP")):
+        for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP"), ("Equip", "EQUİP"), ("Discard", "DİSCARD")):
             self.assertEqual(ai.read_verdicts(f"### Storm Crown\n**{own}**", ["Storm Crown"]), {"Storm Crown": verdict})
 
     def test_a_list_below_a_verdict_with_a_reason(self):
