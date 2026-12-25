@@ -85,6 +85,11 @@ class Checklist(unittest.TestCase):
         self.assertEqual([x["text"] for x in server.read_goals()["goals"]], ["Cap Fire Resistance"])
         self.assertEqual(again, [True, False], "the new list says so too")
 
+    def test_texts_in_a_list(self):
+        """They were shown as “['Cap Fire Resistance']”."""
+        self.points = [{"text": ["Cap Fire Resistance"], "why": ["Maps hit hard.", "You have 40%."]}, {"text": 5, "why": None}, {"text": [None]}]
+        self.assertEqual([(x["text"], x["why"]) for x in server.ai_endgame()["checklist"]], [("Cap Fire Resistance", "Maps hit hard. You have 40%."), ("5", "")])
+
 
 if __name__ == "__main__":
     unittest.main()

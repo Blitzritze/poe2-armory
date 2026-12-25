@@ -872,16 +872,16 @@ def ai_endgame() -> dict:
         'Answer only with JSON: {"points": [{"text": "…", "why": "…", "important": true}]}'
     )
     r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
-    points = [x for x in objects_of(json_of(r["answer"]).get("points")) if texts_of(x.get("text"))]
+    points = [(text[:300], " ".join(texts_of(x.get("why")))[:600], bool(x.get("important")))
+              for x in objects_of(json_of(r["answer"]).get("points")) if (text := " ".join(texts_of(x.get("text"))))]
     if not points:
         raise RuntimeError("The AI did not deliver a checklist.")
     with LOCK:
         d = read_json(C.endgame, {"checklist": []})
         old = {x["text"]: x for x in d.get("checklist", [])}
-        d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x["text"])[:300], "why": str(x.get("why") or "")[:600],
-                           "important": bool(x.get("important")), "done": bool(old.get(str(x["text"]), {}).get("done")),
-                           "as_goal": bool(old.get(str(x["text"]), {}).get("as_goal"))}
-                          for x in points[:15]]
+        d["checklist"] = [{"id": secrets.token_hex(3), "text": text, "why": why, "important": important,
+                           "done": bool(old.get(text, {}).get("done")), "as_goal": bool(old.get(text, {}).get("as_goal"))}
+                          for text, why, important in points[:15]]
         d["status"] = now()
         write_json(C.endgame, d)
     ai_history("Endgame checklist", "\n".join(f"- {x['text']} ({x['why']})" for x in d["checklist"]))
