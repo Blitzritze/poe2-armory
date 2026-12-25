@@ -70,6 +70,19 @@ class Clicks(unittest.TestCase):
                 self.click("", "3").answer(confirmed)
                 self.assertEqual((self.nodes(), self.question()), (nodes, None))
 
+    def test_new_points_that_were_a_rebuild(self):
+        """With d still there, e only looks like a new point: c has to stay for d. Your answer says that d is gone, so c is as well, if you have confirmed that. It was taken out without a question."""
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e"}, "e": {"c", "y"}}
+        with mock.patch.dict(K, {"e": {"t": "normal", "n": "E", "s": []}}), mock.patch.dict(NB, near):
+            for next_, confirmed, nodes in (("+at", False, "a at b c x y"), ("+at", True, "a at b e x y"), ("", False, "a at b c x y")):
+                self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
+                self.click("-d +y"), self.click("-c +e", "2"), self.click(next_, "3")
+                self.assertEqual((self.nodes(), self.question()), ("a at b c d e x", ("d", "y")))
+                self.click("", "3").answer(True)
+                self.assertEqual((self.nodes(), self.question()), ("a at b c x y", ("c", "e")))
+                self.click("", "3").answer(confirmed)
+                self.assertEqual((self.nodes(), self.question()), (nodes, None))
+
     def test_new_points_from_before_the_last_two_changes_are_certain(self):
         for k in ("c", "x", "at"):  # none of them needs another one
             self.click(f"+{k}", k)

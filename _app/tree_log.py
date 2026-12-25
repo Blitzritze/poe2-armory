@@ -152,7 +152,7 @@ class World:
     """One possibility of what the tree in the game looks like.
 
     nodes: the tree before the current sitting. clicks: [sign, node, kind] of this sitting, as far as they can still be true. yes: the changes
-    that are the other way round here than shown. means: the changes that are something else here than “open” says, {id: {"gone", "new"}}."""
+    that are the other way round here than shown. means: the changes that are something else here than “open” says, {id: {"gone", "new", "ask"}}."""
 
     def __init__(self, nodes: dict, clicks: list | None = None, yes: list | None = None, means: dict | None = None):
         self.nodes, self.clicks, self.yes, self.means = nodes, clicks or [], yes or [], means or {}
@@ -270,9 +270,9 @@ class Follower:
         return None if n is None else World(w.nodes, [*w.clicks[:n], c], w.yes, w.means)
 
     def end_of_sitting(self, time: str) -> None:
-        certain = {r["id"] for r in self.log.get("open") or [] if not r["ask"]}  # new points from the time before: nothing speaks against them
-        if certain:
-            self.keep([w for w in self.worlds if not certain & set(w.yes)] or self.worlds)
+        certain = [r for r in self.log.get("open") or [] if not r["ask"]]  # new points from the time before: nothing speaks against them
+        if certain:  # where you have also taken something back with them, the app still has to ask
+            self.keep([w for w in self.worlds if not any(r["id"] in w.yes and not self.here(r, w)["ask"] for r in certain)] or self.worlds)
         out, change = [], None
         for w in self.worlds:
             shown, other = w.shown(self), w.otherwise(self)
@@ -283,13 +283,22 @@ class Follower:
                 change = {"id": max([r["id"] for r in self.log.get("open") or []], default=0) + 1, "time": time, **self.difference(shown, *other)}
             confirmed, cancelled = w.decided(self)  # the same clicks can be new points in one possibility and a rebuild in another, but your answer means the same in all of them
             first, second = (cancelled, confirmed) if change["ask"] else (confirmed, cancelled)
-            here = {"gone": [k for k in cancelled if k not in confirmed], "new": [k for k in confirmed if k not in cancelled]}
+            here = {"gone": [k for k in cancelled if k not in confirmed], "new": [k for k in confirmed if k not in cancelled], "ask": change["ask"] or other[1]}
             means = w.means if {**change, **here} == change else {**w.means, str(change["id"]): here}
             out += [World(first, yes=w.yes, means=means), World(second, yes=[*w.yes, change["id"]], means=means)]
         if change:
             self.log.setdefault("open", []).append(change)
-        out.sort(key=lambda w: len(w.yes))
+        out.sort(key=self.unlikely)
         self.keep(out[:self.MOST])
+
+    @staticmethod
+    def here(r: dict, w: World) -> dict:
+        """What this change is in this possibility. The same clicks can only bring new points in one and take some back in another."""
+        return {**r, **w.means.get(str(r["id"]), {})}
+
+    def unlikely(self, w: World) -> int:
+        """How many changes are different from what is shown until you have answered: new points count at once, points you take back stay."""
+        return sum((r["id"] in w.yes) == (self.here(r, w)["ask"] == r["ask"]) for r in self.log.get("open") or [])
 
     @staticmethod
     def difference(shown: dict, other: dict, ask: bool) -> dict:
@@ -308,7 +317,7 @@ class Follower:
                 for w in worlds:
                     w.yes, w.means = [x for x in w.yes if x != r["id"]], {k: x for k, x in w.means.items() if k != str(r["id"])}
         self.log["open"] = open_
-        self.worlds = list({same(w): w for w in reversed(worlds)}.values())[::-1]
+        self.worlds = sorted(list({same(w): w for w in reversed(worlds)}.values())[::-1], key=self.unlikely)
 
     def follow(self, clicks: list[tuple]) -> None:
         for key, sign, k, sitting in clicks:
@@ -339,8 +348,8 @@ class Follower:
         open_, w = self.log.get("open") or [], self.worlds[0]
         other = w.otherwise(self)
         now = other and {"id": None, "time": (self.log.get("until") or "")[:19], **self.difference(w.shown(self), *other)}
-        r = next((r for r in open_ if r["ask"]), None) or now or (open_[-1] if open_ else None)
-        return r and {**r, **w.means.get(str(r["id"]), {})}  # what it is in the possibility that is shown: the one it was written for can be impossible by now
+        open_ = [self.here(r, w) for r in open_]  # in the possibility that is shown: the one it was written for can be impossible by now
+        return next((r for r in open_ if r["ask"]), None) or now or (open_[-1] if open_ else None)
 
     def answer(self, confirmed: bool) -> None:
         """Your answer to question()."""
@@ -349,7 +358,8 @@ class Follower:
         if r["id"] is None:
             self.keep([World(w.decided(self)[not confirmed], yes=w.yes, means=w.means) for w in self.worlds])
         else:  # new points are shown already, points you take back are not
-            self.keep([w for w in self.worlds if (r["id"] in w.yes) == (confirmed == r["ask"])] or self.worlds)
+            yes = confirmed == next(x["ask"] for x in self.log["open"] if x["id"] == r["id"])
+            self.keep([w for w in self.worlds if (r["id"] in w.yes) == yes] or self.worlds)
         self._store()
 
     def edited(self, nodes: dict, everything: bool = False) -> None:
