@@ -1160,6 +1160,13 @@ class Search(Page):
         eval(code.match(/^.. -+ Search strings -+$[^]*?(?=^async function copyText)/m)[0]);  // renderSearches and what it needs
     """
 
+    def test_a_name_of_your_own(self):
+        """A search you had called “Life” was “Vie” in French, and “Strength” was “Force”. After “Change” it was saved like that."""
+        cases = [{"lang": lang, "search": {"name": n}} for lang in ("en", "fr") for n in ("Life", "Boss", "Level 5", "Vendor: my gear", "Own search", "Vendor: gear for the build (from the guide)", "Händler: Gear für den Build (aus dem Guide)")]
+        shown = self.run_page("campaign.js", [], self.LIST + "renderSearches(); return names();", *cases)
+        self.assertEqual(shown, ["Life", "Boss", "Level 5", "Vendor: my gear", "Own search", *["Vendor: gear for the build (from the guide)"] * 2,
+                                 "Life", "Boss", "Level 5", "Vendor: my gear", "Ma recherche", *["Marchand\u00a0: équipement pour le build (d’après le guide)"] * 2])
+
     def test_too_long_for_the_game(self):
         shown = self.run_page("campaign.js", [], self.LIST + r"""
             renderSearches(); return (boxes['#search-list'].innerHTML.match(/<div class="note">(.*?)<.div>/) || [])[1] || '';""", *({"search": {"string": "a" * n}} for n in (250, 251)))

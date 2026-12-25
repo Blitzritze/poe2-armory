@@ -154,8 +154,13 @@ $('#quests').addEventListener('click', e => {
 
 // ---------- Search strings ----------
 const SEARCH_LIMIT = 250; // characters in the search field of the game, as in search_builder.py
+// Only the names the app itself has given are translated. A search you have called “Life” stays “Life”
+function searchName(s) {
+  const shown = LS(s.name);
+  return ['Vendor: gear for the build (from the guide)', 'Own search'].some(x => LS(x) === shown) ? shown : s.name;
+}
 function renderSearches() {
-  $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(LS(s.name))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
+  $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(searchName(s))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
     `<button class="button gold small" data-search="copy" data-id="${s.id}">${L('Copy')}</button><span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<code class="search-string">${esc(s.string)}</code>${s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : ''}` +
     L`<div class="button-group"><button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
@@ -188,7 +193,7 @@ $('#search-list').addEventListener('click', async e => {
     try { SEARCHES = (await api('/api/ai/search', { adapt: s.id })).strings; } catch (err) { showMessage(err.message); }
     return renderSearches();
   }
-  if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${s.name}”?`, L('Delete'))) {
+  if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {
     SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; renderSearches();
   }
 });
