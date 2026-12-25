@@ -16,6 +16,7 @@ import contextlib
 import ctypes
 import ctypes.wintypes as wt
 import functools
+import http.client
 import ipaddress
 import json
 import os
@@ -299,7 +300,13 @@ def _json(url: str, data: dict | None = None, key: str = "", timeout: float = 30
     if data is not None:
         raw, header["Content-Type"] = json.dumps(data).encode("utf-8"), "application/json"
     with _OPENER.open(urllib.request.Request(url, data=raw, headers=header), timeout=timeout) as r:
-        return json.loads(r.read())
+        try:
+            j = json.loads(r.read())
+        except (http.client.HTTPException, ValueError):  # the connection broke off in the middle, or it is no text at all
+            j = None
+    if not isinstance(j, dict):
+        raise json.JSONDecodeError("", "", 0)  # every caller has its own words for it
+    return j
 
 
 def _error_text(e: urllib.error.HTTPError, key: str = "") -> str:
@@ -376,13 +383,18 @@ def _claude(prompt: str, system: str, image: Path | None, timeout: int, folder: 
     try:
         j = json.loads(r.stdout)
     except json.JSONDecodeError:
-        raise AiError((r.stderr or r.stdout or "no output").strip()[:600])
+        raise AiError((r.stderr.strip() or r.stdout.strip() or "no output")[:600])
+    if isinstance(j, list):  # with “verbose” switched on in Claude Code it prints every step, and the result is the last one
+        j = next((x for x in reversed(j) if isinstance(x, dict) and x.get("type") == "result"), None)
+    j = j if isinstance(j, dict) else {}
     if j.get("is_error"):
         text = str(j.get("result") or j.get("subtype") or "Error")
         if "issue with the selected model" in text:
             raise AiError(f"Claude does not know this model or your subscription does not include it. ({m})")
         raise AiError(text)
-    return {"answer": j.get("result", ""), "costs": j.get("total_cost_usd"), "duration_ms": j.get("duration_ms")}
+    if not isinstance(j.get("result"), str) or not j["result"].strip():
+        raise AiError("Claude sent an empty answer.")
+    return {"answer": j["result"], "costs": j.get("total_cost_usd"), "duration_ms": j.get("duration_ms")}
 
 
 def _image_b64(image: Path) -> tuple[str, str]:
@@ -489,6 +501,8 @@ def _ollama(prompt: str, system: str, image: Path | None, timeout: int, json_ans
         raise AiError(f"Ollama does not know “{m}”. Please download it in the AI settings." if e.code == 404 else f"Ollama: {text or e.code}") from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         raise _not_reachable("ollama", e) from None
+    except json.JSONDecodeError:
+        raise AiError("Ollama did not send a valid answer.") from None
     if (j.get("prompt_eval_count") or 0) >= ctx - 1:
         raise AiError(f"The request does not fit into the context length ({ctx} tokens), the result would be unreliable.")
     t = _without_reasoning((j.get("message") or {}).get("content") or "")

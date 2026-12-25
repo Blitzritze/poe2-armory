@@ -1,9 +1,11 @@
 """Which models the app offers: the ones the program of the provider lists, otherwise those from its manual. No program is started here."""
+import http.server
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -101,6 +103,60 @@ class Models(unittest.TestCase):
         for i, name in (("claude-opus-5-6", "Opus 5.6"), ("claude-fable-5", "Fable 5"), ("claude-sonnet-4-20250514", "Sonnet 4"),
                         ("us.anthropic.claude-haiku-4-5-20251001-v1:0", "Haiku 4.5"), ("claude-next", "claude-next")):
             self.assertEqual(ai_accounts.claude_name(i), name)
+
+
+class WithoutAnAnswer(unittest.TestCase):
+    """The player reads why there is no answer, and not a line of Python"""
+
+    def setUp(self):
+        body = self.body = {}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                text, missing = (b'{"capabilities": ["completion"]}', 0) if self.path == "/api/show" else (body["text"], body["missing"])
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(text) + missing))
+                self.end_headers()
+                self.wfile.write(text)
+                self.close_connection = True
+
+            def log_message(self, *a):
+                pass
+
+        web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        host = f"127.0.0.1:{web.server_port}"
+        for patch in (mock.patch.dict(os.environ, {"OLLAMA_HOST": host}), mock.patch.object(ai, "model", lambda a: "small"), mock.patch.object(ai, "address", lambda a: f"http://{host}/v1"),
+                      mock.patch.object(ai, "api_key", lambda a: ""), mock.patch.dict(ai._OLLAMA_INFO, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def message(self, ask, text, missing=0):
+        self.body.update(text=text, missing=missing)
+        with self.assertRaises(ai.AiError) as e:
+            ask()
+        return str(e.exception)
+
+    def test_an_answer_that_breaks_off(self):
+        own, ollama = (lambda: ai._openai("own", "Question", "Rules", None, 10, False)), (lambda: ai._ollama("Question", "Rules", None, 10, False))
+        for case in ((b'{"choices": [{"message": {"content": "Eq', 40), (b"", 0), (b"\xff\xfe\x80{}", 0), (b"<html>Sign in to the Wi-Fi</html>", 0), (b"[]", 0), (b"null", 0)):
+            self.assertEqual(self.message(own, *case), "Own server (e.g. LM Studio) did not send a valid answer.", case)
+            self.assertEqual(self.message(ollama, *case), "Ollama did not send a valid answer.", case)
+
+    def test_claude(self):
+        def ask(output, errors=""):
+            with mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, output, errors)):
+                return ai._claude("Question", "Rules", None, 10, Path("."), False)["answer"]
+        result = {"type": "result", "is_error": False, "result": "**Keep**"}
+        self.assertEqual(ask(json.dumps(result)), "**Keep**")
+        self.assertEqual(ask(json.dumps([{"type": "system"}, {"type": "assistant", "message": {}}, result])), "**Keep**")  # every step, as with “verbose”
+        for output in (json.dumps({**result, "result": ""}), json.dumps({**result, "result": None}), "{}", "[]", "null"):
+            self.assertRaisesRegex(ai.AiError, "^Claude sent an empty answer.$", ask, output)
+        self.assertRaisesRegex(ai.AiError, "^no output$", ask, "\n", " \n")
+        self.assertRaisesRegex(ai.AiError, "^out of memory$", ask, "out of memory\n", " \n")
 
 
 class DamagedAnswers(unittest.TestCase):
