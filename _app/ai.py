@@ -323,6 +323,15 @@ def _json(url: str, data: dict | None = None, key: str = "", timeout: float = 30
     return j
 
 
+_UNEXPECTED = (ArithmeticError, AttributeError, LookupError, TypeError, ValueError)  # what happens in the code when an answer is not as its description says
+
+
+def _not_understood(a: str, e: Exception) -> AiError:
+    """Services can send anything anywhere. The player gets a message, the line of Python only goes into the log."""
+    translation.problem(e, f"Answer of {a}")
+    return AiError(f"{PROVIDERS[a]['name']} did not send a valid answer.")
+
+
 def _error_text(e: urllib.error.HTTPError, key: str = "") -> str:
     """Message of the service, without the key."""
     try:
@@ -333,7 +342,8 @@ def _error_text(e: urllib.error.HTTPError, key: str = "") -> str:
         j = json.loads(t)
         j = j[0] if isinstance(j, list) and j else j
         f = j.get("error") or j.get("detail") or j.get("message") or ""
-        t = f.get("message") or json.dumps(f) if isinstance(f, dict) else f if isinstance(f, str) else json.dumps(f)
+        f = f.get("message") or f if isinstance(f, dict) else f
+        t = f if isinstance(f, str) else json.dumps(f)
     except (json.JSONDecodeError, AttributeError):
         t = re.sub(r"<[^>]+>", " ", t)
     if key:
@@ -541,10 +551,13 @@ def ask(prompt: str, system: str, folder: Path, image: Path | None = None, timeo
     kind, limit = PROVIDERS[a]["kind"], limit_chars()
     if limit and len(prompt) + len(system) > limit + ANSWER_TOKENS / 2 * CHARS_PER_TOKEN:
         raise AiError(f"The request is too long for the chosen context length ({context_length()} tokens). You can increase it in the settings under “AI”.")
-    r = (_claude(prompt, system, image, timeout, folder, json_answer) if kind == "claude" else
-         ai_accounts.ask(a, model(a), prompt, system, image, max(timeout, 600)) if kind == "subscription" else
-         _ollama(prompt, system, image, timeout, json_answer) if kind == "ollama" else
-         _openai(a, prompt, system, image, max(timeout, 900) if is_local(a) else timeout, json_answer))
+    try:
+        r = (_claude(prompt, system, image, timeout, folder, json_answer) if kind == "claude" else
+             ai_accounts.ask(a, model(a), prompt, system, image, max(timeout, 600)) if kind == "subscription" else
+             _ollama(prompt, system, image, timeout, json_answer) if kind == "ollama" else
+             _openai(a, prompt, system, image, max(timeout, 900) if is_local(a) else timeout, json_answer))
+    except _UNEXPECTED as e:
+        raise _not_understood(a, e) from None
     return {**r, "model": display_name(a), "provider": a}
 
 
@@ -560,6 +573,13 @@ def models(a: str) -> list[dict]:
                  "tested": (a, m["id"]) in TESTED} for m in ai_accounts.models(a)]
     if on["kind"] == "subscription":
         return ai_accounts.models(a)
+    try:
+        return _models(a, on)
+    except _UNEXPECTED as e:
+        raise _not_understood(a, e) from None
+
+
+def _models(a: str, on: dict) -> list[dict]:
     key = api_key(a) if on["kind"] == "openai" else ""
     try:
         if a == "ollama":
@@ -682,6 +702,8 @@ def pull_ollama(m: str) -> None:
                 raise AiError(_error_text(e) or str(e)) from None
             except (http.client.HTTPException, ConnectionError, ValueError):
                 x = {}
+            except _UNEXPECTED as e:
+                raise _not_understood("ollama", e) from None
             except OSError as e:
                 raise _not_reachable("ollama", e) from None
             if x.get("status") != "success":  # the last line of a complete download. Between two lines a connection breaks off without an error

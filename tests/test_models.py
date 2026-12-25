@@ -1,6 +1,8 @@
 """Which models the app offers: the ones the program of the provider lists, otherwise those from its manual. No program is started here."""
+import contextlib
 import http.client
 import http.server
+import io
 import json
 import os
 import subprocess
@@ -106,7 +108,8 @@ class Models(unittest.TestCase):
                               ((part, ConnectionResetError(104, "Connection reset by peer")), broke_off), ((), broke_off), ((b"[]\n",), broke_off),
                               ((part, TimeoutError("timed out")), "Download failed: Ollama (local) did not answer in time."),
                               ((refused,), "Download failed: Ollama is not running. Click “Start Ollama” in the AI settings."),
-                              ((part, b'{"error": "no space left on device"}\n'), "Download failed: no space left on device")):
+                              ((part, b'{"error": "no space left on device"}\n'), "Download failed: no space left on device"),
+                              ((part, b'{"total": "6.6 GB"}\n'), "Download failed: Ollama (local) did not send a valid answer.")):
             answer, chosen, progress = mock.MagicMock(), mock.Mock(), {}
             answer.__enter__.return_value = lines(*case)
             with mock.patch.object(ai, "PROGRESS", progress), mock.patch.object(ai, "ollama_status", lambda: {"running": True}), mock.patch.object(ai, "set_model", chosen), \
@@ -204,6 +207,16 @@ class WithoutAnAnswer(unittest.TestCase):
             for text in texts:
                 self.body.update(text=text, missing=0, code=200)
                 self.assertEqual(ai.models(provider), [], text)
+
+    def test_a_part_of_an_answer_with_another_type(self):
+        """With a number as a text the player read “unsupported operand type(s) for /: 'str' and 'int'”. That line is only in the log now."""
+        ask = lambda: ai.ask("Question", "Rules", Path("."))  # noqa: E731
+        with mock.patch.object(ai, "provider", lambda: "ollama"), mock.patch.object(ai, "limit_chars", lambda: 0), mock.patch.object(translation, "RECENT", []) as log, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.message(ask, b'{"message": {"content": "Fine"}, "prompt_eval_count": "10"}'), "Ollama (local) did not send a valid answer.")
+            self.assertEqual(self.message(lambda: ai.models("own"), b'{"data": [{"id": "a", "context_length": "32768"}]}'), "Own server (e.g. LM Studio) did not send a valid answer.")
+        self.assertRegex("\n".join(log), r"^\S+ \S+  Answer of ollama: TypeError: .* in ai\.py:\d+ \(_ollama\)\n\S+ \S+  Answer of own: TypeError: .* in ai\.py:\d+ \(_models\)$")
+        for body, text in ((b'{"error": {"message": ["too long"]}}', '["too long"]'), (b'{"error": {"message": {"detail": "too long"}}}', '{"detail": "too long"}'), (b'{"detail": 7}', "7"), (b'{"error": {"code": 7}}', '{"code": 7}')):
+            self.assertEqual(ai._error_text(urllib.error.HTTPError("u", 400, "x", {}, io.BytesIO(body))), text)
 
     def test_claude(self):
         def ask(output, errors=""):
