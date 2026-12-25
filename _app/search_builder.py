@@ -111,6 +111,12 @@ class Words:
     def modifier(self, t: str) -> str:
         return self.d.local(t) if self.d else t
 
+    @functools.lru_cache(maxsize=4000)  # noqa: B019
+    def wordings(self, t: str) -> list[str]:
+        """Every line the game can write for a modifier, in small letters. Usually one, but in German “Armour, Evasion and Energy Shield” is “…, Ausweichen und …” and
+        “…, Ausweichwert und …”."""
+        return list(dict.fromkeys(x.casefold() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()))))
+
     @functools.lru_cache(maxsize=40)  # noqa: B019
     def parts(self, wanted: tuple[str, ...]) -> list[tuple[str, str, str, str]]:
         """Of each of these lines: itself, the text in front of its last value, behind its first one, and the two characters in front of that one."""
@@ -132,8 +138,8 @@ class Words:
         own = [self.item_class(c) for c in classes()] + [self.rarity(r) for r in RARITIES] + [self.level_label + "#"]
         own += [f"— {x}" for x in (self.d.data["tags"] if self.d else TAGS)]  # the line above a modifier: { Prefix Modifier "Robust" (Tier: 5) — Life }
         own += [re.sub(r"[:：«»]", "", self.d.words.get(k) or x) if self.d else x for k, x in (*game_language.KINDS, *game_language.STATES)]
-        return list(dict.fromkeys(x.casefold() for x in own + [self.modifier(t) for t in modifiers(wanted)] + [shown(x) for x in names + skills] + self.properties + ([] if self.d else affixes)))
-
+        mine = [x for t in modifiers(wanted) for x in self.wordings(t)]
+        return list(dict.fromkeys(x.casefold() for x in own + mine + [shown(x) for x in names + skills] + self.properties + ([] if self.d else affixes)))
 
     @functools.cached_property
     def properties(self) -> list[str]:
@@ -229,8 +235,17 @@ def _found(piece: str, lines: str) -> bool:
 def modifier(words: Words, t: str, least: float | None = None, same: frozenset[str] = frozenset(), wanted: tuple[str, ...] = ()) -> str | None:
     """The shortest expression for a modifier with at least this value. same: lines that may be found as well (the others of the same group).
     None if every expression would also find another line."""
-    low = words.modifier(t).casefold()
-    line, others = f"^{low}$", [x for x in words.parts(wanted) if x[0] != low and x[0] not in same]
+    first, *more = words.wordings(t)
+    same = same.union([first, *more])
+    if (out := _line(words, t, first, least, same, wanted)) and more:
+        top = str(int(max((everything().get(t) or {}).get("to") or 1, least or 1)))
+        out = join([out, *(x for z in more if not re.search(out, z.replace("#", top)) and (x := _line(words, t, z, least, same, wanted)))])
+    return out
+
+
+def _line(words: Words, t: str, low: str, least: float | None, same: frozenset[str], wanted: tuple[str, ...]) -> str | None:
+    """The expression for one line of a modifier."""
+    line, others = f"^{low}$", [x for x in words.parts(wanted) if x[0] not in same]
     places, info = [m.start() for m in re.finditer("#", line)], everything().get(t) or {}
     if not least or least <= 0 or not places:
         everywhere = "\n".join(f"^{z}$" for z, *_ in others)
@@ -358,7 +373,7 @@ def build(choice: dict, words: Words) -> dict:
         mods = [m for m in row.get("mods") or [] if m.get("text") in everything()]
         unknown += [m["text"] for m in mods if not words.known(m["text"])]
         mods = [m for m in mods if words.known(m["text"])]
-        same = frozenset(words.modifier(m["text"]).casefold() for m in mods) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
+        same = frozenset(z for m in mods for z in words.wordings(m["text"])) if len({m.get("min") or 0 for m in mods}) == 1 else frozenset()
         found = [(m["text"], modifier(words, m["text"], m.get("min"), same, wanted)) for m in mods]
         parts, unclear = [p for _, p in found if p], unclear + [t for t, p in found if not p]
         if parts:

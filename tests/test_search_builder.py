@@ -41,6 +41,20 @@ def finds(string: str, *lines: str) -> bool:
     return True
 
 
+class Other:
+    """Stands in for the words of a game in another language."""
+    words, data, local_classes, local_labels, known = {}, {"tags": {}}, {}, {}, {}  # noqa: RUF012
+
+    def __init__(self, **texts):
+        self.to_local = self
+        for name, value in texts.items():
+            setattr(self, name, value)
+
+    def options(self, t): return x if isinstance(x := self.known.get(t, []), list) else [x]  # noqa: E704
+    def local(self, t): return next(iter(self.options(t)), t)  # noqa: E704
+    def shown(self, t): return t  # noqa: E704
+
+
 class Builder(unittest.TestCase):
     def setUp(self):
         for p in (mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(gamedata, "_read", lambda name, default: NAMES if name == "names.json" else default)):
@@ -161,13 +175,10 @@ class Builder(unittest.TestCase):
             self.assertEqual(([[m["text"] for m in x["mods"]] for x in c["rows"]], c["rest"]), ([[FIRE]], []), term)
 
     def test_another_language(self):
-        class German:
-            local_labels: dict = {}
+        class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}
             local_classes, data = {"Rings": "Ringe"}, {"tags": {"Feuer": "Fire"}}
-            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit"}
-            def local(self, t): return self.known.get(t, t)  # noqa: E704
-            def shown(self, t): return t  # noqa: E704
+            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit"}  # noqa: RUF012
         w = sb.Words(German())
         r = sb.build({"classes": ["Rings"], "rarities": ["Rare"], "rows": [{"mods": [{"text": FIRE, "min": 30}]}, {"mods": [{"text": LIFE, "min": None}]}]}, w)
         self.assertTrue(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Feuerwiderstand"))
@@ -175,11 +186,10 @@ class Builder(unittest.TestCase):
         self.assertEqual(r["unknown"], [LIFE])  # never an English word in a German search
 
     def test_the_other_lines_in_another_language(self):
-        class German:
+        class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "LEVEL": "Stufe", "STR": ["Stärke", "Str"], "DEX": ["Geschick", "Ges"], "INT": ["Intelligenz", "Int"]}
-            local_classes, local_labels, data = {}, {"Physical Damage": "Physischer Schaden:", "Requires": "Erfordert:"}, {"tags": {}}
-            def local(self, t): return {"#% increased Physical Damage": "#% mehr physischer Schaden", LIFE: "# erfordert"}.get(t, t)  # noqa: E704
-            def shown(self, t): return t  # noqa: E704
+            local_labels = {"Physical Damage": "Physischer Schaden:", "Requires": "Erfordert:"}  # noqa: RUF012
+            known = {"#% increased Physical Damage": "#% mehr physischer Schaden", LIFE: "# erfordert"}  # noqa: RUF012
         w = sb.Words(German())
         self.assertIn("Physischer Schaden: #-#", w.properties)
         self.assertIn("Erfordert: Stufe #, # Str, # Ges, # Int", w.properties)
@@ -196,6 +206,19 @@ class Builder(unittest.TestCase):
         self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
         self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
 
+    def test_a_modifier_with_two_texts(self):
+        """The texts of the game have two German lines for this one, both are in use."""
+        t, first, second = "#% increased Armour, Evasion and Energy Shield", "#% erhöhte Rüstung, Ausweichen und Energieschild", "#% erhöhte Rüstung, Ausweichwert und Energieschild"
+        words = sb.Words(Other(known={t: [first, second], "#% increased Armour": "#% erhöhte Rüstung", COLD: ["+#% zu Kältewiderstand", "+#% Widerstand gegen Kälte"], LIFE: "+# zu Kälte"}))
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys((t, "#% increased Armour", COLD, LIFE))), mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 6, "to": 100}}):
+            for least in (None, 30):
+                s = sb.modifier(words, t, least)
+                for z in (first, second):
+                    self.assertEqual([bool(re.search(s, z.replace("#", n), re.I)) for n in ("12(6-20)", "45(41-50)", "100")], [not least, True, True], (s, z))
+                self.assertFalse(re.search(s, "45(41-50)% erhöhte Rüstung", re.I), s)
+            s = sb.modifier(words, LIFE)  # and no other search finds the second line of a modifier
+            self.assertEqual([bool(re.search(s, z, re.I)) for z in ("+12 zu Kälte", "+12% zu Kältewiderstand", "+12% Widerstand gegen Kälte")], [True, False, False], s)
+
     def test_a_number_of_the_text_can_be_the_value_of_another_line(self):
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Also: 1 bolt", "Arrows also: # shots", "Also: a bolt"))), mock.patch.object(sb.Words, "properties", []):
             s = sb.modifier(sb.Words(), "Also: 1 bolt")
@@ -203,12 +226,9 @@ class Builder(unittest.TestCase):
         self.assertFalse(re.search(s, "Arrows also: 1 shots", re.I), s)
 
     def test_two_values_in_another_language(self):
-        class French:
-            words, data, local_classes, local_labels = {}, {"tags": {}}, {}, {}  # noqa: RUF012
-            def local(self, t): return {"Adds # to # Fire Damage": "Ajoute # à # Dégâts de Feu", "#% as Fire Damage": "Ajoute #% des Dégâts de Feu"}.get(t, t)  # noqa: E704
-            def shown(self, t): return t  # noqa: E704
+        french = Other(known={"Adds # to # Fire Damage": "Ajoute # à # Dégâts de Feu", "#% as Fire Damage": "Ajoute #% des Dégâts de Feu"})
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Adds # to # Fire Damage", "#% as Fire Damage"))), mock.patch.object(sb.Words, "properties", []):
-            s = sb.modifier(sb.Words(French()), "Adds # to # Fire Damage")
+            s = sb.modifier(sb.Words(french), "Adds # to # Fire Damage")
         self.assertEqual([bool(re.search(s, z, re.I)) for z in ("Ajoute 12(10-15) à 23(20-30) Dégâts de Feu", "Ajoute 12(10-15)% des Dégâts de Feu")], [True, False], s)
 
     def test_a_dot_of_the_text_stands_for_every_character(self):
