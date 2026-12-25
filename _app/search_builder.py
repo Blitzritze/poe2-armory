@@ -138,14 +138,14 @@ class Words:
     def wordings(self, t: str) -> list[str]:
         """Every line the game can write for a modifier, in small letters. Usually one, but in German “Armour, Evasion and Energy Shield” is “…, Ausweichen und …” and
         “…, Ausweichwert und …”."""
-        return list(dict.fromkeys(x.casefold() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))))
+        return list(dict.fromkeys(x.lower() for x in (self.modifier(t), *(self.d.to_local.options(t) if self.d else ()), *(z for _, z in self.skill(t) if "#" in t and "#" in z))))
 
     @functools.cached_property
     def values(self) -> dict[str, tuple[str, str]]:
         """{modifier: (a line for each value it can have, a line for each number of digits)} in small letters, first as “+12% to”, then with the range, “+12(0-0)% to”."""
         out = {}
         for t in filter(self.known, everything()):
-            line = self.modifier(t).casefold()
+            line = self.modifier(t).lower()
             top, two, every, few = max(1, int(everything()[t]["to"] or 1)), "# to #" in t and line.count("#") == 2, [], []
             for first, behind in (("1", ""), ("1(1-1)", "(0-0)")) if "#" in line else ():
                 front, _, back = (line.replace("#", first, 1) if two else line).partition("#")
@@ -158,7 +158,7 @@ class Words:
     def clickable(self) -> str:
         """A line for everything a click can stand for: classes, rarities, the item level and every wording of the modifiers."""
         mods = [z for t in filter(self.known, everything()) for x in self.wordings(t) for z in (x.replace("#", "10"), x.replace("#", "10(0-0)"))]
-        own = [x.casefold() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10")]
+        own = [x.lower() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10")]
         return "\n".join(dict.fromkeys(mods + own))
 
     @functools.lru_cache(maxsize=400)  # noqa: B019
@@ -180,8 +180,8 @@ class Words:
         """How the words of a magic item can end and how the next ones can begin, “Focused” and “Montante of Skill”. Only in English: how other languages put them together is not known."""
         if self.d:
             return set(), set()
-        affixes = {(m[1], m[0].casefold()) for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])}
-        bases, before, after = {b.casefold() for b in self.bases}, {n for kind, n in affixes if kind == 1}, {n for kind, n in affixes if kind == 2}
+        affixes = {(m[1], m[0].lower()) for p in (gamedata.data().get("pages") or {}).values() for m in p.get("normal", [])}
+        bases, before, after = {b.lower() for b in self.bases}, {n for kind, n in affixes if kind == 1}, {n for kind, n in affixes if kind == 2}
         return {f"^{x}"[i:] for x in before | bases for i in range(len(x) + 2)}, {f"{x}$"[:i] for x in after | bases for i in range(len(x) + 2)}
 
     def in_a_name(self, piece: str) -> bool:
@@ -227,7 +227,7 @@ class Words:
         if self.d:  # some texts are only known as a whole, and every language breaks them somewhere else
             own += [z for t in _whole() for x in self.d.to_local.options(t) for z in x.split("\n")]
         mine = [x for t in modifiers(wanted) for x in self.wordings(t)]
-        return list(dict.fromkeys(x.casefold() for x in own + mine + self.bases + skills + self.properties + ([] if self.d else [*HELP, *affixes])))
+        return list(dict.fromkeys(x.lower() for x in own + mine + self.bases + skills + self.properties + ([] if self.d else [*HELP, *affixes])))
 
     @functools.cached_property
     def properties(self) -> list[str]:
@@ -338,7 +338,7 @@ def modifier(words: Words, t: str, least: float | None = None, same: frozenset[s
     first, *more = words.wordings(t)
     same = same.union([first, *more])
     if (not least or "#" not in t) and (skills := words.skill(t)):
-        return _skill(words, [(n.casefold(), z.casefold()) for n, z in skills], words.lines(wanted), same)
+        return _skill(words, [(n.lower(), z.lower()) for n, z in skills], words.lines(wanted), same)
     if (out := _line(words, t, first, least, same, wanted)) and more:
         top = str(int(max((everything().get(t) or {}).get("to") or 1, least or 1)))
         out = join([out, *(x for z in more if not re.search(out, z.replace("#", top)) and (x := _line(words, t, z, least, same, wanted)))])
@@ -476,11 +476,11 @@ def _in_front(before: str, after: str, others: list, number: str, stop: str, top
 
 def _labelled(words: Words, label: str, chosen: list[str]) -> str:
     """“Item Class: Rings” and “Item Class: Belts” → s: (ri|be)"""
-    chosen_low = [c.casefold() for c in chosen]
+    chosen_low = [c.lower() for c in chosen]
     others = [z for z in words.lines() if z not in chosen_low]
     best = None
     for k in range(2, len(label) + 1):
-        head, parts = label[-k:].casefold(), []
+        head, parts = label[-k:].lower(), []
         for c in chosen_low:
             rest = c[len(label):]
             parts.append(next((head + rest[:n] for n in range(1, len(rest) + 1) if not any(head + rest[:n] in z for z in others)), head + rest + "$"))
@@ -504,7 +504,7 @@ def build(choice: dict, words: Words) -> dict:
     if wanted:
         terms.append(_labelled(words, words.class_label, [words.item_class(c) for c in wanted]))
     if level := int(choice.get("level") or 0):
-        label = words.level_label.casefold()
+        label = words.level_label.lower()
         others = [z for z in words.lines() if not z.startswith(label)]
         k = next(k for k in range(2, len(label) + 1) if k == len(label) or not any(label[-k:] + "#" in z for z in others))
         number = at_least(level, 2)
@@ -648,9 +648,9 @@ class Limited:
 def read(string: str, words: Words) -> dict:
     """The other way round: what does this search find? → choice as for build(). What cannot be shown by clicking stays as it is in “rest”."""
     choice: dict = {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": []}
-    level = [f"{words.level_label}{n}".casefold() for n in range(1, 100)]
-    kinds, rarities, bases = {c: words.item_class(c).casefold() for c in classes()}, {x: words.rarity(x).casefold() for x in RARITIES}, [x.casefold() for x in words.bases]
-    properties = [x.casefold().replace("#", "50") for x in words.properties]
+    level = [f"{words.level_label}{n}".lower() for n in range(1, 100)]
+    kinds, rarities, bases = {c: words.item_class(c).lower() for c in classes()}, {x: words.rarity(x).lower() for x in RARITIES}, [x.lower() for x in words.bases]
+    properties = [x.lower().replace("#", "50") for x in words.properties]
     texts = sorted({*level[-1:], *properties, *kinds.values(), *rarities.values(), *(few.rpartition("\n")[2] for _, few in words.values.values())}, key=len)
     end = time.thread_time() + ALL_TERMS
     for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', string or ""):
@@ -659,7 +659,7 @@ def read(string: str, words: Words) -> dict:
         if not term.lstrip("!"):
             continue
         try:
-            rx = Limited(term.lstrip("!").casefold() if "\\" not in term else term.lstrip("!"), texts, end)
+            rx = Limited(term.lstrip("!").lower() if "\\" not in term else term.lstrip("!"), texts, end)
             other = any(rx.search(x) for x in properties)  # also finds something that is no modifier
             in_classes = [c for c, z in kinds.items() if rx.search(z)]
             in_rarities = [x for x, z in rarities.items() if rx.search(z)]
@@ -680,7 +680,7 @@ def read(string: str, words: Words) -> dict:
             choice["classes"] = in_classes
         elif levels and levels == list(range(levels[0], 100)) and not no and not mods and not choice["level"] and only(level):
             choice["level"] = levels[0]
-        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([words.modifier(m["text"]).casefold() for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
+        elif 0 < len(mods) <= MOST and not other and not (in_classes or in_rarities or levels) and only([words.modifier(m["text"]).lower() for m in mods]):  # “rarity” is on every item, and !rare means no rare items at all
             choice["rows"].append({"mods": mods, "not": no})
         else:
             choice["rest"].append(whole)

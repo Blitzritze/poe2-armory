@@ -319,6 +319,14 @@ class Builder(unittest.TestCase):
         for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
             self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
 
+    def test_a_sharp_s(self):
+        """“Todesstoß” became “esstoss$”, which is on no item."""
+        known = {"Culling Strike": "Todesstoß", "Culling Strike against Unique Enemies": "Todesstoß gegen einzigartige Gegner"}
+        words = sb.Words(Other(known=known))
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(known)), mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 9} for t in known}):
+            s = sb.modifier(words, "Culling Strike")
+        self.assertEqual([bool(re.search(s, z, re.I)) for z in known.values()], [True, False], s)
+
     def test_a_skill_behind_a_wide_colon(self):
         """In Chinese “賦予技能: 等級 # 釋放” and “賦予技能：釋放”. The expression began with the blank."""
         t, rows = "Grants Skill: Level # Unleash", [("釋放", "賦予技能: 等級 # 釋放"), ("釋放", "賦予技能：釋放")]
