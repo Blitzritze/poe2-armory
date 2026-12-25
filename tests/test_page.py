@@ -205,6 +205,17 @@ class Styles(unittest.TestCase):
         for box in (".pob-rows", ".build-grid"):
             self.assertRegex(css, re.escape(f"\n{box} {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(") + r"\d+px, 100%\), 1fr\)\);", box)
 
+    def test_the_campaign_in_a_narrow_window(self):
+        """In a window of 380 pixels the search builder was 155 pixels wide next to the names of its lines, and items, numbers and modifiers ran out of their card. The field for a search string of your own had 30 pixels."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\n#camp-now, #search-builder, #search-extra \{ container-type: inline-size; \}")
+        narrow = re.search(r"\n@container \(max-width: \d+px\) \{ (\.sb-line .*) \}\n", css)[1]
+        for box in (".sb-line", ".search-new, .search-new.search-own, .sb-paste .search-new"):
+            self.assertIn(f"{box} {{ grid-template-columns: minmax(0, 1fr);", narrow)
+        self.assertRegex(css, r"\n@container \(max-width: \d+px\) \{ \.steps li \{ grid-template-columns: 26px minmax\(0, 1fr\); \} \.steps li > \.button-group \{ grid-column: 2; \} \}")
+        for box in (r"\.search-builder", "#sb-result"):
+            self.assertRegex(css, rf"\n{box} \{{[^}}]*display: grid; grid-template-columns: minmax\(0, 1fr\);", "otherwise the longest word makes it wider than its card")
+
     def test_the_weapon_sets_end_before_the_gloves(self):
         """With Manifold Master there is a third button. In a window of 1366 pixels it stood 5 pixels below the gloves, in narrow ones already the second did."""
         css, slots = (STATIC / "style.css").read_text(encoding="utf-8"), json.loads((STATIC / "layout/inventory.json").read_text(encoding="utf-8"))["slots"]
