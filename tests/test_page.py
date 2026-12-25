@@ -171,6 +171,15 @@ class Styles(unittest.TestCase):
         window = page[page.index("async function pobAbout"):page.index("classList.add('ask-about')")]
         self.assertRegex(window, r"(?s)<div class=\"about-content\">.*about-search.*'</div>' \+ L\('<div class=\"button-group\">", "the text and the lists scroll, the button does not")
 
+    def test_an_ai_can_be_set_up_without_one(self):
+        """The buttons that install, sign in to and choose an AI have the same attribute as everything that needs one. Without an AI they were hidden too, in the settings and in the setup."""
+        css, buttons, page = ((STATIC / f).read_text(encoding="utf-8") for f in ("style.css", "ai.js", "index.html"))
+        hidden = re.search(r"\nhtml\.no-ai (\[data-ai\][^,{]*), html:not\(\.no-ai\) \[data-no-ai\] \{ display: none !important; \}", css)[1]
+        self.assertEqual(hidden, "[data-ai]:not(#ai-choice *)")
+        choice = page[page.index('<div id="ai-choice">'):page.index('id="ai-test"')]
+        self.assertIn('<div id="ai-fields">', choice, "the setup borrows this box as well")
+        self.assertRegex(buttons, r"(?s)subscription_install.*\$\('#ai-fields'\)\.innerHTML = h;", "the buttons are in there")
+
     def test_an_item_in_the_loot_fits_into_a_narrow_window(self):
         """The least width is for the tooltip. Next to the picture it was wider than a window of 380 pixels, and the page had to be moved sideways."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")

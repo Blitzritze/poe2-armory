@@ -856,9 +856,10 @@ html.overlay #update-hint { position: fixed; left: 50%; bottom: 16px; transform:
 /* Classic header: what does not fit goes into a second line, in every language */
 html[data-theme="classic"]:not(.overlay) .topbar { display: flex; flex-wrap: wrap; row-gap: 4px; } html[data-theme="classic"]:not(.overlay) .tabs { flex: 1 1 auto; } html[data-theme="classic"] .tabs { flex-wrap: wrap; } html[data-theme="classic"]:not(.overlay) .status { margin-left: auto; }
 @media (max-width: 860px) { .loot-card { grid-template-columns: minmax(0, 1fr); } }
-/* Without an AI the page does not show what needs one, see aiState() in ai.js. Until the first answer of the app it counts as none */
+/* Without an AI the page does not show what needs one, see aiState() in ai.js. Until the first answer of the app it counts as none. The buttons
+   in #ai-choice also have data-ai, and they are what sets one up */
 html.no-ai .advisor:has(> .conversation[data-ai]) { grid-template-columns: minmax(0, 760px); justify-content: center; }
-html.no-ai [data-ai], html:not(.no-ai) [data-no-ai] { display: none !important; }
+html.no-ai [data-ai]:not(#ai-choice *), html:not(.no-ai) [data-no-ai] { display: none !important; }
 /* What to look for: a line for every slot, the bar says how good the item is already */
 .want > summary { display: grid; grid-template-columns: 116px minmax(60px, 1fr); gap: 2px 12px; align-items: center; padding: 6px 4px; cursor: pointer; list-style: none; }
 .want + .want { border-top: 1px solid rgba(150, 140, 120, .16); } .want > summary::-webkit-details-marker { display: none; } .want > summary:hover { background: rgba(150, 140, 120, .08); }
