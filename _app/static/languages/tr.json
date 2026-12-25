@@ -1415,6 +1415,7 @@
     "Make room for the game": "Oyuna yer aç",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "Oyunda envanterini aç: oyunun üstündeki her şey kaybolur, kapattığında geri gelir. Hangi pencereler için olacağını burada seçersin.",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "Şimdi kopyaladığın her eşya, yerinde giydiğinin yerine geçer. İşin bitince buradan kapat, yoksa ganimet ekipmanının yerine geçer.",
+    "Gear mode": "Ekipman modu",
     "Vendor mode": "Satıcı modu",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "Bir satıcının sattıklarını kopyala. Uygulama bunları satın alabileceğin eşyalar olarak karşılaştırır. Satıcıdan ayrılınca kapat.",
     "Keep mode": "Sakla modu",

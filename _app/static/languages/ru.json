@@ -1415,6 +1415,7 @@
     "Make room for the game": "Место для игры",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "Открой инвентарь в игре: всё, что поверх неё, исчезнет и вернётся, когда ты его закроешь. Здесь выбираешь, для каких окон.",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "Каждый скопированный предмет теперь заменяет надетый в его слоте. Выключи это здесь, когда закончишь, иначе добыча заменит твою экипировку.",
+    "Gear mode": "Режим экипировки",
     "Vendor mode": "Режим «Торговец»",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "Копируй то, что предлагает торговец. Приложение сравнит это как предмет, который можно купить. Выключи, когда уйдёшь от торговца.",
     "Keep mode": "Режим «Отложить»",

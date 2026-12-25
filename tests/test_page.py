@@ -757,6 +757,14 @@ class Names(Page):
                   if b[2] and not re.search(r"\w", re.sub(code, "x", b[2])) and "aria-label=" not in b[1]]
         self.assertEqual(silent, [])
 
+    def test_every_switch_can_be_reached_without_a_mouse(self):
+        """The box behind a switch was hidden with display: none. Then Tab goes past it, and a screen reader does not know that it is there: no mode and no setting could be changed."""
+        rules = [(f.name, selector.strip()) for f in sorted(STATIC.glob("*.css")) for selector, what in re.findall(r"([^{}]*)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", f.read_text(encoding="utf-8"), flags=re.S)) if re.search(r"display:\s*none", what)]
+        self.assertGreater(len(rules), 30)
+        self.assertEqual([x for x in rules if re.search(r"\binput(\[[^]]*\])?\s*(,|$)", x[1])], [])
+        modes = re.findall(r'<label class="switch mode".*?<input ([^>]*)>', (STATIC / "index.html").read_text(encoding="utf-8"), re.S)
+        self.assertEqual([re.search(r'aria-label="(\w+ mode)"', x) and True for x in modes], [True] * 5)  # their names are not shown in a narrow window
+
     def test_windows_and_their_field(self):
         """The field had no name at all, and the window was only called “dialog”."""
         shown = self.run_page("dialog.js", ["openDialog"], r"""

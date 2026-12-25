@@ -213,7 +213,7 @@ window.introState = j => {
   if (!j) return;
   INTRO.state = j;
   const hints = $('[data-intro-hints]');
-  if (hints && hints !== document.activeElement) hints.checked = j.hints;
+  if (hints) hints.checked = j.hints;
   if (INTRO.dialog || TOUR || !document.hasFocus() || document.querySelector('dialog[open], body.setup-open')) return;  // only in the window somebody is working in, browser and overlay can both be open
   if (j.tour) window.introOffer();
   else if (introNew().length) {

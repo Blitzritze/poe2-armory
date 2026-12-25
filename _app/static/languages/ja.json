@@ -1414,6 +1414,7 @@
     "Make room for the game": "ゲームのために場所を空ける",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "ゲームでインベントリを開くと、ゲームの上のものがすべて消え、閉じると戻ります。どのウィンドウで行うかをここで選びます。",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "これからコピーするアイテムは、その枠の装備を置き換えます。終わったらここでオフにしてください。そうしないと戦利品が装備を置き換えます。",
+    "Gear mode": "装備モード",
     "Vendor mode": "商人モード",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "商人の品をコピーします。アプリは購入できるものとして比較します。商人から離れたらオフにしてください。",
     "Keep mode": "保管モード",

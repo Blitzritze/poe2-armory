@@ -71,11 +71,12 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--bronze-ligh
 .lamp { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--quiet); cursor: default; }
 .lamp::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #5a1c14; box-shadow: 0 0 0 1px #000; }
 .lamp.on::before { background: #6fd26f; box-shadow: 0 0 6px #6fd26f, 0 0 0 1px #000; }
-.switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--quiet); user-select: none; }
+.switch { position: relative; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--quiet); user-select: none; }
 .status .switch, .status .lamp { white-space: nowrap; }
 @media (max-width: 2100px) { .status .ov-long { display: none; } }
 @media (max-width: 1680px) { html:not(.overlay) .status .lamp { gap: 0; font-size: 0; } }  /* only the light, the rest is in the tooltip */
-.switch input { display: none; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }  /* not display: none, or neither the keyboard nor a screen reader finds it */
+.switch input:focus-visible + .track, .mode:has(input:focus-visible) { outline: 2px solid var(--bronze-light); outline-offset: 2px; }
 .track { width: 30px; height: 15px; border-radius: 8px; background: #2a2219; border: 1px solid #4a3a25; position: relative; }
 .track::after { content: ""; position: absolute; top: 1px; left: 1px; width: 11px; height: 11px; border-radius: 50%; background: #8a7b63; transition: .15s; }
 .switch input:checked + .track { background: #5d4423; }

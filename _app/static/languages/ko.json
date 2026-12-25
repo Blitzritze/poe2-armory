@@ -1414,6 +1414,7 @@
     "Make room for the game": "게임에 자리 내주기",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "게임에서 소지품 창을 열어 보세요. 게임 위의 모든 것이 사라졌다가 창을 닫으면 돌아옵니다. 여기에서 어떤 창에 적용할지 고릅니다.",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "이제 복사하는 아이템이 해당 칸의 착용 아이템을 대체합니다. 끝나면 여기에서 끄세요. 그러지 않으면 전리품이 장비를 대체합니다.",
+    "Gear mode": "장비 모드",
     "Vendor mode": "상인 모드",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "상인이 파는 것을 복사하세요. 앱은 살 수 있는 아이템으로 비교합니다. 상인을 떠날 때 끄세요.",
     "Keep mode": "킵 모드",

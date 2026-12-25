@@ -1414,6 +1414,7 @@
     "Make room for the game": "หลีกทางให้เกม",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "เปิดช่องเก็บของในเกม ทุกอย่างที่อยู่บนเกมจะหายไป และกลับมาเมื่อคุณปิด เลือกได้ที่นี่ว่าจะใช้กับหน้าต่างไหน",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "ตอนนี้ไอเทมทุกชิ้นที่คัดลอกจะแทนที่ชิ้นที่สวมอยู่ในช่องนั้น ปิดที่นี่เมื่อเสร็จแล้ว ไม่อย่างนั้นของดรอปจะแทนที่อุปกรณ์ของคุณ",
+    "Gear mode": "โหมดอุปกรณ์",
     "Vendor mode": "โหมดร้านค้า",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "คัดลอกของที่ร้านขาย แอปจะเทียบให้เป็นของที่คุณซื้อได้ ปิดเมื่อออกจากร้าน",
     "Keep mode": "โหมดเก็บไว้",

@@ -1414,6 +1414,7 @@
     "Make room for the game": "為遊戲讓出空間",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "在遊戲中開啟背包：遊戲畫面上的所有內容都會消失，關閉後再回來。你可以在這裡選擇適用於哪些視窗。",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "現在複製的每件物品都會取代你在該欄位穿戴的物品。完成後請在這裡關閉，否則戰利品會取代你的裝備。",
+    "Gear mode": "裝備模式",
     "Vendor mode": "商人模式",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "複製商人販售的物品。程式會把它當成你可以購買的東西來比較。離開商人時請關閉。",
     "Keep mode": "保留模式",

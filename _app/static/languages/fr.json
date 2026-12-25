@@ -1415,6 +1415,7 @@
     "Make room for the game": "Faire de la place au jeu",
     "Open your inventory in the game: everything on top of the game disappears, and comes back when you close it. Here you choose for which windows.": "Ouvre ton inventaire en jeu : tout ce qui est par-dessus le jeu disparaît et revient quand tu le fermes. Ici, tu choisis pour quelles fenêtres.",
     "Every item you copy now replaces the one you wear in its slot. Switch it off here when you are done, otherwise loot replaces your gear.": "Chaque objet que tu copies remplace maintenant celui que tu portes à son emplacement. Désactive-le ici quand tu as fini, sinon le butin remplace ton équipement.",
+    "Gear mode": "Mode équipement",
     "Vendor mode": "Mode Marchand",
     "Copy what a vendor offers. The app compares it as something you could buy. Switch it off when you leave the vendor.": "Copie ce qu’un marchand propose. L’application le compare comme un objet que tu pourrais acheter. Désactive-le quand tu quittes le marchand.",
     "Keep mode": "Mode Garder",

@@ -41,19 +41,19 @@ if (new URLSearchParams(location.search).has('overlay')) document.documentElemen
   <div class="status">
     <span id="logger" class="lamp"></span>
     <label class="switch mode" id="gear-switch" title="Gear mode: every item you copy replaces the one you wear in its slot. Click to switch it off" hidden>
-      <input type="checkbox" id="gear-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 3.6L4 6.2l1.4 4.6 2.2-.6v10.2h8.8V10.2l2.2.6L20 6.2l-4.6-2.6a3.6 3.6 0 01-6.8 0z"/><path d="M12 11v9.4"/></svg><span class="mode-name">Gear<span class="ov-long"> mode</span></span>
+      <input type="checkbox" id="gear-mode" aria-label="Gear mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 3.6L4 6.2l1.4 4.6 2.2-.6v10.2h8.8V10.2l2.2.6L20 6.2l-4.6-2.6a3.6 3.6 0 01-6.8 0z"/><path d="M12 11v9.4"/></svg><span class="mode-name">Gear<span class="ov-long"> mode</span></span>
     </label>
     <label class="switch mode" title="Vendor mode: copied items count as vendor items that you could buy">
-      <input type="checkbox" id="vendor-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6L5.6 4h12.8L20 9.6"/><path d="M4 9.6a2.66 2.66 0 005.33 0 2.66 2.66 0 005.34 0 2.66 2.66 0 005.33 0"/><path d="M5.6 12.4V20h12.8v-7.6M10 20v-4.6h4V20"/></svg><span class="mode-name">Vendor<span class="ov-long"> mode</span></span>
+      <input type="checkbox" id="vendor-mode" aria-label="Vendor mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6L5.6 4h12.8L20 9.6"/><path d="M4 9.6a2.66 2.66 0 005.33 0 2.66 2.66 0 005.34 0 2.66 2.66 0 005.33 0"/><path d="M5.6 12.4V20h12.8v-7.6M10 20v-4.6h4V20"/></svg><span class="mode-name">Vendor<span class="ov-long"> mode</span></span>
     </label>
     <label class="switch mode" title="Keep mode: copied weapons, armour and jewellery go straight to the kept items in the loot tab: they are in your stash for later">
-      <input type="checkbox" id="keep-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11V9.4A4.4 4.4 0 017.9 5h8.2a4.4 4.4 0 014.4 4.4V11"/><path d="M3.5 11h17v8.4h-17z"/><path d="M10 11v3.2h4V11"/></svg><span class="mode-name">Keep<span class="ov-long"> mode</span></span>
+      <input type="checkbox" id="keep-mode" aria-label="Keep mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11V9.4A4.4 4.4 0 017.9 5h8.2a4.4 4.4 0 014.4 4.4V11"/><path d="M3.5 11h17v8.4h-17z"/><path d="M10 11v3.2h4V11"/></svg><span class="mode-name">Keep<span class="ov-long"> mode</span></span>
     </label>
     <label class="switch mode" title="Stash mode: copied currency, runes and essences go to the stash with their stack size instead of to the loot">
-      <input type="checkbox" id="stash-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="mode-name">Stash<span class="ov-long"> mode</span></span>
+      <input type="checkbox" id="stash-mode" aria-label="Stash mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3.6l8.5 3.9v9L12 20.4l-8.5-3.9z"/><path d="M3.5 7.5L12 11.4l8.5-3.9M12 11.4v9"/></svg><span class="mode-name">Stash<span class="ov-long"> mode</span></span>
     </label>
     <label class="switch mode" title="Gem mode: copy a skill gem in the skill panel with Ctrl+Alt+C, then its supports from your inventory. The next skill gem starts a new group.">
-      <input type="checkbox" id="gem-mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="mode-name">Gem<span class="ov-long"> mode</span></span>
+      <input type="checkbox" id="gem-mode" aria-label="Gem mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l3.8 5.6L12 20.5 3.2 9.1z"/><path d="M3.2 9.1h17.6M12 20.5L8.7 9.1 12 3.5l3.3 5.6z"/></svg><span class="mode-name">Gem<span class="ov-long"> mode</span></span>
     </label>
     <button class="design-button" id="design-button" title="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 100 17.6c1 0 1.6-.8 1.6-1.6 0-1.2-1-1.5-1-2.5 0-.9.7-1.5 1.6-1.5h2.2a4.4 4.4 0 004.4-4.4c0-4.3-3.9-7.6-8.8-7.6z"/><circle cx="7.6" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.3" r="1.1"/><circle cx="15" cy="7.4" r="1.1"/></svg>
