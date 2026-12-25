@@ -102,6 +102,12 @@ class Requests(unittest.TestCase):
         server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n- 2026-12-17 20:00 Mein eigener Eintrag\n")
         self.assertEqual(server.history_english(5), ["- 2026-12-17 20:18 (App) Reached level 40 (from the game log)", "- 2026-12-17 20:00 Mein eigener Eintrag"])
 
+    def test_short_gear_of_items_copied_without_alt(self):
+        """Models with little room get the gear in short form. Copied without Alt the modifiers have no header lines: the ring looked as if it had none."""
+        ring = "Item Class: Rings\nRarity: Rare\nStorm Loop\nTopaz Ring\n--------\nItem Level: 40\n--------\n+24% to Lightning Resistance\n--------\n+72 to maximum Life\n8% increased Cast Speed"
+        self.assertEqual(server.gear_short({"equip": {"ring1": server.poeitem.parse(ring), "ring2": None}}),
+                         "- Ring 1: Storm Loop (Topaz Ring, item level 40): +24% to Lightning Resistance; +72 to maximum Life; 8% increased Cast Speed")
+
     def test_the_verdict_the_app_shows(self):
         """It is about the item itself: neither about the one it is compared with nor a word in an explanation. Real answers have the first three forms."""
         crown, loop = "Storm Crown", "Murky Loop"

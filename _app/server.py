@@ -3110,7 +3110,8 @@ def gear_short(z: dict) -> str:
     for s, it in z["equip"].items():
         if it:
             least, most = gamedata.free_sockets(it)
-            mods = [re.sub(r"\([\d.\-]+\)", "", x) for m in it["mods"] for x in m["lines"] if not x.startswith("(")]
+            texts = [x for m in it["mods"] for x in m["lines"]] or it["other"]  # Ctrl+C without Alt: no header line, as in poeitem.values()
+            mods = [re.sub(r"\([\d.\-]+\)", "", x) for x in texts if not x.startswith("(")]
             out.append(f"- {poeitem.SLOT_LABEL.get(s, s)}: {it['name']} ({it['base'] or it['class']}, item level {it['ilvl'] or '?'}"
                        f"{', sockets: ' + str(it['sockets']) if it['sockets'] else ''}{f' ({least} empty)' if least else ' (perhaps one empty)' if most else ''}): " + "; ".join(mods + [r + " (rune)" for r in it["runes"]]))
     return "\n".join(out)
