@@ -1555,7 +1555,7 @@ def replaced_advice(new: str, old: str) -> str | None:
             return None
         # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item
         rx = ai.name_rx(old, [new, *checked_items(header, new)])
-        m = re.search(rf"{rx}[*:\s”“\"'`_]*\(((?:[^()]|\([^()]*\))*)\)", body)
+        m = re.search(rf"{rx}[*:：\s”“\"'`_]*[(（]((?:[^()（）]|[(（][^()（）]*[)）])*)[)）]", body)
         reason = m[1] if m else next((z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
         return f"({header[3:19]})\n**Keep**: {reason.strip()[:700]}"
     return None
@@ -2155,7 +2155,7 @@ def answer_text(answer: str) -> str:
     Already in the language of the app: the overlay looks up a message as a whole and does not know one with several verdicts."""
     by_verdict, d = {}, dictionary()
     for name, word in _ITEM_VERDICT.findall(answer):
-        v = translation.canonical(word.strip(" .:"))
+        v = translation.canonical(word.strip(" .:。："))
         if v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE):
             by_verdict.setdefault(v, []).append(d.shown(name.strip("*_` ")) if d else name.strip("*_` "))
     parts = [translation.ls(f"{v}: {', '.join(by_verdict[v])}") for v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE) if v in by_verdict]

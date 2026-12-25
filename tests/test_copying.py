@@ -245,6 +245,8 @@ class Replaced(unittest.TestCase):
         self.assertEqual(server.replaced_advice("New Ring", "Other Belt"), "(2026-12-19 10:00)\n**Keep**: base")
         self.assertIsNone(server.replaced_advice("New Ring", "Junk Cap"))
         self.assertIsNone(server.replaced_advice("New Ring", "Never Mentioned"))
+        self.answers("### New Ring\n**Equip**\n- 生命 +72\n\n**Keep：** Old Ring（冰冷抗性較高（第四章）），Other Belt（備用）")  # the signs of a Chinese or Japanese answer
+        self.assertEqual([server.replaced_advice("New Ring", x) for x in ("Old Ring", "Other Belt")], ["(2026-12-19 10:00)\n**Keep**: 冰冷抗性較高（第四章）", "(2026-12-19 10:00)\n**Keep**: 備用"])
 
     def test_only_the_latest_answer_counts(self):
         self.answers("### Old Ring\n**Keep**\n- for later", "### New Ring\n**Equip** (instead of Old Ring)\n- better")

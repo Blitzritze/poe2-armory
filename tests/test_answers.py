@@ -37,6 +37,7 @@ class Answers(unittest.TestCase):
 
     def test_in_the_language_of_the_app(self):
         self.assertEqual(server.answer_text("### Ring\n**Anlegen**\n- gut"), "Equip: Ring")
+        self.assertEqual(server.answer_text("### Ring\n**裝備：**\n- 生命 +72\n\n### Belt\n**Discard。**\n- 沒有生命"), "Equip: Ring · Discard: Belt")
 
     def test_every_verdict_is_translated(self):
         """The overlay looks up a message as a whole, so with two verdicts the second one stayed English, and “Discard” in any case"""
