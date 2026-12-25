@@ -607,7 +607,9 @@ function listHtml() {
     `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}"></div>`).join('')).join('') + '</div>';
 }
 function renderStash() {
-  if (!LAYOUT || !S || $('#stash').contains(document.activeElement)) return;
+  // A number you are typing stays. As soon as it is saved the list goes on, even with the cursor still in it: you can be back in the game, copying
+  const field = document.activeElement?.closest('#stash [data-stash]');
+  if (!LAYOUT || !S || field && field.value !== field.defaultValue) return;
   $('#stash-title').textContent = panelWord('Stash');
   const active = LAYOUT.tabs.find(t => t.id === stashTab) || LAYOUT.tabs[0];
   const main = [];
@@ -621,7 +623,14 @@ function renderStash() {
   $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
   $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
     : L('Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.');
-  $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => { await api('/api/stash/set', { name: inp.dataset.stash, amount: +inp.value }); poll(true); }));
+  $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => {
+    const typed = inp.value;
+    await api('/api/stash/set', { name: inp.dataset.stash, amount: +typed });
+    inp.defaultValue = typed;
+    poll(true);
+  }));
+  const again = field && $$('[data-stash]').find(inp => inp.dataset.stash === field.dataset.stash);
+  if (again) { again.focus({ preventScroll: true }); again.select(); }
 }
 const switchStash = e => { const b = e.target.closest('[data-tab]'); if (b) { stashTab = b.dataset.tab; stashAsList = false; renderStash(); history.replaceState(null, '', '#stash/' + stashTab); } };
 $('#stash-tabs').addEventListener('click', switchStash);
