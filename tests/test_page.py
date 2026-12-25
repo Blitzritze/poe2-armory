@@ -813,6 +813,18 @@ class OverlayPanel(Page):
         self.assertEqual({k: x[0] for k, x in zip(keys, shown)}, {k: "Control+" + want.get(k, "") for k in keys})  # nothing behind Ctrl+: the program refuses it
         self.assertEqual({k: x[1:] for k, x in zip(keys, shown) if k in want}, {k: ["hide"] for k in want})  # and the same key closes the overlay
 
+    def test_it_does_not_wait_for_a_key_for_ever(self):
+        """Clicked and then changed your mind: it took the first key you pressed anywhere else, for example Ctrl+V in a question. Clicked twice, it asked twice."""
+        shown = self.run_page("overlay.js", [], self.WORLD + r"""
+            const press = (key, keyCode, more) => { let taken = false; [...page.keydown].forEach(f => f({ key, code: '', keyCode, ctrlKey: false, altKey: false, shiftKey: false, preventDefault() { taken = true; }, stopPropagation() {}, ...more })); return taken; };
+            const button = $('#ov-hotkey'), DO = {
+              twice: () => { click('#ov-hotkey'); press('F4', 115); },
+              held: () => press('Enter', 13, { repeat: true }),  // the key that clicked the button is still down
+              elsewhere: () => { button.on.blur?.forEach(f => f()); return press('v', 86, { ctrlKey: true }); },
+            };
+            return wait().then(async () => { click('#ov-hotkey'); const taken = DO[given](); await wait(); return [asked, taken ?? null, button.textContent]; });""", "twice", "held", "elsewhere")
+        self.assertEqual(shown, [[["F4"], None, "F4"], [[], True, "Press a key …"], [[], False, "F2"]])
+
 
 class Card(Page):
     def test_it_appears_for_every_item(self):

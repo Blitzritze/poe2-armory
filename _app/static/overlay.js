@@ -79,21 +79,24 @@
     return KEY_NAMES[n] || (e.key.length > 1 ? e.key : SIGNS[n]?.[+e.shiftKey] === e.key ? SIGNS[n][0] : '');
   };
   $('#ov-hotkey').addEventListener('click', () => {
-    const k = $('#ov-hotkey');
+    const k = $('#ov-hotkey'), info = $('#ov-hotkey-info');
+    if (k.classList.contains('waiting')) return;
     k.classList.add('waiting'); k.textContent = L('Press a key …');
-    $('#ov-hotkey-info').textContent = L('Esc cancels. Tip: use a key that is free in the game (e.g. F2 to F7).');
+    info.textContent = L('Esc cancels. Tip: use a key that is free in the game (e.g. F2 to F7).');
+    const end = () => { removeEventListener('keydown', capture, true); k.removeEventListener('blur', cancel); k.classList.remove('waiting'); };
+    const cancel = () => { end(); show(); info.textContent = L('Click, then press the new key or combination.'); };
     const capture = async e => {
       e.preventDefault(); e.stopPropagation();
-      if (['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) return;
-      removeEventListener('keydown', capture, true);
-      k.classList.remove('waiting');
-      if (e.key === 'Escape') { show(); $('#ov-hotkey-info').textContent = L('Click, then press the new key or combination.'); return; }
+      if (e.repeat || ['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) return;
+      if (e.key === 'Escape') { cancel(); return; }
+      end();
       const r = await ov.setHotkey([e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', keyName(e)].filter(x => x !== false).join('+'));
       if (r.ok) settings = r.settings;
-      $('#ov-hotkey-info').textContent = r.ok ? L('Saved.') : r.error;
+      info.textContent = r.ok ? L('Saved.') : r.error;
       show();
     };
     addEventListener('keydown', capture, true);
+    k.addEventListener('blur', cancel);  // whoever clicks somewhere else does not want another hotkey any more
   });
 
   // Esc or the hotkey itself closes the overlay while it has the focus
