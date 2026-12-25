@@ -108,6 +108,14 @@ class Files(unittest.TestCase):
         texts = translation.catalog("pt")["texts"]
         self.assertIn(f"aba {texts['Loot']}", next(t for k, t in texts.items() if k.startswith("Copy an item in the game: the loot tab")))
 
+    def test_tabs_of_the_stash(self):
+        """Their names come from a layout file, which the tool for the languages does not read. “Augments” and “Wombgifts” were in none of the languages."""
+        tabs = json.loads((ROOT / "_app/static/layout/stash.json").read_text(encoding="utf-8"))["tabs"]
+        names = sorted({n for t in tabs for n in (t["title"], t.get("group")) if n})
+        for p in FILES:
+            d = translation.catalog(p.stem)
+            self.assertEqual([n for n in names if n not in d["server"] and n not in d["texts"]], [], p.name)
+
     def test_one_word_for_the_archive(self):
         """“Items you have archived” had the words for the kept items in Korean and for the stash in Thai."""
         for code, word in {"ko": "아카이브", "th": "เก็บถาวร"}.items():

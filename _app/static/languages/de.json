@@ -1933,8 +1933,10 @@
     "Please enter the character name exactly as in the game.": "Bitte den Charakternamen eintragen, genau wie im Spiel.",
     "Please choose a class.": "Bitte eine Klasse wählen.",
     "There is already a profile for “{0}” (folder “{1}”).": "Für „{0}“ gibt es schon ein Profil (Ordner „{1}“).",
+    "Augments": "Augments",
     "Ancient Augments": "Uralte Augments",
     "Soul Cores": "Seelenkerne",
+    "Wombgifts": "Wombgifts",
     "Catalysts": "Katalysatoren",
     "Kalguuran Runes": "Kalguur-Runen",
     "Idols": "Idole",
@@ -2388,6 +2390,8 @@
   },
   "_same_as_game": {
     "texts": {
+      "Orbs": "Sphären",
+      "Shards": "Scherben",
       "Makes it unique or destroys it": "Macht es einzigartig oder zerstört es",
       "a random unique item of the same class": "ein zufälliges einzigartiges Item derselben Klasse",
       "desecrated": "entweiht",
@@ -2446,6 +2450,10 @@
       "For a waystone you see at once whether its modifiers are dangerous for your build.": "Bei einem Wegstein siehst du sofort, ob seine Mods für deinen Build gefährlich sind."
     },
     "server": {
+      "Augments": "Augmentationen",
+      "Wombgifts": "Fruchtkeime",
+      "Idols": "Götzen",
+      "Ancient Augments": "Uralte Augmentationen",
       "Life Flask": "Lebensfläschchen",
       "Mana Flask": "Manafläschchen",
       "+Level all Spells": "+Stufe aller Zauber",
