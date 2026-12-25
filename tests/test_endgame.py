@@ -24,5 +24,18 @@ class Waystone(unittest.TestCase):
         self.assertEqual([m["text"] for m in w["mods"]], mods)
 
 
+class Maps(unittest.TestCase):
+    def test_which_areas_are_maps(self):
+        """Not every map has an ID that begins with “Map”: 22 of them never started the timer."""
+        maps = {"MapBurialBog": "Burial Bog", "MapUberBoss_CopperCitadel": "Uber Boss Copper Citadel", "Conquerors_Prison_Endgame": "Prison", "Conquerors_Karui_Offence_Endgame": "Karui Offence",
+                "Conquerors_Village_Offense_Endgame_Story": "Village Offense", "ExpeditionLeagueBoss": "Expedition", "RitualLeagueBoss": "Ritual"}
+        for area, name in maps.items():
+            with self.subTest(area):
+                self.assertTrue(endgame.is_map(area))
+                self.assertEqual(endgame.new_map({}, area, 65, "2026-12-20 10:00:00")["name"], name, "until the game names the area")
+        for area in ("MapLeaguePortal", "MapHideoutShoreline_Claimable", "Conquerors_Ziggurat_Endgame", "Conquerors_Endgame_Recruit", "ExpeditionLogBook_Coast", "HideoutFelled", "G3_6_1", "G_Endgame_Town", "", None):
+            self.assertFalse(endgame.is_map(area), area)
+
+
 if __name__ == "__main__":
     unittest.main()
