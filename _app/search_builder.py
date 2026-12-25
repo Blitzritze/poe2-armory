@@ -154,6 +154,13 @@ class Words:
             out[t] = "\n".join(every or [line]), "\n".join(few or [line])
         return out
 
+    @functools.cached_property
+    def clickable(self) -> str:
+        """A line for everything a click can stand for: classes, rarities, the item level and every wording of the modifiers."""
+        mods = [z for t in filter(self.known, everything()) for x in self.wordings(t) for z in (x.replace("#", "10"), x.replace("#", "10(0-0)"))]
+        own = [x.casefold() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10")]
+        return "\n".join(dict.fromkeys(mods + own))
+
     @functools.lru_cache(maxsize=400)  # noqa: B019
     def skill(self, t: str) -> list[tuple[str, str]]:
         """“Grants Skill: Discipline” → [(name of the skill, a line an item can have for it)], nothing for any other modifier. The data of a wand or a sceptre do not say
@@ -564,6 +571,34 @@ def _ways_through(pattern: str) -> int:
     return sum(groups[0])
 
 
+def _alternatives(pattern: str) -> list[str]:
+    """The expression with a single way through it, once for each: “ring|to (fire|cold) res” → “ring”, “to (fire) res”, “to (cold) res”."""
+    tokens = _TOKEN.findall(pattern)
+    parts, there = [[0, len(tokens), None, 0]], [0]  # every part between “(”, “|” and “)”: start, end, the part around its group, group. there: the open ones
+    for i, x in enumerate(tokens):
+        if x == "|":
+            part = parts[there[-1]]
+            part[1], there[-1] = i, len(parts)
+            parts.append([i + 1, len(tokens), *part[2:]])
+        elif x in ("(", "(?:"):
+            parts.append([i + 1, 0, there[-1], len(parts)])
+            there.append(len(parts) - 1)
+        elif x == ")":
+            parts[there.pop()][1] = i
+    out = []
+    for n, part in enumerate(parts):
+        left, at = set(range(len(tokens))), n if sum(p[3] == part[3] for p in parts) > 1 else None
+        if at is None:
+            continue
+        while at is not None:  # without the other parts of its group, and of all groups around it
+            for k, p in enumerate(parts):
+                if k != at and p[3] == parts[at][3]:
+                    left -= set(range(p[0] - (k > at), p[1] + (k < at)))
+            at = parts[at][2]
+        out.append("".join(tokens[i] for i in sorted(left)))
+    return out or [pattern]
+
+
 def _any_number(pattern: str) -> str | None:
     """The same expression for all numbers: “[3-9]\\d% to” → “\\d+% to”. None if it has something like “[^0-4]”."""
     out, number = [], False
@@ -629,6 +664,8 @@ def read(string: str, words: Words) -> dict:
             in_rarities = [x for x, z in rarities.items() if rx.search(z)]
             levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
             mods = [m for t, z in words.values.items() if (m := _finds(rx, *z, t))]
+            if "|" in term and (term.count("|") > 99 or not all(Limited(x, [], rx.end).might_find(words.clickable) for x in _alternatives(term.lstrip("!")))):
+                raise NotShown  # “rare|mageblood”: what no click can stand for would be gone
             # “rarity: rare|movement speed” finds more than rare items: a click only stands for the whole term if everything else it finds has the same words, like “ring” in “Iron Ring”
             found = {m[0] for z in (*properties, *bases, *level, *kinds.values(), *rarities.values()) if (m := rx.search(z))}
             only = lambda those, also=(): all(any(x in z for z in those) for x in (*found, *also))  # noqa: B023, E731 - used right away

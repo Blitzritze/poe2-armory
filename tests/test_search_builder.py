@@ -243,6 +243,13 @@ class Builder(unittest.TestCase):
                 s = sb.build({"rows": [{"mods": [{"text": "+# to Accuracy Rating", "min": least}], "not": False}]}, words)["string"]
                 self.assertEqual(sb.read(s, words)["rows"][0]["mods"][0]["min"], least)
 
+    def test_reading_something_no_click_can_stand_for(self):
+        """The app does not know the names of unique items. “rare|mageblood” became “rare”, and the new string found the belt no longer."""
+        for term in ("y: rare|mageblood", "s: ring|astramentis", "(to fire res|to cold res|ventor)", r"ement speed|quality: \+20", "to max|(fire|xyz) res", "!(to max|mageblood)"):
+            self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
+        c = sb.read(r'"([3-9]\d|\d\d\d)% to (fire|cold) res"', self.words)  # a number no item has is only a number
+        self.assertEqual(([(m["text"], m["min"]) for m in c["rows"][0]["mods"]], c["rest"]), ([(FIRE, 30), (COLD, 30)], []))
+
     def test_another_language(self):
         class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}
