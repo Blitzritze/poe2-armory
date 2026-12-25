@@ -156,10 +156,10 @@ class Words:
 
     @functools.cached_property
     def clickable(self) -> str:
-        """A line for everything a click can stand for: classes, rarities, the item level and every wording of the modifiers."""
-        mods = [z for t in filter(self.known, everything()) for x in self.wordings(t) for z in (x.replace("#", "10"), x.replace("#", "10(0-0)"))]
+        """A line for everything a click can stand for: classes, rarities, the item level and every wording of the modifiers, with numbers of up to three digits: “1..%”."""
+        mods = [x for t in filter(self.known, everything()) for x in (*self.wordings(t), *(z.lower() for _, z in self.skill(t)))]
         own = [x.lower() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10")]
-        return "\n".join(dict.fromkeys(mods + own))
+        return "\n".join(dict.fromkeys([x.replace("#", n) for x in mods for n in (("1", "10", "100", "100(0-0)") if "#" in x else ("",))] + own))
 
     @functools.lru_cache(maxsize=400)  # noqa: B019
     def skill(self, t: str) -> list[tuple[str, str]]:
@@ -601,18 +601,20 @@ def _alternatives(pattern: str) -> list[str]:
 
 
 def _any_number(pattern: str) -> str | None:
-    """The same expression for all numbers: “[3-9]\\d% to” → “\\d+% to”. None if it has something like “[^0-4]”."""
+    """The same expression for all numbers: “[3-9]\\d[.\\d]*% to” → “\\d+% to”. None if it has something like “[^0-4]”."""
     out, number = [], False
     for x in _TOKEN.findall(pattern):
-        if x.isdigit() or x == "\\d" or re.fullmatch(r"\[[\d-]+\]", x):
-            x, number = "" if number else "\\d+", True
+        if x.isdigit() or x == "\\d" or re.fullmatch(r"\[(?=.*(?:\d|\\d))(?:[\d.,-]|\\d)+\]", x):
+            out.append("" if number else "\\d+")
+            number = True
         elif x[0] == "[" and re.search(r"\d|\\[dDwW]", x):
             return None
         elif number and (x in ("*", "+", "?") or x[0] == "{"):
-            x = ""
+            if out[-1] and (x in "*?" or x.startswith("{0")):
+                out[-1] = "\\d*"
         else:
             number = False
-        out.append(x)
+            out.append(x)
     return "".join(out)
 
 
@@ -623,7 +625,8 @@ class Limited:
     def __init__(self, pattern: str, texts: list[str], end: float):
         self.rx, self.end = re.compile(pattern, re.I), min(time.thread_time() + SECONDS, end)
         loose = _any_number(pattern)
-        self.loose = re.compile(loose, re.I | re.M) if loose else None
+        self.any_number = loose is not None
+        self.loose = re.compile(re.sub(r"^(\.\*)+", "", loose if self.any_number else pattern), re.I | re.M)  # “.*ring” finds the same lines as “ring”, but needs much longer
         self.one_by_one = bool(re.search(r"\[\^|\\[ADWZ]", pattern))  # “[^:]*” would go on into the next lines
         if _explodes(pattern):
             raise TooSlow
@@ -641,8 +644,8 @@ class Limited:
         return found
 
     def might_find(self, lines: str) -> bool:
-        """Whether it finds one of these lines if their numbers were different ones. That is quick to say, and most of them it does not find."""
-        return not self.loose or any(self._in_time(self.loose.search(x)) for x in (lines.split("\n") if self.one_by_one else (lines,)))
+        """Whether it finds one of these lines if their numbers were different ones, except for “[^0-4]”. That is quick to say, and most of them it does not find."""
+        return any(self._in_time(self.loose.search(x)) for x in (lines.split("\n") if self.one_by_one else (lines,)))
 
 
 def read(string: str, words: Words) -> dict:
@@ -693,7 +696,7 @@ def read(string: str, words: Words) -> dict:
 
 def _finds(rx: Limited, every: str, few: str, t: str) -> dict | None:
     """{"text", "min", "found"} if the expression finds this modifier, min is the least value it accepts, found the part of the line that it finds. every, few: Words.values"""
-    if not rx.might_find(few):
+    if rx.any_number and not rx.might_find(few):
         return None
     lines = every.split("\n")
     if len(lines) == 1:

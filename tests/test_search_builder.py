@@ -249,6 +249,14 @@ class Builder(unittest.TestCase):
             self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
         c = sb.read(r'"([3-9]\d|\d\d\d)% to (fire|cold) res"', self.words)  # a number no item has is only a number
         self.assertEqual(([(m["text"], m["min"]) for m in c["rows"][0]["mods"]], c["rest"]), ([(FIRE, 30), (COLD, 30)], []))
+        for term in ("y: rare|mage[^0-9]lood", r"to max|quality: \+[1-2]0[^0]"):  # a sign that may be everything but a certain number says nothing about the word around it
+            self.assertEqual(sb.read(f'"{term}"', self.words)["rest"], [f'"{term}"'], term)
+
+    def test_reading_numbers_of_three_digits(self):
+        """The part “1..” found none of the lines a click can stand for, because their numbers had two digits. So the whole term stayed as it was."""
+        for term, there in ((r"([6-9].|1..)% increased physical", ("#% increased Physical Damage", 60)), (r"([1-9]..|[89].) to maximum life", (LIFE, 80)), (r"([2-9]\d|1\d\d)[.\d]* life reg", ("# Life Regeneration per second", 20))):
+            c = sb.read(f'"{term}"', self.words)
+            self.assertEqual(([(m["text"], m["min"]) for r in c["rows"] for m in r["mods"]], c["rest"]), ([there], []), term)
 
     def test_another_language(self):
         class German(Other):
@@ -294,6 +302,7 @@ class Builder(unittest.TestCase):
                                     (throw, "Grants Skill: Spear Throw", "Grants Skill: Level 9 Lightning Bolt")):
                 s = sb.build({"rows": [{"mods": [{"text": t}]}]}, sb.Words())["string"]
                 self.assertEqual((finds(s, right), finds(s, wrong)), (True, False), s)
+                self.assertEqual([m["text"] for r in sb.read(s, sb.Words())["rows"] for m in r["mods"]], [t], s)  # it comes back as the click it was made of
             s = sb.build({"rows": [{"mods": [{"text": blink, "min": 12}]}]}, sb.Words())["string"]
             self.assertEqual([finds(s, f"Grants Skill: Level {n} Blink") for n in (9, 11, 12, 20)], [False, False, True, True], s)
 
@@ -316,8 +325,10 @@ class Builder(unittest.TestCase):
         with mock.patch.dict(NAMES["gems"], SkillGemLightningArrow="Lightning Arrow"), mock.patch.object(sb, "modifiers", lambda wanted=(): {t: {}}), \
                 mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 20}}):
             s = sb.modifier(words, t, 3)
+            shown = sb.read(f'"{s}"', words)
         for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
             self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
+        self.assertEqual([m["text"] for r in shown["rows"] for m in r["mods"]], [t], s)
 
     def test_a_sharp_s(self):
         """“Todesstoß” became “esstoss$”, which is on no item."""
