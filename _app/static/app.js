@@ -606,6 +606,11 @@ function listHtml() {
   return '<div class="list">' + groups.filter(([, l]) => l.length).map(([name, l]) => `<h4>${name}</h4>` + l.map(([n, v]) =>
     `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}"></div>`).join('')).join('') + '</div>';
 }
+async function setStash(name, amount) {
+  if (isNaN(amount)) return;
+  try { await api('/api/stash/set', { name, amount: Math.max(0, Math.round(amount)) }); } catch (e) { await showMessage(e.message); }
+  await poll(true);
+}
 function renderStash() {
   // A number you are typing stays. As soon as it is saved the list goes on, even with the cursor still in it: you can be back in the game, copying
   const field = document.activeElement?.closest('#stash [data-stash]');
@@ -625,9 +630,10 @@ function renderStash() {
     : L('Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.');
   $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => {
     const typed = inp.value;
-    await api('/api/stash/set', { name: inp.dataset.stash, amount: +typed });
-    inp.defaultValue = typed;
-    poll(true);
+    await setStash(inp.dataset.stash, +typed);
+    if (inp.value !== typed) return;  // the arrow keys are faster
+    inp.value = inp.defaultValue = stashAmount(inp.dataset.stash);
+    renderStash();
   }));
   const again = field && $$('[data-stash]').find(inp => inp.dataset.stash === field.dataset.stash);
   if (again) { again.focus({ preventScroll: true }); again.select(); }
@@ -650,9 +656,7 @@ $('#stash').addEventListener('click', async e => {
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }
   const fresh = await askText(L`Amount of “${G(n)}”:`, stashAmount(n));
-  if (fresh === null || fresh.trim() === '' || isNaN(+fresh)) return;
-  await api('/api/stash/set', { name: n, amount: Math.max(0, Math.round(+fresh)) });
-  poll(true);
+  if (fresh?.trim()) setStash(n, +fresh);
 });
 
 // ---------- Advisor: AI, goals, quests ----------

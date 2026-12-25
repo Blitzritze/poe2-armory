@@ -1104,6 +1104,17 @@ class Stash(Page):
         const shown = () => fields.map(x => x.value).join(' ');
     """
 
+    def test_an_amount_that_is_not_saved(self):
+        """Nobody said so, and the list went on showing the number you had typed."""
+        r = self.run_page("app.js", ["setStash", "renderStash"], self.LIST + r"""
+            const api = async (path, d) => { if (given.full) throw new Error('No space left'); stored[d.name] = d.amount; }, showMessage = async t => done.push(t), poll = async () => { done.push('poll'); renderStash(); };
+            renderStash();
+            const typed = document.activeElement = fields[1]; typed.value = given.typed;
+            const saved = typed.change(); if (given.then) typed.value = given.then;
+            return saved.then(() => [stored['Chaos Orb'], shown(), ...done]);""", {"typed": "12"}, {"typed": "-5"}, {"typed": "12", "full": True}, {"typed": "6", "then": "7"})
+        self.assertEqual(r, [[12, "1 12", "poll", "cursor in Chaos Orb"], [0, "1 0", "poll", "cursor in Chaos Orb"], [5, "1 5", "No space left", "poll", "cursor in Chaos Orb"],
+                             [6, "1 7", "poll"]], "with the arrow keys the next number is there before the first is saved")
+
     def test_the_list_goes_on_while_the_cursor_is_in_it(self):
         """After “Enter” the cursor stays in the field. Whatever you copied in the game then was missing in the list until you clicked somewhere else."""
         r = self.run_page("app.js", ["renderStash"], self.LIST + r"""
