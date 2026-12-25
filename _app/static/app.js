@@ -640,7 +640,7 @@ $('#stash').addEventListener('click', async e => {
   if (!el || !el.dataset.name) return;
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }
-  const fresh = await askText(L`Amount of “${n}”:`, stashAmount(n));
+  const fresh = await askText(L`Amount of “${G(n)}”:`, stashAmount(n));
   if (fresh === null || fresh.trim() === '' || isNaN(+fresh)) return;
   await api('/api/stash/set', { name: n, amount: Math.max(0, Math.round(+fresh)) });
   poll(true);

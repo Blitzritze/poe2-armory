@@ -1095,6 +1095,15 @@ class Stash(Page):
             return groups.find(([, f]) => f(given))[0];""", *names)
         self.assertEqual(dict(zip(names, found)), {n: g for g, x in groups.items() for n in x})
 
+    def test_the_question_names_the_item_as_the_game_does(self):
+        """The tooltip and the list did, but the question for the amount had the English name."""
+        r = self.run_page("app.js", [], r"""
+            const done = [], slot = { dataset: { name: 'Chaos Orb' } }, G = n => ({ 'Chaos Orb': 'Chaossphäre' })[n], L = (x, ...v) => String.raw({ raw: x }, ...v), stashAmount = () => 7, poll = () => {};
+            const askText = async (text, n) => { done.push(text, n); return given; }, api = (path, d) => done.push(d.name, d.amount), setStash = (n, amount) => done.push(n, amount);
+            const on = code.match(/\$\('#stash'\)\.addEventListener\('click', (async e => \{[^]*?\n\})\);/)[1];
+            return eval('(' + on + ')')({ target: { closest: () => slot } }).then(() => done);""", "8", "", None)
+        self.assertEqual(r, [["Amount of “Chaossphäre”:", 7, "Chaos Orb", 8], *[["Amount of “Chaossphäre”:", 7]] * 2])
+
 
 class Search(Page):
     def test_a_saved_search_without_game_data(self):
