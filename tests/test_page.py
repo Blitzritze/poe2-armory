@@ -873,6 +873,12 @@ class Card(Page):
 
 
 class Busy(Page):
+    def test_a_ticked_box_is_not_typing(self):
+        """A box to tick has the value “on”. After a click on one the page did not follow another language until you clicked somewhere else."""
+        shown = self.run_page("app.js", ["isBusy"], "const running = 0, document = { querySelector: () => null, activeElement: given }; return isBusy();",
+                              *({"tagName": tag, "type": kind, "value": value} for tag, kind, value in (("INPUT", "text", "a"), ("INPUT", "text", ""), ("INPUT", "number", "5"), ("TEXTAREA", "textarea", "a"), ("INPUT", "checkbox", "on"), ("INPUT", "range", "0.9"), ("BUTTON", "submit", "x"))))
+        self.assertEqual(shown, [True, False, True, True, False, False, False])
+
     def test_the_page_only_waits_for_its_own_questions(self):
         """The page follows another language as soon as nothing gets lost. “… is calculating” in a tab nobody looks at and the check of the game data held it back, the first one for ever."""
         shown = self.run_page("app.js", ["api", "isBusy"], """

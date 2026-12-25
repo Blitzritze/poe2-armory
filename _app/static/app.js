@@ -820,7 +820,7 @@ $('#archive-list').addEventListener('click', e => { const b = e.target.closest('
 // Reloading the page would lose something: a dialog or the setup is open, the AI is answering or you are typing
 function isBusy() {
   const typing = document.activeElement;
-  return running > 0 || !!document.querySelector('dialog[open], body.setup-open') || (/^(INPUT|TEXTAREA)$/.test(typing?.tagName) && !!typing.value);
+  return running > 0 || !!document.querySelector('dialog[open], body.setup-open') || (/^(INPUT|TEXTAREA)$/.test(typing?.tagName) && !/^(checkbox|radio|range)$/.test(typing.type) && !!typing.value);
 }
 async function poll(force) {
   try {
