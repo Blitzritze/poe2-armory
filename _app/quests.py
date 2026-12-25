@@ -98,7 +98,8 @@ def read(english: str, local: str | None = None) -> list[dict]:
             rewards = [[x] for x in mine + pictures]
         else:
             x, y = table.pop(n)
-            for pair in _same(x["rewards"], y["rewards"]):
+            amounts = {re.sub(r" x\d+$", "", a): [a, b] for a, b in mine if re.search(r" x\d+$", a)}  # “Verisium x30”, in the table only “Verisium”
+            for pair in (amounts.get(z[0], z) for z in _same(x["rewards"], y["rewards"])):
                 # The card names what everybody gets and the first of several to choose from. The others follow it in the table
                 if pair[0] in c["rewards"] or not rewards:
                     rewards.append([pair])

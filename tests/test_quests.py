@@ -166,7 +166,7 @@ def page(names, gold="Gold", act="Act", missing=()):
     cards = [("Pick_One", "Optional", 1, "100 Gold, " + item("Red_Ring") + " , " + item("Big_Gem"), "Find, the ring."), ("Plain", "Normal", 2, item("Big_Gem"), "Go."),
              ("Master", "MasterMission", 1, "", ""), ("Pick_One", "Optional", 2, "", "Complete {0}."),
              ("Bog", "Normal", 3, item("Red_Ring") + '</div><div class="property">' + picture("flasks", "Flask") + picture("spiritdraught", "Skull"), ""),
-             ("Smith", "Normal", 4, link("Ore", names.get("Ore", "Ore"), "Item") + '</div><div class="property">' + picture("craftingbench", "Anvil Unlock"), "")] + [
+             ("Smith", "Normal", 4, link("Ore", names.get("Ore", "Ore"), "Item") + ' x30</div><div class="property">' + picture("craftingbench", "Anvil Unlock"), "")] + [
              (f"T{n}", "Normal", 5, item("Big_Gem"), "") for n in range(70)]
     return ('<div id="QuestRewards" class="tab-pane fade"><table>' + "".join(f"<tr><td>{link(a, names.get(a, a))}<div>{act} {n}</div></td><td>{', '.join(map(item, i))}</td></tr>" for a, n, i in table if a not in missing) +
             '</table></div><div id="Anything" class="tab-pane fade"><div class="row">' + f'<img src="x/rewardgold.webp" data-bs-title="{gold}&lt;br&gt;Money">' +
@@ -471,7 +471,7 @@ class AllQuests(unittest.TestCase):
         """Two bosses give Spirit, and the list only had their charms. The books with passive points and the workbenches were missing as well."""
         german = page({"Red_Ring": "Roter Ring", "Blue_Ring": "Ring, blau", "Ore": "Erz", "Skull": "Sch&auml;del", "Anvil Unlock": "Amboss", "Book": "Buch"}, act="Akt")
         q, own = ({x["id"]: x["rewards"] for x in quests.read(ENGLISH, z)} for z in (None, german))
-        for id_, want, local in (("bog-3", [["Skull"], ["Red Ring", "Blue Ring"]], [["Schädel"], ["Roter Ring", "Ring, blau"]]), ("smith-4", [["Anvil Unlock"], ["Ore"]], [["Amboss"], ["Erz"]]),
+        for id_, want, local in (("bog-3", [["Skull"], ["Red Ring", "Blue Ring"]], [["Schädel"], ["Roter Ring", "Ring, blau"]]), ("smith-4", [["Anvil Unlock"], ["Ore x30"]], [["Amboss"], ["Erz x30"]]),
                                  ("end-6", [["Book"], ["Book"]], [["Buch"], ["Buch"]])):
             self.assertEqual(([[a for a, _ in g] for g in q[id_]], [[b for _, b in g] for g in own[id_]]), (want, local))
 
