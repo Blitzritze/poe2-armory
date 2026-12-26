@@ -193,6 +193,17 @@ class Files(unittest.TestCase):
             own, word = translation.catalog(code), re.compile(rf"(?<![A-Za-z])(flasks?|charms?|spirit|(?<!forma )notables?|skill gems?|{words.get(code, 'flasks?')})(?![A-Za-z])", re.I)
             left = [k for part in ("texts", "server") for k, t in own[part].items() if k not in own["_same_as_game"][part] and word.search(re.sub("“[^”]*”|«[^»]*»|„[^“]*“|「[^」]*」", "", t))]
             self.assertEqual(left, [], code)
+            # And that line must have it everywhere: “ventana de habilidades”, but then “las skills”. German players say “Skills” anyway
+            english = re.compile(rf"(?<![A-Za-z])(flasks?|charms?|spirit|waystones?|tiers?{'' if code == 'de' else '|skills?|skill gems?'})(?![A-Za-z])", re.I)
+            self.assertEqual([k for part in ("texts", "server") for k, t in own["_same_as_game"][part].items() if english.search(re.sub("“[^”]*”|«[^»]*»|„[^“]*“|「[^」]*」", "", t))], [], code)
+
+    def test_the_tier_of_a_waystone(self):
+        """“Wegstein (Level 5)” was “Stufe 5” on the card and “Wegstein Tier 5” in the loot tab."""
+        for code, name in (("de", "Level 5"), ("fr", "Palier 5"), ("es", "Grado 5"), ("pt", "Nível 5"), ("ja", "ティア5"), ("ko", "5등급"), ("th", "ระดับ 5"), ("zh", "階級 5")):  # as on the item
+            own = translation.catalog(code); same = {**own["texts"], **own["_same_as_game"]["texts"]}
+            self.assertEqual(same["Tier {0}"].replace("{0}", "5"), name, code)
+            self.assertIn(same["Tier"].lower(), name.lower(), code)
+        self.assertEqual([translation.catalog("de")["texts"][k] for k in ("Tier", "Tier {0}")], ["Tier", "Tier {0}"], "with an English game: “Waystone (Tier 5)”")
 
     def test_another_slot_is_not_a_better_one(self):
         """The button “Ring 2 instead” said “Mejor Anillo 2” and “Лучше Кольцо 2”, and in the comparison the same word stands for “Better:”."""
