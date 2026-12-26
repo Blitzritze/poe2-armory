@@ -278,6 +278,17 @@ class Replaced(unittest.TestCase):
         self.answers(f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:**\n- Old Ring: {why}\n- Other Belt: a good base")
         self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), f"(2026-12-19 10:00)\n**Keep**: Old Ring: {why}")
 
+    def test_where_it_is_worn_is_no_reason(self):
+        """“**Keep:** Old Ring (Ring 1) – …” showed “Ring 1” as the reason to keep it, and a remark that begins with “**Keep** in mind” the Life of the old ring."""
+        why, equip = "cold resistance for Act 4", "### New Ring\n**Equip**\n- +72 Life"
+        for text, reason in ((f"**Keep:** Old Ring (Ring 1) ({why})", why), (f"**Aufheben:** Old Ring (Ring 1) ({why}), Other Belt (Gürtel)", why), (f"**保管：** Other Cap（兜）、Old Ring（指輪1）（{why}）", why), (f"**Keep:** Old Ring (Ring) ({why})", why),
+                             (f"**Keep:** Old Ring (Ring 1) – {why}", f"**Keep:** Old Ring (Ring 1) – {why}"), (f"**Keep:**\n- **Old Ring** (Ring 1): {why}", f"**Old Ring** (Ring 1): {why}"),
+                             (f"**Keep:** Old Ring ({why})\n\n**Keep** in mind: level 45 is needed, wear Old Ring (12 Life) until then.", why),
+                             (f"### Old Ring (Ring 1)\n**Keep**\n- {why}\n\n**Keep** in mind: level 45 is needed, wear Old Ring (12 Life) until then.", f"- {why}")):
+            with self.subTest(text):
+                self.answers(f"{equip}\n\n{text}")
+                self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), f"(2026-12-19 10:00)\n**Keep**: {reason}")
+
     def test_only_the_latest_answer_counts(self):
         self.answers("### Old Ring\n**Keep**\n- for later", "### New Ring\n**Equip** (instead of Old Ring)\n- better")
         self.assertIsNone(server.replaced_advice("New Ring", "Old Ring"), "the old Keep was about something else")
