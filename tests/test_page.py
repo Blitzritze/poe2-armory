@@ -837,6 +837,16 @@ class Overlay(Page):
         usual = [1550, 229]
         self.assertEqual(self.tracker(*((n, pos, "bottom") for n, pos in ((1, None), (1, (300, 400)), (2, (2500, 200)), (1, (2500, 200)), (1, (300, 1100))))), [usual, [300, 400], [2500, 200], usual, usual])
 
+    def test_a_hotkey_that_you_need_for_typing(self):
+        """A letter or a digit alone would open the overlay in the middle of a message. The digits of the number pad are typed as well."""
+        shown = self.run_page("../overlay/main.js", [], r"""
+            const ipcMain = { handle: (name, f) => { hotkey = f; } }, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), settings = {}, writeSettings = () => {}, trayMenu = () => {}, releaseHotkey = () => {}, toggleWindow = () => {};
+            const usedByGame = () => '', publicSettings = () => settings, globalShortcut = { register: () => true, unregister() {} }; let hotkey;
+            eval(code.match(/^ipcMain\.handle\('ov:hotkey', [^]*?\n\}\);/m)[0]);
+            const r = hotkey(null, given); return r.ok || r.error.split('.')[0];""", "F2", "A", "5", "Num5", "Control+Num5", "Control+5", "Alt+A")
+        no = "You need single letters and digits in the game"
+        self.assertEqual(shown, [True, no, no, no, True, True, True])
+
     def test_the_quest_tracker_on_top_of_the_taskbar(self):
         """It lies above the taskbar, so you can put it there. With the taskbar at the top of the screen it jumped away at every start."""
         places = [(1500, 0), (1500, 12), (300, 1035)]

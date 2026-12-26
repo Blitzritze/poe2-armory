@@ -475,7 +475,7 @@ ipcMain.handle('ov:reset', () => {
 ipcMain.handle('ov:hotkey', (e, hotkey) => {
   if (!/^((Control|Alt|Shift)\+){0,3}[^+]+$/.test(hotkey)) return { ok: false, error: L('This key does not work.') };
   const keyOnly = !hotkey.includes('+');
-  if (keyOnly && /^[A-Z0-9]$/.test(hotkey)) return { ok: false, error: L('You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.') };
+  if (keyOnly && /^([A-Z0-9]|Num\d)$/.test(hotkey)) return { ok: false, error: L('You need single letters and digits in the game. Use an F key or combine with Ctrl/Alt/Shift.') };
   if (keyOnly && usedByGame(hotkey)) return { ok: false, error: L`${hotkey} is used by the game (${usedByGame(hotkey)}).` };
   if (hotkey === 'Escape' || hotkey === 'Control+Alt+C') return { ok: false, error: L('This key is already in use.') };
   releaseHotkey();
