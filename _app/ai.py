@@ -968,6 +968,13 @@ _LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$
 _LISTED_SOMEHOW = re.compile(r"[\s*]*(?:[^\w\s'’*]|(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과]|$)")
 
 
+def _of_an_item(rest: str) -> bool:
+    """What stands behind a verdict: “Old Cap (cold resistance for Act 4)” is the name of an item with a reason, “More Life (+72)” is a reason"""
+    t = re.fullmatch(r"[\s*:：–—-]*([^\W\d_][^()（）:：→%+\d]*?)[\s*]*[(（]\s*(?![+−–-]?\d)[^()（）]*[)）][\W_]*", rest)
+    words = t[1].split() if t else []
+    return bool(words) and (t[1].lower() == t[1].upper() or len(words) > 1 and words[0][:1].isupper() and words[-1][:1].isupper())
+
+
 def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tuple = (), taken: set | tuple = ()) -> str | None:
     """Verdict from the heading of a list: “**Weg:** …” followed by “- Trübring: …”.
 
@@ -1174,6 +1181,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             t = re.match(rf"{_LABEL if right_below else f'(?:{_SAYS})?'}{_HERE}", z, re.I) or _VERDICT.match(z)
             alone = t and right_below and (named or not in_list)  # “1. **Storm Crown**” is like a heading, too
             following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent and not alone
+            if (more or k > i + 1) and (o := _ONLY_VERDICT.match(z)) and not re.search(rx[n], z) and (more and not all(x.strip() for x in lines[i + 1:k]) or _of_an_item(z[o.end():])):
+                break  # “Storm Crown is clearly better.” and then “**Keep:** Old Cap (cold resistance for Act 4)”
             if of_another and more and sub and t and re.match(r"[\s*]*[:：][\s*]*\w", z[t.end(1):]):
                 break  # “Murky Loop: less Life”, and then “- **Craft:** Regal Orb” is the next step for the item above
             if following or for_the_rest(z) or (more or k > i + 1) and (k in used or heads_list(k, not (more or in_list) and not any(x.strip() for x in lines[i + 1:k])) or t and re.search(rx[n], opened(lines[k]))) or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):

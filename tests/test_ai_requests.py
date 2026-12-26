@@ -766,6 +766,17 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(ai.read_verdicts(answer, names), {"Storm Crown": "Craft", "Doom Hold": None, "Murky Loop": "Discard", "Old Rag": "Discard"}, end)
         self.assertEqual(ai.read_verdicts("Doom Hold\n**Discard** (no Life): two better rings", names)["Doom Hold"], "Discard", "its own verdict")
 
+    def test_the_old_item_at_the_end_is_not_the_one_above_it(self):
+        """The app asks for “**Keep:** <old item> (reason)” at the end. That says nothing about the item in the sentence above it."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"{a} is clearly better than your helmet.\n\n**Keep:** Old Cap (cold resistance for Act 4)", (None, None)),
+                               (f"{a} is clearly better than your helmet.\n**Keep:** Old Cap (spare)", (None, None)),
+                               (f"**Equip:**\n{a} – +72 Life\n\n**Keep:** Old Cap – spare for Act 4", ("Equip", None)),
+                               (f"**Equip:**\n{a} – +72 Life\n\n**Keep:**\n- Old Cap (spare)", ("Equip", None)),
+                               (f"{a} – Helmet\n**Keep:** more Life (+72)", ("Keep", None)),
+                               (f"{a}\n**Keep:** cold resistance (for Act 4)", ("Keep", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))
