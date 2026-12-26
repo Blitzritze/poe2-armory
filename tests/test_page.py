@@ -1100,6 +1100,13 @@ class Switches(Page):
             const renderPobCalc = p => { box.checked = p.on; }, loadPobCalc = async () => renderPobCalc(await api('/api/pob-calc')), f = eval(code.match(/^\$\('#pob-settings'\)\.addEventListener\('change', (.*)\);/m)[1]);
             return click(f).then(() => [box.checked, real.on, said]);""")
 
+    def test_a_folder_that_was_mistyped(self):
+        """It stays in the field to be corrected. Every other setting shows what is stored."""
+        shown = self.run_page("pob-calc.js", ["pobAction"], """
+            const box = {}, $ = () => box, esc = String, out = [], renderPobCalc = () => {}, loadPobCalc = async () => { out.push('drawn again'); }, api = async () => { throw new Error('not in this folder'); };
+            return pobAction(given).then(() => [...out, box.innerHTML.replace(/<[^>]+>/g, '')]);""", {"action": "folder", "folder": "D:/Path of Bulding"}, {"action": "enemy", "enemy": "boss"})
+        self.assertEqual(shown, [["not in this folder"], ["drawn again", "not in this folder"]])
+
 
 class Folded(Page):
     # Drawn again only by your own click, in a window of its own, or with a memory of its own (campaign.js)

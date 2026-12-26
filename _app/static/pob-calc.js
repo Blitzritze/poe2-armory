@@ -136,7 +136,7 @@ function renderPobCalc(p) {
 }
 async function pobAction(d, tell = t => { $('#pob-message').innerHTML = `<span class="error">${esc(t)}</span>`; }) {
   try { renderPobCalc(await api('/api/pob-calc', d)); }
-  catch (e) { await loadPobCalc().catch(() => {}); tell(e.message); }  // drawn again, so that everything shows what is set
+  catch (e) { if (d.action !== 'folder') await loadPobCalc().catch(() => {}); tell(e.message); }  // drawn again, so that everything shows what is set. A folder stays as you typed it
 }
 $('#pob-calc').addEventListener('change', e => {
   if (e.target.id === 'pob-on') pobAction({ action: 'on', on: e.target.checked });
