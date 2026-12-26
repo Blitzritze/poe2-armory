@@ -17,6 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -41,7 +42,6 @@ _INDEX_LOCK = threading.RLock()      # only protects the index, never held durin
 _NETWORK = threading.BoundedSemaphore(4)  # at most four downloads at a time, display and preloading together
 _WIKI = threading.Lock()               # search requests to the wiki one by one
 _RUNNING: dict[str, threading.Lock] = {}
-_WAITING = threading.BoundedSemaphore(2)  # images the page waits for: a browser opens only six connections to the app, the rest of them is for everything else
 LATER = b"GIF89a\1\0\1\0\x80\0\0\0\0\0\xff\xff\xff!\xf9\4\1\0\0\0\0,\0\0\0\0\1\0\1\0\0\2\2D\1\0;"  # a single transparent point: ask again
 _index: dict | None = None
 _saved = 0.0
@@ -299,34 +299,91 @@ def fetch(name: str) -> Path | None:
         return existing(name)
 
 
+# --- For the page ------------------------------------------------------------------------------------------
+# A browser opens only six connections to the app, and the page needs them for everything else too. So only two questions wait until
+# their image is there, the others are told to ask again. Meanwhile all of them are loaded, in the order in which they were asked for.
+
+WAIT_S = 5    # so long a question waits at most
+FORGET_S = 8  # what nobody has asked for again after this time is not on the page any more. What has failed is tried again
+_WAITING = threading.BoundedSemaphore(2)
+_JOBS: dict[tuple, "_Job"] = {}
+_JOBS_LOCK = threading.Lock()
+_workers = 0
+
+
 class Later(Exception):
-    """Enough others are being loaded for the page right now."""
+    """It is being loaded. Ask again."""
+
+
+class _Job:
+    def __init__(self) -> None:
+        self.state, self.since, self.path, self.done = "waiting", time.monotonic(), None, threading.Event()
+
+
+def _forget() -> None:
+    for names in [n for n, j in _JOBS.items() if j.state != "running" and time.monotonic() - j.since > FORGET_S]:
+        del _JOBS[names]
+
+
+def _first(names: tuple) -> Path | None:
+    for n in names:
+        try:
+            p = fetch(n)
+        except Exception as e:  # noqa: BLE001 - offline, overloaded, an answer nobody expects …: again later
+            if not OFFLINE:
+                translation.report(f"Image for {n} not loaded: {e}")
+            return None
+        if p:
+            return p
+    return None
+
+
+def _work() -> None:
+    """One of four threads that load what the page has asked for. It ends when nothing is left."""
+    global _workers
+    while True:
+        with _JOBS_LOCK:
+            _forget()
+            names = next((n for n, j in _JOBS.items() if j.state == "waiting"), None)
+            if not names:
+                _workers -= 1
+                return
+            job = _JOBS[names]
+            job.state = "running"
+        with suppress(Exception):  # it could not even be reported. If this thread ended here, it would still count as one of the four
+            job.path = _first(names)
+        with _JOBS_LOCK:
+            job.state, job.since = "finished", time.monotonic()
+        job.done.set()
 
 
 def path_for(names: list[str]) -> Path | None:
     """Names in order of priority: the first one with an image wins."""
+    global _workers
     for n in names:
         p = existing(n)
         if p:
             return p
-    names = [n for n in names[:3] if not _does_not_exist(n)]
-    if not names:
+    wanted = tuple(names[:3])
+    if all(_does_not_exist(n) for n in wanted):
         return None
-    if not _WAITING.acquire(blocking=False):
-        raise Later
-    try:
-        for n in names:
-            try:
-                p = fetch(n)
-            except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
-                if not OFFLINE:
-                    translation.report(f"Image for {n} not loaded: {e}")
-                return None
-            if p:
-                return p
-        return None
-    finally:
-        _WAITING.release()
+    with _JOBS_LOCK:
+        _forget()
+        job = _JOBS.setdefault(wanted, _Job())
+        if job.state == "waiting":
+            job.since = time.monotonic()
+            if _workers < 4:
+                threading.Thread(target=_work, daemon=True).start()
+                _workers += 1
+    if not job.done.is_set():
+        if not _WAITING.acquire(blocking=False):
+            raise Later
+        try:
+            if not job.done.wait(WAIT_S):
+                raise Later
+        finally:
+            _WAITING.release()
+    return job.path
 
 
 # --- Preloading -----------------------------------------------------------------------------------------

@@ -148,8 +148,9 @@ const wikiLink = n => L`<a class="wiki-link" href="${wikiUrl(n)}" target="_blank
 const IMAGE_MISSING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#8a8172" stroke-width="2"><path d="M24 7l14 10-5 20H15L10 17z" opacity=".55"/><path d="M10 17h28M24 7v30" opacity=".3"/></svg>');
 function imageThere(el) {
   if (el.dataset.src) return;
-  if (el.naturalWidth > 1) el.classList.remove('loading');
-  else setTimeout(() => { if (el.isConnected) el.src = el.src.replace(/&new=\d+$|$/, '&new=' + Date.now()); }, 1000);
+  if (el.naturalWidth > 1) { el.classList.remove('loading'); return; }
+  const n = el.dataset.asked = (+el.dataset.asked || 0) + 1;
+  setTimeout(() => { if (el.isConnected) el.src = el.src.replace(/&new=\d+$|$/, '&new=' + Date.now()); }, Math.min(1000, 300 * n));
 }
 function imageMissing(el) {
   if (el.dataset.src) return;

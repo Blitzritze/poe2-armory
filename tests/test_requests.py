@@ -82,6 +82,72 @@ class Pictures(unittest.TestCase):
             self.assertEqual(sorted(r.status for r in answers), [200] * 4 + [404] * 2)
             self.assertEqual(get("/api/icon?name=Orb7").status, 404, "nobody waits any more")
 
+    def ask(self, name: str) -> str | None:
+        """What the page gets: the image, None if there is none, “later” if it has to ask again"""
+        try:
+            p = server.images.path_for([name])
+        except server.images.Later:
+            return "later"
+        return p and str(p)
+
+    def test_they_are_loaded_meanwhile(self):
+        """Only two were loaded at a time, those that somebody was waiting for. At the first start a page has about 80 of them, and they came at two to three per second."""
+        there, loading, most, order, lock, go_on = set(), 0, 0, [], threading.Lock(), threading.Semaphore(0)
+
+        def fetch(n):
+            nonlocal loading, most
+            with lock:
+                order.append(n)
+                loading += 1
+                most = max(most, loading)
+            go_on.acquire(timeout=20)
+            with lock:
+                loading -= 1
+                there.add(n)
+            return Path(n)
+        with mock.patch.multiple(server.images, existing=lambda n: Path(n) if n in there else None, _does_not_exist=lambda n: False, fetch=fetch, WAIT_S=.05):
+            names = [f"Orb {i:02}" for i in range(20)]
+            self.assertEqual({self.ask(n) for n in names}, {"later"})
+            for _ in names:
+                go_on.release()
+            until = time.monotonic() + 10
+            while len(there) < 20 and time.monotonic() < until:
+                time.sleep(.01)
+            self.assertEqual([self.ask(n) for n in names], names)
+        self.assertEqual((sorted(order[:4]), sorted(order[4:8]), most), (names[:4], names[4:8], 4), "four at a time, in the order of the page")
+
+    def test_what_is_not_on_the_page_any_more(self):
+        """Nobody asks for it again, so the images of the open tab do not wait behind it."""
+        go_on, asked = threading.Event(), []
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, fetch=lambda n: asked.append(n) or go_on.wait(20) and None, WAIT_S=.01, FORGET_S=.3):
+            self.addCleanup(go_on.set)
+            for n in ("1", "2", "3", "4", "left", "open"):
+                self.ask(n)
+            for _ in range(5):
+                time.sleep(.1)
+                self.ask("open")
+            go_on.set()
+            until = time.monotonic() + 5
+            while "open" not in asked and time.monotonic() < until:
+                time.sleep(.01)
+            self.assertEqual(sorted(asked), ["1", "2", "3", "4", "open"])
+
+    def test_one_that_could_not_be_loaded(self):
+        """Everybody who asks for it learns that, and after a while it is tried again."""
+        fetch = mock.Mock(side_effect=OSError("timed out"))
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, fetch=fetch, FORGET_S=.2), mock.patch.object(server.translation, "report"):
+            self.assertEqual([self.ask("Orb") for _ in range(3)], [None] * 3)
+            self.assertEqual(fetch.call_count, 1)
+            time.sleep(.3)
+            self.assertIsNone(self.ask("Orb"))
+            self.assertEqual(fetch.call_count, 2)
+
+    def test_the_reason_cannot_be_written_down(self):
+        """The thread ended, but still counted as working. After four of them no image was loaded any more until the next start."""
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, fetch=mock.Mock(side_effect=OSError("timed out")), WAIT_S=1), \
+                mock.patch.object(server.translation, "report", side_effect=OSError("the console is gone")):
+            self.assertEqual([self.ask(f"Orb {i}") for i in range(6)], [None] * 6)
+
 
 class Tree(unittest.TestCase):
     def test_it_does_not_wait_for_newer_texts(self):
