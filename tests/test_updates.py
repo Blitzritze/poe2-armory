@@ -95,6 +95,15 @@ class Looking(unittest.TestCase):
         self.assertIsNone(updates.look("1.0.0", source))
 
 
+class Starter(unittest.TestCase):
+    def test_a_folder_with_special_characters(self):
+        """In “D:\\Games & Tools” everything behind the & would be a command of its own, and nothing would start. Between quotes it belongs to the name."""
+        for f in ROOT.glob("Start Armory*.cmd"):
+            for line in f.read_text(encoding="utf-8").splitlines():
+                with self.subTest(f"{f.name}: {line}"):
+                    self.assertNotRegex(re.sub('"[^"]*"', "", line), "%(~dp0|PYTHON%)")
+
+
 class Installing(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
