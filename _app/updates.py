@@ -404,8 +404,8 @@ def discard(base: Path) -> None:
 
 
 def tidy_up(base: Path) -> None:
-    """After a successful start: the download and programs that are no longer used."""
-    if kind(base) == "git" or not (base / WORK).is_dir() or _state(base).get("step") not in ("done", "restored", "interrupted"):
+    """After a successful start: the download and programs that are no longer used, also if the app was quit while it was still loading."""
+    if kind(base) == "git" or not (base / WORK).is_dir() or _state(base).get("step") in ("replacing", "replaced", "starting", "restoring"):
         return
     discard(base)
     if now := current_programs(base):

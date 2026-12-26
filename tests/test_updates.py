@@ -406,6 +406,19 @@ server.handle_request()
         self.assertEqual(started, ["p2", "p1"], "the old one runs again")
         self.assertEqual((self.content()["_app/server.py"], updates.failed(self.base)), ("old", "1.1.0"))
 
+    def test_tidying_up(self):
+        """The app can have been quit while it was loading its very first update. While files are being replaced, everything is still needed."""
+        loaded = ("_update/download/small.zip", "_update/new/PoE 2 Armory/_app/server.py", "_programs/p0/python/python.exe")
+        for step, stays in ((None, False), ("replacing", True), ("replaced", True), ("starting", True), ("restoring", True), ("restored", False), ("interrupted", False), ("done", False)):
+            for f in loaded:
+                self.write(self.base / f, "x")
+            if step:
+                updates._state(self.base, step=step)
+            updates.tidy_up(self.base)
+            with self.subTest(step):
+                self.assertEqual([(self.base / f).exists() for f in loaded], [stays] * 3)
+                self.assertTrue((self.base / "_programs/p1/python/python.exe").exists())
+
     def test_a_failed_update_leaves_nothing_behind(self):
         """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""
         def full(url, target, entry, progress):
