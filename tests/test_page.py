@@ -191,10 +191,13 @@ class Styles(unittest.TestCase):
         self.assertRegex(buttons, r"(?s)subscription_install.*\$\('#ai-fields'\)\.innerHTML = h;", "the buttons are in there")
 
     def test_the_header_of_the_modern_design_fits_into_a_narrow_window(self):
-        """What does not fit goes into a second line in the classic design. In the modern one it stuck out below 510 (Chinese) to 590 pixels (French), and every tab could be moved sideways."""
+        """What does not fit goes into a second line in the classic design. In the modern one it stuck out below 510 (Chinese) to 590 pixels (French), and every tab could be moved sideways.
+        As long as the setup is not finished there is a button for it next to the character: then up to 840 pixels."""
         css = (STATIC / "modern.css").read_text(encoding="utf-8")
         width = re.search(r'@media \(max-width: (\d+)px\) \{ html\[data-theme="modern"\]:not\(\.overlay\) \.topbar \{ flex-wrap: wrap;', css)
-        self.assertGreaterEqual(int(width[1]) if width else 0, 590)
+        self.assertGreaterEqual(int(width[1]) if width else 0, 900)
+        # at 380 pixels the button did not even fit next to the character
+        self.assertRegex(css, r'@media \(max-width: 620px\) \{ html\[data-theme="modern"\]:not\(\.overlay\) :is\(\.brand, \.profile-row, \.profile-row select\) \{ min-width: 0; \} \}')
 
     def test_the_settings_fit_into_a_narrow_window(self):
         """Beside two buttons the text of a setting had so little room that long words ran under them (Turkish, Spanish, Thai), and “Современное” was wider than the picture of its design."""

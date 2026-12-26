@@ -115,7 +115,8 @@ html[data-theme="modern"] #banner a { color: var(--a); }
   html[data-theme="modern"]:not(.overlay) .mode .ov-long { display: inline; }
 }
 @media (max-width: 760px) { html[data-theme="modern"]:not(.overlay) .brand .plate.large { display: none; } }
-@media (max-width: 620px) { html[data-theme="modern"]:not(.overlay) .topbar { flex-wrap: wrap; row-gap: 8px; } }  /* what does not fit goes into a second line, in every language */
+@media (max-width: 1020px) { html[data-theme="modern"]:not(.overlay) .topbar { flex-wrap: wrap; row-gap: 8px; } }  /* what does not fit goes into a second line, in every language, also with the button of the setup */
+@media (max-width: 620px) { html[data-theme="modern"]:not(.overlay) :is(.brand, .profile-row, .profile-row select) { min-width: 0; } }  /* where even that button does not fit next to the character, the choice of the character gets narrower */
 
 /* ---------- Cards, titles, buttons ---------- */
 html[data-theme="modern"] .window {
