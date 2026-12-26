@@ -5812,6 +5812,7 @@ def install_update() -> None:
     UPDATE.update(step="download", percent=0, error=None)
 
     def run() -> None:
+        placed = False
         try:
             info = found["info"]
             entry = info[updates.download_kind(MAIN_DIR, info)]
@@ -5823,6 +5824,7 @@ def install_update() -> None:
             backup_before_update(found["version"])
             UPDATE["step"] = "replace"
             updates.put_in_place(MAIN_DIR, root)
+            placed = True
             UPDATE["step"] = "restart"
             translation.report(f"Update to {found['version']} installed, restarting.")
             args = [a for a in sys.argv[1:] if a not in ("--no-browser", "--kein-browser")] + ["--no-browser"]
@@ -5830,7 +5832,7 @@ def install_update() -> None:
             time.sleep(1.5)  # so that the page still gets this step
             os._exit(0)
         except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
-            updates.give_up(MAIN_DIR)
+            updates.give_up(MAIN_DIR, placed)
             translation.report(f"Update failed: {e}")
             UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {e}")
     threading.Thread(target=run, daemon=True).start()

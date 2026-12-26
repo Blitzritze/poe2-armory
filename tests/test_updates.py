@@ -467,6 +467,26 @@ server.handle_request()
         updates.restore(self.base)
         self.assertEqual(self.content(), self.before, "the backup is still the one of the old version")
 
+    def test_the_last_note_cannot_be_written(self):
+        """All files are replaced, only that could not be written down. The window says that the update did not work, so the old files have to be there again."""
+        def state(base, **kw):
+            if kw.get("step") == "replaced":
+                raise PermissionError(13, "Access is denied")
+            return real(base, **kw)
+        real = updates._state
+        with mock.patch.object(updates, "_state", state):
+            self.assertIn("Access is denied", self.click(self.package(self.NEW)))
+        self.assertEqual(self.content(), self.before)
+
+    def test_a_failed_download_does_not_bring_back_an_older_version(self):
+        """“replaced” can still be there from an earlier update, if its small program was ended before it could note that the new version runs."""
+        def damaged(url, target, entry, progress):
+            raise RuntimeError("The download is damaged. Please try again.")
+        updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+        new = self.content()
+        self.assertIn("The download is damaged", self.click(damaged))
+        self.assertEqual(self.content(), new)
+
     def test_going_back_on_a_full_disk(self):
         """The disk gets full while the files are being replaced, or the PC is switched off at that moment. Going back needs room as well."""
         class Off(BaseException):

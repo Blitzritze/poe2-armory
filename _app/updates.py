@@ -298,10 +298,10 @@ def _put_in_place(base: Path, root: Path) -> None:
             _use(base, new["programs"])
         for f in gone:
             (base / f).unlink(missing_ok=True)
+        _state(base, step="replaced")
     except (OSError, RuntimeError):
         _restore(base, "interrupted", seen=True)  # the player is told why, and can try it again at once
         raise
-    _state(base, step="replaced")
 
 
 def restore(base: Path) -> None:
@@ -310,10 +310,11 @@ def restore(base: Path) -> None:
         _restore(base)
 
 
-def give_up(base: Path) -> None:
-    """The update ended with an error that the player is told, and the app goes on running. If the new files are in place already, the old ones come back."""
+def give_up(base: Path, placed: bool) -> None:
+    """The update ended with an error that the player is told, and the app goes on running. If it has put the new files in place already, the old ones come back.
+    The state alone does not say so: “replaced” can also be left from an update long ago, and its old files are those of another version."""
     with contextlib.suppress(OSError, RuntimeError):  # then the next start goes on with it, see repair()
-        if _state(base).get("step") == "replaced":
+        if placed and _state(base).get("step") == "replaced":
             with _alone(base):
                 _restore(base, "interrupted", seen=True)
     discard(base)
