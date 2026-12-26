@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import types
 import unittest
 import urllib.error
@@ -479,6 +480,30 @@ class PassiveTree(unittest.TestCase):
         theirs = {"nodes": {"1": {"name": "Barbar"}, "2": {"name": "Kriegsbringer (klein)"}}, "classes": [{"name": "Krieger", "ascendancies": [{"name": "Kriegsbringer"}, {"name": "Dunkler Kriegsbringer"}]}]}
         t = gl.read_tree(json.dumps(theirs), ours)
         self.assertEqual((t["nodes"], t["by_class"]), ({"1": ["Kriegsbringer", []], "2": ["Kriegsbringer (klein)", []]}, {"W2b": {"1": ["Dunkler Kriegsbringer", []]}}))
+
+    def test_nobody_waits_for_the_website(self):
+        """The page asks for these texts every two seconds. While they are loaded it goes on with what is there."""
+        seen = []
+
+        def source(url):
+            other = threading.Thread(target=lambda: seen.append(gl.tree_texts(d, ours, "1.0.0")), daemon=True)
+            other.start()
+            other.join(3)
+            return json.dumps(self.THEIRS)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)):
+            d, ours = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"]))), self.OURS
+            gl.tree_texts(d, ours, "1.0.0", True, source)
+            self.assertEqual(seen, [{}], "nothing is there yet")
+            with mock.patch.object(gl, "RELOAD_DAYS", 0):
+                gl.tree_texts(d, ours, "1.0.0", True, source)
+            self.assertEqual([x["nodes"]["1"][0] for x in seen[1:]], ["Kritische Überlastung"], "the old ones stay until the new ones are there")
+
+    def test_a_full_disk(self):
+        """What was loaded is used all the same."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gamedata, "DIR", Path(folder)), mock.patch.object(gamedata, "_write", side_effect=OSError(28, "No space left on device")):
+            d = gl.Dictionary(json.loads(json.dumps(DATA["dictionary"])))
+            gl.tree_texts(d, self.OURS, "1.0.0", True, lambda url: json.dumps(self.THEIRS))
+            self.assertEqual(gl.tree_texts(d, self.OURS, "1.0.0")["nodes"]["1"][0], "Kritische Überlastung")
 
     def test_loading_once(self):
         old, gamedata.DIR = gamedata.DIR, Path(tempfile.mkdtemp())

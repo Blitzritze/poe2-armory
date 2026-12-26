@@ -11,6 +11,7 @@ it is and is reported.
 """
 from __future__ import annotations
 
+import contextlib
 import gzip
 import html
 import json
@@ -69,7 +70,7 @@ KINDS = (("IMPLICIT_MODIFIER", "Implicit Modifier"), ("VAAL_UNIQUE_MODIFIER", "V
 STATES = (("FRACTURED_MODIFIER", "Fractured"), ("DESECRATED_MODIFIER", "Desecrated"), ("CRAFTED_MODIFIER", "Crafted"))
 FLAGS = ("CORRUPTED", "MIRRORED", "FRACTURED_ITEM", "SANCTIFIED", "UNMODIFIABLE", "DOUBLE_CORRUPTED", "SECTION_SYNTHESISED")
 
-_LOCK, _TREE_LOCK = threading.Lock(), threading.Lock()
+_LOCK, _TREE_LOCK, _TREE_LOADING = threading.Lock(), threading.Lock(), threading.Lock()
 _CACHE: dict[str, "Dictionary"] = {}
 _NUM = r"\d+(?:[.,]\d+)*"
 _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
@@ -550,32 +551,45 @@ def read_tree(raw: str, ours: dict) -> dict:
     return {"nodes": nodes, "classes": classes, "by_class": by_class}
 
 
-def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, source=_fetch) -> dict:
-    """The texts of the passive tree in the language of the game, {} as long as they are not there. ours: the tree of the app."""
-    name = f"tree-{d.code}.json"
+def _load_tree(d: "Dictionary", ours: dict, version: str, name: str, source) -> dict | None:
+    """The texts of the passive tree from the website, if they are missing or old. None: they are new enough, or not to be read right now."""
     with _TREE_LOCK:
         known = d.tree or gamedata._read(name, {})
-        fits = known.get("format") == TREE_FORMAT and known.get("version") == version
-        old = not fits or "by_class" not in known or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= RELOAD_DAYS
-        if load and old:
-            try:
-                found = read_tree(source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{LANGUAGES[d.code]['db']}.json"), ours)
-                for part, mine in ((found["nodes"], ours["nodes"]), *((x, ours["by_class"][own]) for own, x in found["by_class"].items())):
-                    for k, (_, values) in part.items():  # what is still English there can be in the dictionary
-                        part[k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, mine[k]["s"])]
-                known, fits = {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}, True
-                gamedata._write(name, known)
-            except gamedata.UNREADABLE:
-                pass  # the old one stays, without one the tree is English
-        if not fits:
-            return {}
-        for a in (a for c in ours["classes"] for a in c.get("ascendancies", []) if a.get("title") in known["classes"]):
-            known["classes"][a["name"]] = known["classes"].pop(a["title"])  # loaded before the app knew the right names
-        if d.tree is not known:
-            parts = [((ours.get("by_class") or {}).get(own) or {}, x) for own, x in (known.get("by_class") or {}).items()] + [(ours["nodes"], known["nodes"])]
-            d.passives = {mine[k]["n"]: n for mine, x in parts for k, (n, _) in x.items() if k in mine and k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
-            d.tree = known
-        return known
+    fits = known.get("format") == TREE_FORMAT and known.get("version") == version and "by_class" in known
+    if fits and (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days < RELOAD_DAYS:
+        return None
+    try:
+        found = read_tree(source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{LANGUAGES[d.code]['db']}.json"), ours)
+        for part, mine in ((found["nodes"], ours["nodes"]), *((x, ours["by_class"][own]) for own, x in found["by_class"].items())):
+            for k, (_, values) in part.items():  # what is still English there can be in the dictionary
+                part[k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, mine[k]["s"])]
+        return {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}
+    except gamedata.UNREADABLE:
+        return None  # the old one stays, without one the tree is English
+
+
+def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, source=_fetch) -> dict:
+    """The texts of the passive tree in the language of the game, {} as long as they are not there. ours: the tree of the app.
+
+    Only one loads at a time. Meanwhile everybody else goes on with what is there: the page asks for them every two seconds, and it
+    must not stand still until the website answers."""
+    name = f"tree-{d.code}.json"
+    with _TREE_LOADING if load else contextlib.nullcontext():
+        new = _load_tree(d, ours, version, name, source) if load else None
+        with _TREE_LOCK:
+            known = new or d.tree or gamedata._read(name, {})
+            if known.get("format") != TREE_FORMAT or known.get("version") != version:
+                return {}
+            if new:
+                with contextlib.suppress(OSError):  # a full disk: they are used all the same, and loaded again after the next start
+                    gamedata._write(name, new)
+            for a in (a for c in ours["classes"] for a in c.get("ascendancies", []) if a.get("title") in known["classes"]):
+                known["classes"][a["name"]] = known["classes"].pop(a["title"])  # loaded before the app knew the right names
+            if d.tree is not known:
+                parts = [((ours.get("by_class") or {}).get(own) or {}, x) for own, x in (known.get("by_class") or {}).items()] + [(ours["nodes"], known["nodes"])]
+                d.passives = {mine[k]["n"]: n for mine, x in parts for k, (n, _) in x.items() if k in mine and k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
+                d.tree = known
+            return known
 
 
 # --- Translating ---------------------------------------------------------------------------------
