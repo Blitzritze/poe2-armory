@@ -421,6 +421,7 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
     end = time.time() + 40
     while _alive(old_pid) and time.time() < end:
         time.sleep(0.3)
+    args = [*args, "--port", str(port)]  # the page and this program look for it there. If another program had the usual port when the app started, it can be free again by now
     p = _start(base, args)
     end = time.time() + patience
     while time.time() < end:

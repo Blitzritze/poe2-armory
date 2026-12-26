@@ -3,6 +3,8 @@ import io
 import json
 import re
 import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -274,6 +276,37 @@ class Installing(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 updates.download(file.as_uri(), self.dir / "copy", wrong)
             self.assertFalse((self.dir / "copy").exists())
+
+    SERVER = """import http.server, sys
+
+class Answer(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'{"version": "1.1.0"}')
+
+    def log_message(self, *a):
+        pass
+
+ports = [int(b) for a, b in zip(sys.argv, sys.argv[1:]) if a == "--port"]
+server = http.server.HTTPServer(("127.0.0.1", ports[-1] if ports else 0), Answer)
+server.timeout = 20
+server.handle_request()
+"""
+
+    def test_the_new_version_gets_the_port_of_the_old_one(self):
+        """Another program had the usual port when the app started, so it runs on the next one. The page and the update wait for the new version there."""
+        self.write(self.base / "_app/server.py", self.SERVER)
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        ended = subprocess.Popen([sys.executable, "-c", ""])
+        ended.wait()
+        updates._state(self.base, step="replaced", to="1.1.0")
+        for args in ([], ["--port", "8737"]):
+            with self.subTest(args):
+                self.assertTrue(updates.wait_and_start(self.base, port, "1.1.0", ended.pid, args, patience=15))
+        self.assertEqual(updates.result(self.base)["ok"], True)
 
     def test_folder_from_git(self):
         self.assertEqual(updates.kind(self.base), "package")
