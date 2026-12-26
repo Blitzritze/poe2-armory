@@ -93,9 +93,8 @@ async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
   if (button) button.disabled = true;
   try {
-    SKILLS = justSaved(loadSkills, await api('/api/skills/guide', { act: S.calculated.act, ...picture }));
-    $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} skills for ${guideAct(SKILLS.read_in)} read in.</span>`;
-    renderSkills();
+    const j = await justSaved(loadSkills, api('/api/skills/guide', { act: S.calculated.act, ...picture }), x => { SKILLS = x; renderSkills(); });
+    $('#guide-message').innerHTML = L`<span class="good">${j.read_in.amount} skills for ${guideAct(j.read_in)} read in.</span>`;
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
 }
@@ -113,7 +112,7 @@ addEventListener('paste', async e => {
   if (await aiReady()) readGuide({ image: await pictureData(file) }, $('#guide-shot'));
 });
 async function skillAction(data, path = '/api/skills') {
-  try { SKILLS = justSaved(loadSkills, await api(path, data)); renderSkills(); poll(true); } catch (e) { showMessage(e.message); }
+  try { await justSaved(loadSkills, api(path, data), j => { SKILLS = j; renderSkills(); }); poll(true); } catch (e) { showMessage(e.message); }
 }
 $('#tab-skills').addEventListener('click', async e => {
   const b = e.target.closest('[data-sk]');

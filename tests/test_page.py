@@ -1123,6 +1123,47 @@ class State(Page):
                                   ["ask", "save", 1, 0], ["ask", "save", 1, "ask", 2, 0], ["ask", 0, "ask", "save", 2, 1])
             self.assertEqual(shown, [False] * 3, file)
 
+    def test_two_clicks_at_the_same_time(self):
+        """Nobody knows whose answer comes first, nor which of the two the app has saved last. Every order of being sent, saved and answered ends with what is saved, also with a question on its way."""
+        for again in ("at once", "at the end"):
+            tried, wrong = self.run_page("skills.js", ["loadSkills", "skillAction", "app.js:newest", "app.js:justSaved"], r"""
+                let SKILLS, saved, open, later, name; const $ = () => ({}), poll = () => {}, showMessage = String, renderSkills = () => {}, wait = () => new Promise(done => setImmediate(done));
+                const api = () => new Promise(done => { name ? open[name] = done : later.push(done); }), rest = async () => { while (later.length) { later.shift()({ there: saved }); await wait(); } };
+                const orders = chains => chains.some(c => c.length) ? chains.flatMap((c, i) => c.length ? orders(chains.map((x, k) => (k === i ? x.slice(1) : x))).map(o => [c[0], ...o]) : []) : [[]];
+                return (async () => {
+                    const every = orders(['a', 'b', 'question'].map(n => ['sent', 'saved', 'answered'].map(what => [n, what]))), wrong = [];
+                    for (const order of every) {
+                        saved = ''; open = {}; later = []; SKILLS = null; for (const k of Object.keys(loadSkills)) delete loadSkills[k];
+                        const answers = {};
+                        for (const [n, what] of order) {
+                            if (what === 'sent') { name = n; n === 'question' ? loadSkills() : skillAction({ id: n }); name = ''; }
+                            else if (what === 'saved') { if (n !== 'question') saved += n; answers[n] = { there: saved }; }
+                            else open[n](answers[n]);
+                            await wait();
+                            if (given === 'at once') await rest();
+                        }
+                        await rest();
+                        if (SKILLS.there !== saved) wrong.push(order.map(x => x.join(' ')).join(', ') + ' → ' + SKILLS.there);
+                    }
+                    return [every.length, wrong];
+                })();""", again)[0]
+            self.assertEqual((tried, wrong[:1]), (1680, []), f"{len(wrong)} wrong")
+
+    def test_the_ai_takes_long(self):
+        """What you delete while it is still looking for the search string stays deleted, and the new one appears."""
+        shown = self.run_page("campaign.js", ["loadCampaign", "keepSearches", "app.js:newest", "app.js:justSaved"], self.LISTENER + r"""
+            let CAMPAIGN = {}, SEARCHES = [{ id: 'x' }, { id: 'y' }], ALL_QUESTS = {}, strings = 'xy', ai; const out = [], boxes = {}, $ = n => boxes[n] ??= { value: 'a wish' }, esc = String, L = String, aiReady = async () => true, askYesNo = aiReady, searchName = String;
+            const renderCampaign = () => out.push(SEARCHES.map(s => s.id).join('')), renderSearches = renderCampaign, list = more => ({ strings: [...strings].map(id => ({ id })), ...more });
+            const api = async (path, d) => { if (path === '/api/ai/search') { await new Promise(done => { ai = done; }); strings += 'n'; return list({ new: { name: 'n' }, length: 5 }); } if (d) strings = strings.replace(d.id, ''); return list(); };
+            const wait = () => new Promise(done => setTimeout(done, 2));
+            return (async () => {
+                listener('#search-ai', 'click')({ target: {} }); await wait();
+                await listener('#search-list', 'click')({ preventDefault() {}, target: { closest: () => ({ dataset: { id: 'x', search: 'delete' } }) } });
+                const meanwhile = out.at(-1); ai(); await wait(); await wait();
+                return [meanwhile, out.at(-1)];
+            })();""", None)
+        self.assertEqual(shown, [["y", "yn"]])
+
     def test_a_file_of_the_archive_that_comes_late(self):
         """The first one is slow, and you click another one meanwhile: that one stays."""
         shown = self.run_page("app.js", ["showArchive"], r"""
@@ -1889,7 +1930,7 @@ class Search(Page):
     def test_a_search_that_is_not_saved(self):
         """On a full disk “Save” and “Delete” did nothing, and nobody said why."""
         shown = self.run_page("campaign.js", ["keepSearches", "app.js:justSaved"], self.LIST + r"""
-            const askYesNo = async t => { done.push(t); return true; };
+            const askYesNo = async t => { done.push(t); return true; }, loadCampaign = async () => {};
             $('#search-name').value = 'Mine'; $('#search-string').value = '"xyz"'; renderSearches();
             return listener('#search-add', 'click')().then(() => {
               done.push(names(), $('#search-string').value);

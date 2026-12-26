@@ -49,14 +49,20 @@ async function api(path, data, retry = true) {
   return j;
 }
 // Answers can overtake each other, and one that was on its way while something was saved knows nothing of it: what you have just archived, ticked or deleted would be back.
-// use(answer) is only called if `load` has no newer one yet. The answer to a click is the newest in any case: justSaved()
+// use(answer) is only called if `load` has no newer one yet
 async function newest(load, answer, use) {
   const n = load.asked = (load.asked || 0) + 1, j = await answer;
   if (n < load.has) return;
   load.has = n;
   use(j);
 }
-const justSaved = (load, j) => { load.has = load.asked = (load.asked || 0) + 1; return j; };
+// The answer to a click is newer than everything that was asked before it came. But if another click was answered meanwhile, nobody knows which of the two the app has saved last: then it asks again()
+async function justSaved(load, answer, use, again = load) {
+  const before = load.clicks || 0, j = await answer, alone = before === (load.clicks || 0);
+  load.clicks = (load.clicks || 0) + 1;
+  if (alone) { load.has = load.asked = (load.asked || 0) + 1; use(j); } else await again();
+  return j;
+}
 // The app works with the English texts of the items. If the game runs in another language, the server sends the texts as they are there:
 // G('Evasion Rating') → “Ausweichwert”. Without an entry the English text stays.
 let gameLanguage = 'en', gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;

@@ -135,7 +135,7 @@ function renderPobCalc(p) {
   if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
 }
 async function pobAction(d, tell = t => { $('#pob-message').innerHTML = `<span class="error">${esc(t)}</span>`; }) {
-  try { renderPobCalc(justSaved(loadPobCalc, await api('/api/pob-calc', d))); }
+  try { await justSaved(loadPobCalc, api('/api/pob-calc', d), renderPobCalc); }
   catch (e) { if (d.action !== 'folder') await loadPobCalc().catch(() => {}); tell(e.message); }  // drawn again, so that everything shows what is set. A folder stays as you typed it
 }
 $('#pob-calc').addEventListener('change', e => {

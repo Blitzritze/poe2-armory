@@ -4,12 +4,12 @@
 let ENDGAME = null;
 const mmss = s => `${Math.floor((s || 0) / 60)}:${String((s || 0) % 60).padStart(2, '0')}`;
 
-// saved: the answer to a click
+// saved: the answer to a click, still on its way
 async function loadEndgame(saved) {
   const show = d => { ENDGAME = d; renderEndgame(); };
-  try {
-    if (saved) show(justSaved(loadEndgame, saved)); else await newest(loadEndgame, api('/api/endgame'), show);
-  } catch (e) { $('#eg-checks').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  if (saved) return justSaved(loadEndgame, saved, show);
+  try { await newest(loadEndgame, api('/api/endgame'), show); }
+  catch (e) { $('#eg-checks').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadEndgame = loadEndgame;
 
@@ -52,20 +52,20 @@ $('#tab-endgame').addEventListener('click', async e => {
   const b = e.target.closest('[data-eg]');
   if (!b || b.tagName === 'INPUT') return;
   if (b.dataset.eg === 'delete' && !await askYesNo(L('Remove this entry from the checklist?'), L('Remove'))) return;
-  try { await loadEndgame(await api('/api/endgame', { action: b.dataset.eg, id: b.dataset.id })); if (b.dataset.eg === 'goal') poll(true); }
+  try { await loadEndgame(api('/api/endgame', { action: b.dataset.eg, id: b.dataset.id })); if (b.dataset.eg === 'goal') poll(true); }
   catch (err) { showMessage(err.message); }
 });
 $('#eg-list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-eg="tick"]');
   if (!cb) return;
-  try { await loadEndgame(await api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked })); }
+  try { await loadEndgame(api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked })); }
   catch (err) { showMessage(err.message); renderEndgame(); }  // without the tick that could not be saved
 });
 $('#eg-ai').addEventListener('click', async e => {
   if (!await aiReady()) return;
   e.target.disabled = true;
   $('#eg-message').innerHTML = L('<span class="thinking">The AI is creating the checklist, usually 20–60 seconds</span>');
-  try { const d = await api('/api/ai/endgame', {}); $('#eg-message').innerHTML = ''; await loadEndgame(d); }
+  try { await loadEndgame(api('/api/ai/endgame', {})); $('#eg-message').innerHTML = ''; }
   catch (err) { $('#eg-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
   e.target.disabled = false;
 });

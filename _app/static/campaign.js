@@ -11,7 +11,7 @@ async function loadCampaign() {
   } catch (e) { $('#camp-now').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadCampaign = loadCampaign;
-const keepSearches = j => { SEARCHES = justSaved(keepSearches, j).strings; return j; };  // the list after a click
+const keepSearches = answer => justSaved(keepSearches, answer, j => { SEARCHES = j.strings; }, loadCampaign);  // the list after a click
 
 function renderCampaign() {
   if (!CAMPAIGN || !S) return;
@@ -196,11 +196,11 @@ $('#search-list').addEventListener('click', async e => {
   if (b.dataset.search === 'adapt') {
     if (!await aiReady()) return;
     b.disabled = true; b.textContent = L('The AI is building the search string');
-    try { keepSearches(await api('/api/ai/search', { adapt: s.id })); } catch (err) { showMessage(err.message); }
+    try { await keepSearches(api('/api/ai/search', { adapt: s.id })); } catch (err) { showMessage(err.message); }
     return renderSearches();
   }
   if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {
-    try { keepSearches(await api('/api/searches', { action: 'delete', id: s.id })); } catch (err) { showMessage(err.message); }
+    try { await keepSearches(api('/api/searches', { action: 'delete', id: s.id })); } catch (err) { showMessage(err.message); }
     renderSearches();
   }
 });
@@ -211,7 +211,7 @@ $('#search-ai').addEventListener('click', async e => {
   e.target.disabled = true;
   $('#search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>');
   try {
-    const r = keepSearches(await api('/api/ai/search', { extras: wish }));
+    const r = await keepSearches(api('/api/ai/search', { extras: wish }));
     $('#search-wish').value = '';
     $('#search-message').innerHTML = L`<span class="good">New: ${esc(r.new.name)}</span> <span class="quiet">(${r.length} characters). Test it in the game: do the right items light up?</span>`;
     renderSearches();
@@ -222,7 +222,7 @@ $('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#
 $('#search-add').addEventListener('click', async () => {
   const string = $('#search-string').value.trim();
   if (!string) return;
-  try { keepSearches(await api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })); } catch (err) { return showMessage(err.message); }
+  try { await keepSearches(api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })); } catch (err) { return showMessage(err.message); }
   $('#search-name').value = ''; $('#search-string').value = ''; renderSearches();
 });
 
