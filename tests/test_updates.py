@@ -392,6 +392,20 @@ server.handle_request()
             self.assertEqual(server.UPDATE["step"], None if server.UPDATE["error"] else "restart")
             return server.UPDATE["error"]
 
+    def test_windows_refuses_to_start_the_new_version(self):
+        """For example because a virus scanner has moved the new Python away. It counts like a version that does not start."""
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+        started = []
+
+        def start(base, args):
+            started.append(updates.current_programs(base))
+            if started[-1] == "p2":
+                raise PermissionError(13, "Access is denied")
+        with mock.patch.multiple(updates, _start=start, _alive=lambda pid: False):
+            self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
+        self.assertEqual(started, ["p2", "p1"], "the old one runs again")
+        self.assertEqual((self.content()["_app/server.py"], updates.failed(self.base)), ("old", "1.1.0"))
+
     def test_a_failed_update_leaves_nothing_behind(self):
         """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""
         def full(url, target, entry, progress):

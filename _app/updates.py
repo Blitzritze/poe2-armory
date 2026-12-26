@@ -468,16 +468,20 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
     while _alive(old_pid) and time.time() < end:
         time.sleep(0.3)
     args = [*args, "--port", str(port)]  # the page and this program look for it there. If another program had the usual port when the app started, it can be free again by now
-    p = _start(base, args)
+    try:
+        p = _start(base, args)
+    except OSError:  # Windows refuses it, for example because of a virus scanner: like a version that ends at once
+        p = None
     end = time.time() + patience
-    while time.time() < end:
+    while p and time.time() < end:
         if _answers(port) == version:
             it_runs(base)
             return True
         if p.poll() is not None:
             break
         time.sleep(0.5)
-    _stop(p)
+    if p:
+        _stop(p)
     restore(base)
     _start(base, args)
     return False
