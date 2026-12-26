@@ -515,6 +515,21 @@ class Verdicts(unittest.TestCase):
                           (f"\nDen {b} zerlegen, er hat einen Sockel.", "Discard"), (f"\nKeep the {b} for act 4, it may fit then.", None), (f"\nHebe den {b} auf. Er passt später: Aufheben.", None)):
             self.assertEqual(ai.read_verdicts(f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n{tip}", names), {a: "Equip", b: want, c: "Discard"}, tip)
 
+    def test_a_tip_to_keep_it_below_all_others(self):
+        """“Stash the Murky Loop for Act 4” contradicts “**Discard:** all others”: no verdict is better than “Discard” for an item you should keep"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Doom Hold"]
+        for tip, want in ((f"Stash the {b} for Act 4.", None), (f"Hold on to the {b} until level 45.", None), (f"But do not sell the {b} yet, you need its Cold Resistance.", None),
+                          (f"- {b}: keep it until level 45", None), (f"Den {b} solltest du für Akt 4 behalten.", None), (f"Verkauf den {b} noch nicht.", None),
+                          (f"Garde le {b} au lieu de le vendre.", None), (f"No vendas el {b}.", None), (f"Guarde o {b} para o ato 4.", None), (f"Не продавай {b}.", None),
+                          (f"{b} は売らないでください。", None), (f"{b}은 팔지 마세요.", None), (f"不要賣 {b}。", None), (f"อย่าขาย {b}", None), (f"{b}'u sakla.", None),
+                          (f"You could salvage the {b}, it has quality.", "Discard"), (f"{b} (salvage, it has a socket)", "Discard"), (f"- {b}: no Life", "Discard"),
+                          (f"Verkaufe den {b} beim Händler.", "Discard"), (f"Vends le {b}.", "Discard"), (f"Vende el {b}.", "Discard"), (f"Venda o {b}.", "Discard"), (f"Продай {b}.", "Discard"),
+                          (f"{b} は分解しましょう。", "Discard"), (f"{b}은 분해하세요.", "Discard"), (f"拆解 {b}。", "Discard"), (f"ขาย {b}", "Discard"), (f"{b}'u parçala.", "Discard")):
+            text = f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n\n{tip}"
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: want, c: "Discard"}, text)
+        text = f"### {a}\n**Equip**\n\n**Discard:** all others\n\nSalvage the {c}, it has quality."
+        self.assertEqual(ai.read_verdicts(text, names)[c], "Discard", "the “Hold” in its name does not count")
+
     def test_a_verdict_on_something_else(self):
         """“**Keep** your old ring” in the section of an item, or one that does not hold: “not worth a **Buy**”."""
         names = ["Storm Crown", "Murky Loop"]

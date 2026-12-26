@@ -954,6 +954,13 @@ _ANOTHER = re.compile(r"[^\w,;.，；。、]*(?:(?:the|den|die|das)\s+(?:old|cur
 _NAME = re.compile(r"(?<![\w'’-])[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?[A-ZÄÖÜ]")
 # Before a verdict that does not count: “not worth a **Buy**”, “with more Life it would be a **Keep**”
 _NOT = re.compile(r"(?:\b(?:not|never|no|would|could|might|if|unless|kein\w*|nicht|nie|wäre|würde|könnte|wenn|falls|pas|não|не)\b|n['’]t\b)[^.:;,–—→|]*$", re.I)
+# What gets rid of an item or compares it: “Salvage the Murky Loop, it has quality”, “put it on instead of the Murky Loop”
+_RID = re.compile(r"salvag|\bsell|vendor|disenchant|scrap|recycl|instead of|\b(?:than|over|als|sat)\b|statt\b|zerleg|verkauf|entzauber|verwert|vend[aers]|désenchant|démont|recicl|desencant|desguaz|desmont|"
+                  r"au lieu|en lugar|em vez|прода|разбер|разобр|распыл|вместо|売|分解|解体|代わり|판매|팔|분해|대신|ขาย|แยก|ย่อย|แทน|賣|卖|拆解|而不是|parçala|yerine", re.I)
+# What keeps it: “hold on to it until level 45”, “do not sell it yet”
+_KEPT = re.compile(r"\b(?:hold|keep|stash|save|until|heb(?:e|t|st)?|leg(?:e|t|st)?|truhe|lager|bis|coffre|guard[ae]|cofre|baúl|hasta|até|пока)\b|"
+                   r"\b(?:beh[aä]lt|auf(?:zu)?heb|garde|conserv|jusqu|mant[eé]n|остав|сохран|sakla)|取って|残[しす]|保管|보관|남겨|留|เก็บ", re.I)
+_NEGATED = re.compile(r"\b(?:not|never|nicht|nie|pas|não|не)\b|n['’]t\b|\bno (?:l[oa]s? )?vend|ない|ません|마세요|지 마|不要|別|别|อย่า", re.I)
 _NEAR = 1000  # letters: whom a verdict is about stands right behind it. Without a limit a long line would be read again for every verdict in it
 # What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
 # answer. The apostrophe is a “Trübring's”
@@ -973,8 +980,8 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
     lines = text.splitlines()
     reasons = _reasons(lines, rxs)
     for i, (z, above) in enumerate(zip(lines, _above(lines))):
-        if i in reasons:
-            continue
+        if i in reasons or FOR_ALL.match(above[0]) and _KEPT.search(re.sub("|".join(rxs), "", z)):
+            continue  # “**Discard:** all others”, “- Murky Loop: hold on to it until level 45”
         lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
         if lead or shared:
             top, before, number = above
@@ -1239,8 +1246,11 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     the_rest = next((i for i, z in enumerate(lines) if others and for_the_rest(z)), len(lines))
 
     def tip(i: int, z: str) -> bool:
-        """Below “**Discard:** all others”: “Salvage the Murky Loop, it has quality”. It is still one of them, unless there is another verdict in that line."""
-        return i > the_rest and all(_verdict(t[1]) == others for t in re.finditer(rf"(?<![\w-])({_WORDS})", z, re.I))
+        """Below “**Discard:** all others”: “Salvage the Murky Loop, it has quality”. It is still one of them, unless there is another verdict in that line, or it
+        says in other words that you should keep it."""
+        said = re.sub("|".join(rx.values()), "", lines[i])  # a “Doom Hold” is no “hold”
+        return (i > the_rest and bool(_RID.search(said)) and not _KEPT.search(said) and not _NEGATED.search(said)
+                and all(_verdict(t[1]) == others for t in re.finditer(rf"(?<![\w-])({_WORDS})", z, re.I)))
 
     out = {}
     for n in names:
