@@ -772,7 +772,7 @@ function renderPatch() {
 }
 // What the last check found: conflicts, affected items, fixed lists, changed values
 async function loadGameData() {
-  try { showGameData(await api('/api/game-data')); }
+  try { await newest(loadGameData, api('/api/game-data'), showGameData); }
   catch (e) { $('#sd-list').innerHTML = L`<div class="error">Report not readable: ${esc(e.message)}</div>`; }
 }
 function showGameData(j) {

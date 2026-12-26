@@ -199,8 +199,9 @@ document.addEventListener('toggle', e => { if (e.target.dataset?.craft && e.targ
 
 window.loadCraft = async () => {
   if (!$('#craft-part').open) return;
-  const d = await api('/api/craft');
-  $('#craft-worn').innerHTML = d.slots.map(s => `<div class="craft-worn"><div><b>${esc(LS(s.label))}</b> <span class="quiet small">${esc(G(s.item))}</span></div>${craftBox('worn', s.slot, s.short)}</div>`).join('') ||
-    `<div class="quiet small">${L('Nothing in your stash works on what you wear. Copy your currency and runes with Ctrl+Alt+C, then the app knows them.')}</div>`;
+  await newest(window.loadCraft, api('/api/craft'), d => {
+    $('#craft-worn').innerHTML = d.slots.map(s => `<div class="craft-worn"><div><b>${esc(LS(s.label))}</b> <span class="quiet small">${esc(G(s.item))}</span></div>${craftBox('worn', s.slot, s.short)}</div>`).join('') ||
+      `<div class="quiet small">${L('Nothing in your stash works on what you wear. Copy your currency and runes with Ctrl+Alt+C, then the app knows them.')}</div>`;
+  });
 };
 $('#craft-part').addEventListener('toggle', () => window.loadCraft());

@@ -1074,6 +1074,21 @@ class State(Page):
             })();""", [1, 0], [0, 1])
         self.assertEqual(drawn, [["B"], ["AB", "B"]])
 
+    def test_two_more_lists_that_come_late(self):
+        """What you wear has changed while the crafting for it was loaded, and the check of the game data has just found something."""
+        for file, functions, load in (("craft.js", ["app.js:newest"], r"eval(code.match(/^window\.loadCraft = [^]*?\n};/m)[0]); const load = window.loadCraft;"), ("app.js", ["loadGameData", "newest"], "const load = loadGameData;")):
+            with self.subTest(file):
+                drawn = self.run_page(file, functions, r"""
+                    const sent = [], out = [], box = { open: true, set innerHTML(x) { out.push(x.match(/<b>(\d)/)[1]); } }, $ = () => box, L = x => x, LS = String, G = String, esc = String, craftBox = String, window = {};
+                    const showGameData = j => { box.innerHTML = `<b>${j.slots[0].label}`; }, api = () => new Promise(done => { const j = { slots: [{ label: sent.length + 1 }] }; sent.push(() => done(j)); });
+                    """ + load + r"""
+                    return (async () => {
+                        load(); load();
+                        for (const n of given) { sent[n](); await new Promise(done => setTimeout(done, 1)); }
+                        return out;
+                    })();""", [1, 0], [0, 1])
+                self.assertEqual(drawn, [["2"], ["1", "2"]])
+
     def test_the_endgame_that_comes_late(self):
         """It is loaded every ten seconds, and a tick from that moment was gone until the next time. “ask” = these ten seconds, a letter = a tick, a number = this request is answered."""
         drawn = self.run_page("endgame.js", ["loadEndgame", "app.js:newest", "app.js:justSaved"], self.LISTENER + r"""
