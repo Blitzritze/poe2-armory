@@ -687,6 +687,18 @@ class Verdicts(unittest.TestCase):
                             (f"**Keep: your old ring**\n{b} is worse in every value.", None, None, None)):
             self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
 
+    def test_a_sentence_about_another_item(self):
+        """The crafting steps of an item stand below a sentence that begins with another name"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"### {a}\n**Craft**\n{b} has less Life.\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Discard:** {b} (no Life), {c}", "Craft", "Discard", "Discard"),
+                            (f"### {a}\n**Equip**\n→ {b} can go\n- **Craft:** Regal Orb later\n\n**Discard:** {b}, {c}", "Equip", "Discard", "Discard"),
+                            (f"### {a}\n**Craft**\n**{b}** (Ring) is no help here.\n- **Craft:** Regal Orb", "Craft", None, None),
+                            (f"### {a}\n**Craft**\n{b}: less Life than it.\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Discard:** {b}", "Craft", "Discard", None),
+                            (f"**{a}**\n**Craft**\n{b} has less Life.\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Discard:** {b}", "Craft", "Discard", None),
+                            (f"### {a}\n**Equip**\n- +72 Life\n\n**{b}** (Ring)\n**Keep**\n\n**{c}** – Belt\n**Discard** – no Life", "Equip", "Keep", "Discard"),
+                            (f"### {a}\n**Equip**\n\n---\n{b} is your best ring:\n**Buy**", "Equip", "Buy", None)):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
     def test_the_list_at_the_end_is_not_about_the_reason_above_it(self):
         """A reason can begin with the name of another item. The list behind it then went to that item, and nobody on the list had a verdict"""
         names = ["Storm Crown", "Doom Hold", "Murky Loop", "Old Rag"]
