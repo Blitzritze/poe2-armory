@@ -430,7 +430,10 @@ def load_type(d: "Dictionary", page: str | None, source=_fetch) -> bool:
             if skill := next((z.split(": ", 1)[1] for z in lines if z.startswith("Grants Skill: ")), None):
                 d.data["skills"][lines[0]] = re.sub(r"^Level \S+ ", "", skill)
         d.data["pages"].append(page)
-        _add(d.data["mods"], pairs)
+        whole, parts = ([x[:2] for x in pairs if len(x) == n] for n in (2, 3))
+        # The parts are named in a list of their own. “mods” stays as it was: the version you go back to reads this file too, and with anything else in it that one cannot do anything with an item
+        d.data["parts"] = [x for x in [*(d.data.get("parts") or []), *(x for x in parts if x not in d.data["mods"])] if x not in whole]
+        _add(d.data["mods"], whole + parts)
         _add(d.data["lines"], cards)
         d.learn()
         gamedata._write(_file(d.code), d.data)
@@ -683,7 +686,9 @@ class Dictionary:
         d, w, e = self.data, self.words, self.words_en
         gems = [x for lines in d["gems"].values() for x in lines]
         back = lambda pairs: [[b, a] for a, b, *only in pairs]  # noqa: E731
-        to_english, to_local = Patterns(d["stats"], d["mods"], d["lines"]), Patterns(back(d["stats"]), back(d["mods"] + gems), back(d["lines"]))
+        parts = {tuple(x) for x in d.get("parts") or []}
+        mods = sorted(([*x, "part"] if tuple(x) in parts else x for x in d["mods"]), key=len)  # a modifier of its own comes first, no matter which type of item was loaded first
+        to_english, to_local = Patterns(d["stats"], mods, d["lines"]), Patterns(back(d["stats"]), back(d["mods"] + gems), back(d["lines"]))
         tags = {squeeze(w[k]): squeeze(e[k]) for k in w if k.endswith("_TAG") and e.get(k)} | d["tags"]
         for a, b in gems:  # “Wirkungsbereich, Anhaltend, Physisch” ↔ “AoE, Sustained, Physical”
             x, y = _TAGS.split(a), b.split(", ")

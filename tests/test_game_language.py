@@ -71,6 +71,20 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(self.d.shown("Exalted Orb"), "Erhabene Sphäre")
         self.assertEqual(self.d.shown("Something else"), "Something else")
 
+    def test_the_type_of_item_that_was_loaded_first(self):
+        """In Thai “+11 to all Attributes” of an amulet was read as another modifier if a helmet was copied before it: one of theirs has this line, and eight more."""
+        helmets, amulets = (("+5 zu allen Attributen<br>Und noch eine Zeile", "+5 to all Attributes<br>And one more line"),), (("+(10-12) zu allen Attributen", "+(10-12) to all Attributes"),)
+        pages = dict(zip(("de/Helmets", "us/Helmets", "de/Amulets", "us/Amulets"), Lines.pages(*helmets) + Lines.pages(*amulets)))
+        for order in (("Helmets", "Amulets"), ("Amulets", "Helmets")):
+            d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": "de", "stats": [["+# zu allen Attributen", "+# to all Attributes of your Minions"]], "mods": [], "pages": []})
+            for page in order:
+                self.assertTrue(gl.load_type(d, page, lambda url: pages[url.removeprefix(gl.DB_URL)]))
+            stored = json.loads((gamedata.DIR / "language-de.json").read_text(encoding="utf-8"))
+            for x in (d, gl.Dictionary(stored)):
+                self.assertEqual(x.line("+11 zu allen Attributen")[0], "+11 to all Attributes", order)
+                self.assertEqual(x.line("Und noch eine Zeile"), ["And one more line"])
+            self.assertEqual({len(x) for x in stored["mods"]}, {2}, "1.15.0 reads this file after going back, and it only knows pairs")
+
     def test_bases_with_the_same_name(self):
         """The game has the same name for some bases, in Portuguese for example for Vaal Gloves and Vaal Mitts."""
         gloves = [["Vaal Gloves", 75, ["int"], {}, []], ["Vaal Mitts", 75, ["str"], {}, []], ["Fine Bracers", 45, ["dex"], {}, []], ["Refined Bracers", 54, ["dex"], {}, []]]
