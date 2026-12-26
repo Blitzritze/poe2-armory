@@ -915,6 +915,21 @@ def _above(lines: list[str]) -> list[tuple[str, str, int]]:
     return out
 
 
+def _reasons(lines: list[str], rxs: list[str]) -> set[int]:
+    """The bullets below the bullet of an item: “- **Market Boots**” and, further in, “- Thorny Cap is better”"""
+    out, above = set(), []  # the bullets this one stands below: [indent, whether it begins with a name]
+    for i, z in enumerate(lines):
+        if not re.match(_BULLET, z):
+            above = above if not z.strip() or z.startswith("  ") else []
+            continue
+        indent = len(z) - len(z.lstrip())
+        above = [x for x in above if x[0] < indent]
+        if any(named for _, named in above):
+            out.add(i)
+        above.append((indent, any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", z) for x in rxs)))
+    return out
+
+
 _ONLY_VERDICT = re.compile(rf"\*\*\s*({_WORDS})\s*(?:[:：]\s*\*\*|\*\*\s*[:：])", re.I)  # “**Weg:**”
 # “**Discard:** all seven. None has sockets …”. Group 2 is there if it is certain that all others are meant, not for “all rings” or “everything without sockets”
 _THINGS = r"(?:items?|ones|drops?|finds?|pieces?|things?|stuff|loot|gear|gegenständen?|funden?|teilen?|stücken?|sachen|dingen?)\b"
@@ -956,7 +971,10 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
     `taken`: lines with the verdict of an item, also if its name is not in a heading or something stands between them. Below there are its reasons."""
     rxs = [rx or name_rx(name), *others]
     lines = text.splitlines()
-    for z, above in zip(lines, _above(lines)):
+    reasons = _reasons(lines, rxs)
+    for i, (z, above) in enumerate(zip(lines, _above(lines))):
+        if i in reasons:
+            continue
         lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
         if lead or shared:
             top, before, number = above

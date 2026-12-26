@@ -640,6 +640,15 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:** Storm Crown (weak)\n- Murky Loop's resistances are better, it stays", ("Discard", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_reasons_further_in_below_a_name_in_a_list(self):
+        """“- Thorny Cap is better” below “- **Market Boots**” is a reason, not the next item of the list"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"**Discard:**\n1. **{b}**\n  - white\n  - {a} is better\n\n**Equip:**\n1. **{a}**\n  - {b} is weaker", ("Equip", "Discard")),
+                               (f"**Keep:**\n- {b}\n  - for Act 4\n  - {a}: more Life\n\n**Equip:**\n- {a}\n  - more Life", ("Equip", "Keep")),
+                               (f"**Weg:**\n- **{b}**\n    - **{a}** ist besser", (None, "Discard")),
+                               (f"**Discard:**\n- **Rings:**\n  - {a}: weak\n  - {b}: weak", ("Discard", "Discard"))):  # below the kind of item they are names
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_lists_with_wide_signs(self):
         """In Chinese and Japanese an AI writes “：”, “、” and “（）”. An item in such brackets got the verdict of the one in front of them, and a list sorted by
         the kind of item was only read with “:” and “,”."""
