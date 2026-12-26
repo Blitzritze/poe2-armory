@@ -60,6 +60,23 @@ class Files(unittest.TestCase):
         finally:
             shutil.rmtree(folder)
 
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_a_wrong_placeholder_is_named(self):
+        """The text has {0}, its translation {7}. The page took the whole message for the value and translated it again and again. The tool broke off at the same place and could not say which line is wrong."""
+        folder, key, out = Path(tempfile.mkdtemp()), "Language of the game: {0}", io.StringIO()
+        try:
+            for name in ("de.json", "fr.json"):
+                shutil.copy2(ROOT / "_app/static/languages" / name, folder)
+            d = json.loads((folder / "fr.json").read_text(encoding="utf-8"))
+            d["server"][key] = "Langue du jeu : {7}"
+            (folder / "fr.json").write_text(json.dumps(d), encoding="utf-8")
+            with mock.patch.object(tool, "LANGUAGES", folder), contextlib.redirect_stdout(out):
+                self.assertEqual(tool.check(), 1)
+            self.assertIn(f"placeholder that the source does not have: {key}\n", out.getvalue())
+            self.assertTrue(out.getvalue().endswith("\n1 problem(s).\n"), out.getvalue()[-200:])
+        finally:
+            shutil.rmtree(folder)
+
     def test_words_that_the_game_writes_on_items(self):
         """Whoever plays in their own language reads the word that stands on the item, not the English one or another translation of it."""
         german = translation.catalog("de")
