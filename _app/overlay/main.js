@@ -271,8 +271,8 @@ ipcMain.handle('ov:room', (e, d) => {
 // Quest tracker: open permanent rewards of the act, like the quest log in the game. Can be moved (header) and dismissed
 // (until the next area with an open reward), never takes the focus, only visible while the game is in front.
 const TRACKER_WIDTH = 340;
-// A remembered place can be on a screen that is gone by now
-const canBeReached = b => { const a = screen.getDisplayMatching(b).workArea; return b.x < a.x + a.width - 60 && b.x + b.width > a.x + 60 && b.y >= a.y - 10 && b.y < a.y + a.height - 40; };
+// A remembered place can be on a screen that is gone by now. On top of the taskbar is fine, the windows of the overlay lie above it
+const canBeReached = b => { const a = screen.getDisplayMatching(b).bounds; return b.x < a.x + a.width - 60 && b.x + b.width > a.x + 60 && b.y >= a.y - 10 && b.y < a.y + a.height - 40; };
 function trackerDefault(rect) {
   const d = rect
     ? screen.getDisplayMatching({ x: rect[0], y: rect[1], width: rect[2] - rect[0], height: rect[3] - rect[1] })

@@ -819,17 +819,28 @@ class Overlay(Page):
             console.log(JSON.stringify(used));""")
         self.assertEqual([shown[0], *(x and x["texts"]["Close"][-7:] for x in shown[1:])], ["fr", "fr.json", "de.json"])
 
+    TRACKER = """
+        const SCREENS = [{ x: 0, y: 0, width: 1920, height: 1080 }, { x: 1920, y: 0, width: 2560, height: 1440 }].slice(0, given.screens), at = (a, x, y) => x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height;
+        const display = a => ({ bounds: a, workArea: { ...a, y: a.y + (given.taskbar === 'top' ? 40 : 0), height: a.height - 40 } });
+        const screen = { getPrimaryDisplay: () => display(SCREENS[0]), getDisplayMatching: r => display(SCREENS.find(a => at(a, r.x + r.width / 2, r.y + r.height / 2)) || SCREENS[0]) };
+        const settings = { tracker_pos: given.pos }, path = { join: String }, __dirname = '', L = x => x, baseUrl = () => ''; let trackerWin, trackerHeight = 160, made;
+        class BrowserWindow { constructor(o) { made = [o.x, o.y]; this.webContents = { setWindowOpenHandler() {}, on() {} }; } setAlwaysOnTop() {} on() {} loadURL() { return Promise.resolve(); } }
+        createTracker([0, 0, 1920, 1080]);
+        return made;"""
+
+    def tracker(self, *cases) -> list:
+        """Where it appears, for each (number of screens, remembered place, where the taskbar is)"""
+        return self.run_page("../overlay/main.js", ["TRACKER_WIDTH", "canBeReached", "trackerDefault", "createTracker"], self.TRACKER, *({"screens": n, "pos": pos and {"x": pos[0], "y": pos[1]}, "taskbar": bar} for n, pos, bar in cases))
+
     def test_the_quest_tracker_on_a_screen_that_is_gone(self):
         """It was put back to where it had been, also if nobody could see it there. It was switched on, and still it was not there."""
-        shown = self.run_page("../overlay/main.js", ["TRACKER_WIDTH", "canBeReached", "trackerDefault", "createTracker"], """
-            const SCREENS = [{ x: 0, y: 0, width: 1920, height: 1040 }, { x: 1920, y: 0, width: 2560, height: 1400 }].slice(0, given.screens), at = (a, x, y) => x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height;
-            const screen = { getPrimaryDisplay: () => ({ workArea: SCREENS[0] }), getDisplayMatching: r => ({ workArea: SCREENS.find(a => at(a, r.x + r.width / 2, r.y + r.height / 2)) || SCREENS[0] }) };
-            const settings = { tracker_pos: given.pos }, path = { join: String }, __dirname = '', L = x => x, baseUrl = () => ''; let trackerWin, trackerHeight = 160, made;
-            class BrowserWindow { constructor(o) { made = [o.x, o.y]; this.webContents = { setWindowOpenHandler() {}, on() {} }; } setAlwaysOnTop() {} on() {} loadURL() { return Promise.resolve(); } }
-            createTracker([0, 0, 1920, 1080]);
-            return made;""", *({"screens": n, "pos": pos} for n, pos in ((1, None), (1, {"x": 300, "y": 400}), (2, {"x": 2500, "y": 200}), (1, {"x": 2500, "y": 200}), (1, {"x": 300, "y": 1100}))))
         usual = [1550, 229]
-        self.assertEqual(shown, [usual, [300, 400], [2500, 200], usual, usual])
+        self.assertEqual(self.tracker(*((n, pos, "bottom") for n, pos in ((1, None), (1, (300, 400)), (2, (2500, 200)), (1, (2500, 200)), (1, (300, 1100))))), [usual, [300, 400], [2500, 200], usual, usual])
+
+    def test_the_quest_tracker_on_top_of_the_taskbar(self):
+        """It lies above the taskbar, so you can put it there. With the taskbar at the top of the screen it jumped away at every start."""
+        places = [(1500, 0), (1500, 12), (300, 1035)]
+        self.assertEqual(self.tracker(*((1, pos, bar) for bar in ("top", "bottom") for pos in places)), [list(pos) for pos in places] * 2)
 
 
 class OverlayPanel(Page):
