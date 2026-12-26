@@ -7319,6 +7319,7 @@ def main():
     without_overlay = not args.no_overlay and os.name == "nt" and not start_overlay()
     if not args.no_browser or without_overlay:
         webbrowser.open(url)
+    updates.it_runs(BASE)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

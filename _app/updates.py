@@ -7,7 +7,8 @@ What happens on “Update now”:
 3. The new files are put in place. Python and Electron (_programs) are only replaced if their version has changed, next to the old ones.
 4. A small program (this file, as a copy) waits until the app has quit and starts the new version. If it does not answer, the old files come
    back and the old version starts again.
-If the PC is switched off during step 3, the next start puts the old files back, see repair().
+If the PC is switched off during step 3, the next start puts the old files back. If that happens during step 4, nobody waits for the new version any more:
+if it does not run at the next start either, the start after it puts the old files back. See repair().
 
 Only the standard library, because step 4 and repair() run without the rest of the app.
 """
@@ -310,6 +311,8 @@ def restore(base: Path) -> None:
 
 
 def _restore(base: Path, then: str = "restored") -> None:
+    with contextlib.suppress(OSError):  # first of all, so that the next start goes on with it. On a full disk there is only room for it after the next line
+        _state(base, step="restoring", then=then)
     discard(base)
     s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
     first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
@@ -336,9 +339,11 @@ def _complete(base: Path, version: str | None) -> bool:
 def repair(base: Path) -> str | None:
     """At every start, before the rest of the app is loaded: was the PC switched off while an update replaced the files? Then there is a mixture of two versions.
     Everything goes back to the old one, and the update is offered again. If only the last step was missing, it is made up for.
+    The same if the new version has been started before and did not get as far as it_runs(): if somebody still waited for it, the old one would be back by now.
     → “restart”: this process has loaded files that have been replaced. “busy”: another process is at it. Otherwise None."""
     try:
-        if _state(base).get("step") not in ("replacing", "restoring"):
+        found = _state(base)
+        if found.get("step") not in ("replacing", "restoring") and not _not_confirmed(found):
             return None
         loaded = lambda: ([p.read_bytes() if (p := base / f).exists() else None for f in LAST], current_programs(base))  # noqa: E731
         before = loaded()
@@ -351,11 +356,29 @@ def repair(base: Path) -> str | None:
                 _state(base, step="done")
             elif s.get("step") in ("replacing", "restoring"):
                 _restore(base, s.get("then", "interrupted") if s["step"] == "restoring" else "interrupted")
-            else:
+            elif found["step"] in ("replacing", "restoring"):
                 return "busy"  # it was not interrupted, another Armory was just installing it and goes on by itself
+            elif s.get("step") == "replaced":  # this is the first start of the new version
+                _state(base, step="starting", since=time.time())
+            elif s.get("step") == "starting" and abs(time.time() - s.get("since", 0)) > START_S:  # before that, the first start can still be on its way
+                _restore(base, "interrupted")
         return "restart" if loaded() != before else None
     except (OSError, RuntimeError):
         return None  # the next start tries it again
+
+
+def _not_confirmed(s: dict) -> bool:
+    """The new files are in place, but nobody has said yet that they run. If it is another version that runs now, somebody has unpacked it over them: nothing goes back then."""
+    return s.get("step") in ("replaced", "starting") and s.get("to") == VERSION
+
+
+def it_runs(base: Path) -> None:
+    """The new version runs, so the update is done. The small program that waits for it says so, and the app itself too, because the PC can have been switched off meanwhile."""
+    with contextlib.suppress(OSError, RuntimeError):
+        if _not_confirmed(_state(base)):
+            with _alone(base, 5):
+                if _not_confirmed(_state(base)):
+                    _state(base, step="done", message="")
 
 
 def start_again(base: Path) -> None:
@@ -440,7 +463,7 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
     end = time.time() + patience
     while time.time() < end:
         if _answers(port) == version:
-            _state(base, step="done", message="")
+            it_runs(base)
             return True
         if p.poll() is not None:
             break

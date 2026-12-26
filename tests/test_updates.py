@@ -183,7 +183,7 @@ class Installing(unittest.TestCase):
             updates._put = real
         self.assertEqual(self.content(), self.before)
 
-    def killed(self, at: int, root: Path) -> bool:
+    def killed(self, at: int, work) -> bool:
         """The PC is switched off before the step with this number. False if there are fewer steps."""
         class Off(BaseException):
             pass
@@ -196,9 +196,10 @@ class Installing(unittest.TestCase):
                 return real(*a, **k)
             return run
         with mock.patch.multiple(updates, _put=step(updates._put), _state=step(updates._state), _copy=step(updates._copy)), \
-                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)), mock.patch.object(updates.os, "replace", step(updates.os.replace)):
+                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)), mock.patch.object(updates.os, "replace", step(updates.os.replace)), \
+                mock.patch.object(updates.shutil, "rmtree", step(shutil.rmtree)):
             try:
-                updates.put_in_place(self.base, root)
+                work()
             except Off:
                 return True
         return False
@@ -212,7 +213,7 @@ class Installing(unittest.TestCase):
             shutil.rmtree(self.base)
             shutil.copytree(fresh, self.base)
             root = updates.unpack(self.package(new, "p2"), self.base / updates.WORK / "new")
-            if not self.killed(at, root):
+            if not self.killed(at, lambda: updates.put_in_place(self.base, root)):
                 break
             before, server = self.content(), (self.base / "_app/server.py").read_text()
             again = updates.repair(self.base)
@@ -264,6 +265,43 @@ class Installing(unittest.TestCase):
         self.assertEqual(count[0], "server.py", "with the old one the next start can go on")
         updates.repair(self.base)
         self.assertEqual((self.content(), updates.failed(self.base)), (self.before, "1.1.0"), "this version does not start, so it is not offered again")
+
+    def test_switched_off_at_every_step_back(self):
+        """The new version does not start, and the PC is switched off while the old files are being put back. After two more starts at the latest they are there."""
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new"))
+        installed, at = self.dir / "installed", 0
+        shutil.copytree(self.base, installed)
+        while self.killed(at, lambda: updates.restore(self.base)):
+            for later in (0, 1000):
+                with mock.patch.object(updates.time, "time", lambda: 1.8e9 + later), mock.patch.object(updates, "VERSION", "1.1.0"):
+                    updates.repair(self.base)
+            self.assertEqual(self.content(), self.before, at)
+            at += 1
+            shutil.rmtree(self.base)
+            shutil.copytree(installed, self.base)
+        self.assertGreater(at, 10)
+
+    def test_nobody_waits_for_the_new_version_any_more(self):
+        """The PC is switched off after the files are replaced. The next start shows whether the new version runs, and if it does not, the start after it goes back."""
+        for runs in (False, True):
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            new = self.content()
+            with mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertIsNone(updates.repair(self.base))
+                if runs:
+                    updates.it_runs(self.base)
+                    self.assertTrue(updates.result(self.base)["ok"])
+                self.assertIsNone(updates.repair(self.base), "a second click right behind the first one")
+            self.assertEqual(self.content(), new)
+            with mock.patch.object(updates.time, "time", lambda: 4e9):
+                self.assertIsNone(updates.repair(self.base), "another version has been unpacked over it")
+                self.assertEqual(self.content(), new)
+                with mock.patch.object(updates, "VERSION", "1.1.0"):
+                    self.assertEqual(updates.repair(self.base), None if runs else "restart")
+            self.assertEqual(self.content(), new if runs else self.before)
+            if not runs:
+                self.assertTrue(updates.result(self.base)["interrupted"])
+                self.assertIsNone(updates.failed(self.base), "it is offered again")
 
     def test_a_second_start_waits_for_the_update(self):
         updates._state(self.base, step="replacing", to="1.1.0")
@@ -332,7 +370,7 @@ server.handle_request()
         ended.wait()
         updates._state(self.base, step="replaced", to="1.1.0")
         for args in ([], ["--port", "8737"]):
-            with self.subTest(args):
+            with self.subTest(args), mock.patch.object(updates, "VERSION", "1.1.0"):
                 self.assertTrue(updates.wait_and_start(self.base, port, "1.1.0", ended.pid, args, patience=15))
         self.assertEqual(updates.result(self.base)["ok"], True)
 
