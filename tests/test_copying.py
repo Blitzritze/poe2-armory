@@ -265,6 +265,19 @@ class Replaced(unittest.TestCase):
         self.answers("### New Ring\n**Equip**\n- 生命 +72\n\n**Keep：** Old Ring（冰冷抗性較高（第四章）），Other Belt（備用）")  # the signs of a Chinese or Japanese answer
         self.assertEqual([server.replaced_advice("New Ring", x) for x in ("Old Ring", "Other Belt")], ["(2026-12-19 10:00)\n**Keep**: 冰冷抗性較高（第四章）", "(2026-12-19 10:00)\n**Keep**: 備用"])
 
+    def test_the_reason_is_the_one_for_keeping_it(self):
+        """The first bracket behind the name can be one of the reasons for the new ring."""
+        why, equip = "cold resistance for Act 4", "### New Ring\n**Equip**\n- +72 Life"
+        for text in (f"### New Ring\n**Equip** instead of Old Ring (12 Life, 20% Fire Resistance)\n\n**Keep:** Old Ring ({why})", f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:** Old Ring ({why})",
+                     f"{equip}\n- Ersetzt Old Ring (Ring 1)\n\n**Aufheben:** Old Ring ({why})", f"{equip}\n- better than Old Ring (only 12 Life)\n\n### Old Ring\n**Keep**\n- {why}", f"{equip}\n\n### Old Ring (Ring 1)\n**Keep**\n- {why}",
+                     f"{equip}\n\n### Old Ring\n**Keep** – {why}\n\n**Discard:** all others", f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:**\n- Old Ring ({why})", f"{equip}\n\n**Old Ring** (Ring 1)\n**Keep**\n- {why}",
+                     f"{equip}\n- Old Ring (only 12 Life) is weaker\n\n**Keep:** Other Belt (base), Old Ring ({why})\n\n**Next steps:** put on New Ring instead of Old Ring (Ring 1)."):
+            with self.subTest(text):
+                self.answers(text)
+                self.assertIn(server.replaced_advice("New Ring", "Old Ring"), [f"(2026-12-19 10:00)\n**Keep**: {x}{why}" for x in ("", "- ")])
+        self.answers(f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:**\n- Old Ring: {why}\n- Other Belt: a good base")
+        self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), f"(2026-12-19 10:00)\n**Keep**: Old Ring: {why}")
+
     def test_only_the_latest_answer_counts(self):
         self.answers("### Old Ring\n**Keep**\n- for later", "### New Ring\n**Equip** (instead of Old Ring)\n- better")
         self.assertIsNone(server.replaced_advice("New Ring", "Old Ring"), "the old Keep was about something else")

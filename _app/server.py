@@ -1554,12 +1554,35 @@ def replaced_advice(new: str, old: str) -> str | None:
             return reason and f"({header[3:19]})\n**Keep**: {reason[:700]}"
         if verdicts[old] != "Keep":
             return None
-        # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item
-        rx = ai.name_rx(old, [new, *checked_items(header, new)])
-        m = re.search(rf"{rx}[*:：\s”“\"'`_]*[(（]((?:[^()（）]|[(（][^()（）]*[)）])*)[)）]", body)
-        reason = m[1] if m else next((z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
-        return f"({header[3:19]})\n**Keep**: {reason.strip()[:700]}"
+        return f"({header[3:19]})\n**Keep**: {_reason_to_keep(body, old, [new, *checked_items(header, new)])[:700]}"
     return None
+
+
+def _reason_to_keep(body: str, name: str, others: list[str]) -> str:
+    """“**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item. “Better than Victory Nails (12 Life)” is said about the new one."""
+    rx, lines, point = ai.name_rx(name, others), body.splitlines(), r"\s*(?:[-*•]|\d+[.)])\s+"
+    verdict = rf"^\W*(?:[^\W\d_][^\n:：]{{0,38}}[:：]\W*)?(?:{translation.verdict_group(waystones=True)})\W*"
+    keep = lambda z: any(translation.canonical(t[1]) == "Keep" for t in _VERDICT.finditer(z))
+    named = [k for k, z in enumerate(lines) if re.search(rx, ai.without_brackets(z))]
+
+    # The line that says it, or a point of the list below “**Keep:**”. The last one, because the AI is asked for it at the end
+    own, line = ai.section(body, name, others).splitlines(), ""
+    for k in named:
+        above = next((z.strip() for z in reversed(lines[:k]) if z.strip() and not re.match(point, z)), "")
+        if lines[k] not in own[:1] and (keep(lines[k]) or lines[k] not in own and re.match(rf"{point}\W*{rx}", lines[k]) and _VERDICT.match(above) and keep(above)):
+            line = lines[k]
+    # “### Old Ring”, “**Keep**”, “- cold resistance for Act 4”, or the name without a heading
+    alone = [k for k in named if re.fullmatch(rf"[\W\d_]*{rx}\W*", ai.without_brackets(lines[k]))]
+    below, text = [], (own or lines[alone[-1]:] if own or alone else [])[1:]
+    for before, z in zip(["", *text], text):
+        if re.match(r"\s*(?:---|#)", z) or below and (_VERDICT.match(z.strip()) or z.strip() and not before.strip() and not re.match(point, z)):
+            break  # “**Discard:** all others”, or another paragraph
+        z = re.sub(verdict, "", z, flags=re.I) if keep(z) else z
+        below += [z] if re.search(r"\w", z) else []
+
+    line = line or (lines[named[-1]] if named and not below else "")
+    m = re.search(rf"{rx}[*:：\s”“\"'`_]*[(（]((?:[^()（）]|[(（][^()（）]*[)）])*)[)）]", line)
+    return (m[1] if m else "\n".join(below) or re.sub(rf"^{point}", "", line)).strip()
 
 
 def keep_replaced(old: str, new: str) -> None:
