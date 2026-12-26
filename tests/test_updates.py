@@ -17,6 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
+import server  # noqa: E402
 import updates  # noqa: E402
 
 LOG = """# Changelog
@@ -325,6 +326,55 @@ server.handle_request()
             with self.subTest(args):
                 self.assertTrue(updates.wait_and_start(self.base, port, "1.1.0", ended.pid, args, patience=15))
         self.assertEqual(updates.result(self.base)["ok"], True)
+
+    def test_a_failed_update_leaves_nothing_behind(self):
+        """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""
+        archive = self.package(self.NEW, change=lambda m: m["files"].update({"_app/missing.py": "0" * 64}))
+        info = {"programs": "p1", "app": {"name": "small.zip"}, "full": {"name": "big.zip"}}
+
+        def full(url, target, entry, progress):
+            self.write(target, "the first half")
+            raise OSError(28, "No space left on device")
+
+        def incomplete(url, target, entry, progress):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(archive, target)
+
+        def at_once(target, daemon):
+            return mock.Mock(start=target)
+        for download, reason in ((full, "No space left on device"), (incomplete, "The package is incomplete: _app/missing.py")):
+            with self.subTest(reason), mock.patch.object(server, "BASE", self.base), mock.patch.object(updates, "download", download), \
+                    mock.patch.object(server.threading, "Thread", at_once), mock.patch.object(server.translation, "report"), \
+                    mock.patch.dict(server.UPDATE, step=None, error=None, found={"version": "1.1.0", "files": {"small.zip": ""}, "info": info}):
+                server.install_update()
+                self.assertIn(reason, server.UPDATE["error"])
+                self.assertIsNone(server.UPDATE["step"])
+            self.assertEqual([p.name for p in (self.base / updates.WORK).rglob("*") if p.is_file()], [])
+            self.assertEqual(self.content(), self.before)
+
+    def test_going_back_on_a_full_disk(self):
+        """The disk gets full while the files are being replaced, or the PC is switched off at that moment. Going back needs room as well."""
+        class Off(BaseException):
+            pass
+
+        def copy(source, target):
+            if target.suffix == ".update":  # the backup is complete, now the files are replaced
+                if replaced[1:] and root.exists():
+                    target.write_text("half of it")
+                    raise error
+                replaced.append(target)
+            real(source, target)
+        real, full = updates._copy, OSError(28, "No space left on device")
+        for error in (full, Off()):
+            replaced, root = [], updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new")
+            with self.subTest(error), mock.patch.object(updates, "_copy", copy):
+                with self.assertRaises(type(error)):
+                    updates.put_in_place(self.base, root)
+                if error is not full:
+                    self.assertNotEqual(self.content(), self.before)
+                    error = full
+                    updates.repair(self.base)
+                self.assertEqual(self.content(), self.before)
 
     def test_folder_from_git(self):
         self.assertEqual(updates.kind(self.base), "package")

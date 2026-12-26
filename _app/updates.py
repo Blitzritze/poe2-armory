@@ -202,8 +202,8 @@ def _put(source: Path, target: Path) -> None:
             _copy(source, tmp)
             os.replace(tmp, target)
             return
-        except PermissionError:
-            if attempt == 9:
+        except OSError as e:
+            if attempt == 9 or not isinstance(e, PermissionError):
                 tmp.unlink(missing_ok=True)
                 raise
             time.sleep(0.3)
@@ -310,6 +310,7 @@ def restore(base: Path) -> None:
 
 
 def _restore(base: Path, then: str = "restored") -> None:
+    discard(base)
     s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
     first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
     for p in [p for p in first if p.is_file()] + [p for p in sorted(backup.rglob("*")) if p.is_file() and p not in first]:
@@ -363,12 +364,17 @@ def start_again(base: Path) -> None:
     sys.exit(p.wait() if window else 0)  # the console window belongs to this process
 
 
+def discard(base: Path) -> None:
+    """What an update has loaded. As long as it is there, a full disk stays full: the app could not save anything, and the old files could not be put back."""
+    for p in (base / WORK / "new", base / WORK / "download"):
+        shutil.rmtree(p, ignore_errors=True)
+
+
 def tidy_up(base: Path) -> None:
     """After a successful start: the download and programs that are no longer used."""
     if kind(base) == "git" or not (base / WORK).is_dir() or _state(base).get("step") not in ("done", "restored", "interrupted"):
         return
-    for p in (base / WORK / "new", base / WORK / "download"):
-        shutil.rmtree(p, ignore_errors=True)
+    discard(base)
     if now := current_programs(base):
         for p in (base / PROGRAMS).iterdir():
             if p.is_dir() and p.name != now and p.resolve() not in Path(sys.executable).resolve().parents:

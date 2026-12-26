@@ -5829,6 +5829,7 @@ def install_update() -> None:
             time.sleep(1.5)  # so that the page still gets this step
             os._exit(0)
         except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
+            updates.discard(BASE)
             translation.report(f"Update failed: {e}")
             UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {e}")
     threading.Thread(target=run, daemon=True).start()
