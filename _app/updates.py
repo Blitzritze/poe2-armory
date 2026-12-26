@@ -462,7 +462,7 @@ def restart(base: Path, port: int, version: str, args: list[str]) -> None:
     helper = base / WORK / "restart.py"
     shutil.copyfile(Path(__file__), helper)
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen([sys.executable, "-X", "utf8", str(helper), str(base), str(port), version, str(os.getpid()), *args],
+    subprocess.Popen([sys.executable, "-X", "utf8", str(helper), str(base), str(port), version, str(os.getpid()), *args], env={**os.environ, "ARMORY_STARTED_IN": os.getcwd()},
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True)
 
 
@@ -491,7 +491,9 @@ def _start(base: Path, args: list[str]) -> subprocess.Popen:
     if programs and base / PROGRAMS / programs not in python.parents:  # another one would do for now, but the starter finds none the next time
         raise FileNotFoundError(str(base / PROGRAMS / programs))
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    return subprocess.Popen([str(python), "-X", "utf8", str(base / "_app/server.py"), *args], stdin=subprocess.DEVNULL,
+    # A path like “--base characters” counts from the folder in which the app was started. Up to 1.15.0 restart() does not say which one it is, and the app was always started in _app again
+    folder = os.environ.get("ARMORY_STARTED_IN") or str(base / "_app")
+    return subprocess.Popen([str(python), "-X", "utf8", str(base / "_app/server.py"), *args], cwd=folder, stdin=subprocess.DEVNULL,
                             stdout=None if os.name == "nt" else subprocess.DEVNULL, stderr=None if os.name == "nt" else subprocess.DEVNULL, creationflags=flags, close_fds=True)
 
 
