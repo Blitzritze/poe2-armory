@@ -362,7 +362,7 @@ def repair(base: Path) -> str | None:
                 for f in s.get("gone") or []:
                     if allowed(f):
                         (base / f).unlink(missing_ok=True)
-                _state(base, step="done")
+                _state(base, step="starting", since=time.time())  # this is its first start: nobody has seen it run yet
             elif s.get("step") in ("replacing", "restoring"):
                 _restore(base, s.get("then", "interrupted") if s["step"] == "restoring" else "interrupted")
             elif found["step"] in ("replacing", "restoring"):

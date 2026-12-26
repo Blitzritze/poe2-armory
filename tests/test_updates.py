@@ -205,8 +205,15 @@ class Installing(unittest.TestCase):
                 return True
         return False
 
+    def start(self, seconds: float) -> str | None:
+        """The app is started so many seconds after the update. As in server.py: with the version that is there, before anything else"""
+        code = self.base / "_app/updates.py"
+        version = "1.1.0" if code.exists() and code.read_text() == "new" else updates.VERSION
+        with mock.patch.object(updates.time, "time", lambda: 1.8e9 + seconds), mock.patch.object(updates, "VERSION", version):
+            return updates.repair(self.base)
+
     def test_switched_off_at_every_step(self):
-        """There is never a mixture of two versions after the next start."""
+        """There is never a mixture of two versions after the next start, and a new version that does not run does not stay."""
         new = {**self.NEW, "_app/updates.py": "new", "_programs/p2/python/python.exe": "2"}
         fresh, seen, at = self.dir / "fresh", [], 0
         shutil.copytree(self.base, fresh)
@@ -217,21 +224,23 @@ class Installing(unittest.TestCase):
             if not self.killed(at, lambda: updates.put_in_place(self.base, root)):
                 break
             before, server = self.content(), (self.base / "_app/server.py").read_text()
-            again = updates.repair(self.base)
-            result, now = updates.result(self.base), {k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}  # tidy_up() removes these
-            if result and result["ok"]:
+            again, now = self.start(0), self.content()
+            complete = updates._state(self.base).get("step") == "starting"
+            if complete:
                 self.assertEqual((server, now["_app/added.py"], now["_app/updates.py"], "_app/gone.py" in now, updates.current_programs(self.base)), ("new", "new", "new", False, "p2"), at)
-                self.assertIsNone(again, "it runs with the right files already")
-            else:
-                self.assertEqual((now, updates.current_programs(self.base)), (self.before, "p1"), at)
-                self.assertEqual(again, "restart" if before.get("_app/server.py") != now["_app/server.py"] or before.get("_app/updates.py") != now.get("_app/updates.py") else None, at)
-                if result:
-                    self.assertTrue(result["interrupted"])
-                    self.assertIsNone(updates.failed(self.base), "the update is offered again")
-            self.assertIsNone(updates.repair(self.base), "only once")
-            seen.append(result and ("done" if result["ok"] else "back"))
+                self.assertIsNone(again, "it starts with the right files already")
+                self.assertIsNone(updates.result(self.base), "nobody has seen it run yet")
+                before, again = now, self.start(1000)  # it did not run
+            result, now = updates.result(self.base), {k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}  # tidy_up() removes these
+            self.assertEqual((now, updates.current_programs(self.base)), (self.before, "p1"), at)
+            self.assertEqual(again, "restart" if before.get("_app/server.py") != now["_app/server.py"] or before.get("_app/updates.py") != now.get("_app/updates.py") else None, at)
+            if result:
+                self.assertTrue(result["interrupted"])
+                self.assertIsNone(updates.failed(self.base), "the update is offered again")
+            self.assertIsNone(self.start(2000), "only once")
+            seen.append(result and ("complete" if complete else "back"))
             at += 1
-        self.assertEqual(sorted(set(seen), key=seen.index), [None, "back", "done"], seen)
+        self.assertEqual(sorted(set(seen), key=seen.index), [None, "back", "complete"], seen)
 
     def test_the_starter_always_finds_its_programs(self):
         """Switched off while the file that names them is being written. The starter reads it, and only a version that starts can put everything back."""
