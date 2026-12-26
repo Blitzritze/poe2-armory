@@ -121,6 +121,18 @@ class Start(Profiles):
         self.assertEqual((characters.set_up(self.base, None).name, self.list()), ("New character", "cNew character"))
 
 
+    def test_a_new_folder_with_the_name_of_one_that_is_gone(self):
+        """The only character is still called “New character”, as after every installation, and its folder is deleted by hand. The new one gets the same name."""
+        for n in "ABC":
+            shutil.move(self.base / n, self.bin / n)
+        for _ in range(2):
+            shutil.rmtree(characters.set_up(self.base, None))
+        characters.set_up(self.base, None)
+        self.assertEqual(self.list(), "New character")
+        with self.assertRaisesRegex(RuntimeError, "This is your only character"):
+            server.delete_profile("New character")
+
+
 class Create(Profiles):
     def setUp(self):
         super().setUp()
@@ -135,6 +147,15 @@ class Create(Profiles):
 
     def folders(self):
         return sorted(p.name for p in self.base.iterdir() if p.is_dir())
+
+    def test_the_name_of_a_folder_that_was_deleted_by_hand(self):
+        self.create()
+        shutil.rmtree(self.base / "Tamsin")
+        server.switch_profile("A")
+        self.create()
+        self.assertEqual(self.list(), "abcTamsin")
+        server.delete_profile("Tamsin")
+        self.assertEqual(self.list(), "Abc")
 
     def test_new_while_the_ai_is_working(self):
         server.STATUS["ai_active"] = True

@@ -8,6 +8,7 @@ from __future__ import annotations
 import ctypes
 import functools
 import json
+import os
 import re
 import shutil
 import sys
@@ -202,7 +203,10 @@ def rename_files(folder: Path) -> int:
 
 
 def index(base: Path) -> dict:
-    return _read_json(base / INDEX_NAME, {"active": None, "profiles": []})
+    """The list of the character folders, every one only once: a folder that was deleted by hand stays in it, and a new character can get the same name."""
+    d = _read_json(base / INDEX_NAME, {"active": None, "profiles": []})
+    d["profiles"] = list({os.path.normcase(p["folder"]): p for p in d["profiles"]}.values())
+    return d
 
 
 def write_index(base: Path, d: dict) -> None:
