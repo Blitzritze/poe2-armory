@@ -769,7 +769,11 @@ $('#sd-check').addEventListener('click', async e => {
 });
 $('#patch-check').addEventListener('click', async e => {
   e.target.disabled = true;
-  try { await api('/api/patch/check', {}); await poll(true); } catch (err) { showMessage(err.message); }
+  try {
+    const p = await api('/api/patch/check', {});
+    await poll(true);
+    if (p.error) showMessage(LS(p.error));  // with a new patch the tab only names that one
+  } catch (err) { showMessage(err.message); }
   e.target.disabled = false;
 });
 $('#patch-evaluate').addEventListener('click', async e => {

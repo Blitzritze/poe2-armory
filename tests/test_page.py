@@ -95,6 +95,16 @@ class Patches(Page):
             return [$('#patch-new').innerHTML.replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '), $('#settings-new').textContent, $('#patch-evaluate').hidden];""", None, {"name": "1.0.1", "time": "2026-12-23 22:00:00"})
         self.assertEqual(shown, [["Up to date · checked at 09:05", "", True], ["Up to date · checked at 09:05 1.0.1 comes on 2026-12-23 22:00:00", "", True]])
 
+    def test_the_check_says_why_it_did_not_work(self):
+        """The answer is the state of the patches, and this has an “error” of its own."""
+        said = self.run_page("app.js", ["api"], self.LISTENER + r"""
+            const window = { TOKEN: 't' }, WHOSE = {}, L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), LS = x => `translated: ${x}`, out = [], showMessage = t => out.push(t);
+            const poll = async () => { out.push('drawn'); }, box = {}, broken = given === 'broken';
+            let running = 0, gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
+            const fetch = async () => ({ ok: !broken, status: broken ? 500 : 200, json: async () => ({ new: [{ name: '1.0.1' }], error: given }) });
+            return listener('#patch-check', 'click')({ target: box }).then(() => [...out, box.disabled]);""", None, "poe2db.tw not reachable: timed out", "broken")
+        self.assertEqual(said, [["drawn", False], ["drawn", "translated: poe2db.tw not reachable: timed out", False], ["translated: broken", False]])
+
     def test_the_sign_is_for_what_has_changed(self):
         """A new player has not evaluated any patch yet. They can, but nothing new has come out for them."""
         shown = self.run_page("app.js", ["renderPatch"], """
