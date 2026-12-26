@@ -501,7 +501,7 @@ class Verdicts(unittest.TestCase):
                 self.assertEqual(ai.read_verdicts(text, names), dict(zip(names, (verdict, "Discard", "Discard"))))
         for text, expected in (("### Storm Crown\n**Equip**\n\n---\nMurky Loop is nice, too.\n\n**Discard:** all others", ("Equip", None, "Discard")),
                                ("**Storm Crown**: **Equip**\n\n**Discard:** all others. Murky Loop is the weakest.", ("Equip", "Discard", "Discard")),
-                               ("- **Equip**\n  - Storm Crown: +72 Life\n- **Discard**\n  - Murky Loop: no Life\n  - Old Rag: weak", (None, None, None)),
+                               ("- **Equip**\n  - Storm Crown: +72 Life\n- **Discard**\n  - Murky Loop: no Life\n  - Old Rag: weak", ("Equip", "Discard", "Discard")),
                                ("**Storm Crown**\n**Discard:** all three suffixes are weak", ("Discard", None, None)),
                                ("Storm Crown gives more Life.\n\n**Discard:** the rest", (None, None, None)),
                                ("**Storm Crown**\n- +72 Life\n\n**Discard:** the rest", (None, None, None))):
@@ -765,6 +765,28 @@ class Verdicts(unittest.TestCase):
             answer = f"### Storm Crown\n**Craft**\nDoom Hold is replaced by it.\nLightning Resistance falls to 44%.\n\n{end}"
             self.assertEqual(ai.read_verdicts(answer, names), {"Storm Crown": "Craft", "Doom Hold": None, "Murky Loop": "Discard", "Old Rag": "Discard"}, end)
         self.assertEqual(ai.read_verdicts("Doom Hold\n**Discard** (no Life): two better rings", names)["Doom Hold"], "Discard", "its own verdict")
+
+    def test_a_name_alone_with_its_verdict_below(self):
+        """“1. **Storm Crown** – Helmet” with “**Equip**” in the next line is like a heading. If one name of the list is missed, all others get the verdict of the
+        item before them."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for one, two in (("1. **{}** – Helmet", "\n**{}**\n- +72 Life\n\n"), ("**{}** (Ring 1)", "\n\n**{}**\n\n"), ("- **{}**", "\n\n**{}**\n- +72 Life\n\n"), ("**{}** – Body Armour", "\n\n→ **{}**\n+72 Life\n\n"),
+                         ("1. {}", "\n\n**{}:** +72 Life\n\n"), ("### {}", "\n**{}**\n- +72 Life\n\n"), ("**{}:** Helmet", "\n**{}** – +72 Life\n\n"), ("2) **{}**", "\nVerdict: **{}**\n\n")):
+            for end, last in (("", None), ("**Discard:** " + c, "Discard"), (f"### Discard\n- {c} (weak)", "Discard"), (f"**Ranking:**\n1. {b}\n2. {a}\n3. {c}", None), ("**Keep:** Old Cap (cold resistance for Act 4)", None)):
+                text = (one.format(a) + two.format("Equip") + one.format(b) + two.format("Buy") + end).strip()
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Buy", c: last}, text)
+
+    def test_names_alone_in_a_list(self):
+        """Below a verdict they are its list, whatever comes behind the list. In a ranking they say nothing."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, expected in ((f"**Discard:**\n1. {a}\n2. {b}\n\n**Keep:** Old Cap (cold resistance for Act 4)", ("Discard", "Discard", None)),
+                               (f"**Craft**\n1. {b}\n2. {a}\n\n**Discard**\n3. {c}", ("Craft", "Craft", "Discard")),
+                               (f"**Ranking:**\n1. {a}\n2. {b}\n3. {c}\n\n**Keep:** Old Cap (spare)", (None, None, None)),
+                               (f"**Use this:**\n1. {a}\n\n**Discard:**\n2. {b}\n3. {c}", (None, "Discard", "Discard")),
+                               (f"### Discard\n- {a} (weak)\n- {b}: no Life\n\n### Buy\n- {c}", ("Discard", "Discard", "Buy")),
+                               (f"- {a}: weak\n\n**Discard:**\n- {b}\n- {c}", (None, "Discard", "Discard")),
+                               (f"### {a}\n- With more Life it would be a **Buy**\n\n**Keep**\n\n**{b}**\n\n**Equip:** +72 Life", ("Keep", "Equip", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
     def test_the_old_item_at_the_end_is_not_the_one_above_it(self):
         """The app asks for “**Keep:** <old item> (reason)” at the end. That says nothing about the item in the sentence above it."""
