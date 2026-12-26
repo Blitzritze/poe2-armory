@@ -1197,6 +1197,37 @@ class Switches(Page):
             return [at('.switch input', 1), at('.switch input', 2), at('.switch input', 0), at('another control', 1)];""", 1)[0]
         self.assertEqual(shown, [True, True, False, False])
 
+    HEADER = r"""
+        const boxes = {}, el = () => ({ classList: { toggle() {} }, dataset: {}, style: {} }), $ = n => boxes[n] ??= el(), L = String, LS = String, esc = String, renderGearMode = () => {}, aiState = () => {}, said = [], showMessage = t => said.push(t);
+        const document = { activeElement: null }, saved = { act: 1, charm_slots: null }; let imagesLoading = false, instanceStart = 'a', S, refused = false;
+        const poll = () => { S = { char: { act: saved.act }, status: {}, instance: 'a', charm_slots: { chosen: saved.charm_slots } }; renderHeader(); }, api = async (path, d) => { if (refused) throw new Error('No space left on device'); Object.assign(saved, d); };
+        const handler = box => eval(code.match(new RegExp(`^\\$\\('${box}'\\)\\.addEventListener\\('change', (.*)\\);$`, 'm'))[1]);
+        const act = $('#act'), choose = (f, v) => { Object.assign(act, { value: v, blur() { document.activeElement = null; } }); document.activeElement = act; return f({ target: act }); };
+        poll();
+    """
+
+    def test_the_act(self):
+        """The field kept the focus after a choice and went on showing it when the game log said that you are in the next act. If the app does not answer, the choice goes back, too."""
+        shown = self.run_page("app.js", ["renderHeader", "saveChar"], self.HEADER + """
+            return (async () => {
+                const f = handler('#act'), shows = [];
+                await choose(f, '3'); shows.push(act.value);
+                saved.act = 4; poll(); shows.push(act.value);
+                act.value = '2'; poll(); shows.push(act.value);  // the arrow keys are faster than the answer
+                refused = true; await choose(f, '5'); shows.push(act.value, saved.act, said.length);
+                document.activeElement = null; saved.act = 6; poll(); return [...shows, act.value];
+            })();""", 1)[0]
+        self.assertEqual(shown, ["3", "4", "2", "4", 4, 1, "6"])
+
+    def test_the_charm_slots(self):
+        shown = self.run_page("app.js", ["renderHeader", "saveChar"], self.HEADER + """
+            let drawn = null; const renderCharmSlots = () => { drawn = S.charm_slots.chosen; };
+            return (async () => {
+                const f = handler('#charm-slots'); await choose(f, '2'); const before = drawn;
+                refused = true; await choose(f, '3'); return [before, saved.charm_slots, drawn, said.length];
+            })();""", 1)[0]
+        self.assertEqual(shown, [None, 2, 2, 1], "drawn again if it was not saved")
+
     HERE = """
         const boxes = {}, $ = n => boxes[n] ??= { innerHTML: '', addEventListener(name, f) { this.f = f; } }, L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), esc = String, said = [], document = { addEventListener() {} };
         const real = { on: given.on }, api = async (path, d) => { if (d && given.refused) throw new Error('No space left on device'); if (d) real.on = d.on ?? d.quests.beira; return { on: real.on }; }, showMessage = t => said.push(t);

@@ -253,7 +253,8 @@ function nameTip(name, rows) {
 // ---------- Header ----------
 function renderHeader() {
   const st = S.status;
-  if (document.activeElement !== $('#act')) $('#act').value = String(S.char.act);
+  const act = $('#act'), now = String(S.char.act);  // it keeps the focus after a choice, but has to follow when the game log says that you are in the next act
+  if (document.activeElement !== act || act.dataset.saved !== now) act.value = act.dataset.saved = now;
   const lg = $('#logger');
   lg.className = 'lamp' + (st.logger ? ' on' : '');
   lg.textContent = st.logger ? L('Logger') : L('Logger off');
@@ -272,7 +273,7 @@ function renderHeader() {
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
-$('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
+$('#act').addEventListener('change', async e => { if (!await saveChar({ act: +e.target.value })) e.target.value = String(S.char.act); });
 const copyMode = (what, box) => api(`/api/${what}/mode`, { on: box.checked }).catch(e => { showMessage(e.message); }).then(() => poll(true));  // then the switch shows what is on
 $('#vendor-mode').addEventListener('change', e => copyMode('vendor', e.target));
 $('#keep-mode').addEventListener('change', e => copyMode('keep', e.target));
@@ -360,7 +361,7 @@ function renderCharmSlots() {
     ` <span class="quiet small">${c.sources.map(x => `${esc(name(x))} +${x.n}`).join(' · ')}</span>` +
     (c.worn > c.count ? L`<div class="warning small">You are wearing ${c.worn} charms. Please choose the right number.</div>` : '');
 }
-$('#charm-slots').addEventListener('change', e => { e.target.blur(); saveChar({ charm_slots: +e.target.value || null }); });
+$('#charm-slots').addEventListener('change', async e => { e.target.blur(); if (!await saveChar({ charm_slots: +e.target.value || null })) renderCharmSlots(); });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
