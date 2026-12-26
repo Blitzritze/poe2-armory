@@ -500,6 +500,13 @@ class Verdicts(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected)
 
+    def test_a_tip_below_all_others(self):
+        """The AI is asked to say what is worth salvaging. The item is one of the others all the same, unless the tip says something else about it"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for tip, want in ((f"\nSalvage the {b}, it has quality.", "Discard"), (f"- {b} has a socket: salvage it", "Discard"), (f"\n**Next steps:** put on {a} instead of {b}.", "Discard"),
+                          (f"\nDen {b} zerlegen, er hat einen Sockel.", "Discard"), (f"\nKeep the {b} for act 4, it may fit then.", None), (f"\nHebe den {b} auf. Er passt später: Aufheben.", None)):
+            self.assertEqual(ai.read_verdicts(f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n{tip}", names), {a: "Equip", b: want, c: "Discard"}, tip)
+
     def test_a_verdict_on_something_else(self):
         """“**Keep** your old ring” in the section of an item, or one that does not hold: “not worth a **Buy**”."""
         names = ["Storm Crown", "Murky Loop"]

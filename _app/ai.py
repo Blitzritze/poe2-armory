@@ -1209,11 +1209,17 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         elif not section_of:
             now = {n for n in names if re.match(rf"{_SIGNS}{rx[n]}", z)} or (now if about and re.match(_BULLET, z) else set())
         about.append(now)
+    the_rest = next((i for i, z in enumerate(lines) if others and for_the_rest(z)), len(lines))
+
+    def tip(i: int, z: str) -> bool:
+        """Below “**Discard:** all others”: “Salvage the Murky Loop, it has quality”. It is still one of them, unless there is another verdict in that line."""
+        return i > the_rest and all(_verdict(t[1]) == others for t in re.finditer(rf"(?<![\w-])({_WORDS})", z, re.I))
+
     out = {}
     for n in names:
         rank, says = said[n]
         # Named somewhere, and not only compared with another one: something is said about it, only not what. So it is not one of the “others”
-        unclear = any((not about[i] or n in about[i]) and re.search(rx[n], z) and not FOR_ALL.match(z) for i, z in enumerate(clean))
+        unclear = any((not about[i] or n in about[i]) and re.search(rx[n], z) and not FOR_ALL.match(z) and not tip(i, z) for i, z in enumerate(clean))
         elsewhere = rank > 2 and (own[n] or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n], used) or enumeration(n) or sentence(n))
         out[n] = elsewhere or says or (None if unclear and not everyone else others)
     return out, sections
