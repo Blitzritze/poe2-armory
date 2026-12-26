@@ -186,6 +186,24 @@ class Installing(unittest.TestCase):
         self.assertEqual(self.content(), self.before)
         self.assertEqual((updates.result(self.base), updates.failed(self.base)), (None, None), "the reason has been said. It was never started, so nobody can say that it did not start")
 
+    def test_switched_off_after_an_error(self):
+        """A file was in use, and the PC was switched off while the old ones came back. Nobody could read the reason any more, so the next start says what has happened."""
+        root = updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new")
+        real, count = updates._put, []
+
+        def put(a, b):
+            count.append(b)
+            if len(count) == 3:
+                raise PermissionError("locked")
+            if len(count) == 5:
+                raise SystemExit
+            real(a, b)
+        with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
+            updates.put_in_place(self.base, root)
+        updates.repair(self.base)
+        self.assertEqual(self.content(), self.before)
+        self.assertTrue((updates.result(self.base) or {}).get("interrupted"), "nobody has been told")
+
     def killed(self, at: int, work) -> bool:
         """The PC is switched off before the step with this number. False if there are fewer steps."""
         class Off(BaseException):

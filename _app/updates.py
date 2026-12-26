@@ -344,9 +344,9 @@ def give_up(base: Path, placed: bool) -> None:
 
 def _restore(base: Path, then: str = "restored", **known) -> None:
     with contextlib.suppress(OSError):  # first of all, so that the next start goes on with it. On a full disk there is only room for it after the next line
-        _state(base, step="restoring", then=then, **known)
+        _state(base, step="restoring", then=then)
     discard(base)
-    s, backup = _state(base, step="restoring", then=then, **known), base / WORK / "backup"
+    s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
     first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
     for p in [p for p in first if p.is_file()] + [p for p in sorted(backup.rglob("*")) if p.is_file() and p not in first]:
         _put(p, base / p.relative_to(backup))
@@ -356,7 +356,7 @@ def _restore(base: Path, then: str = "restored", **known) -> None:
                 (base / name).unlink(missing_ok=True)
     if s.get("programs"):
         _use(base, s["programs"])
-    _state(base, step=then)
+    _state(base, step=then, **known)
 
 
 def _complete(base: Path, version: str | None) -> bool:
