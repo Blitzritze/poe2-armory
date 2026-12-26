@@ -6360,7 +6360,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/tree":
                 return self._json(tree_answer(q.get("target", [None])[0]))
             if u.path == "/api/tree/texts":
-                return self._json(tree_texts(load=True))
+                return self._json(tree_texts() or tree_texts(load=True))  # what is there, also if it is old. Newer ones are loaded at the start
             if u.path == "/api/pob-calc/tree":
                 return self._json(with_words(r := pob_tree(q.get("target", [None])[0]), *pob_words(r)))
             if u.path == "/api/pob-calc/swap":

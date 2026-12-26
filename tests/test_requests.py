@@ -83,6 +83,17 @@ class Pictures(unittest.TestCase):
             self.assertEqual(get("/api/icon?name=Orb7").status, 404, "nobody waits any more")
 
 
+class Tree(unittest.TestCase):
+    def test_it_does_not_wait_for_newer_texts(self):
+        """Once a week they are loaded anew. If the website did not answer, the tab stayed empty until the app had given up, although the old ones were there."""
+        there, loaded = {}, mock.Mock(return_value={"nodes": {"1": ["Neu", []]}})
+        with a_server(self) as get, mock.patch.object(server, "tree_texts", lambda load=False: loaded() if load else there):
+            self.assertEqual(json.loads(get("/api/tree/texts").content)["nodes"], {"1": ["Neu", []]}, "nothing is there yet")
+            there["nodes"] = {"1": ["Alt", []]}
+            self.assertEqual(json.loads(get("/api/tree/texts").content)["nodes"], {"1": ["Alt", []]})
+            loaded.assert_called_once()
+
+
 class Loot(unittest.TestCase):
     def test_an_item_copied_while_the_page_asks_is_not_forgotten(self):
         """The page loads the list again when its mark is another one. The mark was made after the list, so it already knew an item that was not in it."""
