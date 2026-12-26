@@ -1343,6 +1343,19 @@ class Folded(Page):
 
 
 class OneItem(Page):
+    def test_what_the_mark_of_a_tier_says(self):
+        """“P T3/10” has a sentence behind it, but it never came: the number of the line had the same name as what is known about the modifier."""
+        mod = {"kind": "prefix", "tier": 3, "flags": [], "lines": ["+40(35-49) to maximum Life"]}
+        known = {"fits": True, "tier": 3, "of": 10, "best": 3, "best_text": "", "next_from": 45}
+        two = ["+12(10-15) to Armour", "+9(6-12) to maximum Life"]
+        shown = self.run_page("app.js", ["range", "tierSentence", "itemHtml"], """
+            const esc = String, G = String, gameWord = String, withRange = String, unknownLine = String, rarityClass = () => '', L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x);
+            const item = { class: 'Rings', name: 'Doom Hold', ilvl: 40, properties: [], other: [], runes: [], skills: [], flags: [], mods: [given] };
+            return itemHtml(item).match(/<span class="tag[^]*?<\/span>/g);""",
+            {**mod, "info": known}, {**mod, "info": {**known, "next_from": None}}, {**mod, "info": {**known, "best": 2, "best_text": "+(50-59) to maximum Life"}, "lines": two}, {**mod, "info": {**known, "best": None}}, {**mod, "info": {**known, "fits": False}}, {**mod, "info": None})
+        self.assertEqual(shown, [['<span class="tag highest" title="Highest tier for item level 40, T2 needs item level 45">P T3/10</span>'], ['<span class="tag highest" title="Highest tier for item level 40 and overall">P T3/10</span>'],
+                                 ['<span class="tag" title="Up to T2 possible: +(50–59) to maximum Life">P T3/10</span>'], ['<span class="tag" title="Tier 3 of 10">P T3/10</span>'], ['<span class="tag">P T3</span>'], ['<span class="tag">P T3</span>']])
+
     def test_archiving_a_single_item(self):
         """It was “Move all 1 items to the archive?”."""
         question = re.search(r"askYesNo\((L`Move .+?`), L\(", (STATIC / "app.js").read_text(encoding="utf-8"))[1]

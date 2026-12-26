@@ -235,7 +235,7 @@ function itemHtml(it) {
     const i = m.info && m.info.fits ? m.info : null;
     const tag = [kind + (m.tier ? ' T' + m.tier + (i ? '/' + i.of : '') : ''), ...flags].filter(Boolean).join(' · ');
     const best = i && i.best === i.tier;
-    return m.lines.map((z, i) => `<div class="tt-mod ${m.kind} ${m.flags.join(' ')}">${unknownLine(G(z), withRange)}${i === 0 && tag ? `<span class="tag${best ? ' highest' : ''}"${i ? ` title="${esc(tierSentence(it, i))}"` : ''}>${esc(tag)}</span>` : ''}</div>`).join('');
+    return m.lines.map((z, n) => `<div class="tt-mod ${m.kind} ${m.flags.join(' ')}">${unknownLine(G(z), withRange)}${n === 0 && tag ? `<span class="tag${best ? ' highest' : ''}"${i ? ` title="${esc(tierSentence(it, i))}"` : ''}>${esc(tag)}</span>` : ''}</div>`).join('');
   };
   const impl = it.mods.filter(m => m.kind === 'implicit'), expl = it.mods.filter(m => m.kind !== 'implicit');
   if (impl.length) blocks.push(impl.map(modHtml).join(''));
