@@ -375,6 +375,9 @@ def repair(base: Path) -> str | None:
     → “restart”: this process has loaded files that have been replaced. “busy”: another process is at it. Otherwise None."""
     try:
         found = _state(base)
+        if found.get("step") in ("replacing", "restoring", "replaced", "starting") and VERSION not in (found.get("from", VERSION), found.get("to")):
+            _patiently((base / WORK / "state.json").unlink)  # somebody has unpacked another version over it by hand, so nothing of that update is needed any more
+            return None
         if found.get("step") not in ("replacing", "restoring") and not _not_confirmed(found):
             return None
         loaded = lambda: ([p.read_bytes() if (p := base / f).exists() else None for f in LAST], current_programs(base))  # noqa: E731
@@ -400,7 +403,7 @@ def repair(base: Path) -> str | None:
 
 
 def _not_confirmed(s: dict) -> bool:
-    """The new files are in place, but nobody has said yet that they run. If it is another version that runs now, somebody has unpacked it over them: nothing goes back then."""
+    """The new files are in place, but nobody has said yet that they run. If it is the old version that runs now, somebody has unpacked it over them: nothing goes back then."""
     return s.get("step") in ("replaced", "starting") and s.get("to") == VERSION
 
 
@@ -432,7 +435,8 @@ def discard(base: Path) -> None:
 
 def tidy_up(base: Path) -> None:
     """After a successful start: the download and programs that are no longer used, also if the app was quit while it was still loading."""
-    if kind(base) == "git" or not (base / WORK).is_dir() or _state(base).get("step") in ("replacing", "replaced", "starting", "restoring"):
+    s = _state(base)
+    if kind(base) == "git" or not (base / WORK).is_dir() or s.get("step") in ("replacing", "restoring") or _not_confirmed(s):
         return
     discard(base)
     if now := current_programs(base):

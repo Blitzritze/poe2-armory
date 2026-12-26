@@ -1,4 +1,5 @@
 """Updates: what is offered, what may be unpacked, and that everything can be undone. Nothing is loaded from the internet."""
+import contextlib
 import io
 import itertools
 import json
@@ -305,7 +306,7 @@ class Installing(unittest.TestCase):
                 self.assertIsNone(updates.repair(self.base), "a second click right behind the first one")
             self.assertEqual(self.content(), new)
             with mock.patch.object(updates.time, "time", lambda: 4e9):
-                self.assertIsNone(updates.repair(self.base), "another version has been unpacked over it")
+                self.assertIsNone(updates.repair(self.base), "the old version has been unpacked over it")
                 self.assertEqual(self.content(), new)
                 with mock.patch.object(updates, "VERSION", "1.1.0"):
                     self.assertEqual(updates.repair(self.base), None if runs else "restart")
@@ -313,6 +314,34 @@ class Installing(unittest.TestCase):
             if not runs:
                 self.assertTrue(updates.result(self.base)["interrupted"])
                 self.assertIsNone(updates.failed(self.base), "it is offered again")
+
+    def test_another_version_unpacked_by_hand(self):
+        """An update was interrupted, and somebody helps themselves with the newest package. The files of long ago must not come back over it."""
+        def put(a, b):
+            if b.name == "README.md" and ("backup" in a.parts) == (step == "restoring"):
+                raise SystemExit
+            real(a, b)
+        real = updates._put
+        for step in ("replacing", "restoring", "replaced"):
+            root = updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new")
+            with mock.patch.object(updates, "_put", put if step != "replaced" else real), contextlib.suppress(SystemExit):
+                updates.put_in_place(self.base, root)
+                if step == "restoring":
+                    updates.restore(self.base)
+            with self.subTest(step):
+                self.assertEqual(updates._state(self.base)["step"], step)
+                for f in ("_app/server.py", "_app/updates.py", "README.md", "_app/newest.py"):
+                    self.write(self.base / f, "newest")
+                content = self.content()
+                with mock.patch.object(updates, "VERSION", "1.2.0"):
+                    self.assertIsNone(updates.repair(self.base))
+                    updates.tidy_up(self.base)
+                    self.assertFalse((self.base / updates.WORK / "new").exists())
+                    updates.undo(self.base, placed=True)
+                    self.assertIsNone(updates.result(self.base))
+                self.assertEqual(self.content(), content)
+            self.tearDown()
+            self.setUp()
 
     def test_a_second_start_waits_for_the_update(self):
         updates._state(self.base, step="replacing", to="1.1.0")
@@ -454,11 +483,11 @@ server.handle_request()
     def test_tidying_up(self):
         """The app can have been quit while it was loading its very first update. While files are being replaced, everything is still needed."""
         loaded = ("_update/download/small.zip", "_update/new/PoE 2 Armory/_app/server.py", "_programs/p0/python/python.exe")
-        for step, stays in ((None, False), ("replacing", True), ("replaced", True), ("starting", True), ("restoring", True), ("restored", False), ("interrupted", False), ("done", False)):
+        for step, stays in ((None, False), ("replacing", True), ("replaced", True), ("starting", True), ("restoring", True), ("restored", False), ("interrupted", False), ("done", False), ("starting", False)):
             for f in loaded:
                 self.write(self.base / f, "x")
             if step:
-                updates._state(self.base, step=step)
+                updates._state(self.base, step=step, to=updates.VERSION if stays else "1.1.0")  # the last one: the old version has been unpacked over the new one
             updates.tidy_up(self.base)
             with self.subTest(step):
                 self.assertEqual([(self.base / f).exists() for f in loaded], [stays] * 3)
