@@ -28,9 +28,9 @@ function drawLoading() {
   const parts = [...LOADING.parts, ...(LOADING.tabs ? [LOADING.tabs] : [])], open = p => p.state === 'waiting' || p.state === 'working';
   const running = LOADING.running || LOADING.seen && parts.some(open), box = $('#loading');
   if (!running && LOADING.closed) LOADING.closed = LOADING.seen = false;  // the next time it is shown again
+  if (!running) LOADING.bar = null;  // and begins at zero
   if (LOADING.closed || !running && !LOADING.seen) return;  // whatever is over at once is not shown at all
   const now = parts.find(p => p.state === 'working') || parts.find(open), failed = parts.filter(p => p.state === 'failed').map(p => LS(p.name)), percent = running ? loadingBar(loadingPercent(parts)) : 100;
-  if (!running) LOADING.bar = null;
   $('#loading-title').textContent = running ? L`Loading ${percent}%` : failed.length ? L`Not loaded: ${failed.join(', ')}` : L('Everything is loaded');
   $('#loading-now').textContent = !running ? (failed.length ? L('The app tries again by itself.') : parts.filter(p => p.note).map(p => LS(p.note)).join(' ')) : !now ? '' : [LS(now.name), now.text ? LS(now.text) : loadingCount(now)].filter(Boolean).join(': ');
   box.classList.toggle('over', !running);
@@ -42,7 +42,8 @@ function drawLoading() {
   LOADING.seen = running;
   if (!running) LOADING.hide = setTimeout(hideLoading, failed.length || parts.some(p => p.note) ? 9000 : 3000);
 }
-$('#loading-close').addEventListener('click', e => { e.preventDefault(); LOADING.closed = true; $('#loading').hidden = true; });  // it must not fold the list as well
+// It must not fold the list as well. Closed while it says how it went, the next run is shown again
+$('#loading-close').addEventListener('click', e => { e.preventDefault(); LOADING.closed = LOADING.seen; $('#loading').hidden = true; });
 async function askLoading() {
   const d = await api('/api/loading').catch(() => null);
   LOADING.asking = !!d?.running;

@@ -452,6 +452,21 @@ class Shown(Page):
         self.assertEqual(self.draw([work, end, "later"], [work, failed], [end], [work, {"closed": True}, end, work], [{**work, "parts": [p("Quests", "waiting")], "tabs": None}]),
                          [[shown, ["Everything is loaded", ""], None], [shown, ["Not loaded: Images", "The app tries again by itself."]], [None], [shown, None, None, shown], [["Loading 0%", "Quests"]]])
 
+    def test_closed(self):
+        """× is about this run, no matter whether it still works or says how it went: the next one is shown again, from the beginning."""
+        work, end = {"running": True, "parts": [self.part("Images", "working", 1, 2)]}, {"running": False, "parts": [self.part("Images", "failed")]}
+        begin = {"running": True, "parts": [self.part("Images", "working", 1, 10)]}
+        r = self.run_page("loading.js", self.PARTS, self.WORDS + r"""
+            const boxes = {}, LOADING = { parts: [], running: false, tabs: null, seen: false, closed: false }, out = [], setTimeout = () => {}, clearTimeout = () => {};
+            const $ = s => boxes[s] ||= { hidden: s === '#loading', style: { setProperty() {} }, classList: { toggle() {} }, setAttribute() {} };
+            const close = eval(code.match(/^\$\('#loading-close'\)\.addEventListener\('click', (.*?)\);(?:  \/\/.*)?$/m)[1]);
+            for (const step of given) {
+              if (step === '×') close({ preventDefault() {} }); else { Object.assign(LOADING, step); drawLoading(); }
+              out.push($('#loading').hidden ? null : $('#loading-title').textContent);
+            }
+            return out;""", [work, end, "×", work, end], [work, "×", work, end, begin])
+        self.assertEqual(r, [["Loading 50%", "Not loaded: Images", None, "Loading 50%", "Not loaded: Images"], ["Loading 50%", None, None, None, "Loading 10%"]])
+
     def test_it_never_goes_back(self):
         """After a change of the character everything is calculated again. Only the next run begins at zero."""
         p = self.part
