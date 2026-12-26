@@ -259,6 +259,14 @@ class Quitting(unittest.TestCase):
         ollama.terminate.assert_called_once_with()
         self.assertEqual(gone, [0])
 
+    def test_it_ends_in_any_case(self):
+        """Windows can refuse to end another program. The app must not go on running because of that."""
+        gone, ollama = [], mock.Mock(poll=lambda: None, terminate=mock.Mock(side_effect=PermissionError(13, "Access is denied")))
+        with mock.patch.object(ai, "_OLLAMA_PROCESS", ollama), mock.patch.object(server.os, "_exit", gone.append), mock.patch.object(server.time, "sleep"), \
+                mock.patch.object(server.threading, "Thread", lambda target, daemon: mock.Mock(start=target)), contextlib.suppress(PermissionError):
+            server.quit_soon()
+        self.assertEqual(gone, [0])
+
 
 if __name__ == "__main__":
     unittest.main()
