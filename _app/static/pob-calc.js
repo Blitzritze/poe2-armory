@@ -121,7 +121,7 @@ function renderPobCalc(p) {
     const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(pobSay)].filter(Boolean);
     if (p.ok) r += `<details class="more" ${stayOpen('pob-settings')}><summary>${L('Settings and checks')}</summary>${toggle}` +
       L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
-    else if (notes.length) r += L`<details class="more"><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
+    else if (notes.length) r += L`<details class="more" ${stayOpen('pob-notes')}><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
   }
   if (p.on && !p.ok && !p.checking) r = `<h4 class="char-h">${L('Damage and the largest hits you survive')}</h4>` + r;
   box.innerHTML = r + '<div id="pob-message" class="small"></div>';

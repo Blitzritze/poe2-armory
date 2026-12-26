@@ -184,7 +184,7 @@ function renderGuideGear() {
     ? `<div class="quiet small">${esc(LS(g.source || ''))}</div>` +
       `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(G(s.item || ''))}</span>${levelNote(s.levels)}` +
         (s.values.length ? `<div class="small">${s.values.map(z => esc(G(z))).join(' · ')}</div>` : '') + buildOptional(s.optional) + buildNote(s.note) + '</div>').join('')}</div>` +
-      (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
+      (g.notes ? L`<details class="notice" ${stayOpen('guide-gear-notes')}><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
     : L('<div class="quiet small">Not read in yet.</div>');
 }
 async function readGear(picture, button) {

@@ -1075,6 +1075,25 @@ class Switches(Page):
             return click(f).then(() => [box.checked, real.on, said]);""")
 
 
+class Folded(Page):
+    # Drawn again only by your own click, in a window of its own, or with a memory of its own (campaign.js)
+    WITHOUT = {"app.js": ["ai-entry", "older", "archive-old"], "build-file.js": ["more"], "campaign.js": ["act-all", "act-part"], "pob-calc.js": ["more", "more", "more"], "self-test.js": [""], "setup.js": ["setup-details"] * 3}
+
+    def test_the_tiers_of_an_item_stay_open(self):
+        """They folded up again as soon as you copied another item."""
+        mod = {"lines": ["+12(11-15)% to Fire Resistance"], "info": {"fits": True, "best": 7, "tier": 7, "of": 8, "best_text": ""}}
+        shown = self.run_page("app.js", ["fold.js:stayOpen", "tiersHtml"], """const openParts = new Set(given[1]), esc = String, G = String, tierSentence = () => '', L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x);
+            return tiersHtml(given[0], '4711:tiers').match(/<details[^>]*>/)[0];""", *([{"ilvl": 20, "mods": [mod], "open_affixes": None}, opened] for opened in ([], ["4711:tiers"], ["4712:tiers"])))
+        self.assertEqual(["data-open=\"4711:tiers\"" in x for x in shown], [True] * 3)
+        self.assertEqual([x.endswith("open>") for x in shown], [False, True, False])
+
+    def test_what_is_drawn_again_remembers_what_you_opened(self):
+        for f in sorted(STATIC.glob("*.js")):
+            tags = [t for t in re.findall(r"<details[^\n]*?<summary", f.read_text(encoding="utf-8")) if "stayOpen(" not in t]
+            with self.subTest(f.name):
+                self.assertEqual([re.sub(r'.*?class="([\w -]*).*|.*', r"\1", t).strip() for t in tags], self.WITHOUT.get(f.name, []))
+
+
 class OneItem(Page):
     def test_archiving_a_single_item(self):
         """It was “Move all 1 items to the archive?”."""
