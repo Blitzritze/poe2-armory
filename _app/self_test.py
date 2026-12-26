@@ -86,7 +86,7 @@ def clean(text: str, folders: list[str], names: list[str]) -> str:
     t = re.sub(r"(?i)([\\/]+(?:users|benutzer|home)[\\/]+)[^\\/:*?\"'<>|\n]+", r"\1<name>", t)
     t = re.sub(r"""(["'“„«])(?:[A-Za-z]:|\\\\|<folder>)[\\/][^"'”“»\n]*[\\/]([^"'”“»\\/\n]*)""", r"\1<folder>/\2", t)
     # Without quotation marks the folders can contain spaces: everything up to the last slash belongs to the path
-    t = re.sub(r"(?:\b[A-Za-z]:[\\/]+|(?<!\S)\\\\|<folder>[\\/]+)(?:[^\\/\n\"'<>|:*?]*[\\/]+)*", "<folder>/", t)
+    t = re.sub(r"(?:\b[A-Za-z]:[\\/]+|(?<!\S)\\\\|<folder>[\\/]+)(?:(?:<name>|[^\\/\n\"'<>|:*?])*[\\/]+)*", "<folder>/", t)
     t = re.sub(r"(?<![\w:/<>.])/(?:home|Users|mnt|media)/(?:[^/\s]+/)*", "<folder>/", t)
     t = re.sub(r"(https?://)[^\s/@]*@", r"\1", t)
     t = re.sub(r"(https?://[^\s?\"']+)\?[^\s\"')]*", r"\1", t)
