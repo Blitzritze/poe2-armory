@@ -237,6 +237,11 @@ class ExampleCharacter(Profile):
     def files(self):
         return {p.relative_to(self.base).as_posix(): p.read_bytes() for folder in (self.base / "A", self.base / "_app") for p in folder.rglob("*") if p.is_file()}
 
+    def test_it_is_where_the_tour_says(self):
+        """Whoever plays while the tour is open saw the quests of the place marked where their own character was."""
+        with mock.patch.dict(server.STATUS, area="Jungle Ruins"):
+            self.assertEqual([self.ask("/api/state", example=x)["status"]["area"] for x in (True, False)], [server.introduction.AREA, "Jungle Ruins"])
+
     PAGES = ("/api/state", "/api/drops", "/api/craft", "/api/campaign", "/api/tracker", "/api/endgame", "/api/notes", "/api/archive", "/api/skills", "/api/tree",
              "/api/pob-calc", "/api/pob-calc/tree", "/api/pob-calc/skills", "/api/pob-calc/wanted")
 

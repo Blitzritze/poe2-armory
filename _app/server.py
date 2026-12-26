@@ -347,7 +347,7 @@ def shown_target(target: str, d: "game_language.Dictionary") -> str:
 def shown_status() -> dict:
     """STATUS for the page: the item you copied last and the one it has replaced are called there as in the game."""
     if is_example():
-        return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note"))}
+        return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note")), "area": introduction.AREA}
     if not (d := dictionary()):
         return STATUS
     last, worn = STATUS["last"], STATUS.get("gear_last")
