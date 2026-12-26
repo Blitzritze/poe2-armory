@@ -5838,7 +5838,7 @@ def install_update() -> None:
             args = [a for a in sys.argv[1:] if a not in ("--no-browser", "--kein-browser")] + ["--no-browser"]
             updates.restart(MAIN_DIR, STATUS["port"], found["version"], args)
             time.sleep(1.5)  # so that the page still gets this step
-            os._exit(0)
+            end_app()
         except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
             updates.give_up(MAIN_DIR, placed)
             translation.report(f"Update failed: {e}")
@@ -5885,14 +5885,19 @@ def refresh_autostart() -> None:
         set_autostart(True)
 
 
+def end_app() -> None:
+    """Ollama too, if the app has started it: what belongs to the end of Python does not run with _exit, and the version after an update no longer knows that it is its own."""
+    try:
+        ai.stop_ollama()
+    finally:
+        os._exit(0)
+
+
 def quit_soon() -> None:
     """Quits the app shortly after the answer (tray icon “Quit Armory”)."""
     def gone():
         time.sleep(0.4)
-        try:
-            ai.stop_ollama()  # what belongs to the end of Python does not run with _exit
-        finally:
-            os._exit(0)
+        end_app()
     threading.Thread(target=gone, daemon=True).start()
 
 

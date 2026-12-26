@@ -447,6 +447,13 @@ server.handle_request()
             self.assertEqual(server.UPDATE["step"], None if server.UPDATE["error"] else "restart")
             return server.UPDATE["error"]
 
+    def test_ollama_ends_with_the_old_version(self):
+        """The new one no longer knows that the app has started it: Ollama and its model would stay in the memory, also after “Quit Armory”."""
+        ollama = mock.Mock(poll=lambda: None)
+        with mock.patch.object(server.ai, "_OLLAMA_PROCESS", ollama):
+            self.assertIsNone(self.click(self.package(self.NEW), mock.Mock()))
+        ollama.terminate.assert_called_once_with()
+
     def test_windows_refuses_to_start_the_new_version(self):
         """For example because a virus scanner has moved the new Python away. It counts like a version that does not start."""
         updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
