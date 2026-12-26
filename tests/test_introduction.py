@@ -373,7 +373,7 @@ class Steps(Page):
         const TOUR = given.tour ? { from: '' } : null;
         const element = q => ({ textContent: q, outerHTML: '', nextElementSibling: { outerHTML: '' }, closest: () => null, classList: { contains: c => (c === 'active' ? q === '#tab-' + open : false) }, click: () => { open = q.match(/data-tab="(\w+)"/)[1]; log.push('click ' + open); } });
         const window = {}, document = { documentElement: { classList: { contains: () => !!given.overlay } }, hasFocus: () => given.focus !== false, querySelector: () => given.dialog || null, addEventListener: () => {},
-            createElement: () => ({ addEventListener: () => {}, showModal: () => {}, remove: () => {} }), body: { append: () => {} } };
+            createElement: () => ({ addEventListener: () => {}, setAttribute: () => {}, showModal: () => {}, remove: () => {} }), body: { append: () => {} } };
         const api = async (path, d) => { if (path === '/api/loading') return { parts: [], running: false }; log.push(d || path); return INTRO.state; };
         const page = new Function('L', '$', '$$', 'window', 'document', 'S', 'esc', 'api', 'given', 'TOUR', code + `
             INTRO.state = { active: [], new: [], examples: [], ...given.state };

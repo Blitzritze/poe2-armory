@@ -72,6 +72,7 @@ async function installUpdate(version) {
   const d = document.createElement('dialog');
   d.className = 'ask';
   d.innerHTML = L`<div class="window"><h3>Update to ${esc(version)}</h3><p class="thinking" id="update-step"></p><progress max="100"></progress><p class="quiet small">Please leave the app open. It comes back by itself.</p></div>`;
+  d.setAttribute('aria-label', d.querySelector('h3').textContent);
   d.addEventListener('cancel', e => e.preventDefault());
   document.body.append(d);
   d.showModal();

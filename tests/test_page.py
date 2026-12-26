@@ -780,6 +780,13 @@ class Names(Page):
                   if b[2] and not re.search(r"\w", re.sub(code, "x", b[2])) and "aria-label=" not in b[1]]
         self.assertEqual(silent, [])
 
+    def test_every_window_has_a_name(self):
+        """While an update runs and until the tour can begin, a screen reader only said “dialog”."""
+        windows = [(f.name, name, code) for f in sorted(STATIC.glob("*.js")) for name, code in re.findall(r"const (\w+) = document\.createElement\('dialog'\);(.*?)^\}", f.read_text(encoding="utf-8"), re.S | re.M)]
+        self.assertEqual(len(windows), 4)
+        self.assertEqual([w[:2] for w in windows if f"{w[1]}.setAttribute('aria-label'" not in w[2] and f"dialog: {w[1]}," not in w[2]], [])
+        self.assertIn("INTRO.dialog.setAttribute('aria-labelledby', 'intro-title')", (STATIC / "intro.js").read_text(encoding="utf-8"))  # its name changes with every step
+
     def test_every_switch_can_be_reached_without_a_mouse(self):
         """The box behind a switch was hidden with display: none. Then Tab goes past it, and a screen reader does not know that it is there: no mode and no setting could be changed."""
         rules = [(f.name, selector.strip()) for f in sorted(STATIC.glob("*.css")) for selector, what in re.findall(r"([^{}]*)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", f.read_text(encoding="utf-8"), flags=re.S)) if re.search(r"display:\s*none", what)]
@@ -987,7 +994,7 @@ class UpdateWindow(Page):
     HERE = """
         const window = { TOKEN: 't' }, WHOSE = {}, L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), LS = x => x, poll = {}, said = [], out = {}, esc = String, sessionStorage = {}, UPDATE_STEP = { download: 'Downloading', restart: 'Restarting' };
         const SECTION_NAME = {}, megabytes = String, showMessage = t => said.push(t), box = { textContent: '', removeAttribute() {} }, runDialog = async t => { said.push(t.replace(/<[^>]+>|\\s+/g, ' ').trim().slice(0, 6)); return ''; };
-        const document = { createElement: () => ({ addEventListener() {}, showModal() {}, remove: () => { out.closed = true; }, querySelector: () => box }), body: { append() {} } }, location = { reload: () => { out.reloaded = true; } };
+        const document = { createElement: () => ({ addEventListener() {}, setAttribute() {}, showModal() {}, remove: () => { out.closed = true; }, querySelector: () => box }), body: { append() {} } }, location = { reload: () => { out.reloaded = true; } };
         let running = 0, gameTexts, IN_GAME = {}, NAMES = {}; const answers = [...given.answers], setTimeout = f => { if (answers.length) queueMicrotask(f); };
         const fetch = async (path, o) => { if (o.method) return { ok: true, status: 200, json: async () => ({ ok: true }) }; const j = answers.shift(); if (!j) throw new TypeError('Failed to fetch'); return { ok: !j.status, status: j.status || 200, json: async () => { if (j.no_json) throw new SyntaxError(); return j; } }; };
     """

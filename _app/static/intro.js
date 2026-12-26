@@ -246,6 +246,7 @@ window.introOffer = async before => {
 if (TOUR) {
   const wait = document.createElement('dialog');
   wait.className = 'ask';
+  wait.setAttribute('aria-label', L('One moment …'));
   wait.innerHTML = `<div class="window"><h3>${L('One moment …')}</h3><p id="intro-wait"></p><progress max="100"></progress><div class="button-group"><button type="button" class="button" value="go" hidden>${L('Start anyway')}</button><button type="button" class="button" value="end">${L('Not now')}</button></div></div>`;
   let here = false, go = false;
   const begin = () => {
