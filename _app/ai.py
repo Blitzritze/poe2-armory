@@ -1151,7 +1151,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                     if re.match(_BULLET, rest):
                         if not any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", rest) for x in rx.values()):
                             continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
-                        rest = re.split("[:：]", rest)[0]  # “- Murky Loop: Pallid Robe is better”: behind the colon is the reason
+                        # “- Murky Loop: Pallid Robe is better”, “- Murky Loop – …”, “- Murky Loop, no Life, …”: there the reason begins
+                        rest = re.split(rf"[:：→]|\s[–—-]+\s|[,;，、；](?!\s*(?:(?:and|und|sowie|et|y|e|и|ve|และ)\s+)?[*“„\"'`_]*(?:{'|'.join(rx.values())}))", rest)[0]
                 if re.search(rf"(?:^|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
                              rf"|\.\s*[*“„\"'`_]*{rx[n]}(?=[\s*]*(?:[^\w\s]|$))", rest.strip()):  # “…, Old Rag. Storm Crown is your only upgrade”
                     return _verdict(t[1])

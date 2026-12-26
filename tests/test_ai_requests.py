@@ -1,5 +1,6 @@
 """What the app asks the AI: always English, the same question in every language of the app. No real AI is called."""
 import base64
+import itertools
 import json
 import re
 import shutil
@@ -599,10 +600,12 @@ class Verdicts(unittest.TestCase):
     def test_a_reason_behind_a_name_in_a_list(self):
         """“- Doom Hold: Hate Song is better” gave Hate Song the verdict of the list, although its own one stands above"""
         names = ["Doom Hold", "Hate Song", "Old Rag"]
-        for reason in ("Hate Song is better", "no Life, Hate Song is better", "**Hate Song** is better"):
-            answer = f"**Craft: Hate Song**\n\n**Discard:**\n- Doom Hold: {reason}\n- Old Rag: no Life"
-            self.assertEqual(ai.read_verdicts(answer, names), {"Doom Hold": "Discard", "Hate Song": "Craft", "Old Rag": "Discard"}, reason)
-        self.assertEqual(ai.read_verdicts("**Discard:**\n- Doom Hold, Hate Song: both are weak\n- Old Rag", names), dict.fromkeys(names, "Discard"), "several names")
+        for reason, sign in itertools.product(("Hate Song is better", "no Life, Hate Song is better", "**Hate Song** is better"), (": ", " – ", " - ", " — ", " → ")):
+            answer = f"**Craft: Hate Song**\n\n**Discard:**\n- Doom Hold{sign}{reason}\n- Old Rag{sign}no Life"
+            self.assertEqual(ai.read_verdicts(answer, names), {"Doom Hold": "Discard", "Hate Song": "Craft", "Old Rag": "Discard"}, reason + sign)
+        self.assertEqual(ai.read_verdicts("**Craft: Hate Song**\n\n**Discard:**\n- Doom Hold, no Life, Hate Song is better\n- Old Rag, no Life", names)["Hate Song"], "Craft")
+        for several in ("- Doom Hold, Hate Song: both are weak\n- Old Rag", "- Doom Hold, **Hate Song** and Old Rag", "- Doom Hold; Hate Song; and Old Rag – no Life"):
+            self.assertEqual(ai.read_verdicts(f"**Discard:**\n{several}", names), dict.fromkeys(names, "Discard"), several)
 
     def test_verdicts_in_capital_letters(self):
         for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP"), ("Equip", "EQUİP"), ("Discard", "DİSCARD")):
