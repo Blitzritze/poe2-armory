@@ -1198,9 +1198,10 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             elif i == said or waiting and t and not rest:  # “**Keep**” can also be at the end of its section
                 group, name, among = None, None, True
                 waiting = waiting and not (t and not (bullet and rest))  # not “- **Craft** the old one again”
-            elif t and (blank or group is not None or i - 1 in listed) and not (rest and group is not None and bullet):
+            elif t and (blank or group is not None or i - 1 in listed or headings.get(i - 1) == {}) and not (rest and group is not None and bullet):
                 begins = not rest or rest.endswith((":", "：")) or k == i + 1 and re.match(_BULLET, lines[k]) and begins_with_a_name(lines[k])
-                group = (_verdict(t[1]) if re.fullmatch(_SIGNS, z[:t.start(1)]) else "") if begins and not foreign("", opened(lines[i])) and not for_the_rest(z) else None
+                clear = re.fullmatch(_SIGNS, z[:t.start(1)]) and (blank or i - 1 not in headings or re.search(r"[:：][\s*]*$", z))  # below “### Old Cap” it can be its verdict
+                group = (_verdict(t[1]) if clear else "") if begins and not foreign("", opened(lines[i])) and not for_the_rest(z) else None
                 name = None
             elif group and i not in reasons and any((x := re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{m}", lines[i])) and _LISTED_SOMEHOW.match(lines[i][x.end():]) for m in rx.values()):
                 listed[i] = group  # “- Murky Loop – worse than the Storm Crown”

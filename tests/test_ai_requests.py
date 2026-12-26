@@ -789,6 +789,17 @@ class Verdicts(unittest.TestCase):
                                (f"### {a}\n- With more Life it would be a **Buy**\n\n**Keep**\n\n**{b}**\n\n**Equip:** +72 Life", ("Keep", "Equip", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_a_list_right_below_the_heading_of_a_section(self):
+        """“### Kept items” and “**Discard:**” without a blank line between them: the ring got the “Keep” of the next list. Without a colon it could be the verdict of
+        an item the app does not know, so there is none."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, expected in ((f"### Kept items\n**Discard:**\n\n- **{a}**\n\n**Keep:**\n\n- **{b}**\n- **{c}**", ("Discard", "Keep", "Keep")),
+                               (f"### Kept items\n**Keep** (weak):\n- {a}: more Life\n\n**Craft** (weak):\n- {b}: one free suffix", ("Keep", "Craft", None)),
+                               (f"## 1. Kept items\nKeep:\n- **{a}**\n\nDiscard:\n- **{b}**", ("Keep", "Discard", None)),
+                               (f"### Old Cap\n**Keep**\n- **{a}** (better, but no Cold Resistance)\n- **{b}**", (None, None, None)),
+                               (f"### {a}\n**Discard:**\n- {b} is better", ("Discard", None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_the_old_item_at_the_end_is_not_the_one_above_it(self):
         """The app asks for “**Keep:** <old item> (reason)” at the end. That says nothing about the item in the sentence above it."""
         a, b = names = ["Storm Crown", "Murky Loop"]
