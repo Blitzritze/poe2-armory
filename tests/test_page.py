@@ -1082,7 +1082,7 @@ class Switches(Page):
     """A switch that could not be saved stayed where the click had put it, and the ones at the top did not even say that something went wrong."""
     HERE = """
         const boxes = {}, $ = n => boxes[n] ??= { innerHTML: '', addEventListener(name, f) { this.f = f; } }, L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), esc = String, said = [], document = { addEventListener() {} };
-        const real = { on: given.on }, api = async (path, d) => { if (d && given.refused) throw new Error('No space left on device'); if (d) real.on = d.on; return { on: real.on }; }, showMessage = t => said.push(t);
+        const real = { on: given.on }, api = async (path, d) => { if (d && given.refused) throw new Error('No space left on device'); if (d) real.on = d.on ?? d.quests.beira; return { on: real.on }; }, showMessage = t => said.push(t);
         let drawn = given.on; const box = { checked: given.on, dataset: {} }, click = f => { box.checked = !box.checked; return f({ target: box, currentTarget: box }); }, wait = () => new Promise(done => setTimeout(done, 5));
     """
     CASES = tuple({"on": on, "refused": refused} for on in (False, True) for refused in (False, True))
@@ -1118,6 +1118,17 @@ class Switches(Page):
             const window = { LANGUAGE: { version: '1.0.0' } }, $ = () => $.box, L = String, esc = String, fillUpdateChoice = () => {}, S = given; $.box = {}; drawVersion();
             return /data-intro-hints checked/.test($.box.innerHTML.replace(/ +/g, ' '));""", None, {"introduction": None}, {"introduction": {"hints": True}}, {"introduction": {"hints": False}})
         self.assertEqual(shown, [True, True, True, False])
+
+    def test_answers_in_english(self):
+        shown = self.run_page("ai.js", ["aiMessage", "aiDo"], self.HERE + self.LISTENER + """
+            const AI = { shown: 'x', d: {} }, loadAi = async () => { box.checked = real.on; }, poll = () => {}; Object.assign(box, { id: 'ai-answers', value: 'on' });
+            return click(listener('#ai-fields', 'change')).then(() => [box.checked, real.on, /No space left on device/.test($('#ai-message').innerHTML)]);""", *self.CASES)
+        self.assertEqual(shown, [[c["on"], c["on"], True] if c["refused"] else [not c["on"], not c["on"], False] for c in self.CASES])
+
+    def test_a_reward_in_the_setup(self):
+        self.shows("setup.js", [], self.LISTENER + """
+            const loadSetup = async () => {}, setupClassChoice = () => {}, setupPortrait = () => {}; Object.assign(box, { dataset: { quest: 'beira' }, closest: () => box });
+            return click(listener('#setup', 'change')).then(() => [box.checked, real.on, said]);""")
 
     def test_updates_and_path_of_building(self):
         self.shows("updates.js", [], r"""

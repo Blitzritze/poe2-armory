@@ -156,7 +156,7 @@ $('#ai-provider').addEventListener('change', e => { AI.shown = e.target.value; a
 $('#ai-fields').addEventListener('change', async e => {
   const v = e.target.value.trim();
   if (e.target.id === 'ai-model' && v) await aiDo({ action: 'model', model: v }, L`Model saved: ${v}`);
-  else if (e.target.id === 'ai-answers') await aiDo({ action: 'answers_english', on: e.target.checked }, L('Applies from the next request on, for all profiles.'));
+  else if (e.target.id === 'ai-answers') { if (!await aiDo({ action: 'answers_english', on: e.target.checked }, L('Applies from the next request on, for all profiles.'))) e.target.checked = !e.target.checked; }
   else if (e.target.id === 'ai-context') await aiDo({ action: 'context', context: +v }, L('Context length saved.'));
   else if (e.target.id === 'ai-url' && v) { AI.models.own = null; await aiDo({ action: 'url', url: v }, L('Address saved.')); }
 });
