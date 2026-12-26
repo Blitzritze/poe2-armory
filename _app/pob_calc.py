@@ -30,6 +30,7 @@ from pathlib import Path
 import gamedata
 import pob_code
 import poeitem
+import self_test
 
 WORKER = Path(__file__).resolve().parent / "path_of_building" / "worker.py"
 COPIES = Path(__file__).resolve().parent / "path-of-building"  # copies of two libraries, see libraries()
@@ -178,7 +179,7 @@ class Process:
             if line is None:
                 code = self.process.wait()
                 self._close()
-                raise Gone(f"the process has ended with code {code}: {''.join(self.errors)[-300:].strip()}")
+                raise Gone(f"the process has ended with code {code}: {self_test.end_of(''.join(self.errors), 300)}")
             d = json.loads(line)
             if d.get("id") == number:
                 if "error" in d:

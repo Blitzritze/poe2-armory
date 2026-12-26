@@ -113,6 +113,17 @@ def clean(text: str, folders: list[str], names: list[str]) -> str:
     return t
 
 
+def end_of(output: str, most: int = 400) -> str:
+    """The last lines of what another program has said, only whole ones: from half a path clean() could not take out the name of the user."""
+    lines, size = [], 0
+    for z in reversed(output.strip().splitlines()):
+        size += len(z) + 1
+        if lines and size > most + 1:
+            break
+        lines.insert(0, z)
+    return "\n".join(lines)[:most]
+
+
 def text(f: dict, points: list[dict], messages: list[str], folders: list[str], names: list[str]) -> str:
     """In English in every language of the app, because it is read on GitHub. Messages of the page and of the server are cleaned, the rest is ours."""
     mark = {True: "ok  ", False: "FAIL", None: "--  "}

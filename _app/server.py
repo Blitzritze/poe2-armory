@@ -720,7 +720,7 @@ def read_death(d: dict) -> dict:
         try:
             result = json.loads(r.stdout)
         except json.JSONDecodeError:
-            raise RuntimeError("Image analysis failed: " + (r.stderr or r.stdout or "no output").strip()[-400:])
+            raise RuntimeError("Image analysis failed: " + self_test.end_of(r.stderr or r.stdout or "no output"))
         if result.get("error"):
             raise RuntimeError(result["error"])
         found = deaths.summary(result["bars"], deaths.read_texts(Path(folder), NO_WINDOW))
@@ -5518,7 +5518,7 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
     try:
         result = json.loads(r.stdout)
     except json.JSONDecodeError:
-        raise RuntimeError("Image analysis failed: " + (r.stderr or r.stdout or "no output").strip()[-400:])
+        raise RuntimeError("Image analysis failed: " + self_test.end_of(r.stderr or r.stdout or "no output"))
     if result.get("error"):
         raise RuntimeError(result["error"])
     if not result.get("nodes"):

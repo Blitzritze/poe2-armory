@@ -4,9 +4,14 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import ai_accounts  # noqa: E402
+import pob_calc  # noqa: E402
 import self_test  # noqa: E402
+import server  # noqa: E402
 import translation  # noqa: E402
 
 FOLDERS = [r"C:\Users\Max Mustermann\Documents\PoE2", r"C:\Users\Max Mustermann"]
@@ -89,6 +94,31 @@ class NothingPrivate(unittest.TestCase):
         for before in range(370, 401):
             t = self_test.text(facts(), [], ["x" * before + " Briarwen " + r"D:\Private\Stuff\x.txt"], FOLDERS, NAMES)
             self.assertEqual([s for s in ("Bri", "Pri", "Stu") if s in t.splitlines()[-1]], [], before)
+
+    def picture(self, output: str) -> Exception:
+        stand_in = {"image_python": lambda: Path(sys.executable), "take_picture": lambda d, to: None, "read_char": lambda: {"class": "Witch"}, "C": SimpleNamespace(dir=Path("x"), images=Path("x"))}
+        with mock.patch.multiple(server, **stand_in), mock.patch.multiple(server.tree, find_class=lambda c: ({"start": "Witch", "ascendancies": []}, None), compact=lambda: {"nodes": {}}), \
+                mock.patch.object(server.subprocess, "run", return_value=SimpleNamespace(stdout="", stderr=output)), self.assertRaises(RuntimeError) as e:
+            server.tree_screenshot("current", {})
+        return e.exception
+
+    def calculator(self, output: str) -> Exception:
+        p = pob_calc.Process(Path("x"))
+        p.errors, p.process = output.splitlines(True), SimpleNamespace(wait=lambda: 1)
+        p.lines.put(None)
+        with mock.patch.object(p, "_close"), self.assertRaises(pob_calc.Gone) as e:
+            p._answer(0, 1)
+        return e.exception
+
+    def test_the_end_of_a_long_output(self):
+        """Only the end of what another program has said is shown. If that began in the middle of a path, the rest of the name stayed: “ustermann\\Documents\\…”."""
+        file = r'  File "C:\Users\Max Mustermann\Documents\PoE2\_app\tree_image.py", line 391, in main'
+        for more in range(90):
+            output = "\n".join([file, "    " + "x" * more] * 4 + ["ValueError: too small"])
+            for what in (lambda x: ai_accounts._error("openai", x), self.calculator, self.picture):
+                shown = self_test.clean(str(what(output)), FOLDERS, NAMES)
+                self.assertNotIn("mann", shown)
+                self.assertIn("ValueError: too small", shown)
 
     def test_the_name_of_the_file_stays(self):
         self.assertIn("gear.txt", self.clean(r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'"))
