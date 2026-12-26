@@ -18,6 +18,7 @@ import ctypes.wintypes as wt
 import functools
 import http.client
 import ipaddress
+import itertools
 import json
 import os
 import re
@@ -1041,10 +1042,14 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         """“- Murky Loop (for later)”, “Murky Loop, Old Rag”: begins a list of items, not “Murky Loop has less Life”"""
         return any((t := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{x}", z)) and _LISTED_SOMEHOW.match(z[t.end():]) for x in rx.values())
 
+    def next_two(k: int) -> list[str]:
+        """The next two lines with something in them"""
+        return [*itertools.islice((lines[x] for x in range(k + 1, len(lines)) if lines[x].strip()), 2), "", ""][:2]
+
     def heads_list(k: int, right_below: bool = False) -> bool:
         """“**Keep** (for later):” with “- Murky Loop” below it is about the items in the list, not about the one above it. If its name stands right there,
         “**Keep:** +72 Life” is about that one, and the names below are part of the reasons unless they stand there alone and without a verdict of their own."""
-        z, (below, second, *_) = clean[k].strip(), [*(z for z in lines[k + 1:] if z.strip()), "", ""]
+        z, (below, second) = clean[k].strip(), next_two(k)
         if right_below and (t := _ONLY_VERDICT.match(z)) and z[t.end():].strip():
             if not any(re.fullmatch(rf"{_BULLET}[\s*]*{x}[\s*.]*", without_brackets(below)) for x in rx.values()) or re.match(rf"{_LABEL}{_HERE}", second, re.I):
                 return False
@@ -1157,7 +1162,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         if k == i + 1:
             return True
         # After a blank line: not for “- Murky Loop: weaker” or “- Murky Loop (weak)”, which are reasons and remarks, if the heading of a list could follow
-        return not (among or short and (re.search(rf"{rx[n]}.*\w", clean[i]) or only_names(next((x for x in lines[k + 1:] if x.strip()), ""))))
+        return not (among or short and (re.search(rf"{rx[n]}.*\w", clean[i]) or only_names(next_two(k)[0])))
 
     def names_alone() -> tuple[dict[int, str], dict[int, str | None]]:
         """A name that stands alone in its line is a heading if its verdict comes next, and part of a list if a verdict or another name of the same list stands
@@ -1207,13 +1212,12 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
 
     def among_reasons(n: str, i: int) -> bool:
         """In the section of another item, or below its verdict without a blank line"""
-        if i in reasons_of:
-            return n not in reasons_of[i]
-        while i and lines[i - 1].strip():
-            i -= 1
-            if i in used:
-                return True
-        return False
+        return n not in reasons_of[i] if i in reasons_of else first_used.get(block[i], i) < i
+
+    def use(k: int) -> None:
+        """This verdict belongs to an item, so it says nothing about others"""
+        used.add(k)
+        first_used[block[k]] = min(k, first_used.get(block[k], k))
 
     def own_verdict(n: str, i: int) -> str | None:
         """Outside of its section, in the line that begins with its name: behind the name or in the lines below"""
@@ -1221,7 +1225,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         if not header:
             return None
         if v := behind(n, lines[i], header.end()):
-            used.add(i)  # “**Storm Crown:** **Equip** – Murky Loop has less Life”
+            use(i)  # “**Storm Crown:** **Equip** – Murky Loop has less Life”
             return v
         if i in listed:
             return listed[i]
@@ -1246,7 +1250,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             if following or for_the_rest(z) or (more or k > i + 1) and (k in used or heads_list(k, not (more or in_list) and not any(x.strip() for x in lines[i + 1:k])) or t and re.search(rx[n], opened(lines[k]))) or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
                 break  # something else, the verdict of another item, or the reasons start
             if t and not (more and _verdict(t[1]) == "Discard" and re.match(r"[\s*]*[:：]", without_brackets(z[t.end(1):]))):  # “**Discard** (no Life): …”
-                used.add(k)
+                use(k)
                 return _verdict(t[1])  # name, verdict below
         return None
 
@@ -1281,7 +1285,10 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                     return _verdict(t[1])
         return None
 
-    headings, used = {i: {} for i, z in enumerate(lines) if z.lstrip().startswith("#")}, set()
+    headings, used, first_used = {i: {} for i, z in enumerate(lines) if z.lstrip().startswith("#")}, set(), {}
+    block = [0] * len(lines)  # where the paragraph of a line begins
+    for i in range(1, len(lines)):
+        block[i] = block[i - 1] if lines[i - 1].strip() else i
     for i in headings:
         there = [n for n in names if re.search(rx[n], lines[i])]
         headings[i] = {n: h for n in there if (h := heading(n, lines[i], there)) is not None}
@@ -1293,7 +1300,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     for n in names:
         found = [(0, h[n], i, None) if h[n] else in_section(n, i) for i, h in headings.items() if n in h]
         rank, says, i, k = min(found, key=lambda x: x[0], default=(5, None, None, None))
-        used.add(k)
+        if k is not None:
+            use(k)
         said[n], sections[n] = (rank, says), "" if i is None else "\n".join(lines[k] for k in (i, *below(i, n))).strip()
     own = dict.fromkeys(n for n in names if said[n][0] > 2)
     for i, n in ((i, n) for i in range(len(lines)) if i not in headings for n in own):  # line by line: “used” grows with the text
