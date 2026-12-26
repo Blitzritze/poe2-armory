@@ -182,6 +182,7 @@ class Installing(unittest.TestCase):
         finally:
             updates._put = real
         self.assertEqual(self.content(), self.before)
+        self.assertEqual((updates.result(self.base), updates.failed(self.base)), (None, None), "the reason has been said. It was never started, so nobody can say that it did not start")
 
     def killed(self, at: int, work) -> bool:
         """The PC is switched off before the step with this number. False if there are fewer steps."""
@@ -374,30 +375,47 @@ server.handle_request()
                 self.assertTrue(updates.wait_and_start(self.base, port, "1.1.0", ended.pid, args, patience=15))
         self.assertEqual(updates.result(self.base)["ok"], True)
 
-    def test_a_failed_update_leaves_nothing_behind(self):
-        """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""
-        archive = self.package(self.NEW, change=lambda m: m["files"].update({"_app/missing.py": "0" * 64}))
-        info = {"programs": "p1", "app": {"name": "small.zip"}, "full": {"name": "big.zip"}}
-
-        def full(url, target, entry, progress):
-            self.write(target, "the first half")
-            raise OSError(28, "No space left on device")
-
-        def incomplete(url, target, entry, progress):
+    def click(self, download, restart=None) -> str | None:
+        """“Update now” → what the window says if it does not work"""
+        def load(url, target, entry, progress):
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(archive, target)
+            shutil.copyfile(download, target)
 
         def at_once(target, daemon):
             return mock.Mock(start=target)
+        info = {"programs": "p1", "app": {"name": "small.zip"}, "full": {"name": "big.zip"}}
+        with mock.patch.object(server, "BASE", self.base), mock.patch.multiple(updates, download=download if callable(download) else load, restart=restart), \
+                mock.patch.object(server.threading, "Thread", at_once), mock.patch.object(server.translation, "report"), mock.patch.object(server, "backup_before_update"), \
+                mock.patch.object(server.time, "sleep"), mock.patch.object(server.os, "_exit"), \
+                mock.patch.dict(server.UPDATE, step=None, error=None, found={"version": "1.1.0", "files": {"small.zip": ""}, "info": info}):
+            server.install_update()
+            self.assertEqual(server.UPDATE["step"], None if server.UPDATE["error"] else "restart")
+            return server.UPDATE["error"]
+
+    def test_a_failed_update_leaves_nothing_behind(self):
+        """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""
+        def full(url, target, entry, progress):
+            self.write(target, "the first half")
+            raise OSError(28, "No space left on device")
+        incomplete = self.package(self.NEW, change=lambda m: m["files"].update({"_app/missing.py": "0" * 64}))
         for download, reason in ((full, "No space left on device"), (incomplete, "The package is incomplete: _app/missing.py")):
-            with self.subTest(reason), mock.patch.object(server, "BASE", self.base), mock.patch.object(updates, "download", download), \
-                    mock.patch.object(server.threading, "Thread", at_once), mock.patch.object(server.translation, "report"), \
-                    mock.patch.dict(server.UPDATE, step=None, error=None, found={"version": "1.1.0", "files": {"small.zip": ""}, "info": info}):
-                server.install_update()
-                self.assertIn(reason, server.UPDATE["error"])
-                self.assertIsNone(server.UPDATE["step"])
+            with self.subTest(reason):
+                self.assertIn(reason, self.click(download))
             self.assertEqual([p.name for p in (self.base / updates.WORK).rglob("*") if p.is_file()], [])
             self.assertEqual(self.content(), self.before)
+
+    def test_the_new_version_cannot_be_started(self):
+        """The files are replaced, but then the disk is full or a virus scanner forbids to start another program. The app goes on running, so it needs its old files."""
+        def forbidden(*a):
+            raise PermissionError(13, "Access is denied")
+        package = self.package(self.NEW)
+        self.assertIn("Access is denied", self.click(package, forbidden))
+        self.assertEqual(self.content(), self.before)
+        self.assertEqual((updates.result(self.base), updates.failed(self.base)), (None, None), "it can be tried again")
+        self.assertIsNone(self.click(package, mock.Mock()))
+        self.assertEqual(self.content()["_app/server.py"], "new")
+        updates.restore(self.base)
+        self.assertEqual(self.content(), self.before, "the backup is still the one of the old version")
 
     def test_going_back_on_a_full_disk(self):
         """The disk gets full while the files are being replaced, or the PC is switched off at that moment. Going back needs room as well."""

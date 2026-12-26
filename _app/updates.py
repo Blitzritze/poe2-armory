@@ -299,7 +299,7 @@ def _put_in_place(base: Path, root: Path) -> None:
         for f in gone:
             (base / f).unlink(missing_ok=True)
     except (OSError, RuntimeError):
-        _restore(base)
+        _restore(base, "interrupted", seen=True)  # the player is told why, and can try it again at once
         raise
     _state(base, step="replaced")
 
@@ -310,11 +310,20 @@ def restore(base: Path) -> None:
         _restore(base)
 
 
-def _restore(base: Path, then: str = "restored") -> None:
-    with contextlib.suppress(OSError):  # first of all, so that the next start goes on with it. On a full disk there is only room for it after the next line
-        _state(base, step="restoring", then=then)
+def give_up(base: Path) -> None:
+    """The update ended with an error that the player is told, and the app goes on running. If the new files are in place already, the old ones come back."""
+    with contextlib.suppress(OSError, RuntimeError):  # then the next start goes on with it, see repair()
+        if _state(base).get("step") == "replaced":
+            with _alone(base):
+                _restore(base, "interrupted", seen=True)
     discard(base)
-    s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
+
+
+def _restore(base: Path, then: str = "restored", **known) -> None:
+    with contextlib.suppress(OSError):  # first of all, so that the next start goes on with it. On a full disk there is only room for it after the next line
+        _state(base, step="restoring", then=then, **known)
+    discard(base)
+    s, backup = _state(base, step="restoring", then=then, **known), base / WORK / "backup"
     first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
     for p in [p for p in first if p.is_file()] + [p for p in sorted(backup.rglob("*")) if p.is_file() and p not in first]:
         _put(p, base / p.relative_to(backup))
