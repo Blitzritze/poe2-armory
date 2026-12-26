@@ -673,6 +673,9 @@ class Verdicts(unittest.TestCase):
         a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
         for text, *want in ((f"1. **{a}**\n**Equip**\n- +72 Life\n\n2. **{b}**\n**Discard**\n- no Life", "Equip", "Discard", None),
                             (f"1. **{a}**\n**Equip – more Life**\n{b} has less Life.", "Equip", None, None),
+                            (f"1. **{a}**\n\n**Equip**\n- +72 Life\n\n2. **{b}** (Ring)\n\n**Keep**\n\nFor later.\n\n3. {c}\n\nVerdict: **Discard**", "Equip", "Keep", "Discard"),
+                            (f"1. **{a}**\n\n**Equip**\n\n2. **{b}**\n\n**Keep**\n\n3. **{c}**\n\n**Discard**", "Equip", "Keep", "Discard"),
+                            (f"1. {a}\n2. {b}\n3. {c}\n\n**Equip**\n1. {a}\n\n**Discard**\n2. {b}\n3. {c}", "Equip", "Discard", "Discard"),
                             (f"### {a}\n*Helmet · Level 40*\n**Keep:**\n- {b}: weaker, but more Cold Resistance\n- **Alternatives:** {c}", "Keep", None, None),
                             (f"**{a}**\n結論：**裝備**\n\n**Discard:** all others", "Equip", "Discard", "Discard"),
                             (f"**Discard:**\n- {a}\n- {b}\n**Keep:**\n- {c}", "Discard", "Discard", "Keep"),

@@ -1095,6 +1095,17 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         rank, says, k = min(found, key=lambda x: x[0], default=(5, None, None))
         return rank, says, i, k
 
+    def begins_with_a_name(z: str) -> bool:
+        return any(re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{x}", z) for x in rx.values())
+
+    def like_a_heading(i: int, k: int) -> bool:
+        """“1. **Storm Crown**”, a blank line and then “**Equip**”: the verdict is that of the name, not the heading of a list with the next number. It is one
+        if the name itself stands below a verdict, or at the end of a list of names."""
+        if not re.match(r"[\s*]*\d", lines[i]) or any(z.strip() for z in lines[i + 1:k]):
+            return False
+        last, following = next((x for x in range(i - 1, -1, -1) if lines[x].strip()), None), next((z for z in lines[k + 1:] if z.strip()), "")
+        return last is None or not (last not in used and re.match(rf"{_SIGNS}{_HERE}", lines[last], re.I) or begins_with_a_name(lines[last]) and begins_with_a_name(following))
+
     def own_verdict(n: str) -> str | None:
         """Outside of its section: behind its name or in the lines below"""
         for i in (i for i in range(len(lines)) if i not in headings):
@@ -1111,7 +1122,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             for k in range(i + 1, min(i + 5, len(lines))):
                 z, sub = lines[k].strip(), re.match(_BULLET, lines[k])
                 z = z if z.startswith("**") else z.lstrip("-*• ")
-                right_below = k == i + 1 and not (more or sub)  # as below a heading: “**Storm Crown**” and in the next line “結論：**裝備**”
+                right_below = (k == i + 1 or like_a_heading(i, k)) and not (more or sub)  # as below a heading: “**Storm Crown**” and in the next line “結論：**裝備**”
                 t = re.match(rf"{_LABEL if right_below else f'(?:{_SAYS})?'}{_HERE}", z, re.I) or _VERDICT.match(z)
                 alone = t and right_below and not in_list  # “1. **Storm Crown**” is like a heading, too
                 following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent and not alone
