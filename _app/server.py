@@ -6679,7 +6679,7 @@ class Handler(BaseHTTPRequestHandler):
                     result = tree_from_log()
                 return self._json({**tree_answer(d.get("target")), **({"import": result} if result else {})})
             if u == "/api/self-test":
-                return self._json(self_test_answer([str(x)[:300] for x in d.get("page") or []][-5:]))
+                return self._json(self_test_answer([str(x)[:2000] for x in d.get("page") or []][-5:]))
             if u == "/api/steps":  # put off until later, or show all of them again
                 with LOCK:
                     char = read_char()

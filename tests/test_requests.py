@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.request
 from pathlib import Path, PureWindowsPath
 from unittest import mock
 
@@ -40,6 +41,16 @@ def a_server(test):
     test.addCleanup(folder.cleanup)
     with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))):
         yield get
+
+
+class BugReport(unittest.TestCase):
+    def test_a_long_message_of_the_page(self):
+        """Names and folders are taken out of the whole message, and only then it is shortened. If it is cut before, half a name stays: “… for Bria”."""
+        message = "x" * 295 + " Briarwen (Druid)"
+        with a_server(self), mock.patch.object(server, "self_test_answer", lambda page: {"page": page}):
+            q = urllib.request.Request(f"http://127.0.0.1:{server.STATUS['port']}/api/self-test", json.dumps({"page": [message]}).encode(), {"X-Token": server.TOKEN})
+            with urllib.request.urlopen(q, timeout=30) as r:
+                self.assertEqual(json.load(r), {"page": [message]})
 
 
 class Files(unittest.TestCase):

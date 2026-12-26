@@ -66,7 +66,7 @@ class NothingPrivate(unittest.TestCase):
 
     def test_folders(self):
         for t in (r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'", r"C:\Users\Max Mustermann\Documents\PoE2\_app\server.py", "C:/Users/Max Mustermann/AppData/x.json",
-                  r"cannot open D:\Games\Secret Place\Client.txt now", r"D:\Private Stuff\Games of Anna\x.txt", r"error in 'D:\Private Stuff\Anna\Client.txt'", r"\\nas-anna\share\poe", "c:\\users\\someone else\\x", r"C:\Users\someone else\Private Stuff\x.txt", "/home/anna/poe/x.py"):
+                  r"cannot open D:\Games\Secret Place\Client.txt now", r"D:\Private Stuff\Games of Anna\x.txt", r"error in 'D:\Private Stuff\Anna\Client.txt'", r"\\nas-anna\share\poe", "at file://///nas-anna/share/Stuff/x.js:3:4", r"cannot open “D:\Private\„Anna“ Stuff\x.txt” now", "c:\\users\\someone else\\x", r"C:\Users\someone else\Private Stuff\x.txt", "/home/anna/poe/x.py"):
             out = self.clean(t)
             for secret in ("Max", "Mustermann", "Briarwen", "Anna", "anna", "Private", "Games", "someone", "Secret", "Place", "Stuff", "share"):
                 self.assertNotIn(secret, out, f"{t} → {out}")

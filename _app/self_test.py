@@ -94,7 +94,8 @@ def clean(text: str, folders: list[str], names: list[str]) -> str:
     t = text
     for f in sorted({f for f in folders if len(f) > 3}, key=len, reverse=True):
         t = re.sub(_any_slash(f), "<folder>", t, flags=re.I)
-    t = re.sub(rf"""(["“„«])({_PATH}[^"”“»\n]*)""", _quoted, t)
+    t = re.sub(r"(?i)\bfile:[\\/]+(?![a-z]:)[^\s\"'<>]*/", "<folder>/", t)
+    t = re.sub(rf"""(["“„«])({_PATH}(?:[^"”“»\n]|[”“»](?=[^"”“»\n:<>|*?]*[\\/]))*)""", _quoted, t)
     t = re.sub(rf"""(?<!\w)(')({_PATH}(?:[^'\n]|{_APOSTROPHE})*)""", _quoted, t)
     t = re.sub(rf"""(?i)([\\/]+(?:{_USERS})[\\/]+)(?:(?!\b[a-z]:[\\/])[^\\/:*?"'<>|\n{_DONE}]|{_APOSTROPHE})+""", r"\1<name>", t)
     # Without quotation marks the folders can contain spaces: everything up to the last slash belongs to the path

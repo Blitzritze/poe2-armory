@@ -1040,6 +1040,10 @@ class State(Page):
             })();""", ["ask", 1, "save", 2, "ask", 3], ["ask", "save", 2, 1, "ask", 3], ["ask", "outside", "ask", 2, 1], ["ask", "outside", "ask", 1, 2], ["ask again", "save", 2, 1, 3], ["ask again", "outside", "ask", 2, 1, 3], ["ask", 1, "ask", 2, "ask again", 3])
         self.assertEqual(done, [[[0, 1], 3, 0], [[1], 3, 0], [[1], 2, 0], [[0, 1], 2, 0], [[1], 3, 0], [[1, 1], 3, 0], [[0, 0], 3, 0]])
 
+    def test_errors_for_the_bug_report(self):
+        """The page sends them whole. Whoever shortens them has to take out names and folders first."""
+        self.assertEqual(self.run_page("dialog.js", ["PAGE_ERRORS", "rememberError"], "rememberError(given); return PAGE_ERRORS;", "x" * 295 + " Briarwen (Druid)"), [["x" * 295 + " Briarwen (Druid)"]])
+
     def test_loot_that_comes_late(self):
         """With a lot of loot the answer takes up to a second. An item you archived in that time was back in the list."""
         drawn = self.run_page("app.js", ["loadDrops"], r"""

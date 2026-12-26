@@ -8,9 +8,9 @@
 //   await showWork(text, work)      one window that says what happens and then the result, work() returns its text
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
-// The last errors of this page, for the self-test (self-test.js)
+// The last errors of this page, for the self-test (self-test.js). It shortens them itself, after it has taken out names and folders: half a name would stay
 const PAGE_ERRORS = [];
-const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 300)); if (PAGE_ERRORS.length > 5) PAGE_ERRORS.shift(); };
+const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 2000)); if (PAGE_ERRORS.length > 5) PAGE_ERRORS.shift(); };
 window.addEventListener('error', e => { if (e.message) rememberError(`${e.message} in ${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
 window.addEventListener('unhandledrejection', e => rememberError(e.reason?.stack?.split('\n').slice(0, 2).join(' ') || e.reason));
 
