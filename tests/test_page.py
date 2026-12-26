@@ -180,6 +180,12 @@ class Styles(unittest.TestCase):
         self.assertIn('<div id="ai-fields">', choice, "the setup borrows this box as well")
         self.assertRegex(buttons, r"(?s)subscription_install.*\$\('#ai-fields'\)\.innerHTML = h;", "the buttons are in there")
 
+    def test_the_header_of_the_modern_design_fits_into_a_narrow_window(self):
+        """What does not fit goes into a second line in the classic design. In the modern one it stuck out below 510 (Chinese) to 590 pixels (French), and every tab could be moved sideways."""
+        css = (STATIC / "modern.css").read_text(encoding="utf-8")
+        width = re.search(r'@media \(max-width: (\d+)px\) \{ html\[data-theme="modern"\]:not\(\.overlay\) \.topbar \{ flex-wrap: wrap;', css)
+        self.assertGreaterEqual(int(width[1]) if width else 0, 590)
+
     def test_an_item_in_the_loot_fits_into_a_narrow_window(self):
         """The least width is for the tooltip. Next to the picture it was wider than a window of 380 pixels, and the page had to be moved sideways."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
