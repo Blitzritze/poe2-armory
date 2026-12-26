@@ -59,7 +59,7 @@ class Guide(Page):
         """In the endgame it said “for Act 7” or “for Act 6”."""
         read = [{"act": "3", "name": "", "amount": 2}, {"act": "final", "name": "", "amount": 2}, {"act": "e-1", "name": "My <bosses>", "amount": 2}]
         for file, function, box, what in (("skills.js", "readGuide", "#guide-message", "skills"), ("character.js", "readGear", "#gear-message", "slots")):
-            shown = self.run_page(file, [function, "character.js:guideAct"], self.HERE + f"""
+            shown = self.run_page(file, [function, "character.js:guideAct", "app.js:justSaved"], self.HERE + "const loadSkills = {};" + f"""
                 global.S = {{ calculated: {{ act: 7 }} }}; global.SKILLS = null; const api = async () => ({{ read_in: given }});
                 return {function}({{}}).then(() => plain('{box}'));""", *read)
             self.assertEqual(shown, [f"2 {what} for {x} read in." for x in ("Act 3", "Endgame", "My &lt;bosses>")])
@@ -77,7 +77,7 @@ class Guide(Page):
 
     def test_the_skills_wait_for_the_state(self):
         """If the app starts with this tab, the skills are there before the state. Until it came, the tab said “Cannot read properties of null (reading 'calculated')”."""
-        shown = self.run_page("skills.js", ["loadSkills", "renderSkills", "renderGuide", "character.js:guideAct"], self.HERE.replace("renderSkills = () => {}, ", "") + """
+        shown = self.run_page("skills.js", ["loadSkills", "renderSkills", "renderGuide", "character.js:guideAct", "app.js:newest"], self.HERE.replace("renderSkills = () => {}, ", "") + """
             const window = {}, ATTR_SHORT = { str: 'Str', dex: 'Dex', int: 'Int' }, skillRow = x => x.name, guide = { act: '3', source: 'x.build', status: '', skills: [], missing_skills: [], later: [], hints: [], notes: '', description: '' };
             const api = async () => ({ groups: [{ name: 'Spark' }], guide, capacity: {}, capacity_max: {}, gem_mode: false }), $$ = () => [], stayOpen = () => '', buildNote = () => '';
             global.SKILLS = null; global.S = given;
@@ -1046,7 +1046,7 @@ class State(Page):
 
     def test_loot_that_comes_late(self):
         """With a lot of loot the answer takes up to a second. An item you archived in that time was back in the list."""
-        drawn = self.run_page("app.js", ["loadDrops"], r"""
+        drawn = self.run_page("app.js", ["loadDrops", "newest"], r"""
             let list = ['A', 'B'], drops, kept, dropsHash, pobInfo; const sent = [], out = [], renderKept = () => {}, renderLoot = () => out.push(drops.join(''));
             const api = () => new Promise(done => { const j = { drops: [...list] }; sent.push(() => done(j)); });
             return (async () => {
@@ -1058,7 +1058,7 @@ class State(Page):
 
     def test_the_endgame_that_comes_late(self):
         """It is loaded every ten seconds, and a tick from that moment was gone until the next time. “ask” = these ten seconds, a letter = a tick, a number = this request is answered."""
-        drawn = self.run_page("endgame.js", ["loadEndgame"], self.LISTENER + r"""
+        drawn = self.run_page("endgame.js", ["loadEndgame", "app.js:newest", "app.js:justSaved"], self.LISTENER + r"""
             let ENDGAME, ticks = '-'; const sent = [], out = [], showMessage = String, renderEndgame = () => out.push(ENDGAME.ticks);
             const api = (_, d) => new Promise(done => { ticks += d?.id || ''; const j = { ticks }; sent.push(() => done(j)); });
             const tick = id => listener('#eg-list', 'change')({ target: { closest: () => ({ dataset: { id }, checked: true }) } });
@@ -1070,6 +1070,67 @@ class State(Page):
                 return out;
             })();""", ["ask", "a", 1, 0, "ask", 2], ["ask", 0, "a", "ask", 1, 2], ["ask", "ask", 1, 0], ["ask", "ask", 0, 1])
         self.assertEqual(drawn, [["-a", "-a"], ["-", "-a"], ["-"], ["-", "-"]])
+
+
+    # A made-up server: “ask” = the tab is loaded, “save” = a click changes something, a number = this request is answered. → what is drawn after each of them
+    PLAY = r"""
+            const sent = [], out = [], api = (path, d) => new Promise(done => { const j = answer(path, d); sent.push(() => done(j)); });
+            return (async () => {
+                for (const x of given) {
+                    if (x === 'ask') ask(); else if (x === 'save') save(); else sent[x]();
+                    for (let i = 0; i < 5; i++) await new Promise(done => setTimeout(done, 1));
+                }
+                return out.at(-1);
+            })();"""
+
+    def test_the_campaign_that_comes_late(self):
+        """A step you had put off or a search string you had deleted was back, the string until the tab was loaded again."""
+        page = r"""
+            let CAMPAIGN = {}, SEARCHES = [{ id: 'x' }, { id: 'y' }], ALL_QUESTS = {}, steps = 'AB', strings = 'xy'; const boxes = {}, $ = n => boxes[n] ??= {}, askYesNo = async () => true, showMessage = String, searchName = String, L = String;
+            const renderCampaign = () => out.push(CAMPAIGN.steps + SEARCHES.map(s => s.id).join('')), renderSearches = renderCampaign, ask = () => loadCampaign();
+            const answer = (path, d) => { steps = steps.replace(d?.later || '-', ''); strings = strings.replace(d?.id || '-', ''); return path === '/api/campaign' ? { steps } : { strings: [...strings].map(id => ({ id })) }; };
+            const save = () => WHAT({ preventDefault() {}, target: { closest: () => ({ dataset: DATA }) } });"""
+        names = ["loadCampaign", "keepSearches", "app.js:newest", "app.js:justSaved"]
+        for what, data, orders, after in (("#camp-now", "{ stepLater: 'A' }", ([0, 1, "ask", "save", 4, 5, 6, 2, 3], [0, 1, "ask", "save", 4, 2, 5, 6, 3]), "Bxy"),
+                                          ("#search-list", "{ id: 'x', search: 'delete' }", ([0, 1, "ask", "save", 4, 2, 3], [0, 1, "ask", "save", 4, 3, 2], [0, 1, "ask", "save", 4, "ask", 5, 6, 2, 3]), "ABy")):
+            shown = self.run_page("campaign.js", names, self.LISTENER + page.replace("WHAT", f"listener('{what}', 'click')").replace("DATA", data) + self.PLAY, *(["ask", *o] for o in orders))
+            self.assertEqual(shown, [after] * len(orders), what)
+
+    def test_skills_and_path_of_building_that_come_late(self):
+        """A skill you had removed was back, and the switch of Path of Building 2 went back too."""
+        for file, names, page in (("skills.js", ["loadSkills", "skillAction"], r"""
+            let SKILLS; const $ = () => ({}), poll = () => {}, showMessage = String, renderSkills = () => out.push(SKILLS.there), ask = () => loadSkills(), save = () => skillAction({ action: 'delete', id: 'a' });"""), ("pob-calc.js", ["pobAction"], r"""
+            const renderPobCalc = p => out.push(p.there), ask = () => loadPobCalc(), save = () => pobAction({ action: 'on', on: false }); eval(code.match(/^async function (loadPobCalc.*)$/m)[0].replace('async function loadPobCalc', 'globalThis.loadPobCalc = async function'));""")):
+            shown = self.run_page(file, [*names, "app.js:newest", "app.js:justSaved"], page + "let there = true; const answer = (path, d) => { if (d) there = false; return { there }; };" + self.PLAY,
+                                  ["ask", "save", 1, 0], ["ask", "save", 1, "ask", 2, 0], ["ask", 0, "ask", "save", 2, 1])
+            self.assertEqual(shown, [False] * 3, file)
+
+    def test_a_file_of_the_archive_that_comes_late(self):
+        """The first one is slow, and you click another one meanwhile: that one stays."""
+        shown = self.run_page("app.js", ["showArchive"], r"""
+            let archiveChoice; const boxes = {}, $ = n => boxes[n] ??= {}, $$ = () => [], L = String, LS = String, esc = String, inline = String, archiveName = String, shortTime = String, sent = {};
+            const api = path => new Promise(done => { sent[path.split('=')[1] || 'history'] = () => done({ text: path, history: '- 2026-12-26 10:00 history' }); });
+            return (async () => {
+                showArchive(given[0]); showArchive(given[1]);
+                for (const n of [given[1], given[0]]) { sent[n](); await new Promise(done => setTimeout(done, 1)); }
+                return [boxes['#archive-title'].textContent, boxes['#archive-content'].innerHTML.includes(given[1])];
+            })();""", ["a.txt", "b.txt"], ["a.txt", "history"], ["history", "b.txt"])
+        self.assertEqual(shown, [["b.txt", True], ["History", True], ["b.txt", True]])
+
+    def test_all_quests_come_from_the_internet_the_first_time(self):
+        """That can take long. Every visit of the tab asked again and kept one of the six connections of the browser. And if you chose the language of the game meanwhile, the list stayed in the old one."""
+        shown = self.run_page("campaign.js", ["loadAllQuests"], r"""
+            let ALL_QUESTS = null, S = {}, language = 'en', changed; const sent = [], out = [], renderQuests = () => out.push(ALL_QUESTS), window = { addEventListener: (_, f) => { changed = f; } };
+            const api = () => new Promise(done => { const now = language; sent.push(() => done(now)); });
+            eval(code.match(/^window\.addEventListener\('gamelanguage'.*$/m)[0]);
+            return (async () => {
+                changed(); if (sent.length) return 'asked before the tab was opened';
+                loadAllQuests(); loadAllQuests(); loadAllQuests();
+                if (given.changes) { language = 'de'; changed(); }
+                for (const n of given.order) { sent[n](); await new Promise(done => setTimeout(done, 1)); }
+                return [sent.length, ...out];
+            })();""", {"order": [0]}, {"changes": True, "order": [0, 1]}, {"changes": True, "order": [1, 0]})
+        self.assertEqual(shown, [[1, "en"], [2, "de"], [2, "de"]])
 
 
 class SmallChanges(Page):
@@ -1190,13 +1251,13 @@ class Switches(Page):
         self.shows("updates.js", [], r"""
             box.dataset.update = 'at-start'; box.closest = () => box; const f = eval(code.match(/^document\.addEventListener\('click', (async e => \{[^]*?\n\})\);/m)[1]);
             return click(f).then(wait).then(() => [box.checked, real.on, said]);""")
-        self.shows("pob-calc.js", ["pobAction"], r"""
+        self.shows("pob-calc.js", ["pobAction", "app.js:justSaved"], r"""
             const renderPobCalc = p => { box.checked = p.on; }, loadPobCalc = async () => renderPobCalc(await api('/api/pob-calc')), f = eval(code.match(/^\$\('#pob-settings'\)\.addEventListener\('change', (.*)\);/m)[1]);
             return click(f).then(() => [box.checked, real.on, said]);""")
 
     def test_a_folder_that_was_mistyped(self):
         """It stays in the field to be corrected. Every other setting shows what is stored."""
-        shown = self.run_page("pob-calc.js", ["pobAction"], """
+        shown = self.run_page("pob-calc.js", ["pobAction", "app.js:justSaved"], """
             const box = {}, $ = () => box, esc = String, out = [], renderPobCalc = () => {}, loadPobCalc = async () => { out.push('drawn again'); }, api = async () => { throw new Error('not in this folder'); };
             return pobAction(given).then(() => [...out, box.innerHTML.replace(/<[^>]+>/g, '')]);""", {"action": "folder", "folder": "D:/Path of Bulding"}, {"action": "enemy", "enemy": "boss"})
         self.assertEqual(shown, [["not in this folder"], ["drawn again", "not in this folder"]])
@@ -1302,7 +1363,7 @@ class Quests(Page):
             const post = async (_, d) => { out.push(d.quests.beira); if (given === 'gone') throw new Error('Failed to fetch'); return given ? { error: given } : { ok: true }; };
             return listener('#list', 'change')({ target: { closest: () => box } }).then(() => [...out, box.checked]);""", "", "No space left", "gone")
         self.assertEqual(shown, [[True, "load", True], [True, "load", False], [True, "load", False]])
-        shown = self.run_page("endgame.js", ["loadEndgame"], self.LISTENER + r"""
+        shown = self.run_page("endgame.js", ["loadEndgame", "app.js:newest", "app.js:justSaved"], self.LISTENER + r"""
             let ENDGAME = { done: false }; const out = [], renderEndgame = () => out.push(ENDGAME.done), showMessage = t => out.push(t), box = { dataset: { id: 'a1' }, checked: true };
             const api = async (_, d) => { if (given) throw new Error(given); return { done: d.done }; };
             return listener('#eg-list', 'change')({ target: { closest: () => box } }).then(() => out);""", "", "No space left")
@@ -1754,7 +1815,7 @@ class Search(Page):
 
     def test_a_search_that_is_not_saved(self):
         """On a full disk “Save” and “Delete” did nothing, and nobody said why."""
-        shown = self.run_page("campaign.js", [], self.LIST + r"""
+        shown = self.run_page("campaign.js", ["keepSearches", "app.js:justSaved"], self.LIST + r"""
             const askYesNo = async t => { done.push(t); return true; };
             $('#search-name').value = 'Mine'; $('#search-string').value = '"xyz"'; renderSearches();
             return listener('#search-add', 'click')().then(() => {

@@ -6,11 +6,12 @@ let CAMPAIGN = null, SEARCHES = [];
 async function loadCampaign() {
   if (!ALL_QUESTS) loadAllQuests();
   try {
-    [CAMPAIGN, SEARCHES] = await Promise.all([api('/api/campaign'), api('/api/searches').then(j => j.strings)]);
+    await Promise.all([newest(loadCampaign, api('/api/campaign'), j => { CAMPAIGN = j; }), newest(keepSearches, api('/api/searches'), j => { SEARCHES = j.strings; })]);
     renderCampaign();
   } catch (e) { $('#camp-now').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadCampaign = loadCampaign;
+const keepSearches = j => { SEARCHES = justSaved(keepSearches, j).strings; return j; };  // the list after a click
 
 function renderCampaign() {
   if (!CAMPAIGN || !S) return;
@@ -111,11 +112,14 @@ renderQuests.all = new Set(); // the acts whose whole list is open, also after a
 try { renderQuests.all = new Set(JSON.parse(localStorage.getItem('armory-quests-open') || '[]')); } catch { /* closed */ }
 const rewardText = r => LS(G(r || ''));
 let ALL_QUESTS = null; // loaded with the tab
-async function loadAllQuests() {
-  try { ALL_QUESTS = await api('/api/quests'); } catch { ALL_QUESTS = null; }
+async function loadAllQuests(again) {
+  if (loadAllQuests.waits && !again) return;  // the first time it comes from the internet, that can take a while
+  const mine = loadAllQuests.waits = {}, all = await api('/api/quests').catch(() => null);
+  if (loadAllQuests.waits !== mine) return;  // the game runs in another language, so it was asked for again meanwhile
+  loadAllQuests.waits = null; ALL_QUESTS = all;
   if (S) renderQuests();
 }
-window.addEventListener('gamelanguage', () => { if (ALL_QUESTS) loadAllQuests(); });
+window.addEventListener('gamelanguage', () => { if (ALL_QUESTS || loadAllQuests.waits) loadAllQuests(true); });
 $('#quests').addEventListener('toggle', e => {
   const d = e.target.closest('.act-part');
   if (d && e.target === d) renderQuests.open.set(d.dataset.act, d.open);
@@ -192,11 +196,11 @@ $('#search-list').addEventListener('click', async e => {
   if (b.dataset.search === 'adapt') {
     if (!await aiReady()) return;
     b.disabled = true; b.textContent = L('The AI is building the search string');
-    try { SEARCHES = (await api('/api/ai/search', { adapt: s.id })).strings; } catch (err) { showMessage(err.message); }
+    try { keepSearches(await api('/api/ai/search', { adapt: s.id })); } catch (err) { showMessage(err.message); }
     return renderSearches();
   }
   if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {
-    try { SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; } catch (err) { showMessage(err.message); }
+    try { keepSearches(await api('/api/searches', { action: 'delete', id: s.id })); } catch (err) { showMessage(err.message); }
     renderSearches();
   }
 });
@@ -207,8 +211,8 @@ $('#search-ai').addEventListener('click', async e => {
   e.target.disabled = true;
   $('#search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>');
   try {
-    const r = await api('/api/ai/search', { extras: wish });
-    SEARCHES = r.strings; $('#search-wish').value = '';
+    const r = keepSearches(await api('/api/ai/search', { extras: wish }));
+    $('#search-wish').value = '';
     $('#search-message').innerHTML = L`<span class="good">New: ${esc(r.new.name)}</span> <span class="quiet">(${r.length} characters). Test it in the game: do the right items light up?</span>`;
     renderSearches();
   } catch (err) { $('#search-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
@@ -218,7 +222,7 @@ $('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#
 $('#search-add').addEventListener('click', async () => {
   const string = $('#search-string').value.trim();
   if (!string) return;
-  try { SEARCHES = (await api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })).strings; } catch (err) { return showMessage(err.message); }
+  try { keepSearches(await api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })); } catch (err) { return showMessage(err.message); }
   $('#search-name').value = ''; $('#search-string').value = ''; renderSearches();
 });
 

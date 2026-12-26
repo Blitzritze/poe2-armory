@@ -89,7 +89,7 @@ function pobProblem() {
   return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(pobSay(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
 }
 
-async function loadPobCalc() { renderPobCalc(await api('/api/pob-calc')); }
+async function loadPobCalc() { await newest(loadPobCalc, api('/api/pob-calc'), renderPobCalc); }
 function renderPobCalc(p) {
   const box = $('#pob-calc'), enemy = POB_ENEMY();
   if (document.activeElement?.id === 'pob-folder' && p.on && !p.found) return;  // somebody is typing
@@ -135,7 +135,7 @@ function renderPobCalc(p) {
   if (p.checking || p.unfinished || p.retry) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking ? 700 : 3000);
 }
 async function pobAction(d, tell = t => { $('#pob-message').innerHTML = `<span class="error">${esc(t)}</span>`; }) {
-  try { renderPobCalc(await api('/api/pob-calc', d)); }
+  try { renderPobCalc(justSaved(loadPobCalc, await api('/api/pob-calc', d))); }
   catch (e) { if (d.action !== 'folder') await loadPobCalc().catch(() => {}); tell(e.message); }  // drawn again, so that everything shows what is set. A folder stays as you typed it
 }
 $('#pob-calc').addEventListener('change', e => {

@@ -48,6 +48,15 @@ async function api(path, data, retry = true) {
   if (j.names && !Array.isArray(j.names)) { Object.assign(NAMES, j.names); NAMES_RX = null; }
   return j;
 }
+// Answers can overtake each other, and one that was on its way while something was saved knows nothing of it: what you have just archived, ticked or deleted would be back.
+// use(answer) is only called if `load` has no newer one yet. The answer to a click is the newest in any case: justSaved()
+async function newest(load, answer, use) {
+  const n = load.asked = (load.asked || 0) + 1, j = await answer;
+  if (n < load.has) return;
+  load.has = n;
+  use(j);
+}
+const justSaved = (load, j) => { load.has = load.asked = (load.asked || 0) + 1; return j; };
 // The app works with the English texts of the items. If the game runs in another language, the server sends the texts as they are there:
 // G('Evasion Rating') → “Ausweichwert”. Without an entry the English text stays.
 let gameLanguage = 'en', gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
@@ -357,10 +366,9 @@ $('#inventory').addEventListener('click', e => { const b = e.target.closest('[da
 
 // ---------- Loot ----------
 async function loadDrops() {
-  const n = loadDrops.asked = (loadDrops.asked || 0) + 1, j = await api('/api/drops');
-  if (n < loadDrops.drawn) return;  // a newer answer was faster. In this one an item that you have archived meanwhile would be back
-  loadDrops.drawn = n;
-  drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept();
+  await newest(loadDrops, api('/api/drops'), j => {
+    drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept();
+  });
 }
 const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
@@ -677,7 +685,9 @@ $('#stash').addEventListener('click', async e => {
 // The app needs the names of all items in the title of a check, here the first four are enough
 const shortTitle = t => t.replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
 async function loadAdvisor() {
-  const j = await api('/api/notes');
+  await newest(loadAdvisor, api('/api/notes'), showAdvisor);
+}
+function showAdvisor(j) {
   $('#knowledge').innerHTML = md(j.knowledge);
   $('#patch-md').innerHTML = md(j.patch_md);
   loadGameData();
@@ -818,14 +828,14 @@ async function showArchive(name) {
   archiveChoice = name;
   $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
   $('#archive-title').textContent = name === 'history' ? L('History') : archiveName(name);
+  const j = await api(name === 'history' ? '/api/notes' : '/api/archive/file?name=' + encodeURIComponent(name));
+  if (archiveChoice !== name) return;  // another one was clicked meanwhile
   if (name === 'history') {
-    const v = (await api('/api/notes')).history || '';
-    $('#archive-content').innerHTML = v.split('\n').filter(z => z.startsWith('- ')).map(z => {
+    $('#archive-content').innerHTML = (j.history || '').split('\n').filter(z => z.startsWith('- ')).map(z => {
       const m = z.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: \(App\))? (.*)$/);
       return m ? `<div class="history-row"><span class="when">${shortTime(m[1])}</span><span>${inline(esc(LS(m[2])))}</span></div>` : '';
     }).join('') || L('<div class="quiet">No history yet.</div>');
   } else {
-    const j = await api('/api/archive/file?name=' + encodeURIComponent(name));
     $('#archive-content').innerHTML = `<pre>${esc((j.text || L('(empty)')).replace(/^(===== .*? · )(.+?)( =====)\r?$/gm, (_, a, b, c) => a + LS(b) + c))}</pre>`;
   }
 }

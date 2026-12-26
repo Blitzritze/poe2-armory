@@ -6,12 +6,9 @@ const mmss = s => `${Math.floor((s || 0) / 60)}:${String((s || 0) % 60).padStart
 
 // saved: the answer to a click
 async function loadEndgame(saved) {
-  const n = loadEndgame.asked = (loadEndgame.asked || 0) + 1;
+  const show = d => { ENDGAME = d; renderEndgame(); };
   try {
-    const d = saved || await api('/api/endgame');
-    if (n < loadEndgame.drawn) return;  // it was on its way while something was saved: your tick would be gone again
-    loadEndgame.drawn = n; ENDGAME = d;
-    renderEndgame();
+    if (saved) show(justSaved(loadEndgame, saved)); else await newest(loadEndgame, api('/api/endgame'), show);
   } catch (e) { $('#eg-checks').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadEndgame = loadEndgame;

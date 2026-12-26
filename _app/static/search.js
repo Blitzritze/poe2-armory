@@ -106,7 +106,7 @@ $('#search-builder').addEventListener('click', async e => {
   }
   else if (d.build === 'save') {
     try {
-      SEARCHES = (await api('/api/searches', { action: BUILDER.id ? 'change' : 'new', id: BUILDER.id, name: $('#sb-name').value.trim() || ownName(c), string: BUILDER.result.string, choice: c })).strings;
+      keepSearches(await api('/api/searches', { action: BUILDER.id ? 'change' : 'new', id: BUILDER.id, name: $('#sb-name').value.trim() || ownName(c), string: BUILDER.result.string, choice: c }));
       renderSearches(); closeBuilder();
     } catch (err) { showMessage(err.message); }
     return;
