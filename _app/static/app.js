@@ -121,6 +121,7 @@ function showTab(t) {
   history.replaceState(null, '', '#' + t + (t === 'stash' ? '/' + stashTab : ''));
 }
 $$('#tabs button').forEach(b => b.addEventListener('click', e => { showTab(b.dataset.tab); if (e.detail) b.blur(); }));  // after a click with the mouse no frame for the keyboard, it came back every time the overlay was opened
+document.addEventListener('click', e => { if (e.detail && e.target.matches('.switch input')) e.target.blur(); });  // the same for the switches
 
 // ---------- Tooltip and display of items (as in the game) ----------
 const tip = $('#tooltip');

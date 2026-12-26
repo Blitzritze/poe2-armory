@@ -1123,6 +1123,15 @@ class Clicks(Page):
 
 class Switches(Page):
     """A switch that could not be saved stayed where the click had put it, and the ones at the top did not even say that something went wrong."""
+    def test_no_frame_after_a_click_with_the_mouse(self):
+        """The frame shows where the keyboard is. After a click with the mouse it came back at the last switch every time the overlay was opened, so the switch gives the keyboard back, as the tabs do. With the keyboard it stays there."""
+        shown = self.run_page("app.js", [], r"""
+            let f; const document = { addEventListener: (name, x) => { f = x; } }, left = [];
+            eval(code.match(/^document\.addEventListener\('click', e => \{ if \(e\.detail .*$/m)[0]);
+            const at = (kind, detail) => { let blurred = false; f({ detail, target: { matches: s => s === kind, blur() { blurred = true; } } }); return blurred; };
+            return [at('.switch input', 1), at('.switch input', 2), at('.switch input', 0), at('another control', 1)];""", 1)[0]
+        self.assertEqual(shown, [True, True, False, False])
+
     HERE = """
         const boxes = {}, $ = n => boxes[n] ??= { innerHTML: '', addEventListener(name, f) { this.f = f; } }, L = (s, ...v) => (Array.isArray(s) ? String.raw({ raw: s }, ...v) : s), esc = String, said = [], document = { addEventListener() {} };
         const real = { on: given.on }, api = async (path, d) => { if (d && given.refused) throw new Error('No space left on device'); if (d) real.on = d.on ?? d.quests.beira; return { on: real.on }; }, showMessage = t => said.push(t);
