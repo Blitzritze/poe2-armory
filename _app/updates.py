@@ -393,7 +393,7 @@ def repair(base: Path) -> str | None:
         before = loaded()
         with _alone(base):
             s = _state(base)
-            if s.get("step") == "replacing" and _complete(base, s.get("to")):
+            if s.get("step") in ("replacing", "restoring") and _complete(base, s.get("to")):  # “restoring”: somebody has unpacked the new version over the mixture by hand
                 for f in s.get("gone") or []:
                     if allowed(f):
                         (base / f).unlink(missing_ok=True)

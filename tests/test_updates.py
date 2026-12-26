@@ -362,6 +362,35 @@ class Installing(unittest.TestCase):
             self.tearDown()
             self.setUp()
 
+    def test_the_same_version_unpacked_by_hand(self):
+        """The update got stuck in the middle, or its way back did. The newest package is that of the same version, so this is what most people will unpack over it."""
+        def put(a, b):
+            if b.name == "README.md" and ("backup" in a.parts) == (step == "restoring"):
+                raise SystemExit
+            real(a, b)
+        real = updates._put
+        for step, runs in itertools.product(("replacing", "restoring"), (True, False)):
+            archive = self.package(self.NEW)
+            root = updates.unpack(archive, self.base / updates.WORK / "new")
+            with mock.patch.object(updates, "_put", put), contextlib.suppress(SystemExit):
+                updates.put_in_place(self.base, root)
+                updates.restore(self.base)
+            with self.subTest(step, runs=runs), mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertEqual(updates._state(self.base)["step"], step)
+                with zipfile.ZipFile(archive) as z:
+                    for f in z.namelist():
+                        self.write(self.base / f.split("/", 1)[1], z.read(f).decode("utf-8"))
+                updates.repair(self.base)
+                new = self.content()
+                self.assertEqual((new["_app/server.py"], new["README.md"], "_app/gone.py" in new), ("new", "new", False))
+                if runs:
+                    updates.it_runs(self.base)
+                with mock.patch.object(updates.time, "time", lambda: 9e9):  # the next start
+                    updates.repair(self.base)
+                self.assertEqual(self.content(), new if runs else self.before)
+            self.tearDown()
+            self.setUp()
+
     def test_a_second_start_waits_for_the_update(self):
         updates._state(self.base, step="replacing", to="1.1.0")
         go, held = threading.Event(), threading.Event()
