@@ -1499,6 +1499,13 @@ class WordsOfTheGame(Page):
 
 
 class Stash(Page):
+    def test_the_tool_that_draws_the_tabs_knows_the_kinds_of_slots(self):
+        """tools/build_frames.py still asked for the kind “zelle”, the layout has called it “cell” since it is in English. The tool broke off at the wombgifts."""
+        layout = json.loads((STATIC / "layout" / "stash.json").read_text(encoding="utf-8"))
+        asked = set(re.findall(r's\["kind"\] [!=]= "([^"]+)"', (STATIC.parent / "tools" / "build_frames.py").read_text(encoding="utf-8")))
+        self.assertTrue(asked)
+        self.assertEqual(asked - {s["kind"] for t in layout["tabs"] for s in t["slots"]}, set())
+
     def test_groups_of_the_list(self):
         """Most runes stood under “Other”, and so did two of three castle materials of a kind: only the name of the lowest one was known."""
         groups = {"Orbs": ["Chaos Orb", "Orb of Chance"], "Shards": ["Regal Shard"], "Runes": ["Lesser Iron Rune", "Rune of the Prism", "Farrul's Rune of Grace", "Thrud's Might", "Legacy of Quill Rain"],
