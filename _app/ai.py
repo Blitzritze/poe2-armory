@@ -1193,7 +1193,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                             continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
                         # “- Murky Loop: Pallid Robe is better”, “- Murky Loop – …”, “- Murky Loop, no Life, …”: there the reason begins
                         rest = re.split(rf"[:：→]|\s[–—-]+\s|[,;，、；](?!\s*(?:(?:and|und|sowie|et|y|e|и|ve|และ)\s+)?[*“„\"'`_]*(?:{'|'.join(rx.values())}))", rest)[0]
-                if re.search(rf"(?:^|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
+                if re.search(rf"(?:(?P<first>^)|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
+                             rf"(?(first)|(?=[*”“\"'`_]*{_LISTED_SOMEHOW.pattern}))"  # “Doom Hold – no Life, Hate Song is better”: the second one is a reason
                              rf"|\.\s*[*“„\"'`_]*{rx[n]}(?=[\s*]*(?:[^\w\s]|$))", rest.strip()):  # “…, Old Rag. Storm Crown is your only upgrade”
                     return _verdict(t[1])
         return None

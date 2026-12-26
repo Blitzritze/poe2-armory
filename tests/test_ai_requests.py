@@ -622,6 +622,20 @@ class Verdicts(unittest.TestCase):
         for several in ("- Doom Hold, Hate Song: both are weak\n- Old Rag", "- Doom Hold, **Hate Song** and Old Rag", "- Doom Hold; Hate Song; and Old Rag – no Life"):
             self.assertEqual(ai.read_verdicts(f"**Discard:**\n{several}", names), dict.fromkeys(names, "Discard"), several)
 
+    def test_a_reason_with_a_name_behind_a_comma(self):
+        """“**Discard:** Murky Loop – no Life, Storm Crown is better” is about the first one only. The app showed the better one as “Discard”, too."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"**Discard:** {b} – no Life, {a} is better\n\n**Craft:** {a} – one free suffix", ("Craft", "Discard")),
+                               (f"**Discard:**\n{b} – no Life, {a} is better", (None, "Discard")),
+                               (f"**Weg:** {b}: kein Leben, {a} ist besser", (None, "Discard")),
+                               (f"**Discard:** {b}, no Life; {a} has more", (None, "Discard")),
+                               (f"**Discard:** {b} – no Life, {a} – white", ("Discard", "Discard")),
+                               (f"**Discard:** {b}, {a} (weak)", ("Discard", "Discard")),
+                               (f"**Discard:** {b} (weak), {a}, both without sockets", ("Discard", "Discard")),
+                               (f"**Weg:** {b} und **{a}**", ("Discard", "Discard")),
+                               (f"**丟棄：** {b}、{a}。", ("Discard", "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_verdicts_in_capital_letters(self):
         for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP"), ("Equip", "EQUİP"), ("Discard", "DİSCARD")):
             self.assertEqual(ai.read_verdicts(f"### Storm Crown\n**{own}**", ["Storm Crown"]), {"Storm Crown": verdict})
