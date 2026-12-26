@@ -456,6 +456,26 @@ class Exchange(unittest.TestCase):
                 continue
             self.assertAlmostEqual(sum(loss[g] for g in got), min(sum(loss[g] for g in x) for x in fits))
 
+    def test_a_search_that_would_never_end(self):
+        """In two rings every second passive is cheap, but two of them take the one between them along. The page asks for the same again whenever it draws."""
+        names, tree, asked = "abcdefghijkl", server.tree, []
+        edges, loss = [["start", "a"], *map(list, zip(names, names[1:])), ["l", "start"], ["start", "f"]], {frozenset(k): 10.0 if i % 2 else 1.0 for i, k in enumerate(names)}
+        ask = lambda need: tree.cheapest(set(names), {"start"}, dict(loss), need, 0)  # noqa: E731
+        with mock.patch.object(tree, "compact", lambda: {"nodes": {}, "edges": edges}), mock.patch.object(tree, "_GRAPH", None), mock.patch.object(tree, "_least", side_effect=tree._least) as tried:
+            best, n = ask(5), tried.call_count
+            self.assertEqual((sum(loss[g] for g in best), n > 8), (23.0, True))
+            self.assertEqual((ask(5), tried.call_count), (best, n), "the last answer is kept")
+            with mock.patch.object(tree, "TRIES", 5):
+                for _ in range(2):
+                    with self.assertRaises(tree.TooManyWays):
+                        ask(3)
+            self.assertEqual(tried.call_count, n + 5, "it gives up after five, and does not try again")
+            with mock.patch.object(tree, "_cheapest", lambda *question: (time.sleep(.2), asked.append(1), [])[2]):
+                threads = [threading.Thread(target=ask, args=(2,)) for _ in range(3)]
+                [t.start() for t in threads]
+                [t.join() for t in threads]
+            self.assertEqual(len(asked), 1, "who asks the same at the same time waits for the answer")
+
     def test_every_branch_is_only_calculated_once(self):
         """Twelve passives in a row with two more next to each. The cheapest choice in a branch was looked for again with every number of points from the others: three times as often with every passive of the row."""
         groups, inside = [], frozenset()
@@ -1159,6 +1179,11 @@ class App(WithApp):
             r = self.all(lambda: server.pob_swap(["c", "d"], "Entangle"))
             self.assertEqual([g["nodes"] for g in r["remove"]], [["a", "b"]], "not the jewel socket, and not 1, which the way needs")
             self.assertEqual((r["remove"][0]["effect"]["skills"][0]["hit"], r["effect"]["skills"][0]["hit"]), (-10.0, 0.0))
+            with mock.patch.object(server.tree, "_cheapest", side_effect=AssertionError("searched again")):
+                self.assertEqual(server.pob_swap(["c", "d"], "Entangle"), r, "the page asks again and again")
+            with mock.patch.object(server.tree, "TRIES", 0), mock.patch.object(server.tree, "_LAST", []):
+                r = self.all(lambda: server.pob_swap(["c", "d"], "Entangle"))
+                self.assertEqual((r["missing"], r["pending"], "remove" in r), (2, 0, False), "too many ways to try them all: the page says nothing then")
             with mock.patch.object(server.tree, "MAX_POINTS", 5):
                 r = self.all(lambda: server.pob_swap(["c", "d"]))
                 self.assertEqual((r["left"], r["over"], r["level"]), (1, 1, None))

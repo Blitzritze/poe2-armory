@@ -5060,7 +5060,11 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
             loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
     if out["pending"]:
         return out
-    if not (chosen := tree.cheapest(whole, begin, loss, need, kinds=kinds)):
+    try:
+        chosen = tree.cheapest(whole, begin, loss, need, kinds=kinds)
+    except tree.TooManyWays:
+        return out  # the page says nothing about it then
+    if not chosen:
         return {**out, "remove": None}
     single, together = [(g, ask([], g)) for g in chosen], ask(list(pob_way(way, nodes, begin)), frozenset().union(*chosen))
     if out["pending"]:

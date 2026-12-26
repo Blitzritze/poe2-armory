@@ -443,10 +443,34 @@ def branches(nodes: set, begin: set, removable: set, most: int, kinds: dict | No
     return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
 
 
+TRIES = 1000  # of one search, a few seconds at most. Trees with up to two rings needed at most a hundred, only with six or more and many points to take back it can be thousands
+_LAST, _SEARCH = [], threading.Lock()
+
+
+class TooManyWays(Exception):
+    """The search has given up, so nobody knows the best answer."""
+
+
 def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int = 2, kinds: dict | None = None) -> list[frozenset] | None:
+    """The branches that are the easiest to do without, None if there are not enough. The page asks for the same again whenever it draws, so the last answer is kept."""
+    question = (graph(), compact()["nodes"], frozenset(nodes), frozenset(begin), frozenset(loss.items()), need, more, frozenset((kinds or {}).items()))
+    with _SEARCH:  # who asks the same at the same time waits for the answer
+        if not _LAST or _LAST[0] != question:
+            try:
+                answer = _cheapest(nodes, begin, loss, need, more, kinds)
+            except TooManyWays:
+                answer = TooManyWays
+            _LAST[:] = question, answer
+        answer = _LAST[1]
+    if answer is TooManyWays:
+        raise TooManyWays
+    return answer
+
+
+def _cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int, kinds: dict | None) -> list[frozenset] | None:
     """The branches with at least `need` points in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
     In a ring any passive can go alone, but two of them take the connection of the ones between them. Then each of these has to stay in turn, or what is between them goes as well: the cheapest first, so the first that fits is the best."""
-    cost, most, heap, count = {}, need + more, [], itertools.count()
+    cost, most, heap, count, tries = {}, need + more, [], itertools.count(), itertools.count()
     there = [k for k in nodes if not locked(k, nodes)]  # and gone together with a passive they need
     for g in sorted(loss, key=len):  # of every passive alone
         if len(top := [k for k in g if k not in cost]) == 1:
@@ -461,6 +485,8 @@ def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, mo
     def add(gone: frozenset, stay: frozenset) -> None:
         gone |= apart(gone)
         if gone <= cost.keys() - stay and (n := points(gone)) <= most:
+            if next(tries) == TRIES:
+                raise TooManyWays
             groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - n, kinds)
             if (best := _least({g: sum(cost[k] for k in g) for g in groups}, need - n, most - n)) is not None:
                 heapq.heappush(heap, (sum(cost[k] for k in gone.union(*best)), next(count), gone, stay, [(g, groups[g]) for g in best]))
