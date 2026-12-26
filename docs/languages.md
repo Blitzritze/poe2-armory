@@ -17,7 +17,7 @@ A language is one file in `_app\static\languages`. It covers the web app, the ov
    python tools\languages.py
    ```
 
-4. Restart the app and choose the language under **Design and language**.
+4. Restart the app and choose the language in the Settings tab under **Look and language**.
 
 `de`, `fr`, `es`, `pt`, `ru`, `th`, `ko`, `ja` and `zh` are the codes the app has for the language of the game. It switches to these on its own when somebody plays in that language.
 
@@ -25,7 +25,7 @@ Turkish (`tr`) is an exception, and so is every language that is not in this lis
 
 ## Proofreading a language
 
-An AI translated every language except English and German, and nobody has proofread them yet. As long as that is so, the file says `"_reviewed": false`, and the app shows a note with a link for reporting mistakes under **Design and language**. If you speak one of these languages, this is how you can help:
+An AI translated every language except English and German, and nobody has proofread them yet. As long as that is so, the file says `"_reviewed": false`, and the app shows a note with a link for reporting mistakes under **Look and language**. If you speak one of these languages, this is how you can help:
 
 - **A single mistake:** click **Report a mistake** in the app, or open an [issue](https://github.com/Blitzritze/poe2-armory/issues/new). Write down the wrong text, where you saw it and how it should read.
 - **The whole language:**

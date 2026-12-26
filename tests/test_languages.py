@@ -49,6 +49,13 @@ class Files(unittest.TestCase):
                 self.assertIsInstance(d.get(field), kind, f"{p.name}: {field}")
         self.assertIs(translation.catalog("de")["_reviewed"], True)
 
+    def test_the_guide_names_the_part_of_the_settings(self):
+        guide, page = (ROOT / "docs/languages.md").read_text(encoding="utf-8"), (ROOT / "_app/static/index.html").read_text(encoding="utf-8")
+        named = re.findall(r"under \*\*([^*]+)\*\*", guide)
+        self.assertIn("Look and language", named)
+        for name in set(named):
+            self.assertIn(name, page)
+
     def test_new_file_is_not_reviewed(self):
         folder = Path(tempfile.mkdtemp())
         try:
