@@ -561,7 +561,7 @@ class Verdicts(unittest.TestCase):
     def test_long_answers_take_no_time(self):
         """A search that starts anew at every sign or line takes minutes. The limit is generous, all of them need far less than a second."""
         names = ["Storm Crown", "Murky Loop"]
-        for text in ("- Storm Crown -" + " " * 20000 + "x", "### " + "A" * 20000 + " Storm Crown\n**Equip**", "**Discard:**\n" + "- Storm Crown\n" * 5000, "### Storm Crown\n" + "**Equip " * 5000):
+        for text in ("- Storm Crown -" + " " * 20000 + "x", "### " + "A" * 20000 + " Storm Crown\n**Equip**", "**Discard:**\n" + "- Storm Crown\n" * 5000, "### Storm Crown\n" + "**Equip " * 10000):
             start = time.perf_counter()
             ai.read_verdicts(text, names)
             self.assertLess(time.perf_counter() - start, 3, text[:40])

@@ -939,6 +939,7 @@ _ANOTHER = re.compile(r"[^\w,;.，；。、]*(?:(?:the|den|die|das)\s+(?:old|cur
 _NAME = re.compile(r"(?<![\w'’-])[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?[A-ZÄÖÜ]")
 # Before a verdict that does not count: “not worth a **Buy**”, “with more Life it would be a **Keep**”
 _NOT = re.compile(r"(?:\b(?:not|never|no|would|could|might|if|unless|kein\w*|nicht|nie|wäre|würde|könnte|wenn|falls|pas|não|не)\b|n['’]t\b)[^.:;,–—→|]*$", re.I)
+_NEAR = 1000  # letters: whom a verdict is about stands right behind it. Without a limit a long line would be read again for every verdict in it
 # What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
 # answer. The apostrophe is a “Trübring's”
 _LISTED = re.compile(r"[\s*]*(?:[:,;.(–—/&+：、（-]|(?:and|und|sowie)\b|$)")
@@ -1021,7 +1022,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     def counts(n: str, z: str, t: re.Match, place: bool = False) -> bool:
         """Is it a verdict on this item? Not “not worth a **Buy**”, “**Equip** the Storm Crown instead”, “Murky Loop: **Discard**” or “**Discard:** Murky Loop,
         Old Rag”. At its place a sign is followed by the reason: “**Discard:** Storm Crown is better”"""
-        before, rest = z[:t.start(1)], z[t.end(1):]
+        before, rest = z[:t.start(1)], z[t.end(1):t.end(1) + _NEAR]
         reason, named = place and re.match(r"[\s*]*[^\w\s*]", rest), opened(rest)
         if _NOT.search(before[-80:]):
             return False
@@ -1078,7 +1079,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
             said = re.match(rf"{_SAYS}{_HERE}", z, re.I)
             plain = said or first and re.match(rf"{_SIGNS if bullet else _LABEL}{_HERE}", z, re.I)  # not “- Old helmet: Discard”
             for t in [*filter(None, [plain]), *(t for t in _VERDICT.finditer(z) if not plain or t.start(1) != plain.start(1))]:
-                before, rest, says = z[:t.start(1)], z[t.end(1):], _verdict(t[1])
+                before, rest, says = z[:t.start(1)], z[t.end(1):t.end(1) + _NEAR], _verdict(t[1])
                 begins, colon = re.fullmatch(_SIGNS, before), re.match(r"[\s*]*[:：]", without_brackets(rest)) or re.search(r"[:：]\s*\*\*$", t[0])
                 place = first and re.fullmatch(_LABEL, before)
                 closing = says == "Discard" and (begins and colon and not first or for_the_rest(z))
