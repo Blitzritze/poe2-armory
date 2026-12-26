@@ -287,6 +287,8 @@ def put_in_place(base: Path, root: Path) -> None:
 
 
 def _put_in_place(base: Path, root: Path) -> None:
+    if _not_confirmed(_state(base)):  # it runs, or nobody could have asked for the next version. With a backup that is only half there nothing may go back
+        _state(base, step="done", message="")
     backup = base / WORK / "backup"
     shutil.rmtree(backup, ignore_errors=True)
     new = json.loads((root / "_app" / MANIFEST).read_text(encoding="utf-8"))

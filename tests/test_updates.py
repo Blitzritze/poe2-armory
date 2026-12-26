@@ -654,6 +654,26 @@ server.handle_request()
                 updates.repair(self.base)
                 self.assertEqual({k: v for k, v in self.content().items() if "p2" not in k}, self.before)
 
+    def test_switched_off_while_the_next_backup_is_made(self):
+        """Nobody could note that this version runs, because the file was in use. Then the next update deletes the backup, and the start after it went back with what was there of the new one."""
+        def copy(a, b):
+            if "backup" in b.parts and b.name == name:
+                raise SystemExit
+            real(a, b)
+        real = updates._copy
+        for name in ("a.js", "added.py", "README.md", "server.py"):
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            with self.subTest(name), mock.patch.object(updates, "VERSION", "1.1.0"):
+                updates.repair(self.base)
+                content, package = self.content(), self.package({**self.NEW, "_app/server.py": "newest"}, change=lambda m: m.update(version="1.2.0"))
+                with mock.patch.object(updates, "_copy", copy), self.assertRaises(SystemExit):
+                    updates.put_in_place(self.base, updates.unpack(package, self.base / updates.WORK / "new"))
+                with mock.patch.object(updates.time, "time", lambda: 9e9):
+                    updates.repair(self.base)
+                self.assertEqual(self.content(), content)
+            self.tearDown()
+            self.setUp()
+
     def test_the_old_python_is_gone(self):
         """Going back must not name programs that are not there any more: the starter would find none at all."""
         files = {**self.NEW, "_programs/p2/python/python.exe": "2"}
