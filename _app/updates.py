@@ -317,7 +317,8 @@ def _restore(base: Path, then: str = "restored") -> None:
         _put(p, base / p.relative_to(backup))
     for f in s.get("added") or []:
         if allowed(f) and not (backup / f).exists():
-            (base / f).unlink(missing_ok=True)
+            for name in (f, f + ".update"):  # the second one if the PC was switched off while it was being written, see _put()
+                (base / name).unlink(missing_ok=True)
     if s.get("programs"):
         _use(base, s["programs"])
     _state(base, step=then)

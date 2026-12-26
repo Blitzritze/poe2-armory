@@ -196,7 +196,7 @@ class Installing(unittest.TestCase):
                 return real(*a, **k)
             return run
         with mock.patch.multiple(updates, _put=step(updates._put), _state=step(updates._state), _copy=step(updates._copy)), \
-                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)):
+                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)), mock.patch.object(updates.os, "replace", step(updates.os.replace)):
             try:
                 updates.put_in_place(self.base, root)
             except Off:
