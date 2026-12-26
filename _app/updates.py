@@ -465,8 +465,11 @@ def _answers(port: int) -> str | None:
 
 
 def _start(base: Path, args: list[str]) -> subprocess.Popen:
+    python, programs = python_of(base), current_programs(base)
+    if programs and base / PROGRAMS / programs not in python.parents:  # another one would do for now, but the starter finds none the next time
+        raise FileNotFoundError(str(base / PROGRAMS / programs))
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    return subprocess.Popen([str(python_of(base)), "-X", "utf8", "server.py", *args], cwd=str(base / "_app"), stdin=subprocess.DEVNULL,
+    return subprocess.Popen([str(python), "-X", "utf8", "server.py", *args], cwd=str(base / "_app"), stdin=subprocess.DEVNULL,
                             stdout=None if os.name == "nt" else subprocess.DEVNULL, stderr=None if os.name == "nt" else subprocess.DEVNULL, creationflags=flags, close_fds=True)
 
 
@@ -489,7 +492,7 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
     args = [*args, "--port", str(port)]  # the page and this program look for it there. If another program had the usual port when the app started, it can be free again by now
     try:
         p = _start(base, args)
-    except OSError:  # Windows refuses it, for example because of a virus scanner: like a version that ends at once
+    except OSError:  # Windows refuses it, or a virus scanner has moved the new Python away: like a version that ends at once
         p = None
     end = time.time() + patience
     while p and time.time() < end:

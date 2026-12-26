@@ -374,6 +374,7 @@ server.handle_request()
     def test_the_new_version_gets_the_port_of_the_old_one(self):
         """Another program had the usual port when the app started, so it runs on the next one. The page and the update wait for the new version there."""
         self.write(self.base / "_app/server.py", self.SERVER)
+        (self.base / "_programs/current.txt").unlink()  # with the Python that runs the tests
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
@@ -415,6 +416,20 @@ server.handle_request()
             self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
         self.assertEqual(started, ["p2", "p1"], "the old one runs again")
         self.assertEqual((self.content()["_app/server.py"], updates.failed(self.base)), ("old", "1.1.0"))
+
+    def test_the_new_python_is_gone(self):
+        """The new version would run with the old Python this time. But the starter takes the one that is named, so nothing would start any more tomorrow."""
+        self.write(self.base / "_programs/p1/python/pythonw.exe", "1")
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+        started = []
+
+        def popen(cmd, **k):
+            started.append(cmd[0])
+            return mock.Mock(poll=lambda: None)
+        with mock.patch.object(updates.subprocess, "Popen", popen), mock.patch.multiple(updates, _alive=lambda pid: False, _answers=lambda port: "1.1.0"):
+            self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
+        self.assertEqual(started, [str(self.base / "_programs/p1/python/pythonw.exe")])
+        self.assertEqual((updates.current_programs(self.base), updates.failed(self.base)), ("p1", "1.1.0"))
 
     def test_tidying_up(self):
         """The app can have been quit while it was loading its very first update. While files are being replaced, everything is still needed."""
