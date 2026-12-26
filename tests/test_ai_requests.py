@@ -810,6 +810,41 @@ class Verdicts(unittest.TestCase):
                                (f"### {a}\n- With more Life it would be a **Buy**\n\n**Keep**\n\n**{b}**\n\n**Equip:** +72 Life", ("Keep", "Equip", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_lists_and_sections_in_any_order(self):
+        """“**Discard:**” with two items below it, and then “**Storm Crown**” with “**Equip**” below the name: the crown went into the list, and the loop behind it got
+        the “Equip”."""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold"]
+        lists = (f"**Discard:**\n- {c} (no Life)\n- {d} (weak)", f"**Discard:** {c} (no Life), {d} (weak)", f"### Discard\n- {c}: no Life\n- {d}: weak", f"**Discard**\n\n1. {c}\n2. {d}",
+                 f"**Discard:**\n{c} – no Life, no resistances\n{d} – weak", f"Discard:\n\n- **{c}** – no Life, no resistances\n- **{d}** – weak")
+        for at_first, name, below, reasons in itertools.product(lists, ("### {}", "**{}**", "**{}** (Helmet)", "1. **{}**", "- **{}**"), ("\n**{}**", "\n\n**{}**", "\n\n**{}:** +72 Life"), ("", "\n- Doom Hold has less Life\n- Fire Resistance 75%")):
+            one, two = (name.format(n) + below.format(says) + reasons for n, says in ((a, "Equip"), (b, "Craft")))
+            for order in ((at_first, one, two), (one, at_first, two), (one, two, at_first)):
+                text = "\n\n".join(order)
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Craft", c: "Discard", d: "Discard"}, text)
+
+    def test_groups_of_plain_lines(self):
+        """The last item of every group got the verdict of the next one: “Topaz Ring – weak” was a “Craft”."""
+        rows = {"Buy": [("Dusk Grip", "better than your ring")], "Discard": [("Grim Shelter", "no Life, no resistances"), ("Topaz Ring of the Fox", "no Life"), ("Topaz Ring", "weak")], "Craft": [("Bramble Turn", "Regal Orb, then Exalted Orb")],
+                "Keep": [("Rune Spark", "for Act 4"), ("Thorny Cap", "spare")]}
+        want = {n: says for says, some in rows.items() for n, _ in some}
+        for head, row, end in itertools.product(("**{}:**\n\n", "**{}:**\n", "### {}\n", "**{}**\n"), ("{} – {}", "{}: {}", "{} ({})"), ("", "\n\n**Keep:** Old Cap – spare for Act 4", "\n\n**Ranking:**\n1. Dusk Grip\n2. Rune Spark\n3. Topaz Ring")):
+            text = "\n\n".join(head.format(says) + "\n".join(row.format(*x) for x in some) for says, some in rows.items()) + end
+            got = ai.read_verdicts(text, list(want))
+            self.assertEqual({n: v for n, v in got.items() if v != want[n] and (v or ":" in head or "#" in head)}, {}, text)  # below “**Buy**” without a colon there can be none
+
+    def test_a_list_or_a_section(self):
+        """A number that goes on or not, a verdict with a reason, an item that has a place of its own: that tells a list from a section. If nobody can tell, there is
+        no verdict."""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold"]
+        for text, expected in ((f"**Keep:**\n- {d}\n\n1. **{a}**\n\n**Equip**\n- {b} – worse than this one\n\n2. **{b}**\n\n**Discard**\n- {a} is better", ("Equip", "Discard", None, "Keep")),
+                               (f"**Keep**:\n\n1. {d}\n\n3. {a}\n\n**Equip**: +72 Life\n\n**Discard**:\n\n1. {b}\n\n2. {c}", ("Equip", "Discard", "Discard", "Keep")),
+                               (f"**Keep**:\n1. {d}\n\n2. {a}\n\n**Craft:** one free suffix\n- 75%\n\n3. {b}\n\n**Equip:** +72 Life", ("Craft", "Equip", None, "Keep")),
+                               (f"**Equip:**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard:**\n{c}: no Life", ("Equip", "Equip", "Discard", None)),
+                               (f"**Equip**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard**\n{c}: no Life", ("Equip", None, "Discard", None)),
+                               (f"**Discard:**\n\n{c} – no Life, no resistances\n\n{d} – weak\n\n**Craft:**\n\n{b} – Regal Orb, then Exalted Orb", (None, None, "Discard", None)),
+                               (f"**Discard:**\n\n{c} has no Life.\n{d} – weak\n\n**Craft:**\n\n{b} – Regal Orb, then Exalted Orb", (None, "Craft", None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_the_word_for_the_verdict_in_every_language(self):
         """Below the reasons only a line that calls itself the verdict counts. Of the words for it the app knew the English and the German ones."""
         a, b = names = ["Storm Crown", "Murky Loop"]
