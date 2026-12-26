@@ -186,6 +186,13 @@ class Styles(unittest.TestCase):
         width = re.search(r'@media \(max-width: (\d+)px\) \{ html\[data-theme="modern"\]:not\(\.overlay\) \.topbar \{ flex-wrap: wrap;', css)
         self.assertGreaterEqual(int(width[1]) if width else 0, 590)
 
+    def test_the_settings_fit_into_a_narrow_window(self):
+        """Beside two buttons the text of a setting had so little room that long words ran under them (Turkish, Spanish, Thai), and “Современное” was wider than the picture of its design."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        width = re.search(r"@media \(max-width: (\d+)px\) \{ \.set-row:has\(\.button\) \{ grid-template-columns: minmax\(0, 1fr\);", css)
+        self.assertGreaterEqual(int(width[1]) if width else 0, 560)
+        self.assertRegex(css, r"\.dw-themes \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, \d{3}px\), 1fr\)\);")
+
     def test_an_item_in_the_loot_fits_into_a_narrow_window(self):
         """The least width is for the tooltip. Next to the picture it was wider than a window of 380 pixels, and the page had to be moved sideways."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
