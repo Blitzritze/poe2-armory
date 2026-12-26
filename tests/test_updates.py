@@ -384,7 +384,7 @@ server.handle_request()
         def at_once(target, daemon):
             return mock.Mock(start=target)
         info = {"programs": "p1", "app": {"name": "small.zip"}, "full": {"name": "big.zip"}}
-        with mock.patch.object(server, "BASE", self.base), mock.patch.multiple(updates, download=download if callable(download) else load, restart=restart), \
+        with mock.patch.object(server, "MAIN_DIR", self.base), mock.patch.multiple(updates, download=download if callable(download) else load, restart=restart), \
                 mock.patch.object(server.threading, "Thread", at_once), mock.patch.object(server.translation, "report"), mock.patch.object(server, "backup_before_update"), \
                 mock.patch.object(server.time, "sleep"), mock.patch.object(server.os, "_exit"), \
                 mock.patch.dict(server.UPDATE, step=None, error=None, found={"version": "1.1.0", "files": {"small.zip": ""}, "info": info}):
@@ -418,6 +418,20 @@ server.handle_request()
             with self.subTest(step):
                 self.assertEqual([(self.base / f).exists() for f in loaded], [stays] * 3)
                 self.assertTrue((self.base / "_programs/p1/python/python.exe").exists())
+
+    def test_the_characters_lie_somewhere_else(self):
+        """Started with --base. The update belongs to the app, and in the folder of the characters nothing of it has a place."""
+        characters, started = self.dir / "characters", mock.Mock()
+        self.write(characters / "Druid/character.json", "mine")
+        with mock.patch.object(server, "BASE", characters):
+            self.assertIsNone(self.click(self.package(self.NEW), started))
+            self.assertEqual([p.name for p in characters.iterdir()], ["Druid"])
+            self.assertEqual((self.content()["_app/server.py"], started.call_args[0][0]), ("new", self.base))
+            self.write(self.base / "_programs/p1/electron/electron.exe", "x")
+            with mock.patch.object(server, "MAIN_DIR", self.base):
+                self.assertEqual(server.overlay_program(), self.base / "_programs/p1/electron/electron.exe")
+                self.assertEqual(server.image_python(), self.base / "_programs/p1/python/python.exe")
+                self.assertEqual(server.update_details()["kind"], "package")
 
     def test_a_failed_update_leaves_nothing_behind(self):
         """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""

@@ -69,6 +69,7 @@ import wanted
 import crafts
 
 APP_DIR = Path(__file__).resolve().parent
+MAIN_DIR = APP_DIR.parent  # here lie its programs and its updates. The characters can be somewhere else, see BASE
 STATIC = APP_DIR / "static"
 LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
@@ -5389,8 +5390,8 @@ def skills_text(z: dict) -> str:
 
 def image_python() -> Path:
     """The Python with numpy and Pillow: in a package the one the app runs with, otherwise the environment that Install.cmd creates."""
-    own = updates.python_of(BASE, window=True)
-    return own if updates.kind(BASE) == "package" and own.exists() else APP_DIR / ".venv" / "Scripts" / "python.exe"
+    own = updates.python_of(MAIN_DIR, window=True)
+    return own if updates.kind(MAIN_DIR) == "package" and own.exists() else APP_DIR / ".venv" / "Scripts" / "python.exe"
 
 
 def tree_text(z: dict) -> str:
@@ -5573,7 +5574,7 @@ def focus_game() -> bool:
 
 
 def overlay_program() -> Path | None:
-    places = [BASE / updates.PROGRAMS / (updates.current_programs(BASE) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
+    places = [MAIN_DIR / updates.PROGRAMS / (updates.current_programs(MAIN_DIR) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
     return next((p / "electron.exe" for p in places if (p / "electron.exe").exists()), None)
 
 
@@ -5730,7 +5731,7 @@ def self_test_facts() -> dict:
         nodes = 0
     code = language_of_game()
     chosen = not ai.off()
-    return {"version": updates.VERSION, "kind": updates.kind(BASE), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
+    return {"version": updates.VERSION, "kind": updates.kind(MAIN_DIR), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
             "language": language(), "game_language": "English" if code == "en" else game_language.LANGUAGES[code]["name"], "window": game_window(), "offline": OFFLINE,
             "admin": os.name == "nt" and bool(ctypes.windll.shell32.IsUserAnAdmin()), "log": log, "logger": STATUS["logger"], "last_item": last.get("time") or "",
             "data_running": bool(running.get("running")), "data_checked": data.get("checked") or "", "data_error": running.get("error") or (data.get("failed") or {}).get("error") or "", "tree": nodes,
@@ -5754,18 +5755,18 @@ def self_test_answer(page: list[str]) -> dict:
 def update_status() -> dict:
     """For every page: the hint at the top and what the dialog needs to know."""
     found = UPDATE["found"]
-    return {"version": updates.VERSION, "available": found and found["version"], "failed": updates.failed(BASE), "step": UPDATE["step"], "percent": UPDATE["percent"],
-            "error": UPDATE["error"], "result": updates.result(BASE)}
+    return {"version": updates.VERSION, "available": found and found["version"], "failed": updates.failed(MAIN_DIR), "step": UPDATE["step"], "percent": UPDATE["percent"],
+            "error": UPDATE["error"], "result": updates.result(MAIN_DIR)}
 
 
 def update_details() -> dict:
     """For the dialog: what has changed since the installed version, and how big the download is."""
-    found, how = UPDATE["found"], updates.kind(BASE)
+    found, how = UPDATE["found"], updates.kind(MAIN_DIR)
     d = {**update_status(), "kind": how, "checked": UPDATE["checked"], "at_start": ai._read().get("update_check", True) is not False}
     if found:
         info = found["info"]
         d.update(changes=updates.changes(info.get("changelog") or {}, language(), updates.VERSION, found["version"]), page=found["page"],
-                 size=info[updates.download_kind(BASE, info)]["size"])
+                 size=info[updates.download_kind(MAIN_DIR, info)]["size"])
     return d
 
 
@@ -5802,7 +5803,7 @@ def update_loop() -> None:
 def install_update() -> None:
     """After a click on “Update now”. Runs in its own thread, the dialog shows the progress."""
     found = UPDATE["found"]
-    if updates.kind(BASE) == "git":
+    if updates.kind(MAIN_DIR) == "git":
         raise RuntimeError("This folder was cloned with Git. Get the new version with “git pull”.")
     if not found:
         raise RuntimeError("There is no newer version.")
@@ -5813,23 +5814,23 @@ def install_update() -> None:
     def run() -> None:
         try:
             info = found["info"]
-            entry = info[updates.download_kind(BASE, info)]
-            archive = BASE / updates.WORK / "download" / entry["name"]
+            entry = info[updates.download_kind(MAIN_DIR, info)]
+            archive = MAIN_DIR / updates.WORK / "download" / entry["name"]
             updates.download(found["files"][entry["name"]], archive, entry, lambda p: UPDATE.update(percent=p))
             UPDATE.update(step="check", percent=100)
-            root = updates.unpack(archive, BASE / updates.WORK / "new")
+            root = updates.unpack(archive, MAIN_DIR / updates.WORK / "new")
             UPDATE["step"] = "backup"
             backup_before_update(found["version"])
             UPDATE["step"] = "replace"
-            updates.put_in_place(BASE, root)
+            updates.put_in_place(MAIN_DIR, root)
             UPDATE["step"] = "restart"
             translation.report(f"Update to {found['version']} installed, restarting.")
             args = [a for a in sys.argv[1:] if a not in ("--no-browser", "--kein-browser")] + ["--no-browser"]
-            updates.restart(BASE, STATUS["port"], found["version"], args)
+            updates.restart(MAIN_DIR, STATUS["port"], found["version"], args)
             time.sleep(1.5)  # so that the page still gets this step
             os._exit(0)
         except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
-            updates.give_up(BASE)
+            updates.give_up(MAIN_DIR)
             translation.report(f"Update failed: {e}")
             UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {e}")
     threading.Thread(target=run, daemon=True).start()
@@ -5854,7 +5855,7 @@ def set_autostart(on: bool) -> bool:
     if not on:
         AUTOSTART_LNK.unlink(missing_ok=True)
         return False
-    pyw = updates.python_of(BASE)
+    pyw = updates.python_of(MAIN_DIR)
     args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASE}" --no-browser'
     ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TARGET); $s.TargetPath = $env:PROG; "
           "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:FOLDER; $s.Description = 'PoE 2 Armory'; $s.Save()")
@@ -5865,12 +5866,12 @@ def set_autostart(on: bool) -> bool:
 
 def refresh_autostart() -> None:
     """An update can bring another Python in another folder. Then the shortcut for starting with Windows has to follow."""
-    if os.name != "nt" or updates.kind(BASE) != "package" or not AUTOSTART_LNK.exists():
+    if os.name != "nt" or updates.kind(MAIN_DIR) != "package" or not AUTOSTART_LNK.exists():
         return
-    programs = str(BASE / updates.PROGRAMS).lower()
+    programs = str(MAIN_DIR / updates.PROGRAMS).lower()
     content = AUTOSTART_LNK.read_bytes()
     text = (content.decode("utf-16-le", "ignore") + content[1:].decode("utf-16-le", "ignore") + content.decode("latin-1")).lower()
-    if programs in text and (updates.current_programs(BASE) or "") not in text:
+    if programs in text and (updates.current_programs(MAIN_DIR) or "") not in text:
         set_autostart(True)
 
 
@@ -6601,7 +6602,7 @@ class Handler(BaseHTTPRequestHandler):
                     with ai._LOCK:
                         ai._write({**ai._read(), "update_check": bool(d.get("on"))})
                 elif action == "seen":
-                    updates.mark_seen(BASE)
+                    updates.mark_seen(MAIN_DIR)
                 return self._json(update_details())
             if u == "/api/repaired":  # the player has read it
                 characters.REPAIRED.clear()
@@ -7291,7 +7292,7 @@ def main():
     if args.releases:
         updates.RELEASES = args.releases
     try:
-        updates.tidy_up(BASE)
+        updates.tidy_up(MAIN_DIR)
         refresh_autostart()
     except OSError as e:
         translation.report(f"Cleaning up after the update: {e}")
@@ -7319,7 +7320,7 @@ def main():
     without_overlay = not args.no_overlay and os.name == "nt" and not start_overlay()
     if not args.no_browser or without_overlay:
         webbrowser.open(url)
-    updates.it_runs(BASE)
+    updates.it_runs(MAIN_DIR)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
