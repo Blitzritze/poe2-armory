@@ -423,7 +423,7 @@ def it_runs(base: Path) -> None:
 def start_again(base: Path) -> None:
     """Ends this process and starts the app with the files that are there now."""
     window = not Path(sys.executable).stem.lower().endswith("w")
-    p = subprocess.Popen([str(python_of(base, window)), "-X", "utf8", "server.py", *sys.argv[1:]], cwd=str(base / "_app"))
+    p = subprocess.Popen([str(python_of(base, window)), "-X", "utf8", str(base / "_app/server.py"), *sys.argv[1:]])  # in the same folder as now: a path like “--base characters” counts from there
     sys.exit(p.wait() if window else 0)  # the console window belongs to this process
 
 
@@ -452,7 +452,7 @@ def restart(base: Path, port: int, version: str, args: list[str]) -> None:
     helper = base / WORK / "restart.py"
     shutil.copyfile(Path(__file__), helper)
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen([sys.executable, "-X", "utf8", str(helper), str(base), str(port), version, str(os.getpid()), *args], cwd=str(base),
+    subprocess.Popen([sys.executable, "-X", "utf8", str(helper), str(base), str(port), version, str(os.getpid()), *args],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True)
 
 
@@ -481,7 +481,7 @@ def _start(base: Path, args: list[str]) -> subprocess.Popen:
     if programs and base / PROGRAMS / programs not in python.parents:  # another one would do for now, but the starter finds none the next time
         raise FileNotFoundError(str(base / PROGRAMS / programs))
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    return subprocess.Popen([str(python), "-X", "utf8", "server.py", *args], cwd=str(base / "_app"), stdin=subprocess.DEVNULL,
+    return subprocess.Popen([str(python), "-X", "utf8", str(base / "_app/server.py"), *args], stdin=subprocess.DEVNULL,
                             stdout=None if os.name == "nt" else subprocess.DEVNULL, stderr=None if os.name == "nt" else subprocess.DEVNULL, creationflags=flags, close_fds=True)
 
 

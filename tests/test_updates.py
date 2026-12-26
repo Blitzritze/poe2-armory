@@ -415,6 +415,21 @@ server.handle_request()
                 self.assertTrue(updates.wait_and_start(self.base, port, "1.1.0", ended.pid, args, patience=15))
         self.assertEqual(updates.result(self.base)["ok"], True)
 
+    def test_a_relative_folder_stays_the_same(self):
+        """“server.py --base characters” counts from the folder in which it was typed, also after an update and after going back."""
+        self.write(self.base / "_app/server.py", "import pathlib, sys\nwith open(pathlib.Path(__file__).with_name('started.txt'), 'a', encoding='utf-8') as f: print(pathlib.Path(sys.argv[2]).resolve(), file=f)\n")
+        (self.base / "_programs/current.txt").unlink()  # with the Python that runs the tests
+        here = self.dir / "typed here"
+        here.mkdir()
+        code = ("import sys, pathlib; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); base = pathlib.Path(sys.argv[2]); sys.argv[1:] = ['--base', 'characters']; "
+                "import updates; updates._start(base, sys.argv[1:]).wait(); updates.start_again(base)")
+        subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(ROOT / "_app"), str(self.base)], cwd=here, timeout=60)
+        self.assertEqual((self.base / "_app/started.txt").read_text(encoding="utf-8").splitlines(), [str((here / "characters").resolve())] * 2)
+        (self.base / updates.WORK).mkdir()
+        with mock.patch.object(updates.subprocess, "Popen") as popen:
+            updates.restart(self.base, 1, "1.1.0", [])
+        self.assertIsNone(popen.call_args.kwargs.get("cwd"), "the small program starts it from the same folder too")
+
     def click(self, download, restart=None) -> str | None:
         """“Update now” → what the window says if it does not work"""
         def load(url, target, entry, progress):
