@@ -946,7 +946,8 @@ _SIGNS = r"[\W\d_]*"
 _LABEL = rf"{_SIGNS}(?:[^\W\d_][^\n:：]{{0,38}}(?:[:：]|\s[–—-]){_SIGNS})?"
 # At its place a verdict also counts without bold: “Equip – +72 Life”, “**Verdict:** Equip”
 _HERE = rf"({_WORDS})(?=[\s*_]*(?:[^\w\s]|$))"
-_SAYS = rf"{_SIGNS}(?:Verdict|Recommendation|Urteil|Empfehlung|Fazit)[\s*]*[:：]{_SIGNS}"
+_SAYS = (rf"{_SIGNS}(?:Verdict|Recommendation|Conclusion|Urteil|Empfehlung|Fazit|Recommandation|Veredicto|Recomendación|Conclusión|Veredito|Recomendação|Conclusão|Вердикт|Рекомендация|Вывод|"
+         rf"คำตัดสิน|คำแนะนำ|สรุป|판정|결론|추천|判定|結論|おすすめ|推奨|建議|推薦|Karar|Öneri|Sonuç)[\s*]*[:：]{_SIGNS}")
 # Behind a verdict on another item: “**Equip** the Storm Crown instead”, “**Keep** Doom Hold”, “**Keep** your old ring”, but not “**Equip** as Ring 2” or
 # “**Craft:** Regal Orb”
 _TO = r"[^\w,;.，；。、]*(?:(?:the|den|die|das)\s+)?"

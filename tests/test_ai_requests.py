@@ -789,6 +789,15 @@ class Verdicts(unittest.TestCase):
                                (f"### {a}\n- With more Life it would be a **Buy**\n\n**Keep**\n\n**{b}**\n\n**Equip:** +72 Life", ("Keep", "Equip", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_the_word_for_the_verdict_in_every_language(self):
+        """Below the reasons only a line that calls itself the verdict counts. Of the words for it the app knew the English and the German ones."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for code, word in (("de", "Urteil"), ("fr", "Recommandation"), ("es", "Veredicto"), ("pt", "Veredito"), ("ru", "Вердикт"), ("th", "คำตัดสิน"), ("ko", "판정"), ("ja", "判定"), ("zh", "建議"), ("tr", "Karar")):
+            equip, discard = (translation.word(v, code) for v in ("Equip", "Discard"))
+            for text in (f"### {a}\n- +72\n- 75%\n\n**{word}:** {equip}\n\n### {b}\n- -20\n\n{word}: {discard}", f"### {a}\n- +72\n- **{word}：** **{equip}**\n\n### {b}\n- -20\n- **{word}：** **{discard}**"):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard"), text)
+            self.assertEqual(tuple(ai.read_verdicts(f"### {a}\n- +72\n- {word} {equip}", names).values()), (None, None), code)
+
     def test_a_list_right_below_the_heading_of_a_section(self):
         """“### Kept items” and “**Discard:**” without a blank line between them: the ring got the “Keep” of the next list. Without a colon it could be the verdict of
         an item the app does not know, so there is none."""
