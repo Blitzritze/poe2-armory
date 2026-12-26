@@ -85,6 +85,18 @@ class Dictionary(unittest.TestCase):
                 self.assertEqual(x.line("Und noch eine Zeile"), ["And one more line"])
             self.assertEqual({len(x) for x in stored["mods"]}, {2}, "1.15.0 reads this file after going back, and it only knows pairs")
 
+    def test_what_only_the_trade_website_adds_up(self):
+        """In Thai the sum “+# total to all Attributes” reads like the modifier, and the item lost its attributes. An AI that writes a search string must not get such a text either."""
+        stats = [["+# zu allen Attributen", "+# total to all Attributes"], ["# zu allen Attributen", "# to all Attributes"], ["#% Feuerwiderstand insgesamt", "#% total to Fire Resistance"],
+                 ["# leere Präfixmodifikatoren", "# Empty Prefix Modifiers"], ["# Suffixmodifikator erlaubt", "# Suffix Modifier allowed"], ["Noch # Verwendungen", "# uses remaining"]]
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "code": "de", "stats": stats, "mods": []})
+        self.assertEqual(d.line("+11 zu allen Attributen"), ["+11 to all Attributes"])
+        self.assertEqual([d.line(z) for z in ("Noch 10 Verwendungen", "+1 Suffixmodifikator erlaubt")], [["10 uses remaining"], ["+1 Suffix Modifier allowed"]])
+        glossary = gl.glossary(d, "total attributes, fire resistance, empty prefix, suffix")
+        self.assertIn("Suffix Modifier allowed", glossary)
+        for text in ("total", "insgesamt", "Empty"):
+            self.assertNotIn(text, glossary)
+
     def test_bases_with_the_same_name(self):
         """The game has the same name for some bases, in Portuguese for example for Vaal Gloves and Vaal Mitts."""
         gloves = [["Vaal Gloves", 75, ["int"], {}, []], ["Vaal Mitts", 75, ["str"], {}, []], ["Fine Bracers", 45, ["dex"], {}, []], ["Refined Bracers", 54, ["dex"], {}, []]]

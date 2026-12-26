@@ -662,8 +662,13 @@ class Patterns:
         return out
 
 
+_SUMS = re.compile(r"[+#%]+ (?:total |(?:\w+ ){0,2}Modifiers$)")  # “+# total maximum Life”, “# Empty Prefix Modifiers”
+
+
 class Dictionary:
     def __init__(self, data: dict):
+        # The list of stats also has what only the trade website adds up. No item says so, but in Thai “+# total to all Attributes” reads like the modifier “+# to all Attributes”
+        data["stats"] = [x for x in data["stats"] if not _SUMS.match(x[1])]
         self.data, self.code = data, data["code"]
         self.tree: dict = {}  # texts of the passive tree and the names of its notables
         self.passives: dict[str, str] = {}
