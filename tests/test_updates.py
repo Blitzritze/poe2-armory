@@ -608,8 +608,53 @@ server.handle_request()
             with self.subTest(name), mock.patch.object(Path, name, in_use(getattr(Path, name), itertools.repeat(True))), mock.patch.object(updates.time, "monotonic", itertools.count().__next__):
                 with self.assertRaises(PermissionError):
                     updates._state(self.base, step="lost")
-                updates._state(self.base)  # the page asks for it with every answer, so this never fails
+                with mock.patch.object(updates.time, "sleep", side_effect=AssertionError("the page waits")):
+                    updates.failed(self.base), updates.result(self.base)  # the page asks for it with every answer, so this never fails and never waits
             self.assertEqual({k: updates._state(self.base).get(k) for k in ("step", "added", "programs")}, {"step": name, "added": ["_app/added.py"], "programs": "p1"}, "nothing is lost")
+
+    def test_nobody_can_say_what_has_to_be_undone(self):
+        """The state is in use for longer than anybody waits for it. That was taken for “there was no update”."""
+        def read(p):
+            if p.name == "state.json" and blocked:
+                raise PermissionError(13, "Access is denied", p.name)
+            return real(p)
+
+        def put(a, b):
+            if b.name in held and (b.name != "README.md" or "backup" in a.parts):
+                raise PermissionError(13, "Access is denied", b.name)
+            real_put(a, b)
+        real, real_put, blocked, held = Path.read_bytes, updates._put, False, set()
+        clock = itertools.count().__next__
+        with mock.patch.object(Path, "read_bytes", read), mock.patch.object(updates, "_put", put), mock.patch.object(updates.time, "monotonic", clock), mock.patch.object(updates.time, "sleep"):
+            with self.subTest("the old Python is still needed"):
+                files = {**self.NEW, "_programs/p2/python/python.exe": "2"}
+                updates.put_in_place(self.base, updates.unpack(self.package(files, "p2"), self.base / updates.WORK / "new"))
+                held = {"current.txt"}  # switched off right before the old Python was named again
+                with self.assertRaises(PermissionError):
+                    updates.restore(self.base)
+                held, blocked = set(), True
+                updates.repair(self.base)
+                updates.tidy_up(self.base)
+                blocked = False
+                updates.repair(self.base)
+                self.assertEqual(self.content(), {**self.before, "_programs/p2/python/python.exe": "2"})
+            with self.subTest("a second try does not replace the backup"):
+                package = self.package(self.NEW)
+                held = {"server.py", "README.md"}
+                self.assertIn("Access is denied", self.click(package))
+                held, blocked = {"server.py"}, True
+                self.assertIn("state.json", self.click(package))
+                held, blocked = set(), False
+                updates.repair(self.base)
+                self.assertEqual({k: v for k, v in self.content().items() if "p2" not in k}, self.before)
+
+    def test_the_old_python_is_gone(self):
+        """Going back must not name programs that are not there any more: the starter would find none at all."""
+        files = {**self.NEW, "_programs/p2/python/python.exe": "2"}
+        updates.put_in_place(self.base, updates.unpack(self.package(files, "p2"), self.base / updates.WORK / "new"))
+        shutil.rmtree(self.base / "_programs/p1")
+        updates.restore(self.base)
+        self.assertEqual((self.content()["_app/server.py"], updates.current_programs(self.base)), ("old", "p2"))
 
     def test_the_new_version_gets_through_with_its_note(self):
         """Otherwise the next start would take it for one that does not run."""

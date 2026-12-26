@@ -230,13 +230,12 @@ def _patiently(job, *arguments):
 
 
 def _state(base: Path, **kw) -> dict:
-    """What the update has done so far. Written before each step, so that it can always be undone."""
+    """What the update has done so far. Written before each step, so that it can always be undone. {} if there was no update, but an error if the file cannot be read:
+    what has to be undone stands in it, so nobody may go on as if there was nothing."""
     p = base / WORK / "state.json"
     try:
         known = json.loads(_patiently(p.read_bytes))
-    except (OSError, ValueError) as e:
-        if kw and isinstance(e, PermissionError):  # what has to be undone stands in it and would be lost
-            raise
+    except (FileNotFoundError, NotADirectoryError, ValueError):
         known = {}
     if kw:
         known.update(kw)
@@ -248,6 +247,14 @@ def _state(base: Path, **kw) -> dict:
             os.fsync(f.fileno())
         _patiently(tmp.replace, p)
     return known
+
+
+def _glance(base: Path) -> dict:
+    """The same for those who look again soon anyway, like the open page: without waiting, and {} if the file is in use."""
+    try:
+        return json.loads((base / WORK / "state.json").read_bytes())
+    except (OSError, ValueError):
+        return {}
 
 
 @contextlib.contextmanager
@@ -354,8 +361,8 @@ def _restore(base: Path, then: str = "restored", **known) -> None:
         if allowed(f) and not (backup / f).exists():
             for name in (f, f + ".update"):  # the second one if the PC was switched off while it was being written, see _put()
                 (base / name).unlink(missing_ok=True)
-    if s.get("programs"):
-        _use(base, s["programs"])
+    if (old := s.get("programs")) and (base / PROGRAMS / old).is_dir():  # better the new ones than none, then nothing would start any more
+        _use(base, old)
     _state(base, step=then, **known)
 
 
@@ -435,7 +442,10 @@ def discard(base: Path) -> None:
 
 def tidy_up(base: Path) -> None:
     """After a successful start: the download and programs that are no longer used, also if the app was quit while it was still loading."""
-    s = _state(base)
+    try:
+        s = _state(base)
+    except OSError:  # nobody knows what is still needed to go back
+        return
     if kind(base) == "git" or not (base / WORK).is_dir() or s.get("step") in ("replacing", "restoring") or _not_confirmed(s):
         return
     discard(base)
@@ -509,7 +519,7 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
     left = patience
     while p and left > 0:
         since = time.time()
-        if _answers(port) == version or _state(base).get("step") == "done":  # the app says so itself, also if it had to take another port
+        if _answers(port) == version or _glance(base).get("step") == "done":  # the app says so itself, also if it had to take another port
             it_runs(base)
             return True
         if p.poll() is not None:
@@ -525,7 +535,7 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
 
 def result(base: Path) -> dict | None:
     """For the app after a restart: {"ok", "interrupted", "from", "to"} once, then None."""
-    s = _state(base)
+    s = _glance(base)
     if s.get("step") not in ("done", "restored", "interrupted") or s.get("seen"):
         return None
     return {"ok": s["step"] == "done", "interrupted": s["step"] == "interrupted", "from": s.get("from"), "to": s.get("to")}
@@ -533,12 +543,12 @@ def result(base: Path) -> dict | None:
 
 def failed(base: Path) -> str | None:
     """The version that did not start. It is not offered again on its own."""
-    s = _state(base)
+    s = _glance(base)
     return s.get("to") if s.get("step") == "restored" else None
 
 
 def mark_seen(base: Path) -> None:
-    if _state(base):
+    if _glance(base):
         _state(base, seen=True)
 
 
