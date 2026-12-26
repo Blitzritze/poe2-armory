@@ -452,7 +452,7 @@ function trayMenu() {
   ]));
 }
 
-ipcMain.handle('ov:settings', () => publicSettings());
+ipcMain.handle('ov:settings', () => { readAutostart(); return publicSettings(); });  // the switch for the start with Windows is in the panel and in the menu next to the clock
 // Design of the overlay page (classic/modern + accent colour): the notification on top of the game uses its colours
 const TOAST_COLOURS = {
   amber: ['#f5b544', '245,181,68'], emerald: ['#34d399', '52,211,153'], sapphire: ['#60a5fa', '96,165,250'], amethyst: ['#a78bfa', '167,139,250'],

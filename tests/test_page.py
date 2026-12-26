@@ -861,24 +861,36 @@ class OverlayPanel(Page):
           classList: { toggle: (c, yes) => (yes ? classes.add(c) : classes.delete(c)), add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) } }; };
         const boxes = {}, $ = s => boxes[s] ??= box(), $$ = () => [], page = {}, { addEventListener, removeEventListener } = hears(page), click = s => $(s).on.click?.forEach(f => f());
         const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = String, poll = () => {}, showTab = () => {}, wait = () => new Promise(done => setTimeout(done, 5));
-        const api = async path => (path === '/api/game-keys' ? { windows: [{ id: 'inventory', keys: ['I'] }], close: ['Space'] } : { on: false });
-        const program = { hotkey: 'F2', opacity: 1, pinned: false, tracker: true, room: false, room_windows: ['inventory'], gameSeen: false }, asked = [];
+        const api = async (path, d) => (path === '/api/game-keys' ? { windows: [{ id: 'inventory', keys: ['I'] }], close: ['Space'] } : { on: windows = d ? d.on : windows });
+        let windows = false; const program = { hotkey: 'F2', opacity: 1, pinned: false, tracker: true, room: false, room_windows: ['inventory'], gameSeen: false }, asked = [];
         let opened;
         const overlay = { settings: async () => ({ ...program }), onShow: f => { opened = f; }, hide: () => asked.push('hide'), setHotkey: async k => { asked.push(k); program.hotkey = k; return { ok: true, settings: { ...program } }; } };
         globalThis.window = { overlay }; globalThis.document = { documentElement: { classList: { contains: () => true }, style: { setProperty() {} } } };
         eval(code);"""
 
     def test_it_shows_what_is_on(self):
-        """Pinned and the quest tracker can also be changed in the menu next to the clock, and the game is only seen later. The panel went on showing how it was when the app
-        started: “The game has not been in the foreground yet” in the middle of the game, and one click on the pin did nothing."""
+        """Pinned, the quest tracker and the start with Windows can also be changed in the menu next to the clock, and the game is only seen later. The panel went on showing how it
+        was when the app started: “The game has not been in the foreground yet” in the middle of the game, and one click on the pin did nothing."""
         shown = self.run_page("overlay.js", [], self.WORLD + r"""
             return wait().then(async () => {
-              Object.assign(program, { pinned: true, tracker: false, room: true, gameSeen: true });
+              Object.assign(program, { pinned: true, tracker: false, room: true, gameSeen: true }); windows = true;
               if (given) click(given); else opened();
               await wait();
-              return [$('#ov-pin').classes.has('on'), $('#ov-tracker').checked, $('#ov-status').innerHTML.includes('Game detected'), $('#ov-room-more').innerHTML.includes('data-room="inventory"')];
+              return [$('#ov-pin').classes.has('on'), $('#ov-tracker').checked, $('#ov-status').innerHTML.includes('Game detected'), $('#ov-room-more').innerHTML.includes('data-room="inventory"'), $('#ov-autostart').checked];
             });""", "", '#tabs [data-tab="settings"]', "#ov-settings")
-        self.assertEqual(shown, [[True, False, True, True]] * 3)
+        self.assertEqual(shown, [[True, False, True, True, True]] * 3)
+
+    def test_the_start_with_windows_in_the_menu(self):
+        """The menu next to the clock showed how it was when the overlay started, also after a click on the switch in the panel."""
+        shown = self.run_page("overlay.js", [], self.WORLD + r"""
+            const main = require('fs').readFileSync(given, 'utf8'), ipcMain = { handle: (name, f) => { program.read = f; } }, publicSettings = () => ({ ...program }), trayMenu = () => {}, baseUrl = () => '', fetch = async path => ({ json: () => api(path) });
+            let autostartOn = false; eval(main.match(/^async function readAutostart[^]*?\n\}/m)[0].replace('async function readAutostart', 'globalThis.readAutostart = async function') + ';' + main.match(/^ipcMain\.handle\('ov:settings', .*/m)[0]);
+            overlay.settings = async () => program.read();
+            return wait().then(async () => {
+              const box = { checked: true }, out = [autostartOn]; $('#ov-autostart').on.change.forEach(f => f({ target: box })); await wait(); out.push(autostartOn);
+              windows = false; opened(); await wait(); return [...out, autostartOn];
+            });""", str(STATIC.parent / "overlay" / "main.js"))
+        self.assertEqual(shown, [[False, True, False]])
 
     def test_the_key_that_was_pressed(self):
         """The place of a key was taken for its name: on a German keyboard Ctrl+Z became Ctrl+Y, and Ctrl and the 1 of the number pad the 1 above the letters. The arrows opened

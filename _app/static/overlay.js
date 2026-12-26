@@ -33,8 +33,9 @@
 
   $('#ov-close').addEventListener('click', () => ov.hide());
   $('#ov-pin').addEventListener('click', async () => { settings = await ov.pin(!settings.pinned); show(); });
-  // Pinned and the quest tracker can also be changed in the menu next to the clock, and only the program knows whether it has seen the game and got the hotkey
-  const again = async () => { settings = await ov.settings(); show(); if (settings.room) drawRoom(); };
+  // Pinned, the quest tracker and the start with Windows can also be changed in the menu next to the clock, and only the program knows whether it has seen the game and got the hotkey
+  const showAutostart = () => api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
+  const again = async () => { showAutostart(); settings = await ov.settings(); show(); if (settings.room) drawRoom(); };
   $('#ov-settings').addEventListener('click', () => { showTab('settings'); again(); });
   $('#tabs [data-tab="settings"]').addEventListener('click', again);
   $('#ov-opacity').addEventListener('input', e => document.documentElement.style.setProperty('--glass', e.target.value));
@@ -61,9 +62,9 @@
   $('#ov-room').addEventListener('change', () => { saveRoom(settings.room_windows); drawRoom(); });
   $('#ov-room-more').addEventListener('change', () => saveRoom($$('#ov-room-more [data-room]:checked').map(x => x.dataset.room)));
   if (settings.room) drawRoom();
-  api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
+  showAutostart();
   $('#ov-autostart').addEventListener('change', async e => {
-    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { e.target.checked = !e.target.checked; showMessage(err.message); }
+    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; ov.settings(); } catch (err) { e.target.checked = !e.target.checked; showMessage(err.message); }  // the menu reads it again
   });
   $('#ov-reset').addEventListener('click', () => ov.reset());
 
