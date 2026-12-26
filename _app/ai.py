@@ -1008,9 +1008,12 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         """“- Murky Loop (for later)”, “Murky Loop, Old Rag”: begins a list of items, not “Murky Loop has less Life”"""
         return any((t := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{x}", z)) and _LISTED_SOMEHOW.match(z[t.end():]) for x in rx.values())
 
-    def heads_list(k: int) -> bool:
-        """“**Keep** (for later):” with “- Murky Loop” below it is about the items in the list, not about the one above it"""
+    def heads_list(k: int, right_below: bool = False) -> bool:
+        """“**Keep** (for later):” with “- Murky Loop” below it is about the items in the list, not about the one above it. If its name stands right there,
+        “**Keep:** +72 Life” is about that one, and the names below are part of the reasons unless they stand there alone."""
         z, below = clean[k].strip(), next((z for z in lines[k + 1:] if z.strip()), "")
+        if right_below and (t := _ONLY_VERDICT.match(z)) and z[t.end():].strip() and not any(re.fullmatch(rf"{_BULLET}[\s*]*{x}[\s*.]*", without_brackets(below)) for x in rx.values()):
+            return False
         if not (z.rstrip(" *").endswith((":", "：")) or _ONLY_VERDICT.match(z)):
             return False
         return only_names(below) or not lines[k - 1].strip() and any(re.match(rf"{_BULLET}\s*(?:\*\*)?{x}", below) for x in rx.values())  # “- Murky Loop has …”
@@ -1126,7 +1129,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 t = re.match(rf"{_LABEL if right_below else f'(?:{_SAYS})?'}{_HERE}", z, re.I) or _VERDICT.match(z)
                 alone = t and right_below and not in_list  # “1. **Storm Crown**” is like a heading, too
                 following = z and bullet and re.match(r"\s*", lines[k]).end() <= indent and not alone
-                if following or for_the_rest(z) or (more or k > i + 1) and (k in used or heads_list(k) or t and re.search(rx[n], opened(lines[k]))) or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
+                if following or for_the_rest(z) or (more or k > i + 1) and (k in used or heads_list(k, not more and not any(x.strip() for x in lines[i + 1:k])) or t and re.search(rx[n], opened(lines[k]))) or (not counts(n, z, t, True) if t else sub or foreign(n, clean[k])):
                     break  # something else, the verdict of another item, or the reasons start
                 if t and not (more and _verdict(t[1]) == "Discard" and re.match(r"[\s*]*[:：]", without_brackets(z[t.end(1):]))):  # “**Discard** (no Life): …”
                     used.add(k)

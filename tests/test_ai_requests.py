@@ -676,6 +676,8 @@ class Verdicts(unittest.TestCase):
                             (f"1. **{a}**\n\n**Equip**\n- +72 Life\n\n2. **{b}** (Ring)\n\n**Keep**\n\nFor later.\n\n3. {c}\n\nVerdict: **Discard**", "Equip", "Keep", "Discard"),
                             (f"1. **{a}**\n\n**Equip**\n\n2. **{b}**\n\n**Keep**\n\n3. **{c}**\n\n**Discard**", "Equip", "Keep", "Discard"),
                             (f"1. {a}\n2. {b}\n3. {c}\n\n**Equip**\n1. {a}\n\n**Discard**\n2. {b}\n3. {c}", "Equip", "Discard", "Discard"),
+                            (f"**{a}**\n\n**Keep:** +72 Life\n\n**{b}** (Ring)\n\n**Craft:** one free suffix\n- {c} can go then\n\n**{c}**\n\n**Discard:** no Life", "Keep", "Craft", "Discard"),
+                            (f"**{a}**\n\n**Keep:** for later\n- {b}\n- {c}", None, "Keep", "Keep"),
                             (f"### {a}\n*Helmet · Level 40*\n**Keep:**\n- {b}: weaker, but more Cold Resistance\n- **Alternatives:** {c}", "Keep", None, None),
                             (f"**{a}**\n結論：**裝備**\n\n**Discard:** all others", "Equip", "Discard", "Discard"),
                             (f"**Discard:**\n- {a}\n- {b}\n**Keep:**\n- {c}", "Discard", "Discard", "Keep"),
