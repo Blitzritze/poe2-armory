@@ -1040,6 +1040,24 @@ class State(Page):
             })();""", ["ask", 1, "save", 2, "ask", 3], ["ask", "save", 2, 1, "ask", 3], ["ask", "outside", "ask", 2, 1], ["ask", "outside", "ask", 1, 2], ["ask again", "save", 2, 1, 3], ["ask again", "outside", "ask", 2, 1, 3], ["ask", 1, "ask", 2, "ask again", 3])
         self.assertEqual(done, [[[0, 1], 3, 0], [[1], 3, 0], [[1], 2, 0], [[0, 1], 2, 0], [[1], 3, 0], [[1, 1], 3, 0], [[0, 0], 3, 0]])
 
+    def test_the_app_answers_again(self):
+        """One question failed, as when the PC wakes up. Nothing else had changed, so the message about the lost connection stayed although the app answered again.
+
+        It has to stay if the page cannot draw what has changed: that is only tried once."""
+        shown = self.run_page("app.js", ["api", "poll"], r"""
+            const banner = { textContent: '', classList: { contains: () => false } }, window = { LANGUAGE: {}, watchLoading() {}, loadCraft() {} }, document = {}, TREE = {}, WHOSE = {}, IN_GAME = {}, $ = () => banner, L = x => x, LS = x => x;
+            for (const n of ['tellRepaired', 'renderCharacter', 'renderInventory', 'renderBuild', 'renderGuideGear', 'renderStash', 'renderQuests', 'renderPatch', 'renderSettings', 'lootInfo', 'renderUpdate']) globalThis[n] = () => {};
+            let S, stateText = '', dropsHash = '', running = 0, gameTexts, bad = '', hash = 'a';
+            globalThis.renderHeader = () => { banner.textContent = ''; }; globalThis.renderGoals = () => { if (bad === 'page') throw new Error('It cannot be drawn'); };
+            globalThis.loadDrops = async () => { if (bad === 'loot') throw new TypeError('Failed to fetch'); dropsHash = hash; };
+            globalThis.fetch = async () => { if (bad === 'state') throw new TypeError('Failed to fetch'); return { ok: true, status: 200, json: async () => ({ drops_hash: hash, status: {}, char: {} }) }; };
+            return (async () => {
+                const out = [];
+                for (bad of given) { if (bad === 'loot' || bad === 'page') hash += 'b'; await poll(); out.push(!!banner.textContent); }
+                return out;
+            })();""", ["", "state", "", ""], ["", "state", "state", ""], ["", "loot", "", ""], ["", "page", "", ""])
+        self.assertEqual(shown, [[False, True, False, False], [False, True, True, False], [False, True, False, False], [False, True, True, True]])
+
     def test_errors_for_the_bug_report(self):
         """The page sends them whole. Whoever shortens them has to take out names and folders first."""
         self.assertEqual(self.run_page("dialog.js", ["PAGE_ERRORS", "rememberError"], "rememberError(given); return PAGE_ERRORS;", "x" * 295 + " Briarwen (Druid)"), [["x" * 295 + " Briarwen (Druid)"]])

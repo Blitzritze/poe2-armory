@@ -855,6 +855,7 @@ function isBusy() {
   return running > 0 || !!document.querySelector('dialog[open], body.setup-open') || (/^(INPUT|TEXTAREA)$/.test(typing?.tagName) && !/^(checkbox|radio|range)$/.test(typing.type) && !!typing.value);
 }
 async function poll(force) {
+  let drawing = false;
   try {
     const n = poll.asked = (poll.asked || 0) + 1, j = await api('/api/state');
     if (n <= poll.newest) return force && poll(true);  // it was on its way while something was saved, or a newer one was faster: what is new would be gone again
@@ -865,9 +866,10 @@ async function poll(force) {
     window.watchLoading(j.loading);
     const txt = JSON.stringify(j);
     if (force || txt !== stateText) {
-      stateText = txt; S = j;
+      drawing = true; stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
       tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); window.loadCraft(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); renderSettings(); lootInfo(); renderUpdate(S.update);
+      drawing = false;
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     window.introState?.(j.introduction);
@@ -879,7 +881,9 @@ async function poll(force) {
     if (j.skills_status !== poll.tree && $('#tab-tree').classList.contains('active') && TREE.ready) { poll.tree = j.skills_status; window.pobTree(); }  // the same for the numbers in the tree, but not with every result of Path of Building 2: they would begin again each time
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
+    if (poll.lost) { poll.lost = false; renderHeader(); }  // the app answers again: the message below has to go, also if nothing else has changed
   } catch (e) {
+    poll.lost = !drawing;
     $('#banner').textContent = L('No connection to the app. Is “PoE 2 Armory” still running?');
   }
 }
