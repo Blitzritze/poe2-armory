@@ -1494,8 +1494,9 @@ def last_advice(name: str) -> tuple[str, str | None]:
     entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)
     for e in reversed(entries):
         header, _, body = e.partition("\n")
-        others = checked_items(header, name)
-        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(body, [name, *others])[name] if _is_about(header, body, name) else None
+        about = _is_about(header, body, name)
+        others = checked_items(header, name, body if about else "")
+        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(body, [name, *others])[name] if about else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         if name not in e:
@@ -1526,10 +1527,14 @@ def last_advice(name: str) -> tuple[str, str | None]:
 _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*", re.I)
 
 
-def checked_items(header: str, name: str) -> list[str]:
-    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”."""
+_JUDGED = re.compile(rf"(?m)^#{{2,6}} +\**([^\n*(（]+?)\** *(?:[(（][^\n]*)?\n+[\W_]*(?:{translation.verdict_group(waystones=True)})(?!\w|[\s*]*[:：]\W*$)", re.I)
+
+
+def checked_items(header: str, name: str, body: str = "") -> list[str]:
+    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”.
+    The title of a full check names none, its answer does: “### Storm Crown” and below it the verdict, but not “**Discard:**” above a list."""
     m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
-    return [x for x in (m[1].split(", ") if m else ()) if x and x != name]
+    return [x for x in (m[1].split(", ") if m else _JUDGED.findall(body)) if x and x != name]
 
 
 def _is_about(header: str, body: str, name: str) -> bool:

@@ -325,6 +325,14 @@ class Requests(unittest.TestCase):
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n{answer}\n")
             self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", f"(2026-12-17 20:18)\n{text}"))
 
+    def test_a_full_check(self):
+        """Its title names no items. What stands below the heading of one is not about the one it is compared with."""
+        for verdict, better in (("**Discard**", "- Storm Crown has more Life"), ("**Weg**\n- kein Leben", "- Storm Crown ist besser"), ("**Discard** – Storm Crown is better", ""), ("\n**Discard**", "\n- Storm Crown is better")):
+            section = f"### Murky Loop\n{verdict}\n{better}".rstrip()
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n1. **Kept items:**\n{section}\n\n### Old Rag (Belt)\n**Keep**\n- for act 4\n\n2. **Gear:** Storm Crown is fine.\n")
+            self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag")], [None, "Discard", "Keep"], section)
+            self.assertEqual(server.ai_advice("Murky Loop"), f"(2026-12-17 20:18)\n{section}")
+
     def test_names_that_begin_the_same(self):
         """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""
         for longer, name in (("Topaz Ring of the Fox", "Topaz Ring"), ("Waystone (Tier 5) of Smothering", "Waystone (Tier 5)")):
