@@ -144,6 +144,7 @@ html[data-theme="modern"] .button.gold:hover:not(:disabled) { filter: brightness
 html[data-theme="modern"] .button.small { padding: 4px 11px; font-size: 12.5px; border-radius: 9px; }
 html[data-theme="modern"] .button.mini { padding: 0 8px; font-size: 11.5px; line-height: 20px; border-radius: 7px; }
 html[data-theme="modern"] .button:focus-visible, html[data-theme="modern"] .tabs button:focus-visible,
+html[data-theme="modern"] input[type=checkbox]:focus-visible, html[data-theme="modern"] input[type=radio]:focus-visible, html[data-theme="modern"] input[type=range]:focus-visible,
 html[data-theme="modern"] .switch input:focus-visible + .track, html[data-theme="modern"] .mode:has(input:focus-visible) { outline: 2px solid rgba(var(--a-rgb), .7); outline-offset: 2px; }
 
 /* Headings in cards */

@@ -765,6 +765,14 @@ class Names(Page):
         modes = re.findall(r'<label class="switch mode".*?<input ([^>]*)>', (STATIC / "index.html").read_text(encoding="utf-8"), re.S)
         self.assertEqual([re.search(r'aria-label="(\w+ mode)"', x) and True for x in modes], [True] * 5)  # their names are not shown in a narrow window
 
+    def test_a_tick_box_shows_where_the_keyboard_is(self):
+        """Text fields lose the outline of the browser, their border is coloured instead. A tick box has no such border: in the modern design only a very faint glow was left."""
+        css = (STATIC / "modern.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"input:focus, [^{]*\{\s*outline: none;", "otherwise this is not needed any more")
+        marked = [s.strip() for selectors in re.findall(r"([^{}]*)\{ outline: 2px solid ", css) for s in selectors.split(",")]
+        for kind in ("checkbox", "radio", "range"):
+            self.assertIn(f'html[data-theme="modern"] input[type={kind}]:focus-visible', marked)
+
     def test_windows_and_their_field(self):
         """The field had no name at all, and the window was only called “dialog”."""
         shown = self.run_page("dialog.js", ["openDialog"], r"""
