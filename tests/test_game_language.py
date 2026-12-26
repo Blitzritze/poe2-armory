@@ -755,7 +755,7 @@ class Copying(unittest.TestCase):
 class GameLog(unittest.TestCase):
     def test_the_world_map_of_an_act(self):
         """The names of the areas “G1_WorldMap” to “G6_WorldMap” in the languages of the game"""
-        names = {2: ("Act 2", "Akt 2", "Acte 2", "Acto 2", "Ato 2", "Акт 2", "บทที่ 2", "アクト2", "アクト 2", "2장", "第二章", "第 2 章"), 6: ("Act 6", "アクト6 ", "6장", "第六章")}
+        names = {2: ("Act 2", "Akt 2", "Acte 2", "Acto 2", "Ato 2", "Акт 2", "บทที่ 2", "アクト2", "アクト 2", "2장", "액트 2", "第二章", "第 2 章"), 6: ("Act 6", "アクト6 ", "6장", "第六章")}
         for act, texts in names.items():
             for text in texts:
                 self.assertEqual(gl.act_named(text), act, text)

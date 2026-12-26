@@ -1175,8 +1175,9 @@ def log_message(message: str, names: list[str]) -> tuple[str, str, int] | None:
     return None
 
 
-# The world map of an act is an area of its own (“G2_WorldMap”), so the log names it like one: “Act 2”, “Akt 2”, “2장”, “第二章”
-_WORLD_MAP = re.compile(r"(?:Act|Akt|Acte|Acto|Ato|Акт|บทที่|アクト)\s*(\d+)\s*|(\d+)\s*장|第\s*(\d+|[一二三四五六七八九])\s*章")
+# The world map of an act is an area of its own (“G2_WorldMap”), so the log names it like one: “Act 2”, “Akt 2”, “第二章”. In Korean it is “2장” on
+# poe2db.tw and “액트 2” in the texts of this app. Nobody has seen the line itself, and no area has either name
+_WORLD_MAP = re.compile(r"(?:Act|Akt|Acte|Acto|Ato|Акт|บทที่|アクト|액트)\s*(\d+)\s*|(\d+)\s*장|第\s*(\d+|[一二三四五六七八九])\s*章")
 
 
 def act_named(name: str) -> int | None:
