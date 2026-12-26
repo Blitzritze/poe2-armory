@@ -221,6 +221,24 @@ class Installing(unittest.TestCase):
             at += 1
         self.assertEqual(sorted(set(seen), key=seen.index), [None, "back", "done"], seen)
 
+    def test_the_starter_always_finds_its_programs(self):
+        """Switched off while the file that names them is being written. The starter reads it, and only a version that starts can put everything back."""
+        class Off(BaseException):
+            pass
+
+        def write_text(p, *a, **k):
+            p.open("w").close()  # a file that has just been opened for writing is empty
+            raise Off
+        root = updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new")
+        for step, now in ((lambda: updates.put_in_place(self.base, root), "p1"), (lambda: updates.restore(self.base), "p2")):
+            with self.subTest(now), mock.patch.object(Path, "write_text", write_text), self.assertRaises(Off):
+                step()
+            self.assertEqual(updates.current_programs(self.base), now)
+            updates.repair(self.base)
+            self.assertEqual({k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}, self.before)
+            root = updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new")
+            updates.put_in_place(self.base, root)
+
     def test_switched_off_while_it_goes_back(self):
         root = updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new")
         updates.put_in_place(self.base, root)

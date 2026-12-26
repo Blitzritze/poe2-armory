@@ -209,6 +209,13 @@ def _put(source: Path, target: Path) -> None:
             time.sleep(0.3)
 
 
+def _use(base: Path, programs: str) -> None:
+    """Names the programs the starter takes. In one step: with an empty file nothing would start any more, not even what puts everything back."""
+    new = base / WORK / "current.txt"
+    new.write_text(programs + "\n", encoding="ascii")
+    _put(new, base / PROGRAMS / "current.txt")
+
+
 def _state(base: Path, **kw) -> dict:
     """What the update has done so far. Written before each step, so that it can always be undone."""
     p = base / WORK / "state.json"
@@ -287,7 +294,7 @@ def _put_in_place(base: Path, root: Path) -> None:
         for f in files:
             _put(root / f, base / f)
         if before and before != new["programs"]:  # last: until then the old Python starts
-            (base / PROGRAMS / "current.txt").write_text(new["programs"] + "\n", encoding="ascii")
+            _use(base, new["programs"])
         for f in gone:
             (base / f).unlink(missing_ok=True)
     except (OSError, RuntimeError):
@@ -311,7 +318,7 @@ def _restore(base: Path, then: str = "restored") -> None:
         if allowed(f) and not (backup / f).exists():
             (base / f).unlink(missing_ok=True)
     if s.get("programs"):
-        (base / PROGRAMS / "current.txt").write_text(s["programs"] + "\n", encoding="ascii")
+        _use(base, s["programs"])
     _state(base, step=then)
 
 
