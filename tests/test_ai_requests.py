@@ -325,10 +325,31 @@ class Requests(unittest.TestCase):
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n{answer}\n")
             self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", f"(2026-12-17 20:18)\n{text}"))
 
+    def test_a_full_check_says_which_items_it_is_about(self):
+        """Without them the app had to find the names in the answer, and an item it was only compared with got the verdict. “All others” can be the currency there."""
+        server.write_kept([])
+        self.ask("de", server.ai_overall)
+        self.assertRegex(server.read(server.C.ai), r"(?m)^## [\d: -]{19} · Gesamt-Check$")
+        rings = [f"Item Class: Rings\nRarity: Rare\n{name}\nTopaz Ring\n--------\nItem Level: 40\n--------\n+{n} to maximum Life" for n, name in enumerate(("Storm Crown", "Murky Loop", "Old Rag"), 40)]
+        for ring in rings:
+            server.keep(ring, "")
+        self.ask("de", server.ai_overall)
+        title = re.findall(r"(?m)^## [\d: -]{19} · (.*)$", server.read(server.C.ai))[-1]
+        self.assertEqual(title.partition(": ")[0], "Gesamt-Check · Check kept items")
+        self.assertEqual(sorted(title.partition(": ")[2].split(", ")), ["Murky Loop", "Old Rag", "Storm Crown"])
+        for answer, expected in (("**Storm Crown**\n**Discard**\n- Murky Loop is better\n- Doom Hold is better", ("Discard", None, None, None)),
+                                 ("- **Storm Crown** – **Keep**: more Life than Doom Hold\n- **Murky Loop** – **Discard**: Storm Crown is better", ("Keep", "Discard", None, None)),
+                                 ("**Discard:**\n- Storm Crown (weaker than Doom Hold)\n\n**Equip:**\n- Murky Loop", ("Discard", "Equip", None, None)),
+                                 ("### Storm Crown\n**Keep**\n- for act 4\n\n3. **Currency:**\n**Keep:** everything else", ("Keep", None, None, None))):
+            with self.subTest(answer):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
+                self.assertEqual(tuple(server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag", "Doom Hold")), expected)
+
     def test_a_full_check(self):
-        """Its title names no items. What stands below the heading of one is not about the one it is compared with."""
-        for verdict, better in (("**Discard**", "- Storm Crown has more Life"), ("**Weg**\n- kein Leben", "- Storm Crown ist besser"), ("**Discard** – Storm Crown is better", ""), ("\n**Discard**", "\n- Storm Crown is better")):
-            section = f"### Murky Loop\n{verdict}\n{better}".rstrip()
+        """Up to 1.15.0 its title named no items. What stands below the heading of one is not about the one it is compared with."""
+        for verdict, better in (("**Discard**", "- Storm Crown has more Life"), ("**Weg**\n- kein Leben", "- Storm Crown ist besser"), ("**Discard** – Storm Crown is better", ""), ("\n**Discard**", "\n- Storm Crown is better"),
+                                ("1", "- Storm Crown has more Life")):
+            section = f"### 1. Murky Loop\n**Discard**\n{better}" if verdict == "1" else f"### Murky Loop\n{verdict}\n{better}".rstrip()
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n1. **Kept items:**\n{section}\n\n### Old Rag (Belt)\n**Keep**\n- for act 4\n\n2. **Gear:** Storm Crown is fine.\n")
             self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag")], [None, "Discard", "Keep"], section)
             self.assertEqual(server.ai_advice("Murky Loop"), f"(2026-12-17 20:18)\n{section}")

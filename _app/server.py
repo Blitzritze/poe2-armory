@@ -1525,21 +1525,20 @@ def last_advice(name: str) -> tuple[str, str | None]:
 
 
 _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*", re.I)
-
-
-_JUDGED = re.compile(rf"(?m)^#{{2,6}} +\**([^\n*(（]+?)\** *(?:[(（][^\n]*)?\n+[\W_]*(?:{translation.verdict_group(waystones=True)})(?!\w|[\s*]*[:：]\W*$)", re.I)
+_JUDGED = re.compile(rf"(?m)^#{{2,6}}\W*(?:\d{{1,2}}[.)]\W*)?([^\W\d_][^\n*(（]*?)\** *(?:[(（][^\n]*)?\n+[\W_]*(?:{translation.verdict_group(waystones=True)})(?!\w|[\s*]*[:：]\W*$)", re.I)
 
 
 def checked_items(header: str, name: str, body: str = "") -> list[str]:
     """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”.
-    The title of a full check names none, its answer does: “### Storm Crown” and below it the verdict, but not “**Discard:**” above a list."""
+    That of a full check named none up to 1.15.0, but its answer does: “### Storm Crown” and below it the verdict, not “**Discard:**” above a list."""
     m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
     return [x for x in (m[1].split(", ") if m else _JUDGED.findall(body)) if x and x != name]
 
 
 def _is_about(header: str, body: str, name: str) -> bool:
-    """The answer names the item, or its title does: then “**Discard:** all others” can mean it."""
-    return bool(re.search(ai.name_rx(name, checked_items(header, name)), body) or re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header))
+    """The answer names the item, or its title does: then “**Discard:** all others” can mean it. Not in a full check, which says that about currency, too."""
+    in_title = re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header) and not re.search(" · .+ · Check kept items: ", header)
+    return bool(in_title or re.search(ai.name_rx(name, checked_items(header, name)), body))
 
 
 def replaced_advice(new: str, old: str) -> str | None:
@@ -1550,16 +1549,17 @@ def replaced_advice(new: str, old: str) -> str | None:
         header, _, body = e.partition("\n")
         if not _is_about(header, body, new):
             continue
-        verdicts = ai.read_verdicts(body, [new, old, *(x for x in checked_items(header, new) if x != old)])
+        others = checked_items(header, new, body)
+        verdicts = ai.read_verdicts(body, [new, old, *(x for x in others if x != old)])
         if not verdicts[new]:
             continue
         if verdicts[old] is None and verdicts[new] == "Keep":  # “### Entropy Vise”, “**Keep**”, “- Victory Nails stay on, …”: the new one is only for the stash
-            part, start = ai.section(body, new, [old, *checked_items(header, new)]), rf"\s*[-*•]\s+(?:\*\*)?{ai.name_rx(old, [new])}"
+            part, start = ai.section(body, new, [old, *others]), rf"\s*[-*•]\s+(?:\*\*)?{ai.name_rx(old, [new])}"
             reason = next((z.strip() for z in part.splitlines() if re.match(start, z)), None)
             return reason and f"({header[3:19]})\n**Keep**: {reason[:700]}"
         if verdicts[old] != "Keep":
             return None
-        return f"({header[3:19]})\n**Keep**: {_reason_to_keep(body, old, [new, *checked_items(header, new)])[:700]}"
+        return f"({header[3:19]})\n**Keep**: {_reason_to_keep(body, old, [new, *others])[:700]}"
     return None
 
 
@@ -3305,9 +3305,10 @@ def test_ai() -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def ai_history(title: str, answer: str) -> None:
+def ai_history(title: str, answer: str, kept: list[str] | None = None) -> None:
     checks = ("Check: ", "Check kept items: ")  # these stay as they are: ai_advice() reads in them which items the answer is about. The page translates them
     title = " · ".join(x if x.startswith(checks) else translation.ls(x) for x in title.split(" · ")) if title.startswith(checks) else translation.ls(title)
+    title += f" · Check kept items: {', '.join(kept)}" if kept else ""
     with LOCK:
         append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
 
@@ -3470,7 +3471,7 @@ def ai_overall() -> dict:
           "Be brief. One sentence is enough for sections where nothing needs to be done.\n"
     )
     r = ask_ai(context(z, crafting=True) + "\n\n" + instruction)
-    ai_history("Full check", r["answer"])
+    ai_history("Full check", r["answer"], [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept])
     return r
 
 

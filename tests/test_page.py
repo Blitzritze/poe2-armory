@@ -1541,8 +1541,8 @@ class Titles(Page):
     def test_the_title_of_a_check(self):
         names = "Storm Crown, Old Rag, Pale Coil, Dusk Grip"
         shown = self.run_page("app.js", ["shortTitle"], "return shortTitle(given);", f"Check: {names}", f"Check: {names}, Murky Loop, Grim Loop", f"Check: {names}, Murky Loop · Crafting result: Storm Crown",
-                              f"Check kept items: {names}, Murky Loop", f"Check: {names} (+2)", "Question: a, b, c, d, e, f")
-        self.assertEqual(shown, [f"Check: {names}", f"Check: {names} (+2)", f"Check: {names} (+1) · Crafting result: Storm Crown", f"Check kept items: {names} (+1)", f"Check: {names} (+2)", "Question: a, b, c, d, e, f"])
+                              f"Check kept items: {names}, Murky Loop", f"Check: {names} (+2)", "Question: a, b, c, d, e, f", "Full check", f"Gesamt-Check · Check kept items: {names}, Murky Loop")
+        self.assertEqual(shown, [f"Check: {names}", f"Check: {names} (+2)", f"Check: {names} (+1) · Crafting result: Storm Crown", f"Check kept items: {names} (+1)", f"Check: {names} (+2)", "Question: a, b, c, d, e, f", "Full check", "Gesamt-Check"])
 
 
 class PathOfBuilding(Page):

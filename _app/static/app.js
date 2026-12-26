@@ -690,7 +690,7 @@ $('#stash').addEventListener('click', async e => {
 
 // ---------- Advisor: AI, goals, quests ----------
 // The app needs the names of all items in the title of a check, here the first four are enough
-const shortTitle = t => t.replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
+const shortTitle = t => t.replace(/ · Check kept items: .*$/, '').replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
 async function loadAdvisor() {
   await newest(loadAdvisor, api('/api/notes'), showAdvisor);
 }
