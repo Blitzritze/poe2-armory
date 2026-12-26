@@ -1201,7 +1201,7 @@ class Switches(Page):
         const boxes = {}, el = () => ({ classList: { toggle() {} }, dataset: {}, style: {} }), $ = n => boxes[n] ??= el(), L = String, LS = String, esc = String, renderGearMode = () => {}, aiState = () => {}, said = [], showMessage = t => said.push(t);
         const document = { activeElement: null }, saved = { act: 1, charm_slots: null }; let imagesLoading = false, instanceStart = 'a', S, refused = false;
         const poll = () => { S = { char: { act: saved.act }, status: {}, instance: 'a', charm_slots: { chosen: saved.charm_slots } }; renderHeader(); }, api = async (path, d) => { if (refused) throw new Error('No space left on device'); Object.assign(saved, d); };
-        const handler = box => eval(code.match(new RegExp(`^\\$\\('${box}'\\)\\.addEventListener\\('change', (.*)\\);$`, 'm'))[1]);
+        const handler = box => eval(code.match(new RegExp(`^\\$\\('${box}'\\)\\.addEventListener\\('change', ([^]*?)\\);\n(?![ }])`, 'm'))[1]);
         const act = $('#act'), choose = (f, v) => { Object.assign(act, { value: v, blur() { document.activeElement = null; } }); document.activeElement = act; return f({ target: act }); };
         poll();
     """
@@ -1218,6 +1218,17 @@ class Switches(Page):
                 document.activeElement = null; saved.act = 6; poll(); return [...shows, act.value];
             })();""", 1)[0]
         self.assertEqual(shown, ["3", "4", "2", "4", 4, 1, "6"])
+
+    def test_the_act_with_the_arrow_keys(self):
+        """Three quick presses are three choices. The answer to the first one came before the second one was saved and took the field back, so the third press began there."""
+        shown = self.run_page("app.js", ["renderHeader", "saveChar"], self.HEADER.replace("api = async (path, d) => {", "slow = [], api = async (path, d) => { await new Promise(done => slow.push(done));") + """
+            const press = f => choose(f, String(+act.value + 1)), wait = () => new Promise(done => setTimeout(done, 5));
+            return (async () => {
+                const f = handler('#act'), shows = []; press(f); press(f); shows.push(act.value);
+                slow[0](); await wait(); shows.push(saved.act, act.value);
+                press(f); slow[1](); slow[2](); await wait(); return [...shows, saved.act, act.value];
+            })();""", 1)[0]
+        self.assertEqual(shown, ["3", 2, "3", 4, "4"])
 
     def test_the_charm_slots(self):
         shown = self.run_page("app.js", ["renderHeader", "saveChar"], self.HEADER + """

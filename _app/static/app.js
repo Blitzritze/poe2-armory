@@ -254,7 +254,7 @@ function nameTip(name, rows) {
 function renderHeader() {
   const st = S.status;
   const act = $('#act'), now = String(S.char.act);  // it keeps the focus after a choice, but has to follow when the game log says that you are in the next act
-  if (document.activeElement !== act || act.dataset.saved !== now) act.value = act.dataset.saved = now;
+  if (!act.saving && (document.activeElement !== act || act.dataset.saved !== now)) act.value = act.dataset.saved = now;
   const lg = $('#logger');
   lg.className = 'lamp' + (st.logger ? ' on' : '');
   lg.textContent = st.logger ? L('Logger') : L('Logger off');
@@ -273,7 +273,13 @@ function renderHeader() {
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
-$('#act').addEventListener('change', async e => { if (!await saveChar({ act: +e.target.value })) e.target.value = String(S.char.act); });
+$('#act').addEventListener('change', async e => {
+  const act = e.target;
+  act.saving = (act.saving || 0) + 1;  // with the arrow keys the next choice can be faster than the answer to this one
+  const saved = await saveChar({ act: +act.value });
+  act.saving--;
+  if (!saved) act.value = String(S.char.act);
+});
 const copyMode = (what, box) => api(`/api/${what}/mode`, { on: box.checked }).catch(e => { showMessage(e.message); }).then(() => poll(true));  // then the switch shows what is on
 $('#vendor-mode').addEventListener('change', e => copyMode('vendor', e.target));
 $('#keep-mode').addEventListener('change', e => copyMode('keep', e.target));
