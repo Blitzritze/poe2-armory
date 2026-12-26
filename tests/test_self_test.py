@@ -71,6 +71,25 @@ class NothingPrivate(unittest.TestCase):
             for secret in ("Max", "Mustermann", "Briarwen", "Anna", "anna", "Private", "Games", "someone", "Secret", "Place", "Stuff", "share"):
                 self.assertNotIn(secret, out, f"{t} → {out}")
 
+    def test_an_apostrophe_in_a_folder(self):
+        """It is no quotation mark there. What came behind it stayed in the text."""
+        for path in (r"C:\Users\O'Brien\Private\x.txt", r"D:\Anna's Games\Private\x.txt", r"D:\James' Games\Private\x.txt", r"C:\Users\James'\Private\x.txt", r"\\o'brien\share\x.txt", r"\\James'\share\Kids' games\x.txt", r"C:\Users\O’Brien\Private\x.txt"):
+            for p in (path, path.replace("\\", "/"), path.replace("\\", "\\\\")):
+                for t in (str(FileNotFoundError(2, "No such file or directory", p)), f"cannot open '{p}' now", f"cannot open “{p}” now", f"cannot open {p} now", f"cannot open ({p}) now", f"'{p}' -> '{p}'"):
+                    out = self.clean(t)
+                    self.assertEqual([s for s in ("brien", "anna", "james", "games", "private", "share") if s in out.lower()], [], f"{t} → {out}")
+                    self.assertIn("x.txt", out)
+                    self.assertTrue("open" not in t or "open" in out and (" now" in t) == (" now" in out), out)
+        for t, out in ((r"'C:\Users\O'Brien' is locked", "'<folder>/<name>' is locked"), (r'"C:\Users\O' + r"""'Brien" is locked""", '"<folder>/<name>" is locked'), (r"C:\Users\O'Brien", "<folder>/<name>"),
+                       (r"C:\Users\Rosa is not D:\Secret\x.txt", "<folder>/<name><folder>/x.txt"), (r"'D:\Secret\x.txt' isn't there", "'<folder>/x.txt' isn't there")):
+            self.assertEqual(self.clean(t), out)
+
+    def test_a_long_message(self):
+        """It is cut off, but not in the middle of a name that would not be recognised any more."""
+        for before in range(370, 401):
+            t = self_test.text(facts(), [], ["x" * before + " Briarwen " + r"D:\Private\Stuff\x.txt"], FOLDERS, NAMES)
+            self.assertEqual([s for s in ("Bri", "Pri", "Stu") if s in t.splitlines()[-1]], [], before)
+
     def test_the_name_of_the_file_stays(self):
         self.assertIn("gear.txt", self.clean(r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'"))
 
