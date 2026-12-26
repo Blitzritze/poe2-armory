@@ -189,6 +189,14 @@ class Rules(unittest.TestCase):
         for item in (text("Rare", "life", level=36), text("Rare", "life", "locked"), text("Rare", "mana")):
             self.assertNotIn("upgrade", self.steps(item, "Sanguar Thread"))
 
+    def test_a_modifier_with_other_words_than_in_the_data(self):
+        """A patch has reworded it, or a line below it is in no list: its name, values and tier fit, but its tiers are not known. One such item took the whole loot tab with it."""
+        for words in ("+25(20-29) to Life", "+25(20-29) to maximum Life\nA line that is in no list"):
+            with self.subTest(words):
+                s = self.steps(text("Rare", "life", "mana", "fire").replace("+25(20-29) to maximum Life", words), "Sanguar Thread", "Orb of Annulment", "Chaos Orb", "Omen of Whittling")
+                self.assertEqual((s["annul"]["loses"], [o["does"] for o in s["chaos"]["omens"]]), ([0, 1, 2], ["removes lowest"]), "everything else is still offered")
+                self.assertNotIn("upgrade", s, "nobody knows the tier above")
+
     def test_forgemarks_replace_what_you_choose(self):
         """A normal modifier of the same kind comes, also if the other kind has room."""
         s = self.steps(text("Rare", "life", "fire"), "Scarlet Hide", "Incurable Hide")["forgemark"]

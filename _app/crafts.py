@@ -354,7 +354,8 @@ def _tiers(item: dict, m: dict) -> list[list]:
     info = m.get("info")
     if not info or not info["fits"]:
         return []
-    same = gamedata._index(gamedata.page_for(item))["order"][(1 if m["kind"] == "prefix" else 2, tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)))]
+    key = (1 if m["kind"] == "prefix" else 2, tuple(info["groups"]), gamedata._template(gamedata._mod_text(m)))
+    same = gamedata._index(gamedata.page_for(item))["order"].get(key, [])  # nothing if a patch has reworded it since, or if a line below it is in no list
     return [next(e for e in same if e[2] == level) for level in sorted({e[2] for e in same}, reverse=True)]
 
 
