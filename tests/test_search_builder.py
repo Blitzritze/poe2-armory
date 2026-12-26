@@ -252,6 +252,20 @@ class Builder(unittest.TestCase):
         for term in ("y: rare|mage[^0-9]lood", r"to max|quality: \+[1-2]0[^0]"):  # a sign that may be everything but a certain number says nothing about the word around it
             self.assertEqual(sb.read(f'"{term}"', self.words)["rest"], [f'"{term}"'], term)
 
+    def test_reading_a_number_that_no_item_has(self):
+        """“1..% to fire res” finds nothing, because no item has that much. Next to something else it was gone without a word."""
+        for term in ("to maximum life|1..% to fire res", r"to maximum life|[89]\d% to fire res", "(6.|7.)% to cold res|ement speed"):
+            self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
+        c = sb.read('"([1-9]..|[34].)% to fire res"', self.words)  # here the click for the other half stands for it as well
+        self.assertEqual(([(m["text"], m["min"]) for r in c["rows"] for m in r["mods"]], c["rest"]), ([(FIRE, 30)], []))
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("(10-20)% increased Damage during any Flask Effect")}}, loaded="during"):
+            c = sb.read(r'"ring|[6-9]\d% increased damage"', sb.Words())  # “during” has the word of the class in it, but only the class is shown
+            self.assertEqual((c["classes"], c["rest"]), ([], [r'"ring|[6-9]\d% increased damage"']))
+        german = sb.Words(Other(known={LIFE: "+# zu maximalem Leben", FIRE: ["+#% zu Feuerwiderstand", "+#% zu Widerstand gegen Feuer"]}))
+        for term, there in (("lem leben|gen feuer", None), ("lem leben|feuerw", [FIRE, LIFE]), ("feuerw|gen feuer", [FIRE])):  # only the first of two spellings is ever shown
+            c = sb.read(f'"{term}"', german)
+            self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
+
     def test_reading_numbers_of_three_digits(self):
         """The part “1..” found none of the lines a click can stand for, because their numbers had two digits. So the whole term stayed as it was."""
         for term, there in ((r"([6-9].|1..)% increased physical", ("#% increased Physical Damage", 60)), (r"([1-9]..|[89].) to maximum life", (LIFE, 80)), (r"([2-9]\d|1\d\d)[.\d]* life reg", ("# Life Regeneration per second", 20))):

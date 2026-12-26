@@ -162,11 +162,14 @@ class Words:
         return out
 
     @functools.cached_property
-    def clickable(self) -> str:
-        """A line for everything a click can stand for: classes, rarities, the item level and every wording of the modifiers, with numbers of up to three digits: “1..%”."""
-        mods = [x for t in filter(self.known, everything()) for x in (*self.wordings(t), *(z.lower() for _, z in self.skill(t)))]
-        own = [x.lower() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10")]
-        return "\n".join(dict.fromkeys([x.replace("#", n) for x in mods for n in (("1", "10", "100", "100(0-0)") if "#" in x else ("",))] + own))
+    def numbered(self) -> dict[str, str]:
+        """{modifier: every line it can be on, with numbers of up to three digits}, also if no item has that much: “1..%”."""
+        return {t: "\n".join(map(_with_digits, (*self.wordings(t), *(z.lower() for _, z in self.skill(t))))) for t in filter(self.known, everything())}
+
+    @functools.cached_property
+    def labels(self) -> str:
+        """A line for everything else a click can stand for: every class, every rarity and the item level."""
+        return "\n".join(x.lower() for x in (*map(self.item_class, classes()), *map(self.rarity, RARITIES), f"{self.level_label}10"))
 
     @functools.lru_cache(maxsize=400)  # noqa: B019
     def skill(self, t: str) -> list[tuple[str, str]]:
@@ -675,7 +678,7 @@ def read(string: str, words: Words) -> dict:
             in_rarities = [x for x, z in rarities.items() if rx.search(z)]
             levels = [n for n, z in enumerate(level, 1) if rx.search(z)]
             mods = [m for t, z in words.values.items() if (m := _finds(rx, *z, t))]
-            if "|" in term and (term.count("|") > 99 or not all(Limited(x, [], rx.end).might_find(words.clickable) for x in _alternatives(term.lstrip("!")))):
+            if "|" in term and (term.count("|") > 99 or not all(_is_shown(Limited(x, [], rx.end), words, [] if in_classes or in_rarities or levels else mods) for x in _alternatives(term.lstrip("!")))):
                 raise NotShown  # “rare|mageblood”: what no click can stand for would be gone
             # “rarity: rare|movement speed” finds more than rare items: a click only stands for the whole term if everything else it finds has the same words, like “ring” in “Iron Ring”
             found = {m[0] for z in (*properties, *bases, *level, *kinds.values(), *rarities.values()) if (m := rx.search(z))}
@@ -699,6 +702,16 @@ def read(string: str, words: Words) -> dict:
         for row in choice["rows"]:
             row["mods"] = [m for m in row["mods"] if m["text"] in there] or row["mods"]
     return choice
+
+
+def _with_digits(line: str) -> str:
+    return "\n".join(line.replace("#", n) for n in (("1", "10", "100", "100(0-0)") if "#" in line else ("",)))
+
+
+def _is_shown(rx: Limited, words: Words, mods: list[dict]) -> bool:
+    """Whether the clicks for a search stand for this part of it as well. mods: the modifiers they show, none if they show a class, a rarity or the item level. No item
+    has “1..% to fire res”: next to “to maximum life” it would be gone without a word, but in “([1-9]..|[34].)% to fire res” the other half shows the same modifier."""
+    return any(rx.might_find(words.numbered[m["text"]]) for m in mods) if mods else rx.might_find(words.labels)
 
 
 def _finds(rx: Limited, every: str, few: str, t: str) -> dict | None:
