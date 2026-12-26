@@ -431,6 +431,26 @@ server.handle_request()
         self.assertEqual(started, [str(self.base / "_programs/p1/python/pythonw.exe")])
         self.assertEqual((updates.current_programs(self.base), updates.failed(self.base)), ("p1", "1.1.0"))
 
+    def test_the_new_version_runs_but_does_not_answer_in_time(self):
+        """The PC was asleep meanwhile, or the new version had to take another port. It must not be ended and undone because of that."""
+        for what in ("asleep", "another port"):
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            new, now, answers = self.content(), [1.8e9], [None, None, "1.1.0"]
+
+            def sleep(seconds):
+                now[0] += 3600 if what == "asleep" else seconds
+                if what == "another port":
+                    updates.it_runs(self.base)
+            with self.subTest(what), mock.patch.multiple(updates, _start=mock.Mock(return_value=mock.Mock(poll=lambda: None)), _alive=lambda pid: False, VERSION="1.1.0",
+                                                         _answers=lambda port: answers.pop(0) if what == "asleep" and answers else None), \
+                    mock.patch.multiple(updates.time, time=lambda: now[0], sleep=sleep):
+                self.assertTrue(updates.wait_and_start(self.base, 1, "1.1.0", 1, []))
+                self.assertEqual((self.content(), updates.result(self.base)["ok"]), (new, True))
+                updates.restore(self.base)
+                self.assertEqual(self.content(), new, "it runs, so nothing goes back any more")
+            self.tearDown()
+            self.setUp()
+
     def test_tidying_up(self):
         """The app can have been quit while it was loading its very first update. While files are being replaced, everything is still needed."""
         loaded = ("_update/download/small.zip", "_update/new/PoE 2 Armory/_app/server.py", "_programs/p0/python/python.exe")

@@ -319,9 +319,10 @@ def _put_in_place(base: Path, root: Path) -> None:
 
 
 def restore(base: Path) -> None:
-    """Puts everything back as it was before the update."""
+    """Puts everything back as it was before the update. Not if the new version has said by now that it runs: at its next start it removes what the old one needs."""
     with _alone(base):
-        _restore(base)
+        if _state(base).get("step") != "done":
+            _restore(base)
 
 
 def undo(base: Path, placed: bool = False) -> None:
@@ -501,14 +502,16 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
         p = _start(base, args)
     except OSError:  # Windows refuses it, or a virus scanner has moved the new Python away: like a version that ends at once
         p = None
-    end = time.time() + patience
-    while p and time.time() < end:
-        if _answers(port) == version:
+    left = patience
+    while p and left > 0:
+        since = time.time()
+        if _answers(port) == version or _state(base).get("step") == "done":  # the app says so itself, also if it had to take another port
             it_runs(base)
             return True
         if p.poll() is not None:
             break
         time.sleep(0.5)
+        left -= min(max(time.time() - since, .5), 5)  # the time the PC was asleep does not count
     if p:
         _stop(p)
     restore(base)
