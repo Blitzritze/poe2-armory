@@ -354,7 +354,12 @@ tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return 
 $('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
 // ---------- Loot ----------
-async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept(); }
+async function loadDrops() {
+  const n = loadDrops.asked = (loadDrops.asked || 0) + 1, j = await api('/api/drops');
+  if (n < loadDrops.drawn) return;  // a newer answer was faster. In this one an item that you have archived meanwhile would be back
+  loadDrops.drawn = n;
+  drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept();
+}
 const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
   const d = after - before, better = lowerIsBetter ? d < 0 : d > 0, show = finer(d);

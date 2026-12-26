@@ -997,6 +997,33 @@ class State(Page):
             })();""", ["ask", 1, "save", 2, "ask", 3], ["ask", "save", 2, 1, "ask", 3], ["ask", "outside", "ask", 2, 1], ["ask", "outside", "ask", 1, 2], ["ask again", "save", 2, 1, 3], ["ask again", "outside", "ask", 2, 1, 3], ["ask", 1, "ask", 2, "ask again", 3])
         self.assertEqual(done, [[[0, 1], 3, 0], [[1], 3, 0], [[1], 2, 0], [[0, 1], 2, 0], [[1], 3, 0], [[1, 1], 3, 0], [[0, 0], 3, 0]])
 
+    def test_loot_that_comes_late(self):
+        """With a lot of loot the answer takes up to a second. An item you archived in that time was back in the list."""
+        drawn = self.run_page("app.js", ["loadDrops"], r"""
+            let list = ['A', 'B'], drops, kept, dropsHash, pobInfo; const sent = [], out = [], renderKept = () => {}, renderLoot = () => out.push(drops.join(''));
+            const api = () => new Promise(done => { const j = { drops: [...list] }; sent.push(() => done(j)); });
+            return (async () => {
+                loadDrops(); list = ['B']; loadDrops();
+                for (const n of given) { sent[n](); await new Promise(done => setTimeout(done, 1)); }
+                return out;
+            })();""", [1, 0], [0, 1])
+        self.assertEqual(drawn, [["B"], ["AB", "B"]])
+
+    def test_the_endgame_that_comes_late(self):
+        """It is loaded every ten seconds, and a tick from that moment was gone until the next time. “ask” = these ten seconds, a letter = a tick, a number = this request is answered."""
+        drawn = self.run_page("endgame.js", ["loadEndgame"], self.LISTENER + r"""
+            let ENDGAME, ticks = '-'; const sent = [], out = [], showMessage = String, renderEndgame = () => out.push(ENDGAME.ticks);
+            const api = (_, d) => new Promise(done => { ticks += d?.id || ''; const j = { ticks }; sent.push(() => done(j)); });
+            const tick = id => listener('#eg-list', 'change')({ target: { closest: () => ({ dataset: { id }, checked: true }) } });
+            return (async () => {
+                for (const x of given) {
+                    if (x === 'ask') loadEndgame(); else if (typeof x === 'string') tick(x); else sent[x]();
+                    await new Promise(done => setTimeout(done, 1));
+                }
+                return out;
+            })();""", ["ask", "a", 1, 0, "ask", 2], ["ask", 0, "a", "ask", 1, 2], ["ask", "ask", 1, 0], ["ask", "ask", 0, 1])
+        self.assertEqual(drawn, [["-a", "-a"], ["-", "-a"], ["-"], ["-", "-"]])
+
 
 class SmallChanges(Page):
     """The server compares with two decimals, the page shows one: 0.2 → 0.18 charges per second was “0.2 → 0.2 -0”, and “-0” was on the list of what gets worse."""
@@ -1208,7 +1235,7 @@ class Quests(Page):
             const post = async (_, d) => { out.push(d.quests.beira); if (given === 'gone') throw new Error('Failed to fetch'); return given ? { error: given } : { ok: true }; };
             return listener('#list', 'change')({ target: { closest: () => box } }).then(() => [...out, box.checked]);""", "", "No space left", "gone")
         self.assertEqual(shown, [[True, "load", True], [True, "load", False], [True, "load", False]])
-        shown = self.run_page("endgame.js", [], self.LISTENER + r"""
+        shown = self.run_page("endgame.js", ["loadEndgame"], self.LISTENER + r"""
             let ENDGAME = { done: false }; const out = [], renderEndgame = () => out.push(ENDGAME.done), showMessage = t => out.push(t), box = { dataset: { id: 'a1' }, checked: true };
             const api = async (_, d) => { if (given) throw new Error(given); return { done: d.done }; };
             return listener('#eg-list', 'change')({ target: { closest: () => box } }).then(() => out);""", "", "No space left")
