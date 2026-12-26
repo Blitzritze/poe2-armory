@@ -1,5 +1,6 @@
 """Updates: what is offered, what may be unpacked, and that everything can be undone. Nothing is loaded from the internet."""
 import io
+import itertools
 import json
 import re
 import shutil
@@ -486,6 +487,42 @@ server.handle_request()
         new = self.content()
         self.assertIn("The download is damaged", self.click(damaged))
         self.assertEqual(self.content(), new)
+
+    def test_the_state_is_in_use(self):
+        """The open page reads it all the time, and a virus scanner or OneDrive can have it open too. Windows refuses to replace it then, or even to read it."""
+        def in_use(real, times):
+            def run(p, *a):
+                if p.name in ("state.json", "state.new") and next(times):
+                    raise PermissionError(13, "Access is denied")
+                return real(p, *a)
+            return run
+        updates._state(self.base, step="replacing", to="1.1.0", added=["_app/added.py"], programs="p1")
+        for name in ("read_bytes", "replace"):
+            with self.subTest(name), mock.patch.object(Path, name, in_use(getattr(Path, name), iter([True] * 5 + [False] * 99))):
+                self.assertEqual(updates._state(self.base, step=name)["added"], ["_app/added.py"], "for a moment")
+                self.assertEqual(updates._state(self.base)["step"], name)
+            with self.subTest(name), mock.patch.object(Path, name, in_use(getattr(Path, name), itertools.repeat(True))), mock.patch.object(updates.time, "monotonic", itertools.count().__next__):
+                with self.assertRaises(PermissionError):
+                    updates._state(self.base, step="lost")
+                updates._state(self.base)  # the page asks for it with every answer, so this never fails
+            self.assertEqual({k: updates._state(self.base).get(k) for k in ("step", "added", "programs")}, {"step": name, "added": ["_app/added.py"], "programs": "p1"}, "nothing is lost")
+
+    def test_the_new_version_gets_through_with_its_note(self):
+        """Otherwise the next start would take it for one that does not run."""
+        def state(base, **kw):
+            if kw and tries:
+                raise tries.pop()
+            if kw and (base / updates.WORK / "new").exists():
+                raise OSError(28, "No space left on device")
+            return real(base, **kw)
+        real = updates._state
+        for tries, runs in (([], lambda: updates.it_runs(self.base)), ([PermissionError(13, "Access is denied")] * 3, lambda: server.update_runs())):  # the disk is full, or the file is in use for longer
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            with self.subTest(tries), mock.patch.object(updates, "_state", state), mock.patch.object(updates, "VERSION", "1.1.0"), mock.patch.object(server, "MAIN_DIR", self.base), mock.patch.object(server.time, "sleep"):
+                runs()
+                self.assertEqual(real(self.base)["step"], "done")
+            self.tearDown()
+            self.setUp()
 
     def test_going_back_on_a_full_disk(self):
         """The disk gets full while the files are being replaced, or the PC is switched off at that moment. Going back needs room as well."""

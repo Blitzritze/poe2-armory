@@ -5800,6 +5800,13 @@ def update_loop() -> None:
         time.sleep(UPDATE_CHECK_H * 3600)
 
 
+def update_runs() -> None:
+    """The app has got as far as this, so an update is done. More than once, because another program can have the file open: without this note the next start would bring the old version back."""
+    for wait in (0, 10, 60):
+        time.sleep(wait)
+        updates.it_runs(MAIN_DIR)
+
+
 def install_update() -> None:
     """After a click on “Update now”. Runs in its own thread, the dialog shows the progress."""
     found = UPDATE["found"]
@@ -7324,7 +7331,7 @@ def main():
     without_overlay = not args.no_overlay and os.name == "nt" and not start_overlay()
     if not args.no_browser or without_overlay:
         webbrowser.open(url)
-    updates.it_runs(MAIN_DIR)
+    threading.Thread(target=update_runs, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
