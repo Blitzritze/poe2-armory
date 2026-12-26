@@ -456,6 +456,31 @@ class Exchange(unittest.TestCase):
                 continue
             self.assertAlmostEqual(sum(loss[g] for g in got), min(sum(loss[g] for g in x) for x in fits))
 
+    def test_every_branch_is_only_calculated_once(self):
+        """Twelve passives in a row with two more next to each. The cheapest choice in a branch was looked for again with every number of points from the others: three times as often with every passive of the row."""
+        groups, inside = [], frozenset()
+        for i in range(12):
+            side = [frozenset([f"{i}{x}"]) for x in "ab"]
+            inside = inside.union(str(i), *side)
+            groups += [*side, inside]
+        loss = {g: 2 * len(g) if len(g) > 1 else 1 + i / 100 for i, g in enumerate(groups)}  # the ones next to the first passives are the cheapest
+        with mock.patch.object(server.tree, "points", side_effect=len) as asked:
+            got = server.tree._least(loss, 10, 12)
+        self.assertEqual((set(got), asked.call_count), ({g for g in groups if len(g) == 1 and int(min(g)[:-1]) < 5}, len(groups)))
+
+    def test_what_is_lost_with_a_passive(self):
+        """It is what cannot be reached any more without it. Also with rings, weapon sets and passives that have no connection at all."""
+        import random
+        rng = random.Random(5)
+        for _ in range(150):
+            names = "abcdefghijkl"[:rng.randint(3, 12)]
+            edges = [["start" if not i or rng.random() < .2 else rng.choice(names[:i]), k] for i, k in enumerate(names)] + [rng.sample(["start", *names], 2) for _ in range(rng.randint(0, 4))]
+            kinds, begin = {k: "main" if rng.random() < .8 else rng.choice(["set1", "set2"]) for k in names}, {"start"}
+            nodes, removable, most = {k for k in names if rng.random() < .9}, {k for k in names if rng.random() < .9}, rng.randint(1, 12)
+            with mock.patch.object(server.tree, "compact", lambda edges=edges: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                lost = {k: frozenset(nodes - server.tree.connected(nodes - {k}, begin, kinds)) for k in removable & nodes}
+                self.assertEqual(set(server.tree.branches(nodes, begin, removable & nodes, most, kinds)), {g for g in lost.values() if len(g) <= most and g <= removable}, (edges, kinds, nodes))
+
     def test_against_every_combination_in_rings(self):
         """Any passive of a ring can go alone, two of them cut off the ones between them. Some must stay, and some are only there with others."""
         import itertools

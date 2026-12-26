@@ -412,9 +412,32 @@ def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
 
 def branches(nodes: set, begin: set, removable: set, most: int, kinds: dict | None = None) -> dict[frozenset, str]:
     """What is lost with a passive: itself and everything that is only connected through it, as {group: passive}. Only groups of at most `most` points that may all be taken back."""
-    out = {}
+    nb, kinds = graph(), kinds or {}
+    holds = lambda x, y: kinds.get(x, "main") in ("main", kinds.get(y, "main"))  # noqa: E731
+    reached, before, q = list(begin), {}, deque(begin)  # one way to every passive
+    while q:
+        x = q.popleft()
+        for y in nb.get(x, ()):
+            if y in nodes and y not in before and y not in begin and holds(x, y):
+                before[y] = x
+                reached.append(y)
+                q.append(y)
+    behind = {k: set() for k in reached}  # whose way leads through it: nothing else can lose its connection
+    for y in reversed(reached):
+        if y in before:
+            behind[before[y]] |= behind[y] | {y}
+    loose, out = nodes - behind.keys() - begin, {}
     for k in removable:
-        group = frozenset(nodes - connected(nodes - {k}, begin - {k}, kinds) - begin)
+        lost = behind.get(k, set())
+        q = deque(y for y in lost if any(x != k and x in behind and x not in lost and holds(x, y) for x in nb.get(y, ())))
+        other = set(q)  # there is another way to them
+        while q:
+            x = q.popleft()
+            for y in nb.get(x, ()):
+                if y in lost and y not in other and holds(x, y):
+                    other.add(y)
+                    q.append(y)
+        group = frozenset((lost - other | loose | {k}) & nodes - begin)
         if points(group) <= most and group <= removable:
             out[group] = k
     return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
@@ -464,9 +487,9 @@ def _least(loss: dict[frozenset, float], need: int, limit: int) -> list[frozense
     def best(g: frozenset | None) -> dict[int, tuple[float, list[frozenset]]]:
         table: dict[int, tuple[float, list[frozenset]]] = {0: (0.0, [])}
         for child in inside.get(g, []):
-            new = dict(table)
+            new, theirs = dict(table), best(child)
             for n, (cost, chosen) in table.items():
-                for m, (cost2, chosen2) in best(child).items():
+                for m, (cost2, chosen2) in theirs.items():
                     if m and n + m <= limit and (n + m not in new or cost + cost2 < new[n + m][0]):
                         new[n + m] = (cost + cost2, chosen + chosen2)
             table = new
