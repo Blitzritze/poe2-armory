@@ -182,6 +182,23 @@ class Copying(unittest.TestCase):
             print("a long line " * 1000, flush=True)
             disk.full = False
 
+    def test_a_log_in_use_does_not_stop_the_start(self):
+        """Windows neither renames nor opens a file that another program holds. While an older Armory was running, a second start could end without a word."""
+        log, really = self.dir / "armory.log", open
+        log.write_bytes(b"x" * 2_000_001)
+
+        def in_use(*a, **k):
+            raise PermissionError(13, "in use")
+
+        def opened(f, *a, **k):
+            return in_use() if Path(f) == log else really(f, *a, **k)
+        for what, patch in (("renaming", mock.patch.object(Path, "replace", in_use)), ("opening", mock.patch.object(server, "open", opened, create=True))):
+            with self.subTest(what), mock.patch.multiple(sys, stdout=None, stderr=None), mock.patch.object(server, "APP_DIR", self.dir), patch:
+                server.output_to_file()
+                print("one more line")
+                sys.stdout.close()
+                self.assertIn(b"one more line", (log if what == "renaming" else log.with_name("armory.old.log")).read_bytes()[-20:])
+
     def test_an_item_that_is_saved_although_something_else_fails(self):
         """The list of the map or the loot could not be written: “Item not saved” was wrong then."""
         for mode, text, name, fails, saved in ((None, ITEMS[0], "Cerulean Sombre Gloves of Triumph", "map_death_or_item", self.loot), ("stash_mode", ORBS, "Exalted Orb", "take_from_loot", lambda: list(server.read_stash()["items"])),

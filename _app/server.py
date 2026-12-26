@@ -6840,8 +6840,13 @@ def output_to_file() -> None:
         return
     log = APP_DIR / "armory.log"
     if log.exists() and log.stat().st_size > 2_000_000:
-        log.replace(log.with_name("armory.old.log"))
-    sys.stdout = sys.stderr = LogFile(open(log, "ab"), encoding="utf-8", line_buffering=True)
+        with contextlib.suppress(OSError):  # in use as long as another Armory runs. This start is about to stop it, and the next one begins the log anew
+            log.replace(log.with_name("armory.old.log"))
+    try:
+        file = open(log, "ab")
+    except OSError:  # better without messages than no start at all
+        file = open(os.devnull, "ab")
+    sys.stdout = sys.stderr = LogFile(file, encoding="utf-8", line_buffering=True)
     print(f"\n===== {now()} PoE 2 Armory =====")
 
 
