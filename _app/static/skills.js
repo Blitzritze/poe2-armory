@@ -17,7 +17,7 @@ const gemImage = (names, colour) => `<img class="image loading" src="${iconUrl(n
   `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gem-fallback',style:'background:${GEM_COLOUR[colour] || '#777'}'}))">`;
 // Weapon skill: symbol from the skill panel of the game (crossed weapons), the square one is the skill image (wiki/poe2db)
 const WEAPON_IMAGE = '<img src="/static/frames/weapon.svg" alt="">';
-const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
+const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onload="imageThere(this)" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
 
 function gemTip(info, name, kind) {
   const reqs = Object.entries(info.requirements || {}).map(([k, v]) => k === 'level' ? `${gameWord('Level')} <span class="tt-white">${v}</span>` : `<span class="tt-white">${v}</span> ${G(ATTR_SHORT[k])}`);

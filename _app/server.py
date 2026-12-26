@@ -6302,7 +6302,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({**gamedata.status(), "progress": STATUS.get("game_data") or {"running": False}})
             if u.path == "/api/icon":
                 names = [n for n in q.get("name", []) if n and len(n) < 120][:4]
-                p = images.path_for(names) if names else None
+                try:
+                    p = images.path_for(names) if names else None
+                except images.Later:
+                    return self._send(200, images.LATER, "image/gif")
                 if not p:
                     return self._send(404, b"", "text/plain", {"Cache-Control": "no-store"})
                 body = p.read_bytes()

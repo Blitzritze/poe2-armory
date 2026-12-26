@@ -901,6 +901,22 @@ class Card(Page):
             self.assertEqual(self.run_page(page, [function], scenario, *texts), ["Funke: more Sparks for the Fokus des Zauberers", "Fokus des Zauberers, l’Funke, d'Funke, Funke-Wurf, Funkeを, Mega-Spark"])
 
 
+class Pictures(Page):
+    """Only two images at a time wait for a website, otherwise they would take every connection the browser opens to the app."""
+    def test_it_asks_again(self):
+        r = self.run_page("app.js", ["imageThere"], r"""
+            const later = [], setTimeout = (f, ms) => later.push(f), el = { naturalWidth: given[0], src: given[1], isConnected: given[2] !== 'gone', dataset: given[2] === 'missing' ? { src: 'x' } : {}, classList: { remove: c => el.removed = c } };
+            imageThere(el); later.forEach(f => f());
+            return [el.removed || null, el.src.replace(/\d{9,}$/, 'now')];""",
+                          [48, "/api/icon?name=Orb", ""], [1, "/api/icon?name=Orb", ""], [1, "/api/icon?name=Orb&new=1766720000000", ""], [1, "/api/icon?name=Orb", "gone"], [48, "data:image/svg+xml", "missing"])
+        self.assertEqual(r, [["loading", "/api/icon?name=Orb"], [None, "/api/icon?name=Orb&new=now"], [None, "/api/icon?name=Orb&new=now"], [None, "/api/icon?name=Orb"], [None, "data:image/svg+xml"]])
+
+    def test_every_picture_does(self):
+        images = [(p.name, m) for p in sorted(STATIC.glob("*.js")) for m in re.findall(r"""<img (?:(?!<|"/api/).)*?src="\$\{iconUrl\(.*?(?:\$|onerror=)""", p.read_text(encoding="utf-8"), re.S)]
+        self.assertGreater(len(images), 3)
+        self.assertEqual([x for x in images if 'onload="imageThere(this)"' not in x[1]], [])
+
+
 class Busy(Page):
     def test_a_ticked_box_is_not_typing(self):
         """A box to tick has the value “on”. After a click on one the page did not follow another language until you clicked somewhere else."""

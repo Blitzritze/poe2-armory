@@ -41,6 +41,8 @@ _INDEX_LOCK = threading.RLock()      # only protects the index, never held durin
 _NETWORK = threading.BoundedSemaphore(4)  # at most four downloads at a time, display and preloading together
 _WIKI = threading.Lock()               # search requests to the wiki one by one
 _RUNNING: dict[str, threading.Lock] = {}
+_WAITING = threading.BoundedSemaphore(2)  # images the page waits for: a browser opens only six connections to the app, the rest of them is for everything else
+LATER = b"GIF89a\1\0\1\0\x80\0\0\0\0\0\xff\xff\xff!\xf9\4\1\0\0\0\0,\0\0\0\0\1\0\1\0\0\2\2D\1\0;"  # a single transparent point: ask again
 _index: dict | None = None
 _saved = 0.0
 _catalog: dict | None = None
@@ -297,22 +299,34 @@ def fetch(name: str) -> Path | None:
         return existing(name)
 
 
+class Later(Exception):
+    """Enough others are being loaded for the page right now."""
+
+
 def path_for(names: list[str]) -> Path | None:
     """Names in order of priority: the first one with an image wins."""
     for n in names:
         p = existing(n)
         if p:
             return p
-    for n in names[:3]:
-        try:
-            p = fetch(n)
-        except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
-            if not OFFLINE:
-                translation.report(f"Image for {n} not loaded: {e}")
-            return None
-        if p:
-            return p
-    return None
+    names = [n for n in names[:3] if not _does_not_exist(n)]
+    if not names:
+        return None
+    if not _WAITING.acquire(blocking=False):
+        raise Later
+    try:
+        for n in names:
+            try:
+                p = fetch(n)
+            except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
+                if not OFFLINE:
+                    translation.report(f"Image for {n} not loaded: {e}")
+                return None
+            if p:
+                return p
+        return None
+    finally:
+        _WAITING.release()
 
 
 # --- Preloading -----------------------------------------------------------------------------------------

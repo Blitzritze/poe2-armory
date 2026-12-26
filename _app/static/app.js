@@ -144,9 +144,13 @@ const iconUrl = names => '/api/icon?' + (names || []).filter(Boolean).map(n => '
 const wikiUrl = n => 'https://www.poe2wiki.net/index.php?title=Special%3ASearch&go=Go&search=' + encodeURIComponent(n);
 const wikiName = it => it.rarity === 'Unique' || /Gem/.test(it.class || '') ? it.name : (it.base || (it.icon_names || []).slice(-1)[0] || it.name);
 const wikiLink = n => L`<a class="wiki-link" href="${wikiUrl(n)}" target="_blank" rel="noopener" title="Open “${esc(n)}” in the poe2wiki">Wiki</a>`;
-// Image with a quiet placeholder until it is there; if there is none, a neutral symbol stays
+// Image with a quiet placeholder until it is there; if there is none, a neutral symbol stays. A single point means: the app is still loading others, so ask again
 const IMAGE_MISSING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#8a8172" stroke-width="2"><path d="M24 7l14 10-5 20H15L10 17z" opacity=".55"/><path d="M10 17h28M24 7v30" opacity=".3"/></svg>');
-function imageThere(el) { if (!el.dataset.src) el.classList.remove('loading'); }
+function imageThere(el) {
+  if (el.dataset.src) return;
+  if (el.naturalWidth > 1) el.classList.remove('loading');
+  else setTimeout(() => { if (el.isConnected) el.src = el.src.replace(/&new=\d+$|$/, '&new=' + Date.now()); }, 1000);
+}
 function imageMissing(el) {
   if (el.dataset.src) return;
   el.dataset.src = el.src; el.classList.remove('loading'); el.classList.add('missing'); el.src = IMAGE_MISSING;

@@ -6,6 +6,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path, PureWindowsPath
 from unittest import mock
@@ -58,6 +59,28 @@ class Files(unittest.TestCase):
                 self.assertEqual(get(path).status, 403, path)
             r = get("/static/style.css")
             self.assertEqual((r.status, r.headers["X-Frame-Options"]), (200, "DENY"))
+
+
+class Pictures(unittest.TestCase):
+    def test_they_leave_connections_for_the_rest(self):
+        """A browser opens only six connections to the app. Pictures took all of them while a website did not answer, and the page stood still."""
+        go_on, answers = threading.Event(), []
+        with a_server(self) as get, mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: n == "Nothing", fetch=lambda n: go_on.wait(20) and None):
+            self.addCleanup(go_on.set)
+            threads = [threading.Thread(target=lambda i=i: answers.append(get(f"/api/icon?name=Orb{i}"))) for i in range(6)]
+            for t in threads:
+                t.start()
+            until = time.monotonic() + 5
+            while len(answers) < 4 and time.monotonic() < until:
+                time.sleep(.02)
+            self.assertEqual([(r.status, r.headers["Content-Type"], r.headers["Cache-Control"], r.content[:10]) for r in answers],
+                             [(200, "image/gif", "no-store", b"GIF89a\1\0\1\0")] * 4, "two wait, the others get a single point and ask again")
+            self.assertEqual(get("/api/icon?name=Nothing").status, 404, "there is nothing to wait for")
+            go_on.set()
+            for t in threads:
+                t.join()
+            self.assertEqual(sorted(r.status for r in answers), [200] * 4 + [404] * 2)
+            self.assertEqual(get("/api/icon?name=Orb7").status, 404, "nobody waits any more")
 
 
 class Loot(unittest.TestCase):
