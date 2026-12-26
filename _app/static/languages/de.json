@@ -2072,7 +2072,6 @@
     "Image for {0} not loaded: {1}": "Bild für {0} nicht geladen: {1}",
     "Image search in the wiki skipped: {0}": "Bildersuche im Wiki übersprungen: {0}",
     "--folder must be directly inside {0}.": "--folder muss direkt in {0} liegen.",
-    "No character folder found.": "Kein Charakter-Ordner gefunden.",
     "no data yet": "noch keine Daten",
     "new patch": "neuer Patch",
     "an item from the game does not match the data": "Item aus dem Spiel passt nicht zu den Daten",

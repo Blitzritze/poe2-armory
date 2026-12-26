@@ -223,7 +223,8 @@ def set_up(base: Path, folder: str | None) -> Path:
     d = index(base)
     before = json.dumps(d)
     known = {p["folder"] for p in d["profiles"]}
-    if not d["profiles"]:  # first use with profiles: take over existing character folders
+    here = lambda: [p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()]  # noqa: E731
+    if not here():  # first use with profiles, or every folder of the list was renamed or deleted by hand: take over the character folders that are there
         for o in sorted(base.iterdir()):
             if o.is_dir() and o.name not in RESERVED and (o / "character.json").exists():
                 d["profiles"].append({"folder": o.name, "created": _now()})
@@ -235,14 +236,12 @@ def set_up(base: Path, folder: str | None) -> Path:
         if p.name not in known:
             d["profiles"].append({"folder": p.name, "created": _now()})
         d["active"] = p.name
-    if not d["profiles"]:  # brand-new installation: an empty profile, the setup fills it
+    if not here():  # nothing at all, for example a brand-new installation: an empty profile, the setup fills it
         new = create(base, translation.word("New character"), None)
         d["profiles"].append({"folder": new.name, "created": _now()})
         d["active"] = new.name
-    if d.get("active") not in {p["folder"] for p in d["profiles"]} or not (base / d["active"]).is_dir():
-        d["active"] = next((p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()), None)
-    if not d["active"]:
-        raise SystemExit(translation.ls("No character folder found."))
+    if d.get("active") not in here():
+        d["active"] = here()[0]
     if json.dumps(d) != before or not (base / INDEX_NAME).exists():  # on a full disk the app starts as long as nothing has to be written
         write_index(base, d)
     return base / d["active"]

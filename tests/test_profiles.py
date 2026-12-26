@@ -104,6 +104,23 @@ class Delete(Profiles):
         self.assertEqual(len(characters.profiles(self.base)), 1)
 
 
+class Start(Profiles):
+    def test_the_folders_were_changed_by_hand(self):
+        """Renamed or deleted in the Explorer: if not a single folder of the list was left, the app ended at every start without a word."""
+        shutil.move(self.base / "A", self.bin / "A")
+        self.assertEqual((characters.set_up(self.base, None).name, self.list()), ("B", "Bc"))
+        for n in "BC":
+            shutil.move(self.base / n, self.bin / n)
+        shutil.copytree(self.bin / "B", self.base / "Druid")
+        self.assertEqual((characters.set_up(self.base, None).name, self.list()), ("Druid", "Druid"))
+        shutil.move(self.base / "Druid", self.bin / "Druid")
+        (self.base / "docs").mkdir()
+        new = characters.set_up(self.base, None)
+        self.assertEqual((new.name, characters._read_json(new / "character.json", {})["class"], self.list()), ("New character", "", "New character"))
+        shutil.move(self.bin / "C", self.base / "C")  # put back from the recycle bin
+        self.assertEqual((characters.set_up(self.base, None).name, self.list()), ("New character", "cNew character"))
+
+
 class Create(Profiles):
     def setUp(self):
         super().setUp()

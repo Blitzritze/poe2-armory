@@ -2071,7 +2071,6 @@
     "Image for {0} not loaded: {1}": "{0}の画像を読み込めませんでした：{1}",
     "Image search in the wiki skipped: {0}": "Wikiの画像検索をスキップ：{0}",
     "--folder must be directly inside {0}.": "--folderは{0}の直下にある必要があります。",
-    "No character folder found.": "キャラクターのフォルダーが見つかりません。",
     "no data yet": "まだデータがありません",
     "new patch": "新しいパッチ",
     "an item from the game does not match the data": "ゲームのアイテムがデータと一致しません",

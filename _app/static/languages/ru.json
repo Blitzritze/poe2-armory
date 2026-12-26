@@ -2072,7 +2072,6 @@
     "Image for {0} not loaded: {1}": "Картинка для {0} не загружена: {1}",
     "Image search in the wiki skipped: {0}": "Поиск картинок в вики пропущен: {0}",
     "--folder must be directly inside {0}.": "Папка из --folder должна лежать прямо в {0}.",
-    "No character folder found.": "Папка персонажа не найдена.",
     "no data yet": "данных пока нет",
     "new patch": "новый патч",
     "an item from the game does not match the data": "предмет из игры не совпадает с данными",

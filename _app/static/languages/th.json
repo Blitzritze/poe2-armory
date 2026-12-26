@@ -2071,7 +2071,6 @@
     "Image for {0} not loaded: {1}": "โหลดภาพของ {0} ไม่ได้: {1}",
     "Image search in the wiki skipped: {0}": "ข้ามการค้นหาภาพในวิกิ: {0}",
     "--folder must be directly inside {0}.": "--folder ต้องอยู่ใน {0} โดยตรง",
-    "No character folder found.": "ไม่พบโฟลเดอร์ตัวละคร",
     "no data yet": "ยังไม่มีข้อมูล",
     "new patch": "แพตช์ใหม่",
     "an item from the game does not match the data": "ไอเทมจากเกมไม่ตรงกับข้อมูล",
