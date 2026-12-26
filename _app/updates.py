@@ -324,13 +324,20 @@ def restore(base: Path) -> None:
         _restore(base)
 
 
-def give_up(base: Path, placed: bool) -> None:
-    """The update ended with an error that the player is told, and the app goes on running. If it has put the new files in place already, the old ones come back.
-    The state alone does not say so: “replaced” can also be left from an update long ago, and its old files are those of another version."""
-    with contextlib.suppress(OSError, RuntimeError):  # then the next start goes on with it, see repair()
-        if placed and _state(base).get("step") == "replaced":
-            with _alone(base):
+def undo(base: Path, placed: bool = False) -> None:
+    """The old files come back if there is a mixture, because one of them was in use when they should have come back before, or if the new ones are `placed` already."""
+    steps = ("replacing", "restoring", "replaced") if placed else ("replacing", "restoring")
+    if _state(base).get("step") in steps:
+        with _alone(base):
+            if _state(base).get("step") in steps:
                 _restore(base, "interrupted", seen=True)
+
+
+def give_up(base: Path, placed: bool) -> None:
+    """The update ended with an error that the player is told, and the app goes on running. So it needs its old files.
+    `placed`: it has put the new ones in place. The state alone does not say so: “replaced” can also be left from an update long ago, and its old files are those of another version."""
+    with contextlib.suppress(OSError, RuntimeError):  # then the next try or the next start goes on with it
+        undo(base, placed)
     discard(base)
 
 

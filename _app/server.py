@@ -5821,6 +5821,7 @@ def install_update() -> None:
     def run() -> None:
         placed = False
         try:
+            updates.undo(MAIN_DIR)  # before anything else: a new backup of a mixture would be the end of the old files
             info = found["info"]
             entry = info[updates.download_kind(MAIN_DIR, info)]
             archive = MAIN_DIR / updates.WORK / "download" / entry["name"]

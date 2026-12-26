@@ -539,6 +539,28 @@ server.handle_request()
             self.tearDown()
             self.setUp()
 
+    def test_a_second_try_while_a_file_is_in_use(self):
+        """One of the old files could not come back. The next try must not take this mixture for the old version: the backup is the only place that still has all of its files."""
+        def put(a, b):
+            if b.name in held and (b.name != "README.md" or "backup" in a.parts):
+                raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+        real, package = updates._put, self.package(self.NEW)
+        with mock.patch.object(updates, "_put", put):
+            for held in ({"server.py", "README.md"}, {"server.py"}):
+                self.assertIn("Access is denied", self.click(package))
+                self.assertNotEqual(self.content(), self.before)
+            held = set()
+            updates.repair(self.base)
+            self.assertEqual(self.content(), self.before, "the next start")
+            for held in ({"server.py", "README.md"}, {"README.md"}):
+                self.assertIn("Access is denied", self.click(package))
+            held = set()
+            self.assertIsNone(self.click(package, mock.Mock()))
+            self.assertEqual(self.content()["README.md"], "new")
+            updates.restore(self.base)
+        self.assertEqual(self.content(), self.before, "the next try")
+
     def test_going_back_on_a_full_disk(self):
         """The disk gets full while the files are being replaced, or the PC is switched off at that moment. Going back needs room as well."""
         class Off(BaseException):
