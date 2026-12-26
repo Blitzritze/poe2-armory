@@ -532,8 +532,12 @@ def wait_and_start(base: Path, port: int, version: str, old_pid: int, args: list
         left -= min(max(time.time() - since, .5), 5)  # the time the PC was asleep does not count
     if p:
         _stop(p)
-    restore(base)
-    _start(base, args)
+    for wait in (0, 3, 10, 30):  # another program can have a file open, and nobody else brings the app back
+        time.sleep(wait)
+        with contextlib.suppress(OSError, RuntimeError):
+            restore(base)
+            break
+    _start(base, args)  # in any case: at its start it tries the same once more
     return False
 
 

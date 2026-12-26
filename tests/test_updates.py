@@ -521,6 +521,29 @@ server.handle_request()
         self.assertEqual(started, ["p2", "p1"], "the old one runs again")
         self.assertEqual((self.content()["_app/server.py"], updates.failed(self.base)), ("old", "1.1.0"))
 
+    def test_a_file_is_in_use_when_the_old_version_comes_back(self):
+        """The small program was the only one that could bring the app back, and it ended with an error."""
+        def put(a, b):
+            if "backup" in a.parts and b.name == "README.md":
+                tries.append(b)
+                if len(tries) <= times:
+                    raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+        real = updates._put
+        for times, back in ((2, True), (99, False)):
+            tries, started = [], []
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            with self.subTest(times), mock.patch.object(updates, "_put", put), mock.patch.object(updates.time, "sleep"), \
+                    mock.patch.multiple(updates, _start=lambda base, args: started.append(self.content()["_app/server.py"]), _alive=lambda pid: False):
+                self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, []))
+                self.assertEqual(started, ["new", "old"])
+                self.assertEqual((self.content() == self.before, updates.failed(self.base)), (True, "1.1.0") if back else (False, None))
+                times = 0
+                updates.repair(self.base)  # the app does this at its start
+                self.assertEqual((self.content(), updates.failed(self.base)), (self.before, "1.1.0"))
+            self.tearDown()
+            self.setUp()
+
     def test_the_new_python_is_gone(self):
         """The new version would run with the old Python this time. But the starter takes the one that is named, so nothing would start any more tomorrow."""
         self.write(self.base / "_programs/p1/python/pythonw.exe", "1")
