@@ -676,6 +676,7 @@ class Verdicts(unittest.TestCase):
             return time.process_time() - start
         for begin, piece, times, end in (("- Storm Crown -", " ", 10000, "x"), ("### ", "A", 10000, " Storm Crown\n**Equip**"), ("### (", "a", 10000, ") Storm Crown\n**Equip**"), ("### Storm Crown\n", "**Equip ", 5000, ""),
                                          ("**Discard:**\n", "- Storm Crown\n", 2500, ""), ("", "Storm Crown is weak\n", 3000, ""), ("**Discard:** nothing\n", "- Storm Crown is weak\n", 4500, ""),
+                                         ("**Equip:**\n- Storm Crown\n\n", "**Keep:**\n- Blackheart\n\n", 12, "**Discard:**"), ("**Equip:**\n- Storm Crown\n- Blackheart", " ", 5000, "|\n\n**Discard:**"),
                                          # small models sometimes write the same sign until they are stopped
                                          ("### ", "-", 8000, "\n**Equip**\n\n### Storm Crown\n**Keep**"), ("### Storm Crown\n**Equip**\n", ".", 8000, "\nMurky Loop"), ("### Storm Crown\n**Equip", " ", 10000, "**\n- Murky Loop is worse")):
             one, two = (seconds(begin + piece * n + end) for n in (times, 2 * times))

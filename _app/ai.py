@@ -1027,7 +1027,7 @@ def _of_an_item(rest: str) -> bool:
 
 def _perhaps_item(z: str) -> str:
     """The name of an item nobody has asked about, if the line can be one: “- Blackheart (for Act 4)”, “Barrière de sang”, “黒き心”, not “more Life”, “Life: 300 → 372” or “It has no Life.”"""
-    t = re.fullmatch(r"[^\w+−%]*(?:\d{1,2}[.)]\s[^\w+−%]*)?([^\W\d_][^\d*%+→|.,;:!?，。；：！？、()（）]*?)[\s*]*(?:[(（][^()（）]*[)）][\W_]*|(?:[:：]|\s[–—-])(?![\s*]*$)[^→]*)?", z)
+    t = re.fullmatch(r"[^\w+−%]*(?:\d{1,2}[.)]\s[^\w+−%]*)?([^\W\d_][^\d*%+→|.,;:!?，。；：！？、()（）]*?)[\s*]*(?:[(（][^()（）]*[)）][\W_]*|(?:[:：]|\s[–—-])(?![\s*]*$)[^→]*)?", re.sub(r"\s+", " ", z))
     return t[1] if t and not t[1][0].islower() and len(t[1].split()) < 7 and not _CURRENCY.search(t[1]) and not _REMARK.match(t[1]) else ""
 
 
@@ -1381,7 +1381,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         for at, kinds in ([x for x, c in zip(*everything) if c != "w"], everything[1].replace("w", "")), everything:  # first without the lines that can be a reason or an item
             rows_of = [at[t.start():t.end()] for t in re.finditer(r"(?<![vsnNh?wx])(?:[nhw][vs]){2,}(?![nNhsw?])", kinds)]
             pairs.update({i: k for x in rows_of if alike(x[::2], True) and alike(x[1::2]) for i, k in zip(x[::2], x[1::2]) if i not in listed and k not in listed})
-            listed |= {i for t in re.finditer(r"(?<![nNh?wx])(?:(?:v(?:[nNw]+|[hw]+))+|(?:s(?:[nNw]+|[hw]+)){2,})(?![vsnN?])", kinds) if lists(t) for i in at[t.start():t.end()] if i not in pairs and i not in pairs.values()}
+            listed |= {i for t in re.finditer(r"(?<![nNh?wx])(?:(?:v(?:[nNw]+|w*h[hw]*))+|(?:s(?:[nNw]+|w*h[hw]*)){2,})(?![vsnN?])", kinds) if lists(t) for i in at[t.start():t.end()] if i not in pairs and i not in pairs.values()}
         return pairs, listed
 
     def names_alone() -> tuple[dict[int, str], set[int], dict[str, str], set[str]]:
