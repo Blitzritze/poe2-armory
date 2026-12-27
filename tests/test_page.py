@@ -214,6 +214,17 @@ class Styles(unittest.TestCase):
         self.assertRegex(css, r"\n\.tt \{ min-width: \d+px;", "otherwise this is not needed any more")
         self.assertRegex(css, r"\.loot-left > :last-child \{[^}]*min-width: 0;")
 
+    def test_a_kept_item_fits_into_a_narrow_window(self):
+        """The verdict of the AI and the button left no room for the name. In the modern design the verdict lay on top of it in windows of less than 480 pixels, and “Dunkelschimmervektoren” alone is 187 pixels wide."""
+        css = (STATIC / "style.css").read_text(encoding="utf-8")
+        blocks = {int(width): rules for width, rules in re.findall(r"@media \(max-width: (\d+)px\) \{[^\n]*\n((?:  [^\n]*\n)+)\}", css) if ".kept-row > summary" in rules}
+        self.assertEqual(list(blocks), sorted(blocks, reverse=True), "of two rules that both fit the last one counts")
+        narrow = blocks.get(620, "")
+        self.assertRegex(narrow, r"\.kept-row > summary \{ grid-template-columns: 36px minmax\(0, 1fr\) auto 16px;")
+        self.assertRegex(narrow, r"\.kept-what \{ grid-column: 2 / 4; overflow-wrap: anywhere; \}", "the name has the first line for itself, next to the picture and the arrow")
+        for part, row in ((".kept-verdict", 2), (".kept-say + *", 2), (".kept-say", 3)):
+            self.assertRegex(narrow, re.escape(part) + rf" \{{ (?:grid-column: [^;]+; )?grid-row: {row}; \}}", part)
+
     def test_the_passive_tree_fits_into_a_narrow_window(self):
         """The column was at least as wide as the buttons on top of the tree. In a window of 380 pixels the last ones and the edge of the side panel were out of view. The hint in the search field ended in the middle of a letter."""
         css = (STATIC / "style.css").read_text(encoding="utf-8")
