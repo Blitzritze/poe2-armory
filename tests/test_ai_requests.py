@@ -176,6 +176,14 @@ class Requests(unittest.TestCase):
                 server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
                 self.assertEqual(server.ai_verdict(loop), expected)
 
+    def test_an_answer_that_begins_with_a_list_of_one_item(self):
+        """In the history an empty line stands above every answer. With such a list right below it the loot tab stayed empty, also after a restart."""
+        for answer, second in (("**Craft:**\n\n- **Storm Crown** – one free suffix\n\n**Equip:**\n\n- **Murky Loop** – more Life than your ring\n\n**Discard:** nothing this time", "Equip"),
+                               ("## Craft\n\n- **Storm Crown**\n\n- **Craft:** Regal Orb\n\n**Discard:** all others", "Discard")):
+            with self.subTest(answer):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop\n\n{answer}\n")
+                self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop")], ["Craft", second])
+
     def test_the_section_of_an_item_counts(self):
         """What the AI says below the heading of an item is its verdict, wherever it stands there. “Everything else” is about the others."""
         crown, loop, rag, map_ = "Storm Crown", "Murky Loop", "Old Rag", "Chilling Waystone (Tier 5) of Smothering"

@@ -1596,7 +1596,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         headings[i] = {n: h for n in there if (h := heading(n, lines[i], there)) is not None}
     reasons = _reasons(lines, list(rx.values()))
     rows = [i for i, z in enumerate(lines) if z.strip()]
-    line_before, line_after = dict(zip(rows, [0, *rows])), dict(zip(rows, rows[1:]))  # the next one with something in it
+    line_before, line_after = dict(zip(rows, [*rows[:1], *rows])), dict(zip(rows, rows[1:]))  # the next one with something in it
     begins = [begins_with(z) for z in lines]
     no_items = lists_of_reasons()
     placed, below_one = collections.Counter(), False  # how often there is a verdict above or below that line, not in a ranking
