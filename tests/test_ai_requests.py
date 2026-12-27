@@ -462,6 +462,15 @@ class Requests(unittest.TestCase):
                     server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
                     self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Entropy Vise")], ["Equip", worn])
 
+    def test_the_reason_to_keep_the_old_item_ends_at_the_next_one(self):
+        """“- cold resistance for Act 4”, “3. **Murky Loop**”, “**Discard**”: the last item of the answer stood in the reason, too."""
+        for heading in ("**{}**", "{i}. **{}**", "**Item {i}: {}**", "Item {i}: {}", "- **{}**", "### {}"):
+            for blank, why in itertools.product(("\n", "\n\n"), ("- cold resistance for Act 4", "1. cold resistance for Act 4\n2. no better one yet")):
+                parts = (("Storm Crown", "Equip", "- +72 Life"), ("Entropy Vise", "Keep", why), ("Murky Loop", "Discard", "- no Life"))
+                answer = blank.join(f"{heading.replace('{i}', str(i)).replace('{}', name)}\n**{verdict}**\n{reason}" for i, (name, verdict, reason) in enumerate(parts, 1))
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n{answer}\n")
+                self.assertEqual(server.replaced_advice("Storm Crown", "Entropy Vise"), f"(2026-12-17 20:18)\n**Keep**: {why}", answer)
+
     def test_all_others_are_the_ones_you_have_asked_about(self):
         """“**Discard:** everything else” below “Gale Coil stays on until then”: the kept Gale Coil got “Discard”. It was not one of the items in the question."""
         for more, worn in (("", None), (" · Check kept items: Gale Coil", None), (" (+2)", "Discard")):  # up to 1.12.1 the title had only the first four

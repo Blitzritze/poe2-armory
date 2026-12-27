@@ -1625,8 +1625,9 @@ def _reason_to_keep(body: str, name: str, others: list[str]) -> str:
     # “### Old Ring”, “**Keep**”, “- cold resistance for Act 4”, or the name without a heading
     alone = [k for k in named if re.fullmatch(rf"[\W\d_]*{rx}\W*", ai.without_brackets(lines[k]))]
     below, text = [], (own or lines[alone[-1]:] if own or alone else [])[1:]
-    for before, z in zip(["", *text], text):
-        if re.match(r"\s*(?:---|#)", z) or below and (_VERDICT.match(z.strip()) or z.strip() and not before.strip() and not re.match(point, z)):
+    for before, z, after in zip(["", *text], text, [*text[1:], ""]):
+        next_one = re.match(r"\W*\d+[.)]\s|[-*•\s]*\*\*[^*]+\*\*\s*$", z) and _VERDICT.match(after.strip()) and not ai.FOR_ALL.match(after)  # “**Murky Loop**” and below it its verdict
+        if re.match(r"\s*(?:---|#)", z) or below and (next_one or _VERDICT.match(z.strip()) or z.strip() and not before.strip() and not re.match(point, z)):
             break  # “**Discard:** all others”, or another paragraph
         z = re.sub(verdict, "", z, flags=re.I) if said(z) else z
         below += [z] if re.search(r"\w", z) else []
