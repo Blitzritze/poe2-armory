@@ -421,6 +421,23 @@ class Requests(unittest.TestCase):
         self.assertIn("\nYour last assessment: my own note", question("my own note"))
         self.assertNotRegex(question(""), "What you said on|Your last assessment")
 
+    def test_the_title_names_what_the_answer_compares_with(self):
+        """“**Murky Loop**”, “**Discard**”, “- Doom Hold is better”: only who knows that Doom Hold is an item sees a reason in it. In a question nobody has named any."""
+        ring = "Item Class: Rings\nRarity: Rare\n{}\nTopaz Ring\n--------\nItem Level: 40\n--------\n+{} to maximum Life"
+        server.write_kept([]), server.keep(ring.format("Murky Loop", 40), ""), server.keep(ring.format("Pale Coil", 41), "")
+        worn = server.state()["equip"]["ring1"]["name"]
+        answer = f"**Murky Loop**\n\n**Discard**\n- {worn} is better\n\n**Next step**\n- Regal Orb"
+        for ask, title in ((lambda: server.ai_question("Which ring?"), "Question: Which ring?"), (server.ai_kept, "Check kept items: Murky Loop, Pale Coil"), (server.ai_overall, "Full check")):
+            with mock.patch.object(ai, "_claude", lambda *a, **k: {"answer": answer, "costs": 0, "duration_ms": 1}):
+                ask()
+            header = server.read(server.C.ai).split("\n## ")[-1].split("\n")[0]
+            self.assertTrue(header.partition(" · ")[2].startswith(title), header)
+            self.assertIn(worn, header.split(" · Check kept items: ")[-1].split(", "), header)
+            self.assertEqual([server.ai_verdict(n) for n in ("Murky Loop", worn)], ["Discard", None], header)
+        server.write(server.C.ai, "# AI history\n\n")
+        server.ai_history("Question: Which ring?", "Nothing to do.", server.named_too("Nothing to do.", server.state()))
+        self.assertRegex(server.read(server.C.ai), r"(?m)^## [\d: -]{19} · Question: Which ring\?$")
+
     def test_the_title_has_every_item(self):
         """The app needs all names to see which item a verdict is about, in every language. The page shortens the title."""
         names = ["Storm Crown", "Old Rag", "Pale Coil", "Dusk Grip", "Murky Loop", "Grim Loop"]

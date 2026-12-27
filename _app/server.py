@@ -1527,16 +1527,26 @@ _VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]
 _JUDGED = re.compile(rf"(?m)^#{{2,6}}\W*(?:\d{{1,2}}[.)]\W*)?([^\W\d_][^\n*(（]*?)\** *(?:[(（][^\n]*)?\n+[\W_]*(?:{translation.verdict_group(waystones=True)})(?!\w|[\s*]*[:：]\W*$)", re.I)
 
 
+_CHECKED = re.compile(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?= · |\s*$)")
+_ASKED = re.compile(rf"## [\d-]+ [\d:]+{_CHECKED.pattern}")
+
+
 def checked_items(header: str, name: str, body: str = "") -> list[str]:
     """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”.
-    That of a full check named none up to 1.15.0, but its answer does: “### Storm Crown” and below it the verdict, not “**Discard:**” above a list."""
-    m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
-    if m:
-        found = m[1].split(", ")
-    else:  # “### Storm Crown – Helmet” is no other item than the Storm Crown
+    Those of a full check and of a question named none up to 1.15.0, but the answer does: “### Storm Crown” and below it the verdict, not “**Discard:**” above
+    a list."""
+    found = [x for m in _CHECKED.findall(header) for x in m.split(", ")]
+    if not found:  # “### Storm Crown – Helmet” is no other item than the Storm Crown
         same = rf"(?:(?:the|die|der|das|le|la|el|o|a)\s+)?{ai.name_rx(name, [])}"
         found = [x for x in _JUDGED.findall(body) if not any(re.fullmatch(same, y, re.I) for y in re.split(r"\s*[:：,，、;&/|·\[\]]\s*|\s+[–—-]+\s+|\s+(?:and|und|vs\.?|versus|gegen|or|oder)\s+", x))]
-    return [x for x in found if x and x != name]
+    return [x for x in dict.fromkeys(found) if x and x != name]
+
+
+def named_too(answer: str, z: dict, asked: list[str] = ()) -> list[str]:
+    """The other items of the player an answer names, worn and kept ones. With them in the title “**Murky Loop**”, “**Discard**”, “- Storm Crown is better” is no list
+    with the Storm Crown."""
+    known = [n for x in (*z["equip"].values(), *(poeitem.parse(a["text"]) for a in read_kept())) if x and (n := x.get("name")) and n not in asked]
+    return [n for n in dict.fromkeys(known) if re.search(ai.name_rx(n, [*known, *asked]), answer)]
 
 
 _ONE = re.compile(r"## [\d-]+ [\d:]+ · Check: ([^,]+?)(?: · |\s*$)")
@@ -1553,9 +1563,9 @@ def _with_heading(header: str, body: str, name: str) -> str:
 
 
 def _is_about(header: str, body: str, name: str) -> bool:
-    """The answer names the item, or its title does: then “**Discard:** all others” can mean it. Not in a full check, which says that about currency, too."""
-    in_title = re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header) and not re.search(" · .+ · Check kept items: ", header)
-    return bool(in_title or re.search(ai.name_rx(name, checked_items(header, name)), body))
+    """The answer names the item, or you have asked about it: then “**Discard:** all others” can mean it. Not in a full check, which says that about currency, too."""
+    asked = _ASKED.match(header)
+    return bool(asked and name in asked[1].split(", ") or re.search(ai.name_rx(name, checked_items(header, name)), body))
 
 
 def replaced_advice(new: str, old: str) -> str | None:
@@ -3323,10 +3333,11 @@ def test_ai() -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def ai_history(title: str, answer: str, kept: list[str] | None = None) -> None:
+def ai_history(title: str, answer: str, others: list[str] | None = None) -> None:
+    """`others`: items the answer is about as well, for ai_advice(). The page does not show them."""
     checks = ("Check: ", "Check kept items: ")  # these stay as they are: ai_advice() reads in them which items the answer is about. The page translates them
     title = " · ".join(x if x.startswith(checks) else translation.ls(x) for x in title.split(" · ")) if title.startswith(checks) else translation.ls(title)
-    title += f" · Check kept items: {', '.join(kept)}" if kept else ""
+    title += f" · Check kept items: {', '.join(others)}" if others else ""
     with LOCK:
         append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
 
@@ -3383,6 +3394,7 @@ def ai_check(ids: list[str]) -> dict:
     hand = lambda texts, place: [(x, place) for x in map(poeitem.parse, texts) if x and poeitem.slot_type(x["class"]) in ("weapon", "offhand")]  # noqa: E731
     partners = hand([a["text"] for a in read_kept()], "kept item") + hand([d["text"] for d in drops if not d["vendor"] and not market_info(poeitem.parse(d["text"]))], "among these items")
     items = [poeitem.parse(d["text"]) for d in drops]
+    names = [(x or {}).get("name", "?") for x in items]
     compared = [poeitem.compare(it, z["equip"], z["char"], d["vendor"] or bool(market_info(it))) if it else {"category": "?", "notes": [], "variants": []} for d, it in zip(drops, items)]
     until = time.monotonic() + POB_WAIT_S
     pob_wait([(it, d["text"], v) for d, it, v in zip(drops, items, compared)], z["equip"], until)
@@ -3426,7 +3438,6 @@ def ai_check(ids: list[str]) -> dict:
     if not limit:
         r = ask_ai(context_text + "\n\n" + instruction + "\n\n".join(blocks))
     else:  # small local models mix up several items: ask about each one separately, the app adds the heading
-        names = [(poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops]
         parts, unclear = [], []
         for n, b in zip(names, blocks):
             r = ask_ai(context_text + "\n\n" + instruction + ai.single(b))
@@ -3438,10 +3449,10 @@ def ai_check(ids: list[str]) -> dict:
         r = {**r, "answer": "\n\n".join(x for x, _ in parts), "duration_ms": sum(ms for _, ms in parts), "shortened": gone}
         if unclear:
             r["answer"] += f"\n\n_{translation.word('No valid verdict for:')} " + ", ".join(unclear) + "_"
-    title = "Check: " + ", ".join((poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops)
+    title = "Check: " + ", ".join(names)
     if crafts:
         title += " · Crafting result: " + ", ".join(crafts)
-    ai_history(title, r["answer"])
+    ai_history(title, r["answer"], named_too(r["answer"], z, names))
     return r
 
 
@@ -3465,7 +3476,7 @@ def ai_kept() -> dict:
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch"), crafting=True) + "\n\n" + instruction)
-    ai_history("Check kept items: " + ", ".join(names), r["answer"])
+    ai_history("Check kept items: " + ", ".join(names), r["answer"], named_too(r["answer"], z, names))
     return r
 
 
@@ -3489,7 +3500,8 @@ def ai_overall() -> dict:
           "Be brief. One sentence is enough for sections where nothing needs to be done.\n"
     )
     r = ask_ai(context(z, crafting=True) + "\n\n" + instruction)
-    ai_history("Full check", r["answer"], [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept])
+    names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept]
+    ai_history("Full check", r["answer"], names + named_too(r["answer"], z, names))
     return r
 
 
@@ -3513,7 +3525,7 @@ def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
     r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
-    ai_history("Question: " + " ".join(question.split())[:80], r["answer"])  # the title is one line, the answer begins below it
+    ai_history("Question: " + " ".join(question.split())[:80], r["answer"], named_too(r["answer"], z))  # the title is one line, the answer begins below it
     return r
 
 
