@@ -881,7 +881,7 @@ class Verdicts(unittest.TestCase):
                                (f"**Keep**:\n\n1. {d}\n\n3. {a}\n\n**Equip**: +72 Life\n\n**Discard**:\n\n1. {b}\n\n2. {c}", ("Equip", "Discard", "Discard", "Keep")),
                                (f"**Keep**:\n1. {d}\n\n2. {a}\n\n**Craft:** one free suffix\n- 75%\n\n3. {b}\n\n**Equip:** +72 Life", ("Craft", "Equip", None, "Keep")),
                                (f"**Equip:**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard:**\n{c}: no Life", ("Equip", "Equip", "Discard", None)),
-                               (f"**Equip**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard**\n{c}: no Life", ("Equip", None, "Discard", None)),
+                               (f"**Equip**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard**\n{c}: no Life", ("Equip", "Equip", "Discard", None)),
                                (f"**Discard:**\n\n{c} – no Life, no resistances\n\n{d} – weak\n\n**Craft:**\n\n{b} – Regal Orb, then Exalted Orb", (None, "Craft", "Discard", "Discard")),
                                (f"**Discard:**\n\n{c} has no Life.\n{d} – weak\n\n**Craft:**\n\n{b} – Regal Orb, then Exalted Orb", (None, "Craft", None, None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
@@ -944,6 +944,95 @@ class Verdicts(unittest.TestCase):
         # Other words behind the verdict: still the heading of a list if there are several, but not if they name another item
         self.assertEqual(ai.read_verdicts(f"**Equip** the first one\n- {a}: +72 Life\n\n**Discard** these two\n- {b}\n- {c}: no Life", [a, b, c]), {a: "Equip", b: "Discard", c: "Discard"})
         self.assertEqual(ai.read_verdicts(f"**Equip** the new helmet:\n- {a}: +72 Life\n\n**Keep** your old ring:\n- {b}: less Life\n- {c}: no Life", [a, b, c]), {a: "Equip", b: None, c: None})
+
+    def test_a_list_with_items_nobody_has_asked_about(self):
+        """An AI also names items that the question does not, or that the app has no name for in this language. If they are written like the ones it knows, they
+        belong to the order of the answer: “**Discard:**” below “Storm Crown” is the heading of the list with “Blackheart”."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for x in ("Blackheart", "The Raven's Flock", "Barrière de sang", "Алый покров", "黒き心"):
+            for bullet in ("", "- ", "* "):
+                for text, expected in ((f"**Equip:**\n\n{bullet}{a}\n\n**Discard:**\n\n{bullet}{x}", ("Equip", None, None)),
+                                       (f"**Craft:**\n\n{bullet}{a}\n\n**Equip:**\n\n{bullet}{x}\n\n**Discard:**\n\n{bullet}{b}\n\n{bullet}{x}", ("Craft", "Discard", None)),
+                                       (f"**Equip**\n\n{bullet}{x}, {a}\n\n**Keep**\n\n{bullet}{b}, {x}\n\n**Discard**\n\n{bullet}{c}", ("Equip", "Keep", "Discard"))):
+                    self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+        for text, expected in ((f"**Loot check**\n\n**Equip:**\n\n**{a}**\n\n**Discard:**\n\n**{b}**", ("Equip", "Discard", None)),  # a title is no item
+                               (f"**Equip:**\n- **{a}:**\n\n**Craft:**\n- **Blackheart:**\n- **{b}:**\n\n**Discard:**\n- **{c}:**", ("Equip", "Craft", "Discard")),
+                               (f"**Equip**\n\n**Item 2:** Blackheart\n\n**Item 1:** {a}\n\n**Discard**\n\n**Item 3:** {b}", ("Equip", "Discard", None)),
+                               (f"1) **Buy:** Nightfall\n2) **Craft:**\nBlackheart, {a}\n3) **Equip:**\n{b}\n4) **Discard:** Veilpiercer, {c}", ("Craft", "Equip", "Discard")),
+                               (f"1) **Buy:** {a}\n2) **Craft:**\nPallid Robe, {b}\n3) **Equip:**\n{c}\n4) **Discard:** Viper Scratch, Woe Shell", ("Buy", "Craft", "Equip")),
+                               (f"## Keep\n\n**{c}** – {b} is better for now\n\n## Discard\n\n**{a}** – no Life\n\n**{b}** – worse than {c}\n\n**Blackheart** – too weak\n\n**Next steps:**\n1. Take {a}\n2. Look at {b}",
+                                ("Discard", "Discard", "Keep")),
+                               (f"1. {a}\n\n**Discard:** Pallid Robe, {b}\n\n**Equip:**\n- {a}", ("Equip", "Discard", None)),
+                               (f"**Discard:**\n\n1. {a}\n2. Blackheart\n\n**Equip:**\n\n3. {b}\n\n**Keep:**\n- Pallid Robe (spare)", ("Discard", "Equip", None)),
+                               (f"**Ranking:**\n1. Blackheart\n2. {a}\n\n**Equip:**\nBlackheart (+72 Life)\n\n**Keep:**\n{a} (for Act 4)\n\n**Keep:** Old Cap (cold resistance)\n\nSell the rest.", ("Keep", None, None)),
+                               (f"Discard:\n#### {a} ({b} is better)\n#### {b} (no Life)\n\nEquip:\n#### Blackheart (beats {c} and your ring)\n\nKeep:\n#### {c} (for Act 4)", ("Discard", "Discard", "Keep"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_a_section_of_an_item_nobody_has_asked_about(self):
+        """The verdict on such an item is not the one on the item in its reasons, and not the heading of the next items"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for x in ("Blackheart", "Barrière de sang", "Алый покров", "黒き心"):
+            for text, expected in ((f"{x}\n\n**Keep**\n\n{a}\n\n**Equip**\n\n{b}\n\n**Discard**", ("Equip", "Discard", None)),
+                                   (f"{a}\n\n**Equip**\n\n{x}\n\n**Keep**\n\n{b}\n\n**Discard**", ("Equip", "Discard", None)),
+                                   (f"{x}\n\n**Keep:**\n\n{a}\n\n**Equip:**\n\nGood base", ("Equip", None, None)),
+                                   (f"### {x}\n**Equip:** more Life\n- {a} has less Life\n\n### {a}\n**Keep:** for Act 4", ("Keep", None, None))):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+        for text, expected in ((f"1. **Blackheart**\n**Keep:**\n   - {a} is better for now\n\n**Discard:** all the other items.\n- Salvage the {a}, it has quality", (None, "Discard", "Discard")),
+                               (f"**{a}** – Ring\n\n**Keep**\n- for Act 4\n**Blackheart** – Amulet\n\n**Keep**\n- {b} is better for now\n\n**Discard:** all others (no Life)", ("Keep", "Discard", "Discard")),
+                               (f"1. **{a}** – Helmet\n\n**Craft** – Regal Orb\n**Craft:** Regal Orb\n\n2. **Astramentis** – Amulet\n\n**Keep** – {b} is better for now\ngood base\n\n**Discard:**\n- **{b}:** weak",
+                                ("Craft", "Discard", None)),
+                               (f"### Boots: {a} → **Discard**\n\n**Discard:**\n* **Blackheart** – no Life\n* **{b}** – too weak", ("Discard", "Discard", None)),
+                               (f"**Buy: {a}**\n\n- more Life\n\n**Keep: Blackheart** (Belt)\n\n- {a} is better for now", ("Buy", None, None)),
+                               (f"**{a}** (Gloves)\n**Verdict:** Buy\nmore Life than Corpse Knuckle\n\n**{b}** (Belt)\n**Verdict:** Craft\nthen better than **{c}**\n**Craft:** Regal Orb, then Exalted Orb\n\n"
+                                f"**{c}** (Ring)\n**Verdict:** Equip\nmore Life\n\n**Next steps:** Put on {c}.", ("Buy", "Craft", "Equip")),
+                               (f"1. {a}\n\n**Craft:** Regal Orb\n\none free suffix\n**Craft:** Regal Orb\n\n2. {b}\n\n**Equip:** beats your ring\n\nmore Life\n\n**Ranking:**\n1. {b}\n2. {a}", ("Craft", "Equip", None)),
+                               (f"### {a}\nEquip – beats {b}\n\n**Craft:**\n\n{b} (good base)\n\n**Keep:**\n\n{c}", ("Equip", "Craft", "Keep")),  # a verdict and a reason are no items
+                               (f"Blackheart\n\n**Keep:**\n\nToo weak for now\n\n{a}\n\n**Equip:**\n\nMore Life\n\n{b}\n\n**Discard:**\n\nNo Life", ("Equip", "Discard", None)),
+                               (f"Blackheart\n\n**Aufheben**\n\nZu schwach\n\n{a}\n\n**Anlegen**\n\nMehr Leben\n\n{b}\n\n**Weg**\n\nKein Leben", ("Equip", "Discard", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_reasons_that_read_like_a_name(self):
+        """“3. Replaces Firm Strap” or “- Spell Damage” in one list with “- +72 Life” is no item that nobody has asked about, and no heading of the next section"""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold"]
+        lists = f"**Discard** – right now\n\n1) {a}\n\n**Equip** – right now\n\n3) {c}\n4) {d}"
+        for text, expected in ((f"### {a}\n\n**Verdict:** Equip\n1. clearly beats Firm Strap\n2. +26% Fire Resistance\n3. Replaces Firm Strap\n\n**Discard:**\n\n1. {b} – weak\n\n**Keep:** Firm Strap – for Act 4", ("Equip", "Discard", None, None)),
+                               (f"### {a}\n\n**Equip** – better\n1. Replaces Firm Strap\n\n**Discard:**\n\n1. {b} – weak\n\n**Keep:** Firm Strap – for Act 4", ("Equip", "Discard", None, None)),
+                               (f"### {a}\n\n**Equip** – better\n- Replaces Firm Strap\n\n**Discard:**\n\n- {b} – weak\n\n**Keep:** Firm Strap – for Act 4", ("Equip", "Discard", None, None)),
+                               (f"2) {b}\n**Keep**\n\n- fire resistance for Act 4\n- Spell Damage\n\n{lists}", ("Discard", "Keep", "Equip", "Equip")),
+                               (f"2) {b}\n**Keep**\n- Spell Damage\n\n{lists}", ("Discard", "Keep", "Equip", "Equip")),
+                               (f"**{b}** – Gloves\n\n**Equip**\n- fixes Strength for Act 4\n**{c}** – Amulet\n\n**Discard**\n- Beats Firm Strap\n- white\n\n**Discard:**\n- {a} – Strength 48 of 60\n- Missing Life", ("Discard", "Equip", "Discard", None)),
+                               (f"1. {a}\n\n**Equip**\n\n2. {b}\n\n**Discard**\n\n**Next steps:**\n1. Then Salvage {b}\n2. Use a Regal Orb", ("Equip", "Discard", None, None)),
+                               # but a list with one item nobody has asked about, and a row of names
+                               (f"**Equip:**\n\n- {a}\n\n**Discard:**\n\n- Blackheart\n- all white items", ("Equip", None, None, None)),
+                               (f"## Keep\nBlackheart, {b}\n\n## Equip\n{a}", ("Equip", "Keep", None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_an_entry_in_a_list_counts_before_a_sentence(self):
+        """“**Equip:** Murky Loop has less Life” is the reason for an item nobody has asked about. What a list says about Murky Loop is clear"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"### Blackheart\n\n**Equip:** {b} has less Life\n- +72 Life\n\n**Keep:**\n- {b} (for Act 4)", (None, "Keep")),
+                               (f"### Blackheart\n**Equip:**\n{b} has less Life.\n\n**Keep:**\n- {b} (for Act 4)", (None, "Keep")),
+                               (f"**Discard**:\n- {a}\n\n1. Astramentis\n**Buy:** {b} is weaker\n\n**Keep**:\n- {b}: spare", ("Discard", "Keep")),
+                               (f"**Equip** (+72 Life)\n{b} has less Life.\n\n**Keep:** {b} (cold resistance for Act 4)", (None, "Keep")),
+                               (f"**Equip:** {a} right away, it is better\n\n**Discard:**\n- {b}", ("Equip", "Discard")),  # but if no list names it
+                               (f"**Equip:** {a} is clearly better.\n**Discard:** {b} has no Life.", ("Equip", "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_an_item_that_is_the_reason_in_the_heading_of_another_one(self):
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text in (f"**Equip:**\n\n#### Blackheart (better than {a})\n\n**Keep:**\n\n#### {a}: for Act 4", f"**Equip:**\n\n#### Blackheart ({a} has less Life)\n\n**Keep:**\n\n#### {a} (for Act 4)",
+                     f"**Equip**\n#### Blackheart: {a} has less Life\n\n**Keep**\n#### {a}: for Act 4", f"1. **Equip**\n#### Blackheart – {a} is no replacement\n\n2. **Keep**\n#### {a} – for Act 4"):
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Keep", b: None}, text)
+        for heading in (f"### Helmet: {a}", f"### Item 3 ({a})", f"### 3 ({a})", f"### {a} (better than {b})"):
+            self.assertEqual(ai.read_verdicts(f"{heading}\n**Equip**", names), {a: "Equip", b: None}, heading)
+
+    def test_the_next_list_after_a_plain_name(self):
+        """“2. **Craft:**” after “1. **Equip:**” is the heading of the next list, not the verdict on the only item of the first one"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for name in ("Old Cap", "Trübring"):
+            for text in (f"**1. Equip:**\n\n{b} (better than Corpse Knuckle)\n\n**2. Craft:**\n\n{a} (Regal Orb, then Exalted Orb)\n\n**3. Discard:**\n\n{name} (worse than {b})",
+                         f"1. **Equip**\n\n{b}\n\n2. **Craft**\n\n{a}\n\n3. **Discard**\n\n{name}"):
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Craft", b: "Equip"}, text)
 
     def test_the_word_for_the_verdict_in_every_language(self):
         """Below the reasons only a line that calls itself the verdict counts. Of the words for it the app knew the English and the German ones."""
