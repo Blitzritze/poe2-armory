@@ -1497,7 +1497,10 @@ def last_advice(name: str) -> tuple[str, str | None]:
         header, _, body = e.partition("\n")
         about = _is_about(header, body, name)
         others = checked_items(header, name, body if about else "")
-        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(_with_heading(header, body, name), [name, *others])[name] if about else None
+        judged = body
+        if (asked := _ASKED.match(header)) and "(+" not in header and name not in asked[1].split(", "):  # “**Discard:** all others” are those you have asked about
+            judged = "\n".join(z for z in body.splitlines() if not ((t := ai.FOR_ALL.match(z)) and t[2] is not None))
+        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(_with_heading(header, judged, name), [name, *others])[name] if about else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         if name not in e:

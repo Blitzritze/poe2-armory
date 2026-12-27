@@ -452,6 +452,16 @@ class Requests(unittest.TestCase):
                     server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
                     self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Entropy Vise")], ["Equip", worn])
 
+    def test_all_others_are_the_ones_you_have_asked_about(self):
+        """“**Discard:** everything else” below “Gale Coil stays on until then”: the kept Gale Coil got “Discard”. It was not one of the items in the question."""
+        for more, worn in (("", None), (" · Check kept items: Gale Coil", None), (" (+2)", "Discard")):  # up to 1.12.1 the title had only the first four
+            for answer in ("### Storm Crown\n**Keep**\n- needs level 48, Gale Coil stays on until then\n\n**Discard:** everything else", "Gale Coil is still your best ring.\n\n### Storm Crown\n**Keep**\n\n**Discard** all others.",
+                           "### Storm Crown\n**Keep**\n- better than Gale Coil\n\n**Discard:** all others (no Life)", "### Storm Crown\n**Keep**\n\n**Discard:** all two. Gale Coil is better than each of them."):
+                with self.subTest(answer, more=more):
+                    server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag{more}\n\n{answer}\n")
+                    self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag")], ["Keep", "Discard", "Discard"])
+                    self.assertIn(server.ai_verdict("Gale Coil"), (None, worn))
+
     def test_the_title_names_what_the_answer_compares_with(self):
         """“**Murky Loop**”, “**Discard**”, “- Doom Hold is better”: only who knows that Doom Hold is an item sees a reason in it. In a question nobody has named any."""
         ring = "Item Class: Rings\nRarity: Rare\n{}\nTopaz Ring\n--------\nItem Level: 40\n--------\n+{} to maximum Life"
