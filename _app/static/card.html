@@ -90,7 +90,7 @@ function waystone(w) {
 // The reason of the AI in two or three lines
 function reason(t) {
   const x = inGame(t || '').split('\n').map(s => s.trim()).filter(s => s && !/^#/.test(s) && !/^\*\*[^*]{1,20}\*\*[.:]?$/.test(s)).slice(0, 3).join(' ').replace(/\*\*/g, '').replace(/(^| )- /g, '$1');
-  return x.length > 260 ? x.slice(0, x.lastIndexOf(' ', 250)) + ' …' : x;
+  return x.length > 260 ? x.slice(0, Math.max(x.lastIndexOf(' ', 250), 220)) + ' …' : x;  // there are no blanks between the words of Japanese, Chinese and Thai
 }
 async function load(example) {
   const c = await fetch(`/api/card${example ? '?example=1' : ''}`, { cache: 'no-store' }).then(r => r.json());

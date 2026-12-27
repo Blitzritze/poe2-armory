@@ -464,7 +464,7 @@ function renderLoot() {
 function shortReason(g, lines = 3, most = 280) {
   const z = String(g || '').split('\n').map(s => s.trim()).filter(s => s && !/^\(\d{4}-/.test(s) && !/^#/.test(s));
   const s = z.slice(0, lines).join(' ').replace(/\*\*/g, '').replace(/^- /, '').replace(/ - /g, ' · ');
-  return s.length > most ? s.slice(0, s.lastIndexOf(' ', most - 10)) + ' …' : s;
+  return s.length > most ? s.slice(0, Math.max(s.lastIndexOf(' ', most - 10), most - 40)) + ' …' : s;  // there are no blanks between the words of Japanese, Chinese and Thai
 }
 // One line for each item, a click opens the reason of the AI and the numbers
 function keptRow(a) {

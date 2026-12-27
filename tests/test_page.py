@@ -947,6 +947,15 @@ class Card(Page):
                               [True, "Caster's Bone Wand of Havoc statt Bone Wand, Ring (Tier 1)"], [True, None], [False, "Bone Wand"])
         self.assertEqual(shown, ["Caster's Bone Wand of Havoc statt Knochenzauberstab, Ring (Stufe 1)", "", "Bone Wand"])
 
+    def test_a_long_reason_without_blanks(self):
+        """There are none between the words of Japanese, Chinese and Thai. The reason ended at the only blank, behind its short first line, or was not shortened at all."""
+        for page, function, most in (("card.html", "reason", 260), ("app.js", "shortReason", 280)):
+            with self.subTest(page):
+                a, b, words, short = self.run_page(page, [function], f"const inGame = x => x; return {function}(given);", "今は強い\n" + "雷耐性が足りない。" * 50, "雷耐性が足りない。" * 50, "ten letters " * 50, "雷耐性が足りない。")
+                for x in (a, b, words):
+                    self.assertTrue(most - 50 < len(x) <= most and x.endswith(" …"), (len(x), x[-12:]))
+                self.assertEqual((words.split()[-2] in ("ten", "letters"), short), (True, "雷耐性が足りない。"))
+
     def test_only_whole_words_are_names(self):
         """“Spark” in “Sparks” became “Funkes”. The AI also writes ’ in a name."""
         names = json.dumps({"Spark": "Funke", "Caster's Focus": "Fokus des Zauberers"})
