@@ -2223,7 +2223,7 @@ CARD: dict = {"id": 0, "content": None}  # the card on top of the game after cop
 
 
 ANSWERED: dict = {"id": 0, "title": "", "text": "", "card": False}  # the last answer of the AI, for the message on top of the game
-_ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+\**([^*\n]+?)\** *$")
+_ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+(?!#)\**([^*\n]+?)\** *$")
 
 
 def answer_text(answer: str) -> str:

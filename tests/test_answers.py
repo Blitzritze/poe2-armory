@@ -39,6 +39,11 @@ class Answers(unittest.TestCase):
         self.assertEqual(server.answer_text("### Ring\n**Anlegen**\n- gut"), "Equip: Ring")
         self.assertEqual(server.answer_text("### Ring\n**裝備：**\n- 生命 +72\n\n### Belt\n**Discard。**\n- 沒有生命"), "Equip: Ring · Discard: Belt")
 
+    def test_a_section_above_the_first_item(self):
+        """The heading of the section took the heading of the item for its verdict: the first item of every section was missing in the message on top of the game."""
+        answer = "## 1. Kept items\n\n### Entropy Vise\n**Keep**\n- weak\n\n### Blight Grip\n**Discard**\n- weaker\n\n## 2. Gear\n### Rapture Coil\n**Buy**\n\n## 3. Passives\n- five points are missing\n"
+        self.assertEqual(server.answer_text(answer), "Buy: Rapture Coil · Keep: Entropy Vise · Discard: Blight Grip")
+
     def test_every_verdict_is_translated(self):
         """“Discard: …” was in none of the language files. The overlay showed it in English next to the others."""
         self.addCleanup(translation.activate, translation.code())
