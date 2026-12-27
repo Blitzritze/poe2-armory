@@ -303,7 +303,7 @@ def _put_in_place(base: Path, root: Path) -> None:
         (backup / f).parent.mkdir(parents=True, exist_ok=True)
         _copy(base / f, backup / f)
     before = current_programs(base)
-    _state(base, step="replacing", **{"from": VERSION, "to": new["version"]}, added=added, gone=gone, programs=before, seen=False, back=False)
+    _state(base, step="replacing", **{"from": VERSION, "to": new["version"]}, added=added, gone=gone, programs=before, seen=False)
     try:
         programs = root / PROGRAMS / new["programs"]
         if before and before != new["programs"]:
@@ -356,12 +356,14 @@ def _restore(base: Path, then: str = "restored", **known) -> None:
     old = s.get("programs")
     old = old if old and (base / PROGRAMS / old).is_dir() else None  # better the new ones than none, then nothing would start any more
     new_ones = old and current_programs(base) != old  # the next start needs a Python that runs, and the new one is perhaps the reason for all this
+    # back: are old files among the new ones? If all are new later on, somebody has unpacked them by hand, see repair()
+    going_back = {"step": "restoring", "then": then, "back": not _complete(base, s.get("to"))}
     with contextlib.suppress(OSError):  # first of all, so that the next start goes on with it. On a full disk there is only room for it after the next line
-        _state(base, step="restoring", then=then)
+        _state(base, **going_back)
         if new_ones:
             _use(base, old)
     discard(base)
-    _state(base, step="restoring", then=then)
+    _state(base, **going_back)
     with contextlib.suppress(OSError):
         if new_ones:
             _use(base, old)
@@ -370,7 +372,7 @@ def _restore(base: Path, then: str = "restored", **known) -> None:
         if p.is_file():
             _put(p, base / p.relative_to(backup))
     with contextlib.suppress(OSError):
-        _state(base, back=True)  # one of the first two was in use? Then all files are still the new ones, and nobody has unpacked them by hand, see repair()
+        _state(base, back=True)
     for p in sorted(backup.rglob("*")):
         if p.is_file() and p not in first:
             _put(p, base / p.relative_to(backup))
@@ -408,7 +410,7 @@ def repair(base: Path) -> str | None:
         before = loaded()
         with _alone(base):
             s = _state(base)
-            mixed = s.get("step") == "replacing" or s.get("step") == "restoring" and s.get("back")
+            mixed = s.get("step") == "replacing" or s.get("step") == "restoring" and s.get("back", True)  # up to 1.15.0 it did not say so
             if mixed and _complete(base, s.get("to")):  # “restoring”: somebody has unpacked the new version over the mixture by hand
                 for f in s.get("gone") or []:
                     if allowed(f):

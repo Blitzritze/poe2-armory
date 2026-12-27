@@ -598,6 +598,18 @@ server.handle_request()
                 updates.repair(self.base)
             self.assertEqual(({k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}, updates.failed(self.base)), (before, "1.1.0"), used)
 
+    def test_unpacked_by_hand_after_an_update_of_an_older_version(self):
+        """Up to 1.15.0 the state did not say whether old files are back in place. A new version that somebody had unpacked over them by hand was undone at its first start."""
+        new = {**self.NEW, "_app/updates.py": "new"}
+        updates.put_in_place(self.base, updates.unpack(self.package(new), self.base / updates.WORK / "new"))
+        files = self.content()
+        s = json.loads((self.base / updates.WORK / "state.json").read_text(encoding="utf-8"))
+        for back, expected in ((None, None), (True, None), (False, "restart")):  # False: all files are still the new ones, nobody has unpacked anything
+            (self.base / updates.WORK / "state.json").write_text(json.dumps({**s, "step": "restoring", "then": "interrupted", **({} if back is None else {"back": back})}), encoding="utf-8")
+            with self.subTest(back), mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertEqual(updates.repair(self.base), expected)
+                self.assertEqual(self.content(), self.before if expected else files)
+
     def test_the_new_python_is_gone(self):
         """The new version would run with the old Python this time. But the starter takes the one that is named, so nothing would start any more tomorrow."""
         self.write(self.base / "_programs/p1/python/pythonw.exe", "1")
