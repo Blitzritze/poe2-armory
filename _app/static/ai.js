@@ -30,23 +30,22 @@ function aiState(k) {
   AI.wasRunning = !!l.running;
 }
 
-async function loadAi(fresh) {
-  const first = !AI.d && !fresh, now = AI.asked = (AI.asked || 0) + 1;
+async function loadAi(saved) {
+  const first = !AI.d && !saved;
+  const use = d => { AI.d = d; AI.shown = AI.shown || d.provider; renderAi(); if (first) aiMessage(''); };
   if (first) aiMessage(L('One moment'), 'thinking'); // asking all programs on this PC takes a second or two
   try {
-    const d = fresh || await api('/api/ai');
-    if (now !== AI.asked) return true;  // you have chosen something else meanwhile, and that is already there
-    AI.d = d;
-    AI.shown = AI.shown || AI.d.provider;
-    renderAi();
-    if (first) aiMessage('');
+    await (saved ? justSaved(loadAi, saved, use) : newest(loadAi, api('/api/ai'), use));
     return true;
   } catch (e) { aiMessage(e.message, 'error'); }
 }
 const aiMessage = (t, cls = 'quiet') => { $('#ai-message').innerHTML = t ? `<span class="${cls}">${esc(t)}</span>` : ''; };
 async function aiDo(data, ok) {
   aiMessage(L('One moment'), 'thinking');
-  try { await loadAi(await api('/api/ai', { provider: AI.shown, ...data })); aiMessage(ok || '', 'good'); poll(true); return true; } catch (e) { aiMessage(e.message, 'error'); return false; }
+  if (!await loadAi(api('/api/ai', { provider: AI.shown, ...data }))) return false;
+  aiMessage(ok || '', 'good');
+  poll(true);
+  return true;
 }
 
 const aiImages = b => b === true ? L(' · reads images') : b === false ? L(' · no images') : '';

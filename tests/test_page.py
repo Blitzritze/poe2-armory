@@ -1,4 +1,5 @@
 """Parts of the page, run with Node.js without a browser. Run: python -m unittest discover tests"""
+import itertools
 import json
 import re
 import shutil
@@ -1140,29 +1141,30 @@ class State(Page):
 
     def test_two_clicks_at_the_same_time(self):
         """Nobody knows whose answer comes first, nor which of the two the app has saved last. Every order of being sent, saved and answered ends with what is saved, also with a question on its way."""
-        for again in ("at once", "at the end"):
-            tried, wrong = self.run_page("skills.js", ["loadSkills", "skillAction", "app.js:newest", "app.js:justSaved"], r"""
-                let SKILLS, saved, open, later, name; const $ = () => ({}), poll = () => {}, showMessage = String, renderSkills = () => {}, wait = () => new Promise(done => setImmediate(done));
+        for (file, names, start), again in itertools.product((("skills.js", ["loadSkills", "skillAction"], "const load = loadSkills, click = id => skillAction({ id }), shown = () => SKILLS.there;"),
+                                                              ("ai.js", ["loadAi", "aiDo"], "const load = loadAi, click = id => aiDo({ id }), shown = () => AI.d.there;")), ("at once", "at the end")):
+            tried, wrong = self.run_page(file, [*names, "app.js:newest", "app.js:justSaved"], start + r"""
+                let SKILLS, saved, open, later, name; const AI = {}, L = String, aiMessage = () => {}, renderAi = aiMessage, $ = () => ({}), poll = () => {}, showMessage = String, renderSkills = () => {}, wait = () => new Promise(done => setImmediate(done));
                 const api = () => new Promise(done => { name ? open[name] = done : later.push(done); }), rest = async () => { while (later.length) { later.shift()({ there: saved }); await wait(); } };
                 const orders = chains => chains.some(c => c.length) ? chains.flatMap((c, i) => c.length ? orders(chains.map((x, k) => (k === i ? x.slice(1) : x))).map(o => [c[0], ...o]) : []) : [[]];
                 return (async () => {
                     const every = orders(['a', 'b', 'question'].map(n => ['sent', 'saved', 'answered'].map(what => [n, what]))), wrong = [];
                     for (const order of every) {
-                        saved = ''; open = {}; later = []; SKILLS = null; for (const k of Object.keys(loadSkills)) delete loadSkills[k];
+                        saved = ''; open = {}; later = []; SKILLS = null; AI.d = {}; for (const k of Object.keys(load)) delete load[k];
                         const answers = {};
                         for (const [n, what] of order) {
-                            if (what === 'sent') { name = n; n === 'question' ? loadSkills() : skillAction({ id: n }); name = ''; }
+                            if (what === 'sent') { name = n; n === 'question' ? load() : click(n); name = ''; }
                             else if (what === 'saved') { if (n !== 'question') saved += n; answers[n] = { there: saved }; }
                             else open[n](answers[n]);
                             await wait();
                             if (given === 'at once') await rest();
                         }
                         await rest();
-                        if (SKILLS.there !== saved) wrong.push(order.map(x => x.join(' ')).join(', ') + ' → ' + SKILLS.there);
+                        if (shown() !== saved) wrong.push(order.map(x => x.join(' ')).join(', ') + ' → ' + shown());
                     }
                     return [every.length, wrong];
                 })();""", again)[0]
-            self.assertEqual((tried, wrong[:1]), (1680, []), f"{len(wrong)} wrong")
+            self.assertEqual((tried, wrong[:1]), (1680, []), f"{file}: {len(wrong)} wrong")
 
     def test_the_ai_takes_long(self):
         """What you delete while it is still looking for the search string stays deleted, and the new one appears."""
@@ -1354,7 +1356,7 @@ class Switches(Page):
 
     def test_answers_in_english(self):
         shown = self.run_page("ai.js", ["aiMessage", "aiDo"], self.HERE + self.LISTENER + """
-            const AI = { shown: 'x', d: {} }, loadAi = async () => { box.checked = real.on; }, poll = () => {}; Object.assign(box, { id: 'ai-answers', value: 'on' });
+            const AI = { shown: 'x', d: {} }, loadAi = async x => { try { await x; box.checked = real.on; return true; } catch (e) { aiMessage(e.message, 'error'); } }, poll = () => {}; Object.assign(box, { id: 'ai-answers', value: 'on' });
             return click(listener('#ai-fields', 'change')).then(() => [box.checked, real.on, /No space left on device/.test($('#ai-message').innerHTML)]);""", *self.CASES)
         self.assertEqual(shown, [[c["on"], c["on"], True] if c["refused"] else [not c["on"], not c["on"], False] for c in self.CASES])
 
@@ -1519,7 +1521,7 @@ class Advisor(Page):
 
     def test_ollama_that_has_just_been_installed(self):
         """“Ollama is not installed … Then continue here.” stayed there after you had installed it, and nothing on the page looked again."""
-        done = self.run_page("ai.js", ["aiOllama", "loadAi"], r"""
+        done = self.run_page("ai.js", ["aiOllama", "loadAi", "app.js:newest"], r"""
             const boxes = {}, $ = n => boxes[n] ??= {}, L = x => `${x}`, LS = x => x, esc = x => x, aiImages = () => '', said = [], aiMessage = x => said.push(x), renderAi = () => { fields = aiOllama({ model: '' }); };
             let fields = '', installed = false, gone = false; const AI = { d: null, models: {}, shown: 'ollama' };
             const api = async () => { if (gone) throw new Error('The app is gone.'); return { provider: 'claude', ollama: { installed, running: false, recommended: [] } }; };
@@ -1529,11 +1531,14 @@ class Advisor(Page):
 
     def test_an_answer_that_comes_late(self):
         """The settings were opened, which asks all programs, and another model was chosen at once. The older answer came last: the model before was shown again, with its result."""
-        done = self.run_page("ai.js", ["loadAi"], r"""
+        done = self.run_page("ai.js", ["loadAi", "app.js:newest", "app.js:justSaved"], r"""
             const drawn = [], waiting = [], AI = { d: { provider: 'claude', model: 'a' }, shown: 'claude' }, L = x => x, aiMessage = () => {}, renderAi = () => drawn.push(AI.d.model), api = () => new Promise(done => waiting.push(done));
-            const asked = given.map(x => loadAi(x && { provider: 'claude', model: x }));
-            for (const n of waiting.keys()) waiting[waiting.length - 1 - n]({ provider: 'claude', model: `answer ${waiting.length - n}` });
-            return Promise.all(asked).then(ok => [drawn, AI.d.model, ok.every(x => x)]);""", [None], [None, "b"], [None, None], ["b", None])
+            const asked = [];
+            return (async () => {
+                for (const x of given) { asked.push(loadAi(x && { provider: 'claude', model: x })); if (x) await asked.at(-1); }
+                for (const n of waiting.keys()) waiting[waiting.length - 1 - n]({ provider: 'claude', model: `answer ${waiting.length - n}` });
+                return Promise.all(asked).then(ok => [drawn, AI.d.model, ok.every(x => x)]);
+            })();""", [None], [None, "b"], [None, None], ["b", None])
         self.assertEqual(done, [[["answer 1"], "answer 1", True], [["b"], "b", True], [["answer 2"], "answer 2", True], [["b", "answer 1"], "answer 1", True]])
 
     def test_a_suitability_test_that_fails_at_once(self):
