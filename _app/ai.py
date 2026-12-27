@@ -863,6 +863,14 @@ def name_rx(name: str, others: list[str] | tuple = ()) -> str:
     return rf"{before}(?:{re.escape(name)}|{re.escape(k)}\b(?! of\b))"
 
 
+# “**Keep → Equip**”: the verdict has changed. But “**Buy → Craft**” is a way, and so is “**Keep → Equip** at level 45”
+_CHANGED = re.compile(rf"(\*\*\s*)({_WORDS})[\s*]*(?:→|⇒|➜|➔|➡️?|[-=]>)[\s*]*(?=(?:{_WORDS})\s*\*\*(?!\s*\w))", re.I)
+
+
+# “**Equip:** No, Doom Hold has more Life”, then “**Keep:** Yes, …”
+_NO = re.compile(r"[\s*]*[:：–—-][\s*]*(?:no|nein|non|não|нет|hayır|いいえ|아니[요오]|不|否|ไม่)[\s*]*(?:[^\w\s.]|\.(?!\s*\d)|$)", re.I)
+
+
 def names_out(t: str, rxs: list[str]) -> str:
     """“**Buy**（Storm Crown）” → “**Buy** Storm Crown”: brackets with nothing but names say whom the verdict is about, they are no reason."""
     while (short := re.sub(r"([(（][^()（）]*)[(（](?!Tier \d+\))[^()（）]*[)）]", r"\1", t)) != t:  # “（Murky Loop（weak）、Old Rag）”
@@ -958,7 +966,7 @@ _COUNT = {w: n for n, words in enumerate(("two zwei", "three drei", "four vier",
           for w in words.split()}
 # Before a verdict or a name there can be signs, numbers and a label: “- ”, “✅ ”, “1) ”, “Item 2: ”, “Verdict: ”, “Helmet – ”
 _SIGNS = r"[\W\d_]*"
-_LABEL = rf"{_SIGNS}(?:[^\W\d_][^\n:：]{{0,38}}(?:[:：]|\s[–—-]){_SIGNS})?"
+_LABEL = rf"{_SIGNS}(?:[^\W\d_][^\n:：]{{0,38}}(?:[:：]|\s[–—-]){_SIGNS})??"
 # At its place a verdict also counts without bold: “Equip – +72 Life”, “**Verdict:** Equip”
 _HERE = rf"({_WORDS})(?=[\s*_]*(?:[^\w\s]|$))"
 _SAYS = (rf"{_SIGNS}(?:Verdict|Recommendation|Conclusion|Urteil|Empfehlung|Fazit|Recommandation|Veredicto|Recomendación|Conclusión|Veredito|Recomendação|Conclusão|Вердикт|Рекомендация|Вывод|"
@@ -1093,7 +1101,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         return {}, {}
     rx, by_length = {n: name_rx(n, names) for n in names}, sorted(names, key=len, reverse=True)
     one_of_them = re.compile("|".join(rf"(?P<n{i}>{rx[n]})" for i, n in enumerate(by_length)))
-    lines = [_plain_number(z, one_of_them) for z in text.splitlines()]
+    lines = [_plain_number(_CHANGED.sub(lambda t: t[1] if _verdict(t[2]) in ("Equip", "Keep", "Discard") else t[0], z), one_of_them) for z in text.splitlines()]
     text, clean, above = "\n".join(lines), [without_brackets(z) for z in lines], _above(lines)
 
     def opened(z: str) -> str:
@@ -1136,7 +1144,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         more = re.match(r"\s+\w[^*:：]{0,40}[:：]\s*\*\*", rest)  # “**Keep in the stash:** Old Cap”
         rest = rest[more.end():] if more else rest
         reason, named = more or place and re.match(r"[\s*]*[^\w\s*]", rest), opened(rest)
-        if _NOT.search(before[-80:]) or _NOTHING.fullmatch(rest):
+        if _NOT.search(before[-80:]) or _NOTHING.fullmatch(rest) or _NO.match(rest):
             return False
         # “**Equip** – Doom Hold: 40 less Life” or “**Equip now:** Doom Hold: 40 less Life” right below the heading, unless there is nothing but names, and the
         # next cell of a table

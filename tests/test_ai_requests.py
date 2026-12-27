@@ -1138,6 +1138,22 @@ class Verdicts(unittest.TestCase):
                            (f"### Verdicts\n**Equip** – {a}: +72 Life\n**Discard** – {b}: no Life", ("Equip", "Discard", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), want, text)
 
+    def test_a_verdict_that_has_changed(self):
+        """“**Discard** (before: Keep)” was read as “Keep”, “**Keep → Equip**” too. For the kept items the app asks what is different now."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for said, want in (("**Discard** (before: Keep)", "Discard"), ("**Equip** (so far: **Keep**)", "Equip"), ("**Weg** (vorher: Aufheben)", "Discard"), ("**Keep** (not: Equip)", "Keep"),
+                           ("**Discard** – previously: Keep.", "Discard"), ("**Keep → Equip**", "Equip"), ("**Keep** → **Equip**", "Equip"), ("**Aufheben → Anlegen**", "Equip"), ("**Keep -> Discard** – no Life", "Discard"),
+                           ("**Buy → Craft**", "Buy"), ("**Keep → Equip** at level 45", "Keep")):  # these are ways, not changes
+            for text in (f"### {a}\n{said}\n- 40 less Life\n\n### {b}\n**Keep**", f"- {a}: {said}\n- {b}: **Keep**"):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), (want, "Keep"), text)
+
+    def test_a_question_and_its_answer(self):
+        """“**Equip:** No, Doom Hold has more Life”, then “**Keep:** Yes”"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, want in ((f"### {a}\n**Equip:** No, your helmet has more Life.\n**Keep:** Yes, for level 48.", "Keep"), (f"### {a}\n**Anlegen:** Nein.\n**Aufheben:** Ja, für Level 48.", "Keep"),
+                           (f"### {a}\n**Discard:** No Life on it.", "Discard"), (f"### {a}\n**Equip:** No. 3 of your list is worse.", "Equip")):
+            self.assertEqual(ai.read_verdicts(text, names), {a: want, b: None}, text)
+
     def test_the_only_item_of_a_list(self):
         """“**Equip:**”, one item, then “**Craft:** use the Regal Orb”: a tip below the list, not the verdict of its only item."""
         a, b = names = ["Storm Crown", "Murky Loop"]
