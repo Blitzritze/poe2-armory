@@ -120,7 +120,7 @@ class Files(unittest.TestCase):
         for code, words in {"de": {"Chance to deflect": "abzuwenden", "(minions)": "Kreaturen"}, "fr": {"Chance to evade": "évasion"},
                             "es": {"Without charges and": "quemadura", "Damage over time {0}": "degenerativo"},
                             "pt": {"Chance to deflect": "defletir", "Stun Threshold": "Resistência-limite", "Damage over time {0}": "degenerativo", "Damage over time": "degenerativo"},
-                            "ru": {"Damage over time {0}": "Постепенный урон"}, "ko": {"Chance to deflect": "튕겨낼"}, "ja": {"Chance to deflect": "受け流し"},
+                            "ru": {"Damage over time {0}": "Постепенный урон", "In brackets: against {0}": "враг: {0}"}, "ko": {"Chance to deflect": "튕겨낼"}, "ja": {"Chance to deflect": "受け流し"},
                             "th": {"Chance to deflect": "ปัดป้อง", "Chance to evade": "หลบหลีก", "Stun Threshold": "สตัน", "(minions)": "มิเนียน",
                                    "Life and defences": "พลังชีวิต", "As in the skill window": "พลังชีวิตและมานาเต็ม", "A single hit up to": "พลังชีวิตเต็ม"}}.items():
             texts = translation.catalog(code)["texts"]
