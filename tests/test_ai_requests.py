@@ -354,6 +354,17 @@ class Requests(unittest.TestCase):
             self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag")], [None, "Discard", "Keep"], section)
             self.assertEqual(server.ai_advice("Murky Loop"), f"(2026-12-17 20:18)\n{section}")
 
+    def test_a_heading_with_more_than_the_name(self):
+        """“### Storm Crown – Helmet” in an answer to a question counted as another item, and the app went on showing its older verdict"""
+        older = "# AI history\n\n## 2026-12-16 10:00:00 · Check: Storm Crown\n\n### Storm Crown\n**Discard**\n- weak\n\n"
+        for title in ("Question: What should I wear now?", "Full check"):
+            for heading in ("Storm Crown – Helmet", "Storm Crown: Helmet", "Helmet: Storm Crown", "Storm Crown [Helmet]", "Storm Crown vs. Old Cap", "The Storm Crown", "1. Storm Crown, Helmet", "Storm Crown (Helmet)"):
+                server.write(server.C.ai, f"{older}## 2026-12-17 20:18:00 · {title}\n\n### {heading}\n**Equip**\n- +72 Life\n")
+                self.assertEqual(server.ai_verdict("Storm Crown"), "Equip", heading)
+            for heading in ("Pale Crown – Helmet", "Helmet: Pale Crown", "Pale Crown vs. Storm Crown Band"):
+                server.write(server.C.ai, f"{older}## 2026-12-17 20:18:00 · {title}\n\n### {heading}\n**Equip**\n- Storm Crown is weaker\n")
+                self.assertIsNone(server.ai_verdict("Storm Crown"), heading)
+
     def test_names_that_begin_the_same(self):
         """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""
         for longer, name in (("Topaz Ring of the Fox", "Topaz Ring"), ("Waystone (Tier 5) of Smothering", "Waystone (Tier 5)")):

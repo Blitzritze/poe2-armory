@@ -1531,7 +1531,12 @@ def checked_items(header: str, name: str, body: str = "") -> list[str]:
     """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”.
     That of a full check named none up to 1.15.0, but its answer does: “### Storm Crown” and below it the verdict, not “**Discard:**” above a list."""
     m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
-    return [x for x in (m[1].split(", ") if m else _JUDGED.findall(body)) if x and x != name]
+    if m:
+        found = m[1].split(", ")
+    else:  # “### Storm Crown – Helmet” is no other item than the Storm Crown
+        same = rf"(?:(?:the|die|der|das|le|la|el|o|a)\s+)?{ai.name_rx(name, [])}"
+        found = [x for x in _JUDGED.findall(body) if not any(re.fullmatch(same, y, re.I) for y in re.split(r"\s*[:：,，、;&/|·\[\]]\s*|\s+[–—-]+\s+|\s+(?:and|und|vs\.?|versus|gegen|or|oder)\s+", x))]
+    return [x for x in found if x and x != name]
 
 
 _ONE = re.compile(r"## [\d-]+ [\d:]+ · Check: ([^,]+?)(?: · |\s*$)")
