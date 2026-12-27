@@ -826,6 +826,7 @@ class Run:
         """The overlay page with its window controls, then tray, hotkey, notifications and the quest tracker."""
         self.main = self.page
         self.open("/?overlay=1", bridge=True, width=1420)
+        self.settle()  # its introduction opens by itself and lies over the tabs
         self.step("overlay: settings", self.settings(), looks=True)
         self.step("overlay: opacity", lambda: self.page.locator("#ov-opacity").fill("0.7"))
         for name in ("answers", "autostart", "answers", "tracker", "card", "tracker", "card"):
