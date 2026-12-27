@@ -958,13 +958,19 @@ _NAME = re.compile(r"(?<![\w'’-])[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?
 _OLD = re.compile(rf"[\W\d_]*{_NAME.pattern}[\w'’-]*[\s*]*(?:[:：(（–—-]|$)")  # “Old Cap – for Act 4”
 # Before a verdict that does not count: “not worth a **Buy**”, “with more Life it would be a **Keep**”
 _NOT = re.compile(r"(?:\b(?:not|never|no|would|could|might|if|unless|kein\w*|nicht|nie|wäre|würde|könnte|wenn|falls|pas|não|не)\b|n['’]t\b)[^.:;,–—→|]*$", re.I)
-# What gets rid of an item or compares it: “Salvage the Murky Loop, it has quality”, “put it on instead of the Murky Loop”
-_RID = re.compile(r"salvag|\bsell|vendor|disenchant|scrap|recycl|instead of|\b(?:than|over|als|sat)\b|statt\b|zerleg|verkauf|entzauber|verwert|vend[aers]|désenchant|démont|recicl|desencant|desguaz|desmont|"
-                  r"au lieu|en lugar|em vez|прода|разбер|разобр|распыл|вместо|売|分解|解体|代わり|판매|팔|분해|대신|ขาย|แยก|ย่อย|แทน|賣|卖|拆解|而不是|parçala|yerine", re.I)
+# What gets rid of an item: “Salvage the Murky Loop, it has quality”
+_RID = re.compile(r"salvag|\bsell|vendor|disenchant|scrap|recycl|\bsat\b|zerleg|verkauf|entzauber|verwert|vend[aers]|désenchant|démont|recicl|desencant|desguaz|desmont|"
+                  r"прода|разбер|разобр|распыл|売|分解|解体|판매|팔|분해|ขาย|แยก|ย่อย|賣|卖|拆解|parçala", re.I)
+# What compares it. It has to stand on the right side of its name: “put it on instead of the Murky Loop”, “Murky Loop is worse than your ring”, but not
+# “wear the Murky Loop instead of your ring once you reach level 45”
+_THAN = (r"(?:instead of|\b(?:than|over|als|anstelle)\b|statt\b|au lieu|en lugar|em vez|вместо|\bчем\b|而不是|比|แทน|กว่า|"
+         r"\b(?:meilleur\w*|mieux|plus \w+|mejor\w*|más \w+|melhor\w*|mais \w+)\s+(?:do\s+)?qu[e'’])")
+_THAN_IT = r"(?:の?代わり|より|대신|보다|yerine|['’]?[dt][ae]n daha)"
+_WORSE = (r"(?:\b(?:worse|weaker|less|fewer|lower|schlechter|schwächer|weniger|geringer|pire|moins|peor|pior|menos|kötü|zayıf|хуже|слабее|меньше)\b|弱|劣|差|약하|약한|나쁘|แย่|ด้อย|น้อย)")
 # What keeps it: “hold on to it until level 45”, “do not sell it yet”
 _KEPT = re.compile(r"\b(?:hold|keep|stash|save|until|heb(?:e|t|st)?|leg(?:e|t|st)?|truhe|lager|bis|coffre|guard[ae]|cofre|baúl|hasta|até|пока)\b|"
                    r"\b(?:beh[aä]lt|auf(?:zu)?heb|garde|conserv|jusqu|mant[eé]n|остав|сохран|sakla)|取って|残[しす]|保管|보관|남겨|留|เก็บ", re.I)
-_NEGATED = re.compile(r"\b(?:not|never|nicht|nie|pas|não|не)\b|n['’]t\b|\bno (?:l[oa]s? )?vend|ない|ません|마세요|지 마|不要|別|别|อย่า", re.I)
+_NEGATED = re.compile(r"\b(?:not|never|nicht|nie|pas|não|не)\b|n['’]t\b|(?:instead of|rather than) (?:\w+ ){0,2}(?:sell|salvag|vendor|disenchant)|statt (?:\w+ ){0,3}ver(?:kauf|wert)|\bno (?:l[oa]s? )?vend|ない|ません|마세요|지 마|不要|別|别|อย่า", re.I)
 _SLOT = r"(?:[^\W\d_][\w'’]*)(?:[ -][^\W\d_][\w'’]*){0,2}(?:\s\d)?"  # “Helmet”, “Body Armour”, “Ring 1”
 _NEAR = 1000  # letters: whom a verdict is about stands right behind it. Without a limit a long line would be read again for every verdict in it
 # What stands behind a name in a list. If it is certain that the heading does not belong to another item: any sign, or an “and” in the language of the
@@ -1393,18 +1399,21 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         about.append(now)
     the_rest = next((i for i, z in enumerate(lines) if others and for_the_rest(z)), len(lines))
 
-    def tip(i: int, z: str) -> bool:
+    def tip(n: str, i: int, z: str) -> bool:
         """Below “**Discard:** all others”: “Salvage the Murky Loop, it has quality”. It is still one of them, unless there is another verdict in that line, or it
         says in other words that you should keep it."""
+        if i <= the_rest:
+            return False
         said = re.sub("|".join(rx.values()), "", lines[i])  # a “Doom Hold” is no “hold”
-        return (i > the_rest and bool(_RID.search(said)) and not _KEPT.search(said) and not _NEGATED.search(said)
+        loses = re.search(rf"{rx[n]}[^.,;:!?，。；]*?{_WORSE}", lines[i], re.I) or not re.search(_WORSE, said, re.I) and re.search(rf"{_THAN}[^.,;:!?，。；]*?{rx[n]}|{rx[n]}[\s*”“\"']*{_THAN_IT}", lines[i], re.I)
+        return (bool(_RID.search(said) or loses) and not _KEPT.search(said) and not _NEGATED.search(said)
                 and all(_verdict(t[1]) == others for t in re.finditer(rf"(?<![\w-])({_WORDS})", z, re.I)))
 
     out = {}
     for n in names:
         rank, says = said[n]
         # Named somewhere, and not only compared with another one: something is said about it, only not what. So it is not one of the “others”
-        unclear = any((not about[i] or n in about[i]) and re.search(rx[n], z) and not FOR_ALL.match(z) and not tip(i, z) for i, z in enumerate(clean))
+        unclear = any((not about[i] or n in about[i]) and re.search(rx[n], z) and not FOR_ALL.match(z) and not tip(n, i, z) for i, z in enumerate(clean))
         elsewhere = rank > 2 and (own[n] or verdict_from_list(text, n, rx[n], [rx[m] for m in names if m != n], used) or enumeration(n) or sentence(n))
         out[n] = elsewhere or says or (None if unclear and not everyone else others)
     return out, sections

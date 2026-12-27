@@ -876,6 +876,20 @@ class Verdicts(unittest.TestCase):
                                (f"{a}\n**Keep:** cold resistance (for Act 4)", ("Keep", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_a_tip_to_wear_it_later(self):
+        """Below “**Discard:** all others” every “instead of” got rid of the items in that line, also of the one that takes the place of another. In all languages"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for now, later in ((f"Wear {a} instead of {b}.", f"Wear {b} instead of your ring once you reach level 45."), (f"{a} statt {b} anlegen.", f"{b} ab Stufe 45 statt deines Rings tragen."),
+                           (f"Porte {a} au lieu de {b}.", f"Porte {b} au lieu de ton anneau dès le niveau 45."), (f"Usa {a} en lugar de {b}.", f"Usa {b} en lugar de tu anillo a partir del nivel 45."),
+                           (f"Use {a} em vez de {b}.", f"Use {b} em vez do seu anel a partir do nível 45."), (f"Надень {a} вместо {b}.", f"Надень {b} вместо своего кольца с 45 уровня."),
+                           (f"{b}の代わりに{a}を装備。", f"レベル45から指輪の代わりに{b}を装備。"), (f"{b} 대신 {a}을 착용하세요.", f"레벨 45부터 반지 대신 {b}을 착용하세요."), (f"用 {a} 而不是 {b}。", f"45 級起用 {b} 而不是你的戒指。"),
+                           (f"ใส่ {a} แทน {b}", f"ใส่ {b} แทนแหวนของคุณตั้งแต่เลเวล 45"), (f"{b} yerine {a} tak.", f"45. seviyeden itibaren yüzüğünün yerine {b} tak."),
+                           (f"{b} is worse than your ring.", f"{b} is better than your ring at level 45."), (f"{b} hat weniger Leben als dein Ring.", f"{b} ist ab Stufe 45 besser als dein Ring."),
+                           (f"Salvage {b}, it has quality.", f"Put {b} on instead of selling it.")):
+            for tip, expected in ((now, "Discard"), (later, None)):
+                text = f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n\n- {tip}"
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: expected}, text)
+
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (market, price 2 Exalted Orb)\n"), ("Buy", "Discard"))
