@@ -1096,6 +1096,20 @@ class Verdicts(unittest.TestCase):
                          f"1. **Equip**\n\n{b}\n\n2. **Craft**\n\n{a}\n\n3. **Discard**\n\n{name}"):
                 self.assertEqual(ai.read_verdicts(text, names), {a: "Craft", b: "Equip"}, text)
 
+    def test_the_only_item_of_a_list(self):
+        """“**Equip:**”, one item, then “**Craft:** use the Regal Orb”: a tip below the list, not the verdict of its only item."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, want in ((f"**Equip:**\n\n- **{a}** (more Life)\n\n**Craft:** use the Regal Orb", ("Equip", None)),
+                           (f"### Equip\n\n1. **{a}** (more Life)\n\n**Craft:** use the Regal Orb", ("Equip", None)),
+                           (f"**Craft (1):**\n\n- **{b}** (30%)\n\n**Equip (1):**\n\n- **{a}** (more Life)\n\n**Discard:** nothing this time", ("Equip", "Craft")),
+                           (f"### Keep\n\n- **{b}** (for later)\n\n### Equip\n\n- **{a}** (more Life)\n\n**Keep farming** in this area.", ("Equip", "Keep")),
+                           (f"### Keep\n\n- **{b}** (for later)\n\n### Equip\n\n- **{a}** (more Life)\n\n**Summary:** 1 × Keep, 1 × Equip", ("Equip", "Keep")),
+                           (f"**Discard:**\n\n- **{b}**\n\n**Keep:** your old ring (cold resistance)", (None, "Discard")),
+                           (f"**{a}**\n\n**Craft:**\n1. Regal Orb\n2. Exalted Orb", ("Craft", None)),  # a section, no list
+                           (f"**{a}** – Helmet\n\n**Equip**\n- +72 Life\n\n**{b}** – Ring\n\n**Discard**\n- no Life", ("Equip", "Discard"))):
+            for above in ("", "\n"):  # in the history an empty line stands above it
+                self.assertEqual(tuple(ai.read_verdicts(above + text, names).values()), want, text)
+
     def test_the_word_for_the_verdict_in_every_language(self):
         """Below the reasons only a line that calls itself the verdict counts. Of the words for it the app knew the English and the German ones."""
         a, b = names = ["Storm Crown", "Murky Loop"]

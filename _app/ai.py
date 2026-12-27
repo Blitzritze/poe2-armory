@@ -1423,7 +1423,9 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
                 return False
             heads, below = lists_one(k), next_two(k)[0]
             alike = only(k) is not None and (only(k), lead(lines[k])[0]) == (only(top), lead(lines[top])[0])  # “**Discard:**” and “**Keep:**”
-            if last == top and k > i + 1 and heads is not False and not section_above(i):  # the first one below the heading
+            # “**Craft:** nothing right now” is no reason to leave the list, unless this could be a section: “**Old Rag**”, a blank line, “**Craft:**” and its steps
+            ends = line_before[i] == top and (top in headings or only(top) is not None) and (only(k) in (None, "–") or only(k) and (re.match(_BULLET, lines[i]) or i == top + 1))
+            if last == top and k > i + 1 and (heads is not False or ends) and not section_above(i):  # the first one below the heading
                 return None if only(top) == "" and not re.match(_BULLET, lines[i]) else False
             (a, _), (b, two), (c, _) = lead(lines[last]), lead(lines[i]), lead(below)
             if heads and alike and lists_only:
