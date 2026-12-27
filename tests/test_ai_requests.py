@@ -1139,7 +1139,10 @@ class Verdicts(unittest.TestCase):
                            (f"### {a}\n**Equip** – {worn}, 40 less Life", ("Equip", None, None)),
                            (f"| Item | Verdict | Reason |\n|---|---|---|\n| {a} | **Equip** | {worn} has less Life |\n| {b} | **Discard** | no Life |", ("Equip", "Discard", None)),
                            (f"| Verdict | Item | Reason |\n|---|---|---|\n| **Equip** | {a} | {worn}: 40 less Life |\n| **Discard** | {b} | no Life |", ("Equip", "Discard", None)),
+                           (f"### Equip\n**{a}**\n- {worn}: 40 less Life\n\n### Discard\n**{b}**\n- no Life", ("Equip", "Discard", None)),
+                           (f"**Equip:**\n{a} (+72 Life)\n- {worn} has less\n\n**Discard:**\n{b}\n- no Life", ("Equip", "Discard", None)),
                            (f"**Equip now:** {a}, {b}\n\n**Discard:** {worn}", ("Equip", "Equip", "Discard")),  # these are lists
+                           (f"### Equip\n- **{a}**\n- {worn}: 40 Life\n\n### Discard\n- **{b}**", ("Equip", "Discard", "Equip")),
                            (f"### {a}\n**Equip**\n\n**Keep for later:** {worn} (cold resistance)", ("Equip", None, "Keep")),
                            (f"### Verdicts\n**Equip** – {a}: +72 Life\n**Discard** – {b}: no Life", ("Equip", "Discard", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), want, text)

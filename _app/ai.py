@@ -1462,7 +1462,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         def in_list(i: int) -> bool | None:
             """“- Murky Loop – worse than the Storm Crown”. Without a bullet only right below “**Discard:**” or another line like that, otherwise nobody can tell"""
             bullet = re.match(_BULLET, lines[i])
-            if not any((x := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{m}", lines[i])) and (_LISTED_SOMEHOW if bullet else _WITH_REASON).match(lines[i][x.end():])
+            if bullet and last != top and not re.match(_BULLET, lines[last]) or not any((x := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{m}", lines[i])) and (_LISTED_SOMEHOW if bullet else _WITH_REASON).match(lines[i][x.end():])
                        for m in rx.values()):
                 return False
             return None if not bullet and (only(top) == "" or last != top and (last != i - 1 or re.match(_BULLET, lines[last]))) else True
