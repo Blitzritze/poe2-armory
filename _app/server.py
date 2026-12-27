@@ -2112,7 +2112,7 @@ def quest_in_game(q: dict) -> dict:
     d = dictionary()
     if not d:
         return {**q, "name": name, "reward": reward}
-    if (shown := d.shown(name)) == name:  # “Ascension 1: Trial of the Sekhemas”
+    if (shown := d.place(name) or d.shown(name)) == name:  # “Ascension 1: Trial of the Sekhemas”
         for english, local in game_language.names_in(name, d).items():
             shown = shown.replace(english, local)
     return {**q, "name": shown, "reward": d.reward(reward), "area": place_in_game(area), **({"options": [d.reward(x) for x in q["options"]]} if "options" in q else {})}

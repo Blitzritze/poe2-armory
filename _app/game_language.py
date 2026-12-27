@@ -278,6 +278,23 @@ def read_places(local: str, english: str) -> dict[str, str]:
     return out
 
 
+def read_marks(local: str, english: str) -> dict[str, str]:
+    """What the pages of the acts mark on the map of an area: {English name: name in the game}. These names have no address. The pictures in front of them are the same in every language."""
+    def marks(page: str) -> dict[str, list[tuple[str, str]]]:
+        out: dict[str, list[tuple[str, str]]] = {}
+        for row in re.findall(r"<tr>(.*?)</tr>", page, re.S):
+            if area := re.search(r'class="WorldAreas"[^>]*href="(?:/\w+/)?([^"#?/]+)"', row):
+                out.setdefault(area[1], []).extend((a, _plain(b)) for a, b in re.findall(r'<img src="[^"]*/WorldMap/([^"]+)"[^>]*>((?:(?!</span>|<img).)*)</span>', row, re.S))
+        return out
+
+    ours, out = marks(local), {}
+    for area, theirs in marks(english).items():
+        mine = ours.get(area, [])
+        if [a for a, _ in mine] == [a for a, _ in theirs]:
+            out |= {n: x for (_, n), (_, x) in zip(theirs, mine) if n and x and n != x}
+    return out
+
+
 def read_tags(page: str) -> dict[str, str]:
     return {a: _plain(b) for a, b in re.findall(r'data-tag=\\?"(\w+)\\?"[^>]*>([^<]+)<', page)}
 
@@ -456,7 +473,7 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
     """The names of areas, quests and bosses and the texts of the quest rewards. Loaded once, a missing page is tried again next time.
 
     wanted: names of your own quest list. What is not on the lists can have a page of its own. Guides also use names that the game does not know."""
-    there = d.data.setdefault("place_pages", [])
+    there, marks = d.data.setdefault("place_pages", []), d.data.setdefault("marks", {})
     old = set(d.data.setdefault("places_old", [] if there else list(d.data.get("places") or {})))  # from last week, in use until they are loaded again
     found = {n: x for n, x in (d.data.get("places") or {}).items() if n not in old}  # what an earlier page says counts
     for page in PLACE_PAGES:
@@ -468,6 +485,7 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
             continue
         with _LOCK:
             found = {**read_places(local, english), **found}
+            marks.update({**read_marks(local, english), **marks})
             d.data["places"] = {**(d.data.get("places") or {}), **found}
             d.data["places_old"] = [n for n in d.data["places_old"] if n not in found]
             if page == REWARD_PAGE:
@@ -477,8 +495,15 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
             d.learn()
             gamedata._write(_file(d.code), d.data)
         time.sleep(pause)
+    wanted = [x for x in dict.fromkeys(wanted) if x and not _place(found, x)]
+    if marked := {n: x for n in wanted if (x := _place(marks, n))}:  # before a page with this name, which can be about a skill
+        with _LOCK:
+            d.data["places"].update(marked)
+            d.data["places_old"] = [n for n in d.data["places_old"] if n not in marked]
+            d.seen.clear()
+            gamedata._write(_file(d.code), d.data)
     tried = d.data.setdefault("place_tried", [])
-    for name in [x for x in dict.fromkeys(wanted) if x and x not in tried and not _place(found, x)]:
+    for name in [x for x in wanted if x not in marked and x not in tried]:
         address = urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_")
         try:
             title = re.search(r"<title>(.*?) - (?:PoE2DB|流亡2編年史)", source(f"{DB_URL}{LANGUAGES[d.code]['db']}/{address}"))
@@ -865,7 +890,9 @@ class Dictionary:
         return ", ".join(out)
 
     def _shown(self, text: str) -> str:
-        fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text) or self.place(text)
+        fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text)
+        if not fixed and (place := self.place(text)):
+            fixed = next((name for name, _ in self.granted(text)), place)  # “Blood Sacrifice” is an altar and a skill
         if fixed:
             return fixed
         if text in self.local_labels:

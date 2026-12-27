@@ -591,6 +591,30 @@ class Places(unittest.TestCase):
             self.assertEqual((d.line("2武器セットパッシブスキルポイントを付与"), d.line("3武器セットパッシブスキルポイントを付与")), (["Grants two Weapon Set Passive Skill Points"], []))
         gl.load_places(self.d, ["Una's Hut", "The King in the Mists"], lambda url: self.fail("asked again"), 0)
 
+    def test_names_that_are_only_a_mark_on_the_map(self):
+        """Some quests have no link of their own. The page of the act shows them next to the picture of the mark, in every language."""
+        mark = lambda picture, name: f'<span style="top"><img src="https://cdn/InGame/WorldMap/{picture}.webp" height="24"/> <span class="UniqueItem">{name}</span></span>'  # noqa: E731
+        area = lambda address, *marks: f'<tr><td><a class="WorldAreas" data-hover="?s=x" href="{address}">{address}</a></td><td>{"".join(mark(*m) for m in marks)}</td></tr>'  # noqa: E731
+        pages = {"/us/Act_1": area("Ogham_Farmlands", ("Boss", "The Crowbell"), ("Lute", "Una's Hut"), ("Chest", "A Warning")) + area("The_Cisterns", ("Quest", "Medallion"), ("Quest", "Theater of Flesh")),
+                 "/de/Act_1": area("Ogham_Farmlands", ("Boss", "Die Glockenkrähe"), ("Lute", "Unas Hütte"), ("Chest", "Eine Warnung")) + area("The_Cisterns", ("Quest", "Theater des Fleisches"))}
+        source = lambda url: next((v for k, v in pages.items() if url.endswith(k)), None) or self.source(url)  # noqa: E731
+        gl.load_places(self.d, ["Una's Hut", "Medallion", "Theater of Flesh"], source, 0)
+        self.assertEqual((self.d.place("Una's Hut"), self.d.place("A Warning")), ("Unas Hütte", None), "only what somebody has asked for")
+        self.assertEqual((self.d.place("Medallion"), self.d.place("Theater of Flesh")), (None, None), "another number of marks: nobody knows which is which")
+        gl.load_places(self.d, ["Crowbell", "A Warning"], None, 0)  # another character with a guide of its own: nothing has to be loaded again
+        self.assertEqual((self.d.place("The Crowbell"), self.d.place("A Warning")), ("Die Glockenkrähe", "Eine Warnung"))
+
+    def test_an_altar_and_a_skill_with_the_same_name(self):
+        """“Blood Sacrifice”: the altar in Aggorat has no page of its own. What is found under its name is a skill, and German has another word for it."""
+        line = ["Gewährt Fertigkeit: Stufe # Blutzoll", "Grants Skill: Level # Blood Sacrifice"]
+        mark = lambda name: f'<tr><td><a class="WorldAreas" href="Aggorat">Aggorat</a><span><img src="https://cdn/WorldMap/Mark.webp"/> {name}</span></td></tr>'  # noqa: E731
+        source = lambda url: mark("Blutopfer") if url.endswith("/de/Act_3") else mark("Blood Sacrifice") if url.endswith("/us/Act_3") else "<title>Blutzoll - PoE2DB</title>" if url.endswith("Blood_Sacrifice") else self.source(url)  # noqa: E731
+        d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "lines": [line]})
+        gl.load_places(d, ["Blood Sacrifice"], source, 0)
+        self.assertEqual(d.shown("Blood Sacrifice"), "Blutzoll", "a skill in the list of skills")
+        with mock.patch.object(server, "dictionary", lambda: d):
+            self.assertEqual(server.quest_in_game({"name": "Blood Sacrifice (Aggorat)", "area": "Aggorat"})["name"], "Blutopfer")
+
     def test_a_name_with_its_own_page_is_asked_again_with_every_new_dictionary(self):
         """It stayed for ever as it was found first, in Thai with the marks for the size of the letters."""
         self.d.data["places"] = {"The King in the Mists": "<size:37>{Der alte König}", "Una's Hut": "Unas Hütte"}  # from last week, when the lists were loaded again
