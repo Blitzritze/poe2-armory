@@ -1172,6 +1172,10 @@ class Verdicts(unittest.TestCase):
         for text in (f"**{a}**\n**Equip**\n\n### {b}\n**Discard** – no Life\n\n### {c}\n**Discard**", f"### {a}\n**Equip**\n### {b}\n**Discard**\n### {c}\n**Discard**", f"**{a}**\n\n**Equip**\n\n### {b}: Discard\n\n### {c}: Discard",
                      f"### Kept items\n### {a}\n**Equip**\n\n### {b}\n**Discard**\n\n### {c}\n**Discard**"):  # here they stand below
             self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard"}, text)
+        for title in ("## Loot check", "# Your three items", "## 1. New loot"):  # the title of the answer is no item
+            for above in ("", "\n"):
+                text = f"{above}{title}\n\n**Equip**\n### {a}\n- +72 Life\n\n**Discard**\n### {b}\n- no Life\n\n### {c}\n- nothing on it"
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard"}, text)
 
     def test_a_list_right_below_the_heading_of_a_section(self):
         """“### Kept items” and “**Discard:**” without a blank line between them: the ring got the “Keep” of the next list. Without a colon it could be the verdict of

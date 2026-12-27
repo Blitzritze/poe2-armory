@@ -1193,6 +1193,8 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         """“**Discard:**” or “2. **Discard:** no use”, and in the next line “### Murky Loop”: verdicts above the headings they are about. Only if the first one stands
         above all items and no item has one of its own, otherwise they are the verdicts on the items above"""
         items, heads = [i for i in headings if not re.fullmatch(rf"{_SIGNS}{_HERE}.*", clean[i], re.I)], {}
+        if named := next((i for i in items if headings[i]), None):  # “## Loot check” is the title of the answer, no item
+            items = [i for i in items if i >= named or size(i) >= size(named)]
         for i in rows:
             if only(i) is not None or i not in headings and (clean[i].rstrip(" *").endswith((":", "：")) or re.match(r"\s*\d", lines[i])) and not foreign("", clean[i]):
                 if t := re.match(rf"{_SIGNS}{_HERE}", clean[i], re.I):
