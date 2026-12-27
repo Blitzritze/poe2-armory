@@ -1137,6 +1137,9 @@ class Verdicts(unittest.TestCase):
             for text in (f"**1. Equip:**\n\n{b} (better than Corpse Knuckle)\n\n**2. Craft:**\n\n{a} (Regal Orb, then Exalted Orb)\n\n**3. Discard:**\n\n{name} (worse than {b})",
                          f"1. **Equip**\n\n{b}\n\n2. **Craft**\n\n{a}\n\n3. **Discard**\n\n{name}"):
                 self.assertEqual(ai.read_verdicts(text, names), {a: "Craft", b: "Equip"}, text)
+        for name in ("Blackheart", "Schwarzherz", "黒き心"):  # a single word, and nobody has asked about it: that is no Storm Crown with its verdict below
+            for more, verdict in (("", None), (f"\n\n**Keep:**\n\n{b}", "Keep")):
+                self.assertEqual(ai.read_verdicts(f"**Equip:**\n\n{a}\n\n**Discard:**\n\n{name}{more}", names), {a: "Equip", b: verdict}, name)
 
     def test_a_reason_that_begins_with_the_worn_item(self):
         """“**Equip now:** Doom Hold has less Life”: the worn item got “Equip”, and the one in the heading nothing."""
