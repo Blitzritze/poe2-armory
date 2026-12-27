@@ -121,7 +121,8 @@ class Files(unittest.TestCase):
                             "es": {"Without charges and": "quemadura", "Damage over time {0}": "degenerativo"},
                             "pt": {"Chance to deflect": "defletir", "Stun Threshold": "Resistência-limite", "Damage over time {0}": "degenerativo", "Damage over time": "degenerativo"},
                             "ru": {"Damage over time {0}": "Постепенный урон"}, "ko": {"Chance to deflect": "튕겨낼"}, "ja": {"Chance to deflect": "受け流し"},
-                            "th": {"Chance to deflect": "ปัดป้อง", "Chance to evade": "หลบหลีก", "Stun Threshold": "สตัน", "(minions)": "มิเนียน"}}.items():
+                            "th": {"Chance to deflect": "ปัดป้อง", "Chance to evade": "หลบหลีก", "Stun Threshold": "สตัน", "(minions)": "มิเนียน",
+                                   "Life and defences": "พลังชีวิต", "As in the skill window": "พลังชีวิตและมานาเต็ม", "A single hit up to": "พลังชีวิตเต็ม"}}.items():
             texts = translation.catalog(code)["texts"]
             for start in ("Without charges and without ailments", "Ailments, stunning enemies", "It can still be good: area, duration, ailments") if code in ailments else ():
                 self.assertIn(ailments[code], next(t for k, t in texts.items() if k.startswith(start)).replace("Afecções", "afecções"), f"{code}: {start}")
