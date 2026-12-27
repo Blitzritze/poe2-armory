@@ -1019,7 +1019,7 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
             if number in taken:
                 continue
             t, heading = _VERDICT.match(top), before if before.startswith("#") else ""
-            if not t or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(names_out(top, rxs))) or re.search(o, heading) for o in others):
+            if not t or _ANOTHER.match(top[t.end(1):]) or heading and not _ONLY_VERDICT.fullmatch(top) or any(re.search(o, without_brackets(names_out(top, rxs))) or re.search(o, heading) for o in others):
                 continue
             more = without_brackets(top[t.end():])
             if shared or not more.strip(" :.：。") or (_LISTED_SOMEHOW if others else _LISTED).match(z[lead.end():]) or others and more.rstrip().endswith((":", "：")):
@@ -1111,12 +1111,15 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         for m in there:
             before = re.sub(rx[m], ",", before) if m != n else before
         several = before != t[1]
+        if v := re.match(rf"{_SIGNS}{_HERE}[\s*]*[:：–—-]", before):  # “### Discard: Old Cap, Murky Loop”, the first one is an item nobody has asked about
+            before = before[:v.end()] + re.sub(rf"{_NAME.pattern}[\w'’-]*(?:\s+[A-ZÄÖÜ][\w'’-]*)*\s*(?=[,;&/+]|\b(?:and|und|sowie)\b)", "", before[v.end():])
+            several = True
         if several:
             before = re.sub(r"[,;&/+]|\b(?:and|und|sowie)\b", " ", before)
         if v := re.fullmatch(rf"{_SIGNS}({_WORDS}){_SIGNS}", before):
             return _verdict(v[1])  # “### Discard: Murky Loop, Old Rag”
-        mine = re.fullmatch(r"[\s*\d.)]*", before) if several else (
-            re.fullmatch(_LABEL, before) or not _NAME.search(before) or before.rstrip(" *").endswith("→"))
+        mine = re.fullmatch(r"[\s*\d.)]*", before) if several else (  # “### Helmet: Storm Crown”, not “### Old Cap: Storm Crown is better”
+            (re.fullmatch(_LABEL, before) and (not _NAME.search(before) or _LISTED_SOMEHOW.match(z[t.end():]))) or not _NAME.search(before) or before.rstrip(" *").endswith("→"))
         return behind(n, z, t.end()) or "" if mine else None
 
     def size(i: int) -> int:
@@ -1335,6 +1338,11 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                 return _verdict(t[1])  # name, verdict below
         return None
 
+    def below_another(i: int) -> bool:
+        """Is this line the first one below the heading of an item nobody has asked about? Then “**Keep.** Murky Loop is better for now” is a reason"""
+        k = line_before.get(i, 0)
+        return k < i and (headings.get(k) == {} or not begins[k] and re.match(rf"(?:{_BULLET}\s*)?\*\*|\s*(?:\d{{1,2}}[.)]\s)?\w", lines[k]) is not None and _OLD.match(clean[k]) is not None)
+
     def enumeration(n: str) -> str | None:
         """“**Discard:** Murky Loop (weak), Old Rag”"""
         each = "|".join(rx.values())
@@ -1355,7 +1363,10 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                             continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
                         # “- Murky Loop: Pallid Robe is better”, “- Murky Loop – …”, “- Murky Loop, no Life, …”: there the reason begins
                         rest = re.split(rf"[:：→]|\s[–—-]+\s|[,;，、；](?!\s*(?:(?:and|und|sowie|et|y|e|и|ve|และ)\s+)?[*“„\"'`_]*(?:{'|'.join(rx.values())}))", rest)[0]
-                if re.match(joined, rest) or re.search(rf"(?:(?P<first>^)|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
+                first = "(?!)" if below_another(i) else "^"
+                if i and re.match(r"\s*(?:\d{1,2}[.)]\s)?\*\*[^*:：]+\*\*", lines[i - 1]) and not verdict_in(clean[i - 1]):
+                    first = rf"^(?=[\s*“„\"'`_]*{rx[n]}{_LISTED_SOMEHOW.pattern})"  # a sentence below “**Hassgesang** – Stiefel”, “**Anlegen**” is a reason
+                if re.match(joined, rest) or re.search(rf"(?:(?P<first>{first})|(?:^|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과]))\s*[*“„\"'`_]*{rx[n]}"
                              rf"(?(first)|(?=[*”“\"'`_]*{_LISTED_SOMEHOW.pattern}))"  # “Doom Hold – no Life, Hate Song is better”: the second one is a reason
                              rf"|\.\s*[*“„\"'`_]*{rx[n]}(?=[\s*]*(?:[^\w\s]|$))", rest.strip()):  # “…, Old Rag. Storm Crown is your only upgrade”
                     return _verdict(t[1])
@@ -1364,8 +1375,8 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
     def sentence(n: str) -> str | None:
         """“Take it: **Equip** Storm Crown right away”"""
         for i, z in enumerate(lines):
-            for t in re.finditer(rf"\*\*\s*({_WORDS})(?:[^*\n]*\*\*)?{_TO}{rx[n]}", z, re.I):
-                if i not in used and not _NOT.search(z[:t.start()][-80:]):
+            for t in re.finditer(rf"\*\*\s*({_WORDS})([^*\n.。]*\*\*)?({_TO}){rx[n]}", z, re.I):
+                if i not in used and not (below_another(i) and re.search(r"[^\w\s]", t[3])) and not _NOT.search(z[:t.start()][-80:]):
                     return _verdict(t[1])
         return None
 

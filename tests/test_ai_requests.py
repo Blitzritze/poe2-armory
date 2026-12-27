@@ -632,6 +632,19 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:** どれもソケットなし\n- Murky Loop（弱い）", (None, "Discard"))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_a_reason_below_an_item_nobody_has_asked_about(self):
+        """The app only knows the names of the items it has asked about. Below the verdict on another one, like the helmet you wear, they are compared with it."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text in (f"### Old Cap\n**Keep.** {b} is better for now.", f"### 2. Attuned Wand (worn)\n**Equip.** {b} has less Life.\n- +20% Fire Resistance", f"**Attuned Wand** (worn)\n**Equip.** {b} has less Life.",
+                     f"**Buy: Old Cap**\n- {b} is no replacement", f"**Equip: Old Cap** (Helmet)\n\n- {b}: less Life", f"**Keep Old Cap**\n- {b} has less Life", f"### Old Cap\n**Keep** – {b} is better for now"):
+            for end, expected in (("", (None,)), ("\n\n**Discard:** all others", (None, "Discard")), (f"\n\n**Discard: {b}**", ("Discard",))):
+                got = ai.read_verdicts(f"### {a}\n**Equip**\n- +72 Life\n\n{text}{end}", names)
+                self.assertTrue(got[a] == "Equip" and got[b] in expected, f"{got} {text}{end}")
+        self.assertEqual(ai.read_verdicts(f"### Summary\n**Equip** {a} right away.", names), {a: "Equip", b: None})
+        for text, expected in ((f"**Hassgesang** – Stiefel\n**Anlegen**\n{b} hat weniger Leben.\n\n**{a}** – Helm\n**Anlegen**", ("Equip", None)), (f"### Old Cap: {b} is better for now\n**Discard**", (None, None)),
+                               (f"### Discard: Old Cap, {b}\n- no Life", (None, "Discard")), (f"### Discard: Old Cap and {b}\n- no Life", (None, "Discard")), (f"### Helmet: {b}\n**Discard**", (None, "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
     def test_reasons_that_name_another_item(self):
         """The verdict belongs to the item above it, also if its name is only bold or a line stands between them. A reason below it that begins with the name of
         another item gave that one the same verdict."""
