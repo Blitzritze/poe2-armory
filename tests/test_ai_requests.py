@@ -383,6 +383,10 @@ class Requests(unittest.TestCase):
             for heading in ("Pale Crown – Helmet", "Helmet: Pale Crown", "Pale Crown vs. Storm Crown Band"):
                 server.write(server.C.ai, f"{older}## 2026-12-17 20:18:00 · {title}\n\n### {heading}\n**Equip**\n- Storm Crown is weaker\n")
                 self.assertIsNone(server.ai_verdict("Storm Crown"), heading)
+        hand = "Hand of Wisdom and Action"  # the “and” is part of its name
+        for heading in (hand, f"{hand} – Gloves", f"Gloves: {hand}", f"{hand} and Old Cap"):
+            server.write(server.C.ai, f"{older.replace('Storm Crown', hand)}## 2026-12-17 20:18:00 · Full check\n\n### {heading}\n**Equip**\n- +72 Life\n")
+            self.assertEqual(server.ai_verdict(hand), "Equip", heading)
 
     def test_names_that_begin_the_same(self):
         """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""

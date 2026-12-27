@@ -1540,9 +1540,10 @@ def checked_items(header: str, name: str, body: str = "") -> list[str]:
     Those of a full check and of a question named none up to 1.15.0, but the answer does: “### Storm Crown” and below it the verdict, not “**Discard:**” above
     a list."""
     found = [x for m in _CHECKED.findall(header) for x in m.split(", ")]
-    if not found:  # “### Storm Crown – Helmet” is no other item than the Storm Crown
-        same = rf"(?:(?:the|die|der|das|le|la|el|o|a)\s+)?{ai.name_rx(name, [])}"
-        found = [x for x in _JUDGED.findall(body) if not any(re.fullmatch(same, y, re.I) for y in re.split(r"\s*[:：,，、;&/|·\[\]]\s*|\s+[–—-]+\s+|\s+(?:and|und|vs\.?|versus|gegen|or|oder)\s+", x))]
+    if not found:  # “### Storm Crown – Helmet” is no other item than the Storm Crown. Its name goes first: there is an “and” in “Hand of Wisdom and Action”
+        rx = ai.name_rx(name, [])
+        found = [x for x in _JUDGED.findall(body) if not any(re.fullmatch(r"(?:(?:the|die|der|das|le|la|el|o|a)\s+)?\0", y, re.I) for y in re.split(
+            r"\s*[:：,，、;&/|·\[\]]\s*|\s+[–—-]+\s+|\s+(?:and|und|vs\.?|versus|gegen|or|oder)\s+", re.sub(rx, "\0", x, flags=re.I)))]
     return [x for x in dict.fromkeys(found) if x and x != name]
 
 
