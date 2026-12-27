@@ -699,6 +699,15 @@ class Copying(unittest.TestCase):
         finally:
             gamedata.areas = real
 
+    def test_the_attribute_an_item_still_needs(self):
+        """The Campaign tab said “65 Dex needed” in a German game, the Character tab “Ges”."""
+        z = server.state()
+        z["calculated"]["requirements"] = [{"slot": "boots", "attr": "dex", "needs": 65, "has": 50, "ok": False}]
+        for code, word in (("de", "Ges"), ("en", "Dex")):
+            server.set_language_of_game(code)
+            with self.subTest(code), mock.patch.object(server, "state", lambda: z):
+                self.assertEqual(server.steps()["steps"][0]["title"], f"Boots: 65 {word} needed, you have 50")
+
     def test_words_named_for_an_answer_arrive(self):
         """Other parts of the same answer, such as the skills, bring words of their own. They come on top."""
         server.set_language_of_game("de")

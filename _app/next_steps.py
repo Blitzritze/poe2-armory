@@ -20,10 +20,10 @@ def step(id_: str, weight: float, title: str, why: str, tab: str = "") -> dict:
 
 
 def requirements(f: dict) -> list[dict]:
-    out = []
+    out, words = [], f.get("attribute", ATTRIBUTE)  # as the game writes them
     for x in f["requirements"]:
         if not x["ok"] and x["attr"] in ATTRIBUTE:
-            out.append(step(f"needs-{x['slot']}-{x['attr']}", 100, f"{x['label']}: {x['needs']} {ATTRIBUTE[x['attr']]} needed, you have {x['has']}",
+            out.append(step(f"needs-{x['slot']}-{x['attr']}", 100, f"{x['label']}: {x['needs']} {words[x['attr']]} needed, you have {x['has']}",
                             "Without it you cannot use the item.", "character"))
     return out[:2]
 

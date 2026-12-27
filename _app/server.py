@@ -651,6 +651,7 @@ def step_facts() -> dict:
         missing = []
     quest = lambda q: {"id": q["id"], "act": q["act"], "area": q["area"], "name": q["name"], "reward": " / ".join(q["options"]) if q.get("options") and not q.get("guide") else q["reward"]}  # noqa: E731
     return {"level": level, "act": act, "resi": now, "resi_next": then, "resi_help": help_, "gear": gear, "label": poeitem.SLOT_LABEL,
+            "attribute": {a: d.words[a.upper()][-1] if d else name for a, name in next_steps.ATTRIBUTE.items()},
             "requirements": [{**x, "label": shown(x["name"]) if x["slot"] == "gem" else poeitem.SLOT_LABEL[x["slot"]]} for x in needs],
             "charm_slots": charms["count"], "charms": charms["worn"], "kept": kept_better(z) or [], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
             "quests": [quest(quest_in_game(q)) for q in open_quests], "guide_gems": [shown(g) for g in missing]}
