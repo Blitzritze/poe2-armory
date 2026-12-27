@@ -241,7 +241,7 @@ def compare(a: dict, b: dict, lang: str, show: int, english) -> int:
 def sabotage(app: Path) -> None:
     """Two deliberate mistakes, described so that they survive every rename."""
     page, items = app / "_app" / "static" / "index.html", app / "_app" / "poeitem.py"
-    for p, old, new in ((page, r"PoE 2 Armory</span>", "PoE 2 Armoury</span>"), (items, r"\+ 2 \* (\w+)\.get\(\"str\", 0\)", r'+ 3 * \1.get("str", 0)')):
+    for p, old, new in ((page, r"PoE 2 Armory</span>", "PoE 2 Armoury</span>"), (items, r"\+ ([^+]+) \* (\w+)\.get\(\"str\", 0\)", r'+ 3 * \2.get("str", 0)')):
         text, n = re.subn(old, new, p.read_text(encoding="utf-8"), count=1)
         assert n == 1, f"nothing to change in {p.name}"
         p.write_text(text, encoding="utf-8")
