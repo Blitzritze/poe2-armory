@@ -393,14 +393,14 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
     the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 740 and gave no answer for 4,
     with 850 000 of random items it was never wrong and gave no answer for 3 of 100.
 
-    Modifiers that only come from essences, alloys and desecration are possible explanations as well, but they have no tier.
+    Modifiers that only come from essences, alloys, desecration and Bloodvials are possible explanations as well, but they have no tier.
 
     limit: how many prefixes and suffixes the item can have. fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
     special: lines that are marked as crafted or desecrated."""
     ways: list[list] = [[] for _ in lines]
     d = data()["pages"][page]
     normal, free = {(e[1], e[4]) for e in d["normal"]}, {*fractured, *special}
-    others = [e for part in ("essence", "perfect", "desecrated") for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
+    others = [e for part in ("essence", "perfect", "desecrated", "bloodmark") for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
     for e, is_normal in itertools.chain(((e, True) for e in d["normal"]), ((e, False) for e in others)):
         same_text = not is_normal and (e[1], e[4]) in normal
         if same_text and not special:

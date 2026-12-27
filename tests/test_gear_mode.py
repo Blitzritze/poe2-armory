@@ -252,6 +252,16 @@ class Tiers(unittest.TestCase):
         self.assertEqual(self.rows("{ Desecrated Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Desecrated Suffix Modifier "of Coal" (Tier: 1) }', "they can be better than the item level")
         self.assertEqual(self.rows("{ Prefix Modifier }", "+22 to Armour")[0], "{ Prefix Modifier }", "from the essence or not")
 
+    def test_a_modifier_of_a_bloodvial_with_two_lines(self):
+        """It counts once. As two unknown lines it left no room for the other two suffixes, and neither of them got its tier."""
+        page = PAGE["Rings"]
+        more = {**page, "normal": [*page["normal"], ["of the Brute", 2, 1, ["Strength"], "+(5-8) to Strength"]],
+                "bloodmark": [["The Blackblooded", 2, 65, ["Disks"], "Your Disks are Vampiric / Trigger Blood Pool when they expire"]]}
+        with mock.patch.dict(PAGE, Rings=more):
+            r = self.rows("{ Suffix Modifier }", "Your Disks are Vampiric", "{ Suffix Modifier }", "Trigger Blood Pool when they expire",
+                          "{ Suffix Modifier }", "+12% to Fire Resistance", "{ Suffix Modifier }", "+6 to Strength", level=70)
+        self.assertEqual(r[4:], ['{ Suffix Modifier "of Coal" (Tier: 1) }', "+12(11-15)% to Fire Resistance", '{ Suffix Modifier "of the Brute" (Tier: 1) }', "+6(5-8) to Strength"])
+
     def test_a_known_name(self):
         """The name of a magic item says what its modifier is called, so two overlapping ranges are no problem."""
         self.assertEqual(self.rows('{ Prefix Modifier "Healthy" }', "+22 to maximum Life", level=90)[0], '{ Prefix Modifier "Healthy" (Tier: 2) }')
