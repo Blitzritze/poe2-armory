@@ -987,6 +987,11 @@ _WITH_REASON = re.compile(r"[\s*]*(?:[:：(（–—-]|$)")
 _LISTED_SOMEHOW = re.compile(r"[\s*]*(?:[^\w\s'’*]|(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과]|$)")
 
 
+# “Murky Loop, Old Rag, Doom Hold have no Life”: it is about all of them, but “Murky Loop, Doom Hold is better” is not
+_THEY = (r"(?:(?:(?:because|since|as) they|have|are|were|all|both|each|too|as well|(?:weil|da) sie|haben|sind|alle|beide|taugen|sont|ont|tous|toutes|son|están|tienen|todos|todas|ambos|ambas|são|estão|têm|"
+         r"все|оба|обе|hepsi|ikisi)\b|都|全|皆|均|모두|전부|둘 다|すべて|どれも|両方|ทั้งหมด|ทั้งสอง|ทั้งคู่)")
+
+
 def _of_an_item(rest: str) -> bool:
     """What stands behind a verdict: “Old Cap (cold resistance for Act 4)” is the name of an item with a reason, “More Life (+72)” is a reason"""
     t = re.fullmatch(r"[\s*:：–—-]*([^\W\d_][^()（）:：→%+\d]*?)[\s*]*[(（]\s*(?![+−–-]?\d)[^()（）]*[)）][\W_]*", rest)
@@ -1332,6 +1337,9 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
 
     def enumeration(n: str) -> str | None:
         """“**Discard:** Murky Loop (weak), Old Rag”"""
+        each = "|".join(rx.values())
+        some = rf"[\s*“„”\"'`_]*(?:(?:{each})[\s*“„”\"'`_,，、;；&/+]*)+"
+        joined = rf"{some}(?:\b(?:and|und|sowie|et|y|e|и|ve|และ|및)\b|[と和與와과])[\s*“„”\"'`_]*{rx[n]}|{some}(?<=[,，、;；&/+\s*“„”\"'`_]){rx[n]}[\s*”\"'`_]*{_THEY}"  # “Murky Loop, Old Rag and Doom Hold have no Life”
         for i, z in enumerate(lines):
             said = list(_VERDICT.finditer(z))
             if i in used or not said or not re.fullmatch(_SIGNS, z[:said[0].start()]):
@@ -1347,7 +1355,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
                             continue  # “- Worse than the Murky Loop, Pallid Robe: …” is a reason, not a list of names
                         # “- Murky Loop: Pallid Robe is better”, “- Murky Loop – …”, “- Murky Loop, no Life, …”: there the reason begins
                         rest = re.split(rf"[:：→]|\s[–—-]+\s|[,;，、；](?!\s*(?:(?:and|und|sowie|et|y|e|и|ve|และ)\s+)?[*“„\"'`_]*(?:{'|'.join(rx.values())}))", rest)[0]
-                if re.search(rf"(?:(?P<first>^)|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
+                if re.match(joined, rest) or re.search(rf"(?:(?P<first>^)|[:,;·•|/&+：，、；]|\b(?:and|und|sowie|et|y|e|и|ve|และ)\b|[と和與와과])\s*[*“„\"'`_]*{rx[n]}"
                              rf"(?(first)|(?=[*”“\"'`_]*{_LISTED_SOMEHOW.pattern}))"  # “Doom Hold – no Life, Hate Song is better”: the second one is a reason
                              rf"|\.\s*[*“„\"'`_]*{rx[n]}(?=[\s*]*(?:[^\w\s]|$))", rest.strip()):  # “…, Old Rag. Storm Crown is your only upgrade”
                     return _verdict(t[1])

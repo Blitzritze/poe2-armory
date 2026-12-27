@@ -649,6 +649,16 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Buy", "Discard" if "Discard" in text else None), text)
         self.assertEqual(tuple(ai.read_verdicts("**Discard (salvage):**\nStorm Crown, Murky Loop", names).values()), ("Discard", "Discard"))
 
+    def test_a_word_behind_the_last_name_of_a_list(self):
+        """“**Discard:** Murky Loop, Old Rag and Doom Hold have no Life”: the last one had no verdict, because in “Murky Loop, Doom Hold is better” it is part of the reason"""
+        a, b, c = names = ["Murky Loop", "Old Rag", "Doom Hold"]
+        for text in (f"**Discard:** {a}, {b} and {c} have no Life.", f"**Discard:** {a}, {b}, {c} have no Life.", f"**Discard:** {a}, {b} and {c} for lack of Life", f"**Discard:** {a}, {b}, {c} – all weak", f"**Discard:** {a}, {b}, {c} as well",
+                     f"**Weg:** {a}, {b} und {c} taugen nichts", f"**Weg:** {a}, {b}, {c} haben kein Leben", f"**Jeter :** {a}, {b} et {c} sont faibles", f"**Descartar:** {a}, {b} y {c} no tienen Vida",
+                     f"**Descartar:** {a}, {b} e {c} são fracos", f"**Выбросить:** {a}, {b} и {c} слабые", f"**破棄：** {a}、{b}と{c}は弱い", f"**丟棄：** {a}、{b}、{c}都太弱", f"**버리기:** {a}, {b}, {c} 모두 약함"):
+            self.assertEqual(ai.read_verdicts(text, names), dict.fromkeys(names, "Discard"), text)
+        for text in (f"**Discard:** {a}, {c} is better", f"**Discard:** {a} (weak), {c} has more Life", f"**Weg:** {a}, {c} ist besser"):
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Discard", b: None, c: None}, text)
+
     def test_a_reason_behind_a_name_in_a_list(self):
         """“- Doom Hold: Hate Song is better” gave Hate Song the verdict of the list, although its own one stands above"""
         names = ["Doom Hold", "Hate Song", "Old Rag"]
