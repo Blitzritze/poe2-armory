@@ -84,6 +84,18 @@ class Builder(unittest.TestCase):
         self.assertIn("Projectiles deal #% increased Damage against Enemies within 2m", everything)  # the 2 is always the same
         self.assertEqual(sb.classes(), ["Rings", "Boots", "Wands", "Bows", "Jewels"])
 
+    def test_what_only_a_bloodvial_or_an_altar_brings(self):
+        """The data have seven kinds of modifiers. Two came later: those of Bloodvials, and enchantments that a sacrifice has raised"""
+        crit, cull = "Critical Strikes have Culling Strike", "Culling Strike"
+        wands = {"normal": mod(cull, "(10-50)% increased Damage"), "bloodmark": mod(crit), "upgraded": mod("(120-180)% increased Damage")}
+        with mock.patch.dict(DATA, pages={"Wands": wands}, loaded="every kind"):
+            self.assertEqual({t: (m["from"], m["to"]) for t, m in sb.everything().items() if t != "+#% to Fire Resistance"}, {cull: (None, None), crit: (None, None), "#% increased Damage": (10, 180)})
+            self.assertTrue(finds(self.build([(crit, None)]), "Rarity: Rare", crit))
+            s = self.build([(cull, None)])
+            self.assertEqual([finds(s, "Rarity: Rare", z) for z in (cull, crit)], [True, False], s)
+            s = self.build([("#% increased Damage", 45)])
+            self.assertEqual([finds(s, "Rarity: Rare", z) for z in ("47(10-50)% increased Damage", "44(10-50)% increased Damage", "120(120-180)% increased Damage")], [True, False, True], s)
+
     def test_items_rarity_and_level(self):
         s = self.build(classes=["Rings", "Boots"], rarities=["Magic", "Rare"], level=65)
         ring = ("Item Class: Rings", "Rarity: Rare", "Doom Hold", "Item Level: 70")

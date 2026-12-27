@@ -19,7 +19,7 @@ import gamedata
 
 LIMIT = 250
 RARITIES = ("Normal", "Magic", "Rare", "Unique")
-KINDS = ("normal", "essence", "perfect", "desecrated", "corrupted")
+KINDS = ("normal", "essence", "perfect", "desecrated", "corrupted", "upgraded", "bloodmark")  # every kind there is in the data
 PROPERTIES = ("Requires: Level #, # Str, # Dex, # Int", "Sockets: S S S", "Quality: #%", "Armour: #", "Evasion Rating: #", "Energy Shield: #", "Block chance: #%", "Spirit: #",
               "Physical Damage: #-#", "Fire Damage: #-#", "Cold Damage: #-#", "Lightning Damage: #-#", "Chaos Damage: #-#", "Critical Hit Chance: #%",
               "Attacks per Second: #", "Reload Time: #", "Corrupted", "Mirrored", "Unidentified", "Grants Skill: Level #", "Stack Size: #/#", "Runic Ward: #",
