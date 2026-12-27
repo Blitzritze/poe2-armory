@@ -1096,6 +1096,21 @@ class Verdicts(unittest.TestCase):
                          f"1. **Equip**\n\n{b}\n\n2. **Craft**\n\n{a}\n\n3. **Discard**\n\n{name}"):
                 self.assertEqual(ai.read_verdicts(text, names), {a: "Craft", b: "Equip"}, text)
 
+    def test_a_reason_that_begins_with_the_worn_item(self):
+        """“**Equip now:** Doom Hold has less Life”: the worn item got “Equip”, and the one in the heading nothing."""
+        a, b, worn = names = ["Storm Crown", "Murky Loop", "Doom Hold"]
+        for text, want in ((f"### {a}\n**Equip now:** {worn} has less Life.", ("Equip", None, None)),
+                           (f"### {a}\n**Keep for later:** {worn} is still better.", ("Keep", None, None)),
+                           (f"**{a}** – **Equip now:** {worn} has less Life.", ("Equip", None, None)),
+                           (f"### {a}\n**Equip** – {worn}: 40 less Life", ("Equip", None, None)),
+                           (f"### {a}\n**Equip** – {worn}, 40 less Life", ("Equip", None, None)),
+                           (f"| Item | Verdict | Reason |\n|---|---|---|\n| {a} | **Equip** | {worn} has less Life |\n| {b} | **Discard** | no Life |", ("Equip", "Discard", None)),
+                           (f"| Verdict | Item | Reason |\n|---|---|---|\n| **Equip** | {a} | {worn}: 40 less Life |\n| **Discard** | {b} | no Life |", ("Equip", "Discard", None)),
+                           (f"**Equip now:** {a}, {b}\n\n**Discard:** {worn}", ("Equip", "Equip", "Discard")),  # these are lists
+                           (f"### {a}\n**Equip**\n\n**Keep for later:** {worn} (cold resistance)", ("Equip", None, "Keep")),
+                           (f"### Verdicts\n**Equip** – {a}: +72 Life\n**Discard** – {b}: no Life", ("Equip", "Discard", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), want, text)
+
     def test_the_only_item_of_a_list(self):
         """“**Equip:**”, one item, then “**Craft:** use the Regal Orb”: a tip below the list, not the verdict of its only item."""
         a, b = names = ["Storm Crown", "Murky Loop"]

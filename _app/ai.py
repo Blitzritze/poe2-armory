@@ -1135,14 +1135,19 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         before, rest = z[:t.start(1)], z[t.end(1):t.end(1) + _NEAR]
         more = re.match(r"\s+\w[^*:：]{0,40}[:：]\s*\*\*", rest)  # “**Keep in the stash:** Old Cap”
         rest = rest[more.end():] if more else rest
-        reason, named = place and (more or re.match(r"[\s*]*[^\w\s*]", rest)), opened(rest)
+        reason, named = more or place and re.match(r"[\s*]*[^\w\s*]", rest), opened(rest)
         if _NOT.search(before[-80:]) or _NOTHING.fullmatch(rest):
             return False
+        # “**Equip** – Doom Hold: 40 less Life” or “**Equip now:** Doom Hold: 40 less Life” right below the heading, unless there is nothing but names, and the
+        # next cell of a table
+        why = re.match(r"[\s*]*\|", rest) or (place == "heading" if more else place and re.match(r"[\s*]*[–—-]", rest)) and re.search(r"\w", re.sub("|".join(rx.values()), "", named))
         for m in names:
-            if m != n and (re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", before) or (x := re.match(rf"{_TO}{rx[m]}", named)) and (not reason or _LISTED_SOMEHOW.match(named[x.end():])) or (
+            if m != n and (re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", before) or not why and (x := re.match(rf"{_TO}{rx[m]}", named)) and (not reason or _LISTED_SOMEHOW.match(named[x.end():])) or not why and (
                     _ANOTHER.match(named) and re.search(rf"[,;、，；]\s*[*“„\"']*{rx[m]}[\s*”“\"'.]*(?:[,;、，；]|$)", named))):
                 return False  # also “**Discard:** Old Cap, Murky Loop” with an item nobody has asked about
-        return bool(reason and not more or not _ANOTHER.match(rest))
+        if more or not reason and re.match(r"[\s*]*[–—(（-]", rest):  # “**Equip now:** Doom Hold has less Life”, “**Equip** – your old ring has less Life”: a reason
+            return not _OLD.match(re.sub(r"[)）]", " ", rest))
+        return bool(reason or not _ANOTHER.match(rest))
 
     def behind(n: str, z: str, name_end: int) -> str | None:
         """“**Storm Crown: Equip**”, “Sturmkrone: **Anlegen**”, “**Storm Crown** (Helmet) → Equip”, “| Storm Crown | Equip |”"""
@@ -1231,7 +1236,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
                 begins, colon = re.fullmatch(_SIGNS, before), re.match(r"[\s*]*[:：]", without_brackets(rest)) or re.search(r"[:：]\s*\*\*$", t[0])
                 place = first and re.fullmatch(_LABEL, before)
                 closing = says == "Discard" and (begins and colon and not first or for_the_rest(z))
-                if closing or not lines[k - 1].strip() and _of_an_item(rest) or not counts(n, z, t, bool(place)) or not first and (not lines[k - 1].strip() and heads_list(k) or names_other(n, clean[k - 1])):
+                if closing or not lines[k - 1].strip() and _of_an_item(rest) or not counts(n, z, t, place and "heading") or not first and (not lines[k - 1].strip() and heads_list(k) or names_other(n, clean[k - 1])):
                     continue  # the line at the end of the answer, a list after the section, or about something else
                 if place and not bullet:
                     rank = 0
@@ -1570,7 +1575,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
             if i in used or not said or not re.fullmatch(_SIGNS, z[:said[0].start()]):
                 continue
             for t, end in zip(said, [*(x.start() for x in said[1:]), len(z)]):
-                bold, rest = opened(t[0]), opened(z[t.end():end]).lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
+                bold, rest = opened(t[0]), opened(re.match(r"\W*[^|]*" if z.lstrip().startswith("|") else ".*", z[t.end():end])[0]).lstrip(" –—→-")  # “**Weg:** (alle ohne Sockel) Trübring (schwach), Wankgürtel”
                 if not rest.strip(" :：.。") and end == len(z) and i + 1 < len(lines) and not foreign(n, bold):  # not below “**Buy: Storm Crown**”
                     said_more, rest = rest, clean[i + 1]  # the names only come in the next line
                     if not re.fullmatch(rf"\*\*\s*(?:{_WORDS})\s*\*\*|.*[:：]\W*", bold + said_more, re.I) and not only_names(rest):
@@ -1593,7 +1598,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         """“Take it: **Equip** Storm Crown right away”"""
         for i, z in enumerate(lines):
             for t in re.finditer(rf"\*\*\s*({_WORDS})([^*\n.。]*\*\*)?({_TO}){rx[n]}", z, re.I):
-                if i not in used and not (below_another(i) and re.search(r"[^\w\s]", t[3])) and not _NOT.search(z[:t.start()][-80:]):
+                if i not in used and "|" not in t[3] and not (below_another(i) and re.search(r"[^\w\s]", t[3])) and not _NOT.search(z[:t.start()][-80:]):
                     return _verdict(t[1])
         return None
 
