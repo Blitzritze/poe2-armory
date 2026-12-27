@@ -443,6 +443,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(crafts.span(["+2 to Level", "Level +1 and 5"]), "+2 to Level")
         self.assertEqual(crafts.span(["Loads 2 additional bolts", "Loads an additional bolt"]), "Loads (1-2) additional bolts", "the chance is that of both")
         self.assertEqual(crafts.span(["Loads an additional bolt"]), "Loads an additional bolt")
+        self.assertEqual(crafts.span(["(40-36)% reduced Poison Duration on you"]), "(36-40)% reduced Poison Duration on you", "the game data have it the other way round")
         arrow = "Bow Attacks have +({})% Surpassing chance to fire an additional Projectile"  # the game has no line with “1 additional Projectile”
         self.assertEqual(crafts.span([arrow.format("175-200"), arrow.format("25-50")]), arrow.format("25-200"))
 

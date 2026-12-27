@@ -292,8 +292,6 @@ def _drawn(tiers: tuple[tuple[str, frozenset, frozenset, int], ...], top: int, p
 
 def span(texts: list[str]) -> str:
     """One line for several tiers: “+(6-10) to Strength” and “+(21-25) to Strength” are “+(6-25) to Strength”."""
-    if len(set(texts)) == 1:
-        return texts[0]
     for same in (texts, [gamedata._counted(t) for t in texts]):  # only “an additional bolt” and “2 additional bolts” become “(1-2) additional bolts”
         numbers = [[(a, b or a) for a, b in _NUMBER.findall(t)] for t in same]
         if len({len(n) for n in numbers}) == 1:
