@@ -129,6 +129,12 @@ class Files(unittest.TestCase):
             for start, word in words.items():
                 self.assertIn(word, texts.get(start) or next(t for k, t in texts.items() if k.startswith(start)), f"{code}: {start}")
 
+    def test_a_support_has_one_name_in_a_skill(self):
+        """If the game runs in the same language, the button says “asistencia” like the game, but the heading above the buttons still said “support” in Spanish, French, Korean, Portuguese and Thai."""
+        for code in sorted(p.stem for p in (ROOT / "_app/static/languages").glob("*.json")):
+            own = translation.catalog(code).get("_same_as_game", {}).get("texts", {})
+            self.assertEqual("Remove a support:" in own, "Remove support" in own, code)
+
     def test_the_tab_has_one_name(self):
         """In Portuguese a text sent the player to a tab “saque”, but the tab is called “Loot”."""
         texts = translation.catalog("pt")["texts"]

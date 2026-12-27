@@ -2450,6 +2450,7 @@
       "Copied supports go to <b>{0}</b>{1}.": "หินเสริมที่คัดลอกจะเข้า <b>{0}</b>{1}",
       "Now copy a skill gem.": "คัดลอกหินสกิลได้เลย",
       "Remove support": "เอาหินเสริมออก",
+      "Remove a support:": "เอาหินเสริมออก:",
       "no supports recorded": "ยังไม่ได้บันทึกหินเสริม",
       "Supports recommended by the game": "หินเสริมที่เกมแนะนำ",
       "Gem mode on: the next supports you copy replace those of {0}": "เปิดโหมดหิน: หินเสริมที่คัดลอกต่อจากนี้จะแทนที่ของ {0}",

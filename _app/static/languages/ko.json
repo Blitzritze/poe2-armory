@@ -2439,6 +2439,7 @@
       "Copied supports go to <b>{0}</b>{1}.": "복사한 보조 젬이 <b>{0}</b>에 들어갑니다{1}.",
       "Now copy a skill gem.": "이제 스킬 젬을 복사하세요.",
       "Remove support": "보조 젬 빼기",
+      "Remove a support:": "보조 젬 빼기:",
       "no supports recorded": "기록된 보조 젬이 없습니다",
       "Supports recommended by the game": "게임이 추천하는 보조 젬",
       "Gem mode on: the next supports you copy replace those of {0}": "젬 모드 켜기: 다음에 복사하는 보조 젬이 “{0}”의 젬을 대체합니다",
