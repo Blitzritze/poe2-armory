@@ -1503,7 +1503,7 @@ def last_advice(name: str) -> tuple[str, str | None]:
         rx, verdict = ai.name_rx(name, others), ai.read_verdicts(_with_heading(header, judged, name), [name, *others])[name] if about else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
-        if name not in e:
+        if name not in e.replace("’", "'"):
             # A shortened name (“Topaz Ring”) can also mean something else: it only counts with an unambiguous verdict
             if not verdict or not lines:
                 continue

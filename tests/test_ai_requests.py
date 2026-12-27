@@ -388,6 +388,12 @@ class Requests(unittest.TestCase):
             server.write(server.C.ai, f"{older.replace('Storm Crown', hand)}## 2026-12-17 20:18:00 · Full check\n\n### {heading}\n**Equip**\n- +72 Life\n")
             self.assertEqual(server.ai_verdict(hand), "Equip", heading)
 
+    def test_the_reason_for_an_item_with_an_apostrophe(self):
+        for sign in "'’":
+            answer = f"### Thief{sign}s Torment\n**Discard**\n- no Life"
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n{answer}\n")
+            self.assertEqual(server.ai_advice("Thief's Torment"), f"(2026-12-17 20:18)\n{answer}")
+
     def test_names_that_begin_the_same(self):
         """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""
         for longer, name in (("Topaz Ring of the Fox", "Topaz Ring"), ("Waystone (Tier 5) of Smothering", "Waystone (Tier 5)")):
@@ -1155,6 +1161,13 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard"}, text)
         text = f"**{a}**\n*Helmet · Level 40*\n**Equip**\n\n**{b}**\n*Ring · Level 38*\n**Discard**"
         self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard"}, text)
+
+    def test_names_with_an_apostrophe(self):
+        """The game writes “Thief's Torment”, many AI programs “Thief’s Torment”: no form of an answer gave such an item a verdict."""
+        a, b = names = ["Thief's Torment", "Chemist's Ruby Ring of the Fox"]
+        for text in ("### {}\n**Equip**\n- more Life\n\n### {}\n**Discard**", "- **{}** – **Equip**\n- **{}** – **Discard**", "**Equip:** {}\n\n**Discard:** {}", "| {} | **Equip** |\n| {} | **Discard** |"):
+            for one, two in ((a, b), (a.replace("'", "’"), b.replace("'", "’")), (a.replace("'", "’"), "Chemist’s Ruby Ring")):
+                self.assertEqual(ai.read_verdicts(text.format(one, two), names), {a: "Equip", b: "Discard"}, text.format(one, two))
 
     def test_a_question_and_its_answer(self):
         """“**Equip:** No, Doom Hold has more Life”, then “**Keep:** Yes”"""

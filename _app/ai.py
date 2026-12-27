@@ -859,8 +859,10 @@ def name_rx(name: str, others: list[str] | tuple = ()) -> str:
             i = m.index(name)
             before, behind = (before + f"(?<!{re.escape(m[:i])})", behind) if i else (before, behind + f"(?!{re.escape(m[len(name):])})")
     if not k or any(m != name and (_short_name(m) or m) == k for m in others):
-        return before + re.escape(name) + behind
-    return rf"{before}(?:{re.escape(name)}|{re.escape(k)}\b(?! of\b))"
+        out = before + re.escape(name) + behind
+    else:
+        out = rf"{before}(?:{re.escape(name)}|{re.escape(k)}\b(?! of\b))"
+    return re.sub("['’]", "['’]", out)  # many AI programs write “Thief’s Torment”
 
 
 # “**Keep → Equip**”: the verdict has changed. But “**Buy → Craft**” is a way, and so is “**Keep → Equip** at level 45”
