@@ -613,6 +613,8 @@ class Patterns:
                 if i >= len(samples):
                     self.loose.add(_key(source))
                 self._add(_VALUE.sub("#", source), _VALUE.sub("#", target), [a.index(x) for x in b] if distinct else None, False, distinct and not part)
+            elif not a or not b:  # “Grants two …” ↔ “2…を付与”: one language has a number where the other has a word
+                self._add(source, target, None)
             elif a != b and sorted(a) == sorted(b):  # “4 … 4 … 20” ↔ “4 … 20 … 4”: which 4 is which? Only a text with exactly these numbers is the same
                 self._add(source, target, None, False, True)
             elif a != b and _unsigned(source) == _unsigned(target):  # the sign belongs to the text

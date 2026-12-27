@@ -585,6 +585,10 @@ class Places(unittest.TestCase):
         self.assertEqual(self.d.shown("Una's Hut"), "Una's Hut")
         self.assertEqual(self.d.reward("Grants Two Weapon Set Passive Skill Points"), "Gewährt zwei Waffenset-Fertigkeitspunkte")
         self.assertEqual(self.d.reward("Two Weapon Set Passive Skill Points, Delirium Drop"), "Gewährt zwei Waffenset-Fertigkeitspunkte, Delirium Drop")
+        with self.subTest("Thai, Korean, Japanese and Chinese write a number where English has a word"):
+            d = gl.Dictionary({**json.loads(json.dumps(DATA["dictionary"])), "lines": [["2武器セットパッシブスキルポイントを付与", "Grants two Weapon Set Passive Skill Points"]]})
+            self.assertEqual(d.reward("Grants Two Weapon Set Passive Skill Points"), "2武器セットパッシブスキルポイントを付与")
+            self.assertEqual((d.line("2武器セットパッシブスキルポイントを付与"), d.line("3武器セットパッシブスキルポイントを付与")), (["Grants two Weapon Set Passive Skill Points"], []))
         gl.load_places(self.d, ["Una's Hut", "The King in the Mists"], lambda url: self.fail("asked again"), 0)
 
     def test_a_name_with_its_own_page_is_asked_again_with_every_new_dictionary(self):
