@@ -232,6 +232,13 @@ class Tiers(unittest.TestCase):
         r = self.rows("{ Prefix Modifier }", "+20 to Accuracy Rating", "{ Prefix Modifier }", "20% increased Physical Damage", "{ Prefix Modifier }", "+30 to Accuracy Rating")
         self.assertNotIn("Tier", "\n".join(r))
 
+    def test_a_base_that_allows_more_than_three(self):
+        """“+1 Prefix Modifier allowed”: with four of them nothing explained the item, and none of its modifiers got a tier."""
+        four = ("{ Prefix Modifier }", "+22 to maximum Life", "{ Prefix Modifier }", "45% increased Physical Damage", "{ Prefix Modifier }", "+15 to Accuracy Rating", "{ Prefix Modifier }", "+25 to Armour")
+        dusk = "{ Implicit Modifier }\n+1 Prefix Modifier allowed\n{ Implicit Modifier }\n-1 Suffix Modifier allowed\n--------\n"
+        self.assertEqual(self.rows(*four, more=dusk), ['{ Prefix Modifier "Healthy" (Tier: 2) }', "+22(20-29) to maximum Life", '{ Prefix Modifier "Heavy" (Tier: 1) }', "45(40-49)% increased Physical Damage",
+                                                       '{ Prefix Modifier "Exact" (Tier: 1) }', "+15(11-32) to Accuracy Rating", "{ Prefix Modifier }", "+25 to Armour"], "the last one can be from the essence")
+
     def test_fractured_modifiers_can_be_better(self):
         """A real ring with item level 20 has a fractured modifier that needs level 24."""
         self.assertEqual(self.rows("{ Fractured Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }')

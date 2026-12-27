@@ -385,7 +385,7 @@ def _in_range(part: str, line: str) -> bool:
     return len(values) == len(spans) and all(low - .005 <= v <= high + .005 for v, (low, high) in zip(values, spans))
 
 
-def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int, fractured: set[int] = frozenset(),
+def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: dict[str, int], fractured: set[int] = frozenset(),
               names: dict[int, str] | None = None, special: set[int] = frozenset()) -> dict[int, tuple]:
     """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
 
@@ -395,7 +395,7 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
 
     Modifiers that only come from essences, alloys and desecration are possible explanations as well, but they have no tier.
 
-    fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
+    limit: how many prefixes and suffixes the item can have. fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
     special: lines that are marked as crafted or desecrated."""
     ways: list[list] = [[] for _ in lines]
     d = data()["pages"][page]
@@ -428,10 +428,10 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
             return
         k = lines[i][0]
         for chosen, e, is_normal in ways[i]:
-            if not used & set(chosen) and not groups & set(e[3]) and count[k] < limit:
+            if not used & set(chosen) and not groups & set(e[3]) and count[k] < limit[k]:
                 explain(i + 1, used | set(chosen), groups | set(e[3]), {**count, k: count[k] + 1}, {**so_far, **dict.fromkeys(chosen, (chosen, e, is_normal))})
         if not ways[i]:  # not in the list, for example from an essence or a desecration
-            explain(i + 1, used | {i}, groups, {**count, k: min(limit, count[k] + 1)}, so_far)
+            explain(i + 1, used | {i}, groups, {**count, k: min(limit[k], count[k] + 1)}, so_far)
     explain(0, frozenset(), frozenset(), {"prefix": 0, "suffix": 0}, {})
     if len(found) >= MAX_WAYS:
         return {}
@@ -460,7 +460,9 @@ def with_tiers(text: str) -> str:
             at.append((n, head[1]))
             if head[2]:
                 names[len(lines) - 1] = head[2]
-    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names,
+    usual = 1 if item["rarity"] == "Magic" else 3
+    limit = {k: max(usual, n) for k, n in most_affixes(item, item["rarity"]).items()}  # “-1 Suffix Modifier allowed” rules nothing out: what is there is there
+    known = recognise(page, lines, item.get("ilvl"), limit, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names,
                       {i for i, (_, flags) in enumerate(at) if "Crafted" in flags or "Desecrated" in flags})
     out, gone = {}, set()
     for i, (chosen, e) in known.items():
