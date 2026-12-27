@@ -1288,8 +1288,11 @@ def add_quests_from_guide() -> None:
         if (sync := char.get("sync")) and "unknown_rewards" not in sync:  # until 1.15 the app did not keep that
             then = read_json(C.at_sync, {})  # for Path of Building 2 it did, and a reward without a name there has been named later
             unnamed = [q["id"] for q in then["character"].get("quests") or [] if not q.get("pick")] if then.get("time") == sync.get("time") and then.get("character") else []
-            there = [{**q, "pick": None, "guide": None} if q["id"] in unnamed else q for q in new if "guide" in q and (q.get("done_at") or "") <= (sync.get("time") or "")]
-            sync["unknown_rewards"] = campaign.unknown_rewards(there)
+            before = [q for q in new if (q.get("done_at") or "") <= (sync.get("time") or "")]
+            sync["unknown_rewards"] = campaign.unknown_rewards([{**q, "pick": None, "guide": None} if q["id"] in unnamed else q for q in before if "guide" in q])
+            if "quest_at_sync" in sync:  # it only kept their Life and Spirit
+                had = poeitem.quest_bonuses({"quests": before, "sync": sync})
+                sync["quest_at_sync"] = {**{a: had[a] for a in poeitem.ATTRS}, **sync["quest_at_sync"]}
             changed = True
         new, g3 = campaign.apply_choices(new, read(C.guide), translation.english)
         changed = changed or g2 or g3

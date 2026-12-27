@@ -264,6 +264,26 @@ class InTheApp(unittest.TestCase):
             server.add_quests_from_guide()
             self.assertEqual((self.intelligence(), self.quest("tasalio")["guide"]), (there, "int" if guide else None), (time_, pick))
 
+    def test_attributes_an_older_version_did_not_keep(self):
+        """1.15.0 only kept Life and Spirit of the quests you had done when the values were entered. The day of each quest says which attributes are in them."""
+        server.write(server.C.guide, "")
+        server.add_quests_from_guide()
+        cases = ((None, "int", 60), ("2026-12-01 10:00:00", "int", 60), ("2026-12-01 10:00:00", None, 60), ("2026-12-03 10:00:00", "int", 65))
+        for done_at, then, there in cases:
+            server.change_character({"quests": {"tasalio": False, "ngamahu": False}})
+            server.change_character({"picks": {"tasalio": "int", "ngamahu": "str"}})
+            char = server.read_char()
+            server.sync_values(char, server.read_gear()[0], self.PANEL)
+            kept = {k: char["sync"]["quest_at_sync"][k] for k in ("life", "spirit")}
+            char["sync"] = {**{k: v for k, v in char["sync"].items() if k != "unknown_rewards"}, "time": "2026-12-02 10:00:00", "quest_at_sync": kept}
+            for q in char["quests"]:
+                q.update({"done_at": done_at} if q["id"] == "tasalio" else {"done_at": "2026-12-04 10:00:00"} if q["id"] == "ngamahu" else {})
+            server.write_json(server.C.character, char)
+            server.write_json(server.C.at_sync, {"time": "2026-12-02 10:00:00", "character": {"quests": [{"id": "tasalio", "pick": then, "done": True}]}, "gear": {}})
+            server.add_quests_from_guide()
+            c = server.state()["calculated"]
+            self.assertEqual((c["attributes"]["int"], c["attributes"]["str"], c["life_estimated"]), (there, 45, 1010), (done_at, then))
+
     def test_everything_before_your_act(self):
         """The button of the setup. It has to settle the rewards as well, before you enter your values."""
         server.write(server.C.guide, GUIDE)
