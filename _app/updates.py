@@ -303,7 +303,7 @@ def _put_in_place(base: Path, root: Path) -> None:
         (backup / f).parent.mkdir(parents=True, exist_ok=True)
         _copy(base / f, backup / f)
     before = current_programs(base)
-    _state(base, step="replacing", **{"from": VERSION, "to": new["version"]}, added=added, gone=gone, programs=before, seen=False)
+    _state(base, step="replacing", **{"from": VERSION, "to": new["version"]}, added=added, gone=gone, programs=before, seen=False, back=False)
     try:
         programs = root / PROGRAMS / new["programs"]
         if before and before != new["programs"]:
@@ -357,8 +357,14 @@ def _restore(base: Path, then: str = "restored", **known) -> None:
     discard(base)
     s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
     first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
-    for p in [p for p in first if p.is_file()] + [p for p in sorted(backup.rglob("*")) if p.is_file() and p not in first]:
-        _put(p, base / p.relative_to(backup))
+    for p in first:
+        if p.is_file():
+            _put(p, base / p.relative_to(backup))
+    with contextlib.suppress(OSError):
+        _state(base, back=True)  # one of them was in use? Then all files are still the new ones, and nobody has unpacked them by hand, see repair()
+    for p in sorted(backup.rglob("*")):
+        if p.is_file() and p not in first:
+            _put(p, base / p.relative_to(backup))
     for f in s.get("added") or []:
         if allowed(f) and not (backup / f).exists():
             for name in (f, f + ".update"):  # the second one if the PC was switched off while it was being written, see _put()
@@ -393,7 +399,8 @@ def repair(base: Path) -> str | None:
         before = loaded()
         with _alone(base):
             s = _state(base)
-            if s.get("step") in ("replacing", "restoring") and _complete(base, s.get("to")):  # “restoring”: somebody has unpacked the new version over the mixture by hand
+            mixed = s.get("step") == "replacing" or s.get("step") == "restoring" and s.get("back")
+            if mixed and _complete(base, s.get("to")):  # “restoring”: somebody has unpacked the new version over the mixture by hand
                 for f in s.get("gone") or []:
                     if allowed(f):
                         (base / f).unlink(missing_ok=True)

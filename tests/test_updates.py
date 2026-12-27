@@ -544,6 +544,24 @@ server.handle_request()
             self.tearDown()
             self.setUp()
 
+    def test_the_first_file_is_in_use_for_minutes(self):
+        """Then all files are still the new ones, as if somebody had unpacked them by hand, and the version that does not run was started once more."""
+        def put(a, b):
+            if "backup" in a.parts and b.name == used:
+                raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+        real = updates._put
+        self.write(self.base / "_app/updates.py", "old")
+        before = self.content()
+        for again, used in itertools.product((False, True), ("server.py", "updates.py")):  # again: the state still knows how it went the last time
+            updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new"))
+            with self.subTest(used, again=again):
+                with mock.patch.object(updates, "_put", put), self.assertRaises(PermissionError):
+                    updates.restore(self.base)
+                with mock.patch.object(updates, "VERSION", "1.1.0"):  # the next start
+                    self.assertEqual(updates.repair(self.base), "restart")
+                self.assertEqual((self.content(), updates.failed(self.base)), (before, "1.1.0"))
+
     def test_the_new_python_is_gone(self):
         """The new version would run with the old Python this time. But the starter takes the one that is named, so nothing would start any more tomorrow."""
         self.write(self.base / "_programs/p1/python/pythonw.exe", "1")
