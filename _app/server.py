@@ -1560,6 +1560,10 @@ def _with_heading(header: str, body: str, name: str) -> str:
     one = _ONE.match(header)
     if not one or any(ai.section(body, x) for x in {one[1], name}) or not (t := _FIRST.search(body)):
         return body
+    first, *more = body[t.start():].splitlines()
+    named = lambda z: re.search(ai.name_rx(one[1], []), z)  # noqa: E731
+    if not named(first) and any(named(z) and _FIRST.match(z) for z in more) and ai.read_verdicts(body, [one[1], *checked_items(header, one[1], body)])[one[1]]:
+        return body  # “**Keep:** Entropy Vise (cold resistance)”, then “**Equip:** Storm Crown”
     return f"# {one[1]}\n{body[t.start():]}"
 
 

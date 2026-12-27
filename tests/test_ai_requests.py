@@ -440,6 +440,18 @@ class Requests(unittest.TestCase):
         self.assertIn("\nYour last assessment: my own note", question("my own note"))
         self.assertNotRegex(question(""), "What you said on|Your last assessment")
 
+    def test_a_check_of_one_item_that_begins_with_another(self):
+        """“**Keep:** Entropy Vise (cold resistance)”, then “**Equip:** Storm Crown”: the new item got “Keep”, the first verdict of the answer."""
+        for title in ("Check: Storm Crown", "Check: Storm Crown · Check kept items: Entropy Vise"):
+            for answer, worn in (("**Keep:** Entropy Vise (cold resistance for Act 4)\n\n**Equip:** Storm Crown (+72 Life)", "Keep"),
+                                 ("Entropy Vise: **Keep** (cold resistance)\nStorm Crown: **Equip**\n- +72 Life", "Keep"),
+                                 ("| Item | Verdict |\n|---|---|\n| Entropy Vise | **Keep** |\n| Storm Crown | **Equip** |", "Keep"),
+                                 ("### Entropy Vise\n**Discard** – only 12 Life\n\n**Storm Crown: Equip**", "Discard"),
+                                 ("Storm Crown is better than your ring.\n\n**Equip**\n- Entropy Vise: less Life\n\n**Keep:** Entropy Vise", "Keep")):  # this one is still about the Storm Crown
+                with self.subTest(answer, title=title):
+                    server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
+                    self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Entropy Vise")], ["Equip", worn])
+
     def test_the_title_names_what_the_answer_compares_with(self):
         """“**Murky Loop**”, “**Discard**”, “- Doom Hold is better”: only who knows that Doom Hold is an item sees a reason in it. In a question nobody has named any."""
         ring = "Item Class: Rings\nRarity: Rare\n{}\nTopaz Ring\n--------\nItem Level: 40\n--------\n+{} to maximum Life"
