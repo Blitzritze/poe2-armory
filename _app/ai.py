@@ -1235,7 +1235,7 @@ def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], d
         The AI is asked for the verdict right below the heading, so that line counts whatever comes later."""
         found = []
         rows = [k for k in below(i, n) if lines[k].strip() and (k not in headings or re.match(rf"{_LABEL}{_HERE}", lines[k], re.I))]
-        if rows and re.fullmatch(r"\s*\*[^*]+\*\s*", lines[rows[0]]):
+        if rows and re.fullmatch(r"\s*\*[^*]+\*\s*", lines[rows[0]]) and not re.match(rf"{_SIGNS}{_HERE}", lines[rows[0]], re.I):
             del rows[0]  # “*Ring · Level 40*”
         for k in rows:
             z, first, bullet = lines[k], k == rows[0], re.match(_BULLET, lines[k])

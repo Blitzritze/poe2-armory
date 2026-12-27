@@ -1147,6 +1147,15 @@ class Verdicts(unittest.TestCase):
             for text in (f"### {a}\n{said}\n- 40 less Life\n\n### {b}\n**Keep**", f"- {a}: {said}\n- {b}: **Keep**"):
                 self.assertEqual(tuple(ai.read_verdicts(text, names).values()), (want, "Keep"), text)
 
+    def test_a_verdict_in_italics(self):
+        """“**Storm Crown**”, “*Equip*”: a line in italics below a name is usually its kind and level, but this one is the verdict"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for one, two in (("*Equip*", "*Discard*"), ("*Equip – +72 Life*", "*Discard – no Life*"), ("*Anlegen*", "*Weg*")):
+            text = f"**{a}**\n{one}\n- +72 Life\n\n**{b}**\n{two}\n- no Life"
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard"}, text)
+        text = f"**{a}**\n*Helmet · Level 40*\n**Equip**\n\n**{b}**\n*Ring · Level 38*\n**Discard**"
+        self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard"}, text)
+
     def test_a_question_and_its_answer(self):
         """“**Equip:** No, Doom Hold has more Life”, then “**Keep:** Yes”"""
         a, b = names = ["Storm Crown", "Murky Loop"]
