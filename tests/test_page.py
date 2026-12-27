@@ -1415,7 +1415,7 @@ class OneItem(Page):
         mod = {"kind": "prefix", "tier": 3, "flags": [], "lines": ["+40(35-49) to maximum Life"]}
         known = {"fits": True, "tier": 3, "of": 10, "best": 3, "best_text": "", "next_from": 45}
         two = ["+12(10-15) to Armour", "+9(6-12) to maximum Life"]
-        shown = self.run_page("app.js", ["range", "tierSentence", "itemHtml"], """
+        shown = self.run_page("app.js", ["range", "tierSentence", "itemHtml"], r"""
             const esc = String, G = String, gameWord = String, withRange = String, unknownLine = String, rarityClass = () => '', L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x);
             const item = { class: 'Rings', name: 'Doom Hold', ilvl: 40, properties: [], other: [], runes: [], skills: [], flags: [], mods: [given] };
             return itemHtml(item).match(/<span class="tag[^]*?<\/span>/g);""",
