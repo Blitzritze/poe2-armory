@@ -1081,6 +1081,14 @@ def section(text: str, name: str, others: list[str] | tuple = ()) -> str:
 @functools.lru_cache(maxsize=64)
 def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], dict[str, str]]:
     """Verdicts and sections. Is remembered: the loot list asks for every single item of an answer, and again after every change."""
+    try:
+        return _judged(text, names)
+    except Exception as e:  # noqa: BLE001 - an answer that cannot be read must never take the whole loot list away
+        translation.problem(e, "Verdicts of an answer")
+        return dict.fromkeys(names), dict.fromkeys(names, "")
+
+
+def _judged(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], dict[str, str]]:
     if not names:
         return {}, {}
     rx, by_length = {n: name_rx(n, names) for n in names}, sorted(names, key=len, reverse=True)

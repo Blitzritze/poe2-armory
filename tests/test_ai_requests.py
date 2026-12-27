@@ -1,5 +1,7 @@
 """What the app asks the AI: always English, the same question in every language of the app. No real AI is called."""
 import base64
+import contextlib
+import io
 import itertools
 import json
 import re
@@ -183,6 +185,15 @@ class Requests(unittest.TestCase):
             with self.subTest(answer):
                 server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop\n\n{answer}\n")
                 self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop")], ["Craft", second])
+
+    def test_an_answer_nobody_can_read(self):
+        """A mistake in reading the verdicts must not take the whole loot tab away: then the items just have none."""
+        names = lambda: [d["item"]["name"] for d in server.drops_with_comparison()]  # noqa: E731
+        loot = names()
+        server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {', '.join(loot)}\n\n### {loot[0]}\n**Equip**\n- an answer the app cannot read\n")
+        with mock.patch.object(ai, "_above", side_effect=KeyError(0)), mock.patch.object(translation, "RECENT", []) as log, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual((names(), server.ai_verdict(loot[0])), (loot, None))
+        self.assertTrue(any("KeyError: 0 in ai.py" in z for z in log), log)
 
     def test_the_section_of_an_item_counts(self):
         """What the AI says below the heading of an item is its verdict, wherever it stands there. “Everything else” is about the others."""
