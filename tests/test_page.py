@@ -418,7 +418,7 @@ class Calculating(Page):
 class Updates(Page):
     def test_the_numbers_in_the_open_tab_follow_the_gear(self):
         """The tree tab kept the numbers of the old weapon until something in the tree changed. “tree” is the tab that is open."""
-        r = self.run_page("app.js", ["poll"], """
+        r = self.run_page("app.js", ["poll", "askState"], """
             let S = null, stateText = '', dropsHash = null, state; const asked = [], rest = () => {}, G = {}, gameTexts = 0, L = String, LS = String, TREE = { ready: given.ready };
             const $ = n => ({ classList: { contains: () => n === '#tab-' + given.tab } }), document = { querySelector: () => null }, isBusy = () => false, api = async () => state, loadDrops = async () => { dropsHash = state.drops_hash; };
             const window = { LANGUAGE: {}, watchLoading: rest, loadCraft: rest, loadCampaign: rest, loadSkills: () => asked.push('skills'), loadPobCalc: async () => asked.push('character'), pobTree: () => asked.push('tree') };
@@ -1041,25 +1041,36 @@ class State(Page):
         """It was on its way while a goal was added: the goal was there, gone again, and back with the next question.
 
         “ask” and “ask again” (also draws what is the same), “save”, “outside” = another page changes something, a number = this request is answered."""
-        done = self.run_page("app.js", ["api", "poll"], r"""
-            const drawn = [], sent = [], window = { LANGUAGE: {}, watchLoading() {} }, document = {}, TREE = {}, WHOSE = {}, IN_GAME = {}, box = { classList: { contains: () => false } }, $ = () => box, L = x => x, LS = x => x;
+        done = self.run_page("app.js", ["api", "poll", "askState"], self.ASK, ["ask", 1, "save", 2, "ask", 3], ["ask", "save", 2, 1, "ask", 3], ["ask", "outside", "ask", 2, 1], ["ask", "outside", "ask", 1, 2],
+                             ["ask again", "save", 2, 1, 3], ["ask again", "outside", "ask", 2, 1], ["ask", 1, "ask", 2, "ask again", 3])
+        self.assertEqual([x[:3] for x in done], [[[0, 1], 3, 0], [[1], 3, 0], [[1], 2, 0], [[0, 1], 2, 0], [[1], 3, 0], [[1], 2, 0], [[0, 0], 3, 0]])
+
+    def test_many_clicks_in_a_row(self):
+        """Every question that was outdated asked again, not only the last one. After twenty quick ticks on a busy PC it was over a hundred questions, and the page hung behind for seconds.
+
+        The last list: what somebody who has waited for “ask again” gets to see."""
+        ticks = ["save"] * 4 + [1, "ask again", 2, "ask again", 3, "ask again", 4, "ask again"]
+        done = self.run_page("app.js", ["api", "poll", "askState"], self.ASK, [*ticks, 5, 6, 7, 8], [*ticks, 8, 7, 6, 5], ["save", "ask again", "ask again", 1, 2, 3, 4], [*ticks, "save", 9, 5, 6, 7, 8, 10])
+        self.assertEqual(done, [[[4], 8, 0, [4] * 4], [[4], 8, 0, [4] * 4], [[1], 4, 0, [1, 1]], [[5], 10, 0, [5] * 4]])
+
+    ASK = r"""
+            const drawn = [], sent = [], waited = [], window = { LANGUAGE: {}, watchLoading() {} }, document = {}, TREE = {}, WHOSE = {}, IN_GAME = {}, box = { classList: { contains: () => false } }, $ = () => box, L = x => x, LS = x => x;
             for (const n of ['tellRepaired', 'renderHeader', 'renderCharacter', 'renderInventory', 'renderBuild', 'renderGuideGear', 'renderStash', 'renderQuests', 'renderPatch', 'renderSettings', 'lootInfo', 'renderUpdate']) globalThis[n] = () => {};
             let saved = 0, S, stateText = '', dropsHash, running = 0, gameTexts; window.loadCraft = () => {}; globalThis.renderGoals = () => drawn.push(S.saved);
             globalThis.fetch = (path, opt) => new Promise(done => { if (opt.method) saved++; const j = opt.method ? {} : { saved, status: {}, char: {} }; sent.push(() => done({ ok: true, status: 200, json: async () => j })); });
             return (async () => {
                 for (const x of given) {
-                    if (x === 'ask' || x === 'ask again') poll(x !== 'ask'); else if (x === 'save') api('/api/goals', {}); else if (x === 'outside') saved++; else sent[x - 1]?.();
+                    if (x === 'ask') poll(); else if (x === 'ask again') poll(true).then(() => waited.push(S?.saved)); else if (x === 'save') api('/api/goals', {}); else if (x === 'outside') saved++; else sent[x - 1]?.();
                     await new Promise(done => setTimeout(done, 1));
                 }
-                return [drawn, sent.length, running];
-            })();""", ["ask", 1, "save", 2, "ask", 3], ["ask", "save", 2, 1, "ask", 3], ["ask", "outside", "ask", 2, 1], ["ask", "outside", "ask", 1, 2], ["ask again", "save", 2, 1, 3], ["ask again", "outside", "ask", 2, 1, 3], ["ask", 1, "ask", 2, "ask again", 3])
-        self.assertEqual(done, [[[0, 1], 3, 0], [[1], 3, 0], [[1], 2, 0], [[0, 1], 2, 0], [[1], 3, 0], [[1, 1], 3, 0], [[0, 0], 3, 0]])
+                return [drawn, sent.length, running, waited];
+            })();"""
 
     def test_the_app_answers_again(self):
         """One question failed, as when the PC wakes up. Nothing else had changed, so the message about the lost connection stayed although the app answered again.
 
         It has to stay if the page cannot draw what has changed: that is only tried once."""
-        shown = self.run_page("app.js", ["api", "poll"], r"""
+        shown = self.run_page("app.js", ["api", "poll", "askState"], r"""
             const banner = { textContent: '', classList: { contains: () => false } }, window = { LANGUAGE: {}, watchLoading() {}, loadCraft() {} }, document = {}, TREE = {}, WHOSE = {}, IN_GAME = {}, $ = () => banner, L = x => x, LS = x => x;
             for (const n of ['tellRepaired', 'renderCharacter', 'renderInventory', 'renderBuild', 'renderGuideGear', 'renderStash', 'renderQuests', 'renderPatch', 'renderSettings', 'lootInfo', 'renderUpdate']) globalThis[n] = () => {};
             let S, stateText = '', dropsHash = '', running = 0, gameTexts, bad = '', hash = 'a';

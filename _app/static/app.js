@@ -863,12 +863,17 @@ function isBusy() {
   const typing = document.activeElement;
   return running > 0 || !!document.querySelector('dialog[open], body.setup-open') || (/^(INPUT|TEXTAREA)$/.test(typing?.tagName) && !/^(checkbox|radio|range)$/.test(typing.type) && !!typing.value);
 }
-async function poll(force) {
+function poll(force) {
+  return poll.last = askState(force);
+}
+async function askState(force) {
   let drawing = false;
+  poll.force ||= force;  // somebody wants it drawn also if nothing has changed: whichever answer comes next
   try {
     const n = poll.asked = (poll.asked || 0) + 1, j = await api('/api/state');
-    if (n <= poll.newest) return force && poll(true);  // it was on its way while something was saved, or a newer one was faster: what is new would be gone again
-    poll.newest = n;
+    // It was on its way while something was saved, or a newer one was faster: what is new would be gone again. After many quick clicks only the last question asks again, the others wait for it
+    if (n <= poll.newest) return poll.force && (n === poll.asked ? poll(true) : poll.last);
+    poll.newest = n; force = poll.force; poll.force = false;
     if (j.language && j.language !== window.LANGUAGE.key && !isBusy()) { location.reload(); return; } // changed in another window or in the game
     if (j.update?.version !== window.LANGUAGE.version && !document.querySelector('dialog[open]')) { location.reload(); return; } // another version of the app is running
     if (window.setupState) window.setupState(j);
