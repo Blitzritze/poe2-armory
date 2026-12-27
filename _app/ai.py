@@ -878,6 +878,18 @@ def without_brackets(t: str) -> str:
 
 
 _BULLET = r"\s*(?:[-*•]|\d{1,2}[.)])\s"  # also “1. ”
+_NUMBERED = re.compile(r"(\s*)(#+\s+|[-*•]\s+|\d{1,2}[.)]\s+)?(\*\*)?(?:Item\s*|#)(\d{1,2})(?!\d)[\s:,.：，、()（）–—-]*(\*\*)?[\s:,.：，、()（）–—-]*", re.I)
+
+
+def _plain_number(z: str, one_of_them: re.Pattern) -> str:
+    """The question names the items like “Item 3: Storm Crown”, and many answers as well. “**Item 3: Storm Crown**” and “#3 (Storm Crown)” are “3. **Storm Crown**”, and
+    behind a bullet or the signs of a heading the number says nothing."""
+    t = _NUMBERED.match(z)
+    name = t and one_of_them.match(z, re.compile(r"[“„«「『\"'`\[]*").match(z, t.end()).end())
+    if not name:
+        return z
+    rest = re.sub(r"[)）]", "", z[name.end():], count=1) if re.search(r"[(（]", t[0]) else z[name.end():]
+    return f"{t[1]}{t[2] or f'{t[4]}. '}{'**' if t[3] and not t[5] else ''}{z[t.end():name.end()]}{rest}"
 
 
 def _shared_bullet(line: str, rx: str, others: list[str]) -> bool:
@@ -979,7 +991,7 @@ _KEPT = re.compile(r"\b(?:hold|keep|stash|save|until|heb(?:e|t|st)?|leg(?:e|t|st
                    r"\b(?:beh[aä]lt|auf(?:zu)?heb|garde|conserv|jusqu|mant[eé]n|остав|сохран|sakla)|取って|残[しす]|保管|보관|남겨|留|เก็บ", re.I)
 _NEGATED = re.compile(r"\b(?:not|never|nicht|nie|pas|não|не)\b|n['’]t\b|(?:instead of|rather than) (?:\w+ ){0,2}(?:sell|salvag|vendor|disenchant)|statt (?:\w+ ){0,3}ver(?:kauf|wert)|\bno (?:l[oa]s? )?vend|ない|ません|마세요|지 마|不要|別|别|อย่า", re.I)
 _SLOT = r"(?:[^\W\d_][\w'’]*)(?:[ -][^\W\d_][\w'’]*){0,2}(?:\s\d)?"  # “Helmet”, “Body Armour”, “Ring 1”
-_IN_FRONT = re.compile(rf"{_SIGNS}(?:Item \d+[:,.：，、]?\s*)?")  # of the name of an item that stands alone in its line, and behind it: “1. **Storm Crown** – Helmet”
+_IN_FRONT = re.compile(_SIGNS)  # of the name of an item that stands alone in its line, and behind it: “1. **Storm Crown** – Helmet”
 _BEHIND = re.compile(rf"[\s*_”“»」』\"'`\]]*(?:(?:[:：]|\s[–—-]|[·|,])[\s*]*(?!(?:{_WORDS})\b){_SLOT})?[\s*_.:：]*", re.I)
 _ALONE = re.compile(rf"{_IN_FRONT.pattern}{_NAME.pattern}[\w'’-]*(?:\s+(?:of|the|[A-ZÄÖÜ][\w'’-]*))*{_BEHIND.pattern}")  # the same with an item nobody has asked about
 _CURRENCY = re.compile(r"\b(?:Orb|Essence|Omen|Rune|Catalyst|Alloy)s?(?:$| of\b|[^\w\s])")
@@ -1018,7 +1030,7 @@ def verdict_from_list(text: str, name: str, rx: str = "", others: list[str] | tu
     for i, (z, above) in enumerate(zip(lines, _above(lines))):
         if i in reasons or FOR_ALL.match(above[0]) and _KEPT.search(re.sub("|".join(rxs), "", z)):
             continue  # “**Discard:** all others”, “- Murky Loop: hold on to it until level 45”
-        lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
+        lead, shared = re.match(rf"{_BULLET}\s*(?:\*\*)?{rx or name_rx(name)}", z), _shared_bullet(z, rx or name_rx(name), list(others))
         if lead or shared:
             top, before, number = above
             if number in taken:
@@ -1055,7 +1067,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         return {}, {}
     rx, by_length = {n: name_rx(n, names) for n in names}, sorted(names, key=len, reverse=True)
     one_of_them = re.compile("|".join(rf"(?P<n{i}>{rx[n]})" for i, n in enumerate(by_length)))
-    lines = text.splitlines()
+    lines = [_plain_number(z, one_of_them) for z in text.splitlines()]
     text, clean, above = "\n".join(lines), [without_brackets(z) for z in lines], _above(lines)
 
     def opened(z: str) -> str:
@@ -1089,7 +1101,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
 
     def names_other(n: str, z: str) -> bool:
         """“**Murky Loop** (Ring)”: nothing but the name of another item, so what follows is about that one"""
-        return any(m != n and re.fullmatch(rf"{_SIGNS}(?:Item \d+[:,.：，、]?\s*)?{rx[m]}[\W_]*", z) for m in names)
+        return any(m != n and re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", z) for m in names)
 
     def counts(n: str, z: str, t: re.Match, place: bool = False) -> bool:
         """Is it a verdict on this item? Not “not worth a **Buy**”, “**Equip** the Storm Crown instead”, “Murky Loop: **Discard**” or “**Discard:** Murky Loop,
@@ -1346,7 +1358,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         def in_list(i: int) -> bool | None:
             """“- Murky Loop – worse than the Storm Crown”. Without a bullet only right below “**Discard:**” or another line like that, otherwise nobody can tell"""
             bullet = re.match(_BULLET, lines[i])
-            if not any((x := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?(?:Item \d+[:,.：，、]?\s*)?{m}", lines[i])) and (_LISTED_SOMEHOW if bullet else _WITH_REASON).match(lines[i][x.end():])
+            if not any((x := re.match(rf"(?:{_BULLET})?\s*(?:\*\*)?{m}", lines[i])) and (_LISTED_SOMEHOW if bullet else _WITH_REASON).match(lines[i][x.end():])
                        for m in rx.values()):
                 return False
             return None if not bullet and (only(top) == "" or last != top and (last != i - 1 or re.match(_BULLET, lines[last]))) else True
@@ -1418,7 +1430,7 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
 
     def own_verdict(n: str, i: int) -> str | None:
         """Outside of its section, in the line that begins with its name: behind the name or in the lines below"""
-        header, bullet = re.match(rf"{_SIGNS}(?:Item \d+[:,.：，、]?\s*)?{rx[n]}", lines[i]), re.match(_BULLET, lines[i])
+        header, bullet = re.match(rf"{_SIGNS}{rx[n]}", lines[i]), re.match(_BULLET, lines[i])
         if not header:
             return None
         if v := behind(n, lines[i], header.end()):

@@ -927,6 +927,24 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard", d: "Keep"}, text)
         self.assertEqual(ai.read_verdicts(f"**Craft – one step each**\n**Thorny Cap**\n**{b}**\n**Keep – in the stash**\nNothing this time.", names)[b], "Craft")  # nor does the last one have to have an item
 
+    def test_the_numbers_of_the_question(self):
+        """The question names the items “Item 3: Storm Crown”. Many answers keep that, so the numbers of a list have gaps, and they can also fall"""
+        a, b, c, d, e = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold", "Woe Shell"]
+        expected = {a: "Keep", b: "Craft", c: "Keep", d: "Craft", e: "Equip"}
+        for number, head, gap, more, section in itertools.product(("{}. ", "{}) ", "Item {}: ", "#{} ", "**Item {}:** "), ("**{}:**", "**{}**", "### {}", "**{}** – right now"), ("\n", "\n\n"), ("", ": no Life", " (later)"),
+                                                                  ("### Item 5: {}\n**Equip**\n- +72 Life", "### 5. {}\n**Equip** – better")):
+            line = lambda n: number.format(names.index(n) + 1) + n + more
+            lists = gap.join([head.format("Keep"), line(a), line(c)]) + "\n\n" + gap.join([head.format("Craft"), line(d), line(b)])
+            for text in (f"{lists}\n\n{section.format(e)}", f"{section.format(e)}\n\n{lists}"):
+                self.assertEqual(ai.read_verdicts(text, names), expected, text)
+        for form in ("Item {}: {}", "**Item {}: {}**", "### Item {} ({})", "**#{} {}**", "- Item {} – {}", "**Item {}** – {}", "Item {}: “{}”"):
+            for gap in ("\n", "\n\n"):
+                text = "\n\n".join(f"{form.format(names.index(n) + 1, n)}{gap}**{expected[n]}**\n- {a if n != a else b} is worse" for n in (c, a, e, b, d))
+                self.assertEqual(ai.read_verdicts(text, names), expected, text)
+        # Other words behind the verdict: still the heading of a list if there are several, but not if they name another item
+        self.assertEqual(ai.read_verdicts(f"**Equip** the first one\n- {a}: +72 Life\n\n**Discard** these two\n- {b}\n- {c}: no Life", [a, b, c]), {a: "Equip", b: "Discard", c: "Discard"})
+        self.assertEqual(ai.read_verdicts(f"**Equip** the new helmet:\n- {a}: +72 Life\n\n**Keep** your old ring:\n- {b}: less Life\n- {c}: no Life", [a, b, c]), {a: "Equip", b: None, c: None})
+
     def test_the_word_for_the_verdict_in_every_language(self):
         """Below the reasons only a line that calls itself the verdict counts. Of the words for it the app knew the English and the German ones."""
         a, b = names = ["Storm Crown", "Murky Loop"]
