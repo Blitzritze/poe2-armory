@@ -952,8 +952,15 @@ _SAYS = (rf"{_SIGNS}(?:Verdict|Recommendation|Conclusion|Urteil|Empfehlung|Fazit
 # Behind a verdict on another item: “**Equip** the Storm Crown instead”, “**Keep** Doom Hold”, “**Keep** your old ring”, but not “**Equip** as Ring 2” or
 # “**Craft:** Regal Orb”
 _TO = r"[^\w,;.，；。、]*(?:(?:the|den|die|das)\s+)?"
-_ANOTHER = re.compile(r"[^\w,;.，；。、]*(?:(?:the|den|die|das)\s+(?:old|current|alten?|bisherigen?)\b|(?:your|deine?[nrs]?|Ihre?[nrs]?)\s+(?!new\b|neue)|"
-                      r"(?!(?:[\w'’-]+\s+){0,2}(?:Orbs?|Essences?|Omens?|Runes?)\b)(?-i:[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?[A-ZÄÖÜ][\w'’-]+))", re.I)
+_ANOTHER = re.compile(r"[^\w,;.，；。、]*(?:(?:(?:the|de[nrm]|die|das)\s+)?(?:old|current|alte[nrsm]?|bisherige[nrsm]?)\s+\w|(?:your|deine?[nrs]?|Ihre?[nrs]?)\s+(?!new\b|neue)|"
+                      r"(?!(?:[\w'’-]+\s+){0,2}(?:Orbs?|Essences?|Omens?|Runes?)\b)"
+                      r"(?!(?:an?|and|any|all|as|at|before|below|both|by|everything|for|from|if|immediately|in|it|less|more|no|not|now|on|only|or|right|safe|salvage|sell|since|spare|straight|"
+                      r"the (?:following|rest|others?)|these|this|those|to|until|vendor|with|without|your)\b)"  # “**Equip Right Now:**”
+                      r"(?-i:[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?[A-ZÄÖÜ][\w'’-]+))", re.I)
+# “**Keep:** nothing”, “**Discard:** the rest”: not about the item above
+_NOTHING = re.compile(r"[\W_]*(?:(?:all |tout |todo )?(?:the|de[nr]|le|el|o) (?:rest[eo]?|others?)|tou(?:s|tes) les autres|tod[oa]s (?:l[oa]s demás|l[oa]s otr[oa]s|[oa]s outr[oa]s|[oa]s demais)|todo lo demás|"
+                      r"(?:вс[её] )?остальн\w+|(?:残り|(?:その)?他)の?(?:全て|すべて|全部)?|(?:나머지|그 외|다른 것)\s*(?:는|은)?\s*(?:전부|모두)?|(?:其餘|其他|剩下)的?(?:全部|所有|都)?|"
+                      r"(?:ชิ้น)?(?:ที่เหลือ|อื่น\s*ๆ?)(?:ทั้งหมด)?|(?:geri kalan\w*|diğer\w*|kalan\w*|gerisi)(?: (?:hepsi|tümü|her şey|eşyalar))?|nothing|none|nichts|keine?s?|rien|aucune?|nada|ningun[oa]?|ningún|nenhuma?|ничего|なし|無し|없음|無|沒有|ไม่มี|hiçbiri?|yok)(?:\s+(?:else|more|weiter\w*|sonst|de plus|más|mais))?[\W_]*", re.I)
 _NAME = re.compile(r"(?<![\w'’-])[A-ZÄÖÜ][\w'’-]+\s+(?:of\s+(?:the\s+)?)?[A-ZÄÖÜ]")
 _OLD = re.compile(rf"[\W\d_]*{_NAME.pattern}[\w'’-]*[\s*]*(?:[:：(（–—-]|$)")  # “Old Cap – for Act 4”
 # Before a verdict that does not count: “not worth a **Buy**”, “with more Life it would be a **Keep**”
@@ -1075,13 +1082,15 @@ def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None],
         """Is it a verdict on this item? Not “not worth a **Buy**”, “**Equip** the Storm Crown instead”, “Murky Loop: **Discard**” or “**Discard:** Murky Loop,
         Old Rag”. At its place a sign is followed by the reason: “**Discard:** Storm Crown is better”"""
         before, rest = z[:t.start(1)], z[t.end(1):t.end(1) + _NEAR]
-        reason, named = place and re.match(r"[\s*]*[^\w\s*]", rest), opened(rest)
-        if _NOT.search(before[-80:]):
+        more = re.match(r"\s+\w[^*:：]{0,40}[:：]\s*\*\*", rest)  # “**Keep in the stash:** Old Cap”
+        rest = rest[more.end():] if more else rest
+        reason, named = place and (more or re.match(r"[\s*]*[^\w\s*]", rest)), opened(rest)
+        if _NOT.search(before[-80:]) or _NOTHING.fullmatch(rest):
             return False
         for m in names:
             if m != n and (re.fullmatch(rf"{_SIGNS}{rx[m]}[\W_]*", before) or (x := re.match(rf"{_TO}{rx[m]}", named)) and (not reason or _LISTED_SOMEHOW.match(named[x.end():]))):
                 return False
-        return bool(reason or not _ANOTHER.match(rest))
+        return bool(reason and not more or not _ANOTHER.match(rest))
 
     def behind(n: str, z: str, name_end: int) -> str | None:
         """“**Storm Crown: Equip**”, “Sturmkrone: **Anlegen**”, “**Storm Crown** (Helmet) → Equip”, “| Storm Crown | Equip |”"""

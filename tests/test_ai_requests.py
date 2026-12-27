@@ -865,6 +865,17 @@ class Verdicts(unittest.TestCase):
                                (f"### {a}\n**Discard:**\n- {b} is better", ("Discard", None, None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_what_is_kept_at_the_end_in_other_words(self):
+        """“**Keep in the stash:** Old Cap”, “**Keep:** nothing” and “**Keep:** old helmet for Act 4” are not about the item above them"""
+        a = "Storm Crown"
+        for said in ("**Keep in the stash:** Old Cap", "**Keep:** nothing", "**Keep:** nothing else", "**Keep:** old helmet for Act 4", "**Keep:** the current ring for Act 4", "**Aufheben:** nichts", "**Aufheben:** alten Helm für Akt 4",
+                     "**Garder:** rien", "**Guardar:** nada más", "**Оставить:** ничего", "**保管：** なし", "**보관:** 없음", "**保留：** 沒有", "**เก็บไว้:** ไม่มี", "**Sakla:** yok",
+                     "**Discard:** the rest", "**Weg:** der Rest", "**Jeter :** le reste", "**Descartar:** el resto", "**Выбросить:** остальное", "**破棄：** 残り", "**버리기:** 나머지", "**丟棄：** 其餘"):
+            for above, expected in ((f"### {a}\n- +72 Life", None), (f"{a} is clearly better.", None), (f"### {a}\n**Equip**\n- +72 Life", "Equip")):
+                self.assertEqual(ai.read_verdicts(f"{above}\n\n{said}", [a]), {a: expected}, f"{above}\n\n{said}")
+        for text in (f"### {a}\n**Keep in the stash:** +72 Life in Act 4", f"### {a}\n**Keep:** no better one for Act 4", f"### {a}\n**Aufheben:** keine bessere für Akt 4"):
+            self.assertEqual(ai.read_verdicts(text, [a]), {a: "Keep"}, text)
+
     def test_the_old_item_at_the_end_is_not_the_one_above_it(self):
         """The app asks for “**Keep:** <old item> (reason)” at the end. That says nothing about the item in the sentence above it."""
         a, b = names = ["Storm Crown", "Murky Loop"]
