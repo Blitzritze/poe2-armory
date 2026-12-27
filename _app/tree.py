@@ -443,7 +443,7 @@ def branches(nodes: set, begin: set, removable: set, most: int, kinds: dict | No
     return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
 
 
-TRIES = 1000  # of one search, a few seconds at most. Trees with up to two rings needed at most a hundred, only with six or more and many points to take back it can be thousands
+TRIES = 1000  # of one search, a few seconds at most. Trees with up to two rings of passives needed at most a hundred, with four or more and many points to take back it can be thousands
 _LAST, _SEARCH = [], threading.Lock()
 
 
