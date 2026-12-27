@@ -352,19 +352,24 @@ def give_up(base: Path, placed: bool) -> None:
 
 
 def _restore(base: Path, then: str = "restored", **known) -> None:
+    s, backup = _state(base), base / WORK / "backup"
+    old = s.get("programs")
+    old = old if old and (base / PROGRAMS / old).is_dir() else None  # better the new ones than none, then nothing would start any more
+    new_ones = old and current_programs(base) != old  # the next start needs a Python that runs, and the new one is perhaps the reason for all this
     with contextlib.suppress(OSError):  # first of all, so that the next start goes on with it. On a full disk there is only room for it after the next line
         _state(base, step="restoring", then=then)
+        if new_ones:
+            _use(base, old)
     discard(base)
-    s, backup = _state(base, step="restoring", then=then), base / WORK / "backup"
+    _state(base, step="restoring", then=then)
+    with contextlib.suppress(OSError):
+        if new_ones:
+            _use(base, old)
     first = [backup / f for f in LAST[::-1]]  # with these the next start can go on if this is interrupted as well
     for p in first:
         if p.is_file():
             _put(p, base / p.relative_to(backup))
-    old = s.get("programs")
-    old = old if old and (base / PROGRAMS / old).is_dir() else None  # better the new ones than none, then nothing would start any more
-    with contextlib.suppress(OSError):  # on a full disk the other files come first
-        if old:  # the next start needs a Python that runs, and the new one is perhaps the reason for all this
-            _use(base, old)
+    with contextlib.suppress(OSError):
         _state(base, back=True)  # one of the first two was in use? Then all files are still the new ones, and nobody has unpacked them by hand, see repair()
     for p in sorted(backup.rglob("*")):
         if p.is_file() and p not in first:

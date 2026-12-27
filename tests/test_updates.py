@@ -574,6 +574,30 @@ server.handle_request()
                     self.assertEqual(updates.repair(self.base), "restart")
                 self.assertEqual((self.content(), updates.failed(self.base)), (before, "1.1.0"))
 
+    def test_windows_refuses_the_new_python_while_a_file_is_in_use(self):
+        """The first old file could not come back for a minute. The starter still named the new Python then, and nothing started any more."""
+        def put(a, b):
+            if "backup" in a.parts and b.name == used:
+                raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+
+        def start(base, args):
+            started.append(updates.current_programs(base))
+            if started[-1] == "p2":
+                raise PermissionError(5, "Access is denied")
+        real = updates._put
+        self.write(self.base / "_app/updates.py", "old")
+        before = self.content()
+        for used in ("server.py", "updates.py", "README.md"):
+            started = []
+            updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_app/updates.py": "new", "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+            with self.subTest(used), mock.patch.object(updates, "_put", put), mock.patch.object(updates.time, "sleep"), mock.patch.multiple(updates, _start=start, _alive=lambda pid: False):
+                self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
+            self.assertEqual(started, ["p2", "p1"], used)
+            with mock.patch.object(updates, "VERSION", updates.VERSION if used == "README.md" else "1.1.0"):  # what starts then goes on with it
+                updates.repair(self.base)
+            self.assertEqual(({k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}, updates.failed(self.base)), (before, "1.1.0"), used)
+
     def test_the_new_python_is_gone(self):
         """The new version would run with the old Python this time. But the starter takes the one that is named, so nothing would start any more tomorrow."""
         self.write(self.base / "_programs/p1/python/pythonw.exe", "1")
