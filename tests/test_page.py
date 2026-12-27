@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import subprocess
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -955,6 +956,10 @@ class Card(Page):
                 for x in (a, b, words):
                     self.assertTrue(most - 50 < len(x) <= most and x.endswith(" …"), (len(x), x[-12:]))
                 self.assertEqual((words.split()[-2] in ("ten", "letters"), short), (True, "雷耐性が足りない。"))
+                texts = [f"{'ก' * i}{'ที่นี่ดีที่สุด' * 40}" for i in range(9)] + [f"{'x' * i}{'🔥' * 200}" for i in range(2)]
+                for text, x in zip(texts, self.run_page(page, [function], f"const inGame = x => x; return {function}(given);", *texts)):
+                    behind = text.removeprefix(x.removesuffix(" …"))
+                    self.assertTrue(len(behind) < len(text) and unicodedata.category(behind[0])[0] != "M", (x[-9:], behind[:3]))
 
     def test_only_whole_words_are_names(self):
         """“Spark” in “Sparks” became “Funkes”. The AI also writes ’ in a name."""
