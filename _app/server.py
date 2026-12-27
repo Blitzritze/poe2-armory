@@ -4983,7 +4983,7 @@ def pob_words(x) -> list[str]:
         return [w for y in x for w in pob_words(y)]
     if not isinstance(x, dict):
         return []
-    return [w for k, y in x.items() for w in ([y] if k in ("name", "replaces") else y if k in ("ignored", "hidden") and isinstance(y, list) else
+    return [w for k, y in x.items() for w in ([y] if k == "name" else y if k in ("replaces", "ignored", "hidden") and isinstance(y, list) else
                                               [*y, *pob_words(list(y.values()))] if k == "own" else pob_words(y))]
 
 

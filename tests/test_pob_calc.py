@@ -1252,7 +1252,7 @@ class App(WithApp):
 
     def test_words_of_the_game(self):
         """The page gets the names as the game writes them, wherever they are in an answer."""
-        answer = {"skills": {"1": {"own": {"Zenith II": {"hit": 1}}, "others": [{"name": "Brutality I", "replaces": "Zenith I"}]}}, "near": [{"ways": [{"ignored": ["A line"], "effect": {"skills": [{"name": "Entangle"}]}}]}]}
+        answer = {"skills": {"1": {"own": {"Zenith II": {"hit": 1}}, "others": [{"name": "Brutality I", "replaces": ["Zenith I"]}]}}, "near": [{"ways": [{"ignored": ["A line"], "effect": {"skills": [{"name": "Entangle"}]}}]}]}
         self.assertEqual(sorted(server.pob_words(answer)), ["A line", "Brutality I", "Entangle", "Zenith I", "Zenith II"])
         with mock.patch.object(server, "dictionary", lambda: mock.Mock(shown=lambda x: {"Entangle": "Umschlingung"}.get(x, x))):
             self.assertEqual(server.with_words({"a": 1}, *server.pob_words(answer), None, "")["in_game"], {"Entangle": "Umschlingung"})
