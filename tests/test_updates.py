@@ -521,6 +521,18 @@ server.handle_request()
         self.assertEqual(started, ["p2", "p1"], "the old one runs again")
         self.assertEqual((self.content()["_app/server.py"], updates.failed(self.base)), ("old", "1.1.0"))
 
+    def test_switched_off_when_windows_has_refused_the_new_python(self):
+        """The old files are coming back. The next start can only go on with that if it does not try the new Python again."""
+        def put(a, b):
+            if b.name == "README.md":
+                raise SystemExit
+            real(a, b)
+        real = updates._put
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+        with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
+            updates.restore(self.base)
+        self.assertEqual((updates.current_programs(self.base), self.content()["_app/server.py"], self.content()["README.md"]), ("p1", "old", "new"))
+
     def test_a_file_is_in_use_when_the_old_version_comes_back(self):
         """The small program was the only one that could bring the app back, and it ended with an error."""
         def put(a, b):
