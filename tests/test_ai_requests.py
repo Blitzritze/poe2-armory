@@ -384,6 +384,17 @@ class Requests(unittest.TestCase):
             self.assertEqual(server.replaced_advice("Storm Crown", "Old Rag"), "(2026-12-17 20:18)\n**Keep**: spare for act 4")
         self.assertEqual(read.call_count, 1)
 
+    def test_a_check_of_one_item_that_does_not_name_it(self):
+        """The title says what it is about, the answer can be “**Equip**” and the reasons: below that, “- Entropy Vise has less Life” is no list of items to equip."""
+        for answer in ("**Equip**\n- Entropy Vise has less Life\n- +72 Life", "**Equip** (+72 Life)\n- Entropy Vise: less Life\n\n**Keep:** Entropy Vise (cold resistance for Act 4)", "**Equip:**\n- Entropy Vise (your ring) has no Life\n\n**Keep:** Entropy Vise",
+                       "It is clearly better than Entropy Vise.\n\n**Equip**\n- +72 Life", "**Verdict: Equip**\nEntropy Vise has less Life."):
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown\n\n{answer}\n")
+            self.assertEqual(server.last_advice("Storm Crown"), (f"(2026-12-17 20:18)\n{answer}", "Equip"))
+            self.assertEqual(server.ai_verdict("Entropy Vise"), "Keep" if "**Keep:**" in answer else None, answer)
+            self.assertEqual(server.replaced_advice("Storm Crown", "Entropy Vise") is not None, "**Keep:**" in answer, answer)
+        server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown\n\n**Keep:** Entropy Vise\n\n**Storm Crown**\n**Discard**\n- no Life\n")
+        self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Entropy Vise")], ["Discard", "Keep"])
+
     def test_what_it_said_before_about_a_kept_item(self):
         """It judges anew: its old numbers are only valid as long as the gear is the same."""
         text = json.loads((ROOT / "tests" / "items.json").read_text(encoding="utf-8"))[0]

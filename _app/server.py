@@ -1496,7 +1496,7 @@ def last_advice(name: str) -> tuple[str, str | None]:
         header, _, body = e.partition("\n")
         about = _is_about(header, body, name)
         others = checked_items(header, name, body if about else "")
-        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(body, [name, *others])[name] if about else None
+        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(_with_heading(header, body, name), [name, *others])[name] if about else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
         if name not in e:
@@ -1514,9 +1514,8 @@ def last_advice(name: str) -> tuple[str, str | None]:
             part = f"{head}\n**{verdict}** {rest.lstrip()}"
         elif verdict and not part:  # “**Discard:** all others”
             part = next((z for z in body.splitlines() if (t := ai.FOR_ALL.match(z)) and translation.canonical(t[1]) == verdict), "")
-        if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
+        if (one := _ONE.match(header)) and one[1] == name and (not part or _with_heading(header, body, name) != body):
             part = body  # check of a single item: the whole answer is about this item
-            verdict = translation.canonical(t[1]) if (t := _VERDICT.search(body)) else None
         if not part.strip():
             continue  # name only mentioned in the title, but not judged: look for an older answer
         stamp = header[3:19]
@@ -1535,6 +1534,19 @@ def checked_items(header: str, name: str, body: str = "") -> list[str]:
     return [x for x in (m[1].split(", ") if m else _JUDGED.findall(body)) if x and x != name]
 
 
+_ONE = re.compile(r"## [\d-]+ [\d:]+ · Check: ([^,]+?)(?: · |\s*$)")
+_FIRST = re.compile(rf"^(?:.*?\*\*|#+[\W\d]*)(?:\w[^\n:：*]{{0,38}}[:：]\W*)?(?:{translation.verdict_group(waystones=True)})(?!\w)", re.I | re.M)
+
+
+def _with_heading(header: str, body: str, name: str) -> str:
+    """The answer to a check of a single item can leave out whom its verdict is about. The app has asked for a heading, so it adds that itself: “- Entropy Vise has
+    less Life” below “**Equip**” is a reason then, and no list of items to equip. `name`: the item you want to know something about."""
+    one = _ONE.match(header)
+    if not one or any(ai.section(body, x) for x in {one[1], name}) or not (t := _FIRST.search(body)):
+        return body
+    return f"# {one[1]}\n{body[t.start():]}"
+
+
 def _is_about(header: str, body: str, name: str) -> bool:
     """The answer names the item, or its title does: then “**Discard:** all others” can mean it. Not in a full check, which says that about currency, too."""
     in_title = re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header) and not re.search(" · .+ · Check kept items: ", header)
@@ -1549,6 +1561,7 @@ def replaced_advice(new: str, old: str) -> str | None:
         header, _, body = e.partition("\n")
         if not _is_about(header, body, new):
             continue
+        body = _with_heading(header, body, new)
         others = checked_items(header, new, body)
         verdicts = ai.read_verdicts(body, [new, old, *(x for x in others if x != old)])
         if not verdicts[new]:
