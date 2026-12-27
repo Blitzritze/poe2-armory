@@ -1088,7 +1088,7 @@ def section(text: str, name: str, others: list[str] | tuple = ()) -> str:
     return _verdicts(text, tuple(sorted({name, *others})))[1][name]
 
 
-@functools.lru_cache(maxsize=64)
+@functools.lru_cache(maxsize=256)  # two for every item in the loot
 def _verdicts(text: str, names: tuple[str, ...]) -> tuple[dict[str, str | None], dict[str, str]]:
     """Verdicts and sections. Is remembered: the loot list asks for every single item of an answer, and again after every change."""
     try:

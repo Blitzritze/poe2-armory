@@ -1493,10 +1493,15 @@ def ai_advice(name: str) -> str:
     return last_advice(name)[0]
 
 
+@functools.lru_cache(maxsize=1)  # the loot list asks twice for every item, and the file grows with every answer
+def _answers(history: str) -> tuple[str, ...]:
+    """The answers in ai-history.md, each with its title, the oldest first."""
+    return tuple(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", history, flags=re.M))
+
+
 def last_advice(name: str) -> tuple[str, str | None]:
     """→ statement, verdict"""
-    entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)
-    for e in reversed(entries):
+    for e in reversed(_answers(read(C.ai))):
         header, _, body = e.partition("\n")
         about = _is_about(header, body, name)
         others = checked_items(header, name, body if about else "")
@@ -1584,7 +1589,7 @@ def replaced_advice(new: str, old: str) -> str | None:
     """What the AI says about the equipped item that `new` replaces: its reason if you should keep the old one, otherwise None.
 
     Only the latest answer that judges the new item counts. An older “Keep” for the old item was about something else."""
-    for e in reversed(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)):
+    for e in reversed(_answers(read(C.ai))):
         header, _, body = e.partition("\n")
         if not _is_about(header, body, new):
             continue

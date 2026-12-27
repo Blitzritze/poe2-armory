@@ -55,6 +55,17 @@ class Answers(unittest.TestCase):
                 found = [re.split(r"\s?[:：]\s?", part) for part in server.answer_text(answer).split(" · ")]
                 self.assertEqual(found, [[translation.word(v), f"Item {n}"] for n, v in enumerate(verdicts)])
 
+    def test_the_history_is_taken_apart_once(self):
+        """Twice for every item in the loot: with 60 items and a megabyte of answers this was three quarters of the time the list took."""
+        history = "".join(f"## 2026-12-{day:02} 10:00:00 · Check: Storm Crown\n\n### Storm Crown\n**Keep**\n- better than Old Cap\n\n" for day in range(1, 21))
+        real, seen = re.split, []
+        with (mock.patch.object(server, "read", lambda p: history), mock.patch.object(server, "C", mock.Mock()),
+              mock.patch.object(server.re, "split", lambda rx, text, *a, **k: seen.append(text == history) or real(rx, text, *a, **k))):
+            for _ in range(5):
+                self.assertEqual(server.last_advice("Storm Crown")[1], "Keep")
+                server.replaced_advice("Storm Crown", "Old Cap")
+        self.assertLessEqual(sum(seen), 1)
+
     def test_without_verdicts(self):
         self.assertEqual(server.answer_text("## Next\n1. **Do** this:\n- first `a`"), "Next Do this: first a")
         self.assertEqual(server.answer_text(""), "")
