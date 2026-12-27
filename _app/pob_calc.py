@@ -635,13 +635,18 @@ class Calculator:
             for (key, kind, what), r in self.results.items():
                 if key in results and not r.get("problems"):
                     results[key].append((kind, what, r))
-        # one after the other, so that the page never has to wait for all of it
-        parts = [f"{json.dumps(k)}: {json.dumps({'character': known[k], 'results': results[k]}, ensure_ascii=False)}" for k in keys]
-        data = gzip.compress(f'{{"code": {json.dumps(_code())}, "characters": {{{", ".join(parts)}}}}}'.encode(), 1)
         new = self.file.with_name(self.file.name + ".new")
         try:
             self.file.parent.mkdir(parents=True, exist_ok=True)
-            new.write_bytes(data)
+            # one after the other: the page never has to wait for all of it, and there is never one text with thousands of results in memory
+            with gzip.open(new, "wt", 1, encoding="utf-8") as f:
+                f.write(f'{{"code": {json.dumps(_code())}, "characters": {{')
+                for n, k in enumerate(keys):
+                    f.write(f'{", " if n else ""}{json.dumps(k)}: {{"character": {json.dumps(known[k], ensure_ascii=False)}, "results": [')
+                    for m, r in enumerate(results[k]):
+                        f.write((", " if m else "") + json.dumps(r, ensure_ascii=False))
+                    f.write("]}")
+                f.write("}}")
             with self.lock:
                 if forgotten == self.forgotten:
                     os.replace(new, self.file)
