@@ -650,13 +650,17 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard", "Discard"), text)
 
     def test_long_answers_take_no_time(self):
-        """A search that starts anew at every sign or line takes minutes. The limit is generous, all of them need far less than a second."""
-        names = ["Storm Crown", "Murky Loop"]
-        for text in ("- Storm Crown -" + " " * 20000 + "x", "### " + "A" * 20000 + " Storm Crown\n**Equip**", "**Discard:**\n" + "- Storm Crown\n" * 5000, "### Storm Crown\n" + "**Equip " * 10000,
-                     "Storm Crown is weak\n" * 6000, "**Discard:** nothing\n" + "- Storm Crown is weak\n" * 9000):
-            start = time.perf_counter()
-            ai.read_verdicts(text, names)
-            self.assertLess(time.perf_counter() - start, 3, text[:40])
+        """A search that starts anew at every sign or line takes minutes. An answer of double length must not take much more than double the time, however busy the PC is."""
+        def seconds(text: str) -> float:
+            start = time.process_time()
+            ai.read_verdicts(text, ["Storm Crown", "Murky Loop"])
+            return time.process_time() - start
+        for begin, piece, times, end in (("- Storm Crown -", " ", 10000, "x"), ("### ", "A", 10000, " Storm Crown\n**Equip**"), ("### (", "a", 10000, ") Storm Crown\n**Equip**"), ("### Storm Crown\n", "**Equip ", 5000, ""),
+                                         ("**Discard:**\n", "- Storm Crown\n", 2500, ""), ("", "Storm Crown is weak\n", 3000, ""), ("**Discard:** nothing\n", "- Storm Crown is weak\n", 4500, ""),
+                                         # small models sometimes write the same sign until they are stopped
+                                         ("### ", "-", 8000, "\n**Equip**\n\n### Storm Crown\n**Keep**"), ("### Storm Crown\n**Equip**\n", ".", 8000, "\nMurky Loop"), ("### Storm Crown\n**Equip", " ", 10000, "**\n- Murky Loop is worse")):
+            one, two = (seconds(begin + piece * n + end) for n in (times, 2 * times))
+            self.assertLess(two, 3 * one + .3, f"{begin}{piece} × {times}: {one:.2f} s, twice as many: {two:.2f} s")
 
     def test_a_remark_below_a_verdict(self):
         """A line that only begins with the name of another item is not part of the list. The first one is a real answer: the app showed the kept ring as “Discard”."""
