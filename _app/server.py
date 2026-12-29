@@ -6202,24 +6202,22 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
     place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
     char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
     q = poeitem.quest_bonuses({"quests": char.get("quests", [])})  # without the last sync, this is a new one
+    entered = lambda k: int(d[k]) if d.get(k) is not None else before.get(f"{k}_estimated")  # noqa: E731
     pen = poeitem.penalty(char, place_act)
     uncapped = d.get("resi_uncapped") or d.get("resi") or {}
-    char["other_resi"] = {
-        e: int(uncapped.get(e) or 0) - t.get("res_" + e, 0) - q.get(e, 0) - (pen if e != "chaos" else 0)
-        for e in poeitem.ELEMENTS
-    }
+    known = {e: t.get("res_" + e, 0) + q[e] + (pen if e != "chaos" else 0) for e in poeitem.ELEMENTS}
+    char["other_resi"] = {e: int(uncapped[e]) - known[e] if uncapped.get(e) is not None else (char.get("other_resi") or {}).get(e, 0) for e in poeitem.ELEMENTS}
     if d.get("level"):
         char["level"] = int(d["level"])
     if d.get("act"):
         char["act"] = int(d["act"])
     char["sync"] = {
-        "time": now(), "place_act": place_act, "level": char["level"], "life": int(d.get("life") or 0),
-        "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
+        "time": now(), "place_act": place_act, "level": char["level"], **{k: entered(k) for k in ("life", "es", "mana", "spirit")},
         "life_from_gear": t["life_eq"], "enchants": True,
         "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
         "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit", *poeitem.ATTRS)}, "unknown_rewards": campaign.unknown_rewards(char.get("quests", [])),
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
-        "resi_uncapped": {e: int(uncapped.get(e) or 0) for e in poeitem.ELEMENTS},
+        "resi_uncapped": {e: known[e] + char["other_resi"][e] if before or uncapped.get(e) is not None else None for e in poeitem.ELEMENTS},
         "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
         **{k: int(d[k]) for k in ("armour_pct", "evasion_pct", "block_pct", "armour", "evasion") if d.get(k) is not None},
         **({"source": d["source"]} if d.get("source") else {}),
@@ -6751,9 +6749,10 @@ class Handler(BaseHTTPRequestHandler):
                 char = sync_character(d)
                 a = char["sync"]
                 there = a.get("place") or ("Endgame" if a["place_act"] >= poeitem.LAST_ACT else f"Act {a['place_act']}")
+                shown = lambda x: "?" if x is None else x  # noqa: E731
                 add_to_history(f"Synced with the character panel: level {a['level']}, {there}, "
-                               f"{a['life']} Life, Str/Dex/Int {a['str']}/{a['dex']}/{a['int']}, resistances (uncapped) "
-                               + "/".join(str(a["resi_uncapped"][e]) for e in poeitem.ELEMENTS))
+                               f"{shown(a['life'])} Life, Str/Dex/Int {a['str']}/{a['dex']}/{a['int']}, resistances (uncapped) "
+                               + "/".join(str(shown(a["resi_uncapped"][e])) for e in poeitem.ELEMENTS))
                 return self._json({"ok": True, "char": char})
             if u == "/api/goals":
                 with LOCK:

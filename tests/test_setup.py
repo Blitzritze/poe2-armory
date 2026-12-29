@@ -56,13 +56,20 @@ class Setup(unittest.TestCase):
         self.assertRegex(self.step("character_panel")["info"], r"^Synced \d\d\.\d\d\. \d\d:\d\d at level \d+$")
 
     def test_an_empty_resistance_of_the_character_panel(self):
-        """The Character tab sends null for a field that you have emptied, the setup 0."""
-        values = {"level": 40, "str": 50, "dex": 40, "int": 120, "life": 900, "es": None, "mana": None, "spirit": None}
-        resi = {"fire": 40, "cold": 30, "lightning": None, "chaos": None}
-        empty = server.sync_character({**values, "resi_uncapped": resi})
-        zero = server.sync_character({**values, "resi_uncapped": {e: v or 0 for e, v in resi.items()}})
-        self.assertEqual(empty["other_resi"], zero["other_resi"])
-        self.assertEqual(empty["sync"]["resi_uncapped"], {"fire": 40, "cold": 30, "lightning": 0, "chaos": 0})
+        """The page sends null for a field without a number. It counted as 0, and the app warned of 0% Lightning Resistance. It means that you do not know it:
+        what the app had stays, and before the first time it is unknown."""
+        values = {"level": 40, "str": 50, "dex": 40, "int": 120, "life": 900, "es": 0, "mana": 300, "spirit": 60}
+        shown = lambda: (z := server.state()["calculated"], [z["resi"][e]["uncapped"] for e in ("fire", "cold", "lightning", "chaos")], [z[f"{k}_estimated"] for k in ("life", "es", "mana", "spirit")])[1:]  # noqa: E731
+        server.sync_character({**values, "resi_uncapped": {"fire": 40, "cold": 30, "lightning": 20, "chaos": 10}})
+        self.assertEqual(shown(), ([40, 30, 20, 10], [900, 0, 300, 60]))
+        some = server.sync_character({**values, "life": 950, "mana": None, "spirit": None, "resi_uncapped": {"fire": 45, "cold": 30, "lightning": None, "chaos": None}})
+        self.assertEqual(shown(), ([45, 30, 20, 10], [950, 0, 300, 60]))
+        self.assertEqual(some["sync"]["resi_uncapped"], {"fire": 45, "cold": 30, "lightning": 20, "chaos": 10})
+        c = server.read_char()
+        server.write_json(server.C.character, {**{k: v for k, v in c.items() if k not in ("sync", "other_resi")}, "base_attributes": {}})
+        first = server.sync_character({**values, "life": None, "resi_uncapped": {"fire": 45, "cold": 30, "lightning": None, "chaos": 10}})
+        self.assertEqual((first["sync"]["life"], first["sync"]["resi_uncapped"]["lightning"], first["other_resi"]["lightning"]), (None, None, 0))
+        self.assertIsNone(shown()[1][0], "never 0 Life")
 
     def test_only_the_character_is_required(self):
         """Quests, tree and maps work without gear, and the comparison works without a build."""

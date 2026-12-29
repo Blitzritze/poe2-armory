@@ -431,7 +431,7 @@ function setupPanel(w) {
   const { act } = SETUP.st.character;
   return { level: w('level'), act, place: SETUP.place, place_act: SETUP.placeAct || act, str: w('str'), dex: w('dex'), int: w('int'),
     life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
-    resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
+    resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f)])),
     use_image: !!SETUP.source };
 }
 
