@@ -189,7 +189,7 @@ html[data-theme="modern"] .kept-reason { border-left-color: rgba(var(--a-rgb), .
 html[data-theme="modern"] .kept-title { font: 650 12px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
 html[data-theme="modern"] .kept-name { font-weight: 650; font-size: 15.5px; }
 html[data-theme="modern"] .quests label.quest-here { background: rgba(var(--a-rgb), .1); box-shadow: inset 2px 0 0 var(--a); border-radius: 8px; }
-html[data-theme="modern"] .done { color: #6b6b76; }
+html[data-theme="modern"] .done { color: #80808c; }
 html[data-theme="modern"] .camp-large { font: 650 20px var(--m-title); color: var(--m-white); }
 html[data-theme="modern"] .camp-head b { font-family: var(--m-title); color: var(--m-white); }
 

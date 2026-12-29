@@ -1,7 +1,7 @@
 /* PoE 2 Armory – look inspired by the interface of the game */
 :root { --line: #3a3022;
   --bg: #0a0806; --stone: #1a1510; --stone2: #231c15; --bronze: #6b5436; --bronze-light: #a8854e; --gold: #d9b36a;
-  --text: #c8bda9; --quiet: #7d7262; --white: #e8e1d3;
+  --text: #c8bda9; --quiet: #918573; --white: #e8e1d3;
   --normal: #c8c8c8; --magic: #8888ff; --rare: #ffff77; --unique: #af6025; --currency: #aa9e82; --gem: #1ba29b;
   --aug: #8888ff; --fractured: #a29162; --desecrated: #b981dc; --crafted: #b4b4ff; --rune: #8fb6ff;
   --good: #7cc47e; --bad: #e05a5a; --warn: #e2a644;
@@ -180,7 +180,7 @@ main { padding: 26px 22px 50px; }
 .tt-rune { color: var(--rune); } .tt-skill { color: #c8c8c8; } .tt-fractured { color: var(--fractured); font-style: italic; }
 .tt-socket { color: #9fd5ff; letter-spacing: 2px; }
 .tag { font-size: 10px; color: #6f6758; border: 1px solid #3a3226; border-radius: 2px; padding: 0 4px; margin-left: 5px; vertical-align: 1px; white-space: nowrap; }
-.range { color: #66604f; font-size: 11px; }
+.range { color: #888069; font-size: 11px; }
 
 /* Build overview below the windows (in the style of a large tooltip) */
 .build { max-width: 1784px; margin: 30px auto 0; text-align: left; }
