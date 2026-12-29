@@ -5,6 +5,48 @@ What has changed for players, newest version first. The app shows this text befo
 <!-- For every version: ## 1.2.3 (2026-12-31), a short text if there is something to say, then any of
 ### Important, ### New, ### Changed, ### Fixed, ### Known issues with a list. Other headings are not shown. -->
 
+## 1.17.0 (2026-12-29)
+
+For this version, the whole app was checked once from start to end, feature by feature and in all ten languages. Most of what was found is small, but some of it was not. The most important corrections come first.
+
+### Important
+
+- The app loads the game data once more after this update. You can go on using it meanwhile, the old data stays until the new one is there
+
+### New
+
+- **Runic Ward** is part of the comparison of two items. It has a row of its own and counts as much as Energy Shield
+- **All dangerous waystone modifiers have a rating**, also the desecrated ones such as “deal no damage for 3 out of every 10 seconds”. If the app does not know a modifier, it says so instead of calling the waystone fine
+- **Ascendancy:** you only get it in act 2, when the setup is long finished. The app now takes it from the game log at your next level-up. **Edit character** under **More** in the Character tab changes it by hand, together with the name, class, act and game mode
+
+### Fixed
+
+- **Setting up an AI:** whoever had no AI yet could not set one up in the app. The buttons to install one, sign in and choose it were hidden, in the settings and in the setup
+- **Updates:** if an update does not work, the app now says why and lets you try again. After a full disk, a PC that was switched off or a new version that does not start, you still have one complete version
+- **Resistances:** comparing an item in the endgame took another 10% off. Values you enter count for the act they are from, and the app knows the towns of the last acts
+- **Copied items are no longer lost** on a full disk, after a power failure or if the connection breaks off while the app is loading the language of your game. If an item cannot be saved, the app says so. One item with an unusual modifier no longer hides the whole loot list
+- **Levels of your skills** count every line of your gear that raises them, only the weapons of one set, and what a corruption has changed
+- **Passive tree:** Witchhunter, Abyssal Lich and passives that are different for your class are right. Passives that need others are only suggested when you can take them, and free ascendancy passives cost nothing
+- **Following the game log:** points and quests are no longer left out after points without a connection, after two quests within an hour or after a level-up of somebody in your party
+- **Crafting on staves and wands** only lists modifiers that this base can get, so the chances fit as well. A modifier from a bone or an essence rules out others of its group
+- **Wrong modifiers for bucklers:** for a day after the patch, poe2db.tw had modifiers of weapons on that page. Whoever loaded the data then kept them. They are gone after this update
+- **Search strings** find the skill of a wand, sceptre or staff and modifiers that the game writes in two ways, and light up fewer wrong items. The search builder knows the modifiers of Bloodvials. A string from somewhere else is kept whole, also beyond 250 characters
+- **Market offers:** for a currency you have never copied in Stash mode, the app says that the stock is unknown. It used to count as “you have none”, so the AI advised against every offer
+- **Comparison:** extra damage and slower casting count, and so do implicit, fractured and desecrated lines of items copied without Alt. For builds that only cast or only use minions, the damage of the weapon no longer counts
+- **Damage numbers** also appear with items that make runes stronger, for a new character without gear and after a quest that you only ticked off. **Would add damage** names the support that has to go, and also has something for a free socket
+- **Verdicts of the AI** are read far more reliably, in every language and however the answer is written. The message on top of the game names every item, and an answer always goes to the character you asked for
+- **What killed me?** notices a window that lies on a bar, reads very small windows and shows the death from an older screenshot instead of the latest one
+- **Map tracker:** 22 more maps start the timer, and a map keeps its name after a restart
+- **Overlay:** it opens with exactly the key you pressed, also on German and French keyboards. The quest tracker is always on a screen you can see
+- **Keyboard and screen reader:** every switch can be reached with Tab, and every button has a name
+- **Setup and characters:** a character that was refused no longer blocks its name. Build files keep their weapon sets, and Olroth's Conviction and Enervation are read
+- **Documents in OneDrive:** the app finds the language and the keys of the game there as well
+- **Words of your game:** names in answers of the AI, currencies, tiers, quests, rewards and maps are called as in the game, and one thing has one name in all ten languages
+- **Narrow and low windows:** far less sticks out or is cut off
+- **If something cannot be saved,** the switch or the number goes back to what is really stored, and the app says why
+- **The page stays usable** while pictures and texts are being loaded, and what you have just clicked no longer disappears for a moment
+- **Ollama** ends with the app if the app has started it, and a model whose download broke off is no longer called ready
+
 ## 1.16.0 (2026-12-24)
 
 ### New
