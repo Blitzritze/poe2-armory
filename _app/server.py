@@ -3845,6 +3845,12 @@ def weapon_skill(equip: dict) -> str:
     return f"Basic attack ({w['name']})"
 
 
+def support_families(name: str, text: str) -> set[str]:
+    """The categories of a support, some have two. In the game a skill takes only one support of each, so another tier takes the place of the old one."""
+    m = re.search(r"^Category: (.+)$", text, re.M)
+    return {gem_norm(name), *(gem_norm(x) for x in (m[1].split(",") if m else ()))}
+
+
 def record_gem(item: dict, text: str) -> str:
     """Skill gem: create or update a group and remember it as the target. Support: goes to the target group.
     After a skill has been copied (again), the supports that follow replace its old ones."""
@@ -3860,7 +3866,8 @@ def record_gem(item: dict, text: str) -> str:
                 return "not assigned: copy the skill first"
             if z.get("new"):
                 group["supports"] = []
-            group["supports"] = [s for s in group["supports"] if s["name"] != item["name"]]
+            families = support_families(item["name"], text)
+            group["supports"] = [s for s in group["supports"] if not families & support_families(s["name"], s["text"])]
             group["supports"].append({"name": item["name"], "text": text, "recorded": now()})
             target = f"Support for {z['name']}"
         else:

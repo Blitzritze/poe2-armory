@@ -94,6 +94,19 @@ class Copying(unittest.TestCase):
         group = next(s for s in server.read_skills()["skills"] if s["name"] == "Contagion")
         self.assertEqual([s["name"] for s in group["supports"]], ["Unleash"])
 
+    def test_another_tier_of_a_support(self):
+        """Copied without its skill it stood next to the old one. The game only takes one support of a category, and some have two."""
+        def support(name, category=None):
+            return SUPPORT.replace("Unleash", name).replace("Support, Spell", "Support, Spell" + (f"\r\nCategory: {category}" if category else ""))
+        server.STATUS["gem_mode"] = True
+        self.copy(GEM)
+        for name, category, there in (("Rapid Casting I", "Rapid Casting", ["Rapid Casting I"]), ("Magnified Area I", "Increased Area of Effect", ["Rapid Casting I", "Magnified Area I"]),
+                                      ("Rapid Casting II", "Rapid Casting", ["Magnified Area I", "Rapid Casting II"]), ("Vorana's Siege", "Seal, Increased Area of Effect", ["Rapid Casting II", "Vorana's Siege"]),
+                                      ("Rapid Casting III", None, ["Vorana's Siege", "Rapid Casting III"])):  # a text without the line
+            self.copy(support(name, category))
+            group = next(s for s in server.read_skills()["skills"] if s["name"] == "Contagion")
+            self.assertEqual([s["name"] for s in group["supports"]], there)
+
     def test_other_languages_do_not_hold_up_the_clipboard(self):
         """A German item waits for its translation in a queue, the next items are saved at once."""
         german = "Gegenstandsklasse: Ringe\r\nSeltenheit: Selten\r\nPest-Griff\r\nSaphirring\r\n--------\r\nGegenstandsstufe: 38"

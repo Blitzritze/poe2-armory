@@ -179,7 +179,7 @@ Keep this table up to date and push it with every group. State: open, done, gone
 | 32. Rune with two lines | done | | |
 | 35. Empty first weapon set | done | | |
 | 36. Passives to give up | done | | |
-| 40. Another tier of a support | open | | |
+| 40. Another tier of a support | done | | |
 | 43. “What next?” and ascendancy points | open | | |
 | 46. Editor of the tree | open | | |
 | 47. Many changes without closing the tree | open | | |
