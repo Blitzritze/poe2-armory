@@ -803,8 +803,8 @@ class Copying(unittest.TestCase):
     def test_settings_of_the_game_in_onedrive(self):
         """Windows often keeps Documents in OneDrive. The build files and screenshots of the game were found there, its settings were not."""
         documents = self.dir / "OneDrive" / "Documents"
-        program = (f"import contextlib, sys, types; sys.path.insert(0, {str(ROOT / '_app')!r}); registry = sys.modules['winreg'] = types.ModuleType('winreg'); registry.HKEY_CURRENT_USER = 0; "
-                   "registry.OpenKey = lambda *a: contextlib.nullcontext(); registry.QueryValueEx = lambda h, name: (sys.argv[1] if name == 'Personal' else 'elsewhere', 1); "
+        program = (f"import sys, types; from unittest import mock; sys.path.insert(0, {str(ROOT / '_app')!r}); registry = sys.modules['winreg'] = types.ModuleType('winreg'); registry.HKEY_CURRENT_USER = 0; "
+                   "registry.OpenKey = lambda *a: mock.MagicMock(); registry.QueryValueEx = lambda h, name: ({'Personal': sys.argv[1], 'ProxyEnable': 0}.get(name, 'elsewhere'), 1); "
                    "import server; print(server.GAME_SETTINGS); print(server.build_folder())")
         r = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", program, str(documents)], capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.stdout.splitlines(), [str(documents / "My Games" / "Path of Exile 2" / name) for name in ("poe2_production_Config.ini", "BuildPlanner")], r.stderr)
