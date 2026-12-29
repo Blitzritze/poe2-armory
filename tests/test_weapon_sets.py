@@ -1,4 +1,5 @@
 """Two weapons, weapon sets and what goes into which hand. Run: python -m unittest discover tests"""
+import re
 import sys
 import tempfile
 import unittest
@@ -104,10 +105,14 @@ class Sets(unittest.TestCase):
                 said = [*v["notes"], *(w for x in v["variants"] for w in x["warnings"])]
                 self.assertEqual(sum("two-handed" in w or "with a bow" in w for w in said), int(impossible or new == "Quivers"), "it is said once")
         self.assertEqual(poeitem.compare(item("Targes"), {"weapon": staff}, CHAR)["other_slots"], ["offhand2"], "in the other weapon set it is possible")
+        for cl in ("Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", MACE2, "Two Hand Swords", "Two Hand Axes"):  # every class of the game that needs both hands
+            self.assertTrue(poeitem.no_place(item("Targes"), {"weapon": item(cl)}, 1, "offhand"), cl)
+            self.assertIsNone(poeitem.with_item({"weapon": wand, "offhand": item("Targes")}, "weapon", item(cl))["offhand"], cl)
         self.assertEqual(poeitem.no_place(staff, {"weapon": wand}, 1, "weapon"), "")
         together = poeitem.pairs(item("Targes"), {"weapon": staff}, CHAR, [(wand, "kept item")])
         self.assertIn("Equip", ai.allowed_verdicts(poeitem.comparison_text(item("Targes"), poeitem.compare(item("Targes"), {"weapon": staff}, CHAR), together)), "with a wand it is possible")
         page = (Path(poeitem.__file__).parent / "static/app.js").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"'([^']+)'", re.search(r"const TWO_HANDED = \[(.*?)\]", page)[1])), poeitem.TWO_HANDED, "the page shows the weapon in both hands")
         self.assertEqual(page.count("va.impossible") + page.count("best.impossible"), 3, "no button in the loot and at the kept items")
 
     def test_a_pair_instead_of_a_two_handed_weapon(self):
@@ -164,6 +169,29 @@ class Sets(unittest.TestCase):
             r = {x["attr"]: x["needs"] for x in poeitem.calculate({"weapon": item(MACE2, needs="Level 20, 30 Str")}, CHAR)["requirements"]}
         self.assertEqual(r, {"level": 20, "str": 90})
 
+    def test_life_from_strength_is_named_as_it_counts(self):
+        """With Giant's Blood 10 Strength give 10 Life, and next to it stood “incl. 2× Str”. In a question to the AI as well."""
+        for names, label, life in ((set(), "Life (incl. 2× Str)", 20), ({"Giant's Blood"}, "Life (incl. 1× Str)", 10)):
+            with mock.patch.object(poeitem, "allocated", lambda: names):  # noqa: B023 - used right away
+                d = poeitem.compare(item("Gloves", mod="+10 to Strength"), {}, CHAR)["variants"][0]["deltas"][0]
+            self.assertEqual((d["key"], d["label"], d["delta"]), ("life_eq", label, life))
+
+    def test_passives_that_lift_requirements(self):
+        """“Ignore Attribute Requirements to equip Gloves” and “Attribute Requirements of Gems can be satisfied by your highest Attribute”"""
+        char = {**CHAR, "base_attributes": {"str": 50, "dex": 90, "int": 50}, "_gems": [{"name": "Entangle", "requirements": {"level": 10, "int": 80}}]}
+        gloves = item("Gloves", needs="Level 41, 80 Str")
+        missing = lambda *names: self.missing(names, {"gloves": gloves}, char)  # noqa: E731
+        self.assertEqual(missing(), {("gloves", "level"), ("gloves", "str"), ("gem", "int")})
+        self.assertEqual(missing("Way of the Stonefist"), {("gloves", "level"), ("gem", "int")})
+        self.assertEqual(missing("Adaptive Capability"), {("gloves", "level"), ("gloves", "str")})
+        with mock.patch.object(poeitem, "allocated", lambda: {"Way of the Stonefist"}):
+            self.assertEqual(poeitem.compare(item("Gloves", needs="Level 20, 80 Str"), {}, char)["variants"][0]["warnings"], [])
+            self.assertEqual(len(poeitem.compare(item("Boots", needs="Level 20, 80 Str"), {}, char)["variants"][0]["warnings"]), 1)
+
+    def missing(self, names, equip: dict, char: dict) -> set:
+        with mock.patch.object(poeitem, "allocated", lambda: set(names)):
+            return {(x["slot"], x["attr"]) for x in poeitem.calculate(equip, char)["requirements"] if not x["ok"]}
+
     def test_two_weapons_count_as_their_average(self):
         one, two = item(SWORD, damage="10-20"), item(SWORD, damage="30-40")
         self.assertEqual([poeitem.total({"weapon": a, "offhand": b})["dps"] for a, b in ((one, None), (one, two), (one, item("Targes")))], [15, 25, 15])
@@ -180,6 +208,9 @@ class Sets(unittest.TestCase):
         x = poeitem.other_sets(worn, CHAR)[0]
         self.assertEqual([(m["slot"], m["needs"], m["has"]) for m in x["missing"]], [("weapon2", 80, 50), ("boots", 65, 50)])
         self.assertEqual(poeitem.other_sets({"weapon": item(SWORD)}, CHAR), [])
+        char = {**CHAR, "_gems": [{"name": n, "requirements": {"dex": need}} for n, need in (("Snipe", 60), ("Barrage", 90))]}
+        x = poeitem.other_sets({"weapon": item(SWORD, mod="+20 to Dexterity"), "weapon2": item(BOW)}, char)[0]
+        self.assertEqual([(m["name"], m["needs"], m["has"]) for m in x["missing"]], [("Snipe", 60, 50)])  # Barrage cannot be used in the first set either
 
 
 class Setup(unittest.TestCase):

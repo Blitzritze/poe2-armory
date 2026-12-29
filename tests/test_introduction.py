@@ -84,7 +84,8 @@ class Profile(unittest.TestCase):
         for p in (mock.patch.object(server, "BASE", self.base), mock.patch.object(server, "C", server.Paths(self.base / "A")), mock.patch.object(server, "APP_DIR", self.base / "_app"),
                   mock.patch.object(ai, "settings_file", lambda: self.base / "armory-settings.json"), mock.patch.object(ai_accounts, "missing", lambda a, fresh=False: self.ai),
                   mock.patch.dict(server.OVERLAY, overlay), mock.patch.dict(server.EXAMPLE), mock.patch.dict(server.STATUS), mock.patch.object(server, "dictionary", lambda: None),
-                  mock.patch.dict(server._EXAMPLE, of=None, paths=None, tracker_until=0), mock.patch.object(server, "EXAMPLE_DIR", self.base / "example")):
+                  mock.patch.dict(server._EXAMPLE, of=None, paths=None, tracker_until=0), mock.patch.object(server, "EXAMPLE_DIR", self.base / "example"),
+                  *(mock.patch.object(x, "OFFLINE", True) for x in (server, server.tree, server.images))):  # otherwise the passive tree and the pages of skills are loaded, and into the folder of the app
             p.start()
             self.addCleanup(p.stop)
 
@@ -236,6 +237,11 @@ class ExampleCharacter(Profile):
     def files(self):
         return {p.relative_to(self.base).as_posix(): p.read_bytes() for folder in (self.base / "A", self.base / "_app") for p in folder.rglob("*") if p.is_file()}
 
+    def test_it_is_where_the_tour_says(self):
+        """Whoever plays while the tour is open saw the quests of the place marked where their own character was."""
+        with mock.patch.dict(server.STATUS, area="Jungle Ruins"):
+            self.assertEqual([self.ask("/api/state", example=x)["status"]["area"] for x in (True, False)], [server.introduction.AREA, "Jungle Ruins"])
+
     PAGES = ("/api/state", "/api/drops", "/api/craft", "/api/campaign", "/api/tracker", "/api/endgame", "/api/notes", "/api/archive", "/api/skills", "/api/tree",
              "/api/pob-calc", "/api/pob-calc/tree", "/api/pob-calc/skills", "/api/pob-calc/wanted")
 
@@ -310,6 +316,15 @@ class ExampleCharacter(Profile):
         skills = {s["name"] for s in json.loads((introduction.EXAMPLE / "skills.json").read_text(encoding="utf-8"))["skills"]}
         self.assertLessEqual({s["name"] for s in introduction.numbers("pob_wanted")["skills"]}, skills)
 
+    def test_the_page_can_read_the_recorded_numbers(self):
+        """They are written down once and not made anew with the app. After a change of their form the tour had no numbers for the skills."""
+        skills = introduction.numbers("pob_supports")["skills"]
+        shown = Page.run_page(self, "pob-more.js", ["pobTotal", "pobBetter"], """
+            const L = (x, ...w) => (Array.isArray(x) ? String.raw({ raw: x }, ...w) : x), esc = x => x, G = esc, percentSpan = x => `+${x}%`, pobSide = () => [];
+            return pobBetter(given.filter(o => o.effect)).replace(/<[^>]+>/g, '');""", *([{k: o[k] for k in ("name", "effect", "replaces", "guide")} for o in s["others"]] for s in skills.values()))
+        self.assertEqual([sum(bool(o["effect"]) for o in s["others"]) for s in skills.values()], [t.count(" · ") + 1 if t else 0 for t in shown])
+        self.assertTrue(any("(instead of " in t for t in shown), "one takes the place of another")
+
     def test_it_has_always_just_played(self):
         now = datetime(2027, 3, 5, 9, 30)
         folder = introduction.build(self.base / "later", now)
@@ -358,7 +373,7 @@ class Steps(Page):
         const TOUR = given.tour ? { from: '' } : null;
         const element = q => ({ textContent: q, outerHTML: '', nextElementSibling: { outerHTML: '' }, closest: () => null, classList: { contains: c => (c === 'active' ? q === '#tab-' + open : false) }, click: () => { open = q.match(/data-tab="(\w+)"/)[1]; log.push('click ' + open); } });
         const window = {}, document = { documentElement: { classList: { contains: () => !!given.overlay } }, hasFocus: () => given.focus !== false, querySelector: () => given.dialog || null, addEventListener: () => {},
-            createElement: () => ({ addEventListener: () => {}, showModal: () => {}, remove: () => {} }), body: { append: () => {} } };
+            createElement: () => ({ addEventListener: () => {}, setAttribute: () => {}, showModal: () => {}, remove: () => {} }), body: { append: () => {} } };
         const api = async (path, d) => { if (path === '/api/loading') return { parts: [], running: false }; log.push(d || path); return INTRO.state; };
         const page = new Function('L', '$', '$$', 'window', 'document', 'S', 'esc', 'api', 'given', 'TOUR', code + `
             INTRO.state = { active: [], new: [], examples: [], ...given.state };

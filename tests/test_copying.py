@@ -1,4 +1,5 @@
 """Copying items in the game: what goes where, copying the same item again, and keeping what you take off. The clipboard is simulated."""
+import io
 import json
 import shutil
 import sys
@@ -7,6 +8,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
@@ -125,6 +127,9 @@ class Copying(unittest.TestCase):
         server.STATUS["stash_mode"] = True
         self.copy(ORBS)
         self.assertEqual((self.loot(), server.read_stash()["items"]["Exalted Orb"]["amount"]), ([], 7))
+        for typed, stored in ((12, 12), (0, 0), (-5, 0)):  # by hand: less than nothing is nothing
+            server.set_stash("Exalted Orb", typed)
+            self.assertEqual(server.read_stash()["items"]["Exalted Orb"]["amount"], stored)
 
     def test_an_error_does_not_stop_the_logger(self):
         new_drop, server.new_drop = server.new_drop, lambda text: 1 / 0
@@ -134,6 +139,76 @@ class Copying(unittest.TestCase):
             server.new_drop = new_drop
         self.assertEqual((self.copy(ITEMS[1]), len(self.loot())), ("Drops", 1))
 
+    def test_an_item_that_cannot_be_saved(self):
+        """On a full disk a copied item was gone, and only the log knew about it."""
+        def full(*_):
+            raise OSError(28, "No space left on device", "drops.txt")
+        old, server.append = (server.append, server.STATUS.get("note")), full
+        try:
+            self.copy(ITEMS[0])
+            note = server.STATUS["note"] or {}
+        finally:
+            server.append, server.STATUS["note"] = old
+        self.assertEqual((self.loot(), note.get("title"), note.get("text")), ([], "Item not saved", "No space left on device"))
+
+    def test_a_log_that_cannot_grow(self):
+        """On a full disk the line for the log failed as well. The loop ended with it, and nothing was recorded until the next start."""
+        class Disk(io.RawIOBase):
+            full = True
+
+            def writable(self):
+                return True
+
+            def write(self, data):
+                if self.full:
+                    raise OSError(28, "No space left on device")
+                return len(data)
+
+        def on_disk(f, mode="r", **k):
+            if Path(f).name != "armory.log":
+                return open(f, mode, **k)
+            file = io.BufferedWriter(disk)
+            return file if "b" in mode else io.TextIOWrapper(file, encoding="utf-8", line_buffering=True)
+
+        disk = Disk()
+        with mock.patch.multiple(sys, stdout=None, stderr=None), mock.patch.object(server, "APP_DIR", self.dir), mock.patch.dict(server.STATUS, {"note": None}), \
+                mock.patch.object(server, "open", on_disk, create=True):
+            server.output_to_file()
+            with mock.patch.object(server, "append", side_effect=OSError(28, "No space left on device")):
+                self.copy(ITEMS[0])
+            title = (server.STATUS["note"] or {}).get("title")
+            server.translation.problem(ValueError("x"), "/api/state")
+            self.assertEqual((title, self.copy(ITEMS[1]), len(self.loot())), ("Item not saved", "Drops", 1))
+            print("a long line " * 1000, flush=True)
+            disk.full = False
+
+    def test_a_log_in_use_does_not_stop_the_start(self):
+        """Windows neither renames nor opens a file that another program holds. While an older Armory was running, a second start could end without a word."""
+        log, really = self.dir / "armory.log", open
+        log.write_bytes(b"x" * 2_000_001)
+
+        def in_use(*a, **k):
+            raise PermissionError(13, "in use")
+
+        def opened(f, *a, **k):
+            return in_use() if Path(f) == log else really(f, *a, **k)
+        for what, patch in (("renaming", mock.patch.object(Path, "replace", in_use)), ("opening", mock.patch.object(server, "open", opened, create=True))):
+            with self.subTest(what), mock.patch.multiple(sys, stdout=None, stderr=None), mock.patch.object(server, "APP_DIR", self.dir), patch:
+                server.output_to_file()
+                print("one more line")
+                sys.stdout.close()
+                self.assertIn(b"one more line", (log if what == "renaming" else log.with_name("armory.old.log")).read_bytes()[-20:])
+
+    def test_an_item_that_is_saved_although_something_else_fails(self):
+        """The list of the map or the loot could not be written: “Item not saved” was wrong then."""
+        for mode, text, name, fails, saved in ((None, ITEMS[0], "Cerulean Sombre Gloves of Triumph", "map_death_or_item", self.loot), ("stash_mode", ORBS, "Exalted Orb", "take_from_loot", lambda: list(server.read_stash()["items"])),
+                                               ("gem_mode", GEM, "Contagion", "take_from_loot", lambda: [s["name"] for s in server.read_skills()["skills"]])):
+            server.write_json(server.C.stash, {"items": {}})
+            with self.subTest(mode), mock.patch.object(server, fails, side_effect=OSError(28, "No space left on device")) as failed, \
+                    mock.patch.dict(server.STATUS, {"note": None, "last": None, **({mode: True} if mode else {})}):
+                self.copy(text)
+                self.assertEqual((failed.called, server.STATUS["last"]["name"], name in saved(), server.STATUS["note"]), (True, name, True, None))
+
     def test_keep_mode(self):
         self.copy(ITEMS[0])
         server.STATUS["keep_mode"] = True
@@ -141,6 +216,28 @@ class Copying(unittest.TestCase):
         self.assertEqual((self.loot(), self.kept()), (["Exalted Orb"], [poeitem.parse(ITEMS[0])["name"], "Gale League"]))
         self.copy(ITEMS[2].replace("+30(30-49) to Stun Threshold", "+44(30-49) to Stun Threshold"))
         self.assertEqual((server.STATUS["last"]["target"], len(self.kept())), ("Kept, updated", 2), "crafted on it: the entry is updated")
+
+
+class Kept(unittest.TestCase):
+    """The list of kept items, without the game."""
+
+    def setUp(self):
+        self.old, self.dir = server.C, Path(tempfile.mkdtemp())
+        server.C = server.Paths(self.dir / "B")
+        server.C.dir.mkdir()
+
+    def tearDown(self):
+        server.C = self.old
+        shutil.rmtree(self.dir)
+
+    def test_the_same_item_is_there_once(self):
+        """You copy a kept item again and click “Keep” in the loot, or you put it on and take it off."""
+        server.keep(ITEMS[0], "**Keep**: for Act 4", id_="1")
+        server.keep(ITEMS[2], "", id_="2")
+        server.keep(ITEMS[0], "", id_="3")
+        self.assertEqual([(a["id"], a["reason"]) for a in server.read_kept()], [("2", ""), ("3", "**Keep**: for Act 4")], "the reason stays")
+        server.keep(ITEMS[0], "**Keep**: for Act 5", id_="4")
+        self.assertEqual([a["reason"] for a in server.read_kept()], ["", "**Keep**: for Act 5"])
 
 
 class Replaced(unittest.TestCase):
@@ -165,6 +262,32 @@ class Replaced(unittest.TestCase):
         self.assertEqual(server.replaced_advice("New Ring", "Other Belt"), "(2026-12-19 10:00)\n**Keep**: base")
         self.assertIsNone(server.replaced_advice("New Ring", "Junk Cap"))
         self.assertIsNone(server.replaced_advice("New Ring", "Never Mentioned"))
+        self.answers("### New Ring\n**Equip**\n- 生命 +72\n\n**Keep：** Old Ring（冰冷抗性較高（第四章）），Other Belt（備用）")  # the signs of a Chinese or Japanese answer
+        self.assertEqual([server.replaced_advice("New Ring", x) for x in ("Old Ring", "Other Belt")], ["(2026-12-19 10:00)\n**Keep**: 冰冷抗性較高（第四章）", "(2026-12-19 10:00)\n**Keep**: 備用"])
+
+    def test_the_reason_is_the_one_for_keeping_it(self):
+        """The first bracket behind the name can be one of the reasons for the new ring."""
+        why, equip = "cold resistance for Act 4", "### New Ring\n**Equip**\n- +72 Life"
+        for text in (f"### New Ring\n**Equip** instead of Old Ring (12 Life, 20% Fire Resistance)\n\n**Keep:** Old Ring ({why})", f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:** Old Ring ({why})",
+                     f"{equip}\n- Ersetzt Old Ring (Ring 1)\n\n**Aufheben:** Old Ring ({why})", f"{equip}\n- better than Old Ring (only 12 Life)\n\n### Old Ring\n**Keep**\n- {why}", f"{equip}\n\n### Old Ring (Ring 1)\n**Keep**\n- {why}",
+                     f"{equip}\n\n### Old Ring\n**Keep** – {why}\n\n**Discard:** all others", f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:**\n- Old Ring ({why})", f"{equip}\n\n**Old Ring** (Ring 1)\n**Keep**\n- {why}",
+                     f"{equip}\n- Old Ring (only 12 Life) is weaker\n\n**Keep:** Other Belt (base), Old Ring ({why})\n\n**Next steps:** put on New Ring instead of Old Ring (Ring 1)."):
+            with self.subTest(text):
+                self.answers(text)
+                self.assertIn(server.replaced_advice("New Ring", "Old Ring"), [f"(2026-12-19 10:00)\n**Keep**: {x}{why}" for x in ("", "- ")])
+        self.answers(f"{equip}\n- better than Old Ring (only 12 Life)\n\n**Keep:**\n- Old Ring: {why}\n- Other Belt: a good base")
+        self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), f"(2026-12-19 10:00)\n**Keep**: Old Ring: {why}")
+
+    def test_where_it_is_worn_is_no_reason(self):
+        """“**Keep:** Old Ring (Ring 1) – …” showed “Ring 1” as the reason to keep it, and a remark that begins with “**Keep** in mind” the Life of the old ring."""
+        why, equip = "cold resistance for Act 4", "### New Ring\n**Equip**\n- +72 Life"
+        for text, reason in ((f"**Keep:** Old Ring (Ring 1) ({why})", why), (f"**Aufheben:** Old Ring (Ring 1) ({why}), Other Belt (Gürtel)", why), (f"**保管：** Other Cap（兜）、Old Ring（指輪1）（{why}）", why), (f"**Keep:** Old Ring (Ring) ({why})", why),
+                             (f"**Keep:** Old Ring (Ring 1) – {why}", f"**Keep:** Old Ring (Ring 1) – {why}"), (f"**Keep:**\n- **Old Ring** (Ring 1): {why}", f"**Old Ring** (Ring 1): {why}"),
+                             (f"**Keep:** Old Ring ({why})\n\n**Keep** in mind: level 45 is needed, wear Old Ring (12 Life) until then.", why),
+                             (f"### Old Ring (Ring 1)\n**Keep**\n- {why}\n\n**Keep** in mind: level 45 is needed, wear Old Ring (12 Life) until then.", f"- {why}")):
+            with self.subTest(text):
+                self.answers(f"{equip}\n\n{text}")
+                self.assertEqual(server.replaced_advice("New Ring", "Old Ring"), f"(2026-12-19 10:00)\n**Keep**: {reason}")
 
     def test_only_the_latest_answer_counts(self):
         self.answers("### Old Ring\n**Keep**\n- for later", "### New Ring\n**Equip** (instead of Old Ring)\n- better")

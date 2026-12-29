@@ -36,6 +36,13 @@ class Card(unittest.TestCase):
         new = item("Wands", "40% increased Spell Damage", "10% increased Cast Speed")
         labels = lambda focus: [r["label"] for r in card(new, focus)["variants"][0]["rows"]]  # noqa: E731
         self.assertEqual((len(labels(["spells"])), len(labels([])), labels(["attacks"])), (2, 2, []))
+        new = item("Bows", "Gain 20% of Damage as Extra Fire Damage", "Gain 15% of Damage as Extra Chaos Damage")
+        self.assertEqual(labels(["attacks"]), ["Extra Fire", "Extra Chaos"], "of all damage, also of attacks")
+        self.assertEqual((labels(["minions"]), len(labels(["minions", "attacks"])), len(labels(["minions", "spells"]))), ([], 2, 2), "minions do not get it")
+        mace = item("One Hand Maces", extra="Physical Damage: 10-20\nAttacks per Second: 1.40\n--------\n")
+        self.assertEqual([r["label"] for f in (["minions"], ["minions", "attacks"]) for r in card(mace, f)["variants"][0]["rows"]], ["Total weapon DPS", "Attacks per second"], "minions do not hit with it")
+        staff = item("Staves", "40% increased Spell Damage", extra="Physical Damage: 20-40\nAttacks per Second: 1.20\n--------\n")
+        self.assertEqual([len(labels) for labels in ([r["label"] for r in card(staff, f)["variants"][0]["rows"]] for f in (["spells"], ["spells", "totems"], ["spells", "attacks"]))], [1, 1, 3], "nor do spells")
 
     def test_warnings_and_both_rings(self):
         c = card(item("Rings"), ring1=item("Rings", "+30 to Dexterity"), boots=poeitem.parse(
@@ -50,9 +57,9 @@ class Card(unittest.TestCase):
 
 
 class Server(unittest.TestCase):
-    def show(self, it: dict, **kw) -> dict:
-        z = {"equip": {}, "char": CHAR, "calculated": {"act": 3}}
-        with mock.patch.multiple(server, state=lambda: z, dictionary=lambda: None, focus=lambda: [], read_stash=lambda: {"items": {"Exalted Orb": {"amount": 2}}}), \
+    def show(self, it: dict, words: dict | None = None, **kw) -> dict:
+        z, d = {"equip": {}, "char": CHAR, "calculated": {"act": 3}}, words and mock.Mock(shown=lambda t: words.get(t, t))
+        with mock.patch.multiple(server, state=lambda: z, dictionary=lambda: d, focus=lambda: [], read_stash=lambda: {"items": {"Exalted Orb": {"amount": 2}}}), \
                 mock.patch.dict(server.CARD, {"id": 4, "content": None}):
             server.show_card(it, **kw)
             return dict(server.CARD)
@@ -66,6 +73,13 @@ class Server(unittest.TestCase):
         it["price"] = {"quantity": 5, "name": "Exalted Orb", "short": "exalted", "kind": "b/o"}
         c = self.show(it)["content"]
         self.assertEqual((c["tag"], c["notes"][0]), ("Market · 5 Exalted Orb", "You have 2 Exalted Orb, that is not enough."))
+        self.assertEqual(self.show(it, {"Exalted Orb": "Erhabene Sphäre"})["content"]["tag"], "Market · 5 Erhabene Sphäre", "as it is called in the game")
+
+    def test_the_class_in_a_remark(self):
+        """“Bows: not a weapon for your build according to the guide.” stood in English above an item called “Bögen”."""
+        with mock.patch.dict(CHAR, {"relevant_weapons": ["Wands"]}):
+            c = self.show(item("Bows"), {"Bows": "Bögen"})["content"]
+        self.assertEqual((c["class"], c["notes"]), ("Bögen", ["Bögen: not a weapon for your build according to the guide."]))
 
     def test_modes_only_say_where_it_went(self):
         c = self.show(item("Boots"), target="Gear: Boots", compared=False)["content"]

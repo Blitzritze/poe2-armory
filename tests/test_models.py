@@ -1,10 +1,16 @@
 """Which models the app offers: the ones the program of the provider lists, otherwise those from its manual. No program is started here."""
+import contextlib
+import http.client
+import http.server
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -14,6 +20,7 @@ sys.dont_write_bytecode = True
 import ai  # noqa: E402
 import ai_accounts  # noqa: E402
 import server  # noqa: E402
+import translation  # noqa: E402
 
 CLAUDE = [{"value": "default", "resolvedModel": "claude-opus-5-6", "displayName": "Default (recommended)"},
           {"value": "opus", "resolvedModel": "claude-opus-5-6", "displayName": "Opus 5.6"},
@@ -78,14 +85,50 @@ class Models(unittest.TestCase):
             self.assertEqual([(m["id"], m["name"], m["image"]) for m in ai.models("mistral")], [("large", "LARGE", True), ("small", "SMALL", False)])
 
     def test_the_name_of_a_local_model_stays_during_its_download(self):
-        lines = [json.dumps({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}).encode()]
+        lines = [json.dumps(x).encode() for x in ({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}, {"status": "success"})]
         answer, seen = mock.MagicMock(), []
         answer.__enter__.return_value = lines
         with mock.patch.object(ai, "PROGRESS", mock.MagicMock(update=lambda **k: seen.append(k.get("text")), get=lambda *a: None)), \
                 mock.patch.object(ai, "ollama_status", lambda: {"running": True}), mock.patch.object(ai, "set_model", mock.Mock()), \
                 mock.patch.object(ai._OPENER, "open", mock.Mock(return_value=answer)), mock.patch.object(ai.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
             ai.pull_ollama("qwen3.5:9b")
-        self.assertEqual(seen, ["qwen3.5:9b is being prepared", "qwen3.5:9b: 1,2 of 6,6 GB", "qwen3.5:9b is ready."])
+        self.assertEqual(seen, ["qwen3.5:9b is being prepared", "qwen3.5:9b: 1.2 of 6.6 GB", "qwen3.5:9b is ready."])
+
+    def test_a_download_that_breaks_off(self):
+        """It was “ready” with 1.2 of 6.6 GB, and the app chose the model"""
+        part, done = (json.dumps(x).encode() + b"\n" for x in ({"digest": "a", "total": 6_600_000_000, "completed": 1_200_000_000}, {"status": "success"}))
+
+        def lines(*those):
+            for z in those:
+                if isinstance(z, Exception):
+                    raise z
+                yield z
+        broke_off, refused = "Download failed: Ollama: the connection broke off", urllib.error.URLError(ConnectionRefusedError())
+        for case, message in (((part, done), None), ((part,), broke_off), ((part, b'{"digest": "a", "to'), broke_off), ((part, http.client.IncompleteRead(b"")), broke_off),
+                              ((part, ConnectionResetError(104, "Connection reset by peer")), broke_off), ((), broke_off), ((b"[]\n",), broke_off),
+                              ((part, TimeoutError("timed out")), "Download failed: Ollama (local) did not answer in time."),
+                              ((refused,), "Download failed: Ollama is not running. Click “Start Ollama” in the AI settings."),
+                              ((part, b'{"error": "no space left on device"}\n'), "Download failed: no space left on device"),
+                              ((part, b'{"total": "6.6 GB"}\n'), "Download failed: Ollama (local) did not send a valid answer.")):
+            answer, chosen, progress = mock.MagicMock(), mock.Mock(), {}
+            answer.__enter__.return_value = lines(*case)
+            with mock.patch.object(ai, "PROGRESS", progress), mock.patch.object(ai, "ollama_status", lambda: {"running": True}), mock.patch.object(ai, "set_model", chosen), \
+                    mock.patch.object(ai._OPENER, "open", mock.Mock(return_value=answer)), mock.patch.object(ai.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
+                ai.pull_ollama("qwen3.5:9b")
+            self.assertEqual((progress["running"], progress.get("error"), chosen.called), (False, message, message is None), case)
+
+    def test_sizes_with_the_decimal_sign_of_the_language(self):
+        """“4,3B” and “6,6 GB” were written with a comma in every language, also in English."""
+        tags = {"models": [{"name": "qwen", "size": 3.3e9, "details": {"parameter_size": "4.3B"}}]}
+        info = {"details": {"parameter_size": "4.3B"}, "capabilities": ["completion"]}
+        self.addCleanup(translation.activate, translation.code())
+        for code, sign in (("en", "."), ("de", ","), ("ru", ","), ("ko", ".")):
+            translation.activate(code)
+            with mock.patch.object(ai, "_json", lambda url, *a, **k: info if url.endswith("/show") else tags if url.endswith("/tags") else {"version": "1"}), \
+                    mock.patch.object(ai, "_OLLAMA_INFO", {}), mock.patch.object(ai, "model", lambda *a: "qwen"):
+                self.assertEqual(ai.models("ollama")[0]["info"], f"4{sign}3B · 3{sign}3 GB", code)
+                self.assertEqual(ai.local_note("ollama")["reasons"][0], f"qwen is too small at 4{sign}3B.", code)
+                self.assertEqual([x["size"] for x in ai.ollama_status()["recommended"]], [f"6{sign}6 GB", f"3{sign}3 GB"], code)
 
     def test_the_choice_stays(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(ai, "settings_file", lambda: Path(folder) / "settings.json"):
@@ -101,6 +144,91 @@ class Models(unittest.TestCase):
         for i, name in (("claude-opus-5-6", "Opus 5.6"), ("claude-fable-5", "Fable 5"), ("claude-sonnet-4-20250514", "Sonnet 4"),
                         ("us.anthropic.claude-haiku-4-5-20251001-v1:0", "Haiku 4.5"), ("claude-next", "claude-next")):
             self.assertEqual(ai_accounts.claude_name(i), name)
+
+
+class WithoutAnAnswer(unittest.TestCase):
+    """The player reads why there is no answer, and not a line of Python"""
+
+    def setUp(self):
+        body = self.body = {}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                text, missing, code = (b'{"capabilities": ["completion"]}', 0, 200) if self.path == "/api/show" else (body["text"], body["missing"], body["code"])
+                self.send_response(code)
+                if code == 200:
+                    self.send_header("Content-Length", str(len(text) + missing))
+                else:  # in pieces, and the last one does not come
+                    self.send_header("Transfer-Encoding", "chunked")
+                    text = b"%x\r\n" % (len(text) + 50) + text
+                self.end_headers()
+                self.wfile.write(text)
+                self.close_connection = True
+            do_GET = do_POST
+
+            def log_message(self, *a):
+                pass
+
+        web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        host = f"127.0.0.1:{web.server_port}"
+        for patch in (mock.patch.dict(os.environ, {"OLLAMA_HOST": host}), mock.patch.object(ai, "model", lambda a: "small"), mock.patch.object(ai, "address", lambda a: f"http://{host}/v1"),
+                      mock.patch.object(ai, "api_key", lambda a: ""), mock.patch.dict(ai._OLLAMA_INFO, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def message(self, ask, text, missing=0, code=200):
+        self.body.update(text=text, missing=missing, code=code)
+        with self.assertRaises(ai.AiError) as e:
+            ask()
+        return str(e.exception)
+
+    def test_an_answer_that_breaks_off(self):
+        own, ollama = (lambda: ai._openai("own", "Question", "Rules", None, 10, False)), (lambda: ai._ollama("Question", "Rules", None, 10, False))
+        for case in ((b'{"choices": [{"message": {"content": "Eq', 40), (b"", 0), (b"\xff\xfe\x80{}", 0), (b"<html>Sign in to the Wi-Fi</html>", 0), (b"[]", 0), (b"null", 0)):
+            self.assertEqual(self.message(own, *case), "Own server (e.g. LM Studio) did not send a valid answer.", case)
+            self.assertEqual(self.message(ollama, *case), "Ollama did not send a valid answer.", case)
+        for ask in (own, ollama, lambda: ai.models("own"), lambda: ai.models("ollama")):
+            self.assertRegex(self.message(ask, b'{"error": "x', code=400), "^(Own server .*reports error 400: |Ollama: 400|Ollama .*reports error 400: )$")
+
+    def test_an_answer_of_another_service(self):
+        """It is JSON, but has another shape"""
+        own, ollama = (lambda: ai._openai("own", "Question", "Rules", None, 10, False)), (lambda: ai._ollama("Question", "Rules", None, 10, False))
+        for text in (b'{"message": "hello"}', b'{"message": ["hello"]}', b'{"message": {"content": {"a": 1}}}', b'{"choices": [null]}', b'{"choices": {"a": 1}}',
+                     b'{"choices": [{"message": "hello"}]}', b'{"choices": [{"message": {"content": [{"type": "text", "text": 5}, "x"]}}], "usage": [1]}', b'{"ok": true}'):
+            self.assertEqual(self.message(own, text), "Own server (e.g. LM Studio) sent an empty answer.", text)
+            self.assertEqual(self.message(ollama, text), "small sent an empty answer.", text)
+        for provider, texts in (("own", (b'{"data": "x"}', b'{"data": {"a": 1}}', b'{"data": ["x", null]}')), ("ollama", (b'{"models": null}', b'{"models": {"a": 1}}', b'{"models": ["x", {}]}'))):
+            for text in texts:
+                self.body.update(text=text, missing=0, code=200)
+                self.assertEqual(ai.models(provider), [], text)
+
+    def test_a_part_of_an_answer_with_another_type(self):
+        """With a number as a text the player read “unsupported operand type(s) for /: 'str' and 'int'”. That line is only in the log now."""
+        ask = lambda: ai.ask("Question", "Rules", Path("."))  # noqa: E731
+        with mock.patch.object(ai, "provider", lambda: "ollama"), mock.patch.object(ai, "limit_chars", lambda: 0), mock.patch.object(translation, "RECENT", []) as log, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.message(ask, b'{"message": {"content": "Fine"}, "prompt_eval_count": "10"}'), "Ollama (local) did not send a valid answer.")
+            self.assertEqual(self.message(lambda: ai.models("own"), b'{"data": [{"id": "a", "context_length": "32768"}]}'), "Own server (e.g. LM Studio) did not send a valid answer.")
+        self.assertRegex("\n".join(log), r"^\S+ \S+  Answer of ollama: TypeError: .* in ai\.py:\d+ \(_ollama\)\n\S+ \S+  Answer of own: TypeError: .* in ai\.py:\d+ \(_models\)$")
+        for body, text in ((b'{"error": {"message": ["too long"]}}', '["too long"]'), (b'{"error": {"message": {"detail": "too long"}}}', '{"detail": "too long"}'), (b'{"detail": 7}', "7"), (b'{"error": {"code": 7}}', '{"code": 7}')):
+            self.assertEqual(ai._error_text(urllib.error.HTTPError("u", 400, "x", {}, io.BytesIO(body))), text)
+
+    def test_claude(self):
+        def ask(output, errors=""):
+            with mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, output, errors)):
+                return ai._claude("Question", "Rules", None, 10, Path("."), False)["answer"]
+        result = {"type": "result", "is_error": False, "result": "**Keep**"}
+        self.assertEqual(ask(json.dumps(result)), "**Keep**")
+        self.assertEqual(ask(json.dumps([{"type": "system"}, {"type": "assistant", "message": {}}, result])), "**Keep**")  # every step, as with “verbose”
+        for output in (json.dumps({**result, "result": ""}), json.dumps({**result, "result": None}), "{}", "[]", "null"):
+            self.assertRaisesRegex(ai.AiError, "^Claude sent an empty answer.$", ask, output)
+        self.assertRaisesRegex(ai.AiError, "^no output$", ask, "\n", " \n")
+        self.assertRaisesRegex(ai.AiError, "^out of memory$", ask, "out of memory\n", " \n")
 
 
 class DamagedAnswers(unittest.TestCase):
@@ -119,6 +247,25 @@ class DamagedAnswers(unittest.TestCase):
                             action()
                         self.assertTrue(str(e.exception).startswith(message), str(e.exception))
         self.assertEqual(server.json_of('```json\n{"points": [{"text": "a"}]}\n```'), {"points": [{"text": "a"}]})
+
+
+class Quitting(unittest.TestCase):
+    def test_ollama_ends_with_the_app(self):
+        """“Quit Armory” ended the app at once, without what is registered for the end: Ollama went on running although only the app had started it."""
+        gone, ollama = [], mock.Mock(poll=lambda: None)
+        with mock.patch.object(ai, "_OLLAMA_PROCESS", ollama), mock.patch.object(server.os, "_exit", gone.append), mock.patch.object(server.time, "sleep"), \
+                mock.patch.object(server.threading, "Thread", lambda target, daemon: mock.Mock(start=target)):
+            server.quit_soon()
+        ollama.terminate.assert_called_once_with()
+        self.assertEqual(gone, [0])
+
+    def test_it_ends_in_any_case(self):
+        """Windows can refuse to end another program. The app must not go on running because of that."""
+        gone, ollama = [], mock.Mock(poll=lambda: None, terminate=mock.Mock(side_effect=PermissionError(13, "Access is denied")))
+        with mock.patch.object(ai, "_OLLAMA_PROCESS", ollama), mock.patch.object(server.os, "_exit", gone.append), mock.patch.object(server.time, "sleep"), \
+                mock.patch.object(server.threading, "Thread", lambda target, daemon: mock.Mock(start=target)), contextlib.suppress(PermissionError):
+            server.quit_soon()
+        self.assertEqual(gone, [0])
 
 
 if __name__ == "__main__":

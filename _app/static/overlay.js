@@ -33,7 +33,11 @@
 
   $('#ov-close').addEventListener('click', () => ov.hide());
   $('#ov-pin').addEventListener('click', async () => { settings = await ov.pin(!settings.pinned); show(); });
-  $('#ov-settings').addEventListener('click', async () => { showTab('settings'); settings = await ov.settings(); show(); });
+  // Pinned, the quest tracker and the start with Windows can also be changed in the menu next to the clock, and only the program knows whether it has seen the game and got the hotkey
+  const showAutostart = () => api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
+  const again = async () => { showAutostart(); settings = await ov.settings(); show(); if (settings.room) drawRoom(); };
+  $('#ov-settings').addEventListener('click', () => { showTab('settings'); again(); });
+  $('#tabs [data-tab="settings"]').addEventListener('click', again);
   $('#ov-opacity').addEventListener('input', e => document.documentElement.style.setProperty('--glass', e.target.value));
   $('#ov-opacity').addEventListener('change', async e => { settings = await ov.setOpacity(+e.target.value); show(); });
   $('#ov-browser').addEventListener('click', () => ov.browser());
@@ -58,40 +62,49 @@
   $('#ov-room').addEventListener('change', () => { saveRoom(settings.room_windows); drawRoom(); });
   $('#ov-room-more').addEventListener('change', () => saveRoom($$('#ov-room-more [data-room]:checked').map(x => x.dataset.room)));
   if (settings.room) drawRoom();
-  api('/api/autostart').then(r => { $('#ov-autostart').checked = r.on; }).catch(() => {});
+  showAutostart();
   $('#ov-autostart').addEventListener('change', async e => {
-    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; } catch (err) { showMessage(err.message); }
+    try { $('#ov-autostart').checked = (await api('/api/autostart', { on: e.target.checked })).on; ov.settings(); } catch (err) { e.target.checked = !e.target.checked; showMessage(err.message); }  // the menu reads it again
   });
   $('#ov-reset').addEventListener('click', () => ov.reset());
 
-  // Record a new hotkey: the next key (with Ctrl/Alt/Shift) becomes the hotkey
-  const KEY_NAMES = { ' ': 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', '+': 'Plus' };
+  // Record a new hotkey: the next key (with Ctrl/Alt/Shift) becomes the hotkey.
+  // Windows is asked for a key by its number, not by its place: on a German keyboard Z lies where others have Y, and the 1 of the number pad is not the 1 above the letters.
+  // For Electron a sign is the key it has on an American keyboard. If it is another one on yours, it cannot be the hotkey
+  const KEY_NAMES = { 32: 'Space', 37: 'Left', 38: 'Up', 39: 'Right', 40: 'Down', 106: 'NumMult', 107: 'NumAdd', 109: 'NumSub', 110: 'NumDec', 111: 'NumDiv' };
+  const SIGNS = { 186: ';:', 187: '=+', 188: ',<', 189: '-_', 190: '.>', 191: '/?', 192: '`~', 219: '[{', 220: '\\|', 221: ']}', 222: '\'"' };  // without and with Shift
+  const keyName = e => {
+    const n = e.keyCode, letter = String.fromCharCode(n);
+    if (/[A-Z0-9]/.test(letter)) return letter;
+    if (n >= 96 && n <= 105) return `Num${n - 96}`;
+    return KEY_NAMES[n] || (e.key.length > 1 ? e.key : SIGNS[n]?.[+e.shiftKey] === e.key ? SIGNS[n][0] : '');
+  };
   $('#ov-hotkey').addEventListener('click', () => {
-    const k = $('#ov-hotkey');
+    const k = $('#ov-hotkey'), info = $('#ov-hotkey-info');
+    if (k.classList.contains('waiting')) return;
     k.classList.add('waiting'); k.textContent = L('Press a key …');
-    $('#ov-hotkey-info').textContent = L('Esc cancels. Tip: use a key that is free in the game (e.g. F2 to F7).');
+    info.textContent = L('Esc cancels. Tip: use a key that is free in the game (e.g. F2 to F7).');
+    const end = () => { removeEventListener('keydown', capture, true); k.removeEventListener('blur', cancel); k.classList.remove('waiting'); };
+    const cancel = () => { end(); show(); info.textContent = L('Click, then press the new key or combination.'); };
     const capture = async e => {
       e.preventDefault(); e.stopPropagation();
-      if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
-      removeEventListener('keydown', capture, true);
-      k.classList.remove('waiting');
-      if (e.key === 'Escape') { show(); $('#ov-hotkey-info').textContent = L('Click, then press the new key or combination.'); return; }
-      let hotkey = KEY_NAMES[e.key] || (e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key);
-      const parts = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', hotkey].filter(Boolean);
-      const r = await ov.setHotkey(parts.join('+'));
+      if (e.repeat || ['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)) return;
+      if (e.key === 'Escape') { cancel(); return; }
+      end();
+      const r = await ov.setHotkey([e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', keyName(e)].filter(x => x !== false).join('+'));
       if (r.ok) settings = r.settings;
-      $('#ov-hotkey-info').textContent = r.ok ? L('Saved.') : r.error;
+      info.textContent = r.ok ? L('Saved.') : r.error;
       show();
     };
     addEventListener('keydown', capture, true);
+    k.addEventListener('blur', cancel);  // whoever clicks somewhere else does not want another hotkey any more
   });
 
   // Esc or the hotkey itself closes the overlay while it has the focus
   const matches = e => {
     const parts = settings.hotkey.split('+'), k = parts.pop().toLowerCase();
     if (e.ctrlKey !== parts.includes('Control') || e.altKey !== parts.includes('Alt') || e.shiftKey !== parts.includes('Shift')) return false;
-    const c = e.code.toLowerCase();
-    return e.key.toLowerCase() === k || c === k || c === 'key' + k || c === 'digit' + k || (k === 'plus' && e.key === '+');
+    return [keyName(e), e.key].some(x => x.toLowerCase() === k) || (k === 'plus' && e.key === '+');
   };
   addEventListener('keydown', e => {
     if (e.defaultPrevented) return;
@@ -99,5 +112,5 @@
   });
 
   // Get fresh data right away when opening, and draw the tree again
-  ov.onShow(() => { poll(true); if (window.showTree && $('#tab-tree').classList.contains('active')) window.showTree(); });
+  ov.onShow(() => { again(); poll(true); if (window.showTree && $('#tab-tree').classList.contains('active')) window.showTree(); });
 })();

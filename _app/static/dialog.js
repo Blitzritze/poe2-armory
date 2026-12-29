@@ -8,9 +8,9 @@
 //   await showWork(text, work)      one window that says what happens and then the result, work() returns its text
 //   await chooseScreenshot(hint)    what the server needs to read the picture, or null
 
-// The last errors of this page, for the self-test (self-test.js)
+// The last errors of this page, for the self-test (self-test.js). It shortens them itself, after it has taken out names and folders: half a name would stay
 const PAGE_ERRORS = [];
-const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 300)); if (PAGE_ERRORS.length > 5) PAGE_ERRORS.shift(); };
+const rememberError = t => { PAGE_ERRORS.push(String(t).slice(0, 2000)); if (PAGE_ERRORS.length > 5) PAGE_ERRORS.shift(); };
 window.addEventListener('error', e => { if (e.message) rememberError(`${e.message} in ${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
 window.addEventListener('unhandledrejection', e => rememberError(e.reason?.stack?.split('\n').slice(0, 2).join(' ') || e.reason));
 
@@ -29,6 +29,7 @@ const runDialog = (html, prepare) => new Promise(done => {
   d.addEventListener('mousedown', e => { if (e.target === d && !('stay' in d.dataset)) d.close(''); });
   d.addEventListener('close', () => { d.remove(); done(d.returnValue); });
   prepare(d);
+  d.setAttribute('aria-label', (d.querySelector('h3, h4, p') || d).textContent.trim());  // what a screen reader calls the window
   document.body.append(d);
   d.showModal();
   const input = d.querySelector('input:not([type="file"], [type="checkbox"], [type="radio"], [data-level])');
@@ -46,6 +47,7 @@ async function openDialog({ text, yes, no, value }) {
     if (!no) d.dataset.stay = '';  // a message: a click next to it does not close it
     input = d.querySelector('input');
     if (!input) return;
+    input.setAttribute('aria-label', text);
     if (typeof value === 'number') { input.type = 'number'; input.min = 0; }
     input.value = value;
   });

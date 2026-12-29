@@ -3,6 +3,7 @@
 //   pobHtml(variant.pob)   the lines in the comparison of an item
 //   pobSource()            what the numbers are for, once for each card
 //   loadPobCalc()          the window in the character tab: switch, enemy, checks
+const pobSay = t => LS(G(t));  // a problem or a note. The lines of an item in it are those of the game
 let pobInfo = null;  // {ok, checking, version, enemy, problems}, comes with the loot. null: switched off
 
 const POB_ENEMY = () => ({ None: L('normal monsters of your level'), Boss: L('a boss'), Pinnacle: L('a pinnacle boss') });
@@ -17,8 +18,8 @@ function pobHtml(p) {
   if (!p || p.refused || !pobInfo) return '';
   const head = L('<div class="pob-title">Damage and the largest hits you survive</div>');
   if (p.pending) return `<div class="pob">${head}${L('<div class="quiet small thinking">Path of Building 2 is calculating</div>')}</div>`;
-  if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).join('; '))}`}</div></div>`;
-  if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(LS(p.problems[0]))}</div></div>`;
+  if (p.unknown) return `<div class="pob">${head}<div class="quiet small">${L`No numbers: Path of Building 2 does not know this on the item: ${esc(p.unknown.slice(0, 3).map(pobSay).join('; '))}`}</div></div>`;
+  if (p.problems) return `<div class="pob">${head}<div class="quiet small">${esc(pobSay(p.problems[0]))}</div></div>`;
   const changed = p.skills.filter(s => 'works' in s || [s.hit, s.speed, s.over_time, s.enemy, s.cost, s.area, s.life_cost, s.duration, s.cooldown, s.projectiles].some(x => x));
   const rows = changed.map(s => pobRow(esc(gameWord(s.name)) + (s.minion ? L(' <span class="quiet small">(minions)</span>') : '') + (s.set > 1 ? L` <span class="quiet small">(set ${s.set})</span>` : ''),
     'works' in s ? (s.works ? L('<span class="plus">works with this weapon</span>') : L('<span class="minus">does not work with this weapon</span>'))
@@ -63,7 +64,7 @@ async function pobAbout() {
   const all = d.passives || [], mine = all.filter(r => r.mine), lines = all.reduce((n, r) => n + r.lines.length, 0);
   const own = [...mine.map(r => ({ ...r })), ...(d.gear || []).map(x => ({ name: L('Gear'), lines: [G(x)] })), ...(d.gems || []).map(x => ({ name: L('Gem'), lines: [G(x)] })),
     ...(d.jewels ? [{ name: (d.jewels > 1 ? d.jewels + '× ' : '') + L('Jewel socket'), lines: [L('The app does not record jewels.')] }] : [])];
-  await runDialog(L`<p>These numbers are calculations, not facts</p>
+  await runDialog('<div class="about-content">' + L`<p>These numbers are calculations, not facts</p>
     <div class="ask-hint about-text">They come from <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" target="_blank" rel="noopener">Path of Building 2</a>, a free program of the community. It is not made by Grinding Gear Games.
       The app checks that your Life, resistances and attributes are the same as in the game. For everything else the numbers are a good estimate, but they do not have to be right.
       <ul><li>Everything is calculated with full Life and Mana, without charges and other temporary effects.</li>
@@ -72,7 +73,7 @@ async function pobAbout() {
       <li>Path of Building 2 does not understand every line in the game. Whatever it does not understand counts as nothing. So something can be better, or worse, than its numbers.</li></ul></div>` +
     (own.length ? L`<details class="more" open><summary>Not included for your character (${own.length})</summary><div class="about-list">${list(own)}</div></details>` : '') +
     (all.length ? L`<details class="more"><summary>Everything in the passive tree that is not included (${lines} of ${d.of} lines)</summary><input type="text" class="about-search" placeholder="Search …" aria-label="Search"><div class="about-list" data-all>${list(all)}</div></details>` : '') +
-    L('<div class="button-group"><button class="button gold" value="">Close</button></div>'), box => {
+    '</div>' + L('<div class="button-group"><button class="button gold" value="">Close</button></div>'), box => {
     box.classList.add('ask-about');
     box.querySelector('.about-search')?.addEventListener('input', e => {
       const wish = e.target.value.trim().toLowerCase();
@@ -85,7 +86,7 @@ async function pobAbout() {
 // Above the loot: why there are no numbers, only if it is switched on
 function pobProblem() {
   if (!pobInfo || pobInfo.checking || pobInfo.ok) return '';
-  return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(LS(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
+  return infoBox([L`<b>No damage numbers from Path of Building 2:</b> ${esc(pobSay(pobInfo.problems[0] || ''))} <button class="button mini" data-pob-open>Show</button>`]);
 }
 
 // It says itself when there is a new version, but only to those who open it. An old one goes on calculating with the numbers from before a patch
@@ -109,7 +110,7 @@ window.pobNews = () => {
   pobNews.last = newest;
   loadPobCalc().catch(() => {});
 };
-async function loadPobCalc() { renderPobCalc(await api('/api/pob-calc')); }
+async function loadPobCalc() { await newest(loadPobCalc, api('/api/pob-calc'), renderPobCalc); }
 function renderPobCalc(p) {
   const box = $('#pob-calc'), enemy = POB_ENEMY();
   if (document.activeElement?.id === 'pob-folder' && p.on && !p.found) return;  // somebody is typing
@@ -134,21 +135,21 @@ function renderPobCalc(p) {
       `<div id="pob-help" class="quiet small" ${openParts.has('pob-help') ? '' : 'hidden'}>${L('As in the skill window of the game, with full Life and Mana. In brackets it is what is left after armour and resistances. Do not compare skills with each other: some hit several times per use.')} ` +
       L('A single hit up to the size below leaves you alive if your Life is full. Higher is better, your weakest is red. ') + L('Copy an item in the game: the loot tab then shows how much it changes these numbers, before you equip it.') + '</div>' +
       (p.checking ? waiting : `<div class="pob-rows">${skills}</div><h4 class="char-h">${L('Largest hit you survive')}</h4><div class="value-tiles small-tiles five">${hits}</div>${p.update?.older ? pobUpdate(p.update) : ''}${pobNote()}`)
-      : p.unfinished || p.retry ? toggle + infoBox([esc(LS(p.problems[0]))])
-      : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(LS(x))}</li>`).join('')}</ul>` +
+      : p.unfinished || p.retry ? toggle + infoBox([esc(pobSay(p.problems[0]))])
+      : toggle + infoBox([L('<b>There are no numbers, because something does not match:</b>') + `<ul class="pob-problems">${p.problems.map(x => `<li>${esc(pobSay(x))}</li>`).join('')}</ul>` +
           L('Is something out of date? Read your character panel again and check the passive tree, above all the attributes you have chosen.')]) + (p.update?.older ? pobUpdate(p.update) : '') +
         L('<div class="button-group"><button class="button small" data-pob="again">Check again</button></div>');
-    const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(LS)].filter(Boolean);
+    const notes = [p.same_since ? L`Compared with your character panel of ${shortTime(p.same_since)}.` : '', ...p.notes.map(pobSay)].filter(Boolean);
     if (p.ok) r += `<details class="more" ${stayOpen('pob-settings')}><summary>${L('Settings and checks')}</summary>${toggle}` +
       L`<div class="pob-ok">✓ Path of Building 2 ${esc(p.version)} gives the same values as the game for your character.</div>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
-    else if (notes.length) r += L`<details class="more"><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
+    else if (notes.length) r += L`<details class="more" ${stayOpen('pob-notes')}><summary>Details (${notes.length})</summary>${notes.map(x => `<div class="quiet small">${esc(x)}</div>`).join('')}</details>`;
   }
   if (p.on && !p.ok && !p.checking) r = `<h4 class="char-h">${L('Damage and the largest hits you survive')}</h4>` + r;
   box.innerHTML = r + '<div id="pob-message" class="small"></div>';
   // The same switch in the settings, with what is wrong if there are no numbers. In the tour the numbers are those of the example, but the switch is yours
   const own = p.app || p;
   $('#pob-settings').innerHTML = setSwitch('data-pob-switch', L('Calculate damage and the largest hits'), own.on, !own.on ? L('Needs the free program Path of Building 2 on this PC, started once.') : !own.found ? L('Path of Building 2 was not found.') :
-    own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(LS(own.problems[0] || ''))) + (own.on ? pobUpdate(own.update) : '') +
+    own.checking ? L('One moment …') : own.ok ? L`Version ${esc(own.version)}, with the same values as the game.` : esc(pobSay(own.problems[0] || ''))) + (own.on ? pobUpdate(own.update) : '') +
     (own.on && !own.ok && !own.checking ? `<div class="button-group"><button class="button small" data-pob-open>${L('Show')}</button></div>` : '');
   pobSeen.shown = own.on && own.update?.older ? own.update.newest : '';
   pobSeen();
@@ -156,9 +157,9 @@ function renderPobCalc(p) {
   clearTimeout(renderPobCalc.timer);
   if (p.checking || p.unfinished || p.retry || own.update?.looking) renderPobCalc.timer = setTimeout(() => { if ($('#tab-character').classList.contains('active') || $('#tab-settings').classList.contains('active')) loadPobCalc().catch(() => {}); }, p.checking || own.update?.looking ? 700 : 3000);
 }
-async function pobAction(d) {
-  try { renderPobCalc(await api('/api/pob-calc', d)); }
-  catch (e) { $('#pob-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+async function pobAction(d, tell = t => { $('#pob-message').innerHTML = `<span class="error">${esc(t)}</span>`; }) {
+  try { await justSaved(loadPobCalc, api('/api/pob-calc', d), renderPobCalc); }
+  catch (e) { if (d.action !== 'folder') await loadPobCalc().catch(() => {}); tell(e.message); }  // drawn again, so that everything shows what is set. A folder stays as you typed it
 }
 $('#pob-calc').addEventListener('change', e => {
   if (e.target.id === 'pob-on') pobAction({ action: 'on', on: e.target.checked });
@@ -174,4 +175,4 @@ document.addEventListener('click', e => {
   showTab('character');
   $('#pob-calc').scrollIntoView({ block: 'center' });
 });
-$('#pob-settings').addEventListener('change', e => pobAction({ action: 'on', on: e.target.checked }));
+$('#pob-settings').addEventListener('change', e => pobAction({ action: 'on', on: e.target.checked }, showMessage));

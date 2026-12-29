@@ -76,8 +76,8 @@ addEventListener('storage', e => { if (e.key === 'armory-design') { setDesign();
 <div class="frame" id="frame">
   <div class="header">
     <div class="title" id="title">Quest rewards</div>
-    <button id="fold" title="Collapse/expand">▾</button>
-    <button id="close" title="Dismiss: comes back as soon as you enter an area with an open reward">×</button>
+    <button id="fold" title="Collapse/expand" aria-label="Collapse/expand">▾</button>
+    <button id="close" title="Dismiss: comes back as soon as you enter an area with an open reward" aria-label="Close">×</button>
   </div>
   <div class="list" id="list"></div>
 </div>
@@ -108,7 +108,7 @@ function render() {
   if (!data) return;
   const quests = data.here.length + data.rest.length > 0;
   document.getElementById('title').innerHTML = quests || !data.map
-    ? L`Quest rewards <span>· Act ${data.act >= 7 ? L('Endgame') : esc(data.act)}</span>` : L('Map');
+    ? `${L('Quest rewards')} <span>· ${data.act >= 7 ? L('Endgame') : L`Act ${esc(data.act)}`}</span>` : L('Map');
   if (data.example) document.getElementById('title').insertAdjacentHTML('beforeend', `<span class="tag">${L('Example')}</span>`);  // the introduction shows its own quests
   let h = '';
   if (data.map) {
@@ -136,7 +136,9 @@ async function load() {
 document.getElementById('list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-id]');
   if (!cb || data.example) return;  // it would tick off a real quest
-  await post('/api/character', { quests: { [cb.dataset.id]: cb.checked } });
+  let saved = false;
+  try { saved = !(await post('/api/character', { quests: { [cb.dataset.id]: cb.checked } })).error; } catch { /* app not reachable */ }
+  if (!saved) cb.checked = !cb.checked;
   load();
 });
 document.getElementById('fold').addEventListener('click', () => {

@@ -98,6 +98,7 @@ window.addEventListener('storage', e => {
   window.dispatchEvent(new Event('designchange'));
   drawDesignChoice();
 });
+window.addEventListener('gamelanguage', drawDesignChoice);  // opened right here, the page only hears afterwards in which language the game runs
 
 applyDesign(readDesign());
 drawDesignChoice();

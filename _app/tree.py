@@ -8,6 +8,8 @@ and not passed on.
 from __future__ import annotations
 
 import functools
+import heapq
+import itertools
 import json
 import math
 import re
@@ -23,7 +25,7 @@ import translation
 
 VERSION = "1.0.1"  # a newer tree comes with an update of the app: raise this and COMMIT, then every installation loads it and keeps the old one until it is there
 COMMIT = "1a72b08b75823aae3110523a81f164a99511e7e7"  # of this version in GGG's export. Not every version has a tag there
-FORMAT = 4  # raise this when the structure of compact.json changes
+FORMAT = 5  # raise this when the structure of compact.json changes
 DIR = Path(__file__).resolve().parent / "tree-data"
 SOURCE = f"https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{COMMIT}/"
 UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)"}
@@ -32,6 +34,7 @@ KINDS = ("main", "set1", "set2")
 _LOCK, _SHORT = threading.Lock(), threading.Lock()
 _COMPACT: dict | None = None
 _GRAPH: dict | None = None
+_OWN: tuple[dict | None, dict] = None, {}  # the tree that is loaded, and its passives as some classes have them
 _RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
 
 
@@ -40,13 +43,18 @@ _RETRY = {"at": 0.0}  # after a failed attempt to load a newer tree
 OFFLINE = False  # --offline
 
 
+def _whole(head: bytes, size: int) -> bool:
+    """A picture says at its beginning how long it is."""
+    return head[:4] == b"RIFF" and size >= int.from_bytes(head[4:8], "little") + 8
+
+
 def _load(rel: str, target: Path) -> None:
     if OFFLINE:
         raise OSError("not loaded yet, and the app was started with --offline")
     req = urllib.request.Request(SOURCE + rel, headers=UA)
     with network.urlopen(req, timeout=30) as r:
         data = r.read()
-    if rel.endswith(".webp") and data[:4] != b"RIFF" or rel.endswith(".json") and not isinstance(json.loads(data), dict):
+    if rel.endswith(".webp") and not _whole(data, len(data)) or rel.endswith(".json") and not isinstance(json.loads(data), dict):
         raise ValueError(f"{rel}: not the expected file")  # for example the login page of a Wi-Fi
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".tmp")
@@ -72,7 +80,7 @@ def ensure(class_: str = "Druid", progress=lambda i, n: None) -> None:
                 translation.report(f"The new passive tree could not be loaded, the old one stays: {e}")
                 return
         files = [] if _readable(DIR / "data.json") else [("data.json", DIR / "data.json")]
-        files += [("assets/" + n, p) for n in image_files(class_) if not (p := DIR / "assets" / n).exists()]
+        files += [("assets/" + n, p) for n in image_files(class_) if not _readable(p := DIR / "assets" / n)]
         for i, (name, target) in enumerate(files):
             progress(i, len(files))
             _load(name, target)
@@ -82,6 +90,8 @@ def _readable(p: Path) -> bool:
     """A file that was cut off is loaded again."""
     try:
         with open(p, "rb") as f:
+            if p.suffix == ".webp":
+                return _whole(f.read(8), p.stat().st_size)
             f.seek(-1, 2)
             return f.read(1) == b"}"
     except OSError:
@@ -139,6 +149,11 @@ def clean(t: str) -> str:
     return _MARKUP.sub(lambda m: m.group(2) or m.group(3) or m.group(1), t)
 
 
+def _texts(n: dict) -> dict:
+    """How a passive is called, its picture and what it does."""
+    return {"n": clean(n.get("name") or ""), "i": n.get("icon") or "", "s": [clean(s) for s in n.get("stats", [])]}
+
+
 def _compress(d: dict) -> dict:
     N, G = d["nodes"], d["groups"]
     nodes, edges, seen_edges = {}, [], set()
@@ -151,29 +166,32 @@ def _compress(d: dict) -> dict:
             t = "asc-start"
         elif n.get("isKeystone"):
             t = "keystone"
-        elif n.get("isJewelSocket"):
-            t = "jewel"
         elif n.get("isNotable"):
             t = "notable"
+        elif n.get("isJewelSocket"):
+            t = "jewel"
         elif n.get("isGenericAttribute"):
             t = "attribute"
         else:
             t = "normal"
-        e = {"x": round(n["x"], 1), "y": round(n["y"], 1), "n": clean(n.get("name") or ""), "t": t,
-             "i": n.get("icon") or "", "s": [clean(s) for s in n.get("stats", [])]}
+        e = {"x": round(n["x"], 1), "y": round(n["y"], 1), "t": t, **_texts(n)}
         if n.get("ascendancyId"):
             e["a"] = n["ascendancyId"]
         if n.get("classStartIndex") is not None:
             e["k"] = n["classStartIndex"]
-        if n.get("grantedPassivePoints") or n.get("passivePointsGranted"):
-            e["p"] = n.get("grantedPassivePoints") or n.get("passivePointsGranted")
+        if n.get("isJewelSocket") and t != "jewel":
+            e["j"] = 1  # a notable that holds a jewel: Crystalline Phylactery of the Lich
+        if n.get("grantedPassivePoints"):
+            e["p"] = n["grantedPassivePoints"]
+        if n.get("isFree") or n.get("isMultipleChoiceOption"):
+            e["f"] = 1  # costs no point
         nodes[k] = e
     for k, n in N.items():
         if k not in nodes:
             continue
         conn = {c["to"]: c for c in n.get("connections", [])}
         for o in n["out"] + n["in"]:
-            if o not in nodes or (min(k, o), max(k, o)) in seen_edges:
+            if o not in nodes or o == k or (min(k, o), max(k, o)) in seen_edges:  # “Grenade Damage” is connected with itself there
                 continue
             m = N[o]
             if bool(n.get("ascendancyId")) != bool(m.get("ascendancyId")):
@@ -192,22 +210,32 @@ def _compress(d: dict) -> dict:
     # The game does not show nodes without any connection (notables for anointing, special sockets) in the tree
     connected = {x for e in edges for x in e[:2]}
     nodes = {k: v for k, v in nodes.items() if k in connected or v["t"] in ("start", "asc-start")}
-    classes = []
+    for k, v in nodes.items():  # only there while these are allocated. A number that is no passive stands for a choice inside of one, and nobody knows what you have chosen
+        if (needs := [str(x) for x in (N[k].get("unlockConstraint") or {}).get("nodes") or []]) and all(x in nodes for x in needs):
+            v["u"] = needs
+    classes, by_class, other = [], {}, d.get("skillOverrides") or {}
     starts = {tuple(n.get("classStartIndex")): k for k, n in N.items() if n.get("classStartIndex") is not None}
+    asc_starts = {n.get("ascendancyId"): k for k, n in N.items() if n.get("isAscendancyStart")}
     for i, c in enumerate(d["classes"]):
         start = next((k for idx, k in starts.items() if i in idx), None)
         asc = []
         for a in c.get("ascendancies", []):
             aid = a.get("id") or a.get("name")
-            s = next((k for k, n in N.items() if n.get("isAscendancyStart") and n.get("ascendancyId") == aid), None)
-            if s:
+            if s := asc_starts.get(aid):
                 title = clean(N[s].get("name") or "")  # the start has a working title for some: “Brute” for the Warbringer, “Master of the Elements” for the Invoker
                 name = clean(a.get("name") or "") or title or aid
                 nodes[s]["n"] = name
                 asc.append({"id": aid, "name": name, "start": s, **({"title": title} if title not in ("", name) else {})})
+            elif s := next((asc_starts[of] for k in a.get("overridePairs") or {} if (of := N.get(k, {}).get("ascendancyId")) in asc_starts), None):
+                asc.append({"id": aid, "name": (name := clean(a.get("name") or "") or aid), "start": s})  # the Abyssal Lich has the passives of the Lich, some of them changed
+                by_class[aid] = {s: {**_texts(N[s]), "n": name}}
         classes.append({"name": c["name"], "start": start, "ascendancies": asc})
+    for own in (x for c in d["classes"] for x in (c, *c.get("ascendancies", []))):  # a Witch has “Raw Destruction” instead of “Raw Power”
+        pairs = ((k, _texts(other[str(o)])) for k, o in (own.get("overridePairs") or {}).items() if k in nodes and str(o) in other)
+        if changed := {k: x for k, x in pairs if any(x[f] != nodes[k][f] for f in x)}:
+            by_class.setdefault(own.get("id") or own["name"], {}).update(changed)
     return {"version": VERSION, "format": FORMAT, "bounds": [d["min_x"], d["min_y"], d["max_x"], d["max_y"]],
-            "classes": classes, "nodes": nodes, "edges": edges}
+            "classes": classes, "nodes": nodes, "edges": edges, "by_class": by_class}
 
 
 def _write_compact(d: dict) -> None:
@@ -258,16 +286,38 @@ def compact_bytes() -> bytes:
 
 # --- Class, graph -----------------------------------------------------------------------------
 
+def _first(things: list[dict], text: str) -> dict | None:
+    """The one that is named first, as a whole word: a Witchhunter is not a Witch."""
+    places = [(m.start(), i) for i, x in enumerate(things) if (m := re.search(rf"\b{re.escape(x['name'].lower())}\b", text))]
+    return things[min(places)[1]] if places else None
+
+
 def find_class(text: str) -> tuple[dict | None, dict | None]:
     """Finds class and ascendancy of the tree data in “Druid / Oracle (…)”."""
-    k = compact()
     t = (text or "").lower()
-    class_ = next((c for c in k["classes"] if c["name"].lower() in t and c["ascendancies"]), None)
+    class_ = _first([c for c in compact()["classes"] if c["ascendancies"]], t)
     asc = None
     if class_:
         own = t.split(" (")[0]  # without the name of the build. Until 1.12.1 the app used the working titles
-        asc = next((a for a in class_["ascendancies"] if a["name"].lower() in t), None) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
+        asc = _first(class_["ascendancies"], t) or next((a for a in class_["ascendancies"] if a.get("title") and own.endswith(f"/ {a['title'].lower()}")), None)
     return class_, asc
+
+
+def own_versions(by_class: dict | None, class_: dict | None, asc: dict | None) -> dict:
+    """The passives that are different for this class or this ascendancy, out of {name of the class or id of the ascendancy: {passive: …}}."""
+    return {k: x for own in (class_, asc) if own for k, x in ((by_class or {}).get(own.get("id") or own["name"]) or {}).items()}
+
+
+def passives(class_: dict | None, asc: dict | None) -> dict:
+    """All passives with the names, pictures and values they have for this class and this ascendancy. Everything else about them is the same for everybody."""
+    global _OWN
+    d, who = compact(), tuple(x["name"] for x in (class_, asc) if x)
+    if _OWN[0] is not d:
+        _OWN = d, {}
+    known = _OWN[1]
+    if who not in known:
+        known[who] = {**d["nodes"], **{k: {**d["nodes"][k], **x} for k, x in own_versions(d.get("by_class"), class_, asc).items()}}
+    return known[who]
 
 
 def graph() -> dict:
@@ -279,6 +329,11 @@ def graph() -> dict:
             nb.setdefault(e[1], set()).add(e[0])
         _GRAPH = nb
     return _GRAPH
+
+
+def locked(k: str, nodes) -> bool:
+    """Some passives are only there while others are allocated: the “Paths Not Taken” of an Oracle, and the last one of some groups."""
+    return any(x not in nodes for x in compact()["nodes"].get(k, {}).get("u", ()))
 
 
 def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
@@ -302,7 +357,8 @@ def connected_nodes(nodes: set, start: str, asc_start: str | None) -> set:
 
 def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: int = 8, steps: dict | None = None) -> list[str]:
     """Order of the target nodes that are still missing: always only nodes next to the current tree;
-    first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one."""
+    first those that lead to the next missing notable the fastest. steps: order of the guide, if it gives one.
+    What is not there yet comes last, because something else of the target makes it appear."""
     nb, K = graph(), compact()["nodes"]
     missing = target - current
     important = {k for k in missing if K[k]["t"] in ("notable", "keystone", "jewel")}
@@ -327,7 +383,7 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
         border = [k for k in missing - set(order) if any(y in owned for y in nb.get(k, ()))]
         if not border:
             break
-        border.sort(key=lambda k: ((steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
+        border.sort(key=lambda k: (locked(k, owned), (steps or {}).get(k, 999), distance(k), K[k]["t"] != "notable", K[k]["n"]))
         order.append(border[0])
         owned.add(border[0])
     return order
@@ -336,40 +392,142 @@ def next_nodes(current: set, target: set, start: str, asc_start: str | None, n: 
 MAX_LEVEL, MAX_POINTS, MAX_ASCENDANCY = 100, 123, 8  # 99 passive points from levels and 24 from quests, 2 ascendancy points from each of four trials
 
 
-def branches(nodes: set, begin: set, removable: set, most: int) -> list[frozenset]:
-    """What is lost with a passive: itself and everything that is only connected through it. Only groups of at most `most` passives that may all be taken back."""
-    nb, out = graph(), set()
+def points(passives) -> int:
+    """What they cost. Some of an ascendancy are free."""
+    K = compact()["nodes"]
+    return sum(not K.get(k, {}).get("f") for k in passives)
+
+
+def given(asc: dict | None) -> set:
+    """What you get together with an ascendancy, for example “Sanguimancy” as a Blood Mage. Everything else hangs on it, and nobody can take it back."""
+    K = compact()["nodes"]
+    return {k for k in graph().get(asc["start"], ()) if K[k].get("f") and not K[k].get("u")} if asc else set()
+
+
+def connected(nodes: set, begin: set, kinds: dict | None = None) -> set:
+    """begin and everything of `nodes` that can be reached from there without leaving them. kinds: “set1” and “set2” only hold points of the same weapon set."""
+    nb, kinds, reached, q = graph(), kinds or {}, set(begin), deque(begin)
+    while q:
+        x = q.popleft()
+        only = kinds.get(x, "main")
+        for y in nb.get(x, ()):
+            if y not in reached and y in nodes and only in ("main", kinds.get(y, "main")):
+                reached.add(y)
+                q.append(y)
+    return reached
+
+
+def branches(nodes: set, begin: set, removable: set, most: int, kinds: dict | None = None) -> dict[frozenset, str]:
+    """What is lost with a passive: itself and everything that is only connected through it, as {group: passive}. Only groups of at most `most` points that may all be taken back."""
+    nb, kinds = graph(), kinds or {}
+    holds = lambda x, y: kinds.get(x, "main") in ("main", kinds.get(y, "main"))  # noqa: E731
+    reached, before, q = list(begin), {}, deque(begin)  # one way to every passive
+    while q:
+        x = q.popleft()
+        for y in nb.get(x, ()):
+            if y in nodes and y not in before and y not in begin and holds(x, y):
+                before[y] = x
+                reached.append(y)
+                q.append(y)
+    behind = {k: set() for k in reached}  # whose way leads through it: nothing else can lose its connection
+    for y in reversed(reached):
+        if y in before:
+            behind[before[y]] |= behind[y] | {y}
+    loose, out = nodes - behind.keys() - begin, {}
     for k in removable:
-        reached, q = set(begin) - {k}, deque(x for x in begin if x != k)
+        lost = behind.get(k, set())
+        q = deque(y for y in lost if any(x != k and x in behind and x not in lost and holds(x, y) for x in nb.get(y, ())))
+        other = set(q)  # there is another way to them
         while q:
-            for y in nb.get(q.popleft(), ()):
-                if y != k and y not in reached and y in nodes:
-                    reached.add(y)
+            x = q.popleft()
+            for y in nb.get(x, ()):
+                if y in lost and y not in other and holds(x, y):
+                    other.add(y)
                     q.append(y)
-        group = frozenset(nodes - reached - begin)
-        if len(group) <= most and group <= removable:
-            out.add(group)
-    return sorted(out, key=lambda g: (len(g), sorted(g)))
+        group = frozenset((lost - other | loose | {k}) & nodes - begin)
+        if points(group) <= most and group <= removable:
+            out[group] = k
+    return dict(sorted(out.items(), key=lambda x: (len(x[0]), sorted(x[0]))))
 
 
-def cheapest(loss: dict[frozenset, float], need: int, more: int = 2) -> list[frozenset] | None:
-    """The groups with at least `need` passives in total (at most `more` above) that cost the least together. Groups contain each other or have nothing in common."""
+TRIES = 1000  # of one search, a few seconds at most. Trees with up to two rings of passives needed at most a hundred, with four or more and many points to take back it can be thousands
+_LAST, _SEARCH = [], threading.Lock()
+
+
+class TooManyWays(Exception):
+    """The search has given up, so nobody knows the best answer."""
+
+
+def cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int = 2, kinds: dict | None = None) -> list[frozenset] | None:
+    """The branches that are the easiest to do without, None if there are not enough. The page asks for the same again whenever it draws, so the last answer is kept."""
+    question = (graph(), compact()["nodes"], frozenset(nodes), frozenset(begin), frozenset(loss.items()), need, more, frozenset((kinds or {}).items()))
+    with _SEARCH:  # who asks the same at the same time waits for the answer
+        if not _LAST or _LAST[0] != question:
+            try:
+                answer = _cheapest(nodes, begin, loss, need, more, kinds)
+            except TooManyWays:
+                answer = TooManyWays
+            _LAST[:] = question, answer
+        answer = _LAST[1]
+    if answer is TooManyWays:
+        raise TooManyWays
+    return answer
+
+
+def _cheapest(nodes: set, begin: set, loss: dict[frozenset, float], need: int, more: int, kinds: dict | None) -> list[frozenset] | None:
+    """The branches with at least `need` points in total (at most `more` above) that cost the least together, and without which everything else stays connected. loss: what each branch costs.
+    In a ring any passive can go alone, but two of them take the connection of the ones between them. Then each of these has to stay in turn, or what is between them goes as well: the cheapest first, so the first that fits is the best."""
+    cost, most, heap, count, tries = {}, need + more, [], itertools.count(), itertools.count()
+    there = [k for k in nodes if not locked(k, nodes)]  # and gone together with a passive they need
+    for g in sorted(loss, key=len):  # of every passive alone
+        if len(top := [k for k in g if k not in cost]) == 1:
+            cost[top[0]] = loss[g] - sum(cost[k] for k in g if k in cost)
+
+    def apart(gone: frozenset) -> set:
+        stay = connected(nodes - gone, begin, kinds)
+        while lost := {k for k in there if k in stay and locked(k, stay)}:
+            stay = connected(stay - lost, begin, kinds)
+        return nodes - gone - stay
+
+    def add(gone: frozenset, stay: frozenset) -> None:
+        gone |= apart(gone)
+        if gone <= cost.keys() - stay and (n := points(gone)) <= most:
+            if next(tries) == TRIES:
+                raise TooManyWays
+            groups = branches(nodes - gone, begin, cost.keys() - gone - stay, most - n, kinds)
+            if (best := _least({g: sum(cost[k] for k in g) for g in groups}, need - n, most - n)) is not None:
+                heapq.heappush(heap, (sum(cost[k] for k in gone.union(*best)), next(count), gone, stay, [(g, groups[g]) for g in best]))
+    add(frozenset(), frozenset())
+    while heap:
+        _, _, gone, stay, best = heapq.heappop(heap)
+        if not apart(all_ := gone.union(*(g for g, _ in best))):
+            return [g for g in loss if g <= all_ and not any(g < h <= all_ for h in loss)]
+        for x in best[:]:  # what is not to blame
+            if apart(gone.union(*(g for g, _ in best if g is not x[0]))):
+                best.remove(x)
+        for i, (_, k) in enumerate(best):
+            add(gone.union(*(g for g, _ in best[:i])), stay | {k})
+        add(gone.union(*(g for g, _ in best)), stay)
+    return None
+
+
+def _least(loss: dict[frozenset, float], need: int, limit: int) -> list[frozenset] | None:
+    """The groups with `need` to `limit` points in total that cost the least together. Groups contain each other or have nothing in common."""
     groups, inside = sorted(loss, key=len), {}
     for i, g in enumerate(groups):  # every group belongs into the smallest one that contains it
         inside.setdefault(next((h for h in groups[i + 1:] if g < h), None), []).append(g)
-    limit = need + more
 
     def best(g: frozenset | None) -> dict[int, tuple[float, list[frozenset]]]:
         table: dict[int, tuple[float, list[frozenset]]] = {0: (0.0, [])}
         for child in inside.get(g, []):
-            new = dict(table)
+            new, theirs = dict(table), best(child)
             for n, (cost, chosen) in table.items():
-                for m, (cost2, chosen2) in best(child).items():
+                for m, (cost2, chosen2) in theirs.items():
                     if m and n + m <= limit and (n + m not in new or cost + cost2 < new[n + m][0]):
                         new[n + m] = (cost + cost2, chosen + chosen2)
             table = new
-        if g is not None and len(g) <= limit and (len(g) not in table or loss[g] < table[len(g)][0]):
-            table[len(g)] = (loss[g], [g])
+        if g is not None and 0 < (n := points(g)) <= limit and (n not in table or loss[g] < table[n][0]):
+            table[n] = (loss[g], [g])
         return table
     found = [(cost, n, chosen) for n, (cost, chosen) in best(None).items() if n >= need]
     return min(found, key=lambda x: (round(x[0], 3), x[1]))[2] if found else None
@@ -380,7 +538,7 @@ MAX_WAYS = 12  # for one notable. Usually there are one to three
 
 def ways(current: set, start: str | None, reach: int) -> dict[str, list[list[str]]]:
     """Notables that are not allocated and at most `reach` points away: {notable: [every way to it, the shortest first]}. A way is all its passives, the notable last.
-    Ways that pass next to the allocated tree again are left out: whoever goes there would begin there."""
+    Ways that pass next to the allocated tree again are left out: whoever goes there would begin there. So are passives that are not there yet."""
     nb, K = graph(), compact()["nodes"]
     owned = set(current) | ({start} if start else set())
     free = lambda k: k not in owned and not K[k].get("a") and K[k]["t"] not in ("start", "asc-start")  # noqa: E731
@@ -392,9 +550,9 @@ def ways(current: set, start: str | None, reach: int) -> dict[str, list[list[str
             found.setdefault(k, {}).setdefault(frozenset(way), way)
         if len(way) < reach:
             for y in sorted(nb.get(k, ())):
-                if free(y) and y not in way and not any(z in owned for z in nb.get(y, ())):
+                if free(y) and y not in way and not any(z in owned for z in nb.get(y, ())) and not locked(y, owned.union(way)):
                     go([*way, y])
-    for k in sorted({y for x in owned for y in nb.get(x, ()) if free(y)}):
+    for k in sorted({y for x in owned for y in nb.get(x, ()) if free(y) and not locked(y, owned)}):
         go([k])
     return {k: sorted(v.values(), key=len)[:MAX_WAYS] for k, v in found.items()}
 
@@ -406,7 +564,7 @@ def only_set(way: list[str], nodes: dict, begin: set) -> int | None:
 
 
 def shortest(current: set, begin: set, goal: str, reach: int = 25) -> list[str] | None:
-    """The shortest way to a passive, itself last. begin: where the tree starts. An ascendancy is only reached inside of it. None if it is too far away."""
+    """The shortest way to a passive, itself last. begin: where the tree starts. An ascendancy is only reached inside of it. None if it is too far away or not there yet."""
     nb, K = graph(), compact()["nodes"]
     came: dict[str, str | None] = dict.fromkeys(k for k in current | begin if K.get(k, {}).get("a") == K[goal].get("a"))
     q = deque((k, 0) for k in came)
@@ -419,7 +577,7 @@ def shortest(current: set, begin: set, goal: str, reach: int = 25) -> list[str] 
                 k = came[k]
             return way[::-1]
         for y in sorted(nb.get(k, ())) if d < reach else ():
-            if y not in came and K[y].get("a") == K[goal].get("a") and (y == goal or K[y]["t"] not in ("start", "asc-start")):
+            if y not in came and K[y].get("a") == K[goal].get("a") and (y == goal or K[y]["t"] not in ("start", "asc-start")) and not locked(y, current):
                 came[y] = k
                 q.append((y, d + 1))
     return None
@@ -453,6 +611,12 @@ def target_name(status: dict, key: str) -> str:
     if is_own(key):
         return status.get("targets", {}).get(key, {}).get("name") or "Your own target"
     return TARGET_NAMES.get(key, "Final tree")
+
+
+def quoted_name(status: dict, key: str) -> str:
+    """For texts that get translated: a name you have typed yourself is in quotes, and what is in quotes stays as it is (“{0}” in the language files)."""
+    name = target_name(status, key)
+    return f"“{name}”" if is_own(key) and name != "Your own target" else name
 
 
 def final_target_key(status: dict) -> str:
@@ -504,6 +668,8 @@ def read(p: Path) -> dict:
         if any(k not in K for w in log.get("worlds") or [] for k in (*w.get("gone", []), *(x[0] for x in w.get("new", [])), *(c[1] for c in w.get("clicks", [])))):
             log.pop("worlds", None)
             log.pop("open", None)
+        if any(k not in K for k in log.get("lost") or []):
+            log["lost"] = [k for k in log["lost"] if k in K]
     return d
 
 
@@ -525,9 +691,9 @@ def _important(nodes: dict) -> set:
     return {k for k in nodes if K[k]["t"] in ("notable", "keystone") or (K[k].get("a") and K[k]["t"] == "notable")}
 
 
-def change_text(old: dict, new: dict) -> str:
+def change_text(old: dict, new: dict, class_text: str) -> str:
     """Short text for the history about new or removed notables/keystones."""
-    K = compact()["nodes"]
+    K = passives(*find_class(class_text))
     a, n = _important(old), _important(new)
     parts = []
     if n - a:
@@ -540,9 +706,8 @@ def change_text(old: dict, new: dict) -> str:
 _NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
 
 
-def _totals(ids: list[str]) -> list[str]:
+def _totals(ids: list[str], K: dict) -> list[str]:
     """Adds up the values of small nodes: “+10% increased Spell Damage” ×3 -> “+30% increased Spell Damage”."""
-    K = compact()["nodes"]
     total: dict[str, dict] = {}
     for k in ids:
         for s in K[k]["s"]:
@@ -566,11 +731,18 @@ def _totals(ids: list[str]) -> list[str]:
     return out
 
 
+def holds_jewel(k: str) -> bool:
+    v = compact()["nodes"][k]
+    return v["t"] == "jewel" or "j" in v
+
+
 def count_nodes(nodes: dict) -> dict:
+    """How many points are in use, and how many passive points this tree can have at most: a few passives of an ascendancy bring one."""
     K = compact()["nodes"]
-    z = {"main": 0, "set1": 0, "set2": 0, "ascendancy": 0}
+    z = {"main": 0, "set1": 0, "set2": 0, "ascendancy": 0, "most": MAX_POINTS}
     for k, v in nodes.items():
-        z["ascendancy" if K[k].get("a") else v] += 1
+        z["ascendancy" if K[k].get("a") else v] += points([k])
+        z["most"] += K[k].get("p", 0)
     return z
 
 
@@ -601,20 +773,20 @@ def steps_at(target: dict, level: int | None) -> dict:
 
 def overview(status: dict, class_text: str, target_key: str = "final", level: int | None = None) -> dict:
     """Everything the interface shows next to the tree (next points, missing notables …), for one target."""
-    k = compact()
-    K = k["nodes"]
     class_, asc = find_class(class_text)
+    K = passives(class_, asc)
     start = class_["start"] if class_ else None
     asc_start = asc["start"] if asc else None
     current, target = status["current"]["nodes"], get_target(status, target_key)["nodes"]
     due, later, over = at_level(get_target(status, target_key), level)
     later = {k: v for k, v in later.items() if k not in current}
-    order = next_nodes(set(current), set(due), start, asc_start, steps=steps_at(get_target(status, target_key), level)) if start and due else []
+    order = lambda wanted, n: next_nodes(set(current), wanted, start, asc_start, n, steps_at(get_target(status, target_key), level)) if start and wanted else []  # noqa: E731
     missing = sorted((x for x in set(due) - set(current) if K[x]["t"] in ("notable", "keystone")), key=lambda x: K[x]["n"])
     extra = sorted((x for x in set(current) - (set(target) - over) if target), key=lambda x: (K[x]["t"] != "notable", K[x]["n"]))
     return {
         "class": class_["name"] if class_ else None, "start": start,
-        "ascendancy": asc, "next": order, "missing": missing, "extra": extra,
+        "ascendancy": asc, "next": order(set(due), 8), "missing": missing, "extra": extra,
+        "next_point": next((k for k in order({k for k in due if not K[k].get("a")}, 1) if not locked(k, current)), None),  # what a passive point can buy: an ascendancy has points of its own, and some passives are not there yet
         "counts": {"current": count_nodes(current), "target": count_nodes(due)},
         "open": len(set(due) - set(current)),
         "later": {"amount": len(later), "level": min(later.values()), "nodes": sorted(later)} if later else None, "over": sorted(over),
@@ -626,13 +798,17 @@ def overview(status: dict, class_text: str, target_key: str = "final", level: in
 
 def summary(status: dict, class_text: str, act: int = 0, level: int | None = None, limits: bool = True) -> str:
     """Text for the AI: what is allocated, what is missing from the target (of the current act, otherwise the final tree), what comes next. limits: not for models with little room."""
-    K = compact()["nodes"]
+    K = passives(*find_class(class_text))
     key = active_target_key(status, act)
     current, target = status["current"], get_target(status, key)
     if not current["nodes"] and not target["nodes"]:
         return "Not recorded yet."
     u = overview(status, class_text, key, level)
     lines = []
+
+    def named(k: str) -> str:
+        needs = [K[x]["n"] for x in K[k].get("u", ()) if x not in current["nodes"]]
+        return K[k]["n"] + (f" (only appears with {' and '.join(needs)})" if needs else "")
 
     def tree_text(title: str, b: dict) -> None:
         kn = b["nodes"]
@@ -655,7 +831,7 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
             lines.extend([f"- {K[k]['n']}: {'; '.join(K[k]['s'])}" for k in asc])
         small = [k for k in kn if K[k]["t"] in ("normal",) and not K[k].get("a")]
         if small:
-            lines.append("Small nodes in total: " + "; ".join(_totals(small)))
+            lines.append("Small nodes in total: " + "; ".join(_totals(small, K)))
         attr = [k for k in kn if K[k]["t"] == "attribute"]
         if attr:
             chosen = {"str": 0, "dex": 0, "int": 0}
@@ -665,12 +841,12 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
             remaining = sum(1 for k in attr if k not in b["attributes"])
             lines.append(f"Attribute nodes: {len(attr)} (Str +{chosen['str']}, Dex +{chosen['dex']}, "
                          f"Int +{chosen['int']}" + (f", {remaining} with an unknown choice" if remaining else "") + ")")
-        jw = [k for k in kn if K[k]["t"] == "jewel"]
-        if jw:
-            lines.append(f"Jewel sockets allocated: {len(jw)}")
+        if jewels := sum(map(holds_jewel, kn)):
+            lines.append(f"Jewel sockets allocated: {jewels}")
 
     if limits:
-        lines.append(f"Limits of the game: level {MAX_LEVEL}, {MAX_POINTS} passive points including the ones from quests, {MAX_ASCENDANCY} ascendancy points. If they are not enough, name what to take back.")
+        most = max(count_nodes(b["nodes"])["most"] for b in (current, target))
+        lines.append(f"Limits of the game: level {MAX_LEVEL}, {most} passive points including the ones from quests{' and from the ascendancy' if most > MAX_POINTS else ''}, {MAX_ASCENDANCY} ascendancy points. If they are not enough, name what to take back.")
     if current["nodes"]:
         tree_text("Current tree (actually allocated)", current)
     else:
@@ -679,11 +855,11 @@ def summary(status: dict, class_text: str, act: int = 0, level: int | None = Non
         tree_text(f"Target tree ({target_name(status, key)})", target)
         lines.append(f"Target nodes still missing: {u['open']}")
         if u["missing"]:
-            lines.append("Missing notables/keystones of the target: " + ", ".join(K[k]["n"] for k in u["missing"]))
+            lines.append("Missing notables/keystones of the target: " + ", ".join(map(named, u["missing"])))
         if u["extra"]:
             lines.append("Allocated, but not in the target: " + ", ".join(K[k]["n"] for k in u["extra"][:20]))
         if u["next"]:
-            lines.append("Next points towards the target: " + ", ".join(K[k]["n"] for k in u["next"]))
+            lines.append("Next points towards the target: " + ", ".join(map(named, u["next"])))
         if u["later"]:
             lines.append(f"Only later according to the guide: {u['later']['amount']} more target nodes, the first from level {u['later']['level']}")
     return "\n".join(lines)

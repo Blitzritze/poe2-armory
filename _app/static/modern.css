@@ -115,6 +115,8 @@ html[data-theme="modern"] #banner a { color: var(--a); }
   html[data-theme="modern"]:not(.overlay) .mode .ov-long { display: inline; }
 }
 @media (max-width: 760px) { html[data-theme="modern"]:not(.overlay) .brand .plate.large { display: none; } }
+@media (max-width: 1020px) { html[data-theme="modern"]:not(.overlay) .topbar { flex-wrap: wrap; row-gap: 8px; } }  /* what does not fit goes into a second line, in every language, also with the button of the setup */
+@media (max-width: 620px) { html[data-theme="modern"]:not(.overlay) :is(.brand, .profile-row, .profile-row select) { min-width: 0; } }  /* where even that button does not fit next to the character, the choice of the character gets narrower */
 
 /* ---------- Cards, titles, buttons ---------- */
 html[data-theme="modern"] .window {
@@ -143,7 +145,9 @@ html[data-theme="modern"] .button.gold {
 html[data-theme="modern"] .button.gold:hover:not(:disabled) { filter: brightness(1.08); color: #000; border-color: transparent; background: linear-gradient(135deg, var(--a), var(--b)); }
 html[data-theme="modern"] .button.small { padding: 4px 11px; font-size: 12.5px; border-radius: 9px; }
 html[data-theme="modern"] .button.mini { padding: 0 8px; font-size: 11.5px; line-height: 20px; border-radius: 7px; }
-html[data-theme="modern"] .button:focus-visible, html[data-theme="modern"] .tabs button:focus-visible { outline: 2px solid rgba(var(--a-rgb), .7); outline-offset: 2px; }
+html[data-theme="modern"] .button:focus-visible, html[data-theme="modern"] .tabs button:focus-visible,
+html[data-theme="modern"] input[type=checkbox]:focus-visible, html[data-theme="modern"] input[type=radio]:focus-visible, html[data-theme="modern"] input[type=range]:focus-visible,
+html[data-theme="modern"] .switch input:focus-visible + .track, html[data-theme="modern"] .mode:has(input:focus-visible) { outline: 2px solid rgba(var(--a-rgb), .7); outline-offset: 2px; }
 
 /* Headings in cards */
 html[data-theme="modern"] .build h4, html[data-theme="modern"] .comparison h4, html[data-theme="modern"] .list h4,
@@ -174,7 +178,7 @@ html[data-theme="modern"] .md th, html[data-theme="modern"] .md td { border-colo
 html[data-theme="modern"] .md th, html[data-theme="modern"] .md code { background: var(--m-f3); }
 html[data-theme="modern"] .md code { border-radius: 5px; }
 html[data-theme="modern"] .md hr { background: var(--m-line2); }
-html[data-theme="modern"] .md table { border-radius: 10px; overflow: hidden; }
+html[data-theme="modern"] .md table { border-radius: 10px; }
 html[data-theme="modern"] .ai-answer:not(:empty) {
   background: rgba(var(--a-rgb), .045); border: 1px solid rgba(var(--a-rgb), .22); border-left: 3px solid var(--a); border-radius: 12px; padding: 12px 18px;
 }
@@ -216,6 +220,7 @@ html[data-theme="modern"] .tree-tt.notable .tt-header { color: var(--a); }
 /* ---------- Character: values as cards (instead of the image of the game) ---------- */
 html[data-theme="modern"] .tab h4.char-h { font: 650 11px var(--m-font); letter-spacing: .12em; text-transform: uppercase; color: var(--m-quiet); }
 html[data-theme="modern"] .value-tile { border-radius: 10px; } html[data-theme="modern"] .value-tile b, html[data-theme="modern"] .char-name { font-family: var(--m-title); color: var(--m-white); } html[data-theme="modern"] .value-tile.carried-on b { color: #a5a5ff; } html[data-theme="modern"] .value-tile b.pob-least { color: var(--bad); }
+html[data-theme="modern"] .value-field.changed input:not(:focus) { border-color: #f5b544; }  /* the page says that they glow gold, --gold is blue or red with another palette */
 
 /* Inventory: slots as tiles, empty slots dashed. The classic frame has its title above the slots, without it the box is shorter by that much */
 html[data-theme="modern"] .inv-area { inset: auto 0 0; aspect-ratio: 875 / 786; pointer-events: none; }  /* it is higher than its box and must not cover the buttons above */

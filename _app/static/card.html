@@ -38,9 +38,9 @@ setDesign();
   .instead b { color: var(--text); font-weight: 600; }
   .sum { margin-left: auto; white-space: nowrap; }
   .good { color: var(--good); } .bad { color: var(--bad); } .quiet { color: var(--quiet); }
-  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 3px; }
-  .row { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
-  .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 3px; }
+  .row { display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
+  .row span:first-child { min-width: 0; overflow-wrap: anywhere; } /* two lines if it is longer than its column, as in French or Russian */
   .row span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
   .resi { display: grid; grid-template-columns: auto auto 1fr; gap: 0 18px; font-variant-numeric: tabular-nums; }
   .warning { color: var(--bad); margin-top: 3px; }
@@ -60,11 +60,14 @@ setDesign();
 'use strict';
 const $card = document.getElementById('card'), bridge = window.itemCard || { ready() {}, onShow() {} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const number = new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: 1 }), n = x => number.format(x ?? 0);
+const number = digits => new Intl.NumberFormat(window.LANGUAGE.locale || 'en', { maximumFractionDigits: digits }), n = x => number(x < .1 ? 2 : 1).format(x);  // a small change would be −0
 const ELEMENT = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 let names = {};
-// Names of items in a text of the server, as they are in the game
-const inGame = t => Object.keys(names).sort((a, b) => b.length - a.length).reduce((x, k) => x.replaceAll(k, names[k]), t || '');
+// Names of items in a text of the server, as they are in the game. All at once: “Bone Wand” must not be replaced in a whole name that contains it, and “Arc” not in “Arcane”
+function inGame(t) {
+  const all = Object.keys(names).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]"));
+  return all.length ? (t || '').replace(new RegExp(`(?<![\\w-])(?:${all.join('|')})(?!\\w)`, 'g'), k => names[k.replace(/’/g, "'")] ?? k) : t || '';
+}
 
 const row = r => { const d = (r.after ?? 0) - (r.before ?? 0); return `<div class="row"><span>${esc(LS(r.label))}</span><span class="${r.good ? 'good' : 'bad'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${n(Math.abs(d))}${esc(r.unit || '')}</span></div>`; };
 const step = ([a, b]) => `${a} → <span class="${b > a ? 'good' : b < a ? 'bad' : ''}">${b}%</span>`;
@@ -87,7 +90,10 @@ function waystone(w) {
 // The reason of the AI in two or three lines
 function reason(t) {
   const x = inGame(t || '').split('\n').map(s => s.trim()).filter(s => s && !/^#/.test(s) && !/^\*\*[^*]{1,20}\*\*[.:]?$/.test(s)).slice(0, 3).join(' ').replace(/\*\*/g, '').replace(/(^| )- /g, '$1');
-  return x.length > 260 ? x.slice(0, x.lastIndexOf(' ', 250)) + ' …' : x;
+  if (x.length <= 260) return x;
+  let end = Math.max(x.lastIndexOf(' ', 250), 220);  // there are no blanks between the words of Japanese, Chinese and Thai
+  while (/[\p{M}\udc00-\udfff]/u.test(x[end])) end--;  // a Thai letter keeps its vowel
+  return x.slice(0, end) + ' …';
 }
 async function load(example) {
   const c = await fetch(`/api/card${example ? '?example=1' : ''}`, { cache: 'no-store' }).then(r => r.json());

@@ -15,6 +15,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import self_test
+
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEW_WINDOW = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
 
@@ -218,13 +220,14 @@ def models(a: str) -> list[dict]:
 
 def _error(a: str, text: str) -> AiError:
     p = PROGRAMS[a]
-    text = re.sub(r"(sk|key|AIza|eyJ)[-_\w.*]{12,}", "•••", re.sub(r"\s+", " ", text or "")).strip()[-400:]
-    if re.search(r"usage limit|rate.?limit|quota|too many requests|\b429\b|out of credits", text, re.I):
+    text = re.sub(r"(sk|key|AIza|eyJ)[-_\w.*]{12,}", "•••", text or "")
+    end, text = re.sub(r"\s+", " ", text).strip()[-400:], re.sub(r"\s+", " ", self_test.end_of(text))
+    if re.search(r"usage limit|rate.?limit|quota|too many requests|\b429\b|out of credits", end, re.I):
         return AiError(f"The quota of your {p['account']} account is used up right now. Please try again later. ({text})")
-    if re.search(r"not (logged|signed) in|log ?in|sign ?in|unauthori[sz]ed|authenticat|\b401\b|api key", text, re.I):
+    if re.search(r"not (logged|signed) in|log ?in|sign ?in|unauthori[sz]ed|authenticat|\b401\b|api key", end, re.I):
         _STATUS.pop(a, None)
         return AiError(f"Not signed in to {p['account']}. Settings → AI → “Sign in”. ({text})")
-    if re.search(r"model", text, re.I) and re.search(r"not (found|supported|available|exist)|unknown|unsupported|does not exist|invalid", text, re.I):
+    if re.search(r"model", end, re.I) and re.search(r"not (found|supported|available|exist)|unknown|unsupported|does not exist|invalid", end, re.I):
         return AiError(f"{p['account']} does not know this model or your subscription does not include it. ({text})")
     return AiError(f"{p['program']} reports an error: {text or 'no output'}")
 

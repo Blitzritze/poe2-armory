@@ -8,6 +8,7 @@ from __future__ import annotations
 import ctypes
 import functools
 import json
+import os
 import re
 import shutil
 import sys
@@ -20,6 +21,7 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 INDEX_NAME = "armory-profiles.json"
 SETTINGS = "armory-settings.json"
 RESERVED = {"_app", "_tools", "docs", "patchnotes", "archiv", "archive"}
+DEVICES = re.compile(r"(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³])(?:\..*)?", re.I)  # Windows keeps these names for devices, but a character can be called Con
 # Until December 2026 the files had German names. Existing profiles are moved once at the start (rename_files).
 OLD_NAMES = {"ausruestung.txt": "gear.txt", "verlauf.md": "history.md", "ziele.json": "goals.json", "patch-stand.md": "patch-status.md",
              "patch-stand.json": "patch-status.json", "wissen.md": "knowledge.md", "lager.json": "stash.json",
@@ -201,7 +203,10 @@ def rename_files(folder: Path) -> int:
 
 
 def index(base: Path) -> dict:
-    return _read_json(base / INDEX_NAME, {"active": None, "profiles": []})
+    """The list of the character folders, every one only once: a folder that was deleted by hand stays in it, and a new character can get the same name."""
+    d = _read_json(base / INDEX_NAME, {"active": None, "profiles": []})
+    d["profiles"] = list({os.path.normcase(p["folder"]): p for p in d["profiles"]}.values())
+    return d
 
 
 def write_index(base: Path, d: dict) -> None:
@@ -220,8 +225,10 @@ def set_up(base: Path, folder: str | None) -> Path:
             if n := convert_fields(o, FIELDS, o / "archive" / "backups" / f"before-english-fields_{datetime.now():%Y-%m-%d_%H%M%S}"):
                 translation.report(f"Profile {o.name}: {n} files now have English field names, backup in archive/backups.")
     d = index(base)
+    before = json.dumps(d)
     known = {p["folder"] for p in d["profiles"]}
-    if not d["profiles"]:  # first use with profiles: take over existing character folders
+    here = lambda: [p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()]  # noqa: E731
+    if not here():  # first use with profiles, or every folder of the list was renamed or deleted by hand: take over the character folders that are there
         for o in sorted(base.iterdir()):
             if o.is_dir() and o.name not in RESERVED and translation.exists(o / "character.json"):
                 d["profiles"].append({"folder": o.name, "created": _now()})
@@ -233,15 +240,14 @@ def set_up(base: Path, folder: str | None) -> Path:
         if p.name not in known:
             d["profiles"].append({"folder": p.name, "created": _now()})
         d["active"] = p.name
-    if not d["profiles"]:  # brand-new installation: an empty profile, the setup fills it
+    if not here():  # nothing at all, for example a brand-new installation: an empty profile, the setup fills it
         new = create(base, translation.word("New character"), None)
         d["profiles"].append({"folder": new.name, "created": _now()})
         d["active"] = new.name
-    if d.get("active") not in {p["folder"] for p in d["profiles"]} or not (base / d["active"]).is_dir():
-        d["active"] = next((p["folder"] for p in d["profiles"] if (base / p["folder"]).is_dir()), None)
-    if not d["active"]:
-        raise SystemExit(translation.ls("No character folder found."))
-    write_index(base, d)
+    if d.get("active") not in here():
+        d["active"] = here()[0]
+    if json.dumps(d) != before or not (base / INDEX_NAME).exists():  # on a full disk the app starts as long as nothing has to be written
+        write_index(base, d)
     return base / d["active"]
 
 
@@ -293,6 +299,7 @@ def profiles(base: Path) -> list[dict]:
 
 def folder_for_name(base: Path, name: str) -> str:
     raw = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name).strip().rstrip(".") or translation.word("Character")
+    raw = f"_{raw}" if DEVICES.fullmatch(raw) else raw
     candidate, n = raw, 2
     while candidate.lower() in {g.lower() for g in RESERVED} or (base / candidate).exists():
         candidate, n = f"{raw} {n}", n + 1
@@ -345,10 +352,19 @@ def patch_general(text: str) -> str:
             + "".join(rest).strip() + "\n")
 
 
-def create(base: Path, name: str, source: Path | None) -> Path:
-    """Creates a new character folder. source = previous profile (for general knowledge and patch status)."""
+def create(base: Path, name: str, source: Path | None, values: dict | None = None) -> Path:
+    """Creates a new character folder. source = previous profile (for general knowledge and patch status), values = what is already known about the character."""
     target = base / folder_for_name(base, name)
     target.mkdir(parents=True)
+    try:
+        _fill(target, source, values or {})
+    except OSError:  # for example a full disk: half a character would take the name
+        shutil.rmtree(target, ignore_errors=True)
+        raise
+    return target
+
+
+def _fill(target: Path, source: Path | None, values: dict) -> None:
     knowledge = (source / "knowledge.md") if source else None
     if knowledge and knowledge.exists():
         (target / "knowledge.md").write_text(knowledge_general(translation.read_text(knowledge)), encoding="utf-8")
@@ -364,12 +380,11 @@ def create(base: Path, name: str, source: Path | None) -> Path:
             "other_resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, "relevant_weapons": [],
             "resi_penalty": penalty.get("resi_penalty") or {"1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50, "7": -60},
             "resi_penalty_confirmed": penalty.get("resi_penalty_confirmed") or [], "quests": quests,
-            "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}}
+            "mode": {"trade": True, "hardcore": False}, "setup": {"start": _now()}, **values}
     _write_json(target / "character.json", char)
     w = translation.word
     (target / "history.md").write_text(f"# {w('History')}\n\n{w('The app writes this file (newest entries at the top).')}\n\n"
                                        f"- {datetime.now():%Y-%m-%d %H:%M} (App) {w('Character created.')}\n", encoding="utf-8")
-    return target
 
 
 def _now() -> str:

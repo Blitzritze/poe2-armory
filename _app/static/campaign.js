@@ -6,11 +6,12 @@ let CAMPAIGN = null, SEARCHES = [];
 async function loadCampaign() {
   if (!ALL_QUESTS) loadAllQuests();
   try {
-    [CAMPAIGN, SEARCHES] = await Promise.all([api('/api/campaign'), api('/api/searches').then(j => j.strings)]);
+    await Promise.all([newest(loadCampaign, api('/api/campaign'), j => { CAMPAIGN = j; }), newest(keepSearches, api('/api/searches'), j => { SEARCHES = j.strings; })]);
     renderCampaign();
   } catch (e) { $('#camp-now').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadCampaign = loadCampaign;
+const keepSearches = answer => justSaved(keepSearches, answer, j => { SEARCHES = j.strings; }, loadCampaign);  // the list after a click
 
 function renderCampaign() {
   if (!CAMPAIGN || !S) return;
@@ -78,13 +79,14 @@ function renderQuests() {
   const row = q => {
     const here = area && q.area === area;
     const image = (S.quest_images || {})[q.id];
-    const open = !q.done && S.quest_choices[q.id];
+    // Also if you have only ticked it off and your guide does not name the reward. That question is not part of the tick, a click on it would take the tick away
+    const open = !(q.done && q.pick) && S.quest_choices[q.id];
     return `<label class="${here ? 'quest-here' : ''}"><input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''}>` +
-      `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done ? 'done' : ''}">` +
-      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span> · ${open ? L('choose one:') : `<b>${esc(rewardText(q.reward))}</b>`}</span></label>` +
-      (open ? `<div class="quest-options">${open.map(o => `<button type="button" class="quest-option${o.key === q.guide ? ' guide' : ''}" data-pick="${esc(q.id)}" value="${esc(o.key)}" ` +
+      `<i class="quest-image">${image ? iconImg([image]) : ''}</i><span class="${q.done && !open ? 'done' : ''}">` +
+      `${esc(LS(G(q.name.split(' (')[0])))} <span class="quiet">${esc(G(q.area || ''))}</span>${open && q.done ? '' : ` · ${open ? L('choose one:') : `<b>${esc(rewardText(q.reward))}</b>`}`}</span></label>` +
+      (open ? `<div class="quest-options">${q.done ? `<span>${L('Which reward did you take?')}</span>` : ''}${open.map(o => `<button type="button" class="quest-option${o.key === q.guide ? ' guide' : ''}" data-pick="${esc(q.id)}" value="${esc(o.key)}" ` +
         `title="${o.key === q.guide ? L('Your guide takes this. Click it when you have taken it.') : L('Click it when you have taken it.')}">${o.key === q.guide ? '★ ' : ''}${esc(rewardText(o.reward))}</button>`).join('')}` +
-        (q.guide ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ai data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
+        (q.guide || q.done ? '' : L`<span class="quiet small">Your guide does not say which one.</span> <button type="button" class="button mini" data-ai data-ask-reward="${esc(q.id)}">Ask AI</button>`) + '</div>' : '');
   };
   // Every quest of the act, also those without a permanent reward. Those that are listed above share their tick
   const everything = act => {
@@ -101,7 +103,7 @@ function renderQuests() {
   box.innerHTML = [...byAct].map(([act, qs]) => {
     const n = qs.filter(q => q.done).length, mine = act === currentAct, key = `${currentAct}:${act}`, open = renderQuests.open.get(key) ?? mine;
     const count = n === qs.length ? `<span class="good">✓ ${L('all done')}</span>` : act > currentAct && !n ? L`${qs.length} rewards` : `<span class="${act < currentAct ? 'left-behind' : ''}">${L`${n} of ${qs.length} done`}</span>`;
-    return `<details class="act-part${mine ? ' now' : ''}" data-act="${key}" ${open ? 'open' : ''}><summary><span class="fold-arrow" aria-hidden="true">▸</span><span>${act >= 7 ? L('Endgame') : L('Act ') + act}${mine ? L(' · you are here') : ''}</span><span class="act-count small quiet">${count}</span></summary>` +
+    return `<details class="act-part${mine ? ' now' : ''}" data-act="${key}" ${open ? 'open' : ''}><summary><span class="fold-arrow" aria-hidden="true">▸</span><span>${actName(act)}${mine ? L(' · you are here') : ''}</span><span class="act-count small quiet">${count}</span></summary>` +
       `<div class="quests">${qs.map(row).join('')}${everything(act)}</div></details>`;
   }).join('');
 }
@@ -110,11 +112,14 @@ renderQuests.all = new Set(); // the acts whose whole list is open, also after a
 try { renderQuests.all = new Set(JSON.parse(localStorage.getItem('armory-quests-open') || '[]')); } catch { /* closed */ }
 const rewardText = r => LS(G(r || ''));
 let ALL_QUESTS = null; // loaded with the tab
-async function loadAllQuests() {
-  try { ALL_QUESTS = await api('/api/quests'); } catch { ALL_QUESTS = null; }
+async function loadAllQuests(again) {
+  if (loadAllQuests.waits && !again) return;  // the first time it comes from the internet, that can take a while
+  const mine = loadAllQuests.waits = {}, all = await api('/api/quests').catch(() => null);
+  if (loadAllQuests.waits !== mine) return;  // the game runs in another language, so it was asked for again meanwhile
+  loadAllQuests.waits = null; ALL_QUESTS = all;
   if (S) renderQuests();
 }
-window.addEventListener('gamelanguage', () => { if (ALL_QUESTS) loadAllQuests(); });
+window.addEventListener('gamelanguage', () => { if (ALL_QUESTS || loadAllQuests.waits) loadAllQuests(true); });
 $('#quests').addEventListener('toggle', e => {
   const d = e.target.closest('.act-part');
   if (d && e.target === d) renderQuests.open.set(d.dataset.act, d.open);
@@ -128,17 +133,18 @@ $('#quests').addEventListener('change', async e => {
   const cb = e.target;
   cb.blur();  // the list is not drawn again while something in it has the focus
   if (cb.dataset.side) {
-    ALL_QUESTS.done = cb.checked ? [...ALL_QUESTS.done, cb.dataset.side] : ALL_QUESTS.done.filter(x => x !== cb.dataset.side);
-    renderQuests();
-    return saveChar({ side_quests: { [cb.dataset.side]: cb.checked } });
+    const id = cb.dataset.side, done = cb.checked, tick = on => { ALL_QUESTS.done = on ? [...ALL_QUESTS.done, id] : ALL_QUESTS.done.filter(x => x !== id); renderQuests(); };
+    tick(done);
+    if (!await saveChar({ side_quests: { [id]: done } })) tick(!done);  // a tick that could not be saved goes away again
+    return;
   }
-  const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id);
+  const id = cb.dataset.quest, q = S.char.quests.find(x => x.id === id), save = async d => { if (!await saveChar(d)) renderQuests(); };  // the same here
   if (cb.checked && S.quest_choices[id] && !q.guide) {  // without a guide only you know what you took
     const key = await runDialog(L`<p>Which reward did you take?</p><div class="ask-options">${S.quest_choices[id].map(o => `<button class="button" value="${esc(o.key)}">${esc(rewardText(o.reward))}</button>`).join('')}</div>`, () => {});
     if (!key) { cb.checked = false; return; }
-    return saveChar({ picks: { [id]: key } });
+    return save({ picks: { [id]: key } });
   }
-  saveChar({ quests: { [id]: cb.checked } });
+  save({ quests: { [id]: cb.checked } });
 });
 $('#quests').addEventListener('click', e => {
   const b = e.target.closest('[data-pick], [data-ask-reward]');
@@ -152,13 +158,20 @@ $('#quests').addEventListener('click', e => {
 });
 
 // ---------- Search strings ----------
+const SEARCH_LIMIT = 250; // characters in the search field of the game, as in search_builder.py
+// Only the names the app itself has given are translated. A search you have called “Life” stays “Life”
+function searchName(s) {
+  const shown = LS(s.name);
+  return ['Vendor: gear for the build (from the guide)', 'Own search'].some(x => LS(x) === shown) ? shown : s.name;
+}
 function renderSearches() {
-  $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(LS(s.name))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
+  $('#search-list').innerHTML = SEARCHES.map(s => `<details class="search-entry" ${stayOpen(`search-${s.id}`)}><summary><span class="search-what"><b>${esc(searchName(s))}</b>${s.explanation ? `<span class="quiet small">${esc(LS(s.explanation))}</span>` : ''}</span>` +
     `<button class="button gold small" data-search="copy" data-id="${s.id}">${L('Copy')}</button><span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<code class="search-string">${esc(s.string)}</code>${s.explanation ? `<div class="quiet small">${esc(LS(s.explanation))}</div>` : ''}` +
     L`<div class="button-group"><button class="button mini" data-search="change" data-id="${s.id}" title="Go on with it by clicking">Change</button>` +
     L`<button class="button mini" data-search="delete" data-id="${s.id}">Delete</button>` +
     L`<span class="quiet small">${s.string.length} characters</span> <span class="search-source">${esc(LS(s.source))}</span></div></details>` +
+    (s.string.length > SEARCH_LIMIT ? L`<div class="note">${s.string.length} of ${SEARCH_LIMIT} characters${L('. That is too long for the search field. Leave something out or split it into two searches.')}</div>` : '') +
     ((s.game || 'en') === gameLanguage ? '' : L`<div class="note">Your game runs in another language now, there this search finds nothing. <button class="button mini" data-search="change" data-id="${s.id}">Adapt</button> <button class="button mini" data-ai data-search="adapt" data-id="${s.id}">Adapt with AI</button></div>`)).join('') || L('<div class="quiet small">No search strings yet.</div>');
 }
 async function copyText(text) {
@@ -181,22 +194,25 @@ $('#search-list').addEventListener('click', async e => {
   }
   if (b.dataset.search === 'change') return readSearch(s.string, { game: 'en', ...s });
   if (b.dataset.search === 'adapt') {
+    if (!await aiReady()) return;
     b.disabled = true; b.textContent = L('The AI is building the search string');
-    try { SEARCHES = (await api('/api/ai/search', { adapt: s.id })).strings; } catch (err) { showMessage(err.message); }
+    try { await keepSearches(api('/api/ai/search', { adapt: s.id })); } catch (err) { showMessage(err.message); }
     return renderSearches();
   }
-  if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${s.name}”?`, L('Delete'))) {
-    SEARCHES = (await api('/api/searches', { action: 'delete', id: s.id })).strings; renderSearches();
+  if (b.dataset.search === 'delete' && await askYesNo(L`Delete “${searchName(s)}”?`, L('Delete'))) {
+    try { await keepSearches(api('/api/searches', { action: 'delete', id: s.id })); } catch (err) { showMessage(err.message); }
+    renderSearches();
   }
 });
 $('#search-ai').addEventListener('click', async e => {
   const wish = $('#search-wish').value.trim();
   if (!wish) return $('#search-wish').focus();
+  if (!await aiReady()) return;
   e.target.disabled = true;
   $('#search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>');
   try {
-    const r = await api('/api/ai/search', { extras: wish });
-    SEARCHES = r.strings; $('#search-wish').value = '';
+    const r = await keepSearches(api('/api/ai/search', { extras: wish }));
+    $('#search-wish').value = '';
     $('#search-message').innerHTML = L`<span class="good">New: ${esc(r.new.name)}</span> <span class="quiet">(${r.length} characters). Test it in the game: do the right items light up?</span>`;
     renderSearches();
   } catch (err) { $('#search-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
@@ -206,7 +222,7 @@ $('#search-wish').addEventListener('keydown', e => { if (e.key === 'Enter') $('#
 $('#search-add').addEventListener('click', async () => {
   const string = $('#search-string').value.trim();
   if (!string) return;
-  SEARCHES = (await api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })).strings;
+  try { await keepSearches(api('/api/searches', { action: 'new', name: $('#search-name').value.trim(), string })); } catch (err) { return showMessage(err.message); }
   $('#search-name').value = ''; $('#search-string').value = ''; renderSearches();
 });
 

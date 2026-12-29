@@ -5,6 +5,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -72,17 +73,17 @@ class Pretended:
             items = {s: there(text_of(code["items"][i]).strip().replace(" - ", " — ")) for s, i in code["item_sets"][0]["slots"].items()}
             items.pop(self.lost, None)
             groups = [{"gems": [{"name": g.at["nameSpec"], "known": g.at["nameSpec"] != "Ice <Shot>"} for g in x.all("Gem")]} for x in code["skill_sets"][0]["groups"]]
-            return {"stats": self.stats, "items": items, "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
+            return {"stats": self.stats, "items": items or [], "groups": groups, "class": "Druid", "ascendancy": "Oracle", "passives": ["11", "12", "13", "14", "34570", "52660"]}
         skill = {"name": "Entangle", "minion": False, "off": False, "AverageDamage": 100, "EnemyDamage": 80, "Speed": 1.5, "TotalDot": 0}
         if command == "ignored":
             return {"lines": {"b": ["Plants are nice"], "11": ["Something of an allocated passive"]}}
         if command == "parts":
             return {"parts": [{**skill, "part": "Fissures"}, {**skill, "part": "Vines", "AverageDamage": 25}]}
-        if command == "nodes":  # every passive brings the same
-            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(",") if x)
+        if command == "nodes":  # every passive brings the same, “7:2” only in the second weapon set
+            n = sum(-1 if x.startswith("-") else 1 for x in arguments[1].split(",") if x and x.partition(":")[2] in ("", str(arguments[0])))
             return {"stats": {**self.stats, "PhysicalMaximumHitTaken": 1000 + 10 * n}, "skills": [{**skill, "AverageDamage": 100 + 5 * n, "EnemyDamage": 80 + 4 * n}]}
         if command == "supports":
-            with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x} for i, x in enumerate(arguments[2:], 1)]
+            with_ = [{**skill, "AverageDamage": 100 + 10 * i, "EnemyDamage": 80 + 8 * i, "known": "Nothing" not in x, "instead": [2] if "Two" in x else [1, 2] if "Both" in x else []} for i, x in enumerate(arguments[2:], 1)]
             return {"base": skill, "without": [{**skill, "AverageDamage": 80, "EnemyDamage": 64}] * 2, "with": with_}
         if command == "skills":
             return {"skills": [{**skill, **({"AverageDamage": 50, "EnemyDamage": 24} if "Wand" in self.weapon else {})}]}
@@ -105,6 +106,12 @@ class Building(unittest.TestCase):
         self.assertEqual(pob_code.quests(code["trees"][0]), {"beira": None, "venom-draught": "stone"})
         gems = [[(g.at["nameSpec"], g.at["level"], g.at["quality"]) for g in x.all("Gem")] for x in code["skill_sets"][0]["groups"]]
         self.assertEqual(gems, [[("Entangle", "10", "5"), ("Rapid Casting I", "1", "0")], [("Ice <Shot>", "1", "0")]])
+
+    def test_a_corrupted_gem(self):
+        """Some items only raise the level of those."""
+        gem = CHARACTER["skills"][0]
+        code = pob_code.read(pob_calc.build({**CHARACTER, "skills": [{**gem, "corrupted": True}, {**gem, "corrupted": False}, gem]}, {}, "None"))
+        self.assertEqual([[g.at.get("corrupted") for g in x.all("Gem")] for x in code["skill_sets"][0]["groups"]], [["true", None], [None, None], [None, None]])
 
     def test_only_known_enemies(self):
         self.assertIn('string="Pinnacle"', pob_calc.build(CHARACTER, {}, "Pinnacle"))
@@ -219,11 +226,64 @@ class Checks(unittest.TestCase):
         self.assertEqual(pob_calc.item_problems(RING, d), ["+12 to maximum Life"])
         self.assertEqual(pob_calc.item_problems(FOCUS, {**there(FOCUS), "energy_shield": 11}), ["Energy Shield: 12"])
 
+    def test_runes_with_more_effect(self):
+        """In the game every rune is rounded down for itself: 28% + 28%. The program multiplies 36%."""
+        boots = "\n".join(["Item Class: Boots", "Rarity: Rare", "Test Stride", "Rough Greaves", "--------", "Sockets: S S", "--------", "+56% to Cold Resistance (rune)", "--------",
+                           '{ Suffix Modifier "of Horror" (Tier: 1) }', "60% increased effect of Socketed Augment Items"])
+        def says(text, line, runes=("Greater Glacial Rune",) * 2):
+            return pob_calc.item_problems(text, {**there(text), "lines": {**there(text)["lines"], "runeModLines": ["Bonded: +64 to maximum Life", line]}, "runes": list(runes)})
+        self.assertEqual([says(boots, f"+{n}% to Cold Resistance") for n in (55, 56, 57, 58)], [["+56% to Cold Resistance"], [], [], ["+56% to Cold Resistance"]])
+        self.assertEqual(says(boots, "+57% to Cold Resistance", []), ["+56% to Cold Resistance"], "it does not know them and counts the effect twice")
+        self.assertEqual(says(boots.replace("60% increased effect of Socketed Augment Items", "+20 to maximum Life"), "+57% to Cold Resistance"), ["+56% to Cold Resistance"])
+        life = boots.replace("+56% to Cold Resistance", "Regenerate 1.1% of maximum Life per second")
+        self.assertEqual([says(life, f"Regenerate {n}% of maximum Life per second") for n in (1.12, 1.3)], [[], ["Regenerate 1.1% of maximum Life per second"]])
+
+    def test_only_runes_with_the_same_stat_are_rounded_together(self):
+        """Two different ones also loosened every value of the character panel by up to 1%, and an item that is not up to date went unnoticed."""
+        text = "60% increased effect of Socketed Augment Items"
+        for runes, lines, more in ((["A", "A"], ["x"], 1), (["A", "B"], ["x", "y"], 0), (["A", "B"], ["x"], 1), (["A", "A"], ["x", "y", "Bonded: z"], 1), (["A", "A", "B"], ["x", "y"], 1), (["A", "A", "A"], ["x"], 2), (["A"], ["x", "y"], 0), ([], ["x"], 0)):
+            there = {"runes": runes, "lines": {"runeModLines": lines}}
+            self.assertEqual((pob_calc._rounded_apart(text, there), pob_calc._rounded_apart("", there)), (more, 0), runes)
+        self.assertEqual(pob_calc._rounded_apart(text, None), 0)
+
+    def test_two_different_runes_that_share_one_of_their_stats(self):
+        """As many lines as runes, and still two of them are in one: a mace with these two hid every number of the character."""
+        runes = [["Desert Rune", "Adds 7 to 11 Fire Damage"], ["Rune of Vital Flame", "Adds 13 to 16 Fire Damage / 15% of Skill Mana Costs Converted to Life Costs / Bonded: +1 to Spirit"], ["Storm Rune", "Adds 1 to 20 Lightning Damage"]]
+        mace = "\n".join(["Item Class: One Hand Maces", "Rarity: Rare", "Test Song", "Brigand Mace", "--------", "Sockets: S S", "--------", "Adds 23 to 32 Fire Damage (rune)", "18% of Skill Mana Costs Converted to Life Costs (rune)", "--------",
+                          "{ Modifier }", "20% increased effect of Socketed Augment Items"])
+        def says(first, line, names=("Desert Rune", "Rune of Vital Flame")):
+            text = mace.replace("Adds 23 to 32 Fire Damage", first)
+            return pob_calc.item_problems(text, {**there(text), "lines": {**there(text)["lines"], "runeModLines": [line, "18% of Skill Mana Costs Converted to Life Costs"]}, "runes": list(names)})
+        with mock.patch.object(pob_calc.gamedata, "data", lambda: {"pages": {"One_Hand_Maces": {"sockets": runes}}}):
+            self.assertEqual([says("Adds 23 to 32 Fire Damage", f"Adds {n} to 32 Fire Damage") for n in (23, 24, 26)], [[], [], ["Adds 23 to 32 Fire Damage"]])
+            self.assertEqual(says("Adds 1 to 24 Lightning Damage", "Adds 1 to 25 Lightning Damage", ("Storm Rune", "Rune of Vital Flame")), ["Adds 1 to 24 Lightning Damage"], "these two share nothing")
+
+    def test_runes_with_more_effect_in_the_header(self):
+        """Two equal runes there are up to one percent more, and that goes into the value of the item. Two iron runes on boots still hid every number."""
+        def item(cls, base, header, rune, more, quality=0):
+            return "\n".join([f"Item Class: {cls}", "Rarity: Rare", "Test Stride", base, "--------", *([f"Quality: +{quality}% (augmented)"] if quality else []), *header, "--------", "Sockets: S S", "--------", f"{rune} (rune)", "--------",
+                              "{ Modifier }", f"{more}% increased effect of Socketed Augment Items", '{ Prefix Modifier "Sturdy" (Tier: 1) }', "50% increased Armour" if cls == "Boots" else "50% increased Physical Damage"])
+        def says(text, line, runes=2, **values):
+            return pob_calc.item_problems(text, {**there(text), "lines": {**there(text)["lines"], "runeModLines": [line]}, "runes": ["Greater Iron Rune"] * runes, **values})
+        boots = item("Boots", "Tasalian Greaves", ["Armour: 692 (augmented)"], "56% increased Armour, Evasion and Energy Shield", 60, 20)  # 280 × 2.06 × 1.2
+        line = "57% increased Armour, Evasion and Energy Shield"
+        self.assertEqual([says(boots, line, armour=n) for n in (694, 696, 701, 689)], [[], [], ["Armour: 692 (augmented)"], ["Armour: 692 (augmented)"]])  # 280 × 2.07 × 1.2 = 695.5
+        self.assertEqual(says(boots, line, 1, armour=696), ["Armour: 692 (augmented)", "56% increased Armour, Evasion and Energy Shield"], "one rune is rounded the same way")
+        self.assertEqual(says(boots.replace("60% increased effect of Socketed Augment Items", "+20 to maximum Life"), line, armour=696), ["Armour: 692 (augmented)", "56% increased Armour, Evasion and Energy Shield"])
+        bow = item("Bows", "Gemini Bow", ["Physical Damage: 73-135 (augmented)", "Attacks per Second: 1.39"], "42% increased Physical Damage", 25)  # 38-70 × 1.92
+        self.assertEqual([says(bow, "43% increased Physical Damage", physical_min=low, physical_max=135, attacks=speed) for low, speed in ((73, 1.39), (73, 1.40), (80, 1.39), (73, 1.43))],
+                         [[], [], ["Physical Damage: 73-135 (augmented)"], ["Attacks per Second: 1.39"]])
+        fire = item("Bows", "Crude Bow", [], "Adds 32 to 40 Fire Damage", 30)  # 13 to 16 twice: both numbers are rounded
+        self.assertEqual([says(fire, line) for line in ("Adds 33 to 41 Fire Damage", "Adds 34 to 42 Fire Damage")], [[], ["Adds 32 to 40 Fire Damage"]])
+
     def test_values_of_the_game(self):
         self.assertEqual(pob_calc.different(CHARACTER["sync"], STATS), [])
         self.assertEqual(pob_calc.different(CHARACTER["sync"], {**STATS, "Life": 945, "ColdResistTotal": 24}),
                          ["Life: 900 in the game, 945 in Path of Building 2", "Cold Resistance: 21 in the game, 24 in Path of Building 2"])
         self.assertEqual(pob_calc.different(CHARACTER["sync"], {k: v for k, v in STATS.items() if k != "Mana"}), ["Mana: 300 in the game, ? in Path of Building 2"])
+        runes = [pob_calc.different(CHARACTER["sync"], {**STATS, "Life": 900 + n, "ColdResistTotal": 21 + m}, more) for n, m, more in ((10, 2, 1), (11, 3, 1), (19, 3, 2), (-2, -2, 2))]  # with two equal runes the program has up to one more
+        self.assertEqual(runes, [[], ["Life: 900 in the game, 911 in Path of Building 2", "Cold Resistance: 21 in the game, 24 in Path of Building 2"], [],
+                                 ["Life: 900 in the game, 898 in Path of Building 2", "Cold Resistance: 21 in the game, 19 in Path of Building 2"]])
 
     def test_changes(self):
         s = lambda hit, speed=1.0, off=False, dot=0: [{"name": "A", "minion": False, "off": off, "AverageDamage": hit, "Speed": speed, "TotalDot": dot}]  # noqa: E731
@@ -299,6 +359,26 @@ class Ways(unittest.TestCase):
         self.assertEqual(go({"1"}, {"start", "Z"}, "Y"), ["Y"], "from the start of the ascendancy, not over the tree")
         self.assertIsNone(go({"1"}, {"start", "Z"}, "X", 2))
 
+    def test_passives_that_are_not_there_yet(self):
+        """The “Paths Not Taken” of an Oracle only appear with “The Unseen Path”, others with some passives of their group. The app led every character over them."""
+        nodes, go = server.tree.compact()["nodes"], server.tree.shortest
+        nodes["a"]["u"], nodes["e"]["u"], nodes["X"]["u"] = ["Y"], ["Y", "b"], ["N"]
+        w = server.tree.ways({"1"}, "start", 3)
+        self.assertEqual(w, {"N": [["b", "N"], ["c", "d", "N"]], "X": [["b", "N", "X"]]}, "N is on the way to X")
+        self.assertEqual(server.tree.ways({"1", "Y"}, "start", 2), {"N": [["a", "N"], ["b", "N"]]})
+        self.assertEqual((go({"1"}, {"start", "Z"}, "N"), go({"1", "Y"}, {"start", "Z"}, "N")), (["b", "N"], ["a", "N"]))
+        self.assertEqual((go({"1"}, {"start", "Z"}, "a"), go({"1"}, {"start", "Z"}, "X"), go({"1", "b", "N"}, {"start", "Z"}, "X")), (None, None, ["X"]))
+        nodes["d"]["u"] = ["Y"]
+        self.assertEqual(server.tree.ways({"1"}, "start", 3)["N"], [["b", "N"]], "nor in the middle of a way")
+
+    def test_next_points_that_are_not_there_yet(self):
+        go = lambda *current: server.tree.next_nodes(set(current), {"1", "a", "N", "c", "d", "Y"}, "start", "Z")  # noqa: E731
+        self.assertEqual(go("1"), ["Y", "a", "N", "d", "c"])
+        server.tree.compact()["nodes"]["a"]["u"] = ["X"]
+        self.assertEqual(go("1", "Y"), ["c", "d", "N", "a"], "never lost: more can be missing in this tree")
+        server.tree.compact()["nodes"]["a"]["u"] = ["Y"]
+        self.assertEqual(go("1"), ["Y", "a", "N", "d", "c"], "after what makes it appear")
+
 
 class Exchange(unittest.TestCase):
     """Which allocated passives can be taken back: start - a - b - c with d on b, and a circle e, f on start."""
@@ -317,8 +397,33 @@ class Exchange(unittest.TestCase):
         self.assertEqual(set(server.tree.branches(nodes | {"way"}, {"start"}, nodes, 9)), {f("d"), f("e"), f("f")}, "the way to the new passive needs a, b and c")
         self.assertEqual(set(server.tree.branches(nodes, {"start"}, nodes - {"d"}, 9)), {f("c"), f("e"), f("f")}, "d must stay, and so what holds it")
 
+    def test_points_of_a_weapon_set_do_not_hold_the_others(self):
+        """In this ring c is next to a and to s, and s only counts for weapon set 1. Without a, c would hang on s, which the game does not allow. The app offered a alone."""
+        kinds, f = {"a": "main", "b": "main", "c": "main", "s": "set1"}, frozenset
+        edges = [["start", "a"], ["a", "c"], ["c", "s"], ["s", "b"], ["b", "start"]]
+        with mock.patch.object(server.tree, "compact", lambda: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+            self.assertEqual(set(server.tree.branches(set(kinds), {"start"}, set("abc"), 9, kinds)), {f("ac"), f("b"), f("c")})
+            self.assertEqual(server.tree.cheapest(set(kinds), {"start"}, {f("ac"): 1, f("b"): 3, f("c"): 2}, 1, kinds=kinds), [f("ac")])
+            self.assertEqual(server.tree.connected({"c", "s"}, {"start", "b"}, {**kinds, "c": "set1"}), {"start", "b", "c", "s"}, "the same weapon set")
+            self.assertEqual(server.tree.connected({"c", "s"}, {"start", "b"}, {**kinds, "c": "set2"}), {"start", "b", "s"})
+
+    def test_passives_that_need_others(self):
+        """d is only there while b is allocated: without b it goes as well, although it hangs on c."""
+        f, edges = frozenset, [["start", "a"], ["a", "b"], ["start", "c"], ["c", "d"]]
+        loss, whole = {f("b"): 1.0, f("d"): 2.0, f("ab"): 5.0, f("cd"): 4.0}, set("abcd")
+        for u, need, best in (([], 1, [f("b")]), (["b"], 1, [f("d")]), (["b"], 2, [f("b"), f("d")]), (["x"], 1, [f("b")])):  # x is missing in the tree: then nobody knows
+            with mock.patch.object(server.tree, "compact", lambda u=u: {"nodes": {"d": {"u": u}}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                self.assertEqual(server.tree.cheapest(whole, {"start"}, loss, need, 0), best, (u, need))
+
+    def test_free_passives_bring_no_point_back(self):
+        f, edges = frozenset, [["start", "a"], ["a", "b"], ["a", "c"]]
+        loss = {f("b"): .5, f("c"): 4.0, f("abc"): 9.0}
+        for free, need, best in (("", 1, [f("b")]), ("b", 1, [f("c")]), ("b", 2, [f("abc")]), ("bc", 1, [f("abc")]), ("bc", 2, None)):
+            with mock.patch.object(server.tree, "compact", lambda free=free: {"nodes": {k: {"f": 1} for k in free}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                self.assertEqual(server.tree.cheapest(set("abc"), {"start"}, loss, need, 0), best, (free, need))
+
     def test_cheapest(self):
-        f, c = frozenset, server.tree.cheapest
+        f, c = frozenset, lambda loss, need: server.tree._least(loss, need, need + 2)
         loss = {f("abcd"): 9.0, f("bcd"): 5.0, f("c"): 1.0, f("d"): 4.5, f("e"): 2.0, f("f"): 3.0}
         self.assertEqual(c(loss, 1), [f("c")])
         self.assertEqual(set(c(loss, 2)), {f("c"), f("e")})
@@ -346,11 +451,82 @@ class Exchange(unittest.TestCase):
             loss, need = {g: rng.randint(-3, 9) / 2 for g in groups}, rng.randint(1, 5)
             fits = [x for n in range(1, len(groups) + 1) for x in itertools.combinations(groups, n)
                     if len(frozenset().union(*x)) == sum(map(len, x)) and need <= sum(map(len, x)) <= need + 2]
-            got = server.tree.cheapest(loss, need)
+            got = server.tree._least(loss, need, need + 2)
             if not fits:
                 self.assertIsNone(got)
                 continue
             self.assertAlmostEqual(sum(loss[g] for g in got), min(sum(loss[g] for g in x) for x in fits))
+
+    def test_a_search_that_would_never_end(self):
+        """In two rings every second passive is cheap, but two of them take the one between them along. The page asks for the same again whenever it draws."""
+        names, tree, asked = "abcdefghijkl", server.tree, []
+        edges, loss = [["start", "a"], *map(list, zip(names, names[1:])), ["l", "start"], ["start", "f"]], {frozenset(k): 10.0 if i % 2 else 1.0 for i, k in enumerate(names)}
+        ask = lambda need: tree.cheapest(set(names), {"start"}, dict(loss), need, 0)  # noqa: E731
+        with mock.patch.object(tree, "compact", lambda: {"nodes": {}, "edges": edges}), mock.patch.object(tree, "_GRAPH", None), mock.patch.object(tree, "_least", side_effect=tree._least) as tried:
+            best, n = ask(5), tried.call_count
+            self.assertEqual((sum(loss[g] for g in best), n > 8), (23.0, True))
+            self.assertEqual((ask(5), tried.call_count), (best, n), "the last answer is kept")
+            with mock.patch.object(tree, "TRIES", 5):
+                for _ in range(2):
+                    with self.assertRaises(tree.TooManyWays):
+                        ask(3)
+            self.assertEqual(tried.call_count, n + 5, "it gives up after five, and does not try again")
+            with mock.patch.object(tree, "_cheapest", lambda *question: (time.sleep(.2), asked.append(1), [])[2]):
+                threads = [threading.Thread(target=ask, args=(2,)) for _ in range(3)]
+                [t.start() for t in threads]
+                [t.join() for t in threads]
+            self.assertEqual(len(asked), 1, "who asks the same at the same time waits for the answer")
+
+    def test_every_branch_is_only_calculated_once(self):
+        """Twelve passives in a row with two more next to each. The cheapest choice in a branch was looked for again with every number of points from the others: three times as often with every passive of the row."""
+        groups, inside = [], frozenset()
+        for i in range(12):
+            side = [frozenset([f"{i}{x}"]) for x in "ab"]
+            inside = inside.union(str(i), *side)
+            groups += [*side, inside]
+        loss = {g: 2 * len(g) if len(g) > 1 else 1 + i / 100 for i, g in enumerate(groups)}  # the ones next to the first passives are the cheapest
+        with mock.patch.object(server.tree, "points", side_effect=len) as asked:
+            got = server.tree._least(loss, 10, 12)
+        self.assertEqual((set(got), asked.call_count), ({g for g in groups if len(g) == 1 and int(min(g)[:-1]) < 5}, len(groups)))
+
+    def test_what_is_lost_with_a_passive(self):
+        """It is what cannot be reached any more without it. Also with rings, weapon sets and passives that have no connection at all."""
+        import random
+        rng = random.Random(5)
+        for _ in range(150):
+            names = "abcdefghijkl"[:rng.randint(3, 12)]
+            edges = [["start" if not i or rng.random() < .2 else rng.choice(names[:i]), k] for i, k in enumerate(names)] + [rng.sample(["start", *names], 2) for _ in range(rng.randint(0, 4))]
+            kinds, begin = {k: "main" if rng.random() < .8 else rng.choice(["set1", "set2"]) for k in names}, {"start"}
+            nodes, removable, most = {k for k in names if rng.random() < .9}, {k for k in names if rng.random() < .9}, rng.randint(1, 12)
+            with mock.patch.object(server.tree, "compact", lambda edges=edges: {"nodes": {}, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                lost = {k: frozenset(nodes - server.tree.connected(nodes - {k}, begin, kinds)) for k in removable & nodes}
+                self.assertEqual(set(server.tree.branches(nodes, begin, removable & nodes, most, kinds)), {g for g in lost.values() if len(g) <= most and g <= removable}, (edges, kinds, nodes))
+
+    def test_against_every_combination_in_rings(self):
+        """Any passive of a ring can go alone, two of them cut off the ones between them. Some must stay, and some are only there with others."""
+        import itertools
+        import random
+        rng, results = random.Random(8), []
+        for _ in range(300):
+            names = "abcdefghi"[:rng.randint(4, 9)]
+            edges = [["start" if not i or rng.random() < .3 else rng.choice(names[:i]), k] for i, k in enumerate(names)] + [rng.sample(["start", *names], 2) for _ in range(rng.randint(1, 3))]
+            cost, need = {k: rng.choice([-1, 0, 1, 2, 3, 5, 8, 13]) / 2 for k in names}, rng.randint(1, 4)
+            kinds = {k: "main" if rng.random() < .85 else rng.choice(["set1", "set2"]) for k in names}
+            nodes = {k: {"u": rng.sample([x for x in names if x != k], rng.randint(1, 2))} for k in names if rng.random() < .15}
+            with mock.patch.object(server.tree, "compact", lambda edges=edges, nodes=nodes: {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None):
+                whole = server.tree.connected(set(names), {"start"}, kinds) - {"start"}
+                free = {k for k in whole if kinds[k] == "main" and rng.random() < .85}
+                there = {k: set(v["u"]) for k, v in nodes.items() if k in whole and whole.issuperset(v["u"])}
+                fits = [x for n in range(need, need + 3) for x in map(set, itertools.combinations(sorted(free), n)) if server.tree.connected(whole - x, {"start"}, kinds) == {"start", *whole} - x
+                        and not any(u & x for k, u in there.items() if k not in x)]
+                got = server.tree.cheapest(whole, {"start"}, {g: sum(cost[k] for k in g) for g in server.tree.branches(whole, {"start"}, free, need + 2, kinds)}, need, kinds=kinds)
+            self.assertEqual(got is None, not fits, (edges, free, need))
+            if fits:
+                self.assertIn(set().union(*got), fits, (edges, free, need))
+                self.assertEqual(sum(map(len, got)), len(set().union(*got)), "every passive once")
+                self.assertAlmostEqual(sum(cost[k] for g in got for k in g), min(sum(cost[k] for k in x) for x in fits), msg=(edges, free, need, cost))
+            results.append(bool(fits))
+        self.assertGreater(min(map(results.count, (True, False))), 10)
 
     def test_worth(self):
         effect = lambda **k: {"skills": [{"name": "A", "minion": False, "hit": 10.0, "speed": 0.0, "over_time": None, **k}, {"name": "B", "minion": False, "hit": 0.0, "speed": 0.0, "over_time": None}], "defence": [], "other": []}  # noqa: E731
@@ -370,6 +546,7 @@ class Exchange(unittest.TestCase):
         some, none = {"skills": [{"hit": 3.0}], "defence": [], "other": []}, {"skills": [{"hit": 0.0}], "defence": [], "other": []}
         self.assertEqual(server.not_shown(["1", "3", "4"], K, {}, some), ["20% increased Damage while you have Arcane Surge"])
         self.assertEqual(server.not_shown(["2"], K, {"2": ["Shades are nice"]}, some), ["Shades are nice"])
+        self.assertEqual(server.not_shown(["5"], {"5": {"t": "normal", "s": ["More Damage", "Nothing for Spells,\nbut Shades"]}}, {"5": ["but Shades"]}, some), ["Nothing for Spells,\nbut Shades"], "only one line of the value")
         self.assertEqual(server.not_shown(["1", "2", "3"], K, {}, none), ["10% increased Damage", "20% increased Damage while you have Arcane Surge", "Shades are nice"], "nothing changes, so nothing is known")
 
 
@@ -391,6 +568,13 @@ class Calculating(unittest.TestCase):
         while (r := question()) is None and time.monotonic() < end:
             time.sleep(.005)
         return r
+
+    def test_a_character_who_wears_nothing(self):
+        """A new one. The bridge sends an empty table as a list, and the app said that Path of Building 2 does not start."""
+        for gear, lost, problem in (({}, "", []), ({"ring1": RING}, "Ring 1", ["Ring 1: Path of Building 2 does not have"])):
+            with self.subTest(gear=gear), mock.patch.object(self.process, "lost", lost):
+                known = self.until(lambda: self.c.character(self.asked(gear)))
+                self.assertEqual(([x[:len(problem[0])] for x in known["problems"]] if problem else known["problems"], self.reports), (problem, []))
 
     def test_an_item(self):
         a = self.asked()
@@ -543,6 +727,10 @@ class Calculating(unittest.TestCase):
                 self.assertEqual(self.until(lambda: self.c.character(a))["problems"], [reason])
                 self.assertEqual(self.c.item(a, "ring2", RING), {"refused": True})
                 self.c.stop()
+        with mock.patch.object(pob_calc, "item_problems", lambda text, there: ["+1 to Life", "Something new"]):
+            a = self.asked()
+            self.assertIn("Ring 1: Path of Building 2 does not have “+1 to Life; Something new”.", self.until(lambda: self.c.character(a))["problems"], "one pair of quotation marks: they are different in every language")
+            self.c.stop()
 
     def test_a_charm_without_a_slot(self):
         """Path of Building 2 takes off the charms above the slots it counts, for example while the reward of a quest is not chosen. That changes no number: it only counts charms that are switched on."""
@@ -785,6 +973,34 @@ class App(WithApp):
             c = server.pob_asked().character
             self.assertEqual((c["ascendancy"]["name"], c.get("then")), ("Warbringer", None), "nothing has changed since the panel was read")
 
+    def test_a_reward_named_after_the_panel_was_read(self):
+        """You had it by then. Without it the values of Path of Building 2 do not match, and there are no numbers until you read the panel again."""
+        server.write(server.C.guide, "")
+        server.pob_action({"action": "on", "on": True})
+        for done in (False, True):  # the first time, the profile takes over the rewards of this version
+            server.change_character({"quests": {"tawhoa": done}})
+        server.sync_character({"level": 40, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60})
+        there = lambda c: {q["id"]: q["pick"] for q in c["quests"]}["tawhoa"]  # noqa: E731
+        self.assertIsNone(there(server.pob_asked().character))
+        server.change_character({"picks": {"tawhoa": "dex"}})
+        c = server.pob_asked().character
+        self.assertEqual((there(c), c.get("then")), ("dex", None), "nothing has changed since the panel was read")
+        server.set_slots({"ring1": RING})
+        self.assertEqual(there(server.pob_asked().character["then"]["character"]), "dex")
+
+    def test_a_reward_you_did_not_have_yet(self):
+        """Ticked off by mistake when the panel was read, for example with everything before your act. It is no part of those values when you do the quest later."""
+        server.write(server.C.guide, "")
+        server.pob_action({"action": "on", "on": True})
+        for done in (False, True):
+            server.change_character({"quests": {"tawhoa": done}})
+        server.sync_character({"level": 40, "life": 1000, "es": 0, "mana": 500, "spirit": 100, "str": 40, "dex": 50, "int": 60})
+        server.change_character({"quests": {"tawhoa": False}})
+        server.change_character({"picks": {"tawhoa": "dex"}})
+        c = server.pob_asked().character
+        self.assertEqual([next(q["pick"] for q in x["quests"] if q["id"] == "tawhoa") for x in (c, c["then"]["character"])], ["dex", None])
+        self.assertEqual(server.state()["calculated"]["attributes"]["dex"], 55)
+
     def test_off_by_default(self):
         s = server.pob_status()
         self.assertEqual((s["on"], s["ok"], s["checking"], s["problems"]), (False, False, False, []))
@@ -941,8 +1157,8 @@ class App(WithApp):
 
     def test_tree(self):
         """Current tree: the start and one passive. a and b lead to the notable N, the ascendancy A is not suggested."""
-        nodes = {k: {"n": k, "t": t, "s": s, "x": 0, "y": 0, **({"a": "Druid1"} if k == "A" else {})} for k, t, s in
-                 (("start", "start", []), ("1", "normal", []), ("a", "normal", []), ("b", "attribute", []), ("N", "notable", ["10% increased Cast Speed when on Full Life"]), ("M", "notable", ["Life"]),
+        nodes = {k: {"n": k, "t": t, "s": s, "x": 0, "y": 0, **({"a": "Druid1"} if k in "xA" else {})} for k, t, s in
+                 (("start", "start", []), ("x", "asc-start", []), ("1", "normal", []), ("a", "normal", []), ("b", "attribute", []), ("N", "notable", ["10% increased Cast Speed when on Full Life"]), ("M", "notable", ["Life"]),
                   ("A", "notable", []), *((f"f{i}", "normal", []) for i in range(6)), ("F", "notable", []))}
         edges = [["start", "1"], ["1", "a"], ["a", "b"], ["b", "N"], ["1", "M"], ["1", "A"], ["1", "f0"], *([f"f{i}", f"f{i + 1}"] for i in range(5)), ["f5", "F"]]
         with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
@@ -992,6 +1208,30 @@ class App(WithApp):
             self.assertEqual(server.point_numbers(status, char), {"passive": {"used": 2, "free": 121, "left": 121, "most": 123}, "ascendancy": {"used": 1, "free": 1, "left": 7, "most": 8}})
             self.assertEqual(server.point_numbers(status, {**char, "level": 1, "quests": []})["passive"], {"used": 2, "free": 0, "left": 121, "most": 123})
 
+    def test_points_of_an_ascendancy(self):
+        """A Blood Mage gets “Sanguimancy” for free (f), and two passives of an Oracle bring a passive point (p). The app counted the free one, up to “9 of at most 8”, and not the points."""
+        nodes = {"start": {"t": "start"}, "x": {"t": "asc-start", "a": "One"}, "free": {"t": "notable", "a": "One", "f": 1}, "leaf": {"t": "notable", "a": "One", "f": 1}, "more": {"t": "normal", "a": "One", "p": 1},
+                 **{k: {"t": "normal", "a": "One"} for k in "abcd"}, "1": {"t": "normal"}}
+        nodes = {k: {"n": k.upper(), "s": [k], "x": 0, "y": 0, **v} for k, v in nodes.items()}
+        edges = [["start", "1"], ["x", "free"], ["free", "a"], ["a", "b"], ["b", "leaf"], ["free", "c"], ["c", "more"], ["free", "d"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "One", "name": "Oracle", "start": "x"})):
+            mine = dict.fromkeys(("1", "free", "a", "b", "leaf", "c", "more"), "main")
+            server.write_json(server.C.tree, {"current": {"nodes": mine, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 2, "quests": [{"id": str(i), "done": True, "reward": "2 ascendancy points"} for i in range(2)]})
+            answer = server.tree_answer()
+            self.assertEqual(answer["points"], {"passive": {"used": 1, "free": 1, "left": 123, "most": 124}, "ascendancy": {"used": 4, "free": 0, "left": 4, "most": 8}})
+            self.assertEqual((answer["counts"]["current"], answer["log"]["possible"]), ({"main": 1, "set1": 0, "set2": 0, "ascendancy": 4, "most": 124}, 2))
+            self.assertEqual(server.ascendancy_points(), 4, "with 5 the app would tick off a trial too much as soon as there is another free one")
+            text = server.tree.summary(server.tree.read(server.C.tree), "Druid / Oracle")
+            self.assertIn("124 passive points including the ones from quests and from the ascendancy, 8 ascendancy points", text)
+            self.assertIn("ascendancy: 4", text)
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual({k: (r := server.pob_swap(["d"]))[k] for k in ("need", "free", "missing", "over")}, {"need": 1, "free": 0, "missing": 1, "over": 0})
+            r = self.all(lambda: server.pob_swap(["d"]))
+            self.assertTrue(r["remove"] and all("free" not in g["nodes"] for g in r["remove"]), "nobody can take back what comes with the ascendancy")
+            self.assertEqual(sum(server.tree.points(g["nodes"]) for g in r["remove"]), 1, "“leaf” brings no point")
+
     def test_exchange(self):
         """1 - a - b is allocated, 1 - c is new and there is no free point: b is what holds nothing else."""
         nodes = {k: {"n": k.upper(), "t": t, "s": [k], "x": 0, "y": 0} for k, t in (("start", "start"), ("1", "normal"), ("a", "normal"), ("b", "normal"), ("j", "jewel"), ("c", "normal"), ("d", "notable"))}
@@ -1007,6 +1247,11 @@ class App(WithApp):
             r = self.all(lambda: server.pob_swap(["c", "d"], "Entangle"))
             self.assertEqual([g["nodes"] for g in r["remove"]], [["a", "b"]], "not the jewel socket, and not 1, which the way needs")
             self.assertEqual((r["remove"][0]["effect"]["skills"][0]["hit"], r["effect"]["skills"][0]["hit"]), (-10.0, 0.0))
+            with mock.patch.object(server.tree, "_cheapest", side_effect=AssertionError("searched again")):
+                self.assertEqual(server.pob_swap(["c", "d"], "Entangle"), r, "the page asks again and again")
+            with mock.patch.object(server.tree, "TRIES", 0), mock.patch.object(server.tree, "_LAST", []):
+                r = self.all(lambda: server.pob_swap(["c", "d"], "Entangle"))
+                self.assertEqual((r["missing"], r["pending"], "remove" in r), (2, 0, False), "too many ways to try them all: the page says nothing then")
             with mock.patch.object(server.tree, "MAX_POINTS", 5):
                 r = self.all(lambda: server.pob_swap(["c", "d"]))
                 self.assertEqual((r["left"], r["over"], r["level"]), (1, 1, None))
@@ -1029,9 +1274,53 @@ class App(WithApp):
                     server.CALCULATOR.stop()
                     self.assertEqual(bool(self.all(lambda: server.pob_swap(["c", "d"])).get("remove")), possible, f"two passives with {lost} Strength each, {margin} more than needed")
 
+    def test_exchange_in_an_ascendancy(self):
+        """The tree in the app can be without the free passive everything else hangs on. “leaf” is free as well, and “j” holds a jewel. For this ascendancy “a” has another name."""
+        nodes = {"start": {"t": "start"}, "x": {"t": "asc-start"}, "free": {"t": "notable", "f": 1}, "leaf": {"f": 1}, "j": {"t": "notable", "j": 1}, "a": {}, "b": {}, "c": {}, "d": {}, "e": {}}
+        nodes = {k: {"n": k.upper(), "t": "normal", "s": [k], "x": 0, "y": 0, **({"a": "One"} if k != "start" else {}), **v} for k, v in nodes.items()}
+        edges = [["x", "free"], ["free", "a"], ["a", "b"], ["free", "j"], ["free", "leaf"], ["leaf", "c"], ["c", "d"], ["d", "e"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges, "by_class": {"One": {"a": {"n": "Zeal"}}}}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "One", "name": "Oracle", "start": "x"})):
+            server.pob_action({"action": "on", "on": True})
+            for trials, mine, way, need, gone in ((2, "abj", ["leaf", "c", "d", "e"], 3, [["b", "a"]]), (1, "aj", ["leaf", "c", "d"], 2, None)):
+                server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys(mine, "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+                server.write_json(server.C.character, {**server.read_char(), "quests": [{"id": str(i), "done": True, "reward": "2 ascendancy points"} for i in range(trials)]})
+                r = self.all(lambda: server.pob_swap(way))  # noqa: B023 - used right away
+                self.assertEqual((r["need"], r["missing"], r["remove"] and [g["nodes"] for g in r["remove"]]), (need, 2, gone), "“leaf” costs nothing, “j” stays, and the names are the ones of the ascendancy")
+
+    def test_exchange_in_a_ring(self):
+        """start - a - c - b - start: a or b can go alone. Both together would leave c without a connection, and it costs more than they do."""
+        nodes = {k: {"n": k.upper(), "t": t, "s": [k] if k != "c" else ["c while moving"], "x": 0, "y": 0}
+                 for k, t in (("start", "start"), ("a", "normal"), ("b", "normal"), ("c", "normal"), ("d", "normal"), ("e", "notable"), ("f", "normal"))}
+        edges = [["start", "a"], ["a", "c"], ["c", "b"], ["b", "start"], ["start", "d"], ["d", "e"], ["e", "f"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys("abc", "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 4, "quests": []})
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["b"], ["c"]], "a stays, and so does its connection")
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d"]))["remove"]], [["a"]])
+            self.assertEqual(sorted(k for g in self.all(lambda: server.pob_swap(["d", "e", "f"]))["remove"] for k in g["nodes"]), ["a", "b", "c"], "the whole ring can go")
+
+    def test_exchange_in_a_ring_with_a_jewel(self):
+        """start - a - c - jewel - b - start: b costs the least, but without it nothing else can go. The page said that there are not enough points."""
+        nodes = {k: {"n": k.upper(), "t": t, "s": [k] if k not in "ac" else [f"{k} while moving"], "x": 0, "y": 0}
+                 for k, t in (("start", "start"), ("a", "normal"), ("b", "normal"), ("c", "normal"), ("j", "jewel"), ("alone", "normal"), ("d", "normal"), ("e", "notable"))}
+        edges = [["start", "a"], ["a", "c"], ["c", "j"], ["j", "b"], ["b", "start"], ["start", "d"], ["d", "e"]]
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": edges}), mock.patch.object(server.tree, "_GRAPH", None), \
+                mock.patch.object(server.tree, "find_class", lambda text: ({"name": "Druid", "start": "start"}, {"id": "Druid1", "name": "Oracle", "start": "x"})):
+            server.write_json(server.C.tree, {"current": {"nodes": dict.fromkeys("abcj", "main"), "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 5, "quests": []})
+            server.pob_action({"action": "on", "on": True})
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d"]))["remove"]], [["b"]])
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["a"], ["c"]])
+            server.write_json(server.C.tree, {"current": {"nodes": {**dict.fromkeys("abcj", "main"), "alone": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.character, {**server.read_char(), "level": 6})
+            self.assertEqual([g["nodes"] for g in self.all(lambda: server.pob_swap(["d", "e"]))["remove"]], [["a"], ["c"]], "a jewel can allow a passive without a connection. It holds nothing and changes nothing")
+
     def test_words_of_the_game(self):
         """The page gets the names as the game writes them, wherever they are in an answer."""
-        answer = {"skills": {"1": {"own": {"Zenith II": {"hit": 1}}, "others": [{"name": "Brutality I", "replaces": "Zenith I"}]}}, "near": [{"ways": [{"ignored": ["A line"], "effect": {"skills": [{"name": "Entangle"}]}}]}]}
+        answer = {"skills": {"1": {"own": {"Zenith II": {"hit": 1}}, "others": [{"name": "Brutality I", "replaces": ["Zenith I"]}]}}, "near": [{"ways": [{"ignored": ["A line"], "effect": {"skills": [{"name": "Entangle"}]}}]}]}
         self.assertEqual(sorted(server.pob_words(answer)), ["A line", "Brutality I", "Entangle", "Zenith I", "Zenith II"])
         with mock.patch.object(server, "dictionary", lambda: mock.Mock(shown=lambda x: {"Entangle": "Umschlingung"}.get(x, x))):
             self.assertEqual(server.with_words({"a": 1}, *server.pob_words(answer), None, "")["in_game"], {"Entangle": "Umschlingung"})
@@ -1046,31 +1335,39 @@ class App(WithApp):
         self.assertEqual([(x["name"], x["lines"]) for x in r["passives"]], [("Bee", ["Plants are nice"]), ("Eleven", ["Something of an allocated passive"])])
         self.assertEqual((r["of"], r["jewels"]), (3, 0))
 
+    def test_a_value_with_several_lines(self):
+        """Path of Building 2 names single lines. In a value with several of them they stayed English in the window, although the tooltip of the passive had them in the language of the game."""
+        nodes = {"b": {"n": "Bee", "t": "normal", "s": ["x", "If you like Plants,\nPlants are nice"]}, "11": {"n": "Eleven", "t": "normal", "s": ["Something of an allocated passive"]}}
+        german = {"nodes": {"b": ["Biene", ["x", "Magst du Pflanzen,\nsind Pflanzen schön"]], "11": ["Elf", ["Etwas,\ndas du hast"]]}}
+        with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": []}), mock.patch.object(server, "tree_texts", lambda: german):
+            server.pob_action({"action": "on", "on": True})
+            r = self.all(server.pob_ignored)
+        self.assertEqual([(x["name"], x["lines"]) for x in r["passives"]], [("Biene", ["sind Pflanzen schön"]), ("Elf", ["Etwas,\ndas du hast"])])
+        self.assertEqual(r["of"], 4)
+
     def test_jewels_are_not_included(self):
         """The app does not record them, so every number is without them. The list has to say so."""
-        nodes = {"11": {"n": "Eleven", "t": "normal", "s": []}, "12": {"n": "Jewel Socket", "t": "jewel", "s": []}, "13": {"n": "Jewel Socket", "t": "jewel", "s": []}}
+        nodes = {"11": {"n": "Eleven", "t": "normal", "s": []}, "12": {"n": "Jewel Socket", "t": "jewel", "s": []}, "13": {"n": "Jewel Socket", "t": "jewel", "s": []}, "14": {"n": "Crystalline Phylactery", "t": "notable", "s": [], "j": 1}}
         with mock.patch.dict(server.tree.compact(), {"nodes": nodes, "edges": []}):
-            server.write_json(server.C.tree, {"current": {"nodes": {"11": "main", "12": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
+            server.write_json(server.C.tree, {"current": {"nodes": {"11": "main", "12": "main", "14": "main"}, "attributes": {}}, "target": {"nodes": {}, "attributes": {}}, "targets": {}})
             server.pob_action({"action": "on", "on": True})
-            self.assertEqual(self.all(server.pob_ignored)["jewels"], 1, "only the allocated one")
+            self.assertEqual(self.all(server.pob_ignored)["jewels"], 2, "only the allocated ones, and a notable can hold one as well")
 
     def test_supports(self):
         server.pob_action({"action": "on", "on": True})
         skills = server.read_skills()["skills"]
         own = [x["name"] for x in skills[0]["supports"]]
         self.assertGreater(len(own), 1)
-        better = server.gem_norm(own[1]).title() + " V"
-        with mock.patch.object(server.gamedata, "supports", lambda: {skills[0]["name"]: {"tiers": [[1, [own[0], better]], [2, ["Nothing", "Other"]]]}}):
+        with mock.patch.object(server.gamedata, "supports", lambda: {skills[0]["name"]: {"tiers": [[1, [own[0], "Two of a Kind"]], [2, ["Nothing", "Other", "Both"]]]}}):
             r = self.all(server.pob_supports)
             text = server.pob_more_text(tree_too=False)
         x = r["skills"][skills[0]["id"]]
         self.assertEqual({n: e["hit"] for n, e in x["own"].items()}, dict.fromkeys(own[:2], 25.0))
         found = {o["name"]: (o["replaces"], o["effect"]["hit"]) for o in x["others"]}
-        self.assertEqual(found[better][0], own[1], "only one of each kind")
-        self.assertIsNone(found["Other"][0])
-        self.assertNotIn("Nothing", found, "Path of Building 2 does not know it")
+        self.assertEqual({n: x[0] for n, x in found.items()}, {"Two of a Kind": [own[1]], "Other": [], "Both": own[:2]}, "only one of each category. Path of Building 2 does not know “Nothing”")
         self.assertIn(f"- {skills[0]['name']}: {own[0]} +25.0%, {own[1]} +25.0%; not used, would add ", text)
-        self.assertIn(f"instead of {own[1]}", text)
+        self.assertIn(f"Two of a Kind +10.0% instead of {own[1]}\n", text)
+        self.assertIn(f"Both +40.0% instead of {own[0]} and {own[1]}, Other +30.0%, ", text)
 
     def test_what_the_ai_gets(self):
         item = poeitem.parse(RING)
@@ -1111,6 +1408,68 @@ class Real(unittest.TestCase):
             finally:
                 p.stop()
 
+    def test_runes_with_more_effect(self):
+        """The game shows them with it, the program keeps the bare line. Without this a belt like Darkness Enthroned hid all numbers."""
+        def item(cls, base, *lines, rune, more, name="Test Stride", rarity="Rare", kind="Suffix"):
+            return "\n".join([f"Item Class: {cls}", f"Rarity: {rarity}", name, base, "--------", "Sockets: S S", "--------", f"{rune} (rune)", "--------", f"{{ {kind} Modifier }}", f"{more}% increased effect of Socketed Augment Items", *lines])
+        belt = item("Belts", "Fine Belt", "{ Unique Modifier }", "This item gains bonuses from Socketed Items as though it was a Shield", rune="Regenerate 0.8% of maximum Life per second", more=61, name="Darkness Enthroned", rarity="Unique", kind="Unique")
+        one, two = (item("Boots", "Rough Greaves", rune=f"+{n}% to Cold Resistance", more=60) for n in (22, 56))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                bare = p.ask("load", pob_calc.build(CHARACTER, {}, "None"))["stats"]
+                worn = p.ask("load", pob_calc.build(CHARACTER, {"belt": belt, "boots": one}, "None"))
+                self.assertEqual([pob_calc.item_problems(t, worn["items"][s]) for t, s in ((belt, "Belt"), (one, "Boots"))], [[], []])
+                self.assertEqual(worn["stats"]["ColdResistTotal"] - bare["ColdResistTotal"], 22)
+                new = p.ask("item", 1, "Boots", two)
+                self.assertEqual((pob_calc.item_problems(two, new["item"]), new["stats"]["ColdResistTotal"] - bare["ColdResistTotal"]), ([], 57), "28% + 28% in the game, 36% × 1.6 there")
+                wrong = p.ask("item", 1, "Boots", item("Boots", "Rough Greaves", rune="+23% to Cold Resistance", more=60))
+                self.assertEqual(pob_calc.item_problems(wrong["item"]["name"] and item("Boots", "Rough Greaves", rune="+23% to Cold Resistance", more=60), wrong["item"]), ["+23% to Cold Resistance"], "no rune gives this, so it would count the effect twice")
+                iron = item("Boots", "Tasalian Greaves", rune="56% increased Armour, Evasion and Energy Shield", more=60).replace("Sockets: S S", "Armour: 437 (augmented)\n--------\nSockets: S S")  # 280 × 1.56
+                there = p.ask("item", 1, "Boots", iron)["item"]
+                self.assertEqual((there["armour"], pob_calc.item_problems(iron, there)), (440, []), "two Greater Iron Runes: 28% + 28% in the game, 57% there")
+                self.assertEqual(pob_calc.item_problems(iron.replace("437", "431"), there), ["Armour: 431 (augmented)"])
+            finally:
+                p.stop()
+
+    def test_only_one_support_of_a_category(self):
+        """“You cannot have multiple Support Gems of the same Category socketed within one Skill.” The names do not tell, and some belong to two categories."""
+        own = ["Accelerated Growth", "Magnified Area I", "Concentrated Area"]
+        gem = lambda *supports: [{"name": "Entangle", "level": 10, "quality": 0, "supports": list(supports)}]  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                p.ask("load", pob_calc.build({**CHARACTER, "skills": gem(*own)}, {}, "None"))
+                asked = {"Malignant Growth": [1], "Magnified Area II": [2], "Vorana's Siege": [2, 3], "Rapid Casting I": [], "No Such Gem": []}
+                answer = p.ask("supports", 1, 1, *asked)
+                self.assertEqual({n: list(x["instead"]) for n, x in zip(asked, answer["with"])}, asked)
+                self.assertEqual([x["known"] for x in answer["with"]], [True] * 4 + [False])
+                for n, x in list(zip(asked, answer["with"]))[:4]:
+                    p.ask("load", pob_calc.build({**CHARACTER, "skills": gem(*[z for k, z in enumerate(own, 1) if k not in asked[n]], n)}, {}, "None"))
+                    alone = p.ask("skills", 1)["skills"][0]
+                    self.assertEqual({k: x.get(k) for k in alone if k != "name"}, {k: v for k, v in alone.items() if k != "name"}, n)
+            finally:
+                p.stop()
+
+    def test_a_corrupted_gem(self):
+        """“+1 to Level of all Corrupted Skill Gems” is for those only."""
+        amulet = "Item Class: Amulets\nRarity: Rare\nTest Beads\nAmber Amulet\n--------\nItem Level: 80\n--------\n+3 to Level of all Corrupted Skill Gems"
+        spark = lambda level, **more: pob_calc.build({**CHARACTER, "skills": [{"name": "Spark", "level": level, "quality": 0, "supports": [], **more}]}, {}, "None")  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                bare, with_it = [], []
+                for level in (10, 13):
+                    p.ask("load", spark(level))
+                    bare.append(p.ask("skills", 1)["skills"][0]["AverageDamage"])
+                for more in ({}, {"corrupted": True}):
+                    p.ask("load", spark(10, **more))
+                    with_it.append(p.ask("item", 1, "Amulet", amulet)["skills"][0]["AverageDamage"])
+                self.assertEqual(with_it, bare)
+                self.assertGreater(bare[1], bare[0])
+            finally:
+                p.stop()
+
     def test_every_weapon_set_has_its_own_life_and_defences(self):
         """Also when the first skill only works with the other set: the program would calculate with the weapons of the skill."""
         bow = "Item Class: Bows\nRarity: Normal\nCrude Bow\n--------\nItem Level: 5"
@@ -1129,6 +1488,23 @@ class Real(unittest.TestCase):
                     self.assertEqual(p.ask("item", 2, "Weapon 1 Swap", bow)["stats"], second)
                     found.append((first, second))
                 self.assertEqual(*found)
+            finally:
+                p.stop()
+
+    def test_an_aura_and_a_passive_of_one_weapon_set(self):
+        """The skill of an item in one set also helps in the others, with the passives of its own set. One of another set made it larger as well, which it does not do in the tree of the program."""
+        gear = {"weapon": WAND, "weapon2": "Item Class: Sceptres\nRarity: Normal\nShrine Sceptre\n--------\nSpirit: 100\n--------\nItem Level: 40\n--------\nGrants Skill: Level 14 Purity of Ice"}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                p.ask("load", pob_calc.build(CHARACTER, gear, "None"))
+                # 12964: 14% increased Magnitudes, 61836 and 45354: 5% each. Each of them counts everywhere, or only in one set
+                ways = {what: ids for what, ids in (("none", ""), ("all", "12964,61836,45354"), ("first", "12964:1,61836:1,45354:1"), ("second", "12964:2,61836:2,45354:2"), ("mixed", "12964,61836:1,45354:1"))}
+                cold = {what: [p.ask("nodes", n, ids)["stats"]["ColdResistTotal"] for n in (1, 2)] for what, ids in ways.items()}
+                self.assertEqual(cold["first"], cold["none"])
+                self.assertEqual(cold["second"], cold["all"])
+                self.assertTrue(all(x < y < z for x, y, z in zip(cold["none"], cold["mixed"], cold["all"])), cold)
+                self.assertEqual([p.ask("nodes", n, "")["stats"]["ColdResistTotal"] for n in (1, 2)], cold["none"], "nothing of it stays")
             finally:
                 p.stop()
 
@@ -1162,6 +1538,51 @@ class Real(unittest.TestCase):
                     self.assertGreater(known["AverageDamage"], 0)
                     self.assertEqual(unknown, {"name": "No Such Skill", "minion": False, "off": True})
                 self.assertNotIn("AverageDamage", p.ask("supports", 1, 2, "Rapid Attacks I")["with"][0])
+            finally:
+                p.stop()
+
+    def test_it_reads_only_its_own_folder(self):
+        """The ways to open a file: its own sources have to be readable, everything else is refused. With files of our own: whatever is broken here must not touch the real program."""
+        code = """import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import engine
+folder, library, modules, other = Path(sys.argv[2]), *sys.argv[3:]
+lua = engine.start(folder, library, modules, lambda text: None)
+ways = {"open": 'io.open(FILE, "rb")', "lines": 'io.lines(FILE)', "input": 'io.input(FILE)', "loadfile": 'loadfile(FILE)', "output": 'io.output(FILE)', "write": 'io.open(FILE, "a")', "remove": 'os.remove(FILE)',
+        "require": 'path(FILE) and require((FILE):match("([^/]*)%.lua$")) == "read"', "loader": 'path(FILE) and type(package.loaders[2]((FILE):match("([^/]*)%.lua$"))) == "function"'}
+lua.run('function path(file) package.path = file:match("^(.*/)") .. "?.lua" return true end', "path")
+file = lambda path: json.dumps(str(path).replace(chr(92), "/"), ensure_ascii=False)
+print(json.dumps({k: [lua.run("local ok, x = pcall(function() return " + call.replace("FILE", file(p)) + " end) return ok and x and 1 or 0", "try").decode() for p in (folder / "own.lua", other)] for k, call in ways.items()}))"""
+        pob = pob_calc.find()
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as copies, mock.patch.object(pob_calc, "COPIES", Path(copies).resolve()):
+            files = own, other = [Path(folder).resolve() / name for name in ("program/own.lua", "somewhere/other.lua")]
+            for f in files:
+                f.parent.mkdir()
+                f.write_text('return "read"', encoding="utf-8")
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(pob_calc.WORKER.parent), str(own.parent), *pob_calc.libraries(pob), str(other)], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(json.loads(r.stdout or "0"), {k: [str(int(k in ("open", "lines", "loadfile", "require", "loader"))), "0"] for k in ("open", "lines", "input", "loadfile", "output", "write", "remove", "require", "loader")}, r.stderr)
+            self.assertEqual([f.read_text(encoding="utf-8") for f in files], ['return "read"'] * 2)
+
+    def test_a_gem_is_only_taken_by_its_whole_name(self):
+        """The program completes a name like an abbreviation: a gem it does not have became another one, and so did skills of items."""
+        staff = "Item Class: Staves\nRarity: Normal\nReaping Staff\n--------\nItem Level: 78\n--------\nGrants Skill: Level 1 Reap"
+
+        def skill(name, *supports):
+            return {"name": name, "level": 1, "quality": 0, "supports": list(supports)}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pob_calc, "COPIES", Path(d)):
+            p = pob_calc.Process(pob_calc.find())
+            try:
+                found = {}
+                for name, supports in (("alone", ()), ("Flow", ("Flow",)), ("Rakiata's Flow", ("Rakiata's Flow",))):
+                    answer = p.ask("load", pob_calc.build({**CHARACTER, "skills": [skill("Spark", *supports)]}, {"weapon": staff}, "None"))
+                    found[name] = [g["known"] for x in answer["groups"] if not x.get("source") for g in x["gems"]], p.ask("skills", 1)["skills"]
+                self.assertEqual(found["Flow"], ([True, False], found["alone"][1]))
+                self.assertNotEqual(found["Rakiata's Flow"][1], found["alone"][1])
+                p.ask("load", pob_calc.build({**CHARACTER, "skills": [skill("Spark"), skill("Reap")]}, {"weapon": staff}, "None"))
+                self.assertGreater(p.ask("skills", 1)["skills"][1].get("AverageDamage") or 0, 0, "the skill of the staff")
+                more = p.ask("supports", 1, 1, "Flow", "Rakiata's Flow", "Oisín's Oath")["with"]
+                self.assertEqual([x["known"] for x in more], [False, True, True], "it writes names without accents")
             finally:
                 p.stop()
 

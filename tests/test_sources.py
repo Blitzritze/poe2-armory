@@ -16,6 +16,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import game_language as gl  # noqa: E402
 import gamedata  # noqa: E402
+import images  # noqa: E402
+import poeitem  # noqa: E402
 import server  # noqa: E402
 import tree  # noqa: E402
 import updates  # noqa: E402
@@ -39,6 +41,10 @@ console.log(box['#settings-new'].textContent + '|' + box['#sd-info'].innerHTML);
 STRANGE = [b"", b"<html>Log in to the Wi-Fi</html>", b"[]", b"{}", b"null", b'[1, null, "x"]', b'{"a": [1, 2], "b": null}']
 
 
+PICTURE = b"RIFF" + (12).to_bytes(4, "little") + b"WEBPVP8 abcd"
+LOAD = tree._load
+
+
 def tree_data(first: int = 1) -> dict:
     """A tree of 2,500 nodes in a row, the first one is the start of the Druid."""
     nodes = {str(i): {"x": i, "y": 0, "name": f"Node {i}", "group": 1, "orbit": 0, "id": f"node{i}", "in": [], "out": [str(i + 1)] if i < first + 2499 else []} for i in range(first, first + 2500)}
@@ -47,6 +53,29 @@ def tree_data(first: int = 1) -> dict:
     return {"min_x": 0, "min_y": 0, "max_x": 9, "max_y": 9, "groups": {"1": {"x": 0, "y": 0}}, "nodes": nodes,
             "edges": [{"from": i, "to": i + 1} for i in range(first, first + 2499)],
             "classes": [{"name": "Druid", "ascendancies": [{"id": "Druid1", "name": "Oracle"}]}]}
+
+
+class Contradictions(unittest.TestCase):
+    """The game has its own words for one: “an additional Attack”. The loaded lists do not always have them."""
+    PAGE = {"normal": [["of Roaring", 2, 45, ["Warcries"], "Warcries Empower 1 additional Attacks"], ["of Stockpiling", 2, 40, ["Grenades"], "Grenade Skills have +1 Cooldown Uses"],
+                       ["of Shelling", 2, 55, ["Ammo"], "Loads an additional bolt"], ["of Bursting", 2, 82, ["Ammo"], "Loads 2 additional bolts"], ["of the Fox", 2, 1, ["Dexterity"], "+(5-8) to Dexterity"]]}
+
+    def found(self, name, tier, text):
+        d = {"pages": {"Crossbows": self.PAGE}}
+        item = poeitem.parse(f'Item Class: Crossbows\nRarity: Rare\nTest Bolt\nMakeshift Crossbow\n--------\nItem Level: 82\n--------\n{{ Suffix Modifier "{name}" (Tier: {tier}) }}\n{text}')
+        with mock.patch.object(gamedata, "data", lambda: d), mock.patch.dict(gamedata._CACHE, {"data": d, "index": {}}):
+            info = gamedata.mod_info(item, item["mods"][0], "Crossbows")
+            return [(c["game"], c["data"]) for c in gamedata.conflicts(item)], info and (info["tier"], info["of"]), gamedata.affix_name(item, item["mods"][0], "Crossbows")
+
+    def test_the_words_for_one(self):
+        for name, tier, text, tiers in (("of Roaring", 1, "Warcries Empower an additional Attack", (1, 1)), ("of Stockpiling", 1, "Grenade Skills have +1 Cooldown Use", (1, 1)),
+                                        ("of Shelling", 2, "Loads an additional bolt", (2, 2)), ("of Bursting", 1, "Loads 2 additional bolts", (1, 2))):
+            self.assertEqual(self.found(name, tier, text), ([], tiers, name), text)
+            self.assertEqual(self.found("из другого языка", tier, text), ([], tiers, name), "the name in another language is not in the lists")
+
+    def test_real_ones_are_still_found(self):
+        self.assertEqual(self.found("of the Fox", 1, "+9(9-12) to Dexterity")[0], [("T1 +(9-12) to Dexterity", "T1 +(5-8) to Dexterity")])
+        self.assertEqual(self.found("of Shelling", 1, "Loads an additional bolt")[0], [("T1 Loads an additional bolt", "T2 Loads an additional bolt")])
 
 
 class Folder(unittest.TestCase):
@@ -116,6 +145,17 @@ class Lists(Folder):
         self.assertEqual((r["errors"], r["amount"], len(gamedata.data()["pages"]["Page_1"]["sockets"])), ({}, 0, 12))
         less = self.load({**self.SPLIT, "Idol": []})["changes"]
         self.assertEqual([(c["name"], c["kind"], len(c["pages"])) for c in less], [("Fox Idol", "removed", 50)], "a real change is still reported")
+
+    def test_internal_names_are_no_part_of_a_modifier(self):
+        """The page shows them where the game has no words. With them, every Time-Lost jewel with a larger radius contradicted the data."""
+        larger = {**self.MOD, "Name": "Greater", "ModFamilyList": ["Radius"], "str": "Upgrades Radius to Medium<br>local jewel effect base radius [150]"}
+        impales, only = {**self.MOD, "Name": "Hale", "str": "[Impales] (1—2) times on Hit"}, {**self.MOD, "str": "minion area of effect +% [3,6]"}
+        page = gamedata.read_page("new ModsView(" + json.dumps({"normal": [larger, impales, only]}) + ");")
+        self.assertEqual([m[4] for m in page["normal"]], ["Upgrades Radius to Medium", "Impales (1-2) times on Hit", "minion area of effect +% [3,6]"], "the last one has nothing else")
+        before = {"normal": [["Greater", 1, 1, ["Radius"], "Upgrades Radius to Medium / local jewel effect base radius [150]"], *page["normal"][1:]]}
+        self.assertEqual(gamedata.compare_data({"Time-Lost_Ruby": before}, {"Time-Lost_Ruby": page}), [], "nothing has changed in the game")
+        gamedata._write("mods.json", {"format": gamedata.FORMAT, "pages": {"Time-Lost_Ruby": page}, "bases": {}})
+        self.assertEqual(gamedata.conflicts(poeitem.parse('Item Class: Jewels\nRarity: Rare\nDoom Glance\nTime-Lost Ruby\n--------\nItem Level: 80\n--------\n{ Prefix Modifier "Greater" (Tier: 1) }\nUpgrades Radius to Medium')), [])
 
     def test_a_list_that_is_gone_is_no_change_of_the_game(self):
         self.load(self.ONE)
@@ -212,6 +252,33 @@ class Lists(Folder):
 
 
 updates_look = updates.look
+
+
+class DamagedData(Folder):
+    def test_something_else_in_a_file(self):
+        """It counts as not loaded yet. The list of bases is asked for on every page, so each of them ended with an error."""
+        p = mock.patch.object(gamedata, "DIR", self.dir)
+        p.start()
+        self.addCleanup(p.stop)
+        for content in ("[]", "null", '"x"', '{"values"', ""):
+            for name in ("names.json", "mods.json", "status.json", "supports.json"):
+                (self.dir / name).write_text(content, encoding="utf-8")
+            gamedata._KNOWN.clear()
+            with self.subTest(content):
+                self.assertEqual((gamedata.known_bases(), gamedata.data().get("pages"), gamedata.status(), gamedata.supports()), ({}, None, {}, {}))
+            for name in ("index.json", "catalog.json"):
+                (self.dir / name).write_text(content, encoding="utf-8")
+            with self.subTest(images=content), mock.patch.multiple(images, DIR=self.dir, _index=None, _catalog=None):
+                self.assertEqual((images.index(), images.catalog()), ({}, {"items": {}, "skills": {}}), "no picture was ever loaded again")
+
+    def test_nothing_in_a_list_of_pictures(self):
+        """{} ended with a KeyError and an entry without content with an AttributeError, for every picture."""
+        there = {"file": "a.png"}
+        for list_, found in ({}, {}), ({"items": None, "skills": None}, {}), ({"A": None, "B": there, "items": {"B": "b"}}, {"B": there, "items": {"B": "b"}}):
+            for name in ("index.json", "catalog.json"):
+                (self.dir / name).write_text(json.dumps(list_), encoding="utf-8")
+            with self.subTest(list_), mock.patch.multiple(images, DIR=self.dir, _index=None, _catalog=None):
+                self.assertEqual((images.index(), [images.catalog()[k] for k in ("items", "skills")]), (found, [found.get("items", {}), {}]))
 
 
 class Patches(Folder):
@@ -426,7 +493,7 @@ class Tree(Folder):
         if rel == self.broken:
             raise urllib.error.URLError("no connection")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(self.source if rel == "data.json" else {}), encoding="utf-8")
+        target.write_bytes(PICTURE if rel.endswith(".webp") else json.dumps(self.source if rel == "data.json" else {}).encode())
 
     def test_a_new_version_replaces_the_stored_one(self):
         self.assertTrue(tree.outdated())
@@ -468,6 +535,142 @@ class Tree(Folder):
         for text, found in (("Druid / Oracle (Seer)", "Oracle"), ("Druid / Seer (Thrashing Vines)", "Oracle"), ("Druid / Seer", "Oracle"), ("Druid (Seer)", None), ("Druid", None)):
             self.assertEqual((tree.find_class(text)[1] or {}).get("name"), found, text)
 
+    def test_a_witchhunter_is_no_witch(self):
+        """The name of this ascendancy begins with that of another class: the tree began at the start of the Witch, and the setup showed one as well."""
+        classes = [{"name": c, "start": c, "ascendancies": [{"id": a, "name": a, "start": a} for a in own]} for c, own in
+                   (("Witch", ("Infernalist", "Blood Mage", "Lich", "Abyssal Lich")), ("Templar", ()), ("Mercenary", ("Tactician", "Witchhunter")))]
+        with mock.patch.object(tree, "_COMPACT", {"nodes": {"1": {}}, "edges": [], "classes": classes}):
+            for text, *found in (("Mercenary / Witchhunter", "Mercenary", "Witchhunter"), ("Mercenary / Witchhunter (Witch slayer)", "Mercenary", "Witchhunter"), ("Mercenary", "Mercenary", None),
+                                 ("Witch / Blood Mage (Infernalist gone wrong)", "Witch", "Blood Mage"), ("Witch / Abyssal Lich", "Witch", "Abyssal Lich"), ("Witch / Lich", "Witch", "Lich"),
+                                 ("Witch (Witchhunter)", "Witch", None), ("Templar", None, None), ("", None, None), (None, None, None)):
+                self.assertEqual([x and x["name"] for x in tree.find_class(text)], found, text)
+            self.assertEqual(server.class_parts({"class": "Mercenary / Witchhunter"}), ("Mercenary", "Witchhunter"))
+
+    def test_passives_that_need_others(self):
+        """Node 4 is only there while 3 is allocated. A number that is no passive is a choice inside of one, which the app does not know."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        for k, needs in (("4", [3]), ("6", [19007]), ("7", [5, 19007])):
+            self.source["nodes"][k]["unlockConstraint"] = {"nodes": needs, "ascendancy": "Oracle"}
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = None
+        self.assertEqual({k: v["u"] for k, v in tree.compact()["nodes"].items() if "u" in v}, {"4": ["3"]})
+        self.assertEqual((tree.locked("4", {"2"}), tree.locked("4", {"3"}), tree.locked("6", set())), (True, False, False))
+
+    def test_the_ai_learns_which_passives_need_others(self):
+        """The order did not matter, it said, and the passive could be taken at once: it only knew the names of what is missing."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["2"]["isAscendancyStart"] = True
+        for k, name, needs in (("3", "Unseen", []), ("4", "Cower", [3]), ("5", "Bite", [3, 4])):
+            self.source["nodes"][k].update(name=name, isNotable=True, ascendancyId="Druid1", **({"unlockConstraint": {"nodes": needs, "ascendancy": "Oracle"}} if needs else {}))
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = tree._GRAPH = None
+        for have, cower, bite in (((), "Cower (only appears with Unseen)", "Bite (only appears with Unseen and Cower)"), (("3",), "Cower", "Bite (only appears with Cower)"), (("3", "4"), None, "Bite")):
+            status = {**tree.empty(), "current": {"nodes": dict.fromkeys(have, "main"), "attributes": {}}, "target": {"nodes": dict.fromkeys("345", "main"), "attributes": {}}}
+            text = tree.summary(status, "Druid / Oracle")
+            self.assertIn("Missing notables/keystones of the target: " + ", ".join(filter(None, (bite, cower, "Unseen" if not have else None))) + "\n", text)
+            self.assertIn("Next points towards the target: " + ", ".join(filter(None, ("Unseen" if not have else None, cower, bite))), text)
+
+    def test_no_passive_is_connected_with_itself(self):
+        """As one is in the official tree. In a picture such a line is only the middle of its symbol: if that is light, the app took the way there for allocated."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["5"]["out"].append("5")
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = tree._GRAPH = None
+        self.assertEqual([e for e in tree.compact()["edges"] if e[0] == e[1]], [])
+        self.assertEqual(tree.graph()["5"], {"4", "6"})
+
+    def test_a_notable_that_holds_a_jewel(self):
+        """Crystalline Phylactery of the Lich. The app only saw a socket: the notable was missing in the questions to the AI, in the history and among the differences."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["2"]["isAscendancyStart"] = True
+        self.source["nodes"]["3"].update(name="Crystalline Phylactery", isNotable=True, isJewelSocket=True, ascendancyId="Druid1", stats=["Can Socket a Jewel into the Phylactery"])
+        self.source["nodes"]["5"].update(name="Jewel Socket", isJewelSocket=True)
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = tree._GRAPH = None
+        K = tree.compact()["nodes"]
+        self.assertEqual(([K[k]["t"] for k in "345"], [tree.holds_jewel(k) for k in "345"]), (["notable", "normal", "jewel"], [True, False, True]))
+        now, empty = {"nodes": {"3": "main", "5": "main"}, "attributes": {}}, {"nodes": {}, "attributes": {}}
+        text = tree.summary({"current": now, "target": empty, "targets": {}, "final_target": None}, "Druid / Oracle")
+        self.assertIn("Ascendancy notables:\n- Crystalline Phylactery: Can Socket a Jewel into the Phylactery\n", text)
+        self.assertIn("Jewel sockets allocated: 2", text)
+        self.assertEqual(tree.change_text({}, now["nodes"], "Druid / Oracle"), "new: Crystalline Phylactery")
+
+    def test_what_a_passive_costs_and_brings(self):
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        for k, more in (("3", {"isFree": True}), ("4", {"isMultipleChoiceOption": True}), ("5", {"grantedPassivePoints": 1}), ("6", {"passivePointsGranted": -100, "weaponPassivePointsGranted": 100})):  # the last one only turns points into others
+            self.source["nodes"][k].update(more)
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        (self.dir / "compact.json").unlink()
+        tree._COMPACT = None
+        self.assertEqual({k: {f: v[f] for f in "fp" if f in v} for k, v in tree.compact()["nodes"].items() if "f" in v or "p" in v}, {"3": {"f": 1}, "4": {"f": 1}, "5": {"p": 1}})
+        self.assertEqual((tree.points(["3", "4", "5", "6"]), tree.count_nodes(dict.fromkeys(("3", "5", "6"), "main"))["most"]), (2, 124))
+
+    def with_classes(self) -> dict:
+        """Two passives are different for a class and one for an ascendancy, as in the official tree since version 1.0."""
+        tree.VERSION, self.source = "1.0.0", tree_data()
+        self.source["nodes"]["3"].update(isNotable=True, name="Raw Power", icon="spell.png", stats=["20% increased [Spell] Damage"])
+        self.source["nodes"]["4"].update(name="Spell Damage", icon="spell.png", stats=["8% increased [Spell] Damage"])
+        self.source["skillOverrides"] = {"90": {"name": "Raw Destruction", "icon": "spell.png", "stats": ["[Minion|Minions] deal 16% increased Damage"]},
+                                         "91": {"name": "Minion Damage", "icon": "minion.png", "stats": ["Minions deal 8% increased Damage"]}, "92": {"name": "Node 6", "stats": []}}
+        self.source["classes"][0].update(overridePairs={"3": 90, "4": 91, "6": 92, "99999": 91}, ascendancies=[{"id": "Druid1", "name": "Oracle"}, {"id": "Druid2", "name": "Shaman", "overridePairs": {"4": 90}}])
+        self.source["nodes"]["5"].update(isAscendancyStart=True, ascendancyId="Druid2", name="Shaman")
+        (self.dir / "data.json").write_text(json.dumps(self.source), encoding="utf-8")
+        stored = {**json.loads((self.dir / "compact.json").read_text(encoding="utf-8")), "format": 4}  # of version 1.15.0, without them
+        (self.dir / "compact.json").write_text(json.dumps(stored), encoding="utf-8")
+        tree._COMPACT = None
+        return tree.compact()
+
+    def test_passives_that_are_different_for_a_class(self):
+        """A Witch has “Raw Destruction” in the game. The app showed everybody “Raw Power”, with other values and another picture."""
+        stored = self.with_classes()
+        self.assertEqual({own: sorted(x) for own, x in stored["by_class"].items()}, {"Druid": ["3", "4"], "Druid2": ["4"]}, "what is the same has no version of its own")
+        for text, names in (("", ["Raw Power", "Spell Damage"]), ("Druid", ["Raw Destruction", "Minion Damage"]), ("Druid / Oracle", ["Raw Destruction", "Minion Damage"]), ("Druid / Shaman", ["Raw Destruction", "Raw Destruction"])):
+            K = tree.passives(*tree.find_class(text))
+            self.assertEqual([K[k]["n"] for k in "34"], names, text)
+        self.assertEqual({f: K["3"][f] for f in ("i", "s", "t", "x")}, {"i": "spell.png", "s": ["Minions deal 16% increased Damage"], "t": "notable", "x": 3})
+        self.assertIs(tree.passives(*tree.find_class("Druid")), tree.passives(*tree.find_class("Druid (Vines)")))
+        status = {**tree.empty(), "current": {"nodes": {"4": "main"}, "attributes": {}}, "target": {"nodes": {"3": "main", "4": "main"}, "attributes": {}}}
+        text = tree.summary(status, "Druid")
+        self.assertIn("- Raw Destruction: Minions deal 16% increased Damage", text)
+        self.assertIn("Small nodes in total: Minions deal 8% increased Damage", text)
+        self.assertNotIn("Raw Power", text)
+        self.assertEqual(tree.change_text({}, {"3": "main"}, "Druid / Oracle"), "new: Raw Destruction")
+
+    def test_an_ascendancy_with_the_passives_of_another(self):
+        """The Abyssal Lich has the passives of the Lich, some of them changed. The app did not know this ascendancy: no setup, no build and no code had it."""
+        stored = self.with_classes()
+        shaman = stored["classes"][0]["ascendancies"][1]
+        self.assertEqual(shaman, {"id": "Druid2", "name": "Shaman", "start": "5"})
+        self.source["nodes"]["6"].update(ascendancyId="Druid2")
+        self.source["classes"][0]["ascendancies"].append({"id": "Druid2b", "name": "Wild Shaman", "overridePairs": {"6": 91}})
+        d = tree._compress(self.source)
+        self.assertEqual(d["classes"][0]["ascendancies"][1:], [shaman, {"id": "Druid2b", "name": "Wild Shaman", "start": "5"}])
+        self.assertEqual({k: n["n"] for k, n in d["by_class"]["Druid2b"].items()}, {"5": "Wild Shaman", "6": "Minion Damage"})
+        with mock.patch.object(tree, "_COMPACT", d), mock.patch.object(server, "OFFLINE", True):
+            for text, found in (("Druid / Shaman", "Shaman"), ("Druid / Wild Shaman", "Wild Shaman"), ("Druid / Wild Shaman (Shaman of the Woods)", "Wild Shaman"), ("Druid / Shaman (Wild Shaman)", "Shaman")):
+                self.assertEqual(tree.find_class(text)[1]["name"], found, text)
+                self.assertEqual(tree.passives(*tree.find_class(text))["5"]["n"], found)
+            self.assertIn("Wild Shaman", server.class_list()[0]["ascendancies"])
+            self.assertEqual(server.build_file.class_of({"ascendancy": "Druid2b"}, None)[1]["name"], "Wild Shaman")
+            with mock.patch.multiple(server, pob_more=lambda: (object(), {"problems": [], "stats": {}, "ignored": {}}, {"pending": 0}), C=mock.Mock()), mock.patch.object(tree, "read", lambda _: tree.empty()), \
+                    mock.patch.object(server.CALCULATOR, "more", lambda *_, **__: None):
+                for class_, asked in (("Druid / Shaman", 1), ("Druid / Wild Shaman", 1), ("Druid / Oracle", 0), ("Druid", 0)):
+                    with mock.patch.object(server, "read_char", lambda c=class_: {"class": c}):
+                        self.assertEqual(bool(server.pob_node("6")["pending"]), bool(asked), class_)
+
+    def test_their_names_in_the_language_of_the_game(self):
+        self.with_classes()
+        there = {"nodes": {"3": ["Rohe Kraft", ["x"]], "4": ["Zauberschaden", ["y"]], "7": ["Knoten", []]}, "classes": {}}
+        for texts, char, names in ((there, "Druid", [None, None]), (there, "", ["Rohe Kraft", "Zauberschaden"]), (there | {"by_class": {"Druid": {"3": ["Rohe Zerstörung", ["z"]]}}}, "Druid", ["Rohe Zerstörung", None])):
+            with mock.patch.multiple(server, dictionary=lambda: object(), read_char=lambda c=char: {"class": c}), mock.patch.object(server.game_language, "tree_texts", lambda *_, x=texts: x):
+                found = server.tree_texts()["nodes"]
+                self.assertEqual([found["3"][0] if "3" in found else None, found["4"][0] if "4" in found else None, found["7"][0]], [*names, "Knoten"], "English is better than the name of another passive")
+                self.assertEqual(server.node_name("4"), names[1] or "Minion Damage")
+
     def test_the_page_opens_without_the_data_for_a_new_short_form(self):
         tree.VERSION = "1.0.0"
         (self.dir / "compact.json").write_text('{"nodes": {"1": {}}, "format": 1}', encoding="utf-8")
@@ -507,12 +710,13 @@ class Tree(Folder):
 
     def test_saved_trees_lose_only_the_nodes_that_are_gone(self):
         saved = self.dir / "saved.json"
-        saved.write_text(json.dumps({"current": {"nodes": {"5": "main", "20": "main"}}, "target": {"nodes": {"6": "main", "21": "set1"}, "levels": {"6": [[1, 9, "main"]]}},
+        saved.write_text(json.dumps({"current": {"nodes": {"5": "main", "20": "main"}, "log": {"lost": ["7", "22"]}}, "target": {"nodes": {"6": "main", "21": "set1"}, "levels": {"6": [[1, 9, "main"]]}},
                                      "targets": {"act1": {"nodes": {"7": "main"}}}}), encoding="utf-8")
         self.assertEqual(len(tree.read(saved)["current"]["nodes"]), 2)
         tree.ensure()
         d = tree.read(saved)
         self.assertEqual((d["current"]["nodes"], d["target"]["nodes"], d["targets"]["act1"]["nodes"]), ({"20": "main"}, {"21": "set1"}, {}))
+        self.assertEqual(d["current"]["log"]["lost"], ["22"], "points of the game log without a connection: one that is gone stopped every new one")
         tree.overview(d, "Druid / Oracle", "final", 40)
         self.assertIn("1 main points", tree.summary(d, "Druid / Oracle", 3, 40))
 
@@ -522,6 +726,23 @@ class Tree(Folder):
             (self.dir / n).write_text('{"nodes": {"1"', encoding="utf-8")
         tree._COMPACT = None
         self.assertEqual(len(tree.compact()["nodes"]), 2500)
+
+    def test_a_damaged_picture_is_loaded_again(self):
+        tree.VERSION, picture, names = "1.0.0", self.dir / "assets/frame.webp", self.dir / "assets/frame.json"
+        for damaged in (b"", PICTURE[:-1], bytes(len(PICTURE))):
+            picture.write_bytes(damaged)
+            names.write_bytes(b'{"frames": {')
+            tree.ensure()
+            self.assertEqual((picture.read_bytes(), names.read_bytes()), (PICTURE, b"{}"))
+
+    def test_half_a_picture_does_not_count_as_loaded(self):
+        for part, there in ((PICTURE[:-1], False), (b"<html>", False), (PICTURE, True)):
+            with mock.patch.object(tree.network, "urlopen", lambda request, timeout: io.BytesIO(part)):  # noqa: B023 - used right away
+                try:
+                    LOAD("assets/frame.webp", self.dir / "new.webp")
+                except ValueError:
+                    pass
+            self.assertEqual((self.dir / "new.webp").exists(), there)
 
 
 if __name__ == "__main__":

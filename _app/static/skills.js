@@ -8,7 +8,7 @@ const GEM_COLOUR = { str: '#c8503c', dex: '#4fae45', int: '#4a86d8' };
 const ATTR_SHORT = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
 
 async function loadSkills() {
-  try { SKILLS = await api('/api/skills'); renderSkills(); }
+  try { await newest(loadSkills, api('/api/skills'), j => { SKILLS = j; renderSkills(); }); }
   catch (e) { $('#skills-list').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadSkills = loadSkills;
@@ -17,7 +17,7 @@ const gemImage = (names, colour) => `<img class="image loading" src="${iconUrl(n
   `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gem-fallback',style:'background:${GEM_COLOUR[colour] || '#777'}'}))">`;
 // Weapon skill: symbol from the skill panel of the game (crossed weapons), the square one is the skill image (wiki/poe2db)
 const WEAPON_IMAGE = '<img src="/static/frames/weapon.svg" alt="">';
-const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
+const weaponSymbol = name => `<img src="${iconUrl([name + '|skill'])}" alt="" loading="lazy" onload="imageThere(this)" onerror="this.outerHTML='${WEAPON_IMAGE.replace(/"/g, '&quot;')}'">`;
 
 function gemTip(info, name, kind) {
   const reqs = Object.entries(info.requirements || {}).map(([k, v]) => k === 'level' ? `${gameWord('Level')} <span class="tt-white">${v}</span>` : `<span class="tt-white">${v}</span> ${G(ATTR_SHORT[k])}`);
@@ -58,13 +58,13 @@ function skillRow(x, i) {
       x.recommended.map(e => L`<div class="small"><span class="quiet">Tier ${e.tier}:</span> ${e.supports.map(s => `<span class="sk-recommended-gem${s.has ? ' good' : ''}"><i class="mini-gem">${gemImage([s.name])}</i>${s.has ? '✓ ' : ''}${esc(G(s.name))}<span data-support="${esc(s.name)}"></span></span>`).join(' ')}</div>`).join('') +
       L('<div class="small quiet">The guide takes priority. Data: poe2db.tw</div></div>') : '') +
     (x.supports.length ? L`<div class="sk-supports"><span class="quiet small">Remove a support:</span> ${x.supports.map(s => `<span class="sk-sup" style="border-color:${GEM_COLOUR[s.colour] || '#666'}">${esc(G(s.name))}` +
-      L`<button title="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +
+      L`<button title="Remove support" aria-label="Remove support" data-sk="remove_support" data-id="${x.id}" data-name="${esc(s.name)}">×</button></span>`).join('')}</div>` : '') +
     L`<div class="button-group"><button class="button small" data-sk="target" data-id="${x.id}" title="Gem mode on: the next supports you copy replace those of ${skillOf(x)}">Record supports</button>` +
     (x.weapon ? '' : L`<button class="button small" data-sk="delete" data-id="${x.id}">Remove skill</button>`) + wikiLink(x.name) + '</div></div></details>';
 }
 
 function renderSkills() {
-  if (!SKILLS) return;
+  if (!SKILLS || !S) return;  // at the start the state of the app can come later: then poll() loads the skills once more
   $('#skills-mode').innerHTML = SKILLS.gem_mode ? L('<button class="button" data-sk="mode-off">Turn off Gem mode</button>') : L('<button class="button" data-sk="mode-on">Turn on Gem mode</button>');
   renderGuide();
   $('#skills-list').innerHTML = SKILLS.groups.map(skillRow).join('') || L('<div class="quiet">No skills yet. Turn on Gem mode and copy your first skill gem in the game.</div>');
@@ -84,7 +84,7 @@ function renderGuide() {
   const more = ((gv.later || []).length ? L`<div class="quiet small">Later in the guide: ${gv.later.map(s => `${esc(G(s.skill))} (${fromLevel([s.level, 100])})`).join(', ')}</div>` : '') +
     buildNote(gv.description) + (gv.hints || []).map(h => `<div class="small build-text"><b>${esc(G(h.skill))}</b> ${esc(h.text)}</div>`).join('') + (gv.notes ? L`<div class="quiet small">AI note on the image: ${esc(gv.notes)}</div>` : '');
   $('#skills-guide').innerHTML = mode + `<div class="skills-answer${n ? '' : ' good'}">${n ? (n === 1 ? L('1 difference from the guide') : L`${n} differences from the guide`) : L('✓ Everything matches the guide')}</div>` +
-    L`<div class="quiet small">Guide gems for <b>${guideAct(gv)}</b>${/^\d$/.test(gv.act) && String(gv.act) !== String(S?.calculated?.act) ? L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>` : ''}` +
+    L`<div class="quiet small">Guide gems for <b>${guideAct(gv)}</b>${/^\d$/.test(gv.act) && String(gv.act) !== String(S?.calculated?.act) ? (S.calculated.act > 6 ? L(' <span class="quiet">(none for the endgame yet)</span>') : L` <span class="quiet">(none for Act ${S.calculated.act} yet)</span>`) : ''}` +
     ` · ${esc(LS(gv.source || ''))}${/\d\d\.\d\d\./.test(gv.source) ? '' : ', ' + shortTime(gv.status || '')}</div><div class="quiet small">${capacity}</div>` +
     (gv.missing_skills.length ? L`<div class="small">In the guide but not recorded: ${gv.missing_skills.map(s => `<span class="sk-guide missing">${esc(G(s))}</span>`).join(' ')}</div>` : '') +
     (more ? `<details class="more" ${stayOpen('skills-notes')}><summary>${L('Notes of the guide')}</summary>${more}</details>` : '');
@@ -93,26 +93,26 @@ async function readGuide(picture, button) {
   $('#guide-message').innerHTML = L('<span class="thinking">The AI is reading the gems from the image</span>');
   if (button) button.disabled = true;
   try {
-    SKILLS = await api('/api/skills/guide', { act: S.calculated.act, ...picture });
-    $('#guide-message').innerHTML = L`<span class="good">${SKILLS.read_in.amount} skills for Act ${SKILLS.read_in.act} read in.</span>`;
-    renderSkills();
+    const j = await justSaved(loadSkills, api('/api/skills/guide', { act: S.calculated.act, ...picture }), x => { SKILLS = x; renderSkills(); });
+    $('#guide-message').innerHTML = L`<span class="good">${j.read_in.amount} skills for ${guideAct(j.read_in)} read in.</span>`;
   } catch (e) { $('#guide-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
 }
 $('#guide-shot').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const picture = await chooseScreenshot(L('It should show the section “Skill Gems” of your guide.'));
   if (picture) readGuide(picture, e.target);
 });
 $('#guide-ai').addEventListener('click', e => askAi($('#ai-skills'), '/api/ai/skills', {}, e.target, L('Skills')));
-addEventListener('paste', e => {
+addEventListener('paste', async e => {
   if (!$('#tab-skills').classList.contains('active') || S?.ai?.off) return;
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  pictureData(file).then(image => readGuide({ image }, $('#guide-shot')));
+  if (await aiReady()) readGuide({ image: await pictureData(file) }, $('#guide-shot'));
 });
 async function skillAction(data, path = '/api/skills') {
-  try { SKILLS = await api(path, data); renderSkills(); poll(true); } catch (e) { showMessage(e.message); }
+  try { await justSaved(loadSkills, api(path, data), j => { SKILLS = j; renderSkills(); }); poll(true); } catch (e) { showMessage(e.message); }
 }
 $('#tab-skills').addEventListener('click', async e => {
   const b = e.target.closest('[data-sk]');

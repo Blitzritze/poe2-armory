@@ -4,9 +4,14 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
+import ai_accounts  # noqa: E402
+import pob_calc  # noqa: E402
 import self_test  # noqa: E402
+import server  # noqa: E402
 import translation  # noqa: E402
 
 FOLDERS = [r"C:\Users\Max Mustermann\Documents\PoE2", r"C:\Users\Max Mustermann"]
@@ -66,10 +71,54 @@ class NothingPrivate(unittest.TestCase):
 
     def test_folders(self):
         for t in (r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'", r"C:\Users\Max Mustermann\Documents\PoE2\_app\server.py", "C:/Users/Max Mustermann/AppData/x.json",
-                  r"cannot open D:\Games\Secret Place\Client.txt now", r"D:\Private Stuff\Games of Anna\x.txt", r"error in 'D:\Private Stuff\Anna\Client.txt'", r"\\nas-anna\share\poe", "c:\\users\\someone else\\x", "/home/anna/poe/x.py"):
+                  r"cannot open D:\Games\Secret Place\Client.txt now", r"D:\Private Stuff\Games of Anna\x.txt", r"error in 'D:\Private Stuff\Anna\Client.txt'", r"\\nas-anna\share\poe", "at file://///nas-anna/share/Stuff/x.js:3:4", r"cannot open “D:\Private\„Anna“ Stuff\x.txt” now", "c:\\users\\someone else\\x", r"C:\Users\someone else\Private Stuff\x.txt", "/home/anna/poe/x.py"):
             out = self.clean(t)
             for secret in ("Max", "Mustermann", "Briarwen", "Anna", "anna", "Private", "Games", "someone", "Secret", "Place", "Stuff", "share"):
                 self.assertNotIn(secret, out, f"{t} → {out}")
+
+    def test_an_apostrophe_in_a_folder(self):
+        """It is no quotation mark there. What came behind it stayed in the text."""
+        for path in (r"C:\Users\O'Brien\Private\x.txt", r"D:\Anna's Games\Private\x.txt", r"D:\James' Games\Private\x.txt", r"C:\Users\James'\Private\x.txt", r"\\o'brien\share\x.txt", r"\\James'\share\Kids' games\x.txt", r"C:\Users\O’Brien\Private\x.txt"):
+            for p in (path, path.replace("\\", "/"), path.replace("\\", "\\\\")):
+                for t in (str(FileNotFoundError(2, "No such file or directory", p)), f"cannot open '{p}' now", f"cannot open “{p}” now", f"cannot open {p} now", f"cannot open ({p}) now", f"'{p}' -> '{p}'"):
+                    out = self.clean(t)
+                    self.assertEqual([s for s in ("brien", "anna", "james", "games", "private", "share") if s in out.lower()], [], f"{t} → {out}")
+                    self.assertIn("x.txt", out)
+                    self.assertTrue("open" not in t or "open" in out and (" now" in t) == (" now" in out), out)
+        for t, out in ((r"'C:\Users\O'Brien' is locked", "'<folder>/<name>' is locked"), (r'"C:\Users\O' + r"""'Brien" is locked""", '"<folder>/<name>" is locked'), (r"C:\Users\O'Brien", "<folder>/<name>"),
+                       (r"C:\Users\Rosa is not D:\Secret\x.txt", "<folder>/<name><folder>/x.txt"), (r"'D:\Secret\x.txt' isn't there", "'<folder>/x.txt' isn't there")):
+            self.assertEqual(self.clean(t), out)
+
+    def test_a_long_message(self):
+        """It is cut off, but not in the middle of a name that would not be recognised any more."""
+        for before in range(370, 401):
+            t = self_test.text(facts(), [], ["x" * before + " Briarwen " + r"D:\Private\Stuff\x.txt"], FOLDERS, NAMES)
+            self.assertEqual([s for s in ("Bri", "Pri", "Stu") if s in t.splitlines()[-1]], [], before)
+
+    def picture(self, output: str) -> Exception:
+        stand_in = {"image_python": lambda: Path(sys.executable), "take_picture": lambda d, to: None, "read_char": lambda: {"class": "Witch"}, "C": SimpleNamespace(dir=Path("x"), images=Path("x"))}
+        with mock.patch.multiple(server, **stand_in), mock.patch.multiple(server.tree, find_class=lambda c: ({"start": "Witch", "ascendancies": []}, None), compact=lambda: {"nodes": {}}), \
+                mock.patch.object(server.subprocess, "run", return_value=SimpleNamespace(stdout="", stderr=output)), self.assertRaises(RuntimeError) as e:
+            server.tree_screenshot("current", {})
+        return e.exception
+
+    def calculator(self, output: str) -> Exception:
+        p = pob_calc.Process(Path("x"))
+        p.errors, p.process = output.splitlines(True), SimpleNamespace(wait=lambda: 1)
+        p.lines.put(None)
+        with mock.patch.object(p, "_close"), self.assertRaises(pob_calc.Gone) as e:
+            p._answer(0, 1)
+        return e.exception
+
+    def test_the_end_of_a_long_output(self):
+        """Only the end of what another program has said is shown. If that began in the middle of a path, the rest of the name stayed: “ustermann\\Documents\\…”."""
+        file = r'  File "C:\Users\Max Mustermann\Documents\PoE2\_app\tree_image.py", line 391, in main'
+        for more in range(90):
+            output = "\n".join([file, "    " + "x" * more] * 4 + ["ValueError: too small"])
+            for what in (lambda x: ai_accounts._error("openai", x), self.calculator, self.picture):
+                shown = self_test.clean(str(what(output)), FOLDERS, NAMES)
+                self.assertNotIn("mann", shown)
+                self.assertIn("ValueError: too small", shown)
 
     def test_the_name_of_the_file_stays(self):
         self.assertIn("gear.txt", self.clean(r"No such file: 'C:\\Users\\Max Mustermann\\Documents\\PoE2\\Briarwen\\gear.txt'"))

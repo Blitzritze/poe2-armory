@@ -20,7 +20,7 @@ def compared(new: dict, pob: dict | None = None, focus: list = (), char: dict = 
     for va in c["variants"]:
         if pob:
             va["pob"] = pob
-    item_summary.add(c, 3, POOL, focus)
+    item_summary.add(c, char["act"], POOL, focus)
     return c
 
 
@@ -39,9 +39,33 @@ class Summary(unittest.TestCase):
         self.assertEqual(answer(item("Boots"), boots=life)["tone"], "worse")
         self.assertEqual((answer(life, boots=life)["tone"], answer(life, boots=life)["gains"]), ("none", []))
 
+    def test_only_a_gem_that_could_be_used_before(self):
+        char = {**CHAR, "_gems": [{"name": n, "requirements": {"str": need}} for n, need in (("Entangle", 60), ("Attrition", 90), ("Entangle", 80))]}
+        strong = item("Boots", "+20 to Strength")
+        self.assertEqual(answer(item("Boots", "+50 to maximum Life"), char=char)["tone"], "better")  # none of them can be used, before and after
+        v = compared(item("Boots", "+50 to maximum Life"), char=char, boots=strong)["variants"][0]
+        self.assertEqual([(b["name"], b["needs"], b["has"]) for b in v["blocked"]], [("Entangle", 60, 50)])
+        self.assertEqual((v["summary"]["tone"], len(v["warnings"])), ("blocked", 1))
+
     def test_the_heaviest_comes_first(self):
         s = answer(item("Boots", "+100 to maximum Life", "+5 to Dexterity"), boots=item("Boots", "+20% to Fire Resistance", "+3 to Intelligence"))
         self.assertEqual((s["tone"], s["gains"][0]["key"], s["losses"][0]["element"], s["losses"][0]["act"]), ("mixed", "life_eq", "fire", 4))
+
+    def test_nothing_comes_after_the_endgame(self):
+        """The penalty to the resistances rises with every act and ends with -60% in the endgame. There is no “Act 8” that takes another 10%."""
+        for act, more, acts in ((7, 0, [7]), (6, -10, [6, 7])):
+            char = {**CHAR, "act": act, "other_resi": {"fire": 132 + more, "cold": 140 + more}}
+            v = compared(item("Boots"), char=char, boots=item("Boots", "+13% to Fire Resistance"))["variants"][0]
+            self.assertEqual([r["act"] for r in v["resi"]], acts)
+            self.assertEqual([(r["element"], r["before"], r["after"]) for r in v["resi"] if r["act"] == act], [("fire", 75, 72)])
+        end = poeitem.calculate({}, {**CHAR, "act": 7, "other_resi": {"cold": 140}})
+        self.assertEqual((end["resi"], end["resi"]["cold"]), (end["resi_next"], {"value": 75, "uncapped": 80}))
+
+    def test_runic_ward_weighs_like_energy_shield(self):
+        """Path of Building 2 adds both to what a hit has to get through."""
+        s = answer(item("Rings", "+100 to maximum Runic Ward"), ring1=item("Rings", "+30 to maximum Energy Shield"), ring2=item("Rings"))
+        self.assertEqual((s["tone"], s["gains"][0]["key"], s["gains"][0]["label"], s["losses"][0]["key"]), ("mixed", "ward", "Runic Ward", "es"))
+        self.assertEqual(answer(item("Rings", "+200 to maximum Runic Ward"), ring1=item("Rings", "+30 to maximum Energy Shield"), ring2=item("Rings"))["tone"], "mostly_better")
 
     def test_one_sided(self):
         old = item("Boots", "+90 to maximum Life", "+30% to Cold Resistance")
@@ -94,6 +118,12 @@ class Summary(unittest.TestCase):
         self.assertEqual((tone(ring, "attacks"), tone(ring, "spells"), tone(ring)), ("none", "better", "better"))
         staff = poeitem.parse("Item Class: Quarterstaves\nRarity: Rare\nX\nWrapped Quarterstaff\n--------\nPhysical Damage: 10-20\nCritical Hit Chance: 10.00%\nAttacks per Second: 1.40\n--------\nItem Level: 30\n")
         self.assertEqual((tone(staff, "attacks"), tone(staff, "spells"), tone(staff)), ("better", "none", "better"))
+        self.assertEqual((tone(staff, "minions"), tone(staff, "minions", "attacks"), tone(staff, "minions", "totems")), ("none", "better", "better"), "minions do not hit with the weapon")
+        extra = item("Quarterstaves", "Gain 33% of Damage as Extra Physical Damage")  # of all damage, also of attacks
+        self.assertEqual((tone(extra, "attacks"), tone(extra, "spells"), tone(extra)), ("better",) * 3)
+        self.assertEqual((tone(extra, "minions"), tone(extra, "minions", "attacks"), tone(extra, "minions", "totems")), ("none", "better", "better"), "minions do not get the extra damage of the character")
+        self.assertEqual(answer(extra, {"skills": [skill("Slam", hit=20)], "defence": []})["gains"][0]["kind"], "damage")
+        self.assertEqual(len(answer(extra, {"skills": [skill("Slam", hit=20)], "defence": []})["gains"]), 1, "it is part of the calculated damage")
 
     def test_the_best_ring_and_never_one_that_cannot_be_worn(self):
         good, bad = item("Rings", "+80 to maximum Life", name="Good"), item("Rings", "+3 to Dexterity", name="Bad")
@@ -105,6 +135,31 @@ class Summary(unittest.TestCase):
         charm = lambda base, effect: poeitem.parse(f"Item Class: Charms\nRarity: Normal\n{base}\n--------\nLasts 3 Seconds\nConsumes 20 of 40 Charges on use\n{effect}\n--------\nRequires: Level 5\n--------\nItem Level: 30\n")  # noqa: E731
         s = answer(charm("Topaz Charm", "+25% to Lightning Resistance"), charm1=charm("Antidote Charm", "Grants Immunity to Poison"))
         self.assertEqual((s["tone"], s["effect"], s["effect_before"]), ("effect", "+25% to Lightning Resistance", "Grants Immunity to Poison"))
+
+    def test_a_flask_for_an_empty_slot(self):
+        """Its duration and its charges cost nothing if there was no flask before."""
+        flask = lambda recovers, more="": poeitem.parse(f"Item Class: Life Flasks\nRarity: Normal\nColossal Life Flask\n--------\n{recovers}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 30\n{more}")  # noqa: E731
+        s = answer(flask("Recovers 450 Life over 4 Seconds"))
+        self.assertEqual((s["tone"], s["losses"], [p["key"] for p in s["gains"]]), ("better", [], ["quantity", "per_s", "uses", "max"]))
+        charm = poeitem.parse("Item Class: Charms\nRarity: Normal\nRuby Charm\n--------\nLasts 4 Seconds\nConsumes 20 of 40 Charges on use\n+25% to Fire Resistance\n--------\nItem Level: 30\n")
+        self.assertEqual((answer(charm)["tone"], answer(charm)["losses"]), ("better", []))
+        slow, fast = flask("Recovers 450 Life over 4 Seconds"), flask("Recovers 450 Life over 2 Seconds")
+        self.assertEqual([p["key"] for p in answer(slow, flask1=fast)["losses"]], ["per_s", "duration"], "with one it counts")
+
+    def test_a_flask_that_works_at_once(self):
+        """It has no duration, but how much it recovers still counts: “Seething” halves it."""
+        flask = lambda name, *lines: poeitem.parse(f"Item Class: Life Flasks\nRarity: Magic\n{name}Colossal Life Flask\n--------\n{lines[0]}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 60\n--------\n" + "\n".join(lines[1:]))  # noqa: E731,E501
+        normal, seething = flask("", "Recovers 920 Life over 3 Seconds"), flask("Seething ", "Recovers 460 (augmented) Life instantly", "50% reduced Amount Recovered", "Instant Recovery")
+        for new, old, more, less in ((seething, normal, "instant", "quantity"), (normal, seething, "quantity", "instant")):
+            s = answer(new, flask1=old)
+            self.assertEqual((s["tone"], [p["key"] for p in s["gains"]], [p["key"] for p in s["losses"]]), ("mixed", [more], [less]))
+        both = poeitem.flask_values(flask("Bubbling ", "Recovers 644 Life over 3 Seconds\nRecovers 276 Life instantly", "30% of Recovery applied Instantly"))
+        self.assertEqual((both["quantity"], both["duration"], both["instant"]), (920, 3, 30))
+
+    def test_what_the_app_cannot_read_is_no_zero(self):
+        flask = lambda recovers: poeitem.parse(f"Item Class: Life Flasks\nRarity: Normal\nColossal Life Flask\n--------\n{recovers}\nConsumes 10 of 75 Charges on use\n--------\nItem Level: 30\n")  # noqa: E731
+        known, unknown = flask("Recovers 450 Life over 4 Seconds"), flask("Recovers 450 Life in a way nobody has seen yet")
+        self.assertEqual((compared(unknown, flask1=known)["variants"][0]["deltas"], compared(known, flask1=unknown)["variants"][0]["deltas"]), ([], []))
 
     def test_nothing_to_compare(self):
         for c in (None, {"category": "other", "notes": [], "variants": []}):

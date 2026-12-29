@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_app"))
 import tree_log  # noqa: E402
@@ -56,6 +57,59 @@ class Clicks(unittest.TestCase):
         self.click("").answer(False)
         self.assertEqual(self.nodes(), "a b c")
 
+    def test_a_question_is_about_what_has_happened(self):
+        """Without y the point e is only possible as long as c is there, so “taking c back” looks cancelled. The next click shows that you have y: now the question has to name c."""
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e", "z"}, "e": {"c", "y"}, "z": {"y"}}
+        for confirmed, nodes in ((True, "a b e x y z"), (False, "a at b c x y z")):
+            with mock.patch.dict(K, {k: {"t": "normal", "n": k.upper(), "s": []} for k in "ez"}), mock.patch.dict(NB, near):
+                self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
+                self.click("-d +y"), self.click("-at -c +e", "2")
+                self.assertEqual(self.question(), ("d", "y"))
+                self.click("+z", "3")
+                self.assertEqual(self.question(), ("at c", "e"))
+                self.click("", "3").answer(confirmed)
+                self.assertEqual((self.nodes(), self.question()), (nodes, None))
+
+    def test_new_points_that_were_a_rebuild(self):
+        """With d still there, e only looks like a new point: c has to stay for d. Your answer says that d is gone, so c is as well, if you have confirmed that. It was taken out without a question."""
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e"}, "e": {"c", "y"}, "s": {"start"}, "start": NB["start"] | {"s"}}
+        with mock.patch.dict(K, {k: {"t": "normal", "n": k.upper(), "s": []} for k in "es"}), mock.patch.dict(NB, near):
+            for later, confirmed, nodes in (("+at", False, "a at b c x y"), ("+at", True, "a at b e x y"), ("", False, "a at b c x y"), ("+at +s", False, "a at b c s x y"), ("+at +s", True, "a at b e s x y")):
+                self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
+                self.click("-d +y"), self.click("-c +e", "2")
+                for sitting, c in enumerate(later.split(), 3):
+                    self.click(c, str(sitting))
+                s = " s" if "s" in later else ""
+                self.assertEqual((self.nodes(), self.question()), (f"a at b c d e{s} x", ("d", "y")))
+                self.click("").answer(True)
+                self.assertEqual((self.nodes(), self.question()), (f"a at b c{s} x y", ("c", "e")))
+                self.click("").answer(confirmed)
+                self.assertEqual((self.nodes(), self.question()), (nodes, None))
+
+    def test_new_points_from_before_the_last_two_changes_are_certain(self):
+        for k in ("c", "x", "at"):  # none of them needs another one
+            self.click(f"+{k}", k)
+        for nodes, last in (("a at b c x", ("", "at")), ("a b c x", ("", "x")), ("a b c", None)):
+            self.assertEqual((self.nodes(), self.last()), (nodes, last))
+            self.click("").answer(False)
+        self.assertEqual(self.nodes(), "a b c")
+
+    def test_an_ascendancy_that_begins_with_a_free_passive(self):
+        """“Sanguimancy” of a Blood Mage costs nothing. If the log does not name it, everything behind it had “no connection to this tree”."""
+        more = {**K, "as3": {"t": "asc-start", "a": "Three"}, "s": {"t": "notable", "n": "S", "a": "Three", "f": 1}, "m": {"t": "normal", "n": "M", "a": "Three"}, "n": {"t": "normal", "n": "N", "a": "Three"},
+                "u": {"t": "notable", "n": "U", "a": "Three", "f": 1, "u": ["m", "n"]}, "v": {"t": "normal", "n": "V", "a": "Three"}}
+        near = {**NB, "as3": {"s", "u"}, "s": {"as3", "m"}, "m": {"s", "n"}, "n": {"m"}, "u": {"as3", "v"}, "v": {"u"}}
+        with mock.patch.dict(K, more), mock.patch.dict(NB, near):
+            for clicks, nodes in (("+m +n", "a b m n s"), ("+s +m +n", "a b m n s"), ("+m +n -n", "a b m s")):
+                self.current = {"nodes": {"a": "main", "b": "main"}, "attributes": {}}
+                f = self.click(clicks)
+                self.assertEqual((self.nodes(), f.log.get("lost")), (nodes, None), clicks)
+            self.assertEqual(self.click("+v").log["lost"], ["v"], "u only comes with m and n, so something is missing")
+            for mine, nodes, lost in (("a b", "a b c m s", None), ("a b o1", "a b c o1", ["m"])):  # put aside by an earlier version: it comes now, but never instead of the ascendancy you have since then
+                self.current = {"nodes": dict.fromkeys(mine.split(), "main"), "attributes": {}, "log": {"lost": ["m"]}}
+                self.click("+c")
+                self.assertEqual((self.nodes(), self.current["log"].get("lost")), (nodes, lost))
+
     def test_set_and_taken_back(self):
         self.click("+c -c")  # a wrong click, or you confirmed it and cancelled the second change
         self.assertEqual((self.nodes(), self.last()), ("a b", ("c", "")))
@@ -86,6 +140,29 @@ class Clicks(unittest.TestCase):
     def test_a_wrong_click(self):
         self.click("+c -c +x")
         self.assertEqual((self.nodes(), self.question()), ("a b x", None))
+
+    def test_taken_back_set_again_and_cancelled(self):
+        """You take back b, change your mind, set it again together with another point, and cancel. b was there before, so it stays."""
+        for clicks, shown, cancelled in (("-b +x +b", "a b x", "a b"), ("+x -b +b +c", "a b c x", "a b"), ("-b -a +a +x +b", "a b x", "a b"), ("-b +b", "a b", None)):
+            self.setUp()
+            self.click(clicks)
+            self.assertEqual((self.nodes(), self.question()), (shown, None), clicks)
+            if cancelled:
+                self.assertEqual(self.last(), ("", " ".join(sorted(set(shown.split()) - set(cancelled.split())))), clicks)
+                self.click("").answer(False)
+            self.assertEqual((self.nodes(), self.last()), (cancelled or shown, None), clicks)
+
+    def test_everything_taken_back(self):
+        """The last point stayed, because a tree without points counted as an impossible one."""
+        self.click("-b -a")
+        self.assertEqual((self.nodes(), self.question()), ("a b", ("a b", "")))
+        self.click("").answer(True)
+        self.assertEqual((self.nodes(), self.question()), ("", None))
+        self.setUp()
+        self.current["nodes"] = {"a": "main", "o1": "main"}
+        self.click("-o1 -a +p1")
+        self.click("").answer(True)
+        self.assertEqual(self.nodes(), "p1", "everything again, with another ascendancy")
 
     def test_a_rebuild_is_open_until_you_answer(self):
         self.click("-b +x +y")
@@ -136,6 +213,20 @@ class Clicks(unittest.TestCase):
         self.click("").answer(True)
         self.assertEqual((self.nodes(), self.question()), ("a b", None))
 
+    def test_an_answer_means_the_same_in_every_possibility(self):
+        """The attribute was taken back. Then it is set and taken back once more, and x is new: a rebuild if the first change was cancelled, only a new point if it was confirmed. After “Yes, confirmed” twice x was missing."""
+        for answers, nodes in (((True, True), "a b c x"), ((True, False), "a b c"), ((False, True), "a b c x"), ((False, False), "a at b c")):
+            with self.subTest(answers):
+                self.setUp()
+                self.current["nodes"]["at"] = "main"
+                self.click("-at")
+                self.click("+at -at +x", "2")
+                self.click("+c", "3")
+                for answer, asked in zip(answers, (("at", ""), ("" if answers[0] else "at", "x"))):  # confirmed: at was gone before
+                    self.assertEqual(self.question(), asked)
+                    self.click("").answer(answer)
+                self.assertEqual((self.nodes(), self.question()), (nodes, None))
+
     def test_the_second_rebuild_shows_that_the_first_was_cancelled(self):
         self.current["nodes"].update(x="main", y="main")
         self.click("-y +c")
@@ -166,6 +257,15 @@ class Clicks(unittest.TestCase):
         self.click("+c")
         self.assertEqual((self.nodes(), self.current["log"].get("lost")), ("a b c d", None))
 
+    def test_several_points_without_a_connection(self):
+        """One point was the missing link for two others, or for one that leads to the next: from then on the app took nothing over any more."""
+        for clicks in ("+c +at +b", "+c +d +b", "+d +at +c +b", "+at +d +c +b"):
+            self.current = {"nodes": {"a": "main"}, "attributes": {}}
+            for c in clicks.split():
+                self.click(c)
+            f = self.click("+x")
+            self.assertEqual((self.nodes(), f.log.get("lost")), (" ".join(sorted({"a", "x", *clicks.replace("+", "").split()})), None), clicks)
+
     def test_an_empty_tree_starts_at_the_class(self):
         self.current["nodes"].clear()
         self.click("+c +a +b")
@@ -195,6 +295,32 @@ class Clicks(unittest.TestCase):
         self.click("+d", "2")
         self.click("").edited({"a": "main"}, everything=True)
         self.assertEqual((self.nodes(), "lost" in self.current["log"]), ("a", False))
+
+    def test_changing_what_only_your_answer_makes_a_question(self):
+        """As long as the app asks about d and y, c only goes if you have confirmed that. Without c in your own tree there is nothing left to ask."""
+        near = {**NB, "c": NB["c"] | {"e"}, "y": NB["y"] | {"e"}, "e": {"c", "y"}}
+        with mock.patch.dict(K, {"e": {"t": "normal", "n": "E", "s": []}}), mock.patch.dict(NB, near):
+            for other, asked in (("x", ("d", "y")), ("c", None)):  # x has nothing to do with any of it
+                self.current = {"nodes": dict.fromkeys(("a", "at", "b", "c", "d", "x"), "main"), "attributes": {}}
+                self.click("-d +y"), self.click("-c +e", "2"), self.click("+at", "3")
+                self.click("", "3").edited({k: v for k, v in self.current["nodes"].items() if k != other})
+                self.assertEqual((other in self.nodes().split(), self.question()), (False, asked))
+
+    def test_a_weapon_set_you_choose_yourself(self):
+        """The log does not know it. With the next area you entered, a new point was one for both sets again."""
+        def choose(**kinds):  # as server.save_tree
+            nodes = {**self.current["nodes"], **kinds}
+            self.click("").edited(nodes)
+            self.current["nodes"] = nodes
+        self.click("+c")
+        choose(c="set1")
+        self.click("").follow([])
+        self.assertEqual(self.current["nodes"], {"a": "main", "b": "main", "c": "set1"})
+        self.click("+d -b +x", "2")  # and while the app asks about something else
+        self.assertEqual(self.current["nodes"], {"a": "main", "b": "main", "c": "set1", "d": "main"})
+        choose(d="set2", a="set1")
+        self.click("").answer(True)
+        self.assertEqual(self.current["nodes"], {"a": "set1", "c": "set1", "d": "set2", "x": "main"})
 
     def test_unknown_points_do_no_harm(self):
         self.click("+new -new -d")
@@ -249,6 +375,14 @@ class Lines(unittest.TestCase):
                 self.write(self.LOGIN, self.ME, 'Generating level 5 area "G1_11" with seed 1', "[SCENE] Set Source [Hunting Grounds]", a, b)
                 self.assertEqual([p[1:] for p in self.read()["points"]], [(2, "G1_11", "Hunting Grounds")])
 
+    def test_an_act_is_no_place(self):
+        """In a game in English the quest is found through the name of the area. With the line “Act 2” after it, the app looked in the act of the character."""
+        self.write(self.LOGIN, self.ME, 'Generating level 5 area "G2_town" with seed 1', "[SCENE] Set Source [The Ardura Caravan]")
+        for line in ("Act 2", "Akt 2", "2장", "(null)", "(unknown)"):
+            self.write(f"[SCENE] Set Source [{line}]", ": You have received 2 Passive Skill Points.", ": You have received 2 Weapon Set Passive Skill Points.")
+        self.assertEqual([p[1:] for p in self.read()["points"]], [(2, "G2_town", "The Ardura Caravan")] * 5)
+        self.assertEqual(tree_log.places(self.path), {("G2_town", "The Ardura Caravan")})
+
     def test_other_messages_are_no_points(self):
         self.write(self.LOGIN, self.ME, ": 3 Items identified", ": 3 Items identified", ": 5 Items identified", ": 1 Item identified", ": Trade accepted.", ": Trade accepted.")
         self.write(": You have received 2 Passive Skill Points.")
@@ -259,6 +393,12 @@ class Lines(unittest.TestCase):
         self.write(self.LOGIN, self.SET.format("a"), self.SET.format("b"), 'Generating level 5 area "G1_11" with seed 1', self.SET.format("c"), self.ME, self.SET.format("d"))
         s = [c[3] for c in self.read()["clicks"]]
         self.assertEqual((s[0] == s[1], len(set(s))), (True, 3))
+
+    def test_a_level_up_of_somebody_else_ends_no_sitting(self):
+        """In a party. “I cancelled that” only took back what you had set after it."""
+        self.write(self.LOGIN, self.ME, self.SET.format("a"), self.SOMEBODY, self.SET.format("b"))
+        s = [c[3] for c in self.read()["clicks"]]
+        self.assertEqual(s[0], s[1])
 
     def test_a_closed_window_ends_a_sitting(self):
         self.write(self.LOGIN, self.ME, self.SET.format("a"), "Atlas input suspension DISABLED", self.BACK.format("a"))

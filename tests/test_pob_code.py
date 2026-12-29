@@ -2,6 +2,7 @@
 
 pob-codes.json has codes of characters that do not exist. Path of Building 2 itself made them, “expected” is what it calculates for each item."""
 import base64
+import contextlib
 import json
 import re
 import shutil
@@ -348,6 +349,8 @@ class Lines(unittest.TestCase):
         twice = {"Topaz Ring": [{"id": "a", "class": "Ring"}, {"id": "b", "class": "Ring", "str": 20}]}
         code = pob_code.read(pack(build(ring(1, "+1 to Strength"), worn(Ring_1=1))))
         self.assertIn("Several bases", pob_code.gear(code, code["item_sets"][0], twice)[0]["ring1"]["problem"])
+        alike = {"Topaz Ring": [{"id": "a", "class": "Ring", "str": 20, "marks": ["fire_implicit_skill"]}, {"id": "b", "class": "Ring", "str": 20, "marks": ["cold_implicit_skill"]}, {"id": "c", "class": "Ring", "str": 20, "unique": True}]}
+        self.assertIn("20 Str", pob_code.gear(code, code["item_sets"][0], alike)[0]["ring1"]["text"], "like the three Shrine Sceptres")
         code = pob_code.read(pack(build(ring(1, "+1 to Strength", more="Base Type Id: b\n"), worn(Ring_1=1))))
         self.assertIn("20 Str", pob_code.gear(code, code["item_sets"][0], twice)[0]["ring1"]["text"])
         fire = {"Topaz Ring": [{"id": "a", "class": "Bow", "low": 1, "high": 2, "time": 800, "more": True}]}
@@ -566,6 +569,15 @@ class BaseValues(unittest.TestCase):
         gamedata.base_values(["Something New"], self.load)
         self.assertEqual(self.asked, 1, "just loaded: not again for every unknown base")
 
+    def test_supports_with_another_kind_of_id(self):
+        """Two support gems of the game have no “Gem” in their id."""
+        self.source["Metadata/Items/Gems/SupportOlrothsConviction"] = {"name": "Olroth's Conviction"}
+        names, _ = gamedata.names(["SupportOlrothsConviction"], self.load)
+        code = pob_code.read(pack(build(skills='<SkillSet id="1"><Skill enabled="true"><Gem gemId="Metadata/Items/Gems/SkillGemEntangle" level="10"/>'
+                                               '<Gem gemId="Metadata/Items/Gems/SupportOlrothsConviction" level="1"/></Skill></SkillSet>')))
+        s = pob_code.skills(code, code["skill_sets"][0], names, None)
+        self.assertEqual(([(x["name"], x["supports"]) for x in s["skills"]], s["unknown"]), ([("Entangle", ["Olroth's Conviction"])], []))
+
     def test_what_charms_do(self):
         entry = lambda name, *effects: (f'<a href="{name.replace(" ", "_")}"><img src="x"></a><a class="x" href="{name.replace(" ", "_")}">{name}</a><div><div class="property">Lasts <span>3</span> Second</div>' +  # noqa: E731
                                         "".join(f"<div class='utilityMod'>{e}</div>" for e in effects) + '<div class="separator"></div><div class="requirements">Requires: Level 12</div>')
@@ -590,6 +602,11 @@ class BaseValues(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "item bases could not be loaded"):
             gamedata.base_values([], self.offline)
         self.assertIn("Short Bow", gamedata.base_values([], self.load))
+        known = gamedata._read("names.json", {})
+        gamedata._write("names.json", {**known, "format": 2, "values": {}})  # it did not have the marks of staves and wands yet
+        self.assertEqual(gamedata.names([], self.offline)[1], set(known["bases"]))
+        gamedata.names([], self.load)
+        self.assertEqual(gamedata._read("names.json", {})["values"], known["values"], "loaded again at once, not only after a week")
 
 
 class TakingOver(unittest.TestCase):
@@ -683,6 +700,22 @@ class TakingOver(unittest.TestCase):
             server.undo_pob_code()
             self.assertEqual(self.files()["gear.txt"], before["gear.txt"])
 
+    def test_the_old_weapon_of_both_sets(self):
+        """It is one item, so the archive has it once, also if both slots have its text."""
+        staff = server.read_gear()[1]["weapon"]
+        server.set_slots({"weapon": staff, "weapon2": staff})
+        self.take("two weapons")
+        gear, name = server.read_gear()[1], staff.splitlines()[2]
+        self.assertNotIn(name, gear["weapon"] + gear["weapon2"])
+        self.assertEqual(server.archive_file().read_text(encoding="utf-8").count(name), 1)
+
+    def test_two_equal_items(self):
+        """Two rings can have the same text, and both are taken off."""
+        ring = "Item Class: Rings\nRarity: Unique\nBlackheart\nIron Ring\n--------\nItem Level: 10"
+        server.set_slots({"ring1": ring, "ring2": ring})
+        self.take("Briarwen", ["ring1", "ring2"])
+        self.assertEqual(server.archive_file().read_text(encoding="utf-8").count("Blackheart"), 2)
+
     def test_rings_the_other_way_round(self):
         """The same two rings in the other order: the texts of the game stay, and nothing has been taken off."""
         code = pob_code.unpack(CODES["Briarwen"])
@@ -714,6 +747,15 @@ class TakingOver(unittest.TestCase):
         with mock.patch.object(server, "write_json", locked), self.assertRaises(PermissionError):
             server.undo_pob_code()
         self.assertEqual(self.files(), now)
+        with mock.patch.object(server, "add_to_history", mock.Mock(side_effect=OSError("full"))):  # the last thing that is written
+            with self.assertRaises(OSError):
+                server.undo_pob_code()
+            self.assertEqual(self.files(), now)
+            server.C.before_code.unlink()
+            now = self.files()
+            with self.assertRaises(OSError):
+                self.take("Briarwen", "all")
+            self.assertEqual(self.files(), now)
 
     def test_new_character(self):
         for p in (server.C.gear, server.C.skills, server.C.character):
@@ -776,6 +818,28 @@ class TakingOver(unittest.TestCase):
         server.import_pob_code({"code": code(11), "parts": {"skills": True}})
         info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
         self.assertEqual((info["level"], info["quality"], info["tags"]), (11, 10, "Spell, AoE, Sustained, Physical, Duration, Repeatable, Plant"))
+
+    def test_a_corrupted_gem(self):
+        """Its level contains the one of the corruption, and it stays corrupted: items such as “+1 to Level of all Corrupted Skill Gems” need it."""
+        gem = lambda level, more: f'<SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Entangle" gemId="x/SkillGemEntangle" level="{level}" {more}/></Skill></SkillSet>'  # noqa: E731
+        found = []
+        for skills in (gem(20, ""), gem(20, 'corrupted="true" corruptLevel="0"'), gem(20, 'corrupted="true" corruptLevel="1"'), gem(20, 'corrupted="false"')):
+            server.import_pob_code({"code": pack(build(skills=skills)), "parts": {"skills": True}})
+            info = server.gem_data(next(s for s in server.read_skills()["skills"] if s["name"] == "Entangle")["text"])
+            found.append((info["level"], info["corrupted"]))
+        self.assertEqual(found, [(20, False), (20, True), (21, True), (20, False)])
+
+    def test_the_preview_knows_what_the_import_changes(self):
+        """The preview said “same as now” for a gem that the import then replaced, so “Skills” was not ticked. An old code that does not know about corruption took the sockets and effects away."""
+        copied = "\n".join(["Item Class: Skill Gems", "Rarity: Gem", "Entangle", "--------", "Spell, Plant", "Level: 20", "--------", "Sockets: G G G", "--------", "Vines hold your enemies."])
+        for state, more, same in (("", 'corrupted="true"', False), ("", 'corrupted="false"', True), ("", "", True), ("Corrupted", 'corrupted="true" corruptLevel="0"', True), ("Corrupted", 'corrupted="nil"', False), ("Corrupted", "", True)):
+            mine = copied + (f"\n--------\n{state}" if state else "")
+            server.write_json(server.C.skills, {"skills": [{"id": "1", "name": "Entangle", "text": mine, "recorded": "2026-12-01 10:00:00", "supports": []}]})
+            code = {"code": pack(build(skills=f'<SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Entangle" gemId="x/SkillGemEntangle" level="20" {more}/></Skill></SkillSet>'))}
+            self.assertEqual(server.check_pob_code(code)["skills"][0]["same"], same, (state, more))
+            with contextlib.suppress(RuntimeError):  # “Nothing has changed”
+                server.import_pob_code({**code, "parts": {"skills": True}})
+            self.assertEqual(server.read_skills()["skills"][0]["text"] == mine, same, (state, more))
 
     def test_the_same_support_in_two_skills(self):
         """Two copies of one support have different times. Each skill keeps its own, so an import without a change changes nothing."""
@@ -1012,14 +1076,14 @@ class TakingOver(unittest.TestCase):
         self.assertEqual([(x["same"], x["no_tier"]) for x in server.check_pob_code({"code": code})["items"]], [(True, False)])
 
     def test_a_reward_the_guide_has_settled(self):
-        """Ticked off without a choice of your own, the app shows the reward of the guide. If the code says the same, nothing is new."""
+        """Ticked off without a choice of your own, it is the reward of the guide. If the code says the same, nothing is new."""
         server.C.guide.write_text("Quest Rewards\nAct 2\nValley of the Titans — Medallion\n30% increased Charm Effect Duration\n+1 Charm Slot\n", encoding="utf-8")
         char = server.read_char()
         char["quests"] = [{k: v for k, v in q.items() if k != "pick"} for q in char["quests"]]
         server.write_json(server.C.character, char)
         server.change_character({"quests": {"medallion": True}})
         quest = next(q for q in server.read_char()["quests"] if q["id"] == "medallion")
-        self.assertEqual((quest["done"], quest.get("pick"), quest["guide"]), (True, None, "duration"))
+        self.assertEqual((quest["done"], quest.get("pick"), quest["guide"]), (True, "duration", "duration"))
         for effect, same in (("53229", True), ("59392", False)):
             code = self.panel(quests=",22820", overrides=f'<VariantOverride nodeId="22820" effectId="{effect}"/>')
             self.assertEqual([q["same"] for q in server.check_pob_code({"code": code})["quests"]], [same])

@@ -37,6 +37,24 @@ local function frame()
 	end
 end
 
+-- The sources complete the name of a gem like an abbreviation. So one they do not have became another one, with its numbers: “Flow” was “Rakiata's Flow”, and
+-- “Reap” of a staff “Reaper's Invocation”. Only the whole name counts. Answers whether the place to change this is still there
+local function onlyWholeNames()
+	if not common.classes["SkillsTab"] then LoadModule("Classes/SkillsTab") end
+	local tab = common.classes["SkillsTab"]
+	local find = tab and tab.FindSkillGem
+	if find then
+		function tab:FindSkillGem(name)
+			local problem, gem = find(self, name)
+			if gem and gem.name:lower() ~= name:lower() then
+				return "Unrecognised gem name '" .. name .. "'"
+			end
+			return problem, gem
+		end
+	end
+	return find
+end
+
 function commands.start()
 	dofile("Launch.lua")
 	collectgarbage("setpause", PAUSE)
@@ -63,9 +81,10 @@ function commands.start()
 	end
 	local parts = { -- what this file uses: if one of them is gone, the app has to say that this version is too new for it
 		["build.Init"] = build and build.Init, ["main.SetMode"] = main.SetMode, ["new"] = new, ["data.itemBases"] = data and data.itemBases,
+		["SkillsTab.FindSkillGem"] = onlyWholeNames(),
 	}
 	local gone = {}
-	for _, name in ipairs({ "build.Init", "main.SetMode", "new", "data.itemBases" }) do
+	for _, name in ipairs({ "build.Init", "main.SetMode", "new", "data.itemBases", "SkillsTab.FindSkillGem" }) do
 		if not parts[name] then gone[#gone + 1] = name end
 	end
 	return { version = HOST.main.versionNumber, tree = latestTreeVersion, gone = gone }
@@ -243,7 +262,8 @@ local function describe(item)
 	for _, list in ipairs({ "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" }) do
 		lines[list] = {}
 		for i, line in ipairs(item[list] or {}) do
-			lines[list][i] = itemLib.applyRange(line.line, line.range or 1) -- as the game shows it: without what a catalyst adds
+			-- as the game shows it: without what a catalyst adds, but runes with what increases their effect
+			lines[list][i] = itemLib.applyRange(line.line, line.range or 1, list == "runeModLines" and line.displayValueScalar or nil)
 		end
 	end
 	local armour = item.armourData or {}
@@ -354,18 +374,24 @@ function commands.item(set, slot, text)
 		skills = skills(tonumber(set), { repSlotName = slot, repItem = item }), item = describe(item) }
 end
 
--- What other passives change. ids: “1,2,3” for more, “-1” for one that is taken away, all of them together
+-- What other passives change. ids: “1,2,3” for more, “-1” for one that is taken away, “1:2” for one that only counts in weapon set 2, all of them together
 function commands.nodes(set, ids)
-	local add, remove = {}, {}
-	for sign, id in ids:gmatch("(%-?)(%d+)") do
+	local add, remove, counts = {}, {}, {}
+	for sign, id, only in ids:gmatch("(%-?)(%d+):?(%d*)") do
 		local node = build.spec.nodes[tonumber(id)]
 		if not node then
 			error("unknown passive " .. id, 0)
 		end
 		(sign == "-" and remove or add)[node] = true
+		if sign ~= "-" then counts[node] = tonumber(only) or 0 end
 	end
 	local what, grants = { addNodes = add, removeNodes = remove }, false
-	local out = { stats = stats(tonumber(set), what), skills = skills(tonumber(set), what) }
+	for node, only in pairs(counts) do counts[node], node.allocMode = node.allocMode or 0, only end
+	local ok, out = pcall(function() return { stats = stats(tonumber(set), what), skills = skills(tonumber(set), what) } end)
+	for node, before in pairs(counts) do node.allocMode = before end
+	if not ok then
+		error(plain(out), 0)
+	end
 	for _, list in ipairs({ add, remove }) do
 		for node in pairs(list) do grants = grants or node.grantedSkills ~= nil and node.grantedSkills[1] ~= nil end
 	end
@@ -373,8 +399,18 @@ function commands.nodes(set, ids)
 	return out
 end
 
+-- Do two supports belong to the same category? A skill can only have one of each, and their names do not tell: Accelerated Growth, Malignant Growth
+local function same_category(a, b)
+	for _, x in ipairs(a.gemData and a.gemData.grantedEffect.gemFamily or {}) do
+		for _, y in ipairs(b.gemData and b.gemData.grantedEffect.gemFamily or {}) do
+			if x == y then return true end
+		end
+	end
+	return false
+end
+
 -- What supports do for a skill: index: its place in the order of the app. Answers {base, without = {one for every own support}, with = {one for every
--- candidate}}. A candidate is “name” for one more, or “2:name” to put it in the place of the second own support. The group is the same afterwards
+-- candidate}}. A candidate takes the place of the own supports of its category (instead = their numbers). The group is the same afterwards
 function commands.supports(set, index, ...)
 	local tab, x = build.skillsTab, own[tonumber(index)]
 	if not x then
@@ -388,7 +424,8 @@ function commands.supports(set, index, ...)
 		return damage(tonumber(set), i, group)
 	end
 	local function support(name)
-		return { nameSpec = name, level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true, count = 1, corruptLevel = 0, corrupted = false,
+		return { nameSpec = sanitiseText and sanitiseText(name) or name, level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			count = 1, corruptLevel = 0, corrupted = false, -- without accents, as when they load a build
 			statSet = {}, statSetCalcs = {}, skillMinionSkillStatSetIndexLookup = {}, skillMinionSkillStatSetIndexLookupCalcs = {} }
 	end
 	local names = { ... }
@@ -399,13 +436,16 @@ function commands.supports(set, index, ...)
 			for n, gem in ipairs(own) do if n ~= k then list[#list + 1] = gem end end
 			out.without[k - 1] = try(list)
 		end
-		for n, text in ipairs(names) do
-			local place, name = text:match("^(%d+):(.*)$")
-			local list, gem = {}, support(name or text)
-			for k, x in ipairs(own) do list[k] = k == (tonumber(place) or -1) + 1 and gem or x end
-			if not place then list[#list + 1] = gem end
+		for n, name in ipairs(names) do
+			local list, instead, gem = {}, {}, support(name)
+			group.gemList = { gem }
+			tab:ProcessSocketGroup(group) -- finds the gem
+			for k, x in ipairs(own) do
+				if k > 1 and same_category(gem, x) then instead[#instead + 1] = k - 1 else list[#list + 1] = x end
+			end
+			table.insert(list, (instead[1] or #own) + 1, gem)
 			local d = try(list)
-			d.known = gem.gemData ~= nil
+			d.known, d.instead = gem.gemData ~= nil, instead
 			out.with[n] = d
 		end
 	end)

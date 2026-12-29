@@ -2,7 +2,7 @@
 // The character tab: on the left what you wear (the inventory is drawn in app.js), on the right what stands out and your values.
 // Attributes and resistances come from the gear, Life, Energy Shield, Mana and Spirit are carried on from the last time you entered your
 // values. What has changed since then is blue, as “augmented” values in the game, with an explanation in the tooltip.
-let charEditing = false, charDirty = false, charSource = null, charPlaceAct = null;
+let charEditing = false, charDirty = false, charSource = null, charPlaceAct = null;  // charPlaceAct: {place, act} as read from a screenshot
 function charValues() {
   const c = S.char, b = S.calculated, sy = c.sync || {};
   const r = e => b.resi[e].uncapped;
@@ -26,7 +26,7 @@ function renderCharacter(force) {
   if (!S) return;
   const c = S.char, sy = c.sync || {}, w = charValues(), className = (c.class || '').replace(/\s*\(.*\)\s*$/, '');
   $('#char-status').textContent = sy.time ? L`Synced on ${shortTime(sy.time)}` + (sy.source ? ` · ${sy.source}` : '') : L('Not synced yet');
-  $('#char-head').innerHTML = `<div class="char-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onerror="this.remove()">` : ''}</div>` +
+  $('#char-head').innerHTML = `<div class="char-avatar">${esc((c.name || '?').slice(0, 1).toUpperCase())}${(S.portrait || []).length ? `<img src="${iconUrl(S.portrait)}" alt="" onload="imageThere(this)" onerror="this.remove()">` : ''}</div>` +
     `<div><div class="char-name">${esc(c.name || L('Character'))}</div><div class="quiet">${[`${esc(gameWord('Level'))} ${esc(w.level)}`, esc(className.split(' / ').map(G).join(' / ')), esc(G(w.place))].filter(Boolean).join(' · ')}</div></div>`;
   renderStandsOut();
   if (charEditing && !force) return;  // do not overwrite what is being typed
@@ -100,10 +100,16 @@ function charField(k) {
   const el = $(`#char-panel input[data-field="${k}"]`), x = el?.dataset.english && el.value === G(el.dataset.english) ? el.dataset.english : el?.value;  // the place is stored in English
   return x === '' || x == null ? null : (k === 'place' ? x : +x);
 }
+// The act the values belong to. Until you change it, the field shows the place of the last time, which says nothing about now. After a screenshot it is the place on it.
+// A place the page does not know can be in the language of the game, the server translates it.
+function actOfThePanel(place) {
+  if (charPlaceAct?.act && charPlaceAct.place === place) return charPlaceAct.act;
+  return place && (charPlaceAct || place !== S.char.sync?.place) ? PLACE_ACT[place.trim().toLowerCase()] : S.char.act;
+}
 $('#char-apply').addEventListener('click', async () => {
   const place = charField('place') || '';
   const d = {
-    level: charField('level'), place: place, place_act: charPlaceAct || PLACE_ACT[place.trim().toLowerCase()] || S.char.act,
+    level: charField('level'), place: place, place_act: actOfThePanel(place),
     life: charField('life'), es: charField('es'), mana: charField('mana'), spirit: charField('spirit'),
     str: charField('str'), dex: charField('dex'), int: charField('int'),
     armour_pct: charField('armour'), evasion_pct: charField('evasion'), block_pct: charField('block'),
@@ -138,7 +144,7 @@ $('#char-screenshot').addEventListener('click', async e => {
       editCharacter(true);
       for (const [f, v] of Object.entries({ level: w.level, place: w.place, str: w.str, dex: w.dex, int: w.int, life: w.life,
         es: w.es, mana: w.mana, spirit: w.spirit, armour: w.armour_pct, evasion: w.evasion_pct, block: w.block_pct, ...ru })) setField(f, v);
-      charSource = r.source; charPlaceAct = w.act || null;
+      charSource = r.source; charPlaceAct = w.place || w.act ? { place: charField('place') || '', act: w.act } : null;
     }
     $('#char-note').innerHTML = (w.is_character_panel === false
       ? L('<span class="warning">According to the AI, this picture does not show the character panel.</span>')
@@ -158,7 +164,7 @@ function renderBuild() {
     return row(L`${attrName(a)} · ${esc(x.slot === 'gem' ? needName(x.name) : S.slot_label[x.slot])} needs ${x.needs}`, L`Margin ${x.margin}`, x.margin < 0 ? 'very-tight' : x.margin <= 3 ? 'tight' : '');
   }).join('');
   const out = [
-    row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${2 * (s.str || 0)} from Str)</span>`),
+    row(L('Life'), L`+${s.life || 0} <span class="quiet">(+${(s.life_eq || 0) - (s.life || 0)} from Str)</span>`),
     row(LS('Energy Shield'), s.es || 0), row(L('Movement Speed'), `${s.ms || 0}%`),
   ].concat(castsSpells() ? [
     row(L('+Level Physical / all Spells'), `+${s.lvl_phys || 0} / +${s.lvl_all || 0}`),
@@ -170,7 +176,7 @@ function renderBuild() {
 }
 
 // ---------- Character: gear according to the guide (per act, via screenshot) ----------
-const guideAct = g => g.name ? esc(g.name) : g.act === 'final' ? L('Endgame') : L('Act ') + esc(g.act);
+const guideAct = g => g.name ? esc(g.name) : g.act === 'final' ? L('Endgame') : L`Act ${esc(g.act)}`;
 function renderGuideGear() {
   const g = S.guide_gear;
   $('#guide-gear-act').innerHTML = g ? `· ${guideAct(g)}` : '';
@@ -178,7 +184,7 @@ function renderGuideGear() {
     ? `<div class="quiet small">${esc(LS(g.source || ''))}</div>` +
       `<div class="gear-grid">${g.slots.map(s => `<div class="gear-slot"><b>${esc(LS(s.slot))}</b> <span class="quiet">${esc(G(s.item || ''))}</span>${levelNote(s.levels)}` +
         (s.values.length ? `<div class="small">${s.values.map(z => esc(G(z))).join(' · ')}</div>` : '') + buildOptional(s.optional) + buildNote(s.note) + '</div>').join('')}</div>` +
-      (g.notes ? L`<details class="notice"><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
+      (g.notes ? L`<details class="notice" ${stayOpen('guide-gear-notes')}><summary>AI note on the image</summary><div class="quiet small">${esc(g.notes)}</div></details>` : '')
     : L('<div class="quiet small">Not read in yet.</div>');
 }
 async function readGear(picture, button) {
@@ -187,19 +193,20 @@ async function readGear(picture, button) {
   if (button) button.disabled = true;
   try {
     const r = await api('/api/guide/gear', { act: S.calculated.act, ...picture });
-    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${esc(LS(r.read_in.act))} read in.</span>`;
+    $('#gear-message').innerHTML = L`<span class="good">${r.read_in.amount} slots for ${guideAct(r.read_in)} read in.</span>`;
     poll(true);
   } catch (e) { $('#gear-message').innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   if (button) button.disabled = false;
 }
 $('#gear-shot').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const picture = await chooseScreenshot(L('It should show the section “Equipment” of your guide.'));
   if (picture) readGear(picture, e.target);
 });
-addEventListener('paste', e => {
+addEventListener('paste', async e => {
   if (!$('#tab-character').classList.contains('active') || S?.ai?.off) return;
   const file = pastedPicture(e);
   if (!file) return;
   e.preventDefault();
-  pictureData(file).then(image => readGear({ image }, $('#gear-shot')));
+  if (await aiReady()) readGear({ image: await pictureData(file) }, $('#gear-shot'));
 });

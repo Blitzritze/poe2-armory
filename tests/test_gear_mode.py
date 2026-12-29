@@ -1,8 +1,12 @@
 """Gear mode: copied items replace the ones that are worn. And the tiers of an item that only has values. Items and tables are made up."""
+import contextlib
+import json
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -35,6 +39,22 @@ class GearMode(unittest.TestCase):
         server.set_slot("ring1", item("Old One"))
         server.set_slot("ring2", item("Old Two"))
         server.gear_mode(True)
+
+    @contextlib.contextmanager
+    def page(self):
+        """What the page sends when you click."""
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+
+        def post(path: str, data: dict) -> None:
+            request = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/{path}", json.dumps(data).encode(), {"X-Token": server.TOKEN})
+            urllib.request.urlopen(request, timeout=10).close()
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(server, "OFFLINE", True):
+            try:
+                yield post
+            finally:
+                web.shutdown()
+                web.server_close()
 
     def copy(self, text: str) -> str:
         server.take_item(poeitem.parse(text), text)
@@ -105,6 +125,14 @@ class GearMode(unittest.TestCase):
         self.assertEqual((self.worn()["weapon"], self.worn()["weapon2"]), ("New Mace", "Second"))
         self.assertEqual(self.copy(item("Grip", "Gloves", "Mitts")), "Gear: Gloves", "everything else is worn in both sets")
 
+    def test_a_shield_before_the_new_weapon(self):
+        """Set 2 still has the old staff. Its new focus must not replace the shield of set 1."""
+        server.set_slots({"weapon": item("Old Wand", "Wands", "Withered Wand"), "offhand": item("Good Shield", "Shields", "Tower Shield"), "weapon2": item("Old Staff", "Staves", "Ashen Staff")})
+        server.gear_mode(True, weapon_set=2)
+        self.assertEqual(self.copy(item("New Focus", "Foci", "Twig Focus")), "Gear: Offhand (set 2)")
+        self.copy(item("New Wand", "Wands", "Withered Wand"))
+        self.assertEqual({k: v for k, v in self.worn().items() if "ring" not in k}, {"weapon": "Old Wand", "offhand": "Good Shield", "weapon2": "New Wand", "offhand2": "New Focus"})
+
     def test_one_weapon_in_both_sets(self):
         staff = item("Staff", "Staves", "Ashen Staff")
         self.copy(staff)
@@ -126,6 +154,44 @@ class GearMode(unittest.TestCase):
         self.copy(item("For Sale", more="\r\n--------\r\nNote: ~b/o 1 exalted"))
         self.copy("Item Class: Stackable Currency\r\nRarity: Currency\r\nExalted Orb\r\n--------\r\nStack Size: 7/20")
         self.assertEqual((self.worn(), len(server.read_drops())), ({"ring1": "Old One", "ring2": "Old Two"}, 2))
+
+    def test_another_mode_ends_it(self):
+        """With “Record supports” of a skill both were on, and a belt you found replaced the one you wear."""
+        with self.page() as post:
+            for path, data in (("vendor/mode", {"on": True}), ("keep/mode", {"on": True}), ("stash/mode", {"on": True}), ("skills/mode", {"on": True}), ("skills", {"action": "target", "id": "weapon"})):
+                with self.subTest(path):
+                    server.gear_mode(True)
+                    post(path, data)
+                    self.assertFalse(server.STATUS["gear_mode"])
+
+    def test_recorded_skills_in_the_history(self):
+        """Another character got them into its history, and “Overwrite gear” ended Gem mode without a word about them."""
+        gem = "Item Class: Skill Gems\r\nRarity: Gem\r\n{}\r\n--------\r\nSpell\r\nLevel: 5"
+        shutil.copytree(self.dir / "A", self.dir / "B")
+        server.characters.write_index(self.dir, {"active": "A", "profiles": [{"folder": n} for n in "AB"]})
+        said = lambda: [[z.split("recorded: ")[1] for z in server.read(self.dir / n / "history.md").splitlines() if "Skills recorded" in z] for n in "AB"]  # noqa: E731
+        with mock.patch.object(server, "BASE", self.dir), self.page() as post:
+            for name, path, data in (("Spark", "skills/mode", {"on": False}), ("Comet", "gear/mode", {"on": True}), ("Arc", "profiles", {"action": "switch", "folder": "B"}), ("Orb", "skills/mode", {"on": False})):
+                post("skills/mode", {"on": True})
+                self.copy(gem.format(name))
+                post(path, data)
+                self.assertFalse(server.STATUS["gem_mode"])
+        self.assertEqual(said(), [["Arc", "Comet", "Spark"], ["Orb"]])
+
+    def test_supports_after_a_full_disk(self):
+        """The first support after a skill takes the place of the old ones. On a full disk it was not saved, and copied once more it stood next to them: more supports than the skill has sockets."""
+        skill, support = ("Item Class: {}\r\nRarity: Gem\r\n{}\r\n--------\r\nSpell\r\nLevel: 5".format(kind, "{}") for kind in ("Skill Gems", "Support Gems"))
+        mine = lambda: [x["name"] for s in server.read_skills()["skills"] if s["name"] == "Spark" for x in s["supports"]]  # noqa: E731
+        with self.page() as post:
+            post("skills/mode", {"on": True})
+            for text in (skill.format("Spark"), support.format("Heft"), support.format("Unleash"), skill.format("Spark")):
+                self.copy(text)
+            with mock.patch.object(server, "write_json", side_effect=OSError(28, "No space left on device")):
+                self.copy(support.format("Zenith I"))
+            self.assertEqual((server.STATUS["note"]["title"], mine()), ("Item not saved", ["Heft", "Unleash"]))
+            self.copy(support.format("Zenith I"))
+            self.copy(support.format("Heft"))
+            self.assertEqual(mine(), ["Zenith I", "Heft"])
 
     def test_off(self):
         server.gear_mode(False)
@@ -166,6 +232,13 @@ class Tiers(unittest.TestCase):
         r = self.rows("{ Prefix Modifier }", "+20 to Accuracy Rating", "{ Prefix Modifier }", "20% increased Physical Damage", "{ Prefix Modifier }", "+30 to Accuracy Rating")
         self.assertNotIn("Tier", "\n".join(r))
 
+    def test_a_base_that_allows_more_than_three(self):
+        """“+1 Prefix Modifier allowed”: with four of them nothing explained the item, and none of its modifiers got a tier."""
+        four = ("{ Prefix Modifier }", "+22 to maximum Life", "{ Prefix Modifier }", "45% increased Physical Damage", "{ Prefix Modifier }", "+15 to Accuracy Rating", "{ Prefix Modifier }", "+25 to Armour")
+        dusk = "{ Implicit Modifier }\n+1 Prefix Modifier allowed\n{ Implicit Modifier }\n-1 Suffix Modifier allowed\n--------\n"
+        self.assertEqual(self.rows(*four, more=dusk), ['{ Prefix Modifier "Healthy" (Tier: 2) }', "+22(20-29) to maximum Life", '{ Prefix Modifier "Heavy" (Tier: 1) }', "45(40-49)% increased Physical Damage",
+                                                       '{ Prefix Modifier "Exact" (Tier: 1) }', "+15(11-32) to Accuracy Rating", "{ Prefix Modifier }", "+25 to Armour"], "the last one can be from the essence")
+
     def test_fractured_modifiers_can_be_better(self):
         """A real ring with item level 20 has a fractured modifier that needs level 24."""
         self.assertEqual(self.rows("{ Fractured Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Fractured Suffix Modifier "of Coal" (Tier: 1) }')
@@ -178,6 +251,16 @@ class Tiers(unittest.TestCase):
         self.assertEqual(self.rows("{ Desecrated Suffix Modifier }", fire)[0], "{ Desecrated Suffix Modifier }")
         self.assertEqual(self.rows("{ Desecrated Suffix Modifier }", "+12% to Fire Resistance", level=5)[0], '{ Desecrated Suffix Modifier "of Coal" (Tier: 1) }', "they can be better than the item level")
         self.assertEqual(self.rows("{ Prefix Modifier }", "+22 to Armour")[0], "{ Prefix Modifier }", "from the essence or not")
+
+    def test_a_modifier_of_a_bloodvial_with_two_lines(self):
+        """It counts once. As two unknown lines it left no room for the other two suffixes, and neither of them got its tier."""
+        page = PAGE["Rings"]
+        more = {**page, "normal": [*page["normal"], ["of the Brute", 2, 1, ["Strength"], "+(5-8) to Strength"]],
+                "bloodmark": [["The Blackblooded", 2, 65, ["Disks"], "Your Disks are Vampiric / Trigger Blood Pool when they expire"]]}
+        with mock.patch.dict(PAGE, Rings=more):
+            r = self.rows("{ Suffix Modifier }", "Your Disks are Vampiric", "{ Suffix Modifier }", "Trigger Blood Pool when they expire",
+                          "{ Suffix Modifier }", "+12% to Fire Resistance", "{ Suffix Modifier }", "+6 to Strength", level=70)
+        self.assertEqual(r[4:], ['{ Suffix Modifier "of Coal" (Tier: 1) }', "+12(11-15)% to Fire Resistance", '{ Suffix Modifier "of the Brute" (Tier: 1) }', "+6(5-8) to Strength"])
 
     def test_a_known_name(self):
         """The name of a magic item says what its modifier is called, so two overlapping ranges are no problem."""

@@ -1,5 +1,8 @@
 """What the app asks the AI: always English, the same question in every language of the app. No real AI is called."""
 import base64
+import contextlib
+import io
+import itertools
 import json
 import re
 import shutil
@@ -14,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import ai  # noqa: E402
+import characters  # noqa: E402
 import server  # noqa: E402
 import translation  # noqa: E402
 
@@ -70,6 +74,44 @@ class Requests(unittest.TestCase):
                 "gems": lambda: server.read_guide_gems(3, dict(picture)), "gear": lambda: server.read_guide_gear(3, dict(picture)), "suitability test": instruction,
                 "build": lambda: server.setup_build("A guide. " * 40, "Entangle druid with a staff", "")}
 
+    def test_a_small_model_that_writes_in_capital_letters(self):
+        """It is asked for each item alone. The card showed “Discard”, but below the answer the app said that there was no valid verdict."""
+        name = server.poeitem.parse(server.read_drops()[0]["text"])["name"]
+        for code, said in (("en", "DISCARD"), ("tr", "ÇÖPE AT"), ("de", "WEG")):
+            with self.subTest(code), mock.patch.object(ai, "limit_chars", lambda: 40_000), mock.patch.object(ai, "ask", lambda *a, **k: {"answer": f"**{said}**\n- +72 Life", "duration_ms": 1}):
+                translation.activate(code)
+                answer = server.ai_check([])["answer"]
+                self.assertNotIn(translation.word("No valid verdict for:"), answer)
+                self.assertEqual((server.ai_verdict(name), server.ai_advice(name).split("\n")[1:]), ("Discard", [f"### {name}", f"**{said}**", "- +72 Life"]))
+
+    def test_the_character_stays_while_a_question_is_prepared(self):
+        """With Path of Building 2 this takes seconds. In this time you could change the character, and the answer was stored for the other one."""
+        shutil.copytree(self.dir / "Briarwen", self.dir / "Other")
+        characters.write_index(self.dir, {"active": "Briarwen", "profiles": [{"folder": n, "created": ""} for n in ("Briarwen", "Other")]})
+        everything, context, prepared = self.everything(), server.context, []
+
+        def slowly(*args, **kwargs):
+            with self.assertRaisesRegex(RuntimeError, "working for the current character"):
+                server.switch_profile("Other")
+            prepared.append(1)
+            return context(*args, **kwargs)
+        with mock.patch.object(server, "context", slowly):
+            for what in ("check", "kept", "full check", "question", "skills", "search", "endgame"):
+                everything[what]()
+        self.assertEqual(len(prepared), 7)
+        server.switch_profile("Other")
+        self.assertEqual((server.C.dir.name, server.STATUS["ai_active"]), ("Other", 0), "and afterwards it works")
+
+    def test_the_town_tells_the_act(self):
+        """The resistances on the panel already have the penalty of this act, and the app can still have an older one stored."""
+        (question, _), = self.ask("en", self.everything()["panel"])
+        page = (ROOT / "_app/static/app.js").read_text(encoding="utf-8")
+        for town, act in server.campaign.TOWN_ACT.items():
+            self.assertIn(f"{town} = {act}", question)
+            self.assertRegex(page, rf"const PLACE_ACT = [^;]*'{town.lower()}': {act}\b")
+            server.change_character({"act": 1})
+            self.assertEqual(server.sync_character({"place": town, "str": 60, "dex": 50, "int": 70})["sync"]["place_act"], act, town)
+
     def test_only_english(self):
         for name, what in self.everything().items():
             for code, english in (("en", False), ("de", False), ("de", True)):
@@ -87,10 +129,28 @@ class Requests(unittest.TestCase):
             self.assertEqual("Answer in English" in system, not expected)
             self.assertEqual("Weapon = Waffe" in system, expected)
 
+    def test_a_question_of_several_lines(self):
+        """The title of an answer is one line. The other lines of the question stood in the answer, as if the AI had written them."""
+        question = "Which ring?\r\n\r\nI have\ttwo of them."
+        self.assertIn(question, self.ask("en", lambda: server.ai_question(question + "\n"))[0][0], "the AI gets it as it was written")
+        title, _, answer = server.read(server.C.ai).rpartition("\n## ")[2].partition("\n")
+        self.assertEqual((title.partition(" · ")[2], answer.strip()), ("Question: Which ring? I have two of them.", "# Patch status\n\n**Equip**: nothing"))
+
     def test_stored_texts_in_another_language(self):
         """Entries by the app that were written while it was set to German reach the AI in English. What the player wrote stays."""
         server.write(server.C.history, "# Verlauf\n\n- 2026-12-17 20:18 (App) Level 40 erreicht (laut Spiel-Log)\n- 2026-12-17 20:00 Mein eigener Eintrag\n")
         self.assertEqual(server.history_english(5), ["- 2026-12-17 20:18 (App) Reached level 40 (from the game log)", "- 2026-12-17 20:00 Mein eigener Eintrag"])
+
+    def test_short_gear_of_items_copied_without_alt(self):
+        """Models with little room get the gear in short form. Copied without Alt the modifiers have no header lines: the ring looked as if it had none."""
+        ring = "Item Class: Rings\nRarity: Rare\nStorm Loop\nTopaz Ring\n--------\nItem Level: 40\n--------\n+24% to Lightning Resistance\n--------\n+72 to maximum Life\n8% increased Cast Speed"
+        self.assertEqual(server.gear_short({"equip": {"ring1": server.poeitem.parse(ring), "ring2": None}}),
+                         "- Ring 1: Storm Loop (Topaz Ring, item level 40): +24% to Lightning Resistance; +72 to maximum Life; 8% increased Cast Speed")
+        charm = ("Item Class: Charms\nRarity: Normal\nRuby Charm\n--------\nLasts 4 Seconds\nConsumes 80 of 80 Charges on use\nCurrently has 80 Charges\nGrants 25% increased Fire Resistance\n--------\n"
+                 "Requires: Level 5\n--------\nItem Level: 40\n--------\nUsed when you take Fire damage from a Hit\n--------\nUsed automatically when condition is met. Can only hold charges while in belt. "
+                 "Refill at Wells or by killing monsters.")  # what every charm says about itself only takes up room
+        self.assertEqual(server.gear_short({"equip": {"charm1": server.poeitem.parse(charm)}}),
+                         "- Charm 1: Ruby Charm (Ruby Charm, item level 40): Lasts 4 Seconds; Consumes 80 of 80 Charges on use; Grants 25% increased Fire Resistance; Used when you take Fire damage from a Hit")
 
     def test_the_verdict_the_app_shows(self):
         """It is about the item itself: neither about the one it is compared with nor a word in an explanation. Real answers have the first three forms."""
@@ -117,6 +177,23 @@ class Requests(unittest.TestCase):
             with self.subTest(answer):
                 server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
                 self.assertEqual(server.ai_verdict(loop), expected)
+
+    def test_an_answer_that_begins_with_a_list_of_one_item(self):
+        """In the history an empty line stands above every answer. With such a list right below it the loot tab stayed empty, also after a restart."""
+        for answer, second in (("**Craft:**\n\n- **Storm Crown** – one free suffix\n\n**Equip:**\n\n- **Murky Loop** – more Life than your ring\n\n**Discard:** nothing this time", "Equip"),
+                               ("## Craft\n\n- **Storm Crown**\n\n- **Craft:** Regal Orb\n\n**Discard:** all others", "Discard")):
+            with self.subTest(answer):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop\n\n{answer}\n")
+                self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop")], ["Craft", second])
+
+    def test_an_answer_nobody_can_read(self):
+        """A mistake in reading the verdicts must not take the whole loot tab away: then the items just have none."""
+        names = lambda: [d["item"]["name"] for d in server.drops_with_comparison()]  # noqa: E731
+        loot = names()
+        server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: {', '.join(loot)}\n\n### {loot[0]}\n**Equip**\n- an answer the app cannot read\n")
+        with mock.patch.object(ai, "_above", side_effect=KeyError(0)), mock.patch.object(translation, "RECENT", []) as log, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual((names(), server.ai_verdict(loot[0])), (loot, None))
+        self.assertTrue(any("KeyError: 0 in ai.py" in z for z in log), log)
 
     def test_the_section_of_an_item_counts(self):
         """What the AI says below the heading of an item is its verdict, wherever it stands there. “Everything else” is about the others."""
@@ -267,6 +344,56 @@ class Requests(unittest.TestCase):
             server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag\n\n{answer}\n")
             self.assertEqual((server.ai_verdict("Murky Loop"), server.ai_advice("Murky Loop")), ("Discard", f"(2026-12-17 20:18)\n{text}"))
 
+    def test_a_full_check_says_which_items_it_is_about(self):
+        """Without them the app had to find the names in the answer, and an item it was only compared with got the verdict. “All others” can be the currency there."""
+        server.write_kept([])
+        self.ask("de", server.ai_overall)
+        self.assertRegex(server.read(server.C.ai), r"(?m)^## [\d: -]{19} · Gesamt-Check$")
+        rings = [f"Item Class: Rings\nRarity: Rare\n{name}\nTopaz Ring\n--------\nItem Level: 40\n--------\n+{n} to maximum Life" for n, name in enumerate(("Storm Crown", "Murky Loop", "Old Rag"), 40)]
+        for ring in rings:
+            server.keep(ring, "")
+        self.ask("de", server.ai_overall)
+        title = re.findall(r"(?m)^## [\d: -]{19} · (.*)$", server.read(server.C.ai))[-1]
+        self.assertEqual(title.partition(": ")[0], "Gesamt-Check · Check kept items")
+        self.assertEqual(sorted(title.partition(": ")[2].split(", ")), ["Murky Loop", "Old Rag", "Storm Crown"])
+        for answer, expected in (("**Storm Crown**\n**Discard**\n- Murky Loop is better\n- Doom Hold is better", ("Discard", None, None, None)),
+                                 ("- **Storm Crown** – **Keep**: more Life than Doom Hold\n- **Murky Loop** – **Discard**: Storm Crown is better", ("Keep", "Discard", None, None)),
+                                 ("**Discard:**\n- Storm Crown (weaker than Doom Hold)\n\n**Equip:**\n- Murky Loop", ("Discard", "Equip", None, None)),
+                                 ("### Storm Crown\n**Keep**\n- for act 4\n\n3. **Currency:**\n**Keep:** everything else", ("Keep", None, None, None))):
+            with self.subTest(answer):
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
+                self.assertEqual(tuple(server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag", "Doom Hold")), expected)
+
+    def test_a_full_check(self):
+        """Up to 1.15.0 its title named no items. What stands below the heading of one is not about the one it is compared with."""
+        for verdict, better in (("**Discard**", "- Storm Crown has more Life"), ("**Weg**\n- kein Leben", "- Storm Crown ist besser"), ("**Discard** – Storm Crown is better", ""), ("\n**Discard**", "\n- Storm Crown is better"),
+                                ("1", "- Storm Crown has more Life")):
+            section = f"### 1. Murky Loop\n**Discard**\n{better}" if verdict == "1" else f"### Murky Loop\n{verdict}\n{better}".rstrip()
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n1. **Kept items:**\n{section}\n\n### Old Rag (Belt)\n**Keep**\n- for act 4\n\n2. **Gear:** Storm Crown is fine.\n")
+            self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag")], [None, "Discard", "Keep"], section)
+            self.assertEqual(server.ai_advice("Murky Loop"), f"(2026-12-17 20:18)\n{section}")
+
+    def test_a_heading_with_more_than_the_name(self):
+        """“### Storm Crown – Helmet” in an answer to a question counted as another item, and the app went on showing its older verdict"""
+        older = "# AI history\n\n## 2026-12-16 10:00:00 · Check: Storm Crown\n\n### Storm Crown\n**Discard**\n- weak\n\n"
+        for title in ("Question: What should I wear now?", "Full check"):
+            for heading in ("Storm Crown – Helmet", "Storm Crown: Helmet", "Helmet: Storm Crown", "Storm Crown [Helmet]", "Storm Crown vs. Old Cap", "The Storm Crown", "1. Storm Crown, Helmet", "Storm Crown (Helmet)"):
+                server.write(server.C.ai, f"{older}## 2026-12-17 20:18:00 · {title}\n\n### {heading}\n**Equip**\n- +72 Life\n")
+                self.assertEqual(server.ai_verdict("Storm Crown"), "Equip", heading)
+            for heading in ("Pale Crown – Helmet", "Helmet: Pale Crown", "Pale Crown vs. Storm Crown Band"):
+                server.write(server.C.ai, f"{older}## 2026-12-17 20:18:00 · {title}\n\n### {heading}\n**Equip**\n- Storm Crown is weaker\n")
+                self.assertIsNone(server.ai_verdict("Storm Crown"), heading)
+        hand = "Hand of Wisdom and Action"  # the “and” is part of its name
+        for heading in (hand, f"{hand} – Gloves", f"Gloves: {hand}", f"{hand} and Old Cap"):
+            server.write(server.C.ai, f"{older.replace('Storm Crown', hand)}## 2026-12-17 20:18:00 · Full check\n\n### {heading}\n**Equip**\n- +72 Life\n")
+            self.assertEqual(server.ai_verdict(hand), "Equip", heading)
+
+    def test_the_reason_for_an_item_with_an_apostrophe(self):
+        for sign in "'’":
+            answer = f"### Thief{sign}s Torment\n**Discard**\n- no Life"
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n{answer}\n")
+            self.assertEqual(server.ai_advice("Thief's Torment"), f"(2026-12-17 20:18)\n{answer}")
+
     def test_names_that_begin_the_same(self):
         """“Topaz Ring of the Fox” is not the “Topaz Ring”, neither the verdict nor the text."""
         for longer, name in (("Topaz Ring of the Fox", "Topaz Ring"), ("Waystone (Tier 5) of Smothering", "Waystone (Tier 5)")):
@@ -297,6 +424,17 @@ class Requests(unittest.TestCase):
             self.assertEqual(server.replaced_advice("Storm Crown", "Old Rag"), "(2026-12-17 20:18)\n**Keep**: spare for act 4")
         self.assertEqual(read.call_count, 1)
 
+    def test_a_check_of_one_item_that_does_not_name_it(self):
+        """The title says what it is about, the answer can be “**Equip**” and the reasons: below that, “- Entropy Vise has less Life” is no list of items to equip."""
+        for answer in ("**Equip**\n- Entropy Vise has less Life\n- +72 Life", "**Equip** (+72 Life)\n- Entropy Vise: less Life\n\n**Keep:** Entropy Vise (cold resistance for Act 4)", "**Equip:**\n- Entropy Vise (your ring) has no Life\n\n**Keep:** Entropy Vise",
+                       "It is clearly better than Entropy Vise.\n\n**Equip**\n- +72 Life", "**Verdict: Equip**\nEntropy Vise has less Life."):
+            server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown\n\n{answer}\n")
+            self.assertEqual(server.last_advice("Storm Crown"), (f"(2026-12-17 20:18)\n{answer}", "Equip"))
+            self.assertEqual(server.ai_verdict("Entropy Vise"), "Keep" if "**Keep:**" in answer else None, answer)
+            self.assertEqual(server.replaced_advice("Storm Crown", "Entropy Vise") is not None, "**Keep:**" in answer, answer)
+        server.write(server.C.ai, "# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown\n\n**Keep:** Entropy Vise\n\n**Storm Crown**\n**Discard**\n- no Life\n")
+        self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Entropy Vise")], ["Discard", "Keep"])
+
     def test_what_it_said_before_about_a_kept_item(self):
         """It judges anew: its old numbers are only valid as long as the gear is the same."""
         text = json.loads((ROOT / "tests" / "items.json").read_text(encoding="utf-8"))[0]
@@ -311,6 +449,54 @@ class Requests(unittest.TestCase):
         self.assertRegex(question("(2026-12-17 20:18) **Keep**: x"), r"(?m)^What you said on 2026-12-17 20:18, before the gear changed, so its numbers may be out of date: \*\*Keep\*\*: x$")
         self.assertIn("\nYour last assessment: my own note", question("my own note"))
         self.assertNotRegex(question(""), "What you said on|Your last assessment")
+
+    def test_a_check_of_one_item_that_begins_with_another(self):
+        """“**Keep:** Entropy Vise (cold resistance)”, then “**Equip:** Storm Crown”: the new item got “Keep”, the first verdict of the answer."""
+        for title in ("Check: Storm Crown", "Check: Storm Crown · Check kept items: Entropy Vise"):
+            for answer, worn in (("**Keep:** Entropy Vise (cold resistance for Act 4)\n\n**Equip:** Storm Crown (+72 Life)", "Keep"),
+                                 ("Entropy Vise: **Keep** (cold resistance)\nStorm Crown: **Equip**\n- +72 Life", "Keep"),
+                                 ("| Item | Verdict |\n|---|---|\n| Entropy Vise | **Keep** |\n| Storm Crown | **Equip** |", "Keep"),
+                                 ("### Entropy Vise\n**Discard** – only 12 Life\n\n**Storm Crown: Equip**", "Discard"),
+                                 ("Storm Crown is better than your ring.\n\n**Equip**\n- Entropy Vise: less Life\n\n**Keep:** Entropy Vise", "Keep")):  # this one is still about the Storm Crown
+                with self.subTest(answer, title=title):
+                    server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · {title}\n\n{answer}\n")
+                    self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Entropy Vise")], ["Equip", worn])
+
+    def test_the_reason_to_keep_the_old_item_ends_at_the_next_one(self):
+        """“- cold resistance for Act 4”, “3. **Murky Loop**”, “**Discard**”: the last item of the answer stood in the reason, too."""
+        for heading in ("**{}**", "{i}. **{}**", "**Item {i}: {}**", "Item {i}: {}", "- **{}**", "### {}"):
+            for blank, why in itertools.product(("\n", "\n\n"), ("- cold resistance for Act 4", "1. cold resistance for Act 4\n2. no better one yet")):
+                parts = (("Storm Crown", "Equip", "- +72 Life"), ("Entropy Vise", "Keep", why), ("Murky Loop", "Discard", "- no Life"))
+                answer = blank.join(f"{heading.replace('{i}', str(i)).replace('{}', name)}\n**{verdict}**\n{reason}" for i, (name, verdict, reason) in enumerate(parts, 1))
+                server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Full check\n\n{answer}\n")
+                self.assertEqual(server.replaced_advice("Storm Crown", "Entropy Vise"), f"(2026-12-17 20:18)\n**Keep**: {why}", answer)
+
+    def test_all_others_are_the_ones_you_have_asked_about(self):
+        """“**Discard:** everything else” below “Gale Coil stays on until then”: the kept Gale Coil got “Discard”. It was not one of the items in the question."""
+        for more, worn in (("", None), (" · Check kept items: Gale Coil", None), (" (+2)", "Discard")):  # up to 1.12.1 the title had only the first four
+            for answer in ("### Storm Crown\n**Keep**\n- needs level 48, Gale Coil stays on until then\n\n**Discard:** everything else", "Gale Coil is still your best ring.\n\n### Storm Crown\n**Keep**\n\n**Discard** all others.",
+                           "### Storm Crown\n**Keep**\n- better than Gale Coil\n\n**Discard:** all others (no Life)", "### Storm Crown\n**Keep**\n\n**Discard:** all two. Gale Coil is better than each of them."):
+                with self.subTest(answer, more=more):
+                    server.write(server.C.ai, f"# AI history\n\n## 2026-12-17 20:18:00 · Check: Storm Crown, Murky Loop, Old Rag{more}\n\n{answer}\n")
+                    self.assertEqual([server.ai_verdict(n) for n in ("Storm Crown", "Murky Loop", "Old Rag")], ["Keep", "Discard", "Discard"])
+                    self.assertIn(server.ai_verdict("Gale Coil"), (None, worn))
+
+    def test_the_title_names_what_the_answer_compares_with(self):
+        """“**Murky Loop**”, “**Discard**”, “- Doom Hold is better”: only who knows that Doom Hold is an item sees a reason in it. In a question nobody has named any."""
+        ring = "Item Class: Rings\nRarity: Rare\n{}\nTopaz Ring\n--------\nItem Level: 40\n--------\n+{} to maximum Life"
+        server.write_kept([]), server.keep(ring.format("Murky Loop", 40), ""), server.keep(ring.format("Pale Coil", 41), "")
+        worn = server.state()["equip"]["ring1"]["name"]
+        answer = f"**Murky Loop**\n\n**Discard**\n- {worn} is better\n\n**Next step**\n- Regal Orb"
+        for ask, title in ((lambda: server.ai_question("Which ring?"), "Question: Which ring?"), (server.ai_kept, "Check kept items: Murky Loop, Pale Coil"), (server.ai_overall, "Full check")):
+            with mock.patch.object(ai, "_claude", lambda *a, **k: {"answer": answer, "costs": 0, "duration_ms": 1}):
+                ask()
+            header = server.read(server.C.ai).split("\n## ")[-1].split("\n")[0]
+            self.assertTrue(header.partition(" · ")[2].startswith(title), header)
+            self.assertIn(worn, header.split(" · Check kept items: ")[-1].split(", "), header)
+            self.assertEqual([server.ai_verdict(n) for n in ("Murky Loop", worn)], ["Discard", None], header)
+        server.write(server.C.ai, "# AI history\n\n")
+        server.ai_history("Question: Which ring?", "Nothing to do.", server.named_too("Nothing to do.", server.state()))
+        self.assertRegex(server.read(server.C.ai), r"(?m)^## [\d: -]{19} · Question: Which ring\?$")
 
     def test_the_title_has_every_item(self):
         """The app needs all names to see which item a verdict is about, in every language. The page shortens the title."""
@@ -336,6 +522,58 @@ class Requests(unittest.TestCase):
         self.assertEqual((char["build"]["focus"], char["relevant_weapons"], char["build"]["unsure"]), (["spells", "fire"], ["Staves"], ["Belt?"]))
         server.ai_endgame()
         self.assertEqual([(x["why"], x["important"]) for x in server.read_json(server.C.endgame, {})["checklist"]], [("Maps hit hard.", True)])
+
+    def test_lists_with_nothing_in_them(self):
+        """“supports”: null ended with “'NoneType' object is not iterable”, a name with null became a skill called None, and no points at all deleted the old checklist."""
+        answer, p = {}, {"image": "data:image/png;base64,eA=="}
+        ask = mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": json.dumps(answer)})
+        ask.start()
+        self.addCleanup(ask.stop)
+        answer.update(is_gem_list=True, skills=[{"skill": "Spark", "supports": None}, {"skill": None, "supports": ["Heft"]}, {"skill": "Arc", "supports": "Heft"}, {"skill": "Comet", "supports": [None, "Heft", {"a": 1}]}, "Orb"])
+        server.read_guide_gems(3, dict(p))
+        self.assertEqual({s["skill"]: s["supports"] for s in server.guide_gems_for(3)[1]["skills"]}, {"Spark": [], "Arc": ["Heft"], "Comet": ["Heft"]})
+        answer.update(is_gear=True, slots=[{"slot": "Belt", "item": None, "values": None}, {"slot": None, "item": "Ring"}, {"slot": "Boots", "item": "Rare Boots", "values": "30% Movement Speed"}, "Helmet"])
+        server.read_guide_gear(3, dict(p))
+        self.assertEqual([(s["slot"], s["item"], s["values"]) for s in server.guide_gear_for(3)["slots"]], [("Belt", "", []), ("Boots", "Rare Boots", ["30% Movement Speed"])])
+        answer["points"] = [{"text": "Cap Chaos Resistance", "why": None}, {"text": None, "why": "?"}, "Buy boots"]
+        server.ai_endgame()
+        kept = lambda: ([(x["text"], x["why"]) for x in server.read_json(server.C.endgame, {})["checklist"]], server.guide_gems_for(3)[1]["skills"], server.guide_gear_for(3)["slots"])  # noqa: E731
+        before = kept()
+        self.assertEqual(before[0], [("Cap Chaos Resistance", "")])
+        for nothing in (None, [], "Spark", {}, [None], [{}]):
+            answer.update(skills=nothing, slots=nothing, points=nothing)
+            for read, message in ((lambda: server.read_guide_gems(3, dict(p)), "No gem list recognised in the image."), (lambda: server.read_guide_gear(3, dict(p)), "No gear recognised in the image."),
+                                  (server.ai_endgame, "The AI did not deliver a checklist.")):
+                with self.subTest(nothing), self.assertRaisesRegex(RuntimeError, message):
+                    read()
+        self.assertEqual(kept(), before, "what was there stays")
+
+    def test_a_build_with_single_texts_and_nothing_in_the_lists(self):
+        """One doubt without a list became “N”, “o”, “ ”, “w” …, null became a keyword called None, and a single focus or weapon was lost."""
+        for given, found in (({"unsure": "No weapon is named", "focus": "spells", "relevant_weapons": "Staves", "keywords": "Entangle"}, (["No weapon is named"], ["spells"], ["Staves"], ["Entangle"])),
+                             ({"unsure": [None, "Which ring?"], "focus": ["spells", None, "magic"], "relevant_weapons": ["Staves", "Clubs"], "keywords": [None, "Entangle", {"a": 1}]}, (["Which ring?"], ["spells"], ["Staves"], ["Entangle"])),
+                             ({"unsure": None, "focus": None, "relevant_weapons": None, "keywords": None}, ([], [], [], []))):
+            answer = json.dumps({"build_name": "Vines", "section": "## Build: Vines", **given})
+            with self.subTest(given), mock.patch.object(server, "ask_ai", lambda *a, _x=answer, **k: {"answer": _x}):
+                r = server.setup_build("", "Entangle druid with a staff", "")
+                self.assertEqual((r["unsure"], r["focus"], r["weapons"], server.read_char()["build"]["keywords"]), found)
+
+    def test_a_picture_of_the_guide_shows_where_you_read_it(self):
+        """In the endgame too, where your final target comes before the acts: it stayed without gems, and showed older gear."""
+        p, lists = {"image": "data:image/png;base64,eA=="}, (server.C.guide_gems, server.C.guide_gear)
+        for act, final, older, name in ((3, None, True, "Act 3"), (6, None, True, "Act 6"), (7, None, False, "Endgame"), (7, None, True, "Endgame"), (7, "e-1", True, "“My bosses”")):
+            with self.subTest(act=act, final=final, older=older):
+                server.change_character({"act": act})
+                status = server.tree.read(server.C.tree)
+                status.update({"targets": {**status["targets"], "e-1": {"name": "My bosses", "nodes": {}}}, "final_target": final})
+                server.write_json(server.C.tree, status)
+                for file, there in zip(lists, ({"skills": [{"skill": "Old", "supports": []}]}, {"slots": [{"slot": "Belt", "item": "Old", "values": []}]})):
+                    server.write_json(file, {"acts": {k: there for k in ("final", "e-1")} if older else {}})
+                gems, gear = server.read_guide_gems(act, dict(p)), server.read_guide_gear(act, dict(p))
+                self.assertEqual(([s["skill"] for s in server.guide_gems_for(act)[1]["skills"]], [s["item"] for s in server.guide_gear_for(act)["slots"]]), (["Entangle"], ["Headhunter"]))
+                self.assertEqual([(x["read_in"]["name"], x["read_in"]["act"]) for x in (gems, gear)], [("My bosses", "e-1") if final else ("", server.tree.key_for_act(act))] * 2)
+                for said in (f"Guide gems for {name} read in: Entangle", f"Guide gear for {name} read in (1 slots)"):
+                    self.assertIn(said, server.read(server.C.history))
 
 
 class Verdicts(unittest.TestCase):
@@ -383,12 +621,34 @@ class Verdicts(unittest.TestCase):
                 self.assertEqual(ai.read_verdicts(text, names), dict(zip(names, (verdict, "Discard", "Discard"))))
         for text, expected in (("### Storm Crown\n**Equip**\n\n---\nMurky Loop is nice, too.\n\n**Discard:** all others", ("Equip", None, "Discard")),
                                ("**Storm Crown**: **Equip**\n\n**Discard:** all others. Murky Loop is the weakest.", ("Equip", "Discard", "Discard")),
-                               ("- **Equip**\n  - Storm Crown: +72 Life\n- **Discard**\n  - Murky Loop: no Life\n  - Old Rag: weak", (None, None, None)),
+                               ("- **Equip**\n  - Storm Crown: +72 Life\n- **Discard**\n  - Murky Loop: no Life\n  - Old Rag: weak", ("Equip", "Discard", "Discard")),
                                ("**Storm Crown**\n**Discard:** all three suffixes are weak", ("Discard", None, None)),
                                ("Storm Crown gives more Life.\n\n**Discard:** the rest", (None, None, None)),
                                ("**Storm Crown**\n- +72 Life\n\n**Discard:** the rest", (None, None, None))):
             with self.subTest(text):
                 self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected)
+
+    def test_a_tip_below_all_others(self):
+        """The AI is asked to say what is worth salvaging. The item is one of the others all the same, unless the tip says something else about it"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for tip, want in ((f"\nSalvage the {b}, it has quality.", "Discard"), (f"- {b} has a socket: salvage it", "Discard"), (f"\n**Next steps:** put on {a} instead of {b}.", "Discard"),
+                          (f"\nDen {b} zerlegen, er hat einen Sockel.", "Discard"), (f"\nKeep the {b} for act 4, it may fit then.", None), (f"\nHebe den {b} auf. Er passt später: Aufheben.", None)):
+            self.assertEqual(ai.read_verdicts(f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n{tip}", names), {a: "Equip", b: want, c: "Discard"}, tip)
+
+    def test_a_tip_to_keep_it_below_all_others(self):
+        """“Stash the Murky Loop for Act 4” contradicts “**Discard:** all others”: no verdict is better than “Discard” for an item you should keep"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Doom Hold"]
+        for tip, want in ((f"Stash the {b} for Act 4.", None), (f"Hold on to the {b} until level 45.", None), (f"But do not sell the {b} yet, you need its Cold Resistance.", None),
+                          (f"- {b}: keep it until level 45", None), (f"Den {b} solltest du für Akt 4 behalten.", None), (f"Verkauf den {b} noch nicht.", None),
+                          (f"Garde le {b} au lieu de le vendre.", None), (f"No vendas el {b}.", None), (f"Guarde o {b} para o ato 4.", None), (f"Не продавай {b}.", None),
+                          (f"{b} は売らないでください。", None), (f"{b}은 팔지 마세요.", None), (f"不要賣 {b}。", None), (f"อย่าขาย {b}", None), (f"{b}'u sakla.", None),
+                          (f"You could salvage the {b}, it has quality.", "Discard"), (f"{b} (salvage, it has a socket)", "Discard"), (f"- {b}: no Life", "Discard"),
+                          (f"Verkaufe den {b} beim Händler.", "Discard"), (f"Vends le {b}.", "Discard"), (f"Vende el {b}.", "Discard"), (f"Venda o {b}.", "Discard"), (f"Продай {b}.", "Discard"),
+                          (f"{b} は分解しましょう。", "Discard"), (f"{b}은 분해하세요.", "Discard"), (f"拆解 {b}。", "Discard"), (f"ขาย {b}", "Discard"), (f"{b}'u parçala.", "Discard")):
+            text = f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n\n{tip}"
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: want, c: "Discard"}, text)
+        text = f"### {a}\n**Equip**\n\n**Discard:** all others\n\nSalvage the {c}, it has quality."
+        self.assertEqual(ai.read_verdicts(text, names)[c], "Discard", "the “Hold” in its name does not count")
 
     def test_a_verdict_on_something_else(self):
         """“**Keep** your old ring” in the section of an item, or one that does not hold: “not worth a **Buy**”."""
@@ -450,12 +710,18 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard", "Discard"), text)
 
     def test_long_answers_take_no_time(self):
-        """A search that starts anew at every sign or line takes minutes. The limit is generous, all of them need far less than a second."""
-        names = ["Storm Crown", "Murky Loop"]
-        for text in ("- Storm Crown -" + " " * 20000 + "x", "### " + "A" * 20000 + " Storm Crown\n**Equip**", "**Discard:**\n" + "- Storm Crown\n" * 5000, "### Storm Crown\n" + "**Equip " * 5000):
-            start = time.perf_counter()
-            ai.read_verdicts(text, names)
-            self.assertLess(time.perf_counter() - start, 3, text[:40])
+        """A search that starts anew at every sign or line takes minutes. An answer of double length must not take much more than double the time, however busy the PC is."""
+        def seconds(text: str) -> float:
+            start = time.process_time()
+            ai.read_verdicts(text, ["Storm Crown", "Murky Loop"])
+            return time.process_time() - start
+        for begin, piece, times, end in (("- Storm Crown -", " ", 10000, "x"), ("### ", "A", 10000, " Storm Crown\n**Equip**"), ("### (", "a", 10000, ") Storm Crown\n**Equip**"), ("### Storm Crown\n", "**Equip ", 5000, ""),
+                                         ("**Discard:**\n", "- Storm Crown\n", 2500, ""), ("", "Storm Crown is weak\n", 3000, ""), ("**Discard:** nothing\n", "- Storm Crown is weak\n", 4500, ""),
+                                         ("**Equip:**\n- Storm Crown\n\n", "**Keep:**\n- Blackheart\n\n", 12, "**Discard:**"), ("**Equip:**\n- Storm Crown\n- Blackheart", " ", 5000, "|\n\n**Discard:**"),
+                                         # small models sometimes write the same sign until they are stopped
+                                         ("### ", "-", 8000, "\n**Equip**\n\n### Storm Crown\n**Keep**"), ("### Storm Crown\n**Equip**\n", ".", 8000, "\nMurky Loop"), ("### Storm Crown\n**Equip", " ", 10000, "**\n- Murky Loop is worse")):
+            one, two = (seconds(begin + piece * n + end) for n in (times, 2 * times))
+            self.assertLess(two, 3 * one + .3, f"{begin}{piece} × {times}: {one:.2f} s, twice as many: {two:.2f} s")
 
     def test_a_remark_below_a_verdict(self):
         """A line that only begins with the name of another item is not part of the list. The first one is a real answer: the app showed the kept ring as “Discard”."""
@@ -470,6 +736,74 @@ class Verdicts(unittest.TestCase):
                                ("**Discard:** どれもソケットなし\n- Murky Loop（弱い）", (None, "Discard"))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
 
+    def test_a_reason_below_an_item_nobody_has_asked_about(self):
+        """The app only knows the names of the items it has asked about. Below the verdict on another one, like the helmet you wear, they are compared with it."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text in (f"### Old Cap\n**Keep.** {b} is better for now.", f"### 2. Attuned Wand (worn)\n**Equip.** {b} has less Life.\n- +20% Fire Resistance", f"**Attuned Wand** (worn)\n**Equip.** {b} has less Life.",
+                     f"**Buy: Old Cap**\n- {b} is no replacement", f"**Equip: Old Cap** (Helmet)\n\n- {b}: less Life", f"**Keep Old Cap**\n- {b} has less Life", f"### Old Cap\n**Keep** – {b} is better for now"):
+            for end, expected in (("", (None,)), ("\n\n**Discard:** all others", (None, "Discard")), (f"\n\n**Discard: {b}**", ("Discard",))):
+                got = ai.read_verdicts(f"### {a}\n**Equip**\n- +72 Life\n\n{text}{end}", names)
+                self.assertTrue(got[a] == "Equip" and got[b] in expected, f"{got} {text}{end}")
+        self.assertEqual(ai.read_verdicts(f"### Summary\n**Equip** {a} right away.", names), {a: "Equip", b: None})
+        for text, expected in ((f"**Hassgesang** – Stiefel\n**Anlegen**\n{b} hat weniger Leben.\n\n**{a}** – Helm\n**Anlegen**", ("Equip", None)), (f"### Old Cap: {b} is better for now\n**Discard**", (None, None)),
+                               (f"### Discard: Old Cap, {b}\n- no Life", (None, "Discard")), (f"### Discard: Old Cap and {b}\n- no Life", (None, "Discard")), (f"### Helmet: {b}\n**Discard**", (None, "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_reasons_that_name_another_item(self):
+        """The verdict belongs to the item above it, also if its name is only bold or a line stands between them. A reason below it that begins with the name of
+        another item gave that one the same verdict."""
+        names = ["Storm Crown", "Murky Loop"]
+        for head in ("**Storm Crown**", "### Storm Crown\n*Helmet · Level 40*", "### Storm Crown\nMuch more Life than your helmet.", "### Storm Crown\n*Murky Loop is the weaker one*"):
+            for end, expected in (("", None), ("\n\n**Discard:** Murky Loop (no Life)", "Discard"), ("\n\n**Discard:**\n- Murky Loop: no Life", "Discard")):
+                text = f"{head}\n**Keep**\n- Murky Loop has more Cold Resistance{end}"
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Keep", expected), text)
+        text = "### Storm Crown\nGood values, no free suffix.\n\n**Keep:**\n- Murky Loop: for the next act"  # with a colon it is the heading of a list
+        self.assertEqual(ai.read_verdicts(text, names)["Murky Loop"], "Keep")
+
+    def test_a_sentence_below_a_verdict_with_a_name(self):
+        names = ["Storm Crown", "Murky Loop"]
+        for text in ("**Buy: Storm Crown**\nMurky Loop has less Life.", "**Buy: Storm Crown**\nMurky Loop has less Life.\n\n**Discard:** Murky Loop"):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Buy", "Discard" if "Discard" in text else None), text)
+        self.assertEqual(tuple(ai.read_verdicts("**Discard (salvage):**\nStorm Crown, Murky Loop", names).values()), ("Discard", "Discard"))
+
+    def test_a_word_behind_the_last_name_of_a_list(self):
+        """“**Discard:** Murky Loop, Old Rag and Doom Hold have no Life”: the last one had no verdict, because in “Murky Loop, Doom Hold is better” it is part of the reason"""
+        a, b, c = names = ["Murky Loop", "Old Rag", "Doom Hold"]
+        for text in (f"**Discard:** {a}, {b} and {c} have no Life.", f"**Discard:** {a}, {b}, {c} have no Life.", f"**Discard:** {a}, {b} and {c} for lack of Life", f"**Discard:** {a}, {b}, {c} – all weak", f"**Discard:** {a}, {b}, {c} as well",
+                     f"**Weg:** {a}, {b} und {c} taugen nichts", f"**Weg:** {a}, {b}, {c} haben kein Leben", f"**Jeter :** {a}, {b} et {c} sont faibles", f"**Descartar:** {a}, {b} y {c} no tienen Vida",
+                     f"**Descartar:** {a}, {b} e {c} são fracos", f"**Выбросить:** {a}, {b} и {c} слабые", f"**破棄：** {a}、{b}と{c}は弱い", f"**丟棄：** {a}、{b}、{c}都太弱", f"**버리기:** {a}, {b}, {c} 모두 약함"):
+            self.assertEqual(ai.read_verdicts(text, names), dict.fromkeys(names, "Discard"), text)
+        for text in (f"**Discard:** {a}, {c} is better", f"**Discard:** {a} (weak), {c} has more Life", f"**Weg:** {a}, {c} ist besser"):
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Discard", b: None, c: None}, text)
+
+    def test_a_reason_behind_a_name_in_a_list(self):
+        """“- Doom Hold: Hate Song is better” gave Hate Song the verdict of the list, although its own one stands above"""
+        names = ["Doom Hold", "Hate Song", "Old Rag"]
+        for reason, sign in itertools.product(("Hate Song is better", "no Life, Hate Song is better", "**Hate Song** is better"), (": ", " – ", " - ", " — ", " → ")):
+            answer = f"**Craft: Hate Song**\n\n**Discard:**\n- Doom Hold{sign}{reason}\n- Old Rag{sign}no Life"
+            self.assertEqual(ai.read_verdicts(answer, names), {"Doom Hold": "Discard", "Hate Song": "Craft", "Old Rag": "Discard"}, reason + sign)
+        self.assertEqual(ai.read_verdicts("**Craft: Hate Song**\n\n**Discard:**\n- Doom Hold, no Life, Hate Song is better\n- Old Rag, no Life", names)["Hate Song"], "Craft")
+        for several in ("- Doom Hold, Hate Song: both are weak\n- Old Rag", "- Doom Hold, **Hate Song** and Old Rag", "- Doom Hold; Hate Song; and Old Rag – no Life"):
+            self.assertEqual(ai.read_verdicts(f"**Discard:**\n{several}", names), dict.fromkeys(names, "Discard"), several)
+
+    def test_a_reason_with_a_name_behind_a_comma(self):
+        """“**Discard:** Murky Loop – no Life, Storm Crown is better” is about the first one only. The app showed the better one as “Discard”, too."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"**Discard:** {b} – no Life, {a} is better\n\n**Craft:** {a} – one free suffix", ("Craft", "Discard")),
+                               (f"**Discard:**\n{b} – no Life, {a} is better", (None, "Discard")),
+                               (f"**Weg:** {b}: kein Leben, {a} ist besser", (None, "Discard")),
+                               (f"**Discard:** {b}, no Life; {a} has more", (None, "Discard")),
+                               (f"**Discard:** {b} – no Life, {a} – white", ("Discard", "Discard")),
+                               (f"**Discard:** {b}, {a} (weak)", ("Discard", "Discard")),
+                               (f"**Discard:** {b} (weak), {a}, both without sockets", ("Discard", "Discard")),
+                               (f"**Weg:** {b} und **{a}**", ("Discard", "Discard")),
+                               (f"**丟棄：** {b}、{a}。", ("Discard", "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_verdicts_in_capital_letters(self):
+        for verdict, own in (("Buy", "SATIN AL"), ("Discard", "ÇÖPE AT"), ("Equip", "ÉQUIPER"), ("Buy", "КУПИТЬ"), ("Keep", "KEEP"), ("Equip", "EQUİP"), ("Discard", "DİSCARD")):
+            self.assertEqual(ai.read_verdicts(f"### Storm Crown\n**{own}**", ["Storm Crown"]), {"Storm Crown": verdict})
+
     def test_a_list_below_a_verdict_with_a_reason(self):
         """The heading says why, the lines below it belong to it: after a colon, and with every sign or “and” behind the name."""
         names = ["Storm Crown", "Murky Loop"]
@@ -483,6 +817,465 @@ class Verdicts(unittest.TestCase):
         for text, expected in (("**Equip** Storm Crown:\n- Murky Loop is weaker", ("Equip", None)), ("**Discard:** nothing\n- **Murky Loop** stays in the stash", (None, None)),
                                ("**Discard:** Storm Crown (weak)\n- Murky Loop's resistances are better, it stays", ("Discard", None))):
             self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_reasons_further_in_below_a_name_in_a_list(self):
+        """“- Thorny Cap is better” below “- **Market Boots**” is a reason, not the next item of the list"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"**Discard:**\n1. **{b}**\n  - white\n  - {a} is better\n\n**Equip:**\n1. **{a}**\n  - {b} is weaker", ("Equip", "Discard")),
+                               (f"**Keep:**\n- {b}\n  - for Act 4\n  - {a}: more Life\n\n**Equip:**\n- {a}\n  - more Life", ("Equip", "Keep")),
+                               (f"**Weg:**\n- **{b}**\n    - **{a}** ist besser", (None, "Discard")),
+                               (f"**Discard:**\n- **Rings:**\n  - {a}: weak\n  - {b}: weak", ("Discard", "Discard"))):  # below the kind of item they are names
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_lists_with_wide_signs(self):
+        """In Chinese and Japanese an AI writes “：”, “、” and “（）”. An item in such brackets got the verdict of the one in front of them, and a list sorted by
+        the kind of item was only read with “:” and “,”."""
+        names = ["末日之握", "混濁之環", "海怪念珠"]
+        for answer in ("**Discard:**\n- **戒指:** 混濁之環 (太弱), 海怪念珠\n- **手套:** 末日之握", "**Discard：**\n- **戒指：** 混濁之環（太弱）、海怪念珠\n- **手套：** 末日之握", "**丟棄**：\n- **戒指**：混濁之環，海怪念珠。\n- **手套**：末日之握",
+                       "**丟棄：**\n- **混濁之環、海怪念珠：** 兩件都太弱\n- 末日之握：沒有生命"):
+            self.assertEqual(ai.read_verdicts(answer, names), dict.fromkeys(names, "Discard"), answer)
+        for answer in ("**丟棄：** 混濁之環（太弱、末日之握 比較好）、海怪念珠", "**Discard:** 混濁之環 (太弱, 末日之握 比較好), 海怪念珠"):
+            self.assertEqual(ai.read_verdicts(answer, names), {"末日之握": None, "混濁之環": "Discard", "海怪念珠": "Discard"}, answer)
+        self.assertEqual(ai.read_verdicts("**末日之握**（手套）→ 裝備\n混濁之環（丟棄）", names), {"末日之握": "Equip", "混濁之環": "Discard", "海怪念珠": None})
+        self.assertEqual(ai.read_verdicts("### 末日之握\n**製作**\n- **其他：** 混濁之環、海怪念珠", names), {"末日之握": "Craft", "混濁之環": None, "海怪念珠": None}, "a reason, no list")
+
+    def test_wide_signs_right_behind_a_verdict(self):
+        """A comma, a full stop or a colon as wide as a letter, as in Chinese and Japanese"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"### {a}\n**裝備**，{b}、{c} 可以丟掉。", "Equip", None, None), (f"### {a}\n生命較多。\n**裝備**。{b} 可以丟掉。", "Equip", None, None),
+                            (f"### {b}\n比現在的戒指弱。\n**丟棄**，{a} 比較好", None, "Discard", None),
+                            (f"**Item 1：{a}：Equip**\n\n**丟棄**\n- Item 2：{b}：太弱", "Equip", "Discard", None),
+                            (f"### {a}\n**裝備**\n\n**Discard：** all others", "Equip", "Discard", "Discard")):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_names_in_brackets_behind_a_verdict(self):
+        """Brackets with nothing but names say whom it is about, all others are a reason"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"**購入**（{a}）\n{b} はライフが少ない。", "Buy", None, None), (f"**Discard** ({b}, {c})\n{a} is your only upgrade", None, "Discard", "Discard"),
+                            (f"**裝備**（{a}）\n- 生命 +72\n- {b}：比較弱", "Equip", None, None),
+                            (f"### {a}\n**裝備**\n\n**保留**（{b}（以後用）、{c}（備用））\n\n**Discard:** all others", "Equip", "Keep", "Keep"),
+                            (f"### {a}\n**Equip**\n- +72 Life\n\n**Keep (until {a} is crafted):**\n{b}\n\n**Discard:** all others", "Equip", "Keep", "Discard"),
+                            (f"### {a}\n**Equip**\n- +72 Life\n\n**Discard (all worse than {a}):**\n{b}, {c}", "Equip", "Discard", "Discard"),
+                            (f"**Buy ({a})**\n{b} is worse", "Buy", None, None),
+                            (f"### {a}\n*兜・レベル40*\n**装備：**\n- **交換対象：** {b}\n- **ライフ：** +72", "Equip", None, None)):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_a_list_is_not_about_the_item_above_it(self):
+        """The line above the list looks like the verdict of an item, but is about the ones in the list"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        keep = f"**Keep** (for later):\n- {b} (Cold Resistance for act 4)"
+        for text, *want in ((f"### {a}\n**Craft**\n- one free suffix\n\n### Next steps for {a}\n1. Use a Regal Orb\n\n{keep}\n\n**Discard:** all others", "Craft", "Keep", "Discard"),
+                            (f"### {a}\n**Craft**\n- one free suffix\n\n### Next steps for {a}\n1. Use a Regal Orb\n\n**Keep** (for later): {b}\n\n**Discard:** all others", "Craft", "Keep", "Discard"),
+                            (f"### {a}\n- +72 Life\n- put it on now\n\n{keep}\n\n**Discard:** all others", None, "Keep", "Discard"),
+                            (f"### {a}\n**Equip**\n{c} has less Life and no resistances.\n\n{keep}\n\n**Discard:** all others", "Equip", "Keep", "Discard"),
+                            (f"### {a}\n**Craft**\n\n### Next steps for {a}\n1. Use a Regal Orb\n\n**Discard** (no sockets):\n- {b} (weak)\n- {c}", "Craft", "Discard", "Discard"),
+                            (f"**{a}**\n**Craft** it\n{b} has less Life.\n\n**Keep** ({b}, {c})\n\n**Discard:** all others", "Craft", "Keep", "Keep"),
+                            (f"### {a}\n**Equip**\n\n#### Crafting {a}\n- Regal Orb first\n\n**{b}** (Ring)\n**Buy**\n\n**Discard:** all others", "Equip", "Buy", "Discard")):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_the_verdict_in_the_line_below_a_name(self):
+        """“1. **Storm Crown**” is like a heading, and its verdict is no list for the next number"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"1. **{a}**\n**Equip**\n- +72 Life\n\n2. **{b}**\n**Discard**\n- no Life", "Equip", "Discard", None),
+                            (f"1. **{a}**\n**Equip – more Life**\n{b} has less Life.", "Equip", None, None),
+                            (f"1. **{a}**\n\n**Equip**\n- +72 Life\n\n2. **{b}** (Ring)\n\n**Keep**\n\nFor later.\n\n3. {c}\n\nVerdict: **Discard**", "Equip", "Keep", "Discard"),
+                            (f"1. **{a}**\n\n**Equip**\n\n2. **{b}**\n\n**Keep**\n\n3. **{c}**\n\n**Discard**", "Equip", "Keep", "Discard"),
+                            (f"1. {a}\n2. {b}\n3. {c}\n\n**Equip**\n1. {a}\n\n**Discard**\n2. {b}\n3. {c}", "Equip", "Discard", "Discard"),
+                            (f"**Equip:** this one\n1. {a}\n\n**Keep:** these two\n2. {b}\n3. {c}", "Equip", "Keep", "Keep"),
+                            (f"**Equip:** this one\n1. {a}\n\n**Keep:** this one\n2. {b}\n\n**Discard:** this one\n3. {c}", "Equip", "Keep", "Discard"),
+                            (f"**{a}**\n\n**Keep:** +72 Life\n\n2. {b} (Helmet)\n\n**Buy**\n\n3. {c}\n\n**Discard**", "Keep", "Buy", "Discard"),
+                            (f"1. **{a}**\n\n**Craft**\n- {c} is weaker\n**Craft:** Regal Orb, Exalted Orb.\n\n2. **{b}**\n\n**Keep**\n\n3. **{c}**\n\n**Discard**", "Craft", "Keep", "Discard"),
+                            (f"1. **{a}**\n\n**Equip**\n1. +72 Life\n2. {c} is weaker\n\n2. **{b}**\n\n**Keep**\n\n3. **{c}**\n\n**Discard**", "Equip", "Keep", "Discard"),
+                            (f"**{a}**\n\n**Keep:** +72 Life\n\n**{b}** (Ring)\n\n**Craft:** one free suffix\n- {c} can go then\n\n**{c}**\n\n**Discard:** no Life", "Keep", "Craft", "Discard"),
+                            (f"**{a}**\n\n**Keep:** for later\n- {b}\n- {c}", None, "Keep", "Keep"),
+                            (f"### {a}\n*Helmet · Level 40*\n**Keep:**\n- {b}: weaker, but more Cold Resistance\n- **Alternatives:** {c}", "Keep", None, None),
+                            (f"**{a}**\n結論：**裝備**\n\n**Discard:** all others", "Equip", "Discard", "Discard"),
+                            (f"**Discard:**\n- {a}\n- {b}\n**Keep:**\n- {c}", "Discard", "Discard", "Keep"),
+                            (f"**Keep: your old ring**\n{b} is worse in every value.", None, None, None)):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_a_sentence_about_another_item(self):
+        """The crafting steps of an item stand below a sentence that begins with another name"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, *want in ((f"### {a}\n**Craft**\n{b} has less Life.\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Discard:** {b} (no Life), {c}", "Craft", "Discard", "Discard"),
+                            (f"### {a}\n**Equip**\n→ {b} can go\n- **Craft:** Regal Orb later\n\n**Discard:** {b}, {c}", "Equip", "Discard", "Discard"),
+                            (f"### {a}\n**Craft**\n**{b}** (Ring) is no help here.\n- **Craft:** Regal Orb", "Craft", None, None),
+                            (f"### {a}\n**Craft**\n{b}: less Life than it.\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Discard:** {b}", "Craft", "Discard", None),
+                            (f"### {a}\n- +72 Life\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Equip** – better in every value\n\n**Discard:** {b}", "Equip", "Discard", None),
+                            (f"**{a}**\n**Craft**\n{b} has less Life.\n- **Craft:** Regal Orb, then Exalted Orb\n\n**Discard:** {b}", "Craft", "Discard", None),
+                            (f"### {a}\n**Equip**\n- +72 Life\n\n**{b}** (Ring)\n**Keep**\n\n**{c}** – Belt\n**Discard** – no Life", "Equip", "Keep", "Discard"),
+                            (f"### {a}\n**Equip**\n\n---\n{b} is your best ring:\n**Buy**", "Equip", "Buy", None)):
+            self.assertEqual(list(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_the_list_at_the_end_is_not_about_the_reason_above_it(self):
+        """A reason can begin with the name of another item. The list behind it then went to that item, and nobody on the list had a verdict"""
+        names = ["Storm Crown", "Doom Hold", "Murky Loop", "Old Rag"]
+        for end in ("**Discard:** Murky Loop, Old Rag", "**Discard** (no Life): Murky Loop, Old Rag", "**Discard**（no Life）：Murky Loop、Old Rag"):
+            answer = f"### Storm Crown\n**Craft**\nDoom Hold is replaced by it.\nLightning Resistance falls to 44%.\n\n{end}"
+            self.assertEqual(ai.read_verdicts(answer, names), {"Storm Crown": "Craft", "Doom Hold": None, "Murky Loop": "Discard", "Old Rag": "Discard"}, end)
+        self.assertEqual(ai.read_verdicts("Doom Hold\n**Discard** (no Life): two better rings", names)["Doom Hold"], "Discard", "its own verdict")
+
+    def test_a_name_alone_with_its_verdict_below(self):
+        """“1. **Storm Crown** – Helmet” with “**Equip**” in the next line is like a heading. If one name of the list is missed, all others get the verdict of the
+        item before them."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for one, two in (("1. **{}** – Helmet", "\n**{}**\n- +72 Life\n\n"), ("**{}** (Ring 1)", "\n\n**{}**\n\n"), ("- **{}**", "\n\n**{}**\n- +72 Life\n\n"), ("**{}** – Body Armour", "\n\n→ **{}**\n+72 Life\n\n"),
+                         ("1. {}", "\n\n**{}:** +72 Life\n\n"), ("### {}", "\n**{}**\n- +72 Life\n\n"), ("**{}:** Helmet", "\n**{}** – +72 Life\n\n"), ("2) **{}**", "\nVerdict: **{}**\n\n")):
+            for end, last in (("", None), ("**Discard:** " + c, "Discard"), (f"### Discard\n- {c} (weak)", "Discard"), (f"**Ranking:**\n1. {b}\n2. {a}\n3. {c}", None), ("**Keep:** Old Cap (cold resistance for Act 4)", None)):
+                text = (one.format(a) + two.format("Equip") + one.format(b) + two.format("Buy") + end).strip()
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Buy", c: last}, text)
+
+    def test_names_alone_in_a_list(self):
+        """Below a verdict they are its list, whatever comes behind the list. In a ranking they say nothing."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, expected in ((f"**Discard:**\n1. {a}\n2. {b}\n\n**Keep:** Old Cap (cold resistance for Act 4)", ("Discard", "Discard", None)),
+                               (f"**Craft**\n1. {b}\n2. {a}\n\n**Discard**\n3. {c}", ("Craft", "Craft", "Discard")),
+                               (f"**Ranking:**\n1. {a}\n2. {b}\n3. {c}\n\n**Keep:** Old Cap (spare)", (None, None, None)),
+                               (f"**Use this:**\n1. {a}\n\n**Discard:**\n2. {b}\n3. {c}", (None, "Discard", "Discard")),
+                               (f"### Discard\n- {a} (weak)\n- {b}: no Life\n\n### Buy\n- {c}", ("Discard", "Discard", "Buy")),
+                               (f"- {a}: weak\n\n**Discard:**\n- {b}\n- {c}", (None, "Discard", "Discard")),
+                               (f"### {a}\n- With more Life it would be a **Buy**\n\n**Keep**\n\n**{b}**\n\n**Equip:** +72 Life", ("Keep", "Equip", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_lists_and_sections_in_any_order(self):
+        """“**Discard:**” with two items below it, and then “**Storm Crown**” with “**Equip**” below the name: the crown went into the list, and the loop behind it got
+        the “Equip”."""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold"]
+        lists = (f"**Discard:**\n- {c} (no Life)\n- {d} (weak)", f"**Discard:** {c} (no Life), {d} (weak)", f"### Discard\n- {c}: no Life\n- {d}: weak", f"**Discard**\n\n1. {c}\n2. {d}",
+                 f"**Discard:**\n{c} – no Life, no resistances\n{d} – weak", f"Discard:\n\n- **{c}** – no Life, no resistances\n- **{d}** – weak")
+        for at_first, name, below, reasons in itertools.product(lists, ("### {}", "**{}**", "**{}** (Helmet)", "1. **{}**", "- **{}**"), ("\n**{}**", "\n\n**{}**", "\n\n**{}:** +72 Life"), ("", "\n- Doom Hold has less Life\n- Fire Resistance 75%")):
+            one, two = (name.format(n) + below.format(says) + reasons for n, says in ((a, "Equip"), (b, "Craft")))
+            for order in ((at_first, one, two), (one, at_first, two), (one, two, at_first)):
+                text = "\n\n".join(order)
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Craft", c: "Discard", d: "Discard"}, text)
+
+    def test_groups_of_plain_lines(self):
+        """The last item of every group got the verdict of the next one: “Topaz Ring – weak” was a “Craft”."""
+        rows = {"Buy": [("Dusk Grip", "better than your ring")], "Discard": [("Grim Shelter", "no Life, no resistances"), ("Topaz Ring of the Fox", "no Life"), ("Topaz Ring", "weak")], "Craft": [("Bramble Turn", "Regal Orb, then Exalted Orb")],
+                "Keep": [("Rune Spark", "for Act 4"), ("Thorny Cap", "spare")]}
+        want = {n: says for says, some in rows.items() for n, _ in some}
+        for head, row, end in itertools.product(("**{}:**\n\n", "**{}:**\n", "### {}\n", "**{}**\n"), ("{} – {}", "{}: {}", "{} ({})"), ("", "\n\n**Keep:** Old Cap – spare for Act 4", "\n\n**Ranking:**\n1. Dusk Grip\n2. Rune Spark\n3. Topaz Ring")):
+            text = "\n\n".join(head.format(says) + "\n".join(row.format(*x) for x in some) for says, some in rows.items()) + end
+            got = ai.read_verdicts(text, list(want))
+            self.assertEqual({n: v for n, v in got.items() if v != want[n] and (v or ":" in head or "#" in head)}, {}, text)  # below “**Buy**” without a colon there can be none
+
+    def test_a_list_in_a_list(self):
+        """“1. **Discard:**” and further in “- **Murky Loop**”, then “2. **Equip:**”: all items had the verdict of the first group"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text in (f"1. **Equip:**\n   - **{a}** – +72 Life\n2. **Discard:**\n   - **{b}** – no Life\n   - **{c}** – weak", f"1. **Equip:**\n   1. **{a}**\n\n2. **Discard:**\n   1. **{b}**\n   2. **{c}**",
+                     f"- **Equip** – right now\n  - {a} (+72 Life)\n- **Discard** – no use\n  - {b} (no Life)\n  - {c}", f"- **Equip**\n  - {a}\n- **Discard**\n  - {b}\n  - {c}", f"* **Equip:**\n    * {a}: +72 Life\n\n* **Discard:**\n    * {b}: no Life\n    * {c}: white",
+                     f"1. **Equip:** right now\n{a}\n2. **Discard:** no use\n{b}, {c}", f"- **Anlegen**\n  - {a}\n    +72 Leben.\n- **Weg**\n  - {b}\n    {a} ist besser.\n  - {c}"):
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard"}, text)
+        # a blank line above the items, and other names in the reasons
+        text = ("1. **Anlegen** – jetzt\n\nHassgesang (Sturmkrone hat weniger Leben)\n\n2. **Craften** – mit deinen Kugeln\n\nSturmkrone (Regalkugel, dann Erhabene Kugel)\n\n"
+                "3. **Aufheben** – für später\n\nDämmergriff (für Akt 4)\n\n4. **Weg** – unbrauchbar\n\nTrübring (Sturmkrone ist besser)")
+        want = {"Hassgesang": "Equip", "Sturmkrone": "Craft", "Dämmergriff": "Keep", "Trübring": "Discard"}
+        self.assertEqual(ai.read_verdicts(text, list(want)), want)
+        # the first one in the list is an item nobody has asked about
+        text = ("**Equip – right now**\n- **Woe Shell:** +72 Life and +20% Fire Resistance\n- **Gale Trail:** replaces Holey Shoes\n\n**Craft – with your orbs**\n"
+                "- **Carrion Stride:** open prefix: Orb of Augmentation\n\n**Discard – no use**\n- **Honour Clasp:** worse than Gale Trail")
+        want = {"Gale Trail": "Equip", "Carrion Stride": "Craft", "Honour Clasp": "Discard"}
+        self.assertEqual(ai.read_verdicts(text, list(want)), want)
+
+    def test_a_list_or_a_section(self):
+        """A number that goes on or not, a verdict with a reason, an item that has a place of its own: that tells a list from a section. If nobody can tell, there is
+        no verdict."""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold"]
+        for text, expected in ((f"**Keep:**\n- {d}\n\n1. **{a}**\n\n**Equip**\n- {b} – worse than this one\n\n2. **{b}**\n\n**Discard**\n- {a} is better", ("Equip", "Discard", None, "Keep")),
+                               (f"**Keep**:\n\n1. {d}\n\n3. {a}\n\n**Equip**: +72 Life\n\n**Discard**:\n\n1. {b}\n\n2. {c}", ("Equip", "Discard", "Discard", "Keep")),
+                               (f"**Keep**:\n1. {d}\n\n2. {a}\n\n**Craft:** one free suffix\n- 75%\n\n3. {b}\n\n**Equip:** +72 Life", ("Craft", "Equip", None, "Keep")),
+                               (f"**Equip:**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard:**\n{c}: no Life", ("Equip", "Equip", "Discard", None)),
+                               (f"**Equip**\n{a}: +72 Life\n{b}: better than your ring\n\n**Discard**\n{c}: no Life", ("Equip", "Equip", "Discard", None)),
+                               (f"**Discard:**\n\n{c} – no Life, no resistances\n\n{d} – weak\n\n**Craft:**\n\n{b} – Regal Orb, then Exalted Orb", (None, "Craft", "Discard", "Discard")),
+                               (f"**Discard:**\n\n{c} has no Life.\n{d} – weak\n\n**Craft:**\n\n{b} – Regal Orb, then Exalted Orb", (None, "Craft", None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_reasons_in_plain_lines(self):
+        """“Murky Loop: less Life” below the verdict on another item looks like the next item, if “- **Craft:** Regal Orb” follows. So does an entry of a list."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for head in (f"### {a}\n**Equip**", f"**{a}**\n**Equip**", f"**{a}** – **Equip**", f"1. **{a}**\n**Equip** – +72 Life"):
+            for why in (f"{b}: less Life", f"{b} – less Life", f"{b} (less Life)", f"{b} has less Life."):
+                for step in ("- **Craft:** Regal Orb", "**Craft:** Regal Orb"):
+                    self.assertEqual(ai.read_verdicts(f"{head}\n{why}\n{step}", names), {a: "Equip", b: None, c: None}, f"{head}\n{why}\n{step}")
+        for text, expected in ((f"### {a}\n**Equip**\n- +72 Life\n\n**{b}** (your old ring)\n\n**Keep** – cold resistance for Act 4", ("Equip", "Keep", None)),
+                               (f"**Discard:**\n{c} (no Life)\n**Keep** it only if you have room", (None, None, "Discard")), (f"**Discard**\n{c}\n**Equip**\n{a}", ("Equip", None, "Discard")),
+                               (f"**Discard:** {b} – {a} is better, {c} – no Life", (None, "Discard", "Discard")),
+                               (f"# {a}\n### Equip\n- {b}: less Life", ("Equip", None, None)), (f"**Equip** – +72 Life\n- {b}: less Life\n\n{b}: **Keep** for Act 4", (None, "Keep", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_a_list_or_reasons_nobody_can_tell(self):
+        """A verdict between two names can stand below the first or above the second one. Then there is none, unless another place says it."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, expected in ((f"**Equip**\n\n- **{a}** – +72 Life\n\n- **{b}**\n\n**Craft**\n\n- **{c}**\n\n**Equip**", ("Equip", None, "Equip")),
+                               (f"My order:\n1. **{a}**\n2. **{b}**\n\n**Equip**\n- +72 Life", (None, None, None)), (f"**{a}**\n**{b}**\n\n**Equip:** the first one", (None, None, None)),
+                               (f"**Equip**\n- {b} has less Life\n\n**Keep:** {b} (cold resistance for Act 4)", (None, "Keep", None)),
+                               (f"**Equip**\n- Fire Resistance 75%\n- {b} (less Life)\n\n**Old ring ({b}):** Keep", (None, "Keep", None)),
+                               (f"### Equip\n- Fire Resistance 75%\n\n**{b}**\n\n**Keep:** cold resistance for Act 4", (None, "Keep", None)),
+                               (f"**Equip** – it has more Life\n{b}: less Life", (None, None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+        # An answer with an item in two places is no list of items: the second “Murky Loop” is a reason
+        d, text = "Doom Hold", f"**Equip**\n{a}: +72 Life\n\n{b}\n\n**Craft**\n- {c}: 40 less Life\n- Regal Orb first\n\nDoom Hold\n\n**Craft**\n- {b}: 40 less Life\n- one free suffix\n\n**Discard:** {c}"
+        self.assertEqual(ai.read_verdicts(text, [*names, d]), {a: "Equip", b: None, c: "Discard", d: "Craft"})
+
+    def test_the_order_of_the_whole_answer(self):
+        """“Name, verdict, name, verdict” are sections, “verdict, name, verdict, name, name” are lists. If nothing is left over that is clear, whatever stands between"""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Rune Spark"]
+        for text in (f"**1. {a}**\n\n**Equip**\n**2. {b}**\n\n**Discard**\n**3. {c}**\n\n**Discard**\n**4. {d}**\n\n**Keep**",
+                     f"**{a}** – Helmet\n\n**Equip**\n- Regal Orb, then Exalted Orb\n**{b}** – Ring\n\n**Discard**\n- white\n**{c}** – Belt\n\n**Discard**\n**{d}** – Ring 2\n\n**Keep**\nFor Act 4. {b} is weaker.",
+                     f"**{a}**\n\n**Equip**\n**{b}**\n\n**Discard**\n**Onslaught Knot**\n\n**Keep**\n**{c}**\n\n**Discard**\n**{d}**\n\n**Keep**\n\n**Discard:** Old Cap",
+                     f"Here is my check.\n\n**Equip:**\n- {a}\n\n**Discard:**\n- {b}\n\n- {c}\n\n**Keep:**\n- {d}\n\n**Buy:**\n- Entropy Vise",
+                     f"**Equip**\n\n{a}\n\n**Discard**\n\nOnslaught Knot\n{b}\n{c}\n\n**Keep**\n\n{d}\n\n**Keep:** Corpse Knuckle (cold resistance for Act 4)",
+                     f"1. **Equip:** {a}\n2. **Discard:**\n{b}\n{c}\n3. **Keep:**\n{d}\n\n**Keep:** Holey Shoes (cold resistance for Act 4)",
+                     f"### Equip – do it now\n{a}\n### Discard – no use\n{b}\n{c}\n### Keep – in the stash\n{d}\n\n**Keep:** Golem Bite (cold resistance for Act 4)",
+                     f"**Equip Right Now:**\n- {a}: +72 Life\n\n**Discard Or Vendor:**\n- {b}\n- {c}: no Life\n\n**Keep For Later:**\n- {d}"):
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard", d: "Keep"}, text)
+        self.assertEqual(ai.read_verdicts(f"**Craft – one step each**\n**Thorny Cap**\n**{b}**\n**Keep – in the stash**\nNothing this time.", names)[b], "Craft")  # nor does the last one have to have an item
+
+    def test_the_numbers_of_the_question(self):
+        """The question names the items “Item 3: Storm Crown”. Many answers keep that, so the numbers of a list have gaps, and they can also fall"""
+        a, b, c, d, e = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold", "Woe Shell"]
+        expected = {a: "Keep", b: "Craft", c: "Keep", d: "Craft", e: "Equip"}
+        for number, head, gap, more, section in itertools.product(("{}. ", "{}) ", "Item {}: ", "#{} ", "**Item {}:** "), ("**{}:**", "**{}**", "### {}", "**{}** – right now"), ("\n", "\n\n"), ("", ": no Life", " (later)"),
+                                                                  ("### Item 5: {}\n**Equip**\n- +72 Life", "### 5. {}\n**Equip** – better")):
+            line = lambda n: number.format(names.index(n) + 1) + n + more
+            lists = gap.join([head.format("Keep"), line(a), line(c)]) + "\n\n" + gap.join([head.format("Craft"), line(d), line(b)])
+            for text in (f"{lists}\n\n{section.format(e)}", f"{section.format(e)}\n\n{lists}"):
+                self.assertEqual(ai.read_verdicts(text, names), expected, text)
+        for form in ("Item {}: {}", "**Item {}: {}**", "### Item {} ({})", "**#{} {}**", "- Item {} – {}", "**Item {}** – {}", "Item {}: “{}”"):
+            for gap in ("\n", "\n\n"):
+                text = "\n\n".join(f"{form.format(names.index(n) + 1, n)}{gap}**{expected[n]}**\n- {a if n != a else b} is worse" for n in (c, a, e, b, d))
+                self.assertEqual(ai.read_verdicts(text, names), expected, text)
+        # Other words behind the verdict: still the heading of a list if there are several, but not if they name another item
+        self.assertEqual(ai.read_verdicts(f"**Equip** the first one\n- {a}: +72 Life\n\n**Discard** these two\n- {b}\n- {c}: no Life", [a, b, c]), {a: "Equip", b: "Discard", c: "Discard"})
+        self.assertEqual(ai.read_verdicts(f"**Equip** the new helmet:\n- {a}: +72 Life\n\n**Keep** your old ring:\n- {b}: less Life\n- {c}: no Life", [a, b, c]), {a: "Equip", b: None, c: None})
+
+    def test_a_list_with_items_nobody_has_asked_about(self):
+        """An AI also names items that the question does not, or that the app has no name for in this language. If they are written like the ones it knows, they
+        belong to the order of the answer: “**Discard:**” below “Storm Crown” is the heading of the list with “Blackheart”."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for x in ("Blackheart", "The Raven's Flock", "Barrière de sang", "Алый покров", "黒き心"):
+            for bullet in ("", "- ", "* "):
+                for text, expected in ((f"**Equip:**\n\n{bullet}{a}\n\n**Discard:**\n\n{bullet}{x}", ("Equip", None, None)),
+                                       (f"**Craft:**\n\n{bullet}{a}\n\n**Equip:**\n\n{bullet}{x}\n\n**Discard:**\n\n{bullet}{b}\n\n{bullet}{x}", ("Craft", "Discard", None)),
+                                       (f"**Equip**\n\n{bullet}{x}, {a}\n\n**Keep**\n\n{bullet}{b}, {x}\n\n**Discard**\n\n{bullet}{c}", ("Equip", "Keep", "Discard"))):
+                    self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+        for text, expected in ((f"**Loot check**\n\n**Equip:**\n\n**{a}**\n\n**Discard:**\n\n**{b}**", ("Equip", "Discard", None)),  # a title is no item
+                               (f"**Equip:**\n- **{a}:**\n\n**Craft:**\n- **Blackheart:**\n- **{b}:**\n\n**Discard:**\n- **{c}:**", ("Equip", "Craft", "Discard")),
+                               (f"**Equip**\n\n**Item 2:** Blackheart\n\n**Item 1:** {a}\n\n**Discard**\n\n**Item 3:** {b}", ("Equip", "Discard", None)),
+                               (f"1) **Buy:** Nightfall\n2) **Craft:**\nBlackheart, {a}\n3) **Equip:**\n{b}\n4) **Discard:** Veilpiercer, {c}", ("Craft", "Equip", "Discard")),
+                               (f"1) **Buy:** {a}\n2) **Craft:**\nPallid Robe, {b}\n3) **Equip:**\n{c}\n4) **Discard:** Viper Scratch, Woe Shell", ("Buy", "Craft", "Equip")),
+                               (f"## Keep\n\n**{c}** – {b} is better for now\n\n## Discard\n\n**{a}** – no Life\n\n**{b}** – worse than {c}\n\n**Blackheart** – too weak\n\n**Next steps:**\n1. Take {a}\n2. Look at {b}",
+                                ("Discard", "Discard", "Keep")),
+                               (f"1. {a}\n\n**Discard:** Pallid Robe, {b}\n\n**Equip:**\n- {a}", ("Equip", "Discard", None)),
+                               (f"**Discard:**\n\n1. {a}\n2. Blackheart\n\n**Equip:**\n\n3. {b}\n\n**Keep:**\n- Pallid Robe (spare)", ("Discard", "Equip", None)),
+                               (f"**Ranking:**\n1. Blackheart\n2. {a}\n\n**Equip:**\nBlackheart (+72 Life)\n\n**Keep:**\n{a} (for Act 4)\n\n**Keep:** Old Cap (cold resistance)\n\nSell the rest.", ("Keep", None, None)),
+                               (f"Discard:\n#### {a} ({b} is better)\n#### {b} (no Life)\n\nEquip:\n#### Blackheart (beats {c} and your ring)\n\nKeep:\n#### {c} (for Act 4)", ("Discard", "Discard", "Keep"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_a_section_of_an_item_nobody_has_asked_about(self):
+        """The verdict on such an item is not the one on the item in its reasons, and not the heading of the next items"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for x in ("Blackheart", "Barrière de sang", "Алый покров", "黒き心"):
+            for text, expected in ((f"{x}\n\n**Keep**\n\n{a}\n\n**Equip**\n\n{b}\n\n**Discard**", ("Equip", "Discard", None)),
+                                   (f"{a}\n\n**Equip**\n\n{x}\n\n**Keep**\n\n{b}\n\n**Discard**", ("Equip", "Discard", None)),
+                                   (f"{x}\n\n**Keep:**\n\n{a}\n\n**Equip:**\n\nGood base", ("Equip", None, None)),
+                                   (f"### {x}\n**Equip:** more Life\n- {a} has less Life\n\n### {a}\n**Keep:** for Act 4", ("Keep", None, None))):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+        for text, expected in ((f"1. **Blackheart**\n**Keep:**\n   - {a} is better for now\n\n**Discard:** all the other items.\n- Salvage the {a}, it has quality", (None, "Discard", "Discard")),
+                               (f"**{a}** – Ring\n\n**Keep**\n- for Act 4\n**Blackheart** – Amulet\n\n**Keep**\n- {b} is better for now\n\n**Discard:** all others (no Life)", ("Keep", "Discard", "Discard")),
+                               (f"1. **{a}** – Helmet\n\n**Craft** – Regal Orb\n**Craft:** Regal Orb\n\n2. **Astramentis** – Amulet\n\n**Keep** – {b} is better for now\ngood base\n\n**Discard:**\n- **{b}:** weak",
+                                ("Craft", "Discard", None)),
+                               (f"### Boots: {a} → **Discard**\n\n**Discard:**\n* **Blackheart** – no Life\n* **{b}** – too weak", ("Discard", "Discard", None)),
+                               (f"**Buy: {a}**\n\n- more Life\n\n**Keep: Blackheart** (Belt)\n\n- {a} is better for now", ("Buy", None, None)),
+                               (f"**{a}** (Gloves)\n**Verdict:** Buy\nmore Life than Corpse Knuckle\n\n**{b}** (Belt)\n**Verdict:** Craft\nthen better than **{c}**\n**Craft:** Regal Orb, then Exalted Orb\n\n"
+                                f"**{c}** (Ring)\n**Verdict:** Equip\nmore Life\n\n**Next steps:** Put on {c}.", ("Buy", "Craft", "Equip")),
+                               (f"1. {a}\n\n**Craft:** Regal Orb\n\none free suffix\n**Craft:** Regal Orb\n\n2. {b}\n\n**Equip:** beats your ring\n\nmore Life\n\n**Ranking:**\n1. {b}\n2. {a}", ("Craft", "Equip", None)),
+                               (f"### {a}\nEquip – beats {b}\n\n**Craft:**\n\n{b} (good base)\n\n**Keep:**\n\n{c}", ("Equip", "Craft", "Keep")),  # a verdict and a reason are no items
+                               (f"Blackheart\n\n**Keep:**\n\nToo weak for now\n\n{a}\n\n**Equip:**\n\nMore Life\n\n{b}\n\n**Discard:**\n\nNo Life", ("Equip", "Discard", None)),
+                               (f"Blackheart\n\n**Aufheben**\n\nZu schwach\n\n{a}\n\n**Anlegen**\n\nMehr Leben\n\n{b}\n\n**Weg**\n\nKein Leben", ("Equip", "Discard", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_reasons_that_read_like_a_name(self):
+        """“3. Replaces Firm Strap” or “- Spell Damage” in one list with “- +72 Life” is no item that nobody has asked about, and no heading of the next section"""
+        a, b, c, d = names = ["Storm Crown", "Murky Loop", "Old Rag", "Doom Hold"]
+        lists = f"**Discard** – right now\n\n1) {a}\n\n**Equip** – right now\n\n3) {c}\n4) {d}"
+        for text, expected in ((f"### {a}\n\n**Verdict:** Equip\n1. clearly beats Firm Strap\n2. +26% Fire Resistance\n3. Replaces Firm Strap\n\n**Discard:**\n\n1. {b} – weak\n\n**Keep:** Firm Strap – for Act 4", ("Equip", "Discard", None, None)),
+                               (f"### {a}\n\n**Equip** – better\n1. Replaces Firm Strap\n\n**Discard:**\n\n1. {b} – weak\n\n**Keep:** Firm Strap – for Act 4", ("Equip", "Discard", None, None)),
+                               (f"### {a}\n\n**Equip** – better\n- Replaces Firm Strap\n\n**Discard:**\n\n- {b} – weak\n\n**Keep:** Firm Strap – for Act 4", ("Equip", "Discard", None, None)),
+                               (f"2) {b}\n**Keep**\n\n- fire resistance for Act 4\n- Spell Damage\n\n{lists}", ("Discard", "Keep", "Equip", "Equip")),
+                               (f"2) {b}\n**Keep**\n- Spell Damage\n\n{lists}", ("Discard", "Keep", "Equip", "Equip")),
+                               (f"**{b}** – Gloves\n\n**Equip**\n- fixes Strength for Act 4\n**{c}** – Amulet\n\n**Discard**\n- Beats Firm Strap\n- white\n\n**Discard:**\n- {a} – Strength 48 of 60\n- Missing Life", ("Discard", "Equip", "Discard", None)),
+                               (f"1. {a}\n\n**Equip**\n\n2. {b}\n\n**Discard**\n\n**Next steps:**\n1. Then Salvage {b}\n2. Use a Regal Orb", ("Equip", "Discard", None, None)),
+                               # but a list with one item nobody has asked about, and a row of names
+                               (f"**Equip:**\n\n- {a}\n\n**Discard:**\n\n- Blackheart\n- all white items", ("Equip", None, None, None)),
+                               (f"## Keep\nBlackheart, {b}\n\n## Equip\n{a}", ("Equip", "Keep", None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_an_entry_in_a_list_counts_before_a_sentence(self):
+        """“**Equip:** Murky Loop has less Life” is the reason for an item nobody has asked about. What a list says about Murky Loop is clear"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"### Blackheart\n\n**Equip:** {b} has less Life\n- +72 Life\n\n**Keep:**\n- {b} (for Act 4)", (None, "Keep")),
+                               (f"### Blackheart\n**Equip:**\n{b} has less Life.\n\n**Keep:**\n- {b} (for Act 4)", (None, "Keep")),
+                               (f"**Discard**:\n- {a}\n\n1. Astramentis\n**Buy:** {b} is weaker\n\n**Keep**:\n- {b}: spare", ("Discard", "Keep")),
+                               (f"**Equip** (+72 Life)\n{b} has less Life.\n\n**Keep:** {b} (cold resistance for Act 4)", (None, "Keep")),
+                               (f"**Equip:** {a} right away, it is better\n\n**Discard:**\n- {b}", ("Equip", "Discard")),  # but if no list names it
+                               (f"**Equip:** {a} is clearly better.\n**Discard:** {b} has no Life.", ("Equip", "Discard"))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_an_item_that_is_the_reason_in_the_heading_of_another_one(self):
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text in (f"**Equip:**\n\n#### Blackheart (better than {a})\n\n**Keep:**\n\n#### {a}: for Act 4", f"**Equip:**\n\n#### Blackheart ({a} has less Life)\n\n**Keep:**\n\n#### {a} (for Act 4)",
+                     f"**Equip**\n#### Blackheart: {a} has less Life\n\n**Keep**\n#### {a}: for Act 4", f"1. **Equip**\n#### Blackheart – {a} is no replacement\n\n2. **Keep**\n#### {a} – for Act 4"):
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Keep", b: None}, text)
+        for heading in (f"### Helmet: {a}", f"### Item 3 ({a})", f"### 3 ({a})", f"### {a} (better than {b})"):
+            self.assertEqual(ai.read_verdicts(f"{heading}\n**Equip**", names), {a: "Equip", b: None}, heading)
+
+    def test_the_next_list_after_a_plain_name(self):
+        """“2. **Craft:**” after “1. **Equip:**” is the heading of the next list, not the verdict on the only item of the first one"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for name in ("Old Cap", "Trübring"):
+            for text in (f"**1. Equip:**\n\n{b} (better than Corpse Knuckle)\n\n**2. Craft:**\n\n{a} (Regal Orb, then Exalted Orb)\n\n**3. Discard:**\n\n{name} (worse than {b})",
+                         f"1. **Equip**\n\n{b}\n\n2. **Craft**\n\n{a}\n\n3. **Discard**\n\n{name}"):
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Craft", b: "Equip"}, text)
+        for name in ("Blackheart", "Schwarzherz", "黒き心"):  # a single word, and nobody has asked about it: that is no Storm Crown with its verdict below
+            for more, verdict in (("", None), (f"\n\n**Keep:**\n\n{b}", "Keep")):
+                self.assertEqual(ai.read_verdicts(f"**Equip:**\n\n{a}\n\n**Discard:**\n\n{name}{more}", names), {a: "Equip", b: verdict}, name)
+
+    def test_a_reason_that_begins_with_the_worn_item(self):
+        """“**Equip now:** Doom Hold has less Life”: the worn item got “Equip”, and the one in the heading nothing."""
+        a, b, worn = names = ["Storm Crown", "Murky Loop", "Doom Hold"]
+        for text, want in ((f"### {a}\n**Equip now:** {worn} has less Life.", ("Equip", None, None)),
+                           (f"### {a}\n**Keep for later:** {worn} is still better.", ("Keep", None, None)),
+                           (f"**{a}** – **Equip now:** {worn} has less Life.", ("Equip", None, None)),
+                           (f"### {a}\n**Equip** – {worn}: 40 less Life", ("Equip", None, None)),
+                           (f"### {a}\n**Equip** – {worn}, 40 less Life", ("Equip", None, None)),
+                           (f"| Item | Verdict | Reason |\n|---|---|---|\n| {a} | **Equip** | {worn} has less Life |\n| {b} | **Discard** | no Life |", ("Equip", "Discard", None)),
+                           (f"| Verdict | Item | Reason |\n|---|---|---|\n| **Equip** | {a} | {worn}: 40 less Life |\n| **Discard** | {b} | no Life |", ("Equip", "Discard", None)),
+                           (f"### Equip\n**{a}**\n- {worn}: 40 less Life\n\n### Discard\n**{b}**\n- no Life", ("Equip", "Discard", None)),
+                           (f"**Equip:**\n{a} (+72 Life)\n- {worn} has less\n\n**Discard:**\n{b}\n- no Life", ("Equip", "Discard", None)),
+                           (f"**Equip now:** {a}, {b}\n\n**Discard:** {worn}", ("Equip", "Equip", "Discard")),  # these are lists
+                           (f"### Equip\n- **{a}**\n- {worn}: 40 Life\n\n### Discard\n- **{b}**", ("Equip", "Discard", "Equip")),
+                           (f"### {a}\n**Equip**\n\n**Keep for later:** {worn} (cold resistance)", ("Equip", None, "Keep")),
+                           (f"### Verdicts\n**Equip** – {a}: +72 Life\n**Discard** – {b}: no Life", ("Equip", "Discard", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), want, text)
+
+    def test_a_verdict_that_has_changed(self):
+        """“**Discard** (before: Keep)” was read as “Keep”, “**Keep → Equip**” too. For the kept items the app asks what is different now."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for said, want in (("**Discard** (before: Keep)", "Discard"), ("**Equip** (so far: **Keep**)", "Equip"), ("**Weg** (vorher: Aufheben)", "Discard"), ("**Keep** (not: Equip)", "Keep"),
+                           ("**Discard** – previously: Keep.", "Discard"), ("**Keep → Equip**", "Equip"), ("**Keep** → **Equip**", "Equip"), ("**Aufheben → Anlegen**", "Equip"), ("**Keep -> Discard** – no Life", "Discard"),
+                           ("**Buy → Craft**", "Buy"), ("**Keep → Equip** at level 45", "Keep")):  # these are ways, not changes
+            for text in (f"### {a}\n{said}\n- 40 less Life\n\n### {b}\n**Keep**", f"- {a}: {said}\n- {b}: **Keep**"):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), (want, "Keep"), text)
+
+    def test_a_verdict_in_italics(self):
+        """“**Storm Crown**”, “*Equip*”: a line in italics below a name is usually its kind and level, but this one is the verdict"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for one, two in (("*Equip*", "*Discard*"), ("*Equip – +72 Life*", "*Discard – no Life*"), ("*Anlegen*", "*Weg*")):
+            text = f"**{a}**\n{one}\n- +72 Life\n\n**{b}**\n{two}\n- no Life"
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard"}, text)
+        text = f"**{a}**\n*Helmet · Level 40*\n**Equip**\n\n**{b}**\n*Ring · Level 38*\n**Discard**"
+        self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard"}, text)
+
+    def test_names_with_an_apostrophe(self):
+        """The game writes “Thief's Torment”, many AI programs “Thief’s Torment”: no form of an answer gave such an item a verdict."""
+        a, b = names = ["Thief's Torment", "Chemist's Ruby Ring of the Fox"]
+        for text in ("### {}\n**Equip**\n- more Life\n\n### {}\n**Discard**", "- **{}** – **Equip**\n- **{}** – **Discard**", "**Equip:** {}\n\n**Discard:** {}", "| {} | **Equip** |\n| {} | **Discard** |"):
+            for one, two in ((a, b), (a.replace("'", "’"), b.replace("'", "’")), (a.replace("'", "’"), "Chemist’s Ruby Ring")):
+                self.assertEqual(ai.read_verdicts(text.format(one, two), names), {a: "Equip", b: "Discard"}, text.format(one, two))
+
+    def test_a_question_and_its_answer(self):
+        """“**Equip:** No, Doom Hold has more Life”, then “**Keep:** Yes”"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, want in ((f"### {a}\n**Equip:** No, your helmet has more Life.\n**Keep:** Yes, for level 48.", "Keep"), (f"### {a}\n**Anlegen:** Nein.\n**Aufheben:** Ja, für Level 48.", "Keep"),
+                           (f"### {a}\n**Discard:** No Life on it.", "Discard"), (f"### {a}\n**Equip:** No. 3 of your list is worse.", "Equip")):
+            self.assertEqual(ai.read_verdicts(text, names), {a: want, b: None}, text)
+
+    def test_the_only_item_of_a_list(self):
+        """“**Equip:**”, one item, then “**Craft:** use the Regal Orb”: a tip below the list, not the verdict of its only item."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, want in ((f"**Equip:**\n\n- **{a}** (more Life)\n\n**Craft:** use the Regal Orb", ("Equip", None)),
+                           (f"### Equip\n\n1. **{a}** (more Life)\n\n**Craft:** use the Regal Orb", ("Equip", None)),
+                           (f"**Craft (1):**\n\n- **{b}** (30%)\n\n**Equip (1):**\n\n- **{a}** (more Life)\n\n**Discard:** nothing this time", ("Equip", "Craft")),
+                           (f"### Keep\n\n- **{b}** (for later)\n\n### Equip\n\n- **{a}** (more Life)\n\n**Keep farming** in this area.", ("Equip", "Keep")),
+                           (f"### Keep\n\n- **{b}** (for later)\n\n### Equip\n\n- **{a}** (more Life)\n\n**Summary:** 1 × Keep, 1 × Equip", ("Equip", "Keep")),
+                           (f"**Discard:**\n\n- **{b}**\n\n**Keep:** your old ring (cold resistance)", (None, "Discard")),
+                           (f"**{a}**\n\n**Craft:**\n1. Regal Orb\n2. Exalted Orb", ("Craft", None)),  # a section, no list
+                           (f"**{a}** – Helmet\n\n**Equip**\n- +72 Life\n\n**{b}** – Ring\n\n**Discard**\n- no Life", ("Equip", "Discard"))):
+            for above in ("", "\n"):  # in the history an empty line stands above it
+                self.assertEqual(tuple(ai.read_verdicts(above + text, names).values()), want, text)
+
+    def test_the_word_for_the_verdict_in_every_language(self):
+        """Below the reasons only a line that calls itself the verdict counts. Of the words for it the app knew the English and the German ones."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for code, word in (("de", "Urteil"), ("fr", "Recommandation"), ("es", "Veredicto"), ("pt", "Veredito"), ("ru", "Вердикт"), ("th", "คำตัดสิน"), ("ko", "판정"), ("ja", "判定"), ("zh", "建議"), ("tr", "Karar")):
+            equip, discard = (translation.word(v, code) for v in ("Equip", "Discard"))
+            for text in (f"### {a}\n- +72\n- 75%\n\n**{word}:** {equip}\n\n### {b}\n- -20\n\n{word}: {discard}", f"### {a}\n- +72\n- **{word}：** **{equip}**\n\n### {b}\n- -20\n- **{word}：** **{discard}**"):
+                self.assertEqual(tuple(ai.read_verdicts(text, names).values()), ("Equip", "Discard"), text)
+            self.assertEqual(tuple(ai.read_verdicts(f"### {a}\n- +72\n- {word} {equip}", names).values()), (None, None), code)
+
+    def test_a_verdict_above_the_headings_of_its_items(self):
+        """“**Discard:**”, “#### Murky Loop”, “#### Old Rag”: the items had no verdict, or the one of the next group as if it stood below them"""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for first, second in (("**Equip**", "**Discard**"), ("**Equip:**", "**Discard:**"), ("## Equip", "## Discard"), ("## Equip – right now", "## Discard – no use"), ("**Equip – right now**", "**Discard – no use**"),
+                              ("**Equip** – right now:", "**Discard** – salvage or vendor:"), ("1. **Equip:** right now", "2. **Discard:** no use"), ("✅ **Anlegen**", "🗑️ **Weg**")):
+            for blank, why, end in itertools.product(("\n", "\n\n"), ("", " (+72 Life)", f" – better than {b}"), ("", "\n\n**Keep:** Old Cap (cold resistance for Act 4)")):
+                text = f"My check:\n\n{first}{blank}#### {a}{why}{blank}{second}{blank}#### {b}{blank}#### {c}{end}"
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard"}, text)
+        for text in (f"**{a}**\n**Equip**\n\n### {b}\n**Discard** – no Life\n\n### {c}\n**Discard**", f"### {a}\n**Equip**\n### {b}\n**Discard**\n### {c}\n**Discard**", f"**{a}**\n\n**Equip**\n\n### {b}: Discard\n\n### {c}: Discard",
+                     f"### Kept items\n### {a}\n**Equip**\n\n### {b}\n**Discard**\n\n### {c}\n**Discard**"):  # here they stand below
+            self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard"}, text)
+        for title in ("## Loot check", "# Your three items", "## 1. New loot"):  # the title of the answer is no item
+            for above in ("", "\n"):
+                text = f"{above}{title}\n\n**Equip**\n### {a}\n- +72 Life\n\n**Discard**\n### {b}\n- no Life\n\n### {c}\n- nothing on it"
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: "Discard", c: "Discard"}, text)
+
+    def test_a_list_right_below_the_heading_of_a_section(self):
+        """“### Kept items” and “**Discard:**” without a blank line between them: the ring got the “Keep” of the next list. Without a colon it could be the verdict of
+        an item the app does not know, so there is none."""
+        a, b, c = names = ["Storm Crown", "Murky Loop", "Old Rag"]
+        for text, expected in ((f"### Kept items\n**Discard:**\n\n- **{a}**\n\n**Keep:**\n\n- **{b}**\n- **{c}**", ("Discard", "Keep", "Keep")),
+                               (f"### Kept items\n**Keep** (weak):\n- {a}: more Life\n\n**Craft** (weak):\n- {b}: one free suffix", ("Keep", "Craft", None)),
+                               (f"## 1. Kept items\nKeep:\n- **{a}**\n\nDiscard:\n- **{b}**", ("Keep", "Discard", None)),
+                               (f"### Old Cap\n**Keep**\n- **{a}** (better, but no Cold Resistance)\n- **{b}**", (None, None, None)),
+                               (f"### {a}\n**Discard:**\n- {b} is better", ("Discard", None, None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_what_is_kept_at_the_end_in_other_words(self):
+        """“**Keep in the stash:** Old Cap”, “**Keep:** nothing” and “**Keep:** old helmet for Act 4” are not about the item above them"""
+        a = "Storm Crown"
+        for said in ("**Keep in the stash:** Old Cap", "**Keep:** nothing", "**Keep:** nothing else", "**Keep:** old helmet for Act 4", "**Keep:** the current ring for Act 4", "**Aufheben:** nichts", "**Aufheben:** alten Helm für Akt 4",
+                     "**Garder:** rien", "**Guardar:** nada más", "**Оставить:** ничего", "**保管：** なし", "**보관:** 없음", "**保留：** 沒有", "**เก็บไว้:** ไม่มี", "**Sakla:** yok",
+                     "**Discard:** the rest", "**Weg:** der Rest", "**Jeter :** le reste", "**Descartar:** el resto", "**Выбросить:** остальное", "**破棄：** 残り", "**버리기:** 나머지", "**丟棄：** 其餘"):
+            for above, expected in ((f"### {a}\n- +72 Life", None), (f"{a} is clearly better.", None), (f"### {a}\n**Equip**\n- +72 Life", "Equip")):
+                self.assertEqual(ai.read_verdicts(f"{above}\n\n{said}", [a]), {a: expected}, f"{above}\n\n{said}")
+        for text in (f"### {a}\n**Keep in the stash:** +72 Life in Act 4", f"### {a}\n**Keep:** no better one for Act 4", f"### {a}\n**Aufheben:** keine bessere für Akt 4"):
+            self.assertEqual(ai.read_verdicts(text, [a]), {a: "Keep"}, text)
+
+    def test_the_old_item_at_the_end_is_not_the_one_above_it(self):
+        """The app asks for “**Keep:** <old item> (reason)” at the end. That says nothing about the item in the sentence above it."""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for text, expected in ((f"{a} is clearly better than your helmet.\n\n**Keep:** Old Cap (cold resistance for Act 4)", (None, None)),
+                               (f"{a} is clearly better than your helmet.\n**Keep:** Old Cap (spare)", (None, None)),
+                               (f"**Equip:**\n{a} – +72 Life\n\n**Keep:** Old Cap – spare for Act 4", ("Equip", None)),
+                               (f"**Equip:**\n{a} – +72 Life\n\n**Keep:**\n- Old Cap (spare)", ("Equip", None)),
+                               (f"{a} – Helmet\n**Keep:** more Life (+72)", ("Keep", None)),
+                               (f"{a}\n**Keep:** cold resistance (for Act 4)", ("Keep", None))):
+            self.assertEqual(tuple(ai.read_verdicts(text, names).values()), expected, text)
+
+    def test_a_tip_to_wear_it_later(self):
+        """Below “**Discard:** all others” every “instead of” got rid of the items in that line, also of the one that takes the place of another. In all languages"""
+        a, b = names = ["Storm Crown", "Murky Loop"]
+        for now, later in ((f"Wear {a} instead of {b}.", f"Wear {b} instead of your ring once you reach level 45."), (f"{a} statt {b} anlegen.", f"{b} ab Stufe 45 statt deines Rings tragen."),
+                           (f"Porte {a} au lieu de {b}.", f"Porte {b} au lieu de ton anneau dès le niveau 45."), (f"Usa {a} en lugar de {b}.", f"Usa {b} en lugar de tu anillo a partir del nivel 45."),
+                           (f"Use {a} em vez de {b}.", f"Use {b} em vez do seu anel a partir do nível 45."), (f"Надень {a} вместо {b}.", f"Надень {b} вместо своего кольца с 45 уровня."),
+                           (f"{b}の代わりに{a}を装備。", f"レベル45から指輪の代わりに{b}を装備。"), (f"{b} 대신 {a}을 착용하세요.", f"레벨 45부터 반지 대신 {b}을 착용하세요."), (f"用 {a} 而不是 {b}。", f"45 級起用 {b} 而不是你的戒指。"),
+                           (f"ใส่ {a} แทน {b}", f"ใส่ {b} แทนแหวนของคุณตั้งแต่เลเวล 45"), (f"{b} yerine {a} tak.", f"45. seviyeden itibaren yüzüğünün yerine {b} tak."),
+                           (f"{b} is worse than your ring.", f"{b} is better than your ring at level 45."), (f"{b} hat weniger Leben als dein Ring.", f"{b} ist ab Stufe 45 besser als dein Ring."),
+                           (f"Salvage {b}, it has quality.", f"Put {b} on instead of selling it.")):
+            for tip, expected in ((now, "Discard"), (later, None)):
+                text = f"### {a}\n**Equip**\n- +72 Life\n\n**Discard:** all others\n\n- {tip}"
+                self.assertEqual(ai.read_verdicts(text, names), {a: "Equip", b: expected}, text)
 
     def test_possible_verdicts(self):
         self.assertEqual(ai.allowed_verdicts("## Item 1: X (vendor item)\n"), ("Buy", "Discard"))

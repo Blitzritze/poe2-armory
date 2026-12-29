@@ -12,13 +12,14 @@ import translation
 
 SEP = "--------"
 _RANGE = re.compile(r"(?<=[\d.,])\(-?[\d.,]+--?[\d.,]+\)")
-_FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant|untranslated)\)", re.I)
+_FLAGS = re.compile(r"\s*\((?:augmented|unmet|rune|enchant|implicit|crafted|fractured|desecrated|corrupted|untranslated)\)", re.I)
 _MOD_HDR = re.compile(
     r'^\{\s*(?P<kind>[A-Za-z ]*?(?:Modifier|Enhancement))\s*(?:"(?P<name>[^"]*)")?\s*'
     r"(?:\(Tier:\s*(?P<tier>\d+)\))?\s*(?:\u2014\s*(?P<tags>[^}]*?))?\s*\}$"
 )
 _GAP = re.compile(r"\s{2,}")  # the game only writes two spaces before “— 20% Increased”. Hundreds of them would keep the expressions above busy for minutes
 _FLAG_LINES = {"Fractured Item", "Corrupted", "Twice Corrupted", "Mirrored", "Unidentified", "Sanctified"}
+_TIERED = re.compile(r"^(Unidentified) \(Tier \d+\)$")  # better drops say how good they are
 
 GEAR_SLOTS = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "belt", "amulet", "ring1", "ring2"]
 CHARM_SLOTS = [f"charm{n}" for n in range(1, 7)]  # 6 at most since 1.0, most players have fewer: charm_count()
@@ -42,7 +43,7 @@ SLOT_FOR_CLASS = {
     "Amulets": "amulet", "Rings": "ring", "Foci": "offhand", **dict.fromkeys(SHIELDS, "offhand"),
     "Quivers": "offhand", "Life Flasks": "flask", "Mana Flasks": "flask", "Charms": "charm",
 }
-TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
+TWO_HANDED = {"Staves", "Quarterstaves", "Bows", "Crossbows", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}
 PAIRS = {"One Hand Maces", "One Hand Swords", "One Hand Axes", "Daggers"}  # two of the same kind can be used at once, other weapons cannot
 IN_ONE_HAND = {"Two Hand Maces", "Two Hand Swords", "Two Hand Axes"}  # with Giant’s Blood
 CASTER = {"Staves", "Wands", "Sceptres"}  # all other weapons are martial weapons
@@ -53,6 +54,8 @@ ATTRS = ("str", "dex", "int")
 _ATTR_KEY = {"Strength": "str", "Dexterity": "dex", "Intelligence": "int"}
 _RES_KEY = {"Fire": "fire", "Cold": "cold", "Lightning": "lightning", "Chaos": "chaos"}
 RESI_CAP = 75
+LAST_ACT = 7  # the endgame. The penalty to the resistances does not rise any further
+in_act = lambda n: "in the endgame" if n >= LAST_ACT else f"in Act {n}"  # noqa: E731 - for the AI. The game has no “Act 7”
 
 
 def slot_type(class_: str) -> str:
@@ -199,8 +202,8 @@ def parse(text: str) -> dict | None:
                 item["skills"].append(line.split(":", 1)[1].strip())
             elif line.endswith("(rune)"):
                 item["runes"].append(line[: -len("(rune)")].strip())
-            elif line in _FLAG_LINES:
-                item["flags"].append(line)
+            elif (state := _TIERED.sub(r"\1", line)) in _FLAG_LINES:
+                item["flags"].append(state)
             elif line.startswith("Note:"):
                 item["price"] = read_price(line.split(":", 1)[1])
             elif re.match(r"^[A-Z][A-Za-z ]+: \S", line):
@@ -299,7 +302,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
     (r"^\+?(\d+)% more Spell Damage$", lambda m, w: _add(w, "spell_more", int(m[1]))),
     (r"^Gain (\d+)% of Damage as Extra (Lightning|Cold|Fire|Chaos|Physical) Damage$",
      lambda m, w: _add(w, "extra_" + m[2].lower(), int(m[1]))),
-    (r"^(\d+)% increased Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]))),
+    (r"^(\d+)% (increased|reduced) Cast Speed$", lambda m, w: _add(w, "cast_speed", int(m[1]) * (1 if m[2] == "increased" else -1))),
     (r"^(\d+)% increased Critical Hit Chance for Spells$", lambda m, w: _add(w, "crit_spell", int(m[1]))),
     (r"^([\d.,]+) Life Regeneration per second$", lambda m, w: _add(w, "regen", _num(m[1]))),
     (r"^(?:Has )?\+?(\d+) Charm Slots?$", lambda m, w: _add(w, "charm_slots", int(m[1]))),
@@ -307,6 +310,7 @@ _PATTERNS = [(re.compile(rx), f) for rx, f in [
 # On armour these mods are local and already part of the base value; only elsewhere they count globally.
 _GLOBAL_DEF = [(re.compile(rx), k) for rx, k in [
     (r"^([+-]?\d+) to maximum Energy Shield$", "es"),
+    (r"^([+-]?\d+) to maximum Runic Ward$", "ward"),
     (r"^([+-]?\d+) to Evasion Rating$", "evasion"),
     (r"^([+-]?\d+) to Armour$", "armour"),
 ]]
@@ -324,7 +328,7 @@ def values(item: dict | None) -> dict:
     local = cl in ARMOUR_CLASSES or type_ == "offhand"
     if local:
         for label, val in item["properties"]:
-            key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es"}.get(label)
+            key = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "es", "Runic Ward": "ward"}.get(label)
             if key:
                 w[key] = int(_num(val))
     if cl == "Sceptres":
@@ -381,10 +385,11 @@ def weapon_values(item: dict) -> dict:
 
 # --- More stats: every mod line that is not a fixed stat, added up by its pattern ---------------------
 _NUMBER_RX = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
-_LOCAL_ARMOUR = re.compile(r"(increased|reduced) (Armour|Evasion Rating|Energy Shield|Armour and Evasion|Armour and Energy Shield|"
-                           r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)$|to (maximum Energy Shield|Evasion Rating|Armour)$")
-_LOCAL_WEAPON = re.compile(r"^Adds # to # .*Damage$|increased Physical Damage$|increased Attack Speed$|to Critical Hit Chance$|"
-                           r"increased Critical Hit Chance$|to Accuracy Rating$|increased Critical Damage Bonus$|to Critical Damage Bonus$")
+# The whole line: “Break #% increased Armour” or “Allies in your Presence have #% increased Attack Speed” are not local
+_LOCAL_ARMOUR = re.compile(r"#% increased (Armour|Evasion Rating|Energy Shield|Runic Ward|Armour and Evasion|Armour and Energy Shield|"
+                           r"Evasion and Energy Shield|Armour, Evasion and Energy Shield)|# to (maximum Energy Shield|maximum Runic Ward|Evasion Rating|Armour)")
+_LOCAL_WEAPON = re.compile(r"Adds # to # (\w+ )?Damage|#% increased (Physical Damage|Attack Speed|Critical Hit Chance|Critical Damage Bonus)|"
+                           r"#% to Critical (Hit Chance|Damage Bonus)|# to Accuracy Rating")
 
 
 def mod_template(line: str) -> tuple[str, list[float]]:
@@ -396,6 +401,21 @@ def mod_template(line: str) -> tuple[str, list[float]]:
     if len(values_) == 1 and "#% less " in t:
         t, values_ = t.replace("#% less ", "#% more "), [-values_[0]]
     return t, (values_ or [1.0])
+
+
+def base_values(item: dict) -> dict[str, list[float]]:
+    """What the base has without quality and modifiers: {"Evasion Rating": [186.0]} or {"Physical Damage": [16.0, 75.0]}. The item shows (base + added) × (1 + increased) × (1 + quality)."""
+    lines = [mod_template(clean(z)) for z in counted(item) + item["runes"] + ([] if item["mods"] else item["other"])]
+    out = {}
+    for label, shown in item["properties"]:
+        if label in ("Armour", "Evasion Rating", "Energy Shield", "Physical Damage"):
+            word, both = label.removesuffix(" Rating"), label == "Physical Damage"
+            added = [v for t, v in lines if t in (f"Adds # to # {label}", f"# to {label}", f"# to maximum {label}")]
+            more = sum(v[0] for t, v in lines if t.startswith("#% increased ") and word in t and (_LOCAL_WEAPON if both else _LOCAL_ARMOUR).fullmatch(t))
+            values_ = [_decimal(x) for x in re.findall(r"\d+(?:[.,]\d+)?", shown)]
+            share = max(.01, 1 + more / 100) * max(.01, 1 + (item["quality"] or 0) / 100)
+            out[label] = [x / share - sum(v[i] for v in added) for i, x in enumerate(values_[:2 if both else 1])]
+    return out
 
 
 def more_stats(item: dict | None) -> dict[str, list[float]]:
@@ -413,9 +433,9 @@ def more_stats(item: dict | None) -> dict[str, list[float]]:
         if not line or line.endswith(".") or any(rx.match(line) for rx, _ in _PATTERNS) or any(rx.match(line) for rx, _ in _GLOBAL_DEF):
             continue
         t, v = mod_template(line)
-        if local_def and _LOCAL_ARMOUR.search(t):
+        if local_def and _LOCAL_ARMOUR.fullmatch(t):
             continue  # already part of the base value of the armour
-        if type_ == "weapon" and _LOCAL_WEAPON.search(t):
+        if type_ == "weapon" and (_LOCAL_WEAPON.fullmatch(t) or cl == "Sceptres" and t == "#% increased Spirit"):  # a rune in a bow changes the Spirit of the character
             t += " (local to the weapon)"
         old = out.get(t)
         out[t] = [a + b for a, b in zip(old, v)] if old and len(old) == len(v) else (old or v if old else v)
@@ -440,9 +460,13 @@ def total(equip: dict) -> dict:
     one, two = (values(equip.get(s)) for s in ("weapon", "offhand"))
     if one.get("dps") and two.get("dps"):  # two weapons: the attacks alternate, so it is the average and not the sum
         t.update({k: round((one.get(k, 0) + two.get(k, 0)) / 2, 2) for k in WEAPON_KEYS if k in one or k in two})
-    per_str = 1 if "Giant's Blood" in allocated() else 2  # PoE 2: 1 Str = +2 Life (checked in the game)
-    t["life_eq"] = t.get("life", 0) + per_str * t.get("str", 0)
+    t["life_eq"] = t.get("life", 0) + life_per_str() * t.get("str", 0)
     return t
+
+
+def life_per_str() -> int:
+    """PoE 2: 1 Str = +2 Life (checked in the game)"""
+    return 1 if "Giant's Blood" in allocated() else 2
 
 
 # --- Weapon sets ------------------------------------------------------------------------------------
@@ -525,14 +549,17 @@ def places(item: dict, equip: dict, every_set: bool = True, planned: list[int] =
     return best, also, [s for s in every if s not in {slot(*x) for x in best + also}]
 
 
+need_of = lambda x: (x["slot"], x["name"], x["attr"], x["needs"])  # noqa: E731 - one requirement. All gems have the same slot
+
+
 def other_sets(equip: dict, char: dict) -> list[dict]:
     """The second and third weapon set: what is different from the first one, and what you would not meet the requirements of."""
     first, out = calculate(equip, char), []
-    fine = {(x["slot"], x["attr"]) for x in first["requirements"] if x["ok"]}
+    fine = {need_of(x) for x in first["requirements"] if x["ok"]}
     for n in sets_in_use(equip)[1:]:
         b = calculate(in_set(equip, n), char)
         missing = [{**x, "slot": WEAPON_SETS[n][x["slot"] == "offhand"] if x["slot"] in ("weapon", "offhand") else x["slot"]}
-                   for x in b["requirements"] if not x["ok"] and (x["slot"] in ("weapon", "offhand") or (x["slot"], x["attr"]) in fine)]
+                   for x in b["requirements"] if not x["ok"] and (x["slot"] in ("weapon", "offhand") or need_of(x) in fine)]
         out.append({"set": n, "attributes": b["attributes"], "resi": b["resi"], "resi_next": b["resi_next"], "life": b["life_estimated"],
                     "spirit": b["spirit_estimated"], "total": b["total"], "missing": missing,
                     "lower": [e for e in ELEMENTS if b["resi"][e]["value"] < first["resi"][e]["value"]]})
@@ -548,8 +575,9 @@ def quest_bonuses(char: dict) -> dict:
     out["spirit"] = 0
     out["life"] = 0
     out.update({a: 0 for a in ATTRS})
+    there_already = (char.get("sync") or {}).get("unknown_rewards") or ()  # in the values you have entered, even if the app only learned later which one it is
     for q in char.get("quests", []):
-        if q.get("done"):
+        if q.get("done") and q.get("id") not in there_already:
             for k, v in {**(q.get("resi") or {}), **(q.get("attributes") or {})}.items():
                 out[k] = out.get(k, 0) + v
             out["spirit"] += q.get("spirit", 0)
@@ -580,17 +608,21 @@ def calculate(equip: dict, char: dict) -> dict:
         if not it:
             continue
         heavy = "Giant's Blood" in allocated() and slot_type(it["class"]) == "weapon" and it["class"] not in CASTER
+        lifted = slot == "gloves" and "Way of the Stonefist" in allocated()  # “Ignore Attribute Requirements to equip Gloves”
         for a, need in it.get("requirements", {}).items():
+            if lifted and a != "level":
+                continue
             have = level if a == "level" else attr.get(a, 0)
             need = need * 3 if heavy and a != "level" else need
             reqs.append({"slot": slot, "name": it["name"], "attr": a, "needs": need, "has": have,
                          "ok": have >= need, "margin": have - need})
     # Skill gems have attribute requirements as well (passed on by the server as char["_gems"]).
     # Their level requirement grows with the gem and is always met in the game, so only attributes.
+    highest = "Adaptive Capability" in allocated()  # “Attribute Requirements of Gems can be satisfied by your highest Attribute”
     for g in char.get("_gems", []):
         for a, need in g.get("requirements", {}).items():
             if a in ATTRS:
-                have = attr.get(a, 0)
+                have = max(attr.values()) if highest else attr.get(a, 0)
                 reqs.append({"slot": "gem", "name": g["name"], "attr": a, "needs": need, "has": have,
                              "ok": have >= need, "margin": have - need})
     act = int(char.get("act", 1))
@@ -602,14 +634,14 @@ def calculate(equip: dict, char: dict) -> dict:
     if sync.get("life") is not None and sync.get("life_from_gear") is not None:
         # +12 Life per level-up: confirmed in the game (level 36 → 37: 862 → 874)
         life = (sync["life"] + (t["life_eq"] - sync["life_from_gear"])
-                + 12 * (level - sync.get("level", level)) + (q["life"] - q_old.get("life", q["life"])))
+                + 12 * (level - sync.get("level", level)) + (q["life"] - q_old.get("life", q["life"])) + life_per_str() * (q["str"] - q_old.get("str", q["str"])))
 
     def carry_on(field, delta):
         return sync[field] + delta if sync.get(field) is not None else None
 
     return {
         "total": t, "attributes": attr, "requirements": reqs, "act": act,
-        "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, act + 1),
+        "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, min(act + 1, LAST_ACT)),
         "life_estimated": life, "quest": q,
         "es_estimated": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
         # 2 Mana for every Intelligence and 4 for every level, before increases. Passives with “increased maximum Mana” or Energy Shield make both more: the page says “estimated”
@@ -623,12 +655,13 @@ def calculate(equip: dict, char: dict) -> dict:
 
 
 DELTA_KEYS = [
-    ("life_eq", "Life (incl. 2× Str)", ""), ("es", "Energy Shield", ""), ("evasion", "Evasion", ""),
+    ("life_eq", "Life (incl. {0}× Str)", ""), ("es", "Energy Shield", ""), ("ward", "Runic Ward", ""), ("evasion", "Evasion", ""),
     ("armour", "Armour", ""), ("mana", "Mana", ""), ("spirit", "Spirit", ""), ("ms", "Movement Speed", "%"),
     ("lvl_all", "+Level all Spells", ""), ("lvl_phys", "+Level Physical Spells", ""),
     ("spell_more", "More Spell Damage", "%"), ("spell_inc", "Increased Spell Damage", "%"),
     ("extra_lightning", "Extra Lightning", "%"), ("extra_cold", "Extra Cold", "%"),
-    ("extra_fire", "Extra Fire", "%"), ("cast_speed", "Cast Speed", "%"), ("crit_spell", "Spell crit", "%"),
+    ("extra_fire", "Extra Fire", "%"), ("extra_chaos", "Extra Chaos", "%"), ("extra_physical", "Extra Physical", "%"),
+    ("cast_speed", "Cast Speed", "%"), ("crit_spell", "Spell crit", "%"),
     ("regen", "Life regeneration/s", ""), ("str", "Strength", ""), ("dex", "Dexterity", ""),
     ("int", "Intelligence", ""), ("charm_slots", "Charm slots", ""),
     ("dps", "Total weapon DPS", ""), ("dps_phys", "Physical DPS", ""), ("dps_ele", "Elemental DPS", ""),
@@ -675,8 +708,9 @@ def flask_values(item: dict) -> dict:
          "cost": None, "max": None, "uses": None, "charges_per_s": 0.0, "instant": 0,
          "quality": item.get("quality") or 0, "level": item["requirements"].get("level"), "mods": [], "drawbacks": []}
     for z in free + mods:
-        if m := re.match(rf"Recovers {_DECIMAL} (Life|Mana) over {_DECIMAL} Seconds?", z):
-            w["quantity"], w["duration"] = _decimal(m.group(1)), _decimal(m.group(3))
+        if m := re.match(rf"Recovers {_DECIMAL} (?:Life|Mana) (?:over {_DECIMAL} Seconds?|instantly)", z, re.I):  # both lines if only a part of it comes at once
+            w["quantity"] = (w["quantity"] or 0) + _decimal(m.group(1))
+            w["duration"] = _decimal(m.group(2)) if m.group(2) else w["duration"]
         elif m := re.match(rf"Consumes {_DECIMAL} of {_DECIMAL} Charges", z):
             w["cost"], w["max"] = _decimal(m.group(1)), _decimal(m.group(2))
         elif m := re.search(r"Gains (\d+(?:[.,]\d+)?) Charges? per Second", z):
@@ -726,12 +760,11 @@ def charm_values(item: dict) -> dict:
 
 
 def _fc_delta(deltas: list, key: str, label: str, a, b, unit: str = "", lower_is_better: bool = False) -> None:
-    if a is None and b is None:
+    """a is 0 for an empty slot. None is a value the app cannot read."""
+    if a is None or b is None or round(b - a, 2) == 0 or lower_is_better and not a:  # an empty slot has no charges and no duration that could get worse
         return
-    a, b = a or 0, b or 0
-    if round(b - a, 2) != 0:
-        deltas.append({"key": key, "label": label, "before": a, "after": b, "delta": round(b - a, 2),
-                       "unit": unit, "lower_is_better": lower_is_better})
+    deltas.append({"key": key, "label": label, "before": a, "after": b, "delta": round(b - a, 2),
+                   "unit": unit, "lower_is_better": lower_is_better})
 
 
 def _fc_compare_mods(new: list[str], old: list[str]) -> list[str]:
@@ -757,15 +790,15 @@ def compare_flask(item: dict, equip: dict, char: dict) -> list[dict]:
     a = old or {}
     deltas, warn, infos = [], [], []
     resource = "Mana" if new["kind"] == "mana" else "Life"
-    _fc_delta(deltas, "quantity", f"{resource} per use", a.get("quantity"), new["quantity"])
-    _fc_delta(deltas, "duration", "Duration", a.get("duration"), new["duration"], " s", lower_is_better=True)
-    _fc_delta(deltas, "per_s", f"{resource} per second", a.get("per_s"), new["per_s"])
-    _fc_delta(deltas, "instant", "Recovered instantly", a.get("instant"), new["instant"], "%")
-    _fc_delta(deltas, "cost", "Charges per use", a.get("cost"), new["cost"], lower_is_better=True)
-    _fc_delta(deltas, "max", "Max. charges", a.get("max"), new["max"])
-    _fc_delta(deltas, "uses", "Uses (full flask)", a.get("uses"), new["uses"])
-    _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s"), new["charges_per_s"])
-    _fc_delta(deltas, "quality", "Quality", a.get("quality"), new["quality"], "%")
+    _fc_delta(deltas, "quantity", f"{resource} per use", a.get("quantity", 0), new["quantity"])
+    _fc_delta(deltas, "duration", "Duration", a.get("duration", 0), new["duration"], " s", lower_is_better=True)
+    _fc_delta(deltas, "per_s", f"{resource} per second", a.get("per_s", 0), new["per_s"])
+    _fc_delta(deltas, "instant", "Recovered instantly", a.get("instant", 0), new["instant"], "%")
+    _fc_delta(deltas, "cost", "Charges per use", a.get("cost", 0), new["cost"], lower_is_better=True)
+    _fc_delta(deltas, "max", "Max. charges", a.get("max", 0), new["max"])
+    _fc_delta(deltas, "uses", "Uses (full flask)", a.get("uses", 0), new["uses"])
+    _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s", 0), new["charges_per_s"])
+    _fc_delta(deltas, "quality", "Quality", a.get("quality", 0), new["quality"], "%")
     warn += [f"Drawback: {z}" for z in new["drawbacks"]]
     infos += [f"Drawback no longer applies: {z}" for z in a.get("drawbacks", []) if z not in new["drawbacks"]]
     infos += _fc_compare_mods(new["mods"], a.get("mods", []))
@@ -783,7 +816,7 @@ def charm_count(equip: dict, char: dict) -> dict:
     sources = [{"kind": "gear", "name": SLOT_LABEL[s], "n": n} for s in GEAR_SLOTS if (n := values(equip.get(s)).get("charm_slots"))]
     other = [{"kind": "passive", "name": name, "n": known[name]} for name in allocated if known.get(name)]
     for it in filter(None, (equip.get(s) for s in GEAR_SLOTS)):  # instilled: the notable stands on the amulet
-        for line in (clean(z) for m in it["mods"] for z in m["lines"]):
+        for line in map(clean, [z for m in it["mods"] for z in m["lines"]] or it["other"]):  # Ctrl+C without Alt: no header line, as in values()
             name = line.removeprefix("Allocates ")
             if name != line and known.get(name) and name not in allocated:
                 other.append({"kind": "passive", "name": name, "n": known[name]})
@@ -810,11 +843,11 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
         old = charm_values(old_item) if old_item else None
         a = old or {}
         deltas, warn, infos = [], [], []
-        _fc_delta(deltas, "duration", "Duration", a.get("duration"), new["duration"], " s")
-        _fc_delta(deltas, "cost", "Charges per use", a.get("cost"), new["cost"], lower_is_better=True)
-        _fc_delta(deltas, "max", "Max. charges", a.get("max"), new["max"])
-        _fc_delta(deltas, "uses", "Uses (full)", a.get("uses"), new["uses"])
-        _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s"), new["charges_per_s"])
+        _fc_delta(deltas, "duration", "Duration", a.get("duration", 0), new["duration"], " s")
+        _fc_delta(deltas, "cost", "Charges per use", a.get("cost", 0), new["cost"], lower_is_better=True)
+        _fc_delta(deltas, "max", "Max. charges", a.get("max", 0), new["max"])
+        _fc_delta(deltas, "uses", "Uses (full)", a.get("uses", 0), new["uses"])
+        _fc_delta(deltas, "charges_per_s", "Charges per second", a.get("charges_per_s", 0), new["charges_per_s"])
         if old and a.get("type") != new["type"]:
             infos.append(f"Different charm: {a.get('type')} → {new['type']} (different effect, values only partly comparable)")
             infos.append(f"New effect: {'; '.join(new['effect']) or '–'} · so far: {'; '.join(a.get('effect', [])) or '–'}")
@@ -895,18 +928,18 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     for k, label, unit in DELTA_KEYS:
         a, b = before["total"].get(k, 0), after["total"].get(k, 0)
         if round(b - a, 2) != 0:
-            deltas.append({"key": k, "label": label, "before": a, "after": b,
+            deltas.append({"key": k, "label": label.format(life_per_str()), "before": a, "after": b,
                            "delta": round(b - a, 2), "unit": unit})
     resi = []
     for act_key, act in (("resi", before["act"]), ("resi_next", before["act"] + 1)):
-        for e in ELEMENTS:
+        for e in ELEMENTS if act <= LAST_ACT else ():
             a, b = before[act_key][e]["value"], after[act_key][e]["value"]
             ua, ub = before[act_key][e]["uncapped"], after[act_key][e]["uncapped"]
             if ua != ub:
                 resi.append({"act": act, "element": e, "name": ELEM_NAME[e], "before": a, "after": b,
                              "uncapped_before": ua, "uncapped_after": ub})
     warn, blocked = [], []  # blocked: the same as data, for the short answer above the comparison
-    old_ok = {(x["slot"], x["attr"]) for x in before["requirements"] if x["ok"]}
+    old_ok = {need_of(x) for x in before["requirements"] if x["ok"]}
     for x in after["requirements"]:
         if x["ok"]:
             continue
@@ -915,7 +948,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
                 warn.append(f"Requires level {x['needs']} (you: {level}).")
             else:
                 warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would only have {x['has']}.")
-        elif (x["slot"], x["attr"]) in old_ok:
+        elif need_of(x) in old_ok:
             warn.append(f"{ATTR_NAME[x['attr']]} trap: {set_label(n, x['slot'])} ({x['name']}) requires "
                         f"{x['needs']}, you would only have {x['has']} left.")
         else:
@@ -924,7 +957,7 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     c_before, c_after = charm_count(now, char), charm_count(new, char)  # not only belts: runes, idols and instilled amulets give slots as well
     slots_new = max(0, c_before["count"] + c_after["found"] - c_before["found"])
     if slots_new < c_before["count"] and c_before["worn"] > slots_new:
-        warn.append(f"Only {slots_new} charm slots, you are using {c_before['worn']} charms.")
+        warn.append(f"Charm slots: only {slots_new}, you are using {c_before['worn']} charms.")
     w_before, w_after = more_total(now), more_total(new)
     more = [{"label": k.replace("#", "x"), "before": w_before.get(k, [0] * len(w_after.get(k, [0]))),
              "after": w_after.get(k, [0] * len(w_before.get(k, [0])))}
@@ -975,7 +1008,7 @@ def comparison_text(item: dict, v: dict, together: list[dict] | None = None) -> 
             for x in var["more"]:
                 out.append(f"    {x['label']}: {fmt(x['before'])} -> {fmt(x['after'])}")
         for r in var["resi"]:
-            out.append(f"  {r['name']} Resistance in Act {r['act']}: {r['before']} -> {r['after']} "
+            out.append(f"  {r['name']} Resistance {in_act(r['act'])}: {r['before']} -> {r['after']} "
                        f"(uncapped {r['uncapped_before']} -> {r['uncapped_after']})")
         for w in var["warnings"]:
             out.append(f"  WARNING: {w}")

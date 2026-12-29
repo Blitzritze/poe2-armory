@@ -26,24 +26,26 @@ function aiState(k) {
   $('#ai-progress').innerHTML = l.running ? `<span class="thinking">${esc(LS(l.text))}</span><div class="ai-progress"><i style="width:${l.percent || 0}%"></i></div>`
     : l.error ? `<span class="error">${esc(LS(l.error))}</span>` : l.text ? `<span class="quiet">${esc(LS(l.text))}</span>`
     : k.missing ? `<span class="warning">${esc(LS(k.missing))}</span>` : '';
-  if (AI.wasRunning && !l.running) loadAi();
+  if (AI.wasRunning && !l.running) { AI.models.ollama = null; aiMessage(''); loadAi(); }  // with the model that has just been downloaded
   AI.wasRunning = !!l.running;
 }
 
-async function loadAi(fresh) {
-  const first = !AI.d && !fresh;
+async function loadAi(saved) {
+  const first = !AI.d && !saved;
+  const use = d => { AI.d = d; AI.shown = AI.shown || d.provider; renderAi(); if (first) aiMessage(''); };
   if (first) aiMessage(L('One moment'), 'thinking'); // asking all programs on this PC takes a second or two
   try {
-    AI.d = fresh || await api('/api/ai');
-    AI.shown = AI.shown || AI.d.provider;
-    renderAi();
-    if (first) aiMessage('');
+    await (saved ? justSaved(loadAi, saved, use) : newest(loadAi, api('/api/ai'), use));
+    return true;
   } catch (e) { aiMessage(e.message, 'error'); }
 }
 const aiMessage = (t, cls = 'quiet') => { $('#ai-message').innerHTML = t ? `<span class="${cls}">${esc(t)}</span>` : ''; };
 async function aiDo(data, ok) {
   aiMessage(L('One moment'), 'thinking');
-  try { await loadAi(await api('/api/ai', { provider: AI.shown, ...data })); aiMessage(ok || '', 'good'); poll(true); return true; } catch (e) { aiMessage(e.message, 'error'); return false; }
+  if (!await loadAi(api('/api/ai', { provider: AI.shown, ...data }))) return false;
+  aiMessage(ok || '', 'good');
+  poll(true);
+  return true;
 }
 
 const aiImages = b => b === true ? L(' · reads images') : b === false ? L(' · no images') : '';
@@ -80,7 +82,7 @@ function aiOllama(a) {
   const o = AI.d.ollama, l = AI.models.ollama || [];
   let h = '';
   if (!o.installed && !o.running) {
-    h += L('<div class="note">Ollama is not installed. It is free: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>. Then continue here.</div>');
+    h += L('<div class="note">Ollama is not installed. It is free: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>. Then continue here.</div>') + `<div class="ai-row"><button class="button small" data-ai="ollama_check">${L('Check again')}</button></div>`;
   } else if (!o.running) {
     h += L('<div class="ai-row"><button class="button small gold" data-ai="start_ollama">Start Ollama</button><span class="quiet">installed, not running right now</span></div>');
   } else {
@@ -153,7 +155,7 @@ $('#ai-provider').addEventListener('change', e => { AI.shown = e.target.value; a
 $('#ai-fields').addEventListener('change', async e => {
   const v = e.target.value.trim();
   if (e.target.id === 'ai-model' && v) await aiDo({ action: 'model', model: v }, L`Model saved: ${v}`);
-  else if (e.target.id === 'ai-answers') await aiDo({ action: 'answers_english', on: e.target.checked }, L('Applies from the next request on, for all profiles.'));
+  else if (e.target.id === 'ai-answers') { if (!await aiDo({ action: 'answers_english', on: e.target.checked }, L('Applies from the next request on, for all profiles.'))) e.target.checked = !e.target.checked; }
   else if (e.target.id === 'ai-context') await aiDo({ action: 'context', context: +v }, L('Context length saved.'));
   else if (e.target.id === 'ai-url' && v) { AI.models.own = null; await aiDo({ action: 'url', url: v }, L('Address saved.')); }
 });
@@ -172,12 +174,14 @@ const aiClick = async e => {
     else if (what === 'subscription_sign_in') { AI.models[AI.shown] = null; await aiDo({ action: what }, L('Sign in in the new window, then click “Check again”.')); }
     else if (what === 'subscription_check') await aiDo({ action: what }, '');
     else if (what === 'models') { aiMessage(L('Loading models'), 'thinking'); if (await loadAiModels()) aiMessage(''); }
+    else if (what === 'ollama_check') { aiMessage(L('One moment'), 'thinking'); if (await loadAi()) aiMessage(''); }
     else if (what === 'start_ollama') { AI.models.ollama = null; if (await aiDo({ action: what }, L('Ollama is running.'))) await loadAiModels(); }
     else if (what === 'pull_ollama') {
       const m = b.dataset.model || $('#ai-ollama-name').value.trim();
       if (!m) return aiMessage(L('Please enter a model name.'), 'warning');
-      AI.models.ollama = null; await aiDo({ action: what, model: m }, L('The download is running, you can keep playing.'));
-    } else if (what === 'test') await aiDo({ action: what, provider: AI.d.provider }, '');
+      AI.models.ollama = null;
+      if (await aiDo({ action: what, model: m }, L('The download is running, you can keep playing.'))) AI.wasRunning = true;  // both can fail before the page asks the next time
+    } else if (what === 'test') { if (await aiDo({ action: what, provider: AI.d.provider }, '')) AI.wasRunning = true; }
     else if (what === 'use') await aiDo({ action: what }, L('Applies from the next request on, for all profiles.'));
   } finally { b.disabled = false; }
 };

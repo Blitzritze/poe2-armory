@@ -213,7 +213,7 @@ window.introState = j => {
   if (!j) return;
   INTRO.state = j;
   const hints = $('[data-intro-hints]');
-  if (hints && hints !== document.activeElement) hints.checked = j.hints;
+  if (hints) hints.checked = j.hints;
   if (INTRO.dialog || TOUR || !document.hasFocus() || document.querySelector('dialog[open], body.setup-open')) return;  // only in the window somebody is working in, browser and overlay can both be open
   if (j.tour) window.introOffer();
   else if (introNew().length) {
@@ -246,6 +246,7 @@ window.introOffer = async before => {
 if (TOUR) {
   const wait = document.createElement('dialog');
   wait.className = 'ask';
+  wait.setAttribute('aria-label', L('One moment …'));
   wait.innerHTML = `<div class="window"><h3>${L('One moment …')}</h3><p id="intro-wait"></p><progress max="100"></progress><div class="button-group"><button type="button" class="button" value="go" hidden>${L('Start anyway')}</button><button type="button" class="button" value="end">${L('Not now')}</button></div></div>`;
   let here = false, go = false;
   const begin = () => {

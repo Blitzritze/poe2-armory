@@ -34,8 +34,8 @@ WAYSTONE_RULES = [
     (r"Elemental Ailment Application|chance to (Poison|inflict Bleeding) on Hit", "yellow", "enemies inflict ailments more easily"),
     (r"reduced Flask Charges", "yellow", "flasks gain charges more slowly"),
 ]
-WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Rare Monsters", "Magic Monsters",
-                    "Waystone Drop Chance", "Revives Available", "Waystone Tier")
+WAYSTONE_BONUSES = ("Item Quantity", "Item Rarity", "Monster Pack Size", "Pack Size", "Rare Monsters", "Magic Monsters", "Monster Rarity",
+                    "Monster Effectiveness", "Monster Level", "Waystone Drop Chance", "Revives Available", "Waystone Tier")
 
 
 def rules(focus: list[str] | None = None) -> list[tuple]:
@@ -59,14 +59,14 @@ def waystone_check(item: dict, focus: list[str] | None = None) -> dict:
     lines = text.split("\n")
     for z in lines:
         z = re.sub(r"\s*\((augmented|implicit|rune|desecrated|fractured|crafted|enchant)\)$", "", z.strip())
-        if not z or z.startswith(("Item Class", "Rarity", "--------", "{", "Item Level", "Requires", "Waystone (")):
+        if not z or z.startswith(("Item Class", "Rarity", "--------", "{", "Item Level", "Requires", "Waystone (", "Note:")):
             continue
         b = re.match(r"^(" + "|".join(WAYSTONE_BONUSES) + r"):\s*(.+)$", z)
         if b:
             bonuses[b.group(1)] = b.group(2)
             continue
-        if (not re.search(r"\d|Monsters|Players|Area|Map", z) or z in (item.get("name"), item.get("base"))
-                or z.endswith(".") or z in ("Corrupted", "Unidentified")):
+        if (not re.search(r"\d|Monsters|Players|Area|Map|Abyss", z) or z in (item.get("name"), item.get("base"))
+                or z.endswith(".") or z == "Corrupted" or z.startswith("Unidentified")):
             continue
         level, reason = None, None
         for r in rules(focus):
@@ -92,13 +92,19 @@ def waystone_short(w: dict) -> str:
 
 # --- Map tracker -----------------------------------------------------------------------------------
 
+# What the data of the game call a map: “MapBurialBog”, but not The Realmgate and the hideout of act 4, and also “Conquerors_Prison_Endgame”,
+# Kalguuran Tomb and Crux of Nothingness. The four left out here are no maps
+_MAP = re.compile(r"Map(?!LeaguePortal$|HideoutShoreline_Claimable$)[A-Z_]"
+                  r"|Conquerors_(?!Karui_Defence|Village_Defence|WaterTemple|Ziggurat)\w+_Endgame|(Expedition|Ritual)LeagueBoss$")
+
+
 def is_map(area_id: str) -> bool:
-    """Map areas have IDs such as “MapBurialBog” in the log (campaign: “G3_6_1”, hideout: “Hideout…”)."""
-    return bool(re.match(r"^Map[A-Z_]", area_id or ""))
+    """Is it a map? The IDs of areas are in the log (campaign: “G3_6_1”, hideout: “Hideout…”)."""
+    return bool(_MAP.match(area_id or ""))
 
 
 def new_map(d: dict, area_id: str, level: int, stamp: str, seed: str = "") -> dict:
-    name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", area_id[3:]).replace("_", " ").strip()
+    name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", re.sub(r"^(Map|Conquerors_)|(_Endgame|LeagueBoss).*$", "", area_id)).replace("_", " ").strip()
     run = {"id": area_id, "seed": seed, "name": name, "level": level, "start": stamp, "end": stamp, "seconds": 0,
            "deaths": 0, "items": []}
     d.setdefault("runs", []).append(run)

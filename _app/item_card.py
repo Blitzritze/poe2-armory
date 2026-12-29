@@ -6,16 +6,27 @@ from __future__ import annotations
 import poeitem
 
 PARTS = {"dps_phys", "dps_ele", "dps_chaos"}  # already in the total
-SPELLS = {"lvl_all", "lvl_phys", "spell_more", "spell_inc", "extra_lightning", "extra_cold", "extra_fire", "cast_speed", "crit_spell"}
-FIRST = ["dps", "life_eq", "es", "ms", "spirit", "armour", "evasion"]  # these come first, the others as in the comparison
+WEAPON = {"dps", "aps", "crit_weapon"}
+SPELLS = {"lvl_all", "lvl_phys", "spell_more", "spell_inc", "cast_speed", "crit_spell"}
+EXTRA = {"extra_lightning", "extra_cold", "extra_fire", "extra_chaos", "extra_physical"}  # of all damage, also of attacks
+FIRST = ["dps", "life_eq", "es", "ward", "ms", "spirit", "armour", "evasion"]  # these come first, the others as in the comparison
 
 
-def variant(va: dict, act: int, attacks_only: bool = False, most: int = 8) -> dict:
+def unused(focus: list[str]) -> set[str]:
+    """Values that do nothing for the build. The weapon is for attacks, extra damage for all hits of the character, and neither for those of its minions."""
+    if not focus:
+        return set()
+    if "spells" in focus:
+        return set() if "attacks" in focus else WEAPON
+    return SPELLS | (EXTRA | WEAPON if "minions" in focus and "attacks" not in focus and "totems" not in focus else set())
+
+
+def variant(va: dict, act: int, skip: set[str] = frozenset(), most: int = 8) -> dict:
     """One possible slot: what gets better, what gets worse, resistances now and in the next act."""
     keys = [d["key"] for d in va["deltas"]]
     place = lambda d: FIRST.index(d["key"]) if d["key"] in FIRST else len(FIRST) + keys.index(d["key"])  # noqa: E731
     rows = [{"label": d["label"], "before": d["before"], "after": d["after"], "unit": d["unit"], "good": (d["after"] > d["before"]) != bool(d.get("lower_is_better"))}
-            for d in sorted(va["deltas"], key=place) if d["key"] not in PARTS and not (attacks_only and d["key"] in SPELLS)]
+            for d in sorted(va["deltas"], key=place) if d["key"] not in PARTS and d["key"] not in skip]
     resi: dict[str, dict] = {}
     for r in va["resi"]:
         e = resi.setdefault(r["element"], {"element": r["element"]})
@@ -29,11 +40,10 @@ def variant(va: dict, act: int, attacks_only: bool = False, most: int = 8) -> di
 
 def content(item: dict, comparison: dict | None, act: int, *, focus: list[str] = (), tag: str = "", target: str = "", waystone: dict | None = None) -> dict:
     """What the card shows. tag: vendor item or price. target: where the item has gone."""
-    attacks_only = bool(focus) and "spells" not in focus
     variants = [v for v in (comparison or {}).get("variants") or [] if not v.get("also")]  # what else it could replace is in the loot tab
     few = len(variants) > 2
     card = {"name": item["name"], "base": item["base"] if item["base"] != item["name"] else "", "class": item["class"], "rarity": item["rarity"], "tag": tag, "target": target,
-            "act": act, "notes": (comparison or {}).get("notes") or [], "variants": [variant(v, act, attacks_only, 3 if few else 8) for v in variants[:3]]}
+            "act": act, "notes": (comparison or {}).get("notes") or [], "variants": [variant(v, act, unused(focus), 3 if few else 8) for v in variants[:3]]}
     if waystone:
         mods = {level: [m["text"] for m in waystone["mods"] if m["level"] == level] for level in ("red", "yellow")}
         card["waystone"] = {"tier": waystone["tier"], "verdict": waystone["verdict"], **mods}

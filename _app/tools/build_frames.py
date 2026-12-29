@@ -57,7 +57,7 @@ class Surface:
         return np.hypot(self.x - x0 - t * dx, self.y - y0 - t * dy)
 
     def gothic_arch(self, x0, y0, x1, y1, tip=.62):
-        """Gothic arch: straight at the bottom, two circles at the top. spitze: larger = flatter."""
+        """Gothic arch: straight at the bottom, two circles at the top. tip: larger = flatter."""
         b = x1 - x0
         r = b * (tip + .28)
         high = np.sqrt(max(r * r - (r - b / 2) ** 2, 1))
@@ -252,12 +252,12 @@ def stash(tab: dict) -> None:
         zx, zy = f.x / 38, f.y / 33
         hexa = np.abs(((zx + np.floor(zy) % 2 * .5) % 1) - .5) + np.abs((zy % 1) - .5) * .7
         f.height += np.where(d > 14, np.clip((hexa - .42) * 7, 0, 1) * -1.5, 0)
-    d = recesses(f, [s for s in tab["slots"] if s["kind"] != "zelle"])  # recess with a fine ledge around the slots
+    d = recesses(f, [s for s in tab["slots"] if s["kind"] != "cell"])  # recess with a fine ledge around the slots
     f.deepen(d, 3.4, 1.4)
     f.ledge(d, 1.7, 2.4, [c * 1.25 for c in stone], .25)
     f.colour *= (1 - .34 / (1 + np.exp(np.clip(d, -30, 30))))[..., None]
     if tab["id"] == "breach-wombgifts":
-        z = [s for s in tab["slots"] if s["kind"] == "zelle"]
+        z = [s for s in tab["slots"] if s["kind"] == "cell"]
         d = f.rectangle(min(s["x"] for s in z) / 100 * b - 4, min(s["y"] for s in z) / 100 * h - 4,
                         max(s["x"] + s["w"] for s in z) / 100 * b + 4, max(s["y"] + s["h"] for s in z) / 100 * h + 4, 3)
         f.ledge(d, 2.4, 3, (104, 140, 40), .6); f.glow_at(np.exp(-(d / 7) ** 2) * .22, accent)
@@ -344,7 +344,7 @@ def pillar(f: Surface, x, y0, y1, width) -> None:
 
 
 def slab(f: Surface, x0, y0, x1, y1, pointed=0, low=5.5) -> None:
-    """Recessed row. spitz: -1 left, 1 right with an arched end, 2 on both sides."""
+    """Recessed row. pointed: -1 left, 1 right with an arched end, 2 on both sides."""
     d = f.rectangle(x0, y0, x1, y1, 3)
     h = y1 - y0
     for s, x in ((-1, x0), (1, x1)):

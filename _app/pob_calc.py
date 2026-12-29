@@ -9,6 +9,7 @@ The damage is the one of the skill window of the game: a hit with full Life and 
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import ctypes
 import functools
@@ -27,9 +28,11 @@ import urllib.request
 import zlib
 from pathlib import Path
 
+import gamedata
 import network
 import pob_code
 import poeitem
+import self_test
 import updates
 
 WORKER = Path(__file__).resolve().parent / "path_of_building" / "worker.py"
@@ -202,7 +205,7 @@ class Process:
             if line is None:
                 code = self.process.wait()
                 self._close()
-                raise Gone(f"the process has ended with code {code}: {''.join(self.errors)[-300:].strip()}")
+                raise Gone(f"the process has ended with code {code}: {self_test.end_of(''.join(self.errors), 300)}")
             d = json.loads(line)
             if d.get("id") == number:
                 if "error" in d:
@@ -282,8 +285,8 @@ def build(c: dict, gear: dict[str, str], enemy: str) -> str:
     given, choices = rewards(c["quests"])
     overrides = f'<AttributeOverride strNodes="{at["str"]}" dexNodes="{at["dex"]}" intNodes="{at["int"]}"/>' + "".join(f'<VariantOverride nodeId="{n}" effectId="{e}"/>' for n, e in choices)
     groups = "".join('<Skill enabled="true" includeInFullDPS="false" mainActiveSkill="1">' + "".join(
-        f'<Gem nameSpec="{_text(n)}" level="{int(lv)}" quality="{int(q)}" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"/>'
-        for n, lv, q in [(s["name"], s.get("level") or 1, s.get("quality") or 0), *((x, 1, 0) for x in s["supports"])]) + "</Skill>" for s in c["skills"])
+        f'<Gem nameSpec="{_text(n)}" level="{int(lv)}" quality="{int(q)}" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"{' corrupted="true"' if corrupted else ""}/>'
+        for n, lv, q, corrupted in [(s["name"], s.get("level") or 1, s.get("quality") or 0, s.get("corrupted")), *((x, 1, 0, False) for x in s["supports"])]) + "</Skill>" for s in c["skills"])
     settings = f'<Input name="resistancePenalty" number="{int(c["penalty"])}"/><Input name="enemyIsBoss" string="{enemy if enemy in ENEMIES else "None"}"/>'
     settings += "".join(f'<Input name="condition{x}" boolean="true"/>' for x in ("FullLife", "FullMana", "HighMana"))  # as when you look at the skill window of the game
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2>\n<Build targetVersion="0_1" viewMode="ITEMS" level="{int(c["level"])}" className="{_text(c["class"]["name"])}" '
@@ -307,30 +310,52 @@ def _words(line: str) -> str:
     return re.sub(r"[+-]?\d+(?:[.,]\d+)?", "#", _row(line)).lower()
 
 
+def _rounded_apart(text: str, there: dict | None) -> int:
+    """With “increased effect of Socketed Augment Items” the game rounds down every rune, the program all with the same stat together. How many of them can make a number larger there by one. That is only if it knows them."""
+    runes = (there or {}).get("runes") or []
+    if len(runes) < 2 or "effect of Socketed" not in text:
+        return 0
+    lines = [x for x in there["lines"].get("runeModLines", []) if not x.startswith("Bonded:")]
+    page = gamedata.page_for(poeitem.parse(text) or {})  # a rune can have two lines, then there are as many lines as runes although two of them share one
+    known = gamedata.runes_for(page) if page else {}
+    stats = collections.Counter(k for r in runes for k in {_words(z) for z in known.get(r, r).split(" / ") if not z.startswith("Bonded:")})
+    return max(0, len(runes) - len(lines), max(stats.values()) - 1)
+
+
+WHOLE_ITEM = "the whole item"
+
+
 def item_problems(text: str, there: dict | None) -> list[str]:
     """What the game says on the item and Path of Building 2 does not have, or has with another number. An older version can lose a whole weapon without a message."""
     item = poeitem.parse(text)
     if not item:
         return []
     if not there or not there.get("base"):
-        return ["the whole item"]
+        return [WHOLE_ITEM]
     theirs = [y for lines in there["lines"].values() for x in lines for y in x.split("\n")]
     exact, similar = {x.lower() for x in theirs}, " / ".join(map(_words, theirs))
     rows = [x for m in item["mods"] for x in map(_row, m["lines"]) if not _STATE.match(x)]
     bad = [x for x in rows if x.lower() not in exact] + [x for x in map(_row, item["runes"]) if not _STATE.match(x) and _words(x) not in similar]
-    names = {"Armour": "armour", "Evasion Rating": "evasion", "Energy Shield": "energy_shield", "Critical Hit Chance": "crit"}
+    names = {"Armour": ("armour",), "Evasion Rating": ("evasion",), "Energy Shield": ("energy_shield",), "Critical Hit Chance": ("crit",), "Physical Damage": ("physical_min", "physical_max")}
+    runes, more = [z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")], _rounded_apart(item["text"], there)
     for label, value in item["properties"]:
-        if label in names and round(there.get(names[label]) or 0, 2) != round(poeitem._num(value), 2):
-            bad.append(f"{label}: {value}")
-        elif label == "Attacks per Second" and abs((there.get("attacks") or 0) - poeitem._num(value)) > .011:  # the game cuts the time of an attack to whole milliseconds
-            bad.append(f"{label}: {value}")
-        elif label == "Physical Damage" and [there.get("physical_min"), there.get("physical_max")] != [int(x) for x in re.findall(r"\d+", value)[:2]]:
+        if label in names:
+            shown, theirs = [poeitem._decimal(x) for x in re.findall(r"\d+(?:[.,]\d+)?", value)[:len(names[label])]], [round(there.get(k) or 0, 2) for k in names[label]]
+            if shown != theirs and not (more and _same_base(item, label, shown, theirs, runes)):
+                bad.append(f"{label}: {value}")
+        elif label == "Attacks per Second" and abs((there.get("attacks") or 0) - poeitem._num(value)) > .011 + more * poeitem._num(value) / 100:  # the game cuts the time of an attack to whole milliseconds
             bad.append(f"{label}: {value}")
     # Equal runes are one line in one of the programs and two in the other, so their numbers are added up
     sums = lambda lines: {k: sum(float(x) for z in lines if _words(z) == k for x in re.findall(r"\d+(?:\.\d+)?", _row(z))) for k in map(_words, lines)}  # noqa: E731
-    have = sums([z for z in there["lines"].get("runeModLines", []) if not z.startswith("Bonded:")])
-    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and round(have[k], 2) != round(v, 2)]
+    have = sums(runes)
+    bad += [next(_row(z) for z in item["runes"] if _words(z) == k) for k, v in sums(item["runes"]).items() if k in have and not -.005 < have[k] - v < more * k.count("#") * (.1 if v % 1 else 1) + .005]
     return list(dict.fromkeys(bad))
+
+
+def _same_base(item: dict, label: str, shown: list[float], theirs: list[float], runes: list[str]) -> bool:
+    """Whether a value differs only because of the numbers of the runes: without them the base has the same one, both programs show it rounded."""
+    here, there = (poeitem.base_values({**item, "runes": r, "properties": [(label, "-".join(map(str, v)))]}).get(label) for r, v in ((item["runes"], shown), (runes, theirs)))
+    return bool(here and there) and all(abs(a - b) <= 1 for a, b in zip(here, there))
 
 
 def not_counted(there: dict) -> list[str]:
@@ -350,12 +375,12 @@ def missing_parts(c: dict, answer: dict) -> list[str]:
     return problems
 
 
-def different(sync: dict, stats: dict) -> list[str]:
-    """Everything the game shows in the character panel and Path of Building 2 calculates differently."""
+def different(sync: dict, stats: dict, more: int = 0) -> list[str]:
+    """Everything the game shows in the character panel and Path of Building 2 calculates differently. more: runes that are rounded in another way there (_rounded_apart), each can make a value one point or one percent larger."""
     pairs, problems = [(label, sync.get(k), stats.get(v)) for k, (label, v) in IN_GAME.items()], []
     pairs += [(f"{e.title()} Resistance", v, stats.get(f"{e.title()}ResistTotal")) for e, v in (sync.get("resi_uncapped") or {}).items()]
     for label, a, b in pairs:
-        if a is not None and (not isinstance(b, (int, float)) or abs(b - a) > 1):
+        if a is not None and (not isinstance(b, (int, float)) or not -1 <= b - a <= 1 + more * max(1, a / 100)):
             problems.append(f"{label}: {a} in the game, {round(b) if isinstance(b, (int, float)) else '?'} in Path of Building 2")
     return problems
 
@@ -636,13 +661,18 @@ class Calculator:
             for (key, kind, what), r in self.results.items():
                 if key in results and not r.get("problems"):
                     results[key].append((kind, what, r))
-        # one after the other, so that the page never has to wait for all of it
-        parts = [f"{json.dumps(k)}: {json.dumps({'character': known[k], 'results': results[k]}, ensure_ascii=False)}" for k in keys]
-        data = gzip.compress(f'{{"code": {json.dumps(_code())}, "characters": {{{", ".join(parts)}}}}}'.encode(), 1)
         new = self.file.with_name(self.file.name + ".new")
         try:
             self.file.parent.mkdir(parents=True, exist_ok=True)
-            new.write_bytes(data)
+            # one after the other: the page never has to wait for all of it, and there is never one text with thousands of results in memory
+            with gzip.open(new, "wt", 1, encoding="utf-8") as f:
+                f.write(f'{{"code": {json.dumps(_code())}, "characters": {{')
+                for n, k in enumerate(keys):
+                    f.write(f'{", " if n else ""}{json.dumps(k)}: {{"character": {json.dumps(known[k], ensure_ascii=False)}, "results": [')
+                    for m, r in enumerate(results[k]):
+                        f.write((", " if m else "") + json.dumps(r, ensure_ascii=False))
+                    f.write("]}")
+                f.write("}}")
             with self.lock:
                 if forgotten == self.forgotten:
                     os.replace(new, self.file)
@@ -726,6 +756,8 @@ class Calculator:
             return self.loaded[1]
         self.loaded = None
         answer = self.process.ask("load", xml)
+        if answer.get("items") == []:  # who wears nothing: an empty table of Lua arrives as a list
+            answer["items"] = {}
         self.loaded = (xml, answer)
         return answer
 
@@ -766,8 +798,9 @@ class Calculator:
         return {"skills": skills, "defence": defence_changes(*stats), "not_counted": not_counted(item)}
 
     def _nodes(self, asked: Asked, known: dict, ids: tuple[str, ...]) -> dict:
-        there = {n: [k.partition(":")[0] for k in ids if k.partition(":")[2] in ("", str(n))] for n in known["sets"]}
-        answers, c = {n: self.process.ask("nodes", n, ",".join(x)) if x else {"stats": known["stats_of"].get(n, known["stats"]), "skills": known["sets"][n]} for n, x in there.items()}, asked.character
+        """ids: “123”, “-123” to take it away, “123:2” if it only counts in weapon set 2. An aura of set 2 with it is there in the other sets as well, and one of set 1 does not get it."""
+        c = asked.character
+        answers = {n: self.process.ask("nodes", n, ",".join(ids)) if ids else {"stats": known["stats_of"].get(n, known["stats"]), "skills": known["sets"][n]} for n in known["sets"]}
         stats, each = next(iter(answers.values()))["stats"], {n: a["stats"] for n, a in answers.items()}
         if any(a.get("grants") for a in answers.values()):  # a skill comes or goes with them
             nodes = {k: s for k, s in c["tree"]["nodes"].items() if f"-{k}" not in ids} | {k: f"set{n}" if n else "main" for k, _, n in (x.partition(":") for x in ids) if not k.startswith("-")}
@@ -802,7 +835,7 @@ class Calculator:
             if not there and slot in poeitem.CHARM_SLOTS[3:]:
                 continue  # it always keeps the first three, and takes off the others above the slots it counts. No number changes, it only counts charms that are switched on
             if bad := item_problems(text, there):
-                problems.append(f"{poeitem.SLOT_LABEL[slot]}: Path of Building 2 does not have “{'” and “'.join(bad[:3])}”.")
+                problems.append(f"{poeitem.SLOT_LABEL[slot]}: Path of Building 2 does not have “{'; '.join(bad[:3])}”.")
         problems += missing_parts(c, answer)
         unknown = {g["name"] for x in answer["groups"] if not x.get("source") for g in x["gems"] if not g["known"]}
         if unknown:
@@ -830,10 +863,11 @@ class Calculator:
         # The panel can be older than the gear. Then the character as it was at that time is compared, see server.py
         if c["sync"]["penalty"] != c["penalty"]:
             answer = self._load(folder, build({**c, "penalty": c["sync"]["penalty"]}, gear, enemy))
-        wrong = different(c["sync"], answer["stats"])
+        more = lambda gear, answer: sum(_rounded_apart(text, answer["items"].get(SLOTS[slot])) for slot, text in worn(gear).items())  # noqa: E731
+        wrong = different(c["sync"], answer["stats"], more(gear, answer))
         if wrong and c.get("then"):
             then = self._load(folder, build(c["then"]["character"], c["then"]["gear"], enemy))
-            out["same_since"], wrong = c["sync"].get("time"), different(c["sync"], then["stats"])
+            out["same_since"], wrong = c["sync"].get("time"), different(c["sync"], then["stats"], more(c["then"]["gear"], then))
         problems += wrong
         if not problems and c.get("next_penalty") is not None:
             out["next"] = self._load(folder, build({**c, "penalty": c["next_penalty"]}, gear, enemy))["stats"]

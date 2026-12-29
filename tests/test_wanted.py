@@ -1,5 +1,6 @@
 """What to look for: the modifiers that would help most. Run: python -m unittest discover tests"""
 import json
+import random
 import re
 import sys
 import time
@@ -13,6 +14,7 @@ import gamedata  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
 import wanted  # noqa: E402
+import test_page  # noqa: E402
 from test_pob_calc import WithApp  # noqa: E402
 
 GLOVES = next(d["text"] for d in json.loads((ROOT / "tests/demo/Briarwen/kept.json").read_text(encoding="utf-8"))["items"] if "Entropy Vise" in d["text"])
@@ -77,7 +79,7 @@ class Modifiers(unittest.TestCase):
 
     def test_what_the_item_has(self):
         """The same group is not the same modifier: a staff with levels for physical spells has none for all spells, and it cannot get them as well."""
-        mod = lambda text, kind="prefix", groups=("Levels",): {"kind": kind, "lines": [text], "info": groups and {"groups": list(groups)}}  # noqa: E731
+        mod = lambda text, kind="prefix", groups=("Levels",): {"kind": kind, "lines": [text], "groups": groups and kind != "implicit" and list(groups)}  # noqa: E731
         own, groups = wanted.worn({"mods": [mod("+2 to Level of all Physical Spell Skills"), mod("+5 to Strength", "implicit"), mod("Unknown", groups=None)]})
         key = lambda text: (("Levels",), gamedata._template(text))  # noqa: E731
         self.assertEqual(own.get(key("+3 to Level of all Physical Spell Skills")), "+2 to Level of all Physical Spell Skills")
@@ -160,6 +162,18 @@ class Answer(WithApp):
             self.assertEqual(set(s["first"]), {"", "survive", "Entangle"})
             self.assertFalse(any(s["rows"][f["row"]]["taken"] for f in s["first"].values() if f))
 
+    def test_what_the_item_adds_to_its_runes_belongs_to_its_modifiers(self):
+        """“60% increased effect of Socketed Augment Items” makes 14% of a rune 22%. The bare item has the 14% again."""
+        text = "\n".join(["Item Class: Boots", "Rarity: Rare", "Test Stride", "Rough Greaves", "--------", "Sockets: S S", "--------", "+22% to Cold Resistance (rune)", "--------",
+                          '{ Prefix Modifier "Virile" (Tier: 1) }', "+15 to maximum Life", '{ Suffix Modifier "of Horror" (Tier: 1) }', "60% increased effect of Socketed Augment Items"])
+        known, asked = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}, []
+        mod = {"kind": "prefix", "name": "Teal", "groups": ["Mana"], "text": "+(20-29) to maximum Mana", "level": 1}
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {}, "pending": 0})), mock.patch.object(server, "pob_choices", lambda *_: []), mock.patch.object(gamedata, "data", lambda: {"pages": {"x": {}}}), \
+                mock.patch.object(server, "read_gear", lambda: ({"boots": poeitem.parse(text)}, {"boots": text})), mock.patch.object(wanted, "possible", lambda item, level: [mod]), \
+                mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what: asked.append(poeitem.parse(what[1]))):
+            server.pob_wanted()
+        self.assertEqual([([z for m in i["mods"] for z in m["lines"]], i["runes"]) for i in asked], [([], ["+14% to Cold Resistance"]), (["+24 to maximum Mana"], ["+14% to Cold Resistance"])])
+
     def test_a_higher_limit_helps_with_the_rest_of_the_item(self):
         """The ring itself fills the resistance up. Without its modifiers a higher limit changes nothing, so it is not in the list, but it is the only thing that helps against the next death."""
         ring = 'Item Class: Rings\nRarity: Rare\nTest Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n{ Suffix Modifier "of the Volcano" (Tier: 1) — Elemental, Fire, Resistance }\n+45(41-45)% to Fire Resistance'
@@ -186,6 +200,24 @@ class Answer(WithApp):
 
     def test_switched_off(self):
         self.assertEqual(server.pob_wanted(), {"pob": None, "pending": 0})
+
+
+class SmallEffects(test_page.Page):
+    def test_what_does_not_help_has_no_number(self):
+        """The page counted Mana more than the server does, the best skill instead of the average, and nothing that gets worse. So “Damage +0.3%” stood in grey next to a modifier that does not help."""
+        rng, keys = random.Random(1), ("mana", "mana_regen", "spirit", "move", "evade", "deflect", "block")
+        cases = [[[[rng.randint(0, 4), rng.choice((0, 0, rng.randint(-4, 4)))] for _ in range(rng.randint(0, 4))], rng.randint(0, 3), *(rng.choice((0, 0, 0, 0, 0, rng.randint(-4, 6))) for _ in keys)] for _ in range(250)]
+        words = self.run_page("wanted.js", test_page.PathOfBuilding.WORDS, test_page.PathOfBuilding.HERE + """
+            const [skills, hits, ...more] = [given[0], ...given.slice(1).map(x => x / 10)], keys = ['mana', 'mana_regen', 'spirit', 'move', 'evade', 'deflect', 'block'];
+            const other = more.map((x, i) => ({ key: keys[i], [i < 4 ? 'percent' : 'points']: x })).filter(o => more[keys.indexOf(o.key)]);
+            return wantedShort({ skills: skills.map(([hit, cost], i) => ({ name: 'A' + i, hit: hit / 10, cost: cost / 10, speed: 0, minion: false })), defence: Array(5).fill({ percent: hits }), other }, '');""", *cases)
+        helps = 0
+        for (skills, hits, *more), shown in zip(cases, words):
+            other = [{"key": k, "percent" if i < 4 else "points": x / 10} for i, (k, x) in enumerate(zip(keys, more)) if x]
+            worth = wanted.value({"skills": [{"name": f"A{i}", "minion": False, "hit": hit / 10, "cost": cost / 10, "speed": 0, "over_time": None} for i, (hit, cost) in enumerate(skills)], "defence": [{"percent": hits / 10}] * 5, "other": other})
+            helps += round(worth, 1) >= .5
+            self.assertEqual(bool(shown), round(worth, 1) >= .5 or max(more) >= 5, (worth, skills, hits, more, shown))  # a whole percent always has a number
+        self.assertTrue(60 < helps < 190, helps)
 
 
 if __name__ == "__main__":

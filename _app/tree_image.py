@@ -2,7 +2,7 @@
 """Reads allocated nodes from a screenshot of the passive tree (game or guide page).
 
 Runs in its own environment _app\\.venv (numpy, Pillow), called by the server:
-    .venv\\Scripts\\python.exe tree_image.py <compact.json> <image> <start node>
+    .venv\\Scripts\\python.exe tree_image.py <compact.json> <image> <start node> [ascendancy …]
 Output: JSON on stdout.
 
 How it works: all lines of the tree are drawn at many scales and compared with the lines in the image by
@@ -257,11 +257,18 @@ def recognise(data, edges, A, s, tx, ty, start):
     return sorted(seen - {start}), len(values), sorted(separated), {}
 
 
+def visible(data, own):
+    """The lines that can be in the picture: some passives only appear with one of an ascendancy, so nobody else has them. own: your ascendancy, or all of your class as long as you have none"""
+    K = data["nodes"]
+    others = {k for k, n in K.items() if any(K[x].get("a") not in (None, *own) for x in n.get("u", ()))}
+    return [e for e in data["edges"] if e[0] not in others and e[1] not in others]
+
+
 def main():
     data = json.load(open(sys.argv[1], encoding="utf-8"))
     image = Image.open(sys.argv[2]).convert("RGB")
     start = sys.argv[3]
-    edges = data["edges"]
+    edges = visible(data, sys.argv[4:])
     rough, fine = align(data, edges, image.convert("L"))
     if rough[0] < 0.09 or fine[0] < 0.12:
         print(json.dumps({"error": "No passive tree recognised in the screenshot. Please open the tree "

@@ -65,6 +65,7 @@ for _, name in ipairs({ "remove", "rename", "execute", "tmpname" }) do
 end
 io.popen = function(command) return refuse("popen", command) end
 io.output = function(name) return refuse("output", name) end
+io.input = function(name) return refuse("input", name) end
 io.tmpfile = function() return refuse("tmpfile") end
 io.read = function() return nil end
 os.exit = function() error("The program wanted to close itself.") end
@@ -77,9 +78,25 @@ end
 arg = {}
 
 -- Libraries: the Lua ones of the program. The connection (lcurl, socket) and direct access to the system (ffi) do not exist here ---
-package.path = HOST.folder .. "/?.lua;" .. HOST.folder .. "/lua/?.lua;" .. HOST.folder .. "/lua/?/init.lua"
-package.cpath = HOST.modules
+local places, modules = { HOST.folder .. "/?.lua", HOST.folder .. "/lua/?.lua", HOST.folder .. "/lua/?/init.lua" }, HOST.modules
+package.path, package.cpath = table.concat(places, ";"), modules
 package.loaded.ffi, package.preload.ffi, package.loadlib = nil, nil, nil
+local library = package.loaders[3]
+package.loaders = { package.loaders[1], function(name)  -- always here, also if the sources have changed the path
+	for _, place in ipairs(places) do
+		local path = place:gsub("%?", (name:gsub("%.", "/"):gsub("%%", "%%%%")))
+		local chunk, problem = loadfile(path)
+		if chunk then
+			return chunk
+		elseif not problem:find("^cannot open") then
+			error(problem, 0)
+		end
+	end
+	return "\n\tno file " .. name .. " of the program"
+end, function(name)
+	package.cpath = modules
+	return library(name)
+end }
 local load = require
 function require(name)
 	if name:find("^lcurl") or name:find("^socket") or name == "ffi" then

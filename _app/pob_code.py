@@ -287,7 +287,7 @@ def find_bases(name: str, rarity: str, bases: dict, id_: str | None) -> list[dic
         found = bases.get(max((p for p in parts if p in bases), key=len, default="")) or []
     if chosen := [b for b in found if b["id"] == id_]:
         return chosen
-    values = lambda b: {k: v for k, v in b.items() if k not in ("id", "level", "effect")}  # noqa: E731 - the code has the level
+    values = lambda b: {k: v for k, v in b.items() if k not in ("id", "level", "effect", "marks", "unique")}  # noqa: E731 - the code has the level, and the last two do not change the text of the item
     return [b for i, b in enumerate(found) if values(b) not in [values(x) for x in found[:i]]]
 
 
@@ -638,11 +638,11 @@ def skills(code: dict, skill_set: dict | None, names: dict[str, str], weapon: st
             if x.at.get("enabled") == "false" or g.at.get("enabled") == "false":
                 out["off"].append(name)
                 continue
-            if short_id.startswith("SupportGem"):
+            if short_id.startswith("Support"):
                 supports.append(name)
             else:
                 level = number(x.at.get("level"), 1) + number(x.at.get("corruptLevel"))  # a corrupted gem can have a level more or less
-                active.append({"name": name, "level": min(40, max(1, level)), "quality": min(100, max(0, number(x.at.get("quality")))), "supports": []})
+                active.append({"name": name, "level": min(40, max(1, level)), "quality": min(100, max(0, number(x.at.get("quality")))), "supports": [], **({"corrupted": x.at["corrupted"] == "true"} if x.at.get("corrupted") else {})})
         if source:  # a skill that comes from an item. Only the one of the weapon has a place
             if weapon and source.startswith(f"Item:{weapon}:"):
                 out["weapon"] += supports
@@ -661,7 +661,7 @@ def gem_text(gem: dict, tags: str = "") -> str:
     if "level" not in gem:
         return f"Item Class: Support Gems\nRarity: Gem\n{gem['name']}"
     return (f"Item Class: Skill Gems\nRarity: Gem\n{gem['name']}\n{poeitem.SEP}\n{tags}\n{poeitem.SEP}\nLevel: {gem['level']}" +
-            (f"\nQuality: +{gem['quality']}% (augmented)" if gem["quality"] else ""))
+            (f"\nQuality: +{gem['quality']}% (augmented)" if gem["quality"] else "") + (f"\n{poeitem.SEP}\nCorrupted" if gem.get("corrupted") else ""))
 
 
 # Permanent rewards of quests are passives without a connection: {passive: id of the quest}, and where there is a choice {what was chosen: our name for it}

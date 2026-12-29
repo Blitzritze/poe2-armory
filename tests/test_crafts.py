@@ -58,6 +58,7 @@ class Rules(unittest.TestCase):
                          (text("Rare", "life", "mana", "shield", "fire", "cold", "light"), ["desecrate", "perfect", "chaos", "annul"])):
             with self.subTest(item.split("\n")[1], n=item.count("Modifier")):
                 self.assertEqual(sorted(self.steps(item, *orbs)), sorted(do))
+        self.assertEqual(sorted(self.steps(text("Rare", "life", "mana", "shield", "fire", "cold", "light").replace("{ ", "{ Fractured "), *orbs)), [], "after the Reforging Bench everything can be fractured")
 
     def test_nothing_for_items_that_cannot_be_changed(self):
         for item in (text("Rare", "life", flags="Corrupted"), text("Rare", "life", flags="Mirrored"), text("Unique", "life"), text("Rare", "life", kind="Life Flasks"), text("Rare", flags="Unidentified")):
@@ -85,14 +86,36 @@ class Rules(unittest.TestCase):
 
     def test_an_orb_of_alchemy_exactly(self):
         """Three prefixes with the weights 2, 1 and 1 and one suffix with 1, two are drawn and only one prefix has room."""
-        tiers = (("prefix", frozenset("A"), 200), ("prefix", frozenset("B"), 100), ("prefix", frozenset("C"), 100), ("suffix", frozenset("D"), 100))
+        tiers = tuple((kind, frozenset(group), frozenset(group), weight) for kind, group, weight in (("prefix", "A", 200), ("prefix", "B", 100), ("prefix", "C", 100), ("suffix", "D", 100)))
         found = crafts._drawn(tiers, 100, (("prefix", 1), ("suffix", 1)), 2)
         for (low, high), wanted in zip(found, (.5, .25, .25, 1)):  # the suffix always comes, first or second
             self.assertAlmostEqual(low, wanted)
             self.assertAlmostEqual(high, wanted)
-        same = crafts._drawn((("prefix", frozenset("A"), 200), ("prefix", frozenset("AB"), 100), ("prefix", frozenset("B"), 100)), 100, (("prefix", 3),), 2)
+        same = crafts._drawn(tuple(("prefix", frozenset(group), frozenset(group), weight) for group, weight in (("A", 200), ("AB", 100), ("B", 100))), 100, (("prefix", 3),), 2)
         for (low, _), wanted in zip(same, (.5 + .25, .25, .25 + .5)):  # the middle one rules out both others, and is ruled out by them
             self.assertAlmostEqual(low, wanted)
+
+    def test_staves_and_wands_for_one_kind_of_spells(self):
+        """A Frigid Wand has no modifiers for fire spells, and on every other one a modifier for cold spells rules them out. The app listed them, with a chance."""
+        normal = [["Scorching", 1, 2, ["Levels"], "+1 to Level of all Fire Spell Skills"], ["Freezing", 1, 2, ["Levels"], "+1 to Level of all Cold Spell Skills"], ["Teal", 1, 5, ["Mana"], "+(20-29) to maximum Mana"],
+                  ["of Ignition", 2, 15, ["Ignite"], "(51-60)% increased Flammability Magnitude"], ["of Freezing", 2, 15, ["Freeze"], "(31-40)% increased Freeze Buildup"], ["of the Fox", 2, 5, ["Fire"], "+(6-10)% to Fire Resistance"]]
+        data = {**DATA, "normal": normal, "weights": [1000] * 6, "marks": [[[f"no_{a}_spell_mods"], [f"no_{b}_spell_mods"]] if a else [] for a, b in (("fire", "cold"), ("cold", "fire"), ("", ""), ("fire", "cold"), ("cold", "fire"), ("", ""))]}
+        for p in (mock.patch.object(gamedata, "data", lambda: {"pages": {"Wands": data}}), mock.patch.dict(gamedata._CACHE, {"data": {"pages": {"Wands": data}}, "index": {}}),
+                  mock.patch.object(gamedata, "known_bases", lambda: {"Attuned Wand": [{"id": "a"}], "Wand": [{"id": "b", "marks": ["no_cold_spell_mods"]}], "Frigid Wand": [{"id": "c", "marks": ["no_fire_spell_mods"]}]})):
+            p.start()
+            self.addCleanup(p.stop)
+        wand = lambda base, rarity="Magic", *mods: "\n--------\n".join([f"Item Class: Wands\nRarity: {rarity}\n" + ("Doom Call\n" if rarity == "Rare" else "") + base, "Requires: Level 10, 20 Int", "Item Level: 34", *(["\n".join(mods)] if mods else [])])  # noqa: E731
+        mana, freeze, fox = '{ Prefix Modifier "Teal" (Tier: 1) — Mana }\n+25(20-29) to maximum Mana', '{ Suffix Modifier "of Freezing" (Tier: 1) }\n35(31-40)% increased Freeze Buildup', '{ Suffix Modifier "of the Fox" (Tier: 1) }\n+8(6-10)% to Fire Resistance'
+        cold = {"Freezing", "of Freezing", "of the Fox"}
+        for base, mods, come in (("Teal Frigid Wand", (mana,), cold - {"Freezing"}), ("Teal Attuned Wand", (mana,), {"of Ignition", "of Freezing", "of the Fox"}), ("Attuned Wand of Freezing", (freeze,), {"Teal", "Freezing"})):
+            self.assertEqual(self.come(self.steps(wand(base, "Magic", *mods), "Orb of Augmentation")["augment"]), come, base)
+        self.assertEqual(self.come(self.steps(wand("Frigid Wand", "Normal"), "Orb of Alchemy")["alchemy"]), {"Teal", *cold})
+        four = {m["name"]: m["chance"][0] for m in self.steps(wand("Attuned Wand", "Normal"), "Orb of Alchemy")["alchemy"]["mods"]}
+        self.assertAlmostEqual(four["Scorching"] + four["Freezing"], 1, msg="four are drawn, and one kind has only four: they have to come together")
+        self.assertAlmostEqual(four["Scorching"], four["of Ignition"])
+        chaos = self.steps(wand("Attuned Wand", "Rare", mana, freeze, fox), "Chaos Orb")["chaos"]["mods"]
+        self.assertEqual({m["name"] for m in chaos}, {"Scorching", "Freezing", "Teal", "of Ignition", "of Freezing", "of the Fox"})
+        self.assertEqual({m["name"]: sorted(m["tiers"][0]["after"]) for m in chaos if m["name"] in ("Scorching", "Freezing")}, {"Scorching": [1], "Freezing": [0, 1, 2]}, "fire only if the modifier for cold spells goes")
 
     def test_the_missing_kind_is_certain(self):
         self.assertEqual(self.steps(text("Magic", "life"), "Orb of Augmentation")["augment"]["kinds"], ["suffix"])
@@ -149,12 +172,30 @@ class Rules(unittest.TestCase):
         s = self.steps(text("Rare", "life", "mana", "shield", "locked", "fire", "light"), "Gnawed Rib")["desecrate"]
         self.assertEqual({m["name"] for m in s["mods"] if m["kind"] == "suffix"}, {"of Kurgal", "of the Fox", "of Light"}, "the fractured one stays")
 
+    def test_what_a_bone_brought_blocks_its_group(self):
+        """Its group was not known, so an Exalted Orb seemed to bring a second modifier of it, and all other chances were too small."""
+        data = {**DATA, "desecrated": [["of Kurgal", 2, 20, ["Light"], "(5-9)% increased Area of Effect"]]}
+        with mock.patch.object(gamedata, "data", lambda: {"pages": {"Gloves_str": data}}):
+            item = text("Rare", "life", "mana", "shield", "bone")
+            s = self.steps(item, "Exalted Orb", "Chaos Orb")
+            self.assertEqual(self.come(s["exalt"]), {"of the Fox", "of the Bear"})
+            self.assertEqual({(m["name"], m.get("n")) for m in s["chaos"]["mods"] if m["kind"] == "suffix"}, {("of the Fox", None), ("of the Bear", None), ("of Light", 3)}, "it can only come if the bone's goes")
+            self.assertEqual([self.steps(text("Magic", kind, "fire"), "Essence of the Body")["essence"]["unsure"] for kind in ("life", "bone") if kind == "bone"], [False], "every modifier is known")
+
     def test_a_castle_material_raises_a_tier(self):
         s = self.steps(text("Rare", "life", "mana"), "Sanguar Thread", "Sanguar Resin")["upgrade"]
         self.assertEqual(([o["name"] for o in s["orbs"]], [(m["n"], m["name"], m["old"]) for m in s["mods"]]), (["Sanguar Thread"], [(0, "Robust", "+25(20-29) to maximum Life")]), "Mana has the best tier")
         self.assertIn("upgrade", self.steps(text("Magic", "life", level=10), "Crimson Leather"), "the old name, and the item level does not limit the tier")
         for item in (text("Rare", "life", level=36), text("Rare", "life", "locked"), text("Rare", "mana")):
             self.assertNotIn("upgrade", self.steps(item, "Sanguar Thread"))
+
+    def test_a_modifier_with_other_words_than_in_the_data(self):
+        """A patch has reworded it, or a line below it is in no list: its name, values and tier fit, but its tiers are not known. One such item took the whole loot tab with it."""
+        for words in ("+25(20-29) to Life", "+25(20-29) to maximum Life\nA line that is in no list"):
+            with self.subTest(words):
+                s = self.steps(text("Rare", "life", "mana", "fire").replace("+25(20-29) to maximum Life", words), "Sanguar Thread", "Orb of Annulment", "Chaos Orb", "Omen of Whittling")
+                self.assertEqual((s["annul"]["loses"], [o["does"] for o in s["chaos"]["omens"]]), ([0, 1, 2], ["removes lowest"]), "everything else is still offered")
+                self.assertNotIn("upgrade", s, "nobody knows the tier above")
 
     def test_forgemarks_replace_what_you_choose(self):
         """A normal modifier of the same kind comes, also if the other kind has room."""
@@ -209,7 +250,7 @@ class Rules(unittest.TestCase):
 
     def test_an_item_that_lost_its_last_modifier(self):
         """After an Orb of Annulment it is still magic or rare, and there is room for everything."""
-        for item in (text("Magic"), text("Magic") + "\n--------\n+10% to Fire Resistance (implicit)"):
+        for item in (text("Magic"), text("Magic") + "\n--------\n+10% to Fire Resistance (implicit)", text("Magic").replace("Armour: 50", "Quality (Life Modifiers): +20% (augmented)")):
             self.assertEqual(self.steps(item, "Orb of Augmentation", "Regal Orb")["augment"]["kinds"], ["prefix", "suffix"])
         self.assertIn("exalt", self.steps(text("Rare"), "Exalted Orb"))
         self.assertNotIn("augment", self.steps(text("Magic") + "\n--------\n+25 to maximum Life", "Orb of Augmentation"), "copied without Alt, nobody knows which kind it is")
@@ -400,6 +441,11 @@ class Rules(unittest.TestCase):
         self.assertEqual(crafts.span(["(13-17)% increased Mana / 10% increased Light", "(8-12)% increased Mana / 5% increased Light"]), "(8-17)% increased Mana / (5-10)% increased Light")
         self.assertEqual(crafts.span(["Adds (3-4) to (5.5-8) Fire Damage"]), "Adds (3-4) to (5.5-8) Fire Damage")
         self.assertEqual(crafts.span(["+2 to Level", "Level +1 and 5"]), "+2 to Level")
+        self.assertEqual(crafts.span(["Loads 2 additional bolts", "Loads an additional bolt"]), "Loads (1-2) additional bolts", "the chance is that of both")
+        self.assertEqual(crafts.span(["Loads an additional bolt"]), "Loads an additional bolt")
+        self.assertEqual(crafts.span(["(40-36)% reduced Poison Duration on you"]), "(36-40)% reduced Poison Duration on you", "the game data have it the other way round")
+        arrow = "Bow Attacks have +({})% Surpassing chance to fire an additional Projectile"  # the game has no line with “1 additional Projectile”
+        self.assertEqual(crafts.span([arrow.format("175-200"), arrow.format("25-50")]), arrow.format("25-200"))
 
     def test_everything_that_can_come_is_there(self):
         r = self.steps(text("Rare", "life", "fire"), "Exalted Orb")["exalt"]
@@ -478,6 +524,20 @@ class Rules(unittest.TestCase):
         self.assertEqual(poeitem.parse(crafts.without(item, 1))["runes"], poeitem.parse(item)["runes"])
         self.assertEqual(len(poeitem.parse(crafts.with_rune(item, "+10% to Cold Resistance"))["runes"]), 2)
 
+    def test_runes_with_more_effect(self):
+        """The game shows a rune with “… increased effect of Socketed Augment Items”, so its line changes when this modifier comes or goes."""
+        runes = lambda t: poeitem.parse(t)["runes"]  # noqa: E731
+        plain = crafts.loose(text("Rare", "life", rune="+14% to Cold Resistance (rune)\nRegenerate 0.5% of maximum Life per second", sockets="S S S"))
+        horror = plain + '\n{ Suffix Modifier "of Horror" (Tier: 1) }\n60% increased effect of Socketed Augment Items'
+        item = crafts.with_effect(horror, plain)
+        self.assertEqual(runes(item), ["+22% to Cold Resistance", "Regenerate 0.8% of maximum Life per second"])
+        self.assertEqual(crafts.with_effect(item, item), item)
+        self.assertEqual(runes(crafts.with_effect(crafts.without(item, 1), item)), runes(plain), "without the modifier they give what they give elsewhere")
+        self.assertEqual(runes(crafts.with_rune(item, "+18% to Fire Resistance"))[-1], "+28% to Fire Resistance")
+        wand = plain + "\n200% increased effect of Socketed Runes"
+        self.assertIsNone(crafts.with_effect(crafts.with_rune(wand, "+18% to Fire Resistance"), wand), "nobody knows whether it is a rune or a soul core")
+        self.assertEqual(crafts.with_effect(crafts.without(wand, 0), wand), crafts.without(wand, 0))
+
 
 class App(WithApp):
     def test_every_sentence_of_the_page_exists(self):
@@ -516,6 +576,18 @@ class App(WithApp):
             for s in found:
                 s["loses"] = []
             self.assertFalse(any(s["mods"][0]["better"] for s in server.craft_advice("worn", slot)["steps"]), "it is the item you wear")
+
+    def test_runes_of_an_item_that_increases_their_effect(self):
+        """Without its modifier the runes have to be back at what they give elsewhere, or losing it would seem to cost nothing."""
+        item = text("Rare", "life", sockets="S S", rune="+22% to Cold Resistance") + '\n{ Suffix Modifier "of Horror" (Tier: 1) }\n60% increased effect of Socketed Augment Items'
+        found = [crafts._step("chaos", "loses", [{"name": "Chaos Orb", "amount": 1, "least": 0}], loses=[0, 1]), crafts._step("rune", "sure", [], mods=[{"kind": "rune", "groups": [], "level": 0, "name": "Glacial Rune", "amount": 1, "text": "+12% to Cold Resistance"}])]
+        known, asked = {"problems": [], "stats": {}, "sets": {}, "stats_of": {}}, []
+        with mock.patch.object(server, "pob_more", lambda: ("asked", known, {"pob": {"ok": True}, "pending": 0})), mock.patch.object(server.CALCULATOR, "more", lambda asked_, kind, what: asked.append(poeitem.parse(what[1]))), \
+                mock.patch.object(crafts, "steps", lambda *_: found):
+            r = server.craft_steps(poeitem.parse(item), item, "gloves", "worn")
+        self.assertEqual([(len([m for m in i["mods"] if m["kind"] in ("prefix", "suffix")]), i["runes"]) for i in asked],
+                         [(2, ["+22% to Cold Resistance"]), (1, ["+22% to Cold Resistance"]), (1, ["+14% to Cold Resistance"]), (2, ["+22% to Cold Resistance", "+19% to Cold Resistance"])])
+        self.assertEqual(r["steps"][1]["mods"][0]["text"], "+12% to Cold Resistance", "in the list it is what the rune itself says")
 
     def test_no_numbers_for_a_weapon_set_without_weapons(self):
         """The guide wants something there, but nothing is worn yet, so there is nothing to compare with. Every question was an error in the log."""
@@ -600,6 +672,14 @@ class Weights(unittest.TestCase):
         mods = [mod("Hale", "1000"), mod("Hale", "1000"), mod("Healthy", 250), mod("Stout One", None), mod("Odd", "a few")]
         r = gamedata.read_page(f"<script>new ModsView({json.dumps({'normal': mods, 'essence': [mod('Essence', '5')]})});</script>")
         self.assertEqual([(e[0], w) for e, w in zip(r["normal"], r["weights"], strict=True)], [("Hale", 1000), ("Healthy", 250), ("Stout One", 0), ("Odd", 0)])
+
+    def test_the_marks_of_staves_and_wands(self):
+        fire = {"Name": "Scorching", "ModGenerationTypeID": "1", "Level": "2", "ModFamilyList": ["Levels"], "str": "+1 to Level of all Fire Spell Skills", "spawn_no": ["no_fire_spell_mods", "wand", "default"], "adds_no": ["no_cold_spell_mods", "no_chaos_spell_mods"]}
+        life = {"Name": "Hale", "ModGenerationTypeID": "1", "Level": "1", "ModFamilyList": ["Life"], "str": "+9 to maximum Life", "spawn_no": ["wand", "default"], "adds_no": []}
+        most = {"Name": "of Hording", "ModGenerationTypeID": "2", "Level": "79", "ModFamilyList": ["Infusion"], "str": "+2 to maximum number of Elemental Infusions", "spawn_no": ["physical_implicit_skill", "wand", "default"], "adds_no": []}
+        r = gamedata.read_page(f"<script>new ModsView({json.dumps({'normal': [fire, life, most]})});</script>")
+        self.assertEqual(r["marks"], [[["no_fire_spell_mods"], ["no_cold_spell_mods", "no_chaos_spell_mods"]], [], [["physical_implicit_skill"], []]])
+        self.assertEqual(gamedata._base_value("x", {"tags": ["no_fire_spell_mods", "onehand", "physical_implicit_skill", "wand"]}).get("marks"), ["no_fire_spell_mods", "physical_implicit_skill"])
 
 
 if __name__ == "__main__":

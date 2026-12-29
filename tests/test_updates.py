@@ -1,8 +1,13 @@
 """Updates: what is offered, what may be unpacked, and that everything can be undone. Nothing is loaded from the internet."""
+import contextlib
 import io
+import itertools
 import json
+import os
 import re
 import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -15,6 +20,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
+import server  # noqa: E402
 import updates  # noqa: E402
 
 LOG = """# Changelog
@@ -90,6 +96,15 @@ class Looking(unittest.TestCase):
         def source(url):
             raise urllib.error.HTTPError(url, 404, "", {}, io.BytesIO())
         self.assertIsNone(updates.look("1.0.0", source))
+
+
+class Starter(unittest.TestCase):
+    def test_a_folder_with_special_characters(self):
+        """In “D:\\Games & Tools” everything behind the & would be a command of its own, and nothing would start. Between quotes it belongs to the name."""
+        for f in ROOT.glob("Start Armory*.cmd"):
+            for line in f.read_text(encoding="utf-8").splitlines():
+                with self.subTest(f"{f.name}: {line}"):
+                    self.assertNotRegex(re.sub('"[^"]*"', "", line), "%(~dp0|PYTHON%)")
 
 
 class Installing(unittest.TestCase):
@@ -170,8 +185,27 @@ class Installing(unittest.TestCase):
         finally:
             updates._put = real
         self.assertEqual(self.content(), self.before)
+        self.assertEqual((updates.result(self.base), updates.failed(self.base)), (None, None), "the reason has been said. It was never started, so nobody can say that it did not start")
 
-    def killed(self, at: int, root: Path) -> bool:
+    def test_switched_off_after_an_error(self):
+        """A file was in use, and the PC was switched off while the old ones came back. Nobody could read the reason any more, so the next start says what has happened."""
+        root = updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new")
+        real, count = updates._put, []
+
+        def put(a, b):
+            count.append(b)
+            if len(count) == 3:
+                raise PermissionError("locked")
+            if len(count) == 5:
+                raise SystemExit
+            real(a, b)
+        with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
+            updates.put_in_place(self.base, root)
+        updates.repair(self.base)
+        self.assertEqual(self.content(), self.before)
+        self.assertTrue((updates.result(self.base) or {}).get("interrupted"), "nobody has been told")
+
+    def killed(self, at: int, work) -> bool:
         """The PC is switched off before the step with this number. False if there are fewer steps."""
         class Off(BaseException):
             pass
@@ -184,15 +218,23 @@ class Installing(unittest.TestCase):
                 return real(*a, **k)
             return run
         with mock.patch.multiple(updates, _put=step(updates._put), _state=step(updates._state), _copy=step(updates._copy)), \
-                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)):
+                mock.patch.multiple(Path, unlink=step(Path.unlink), write_text=step(Path.write_text)), mock.patch.object(updates.os, "replace", step(updates.os.replace)), \
+                mock.patch.object(updates.shutil, "rmtree", step(shutil.rmtree)):
             try:
-                updates.put_in_place(self.base, root)
+                work()
             except Off:
                 return True
         return False
 
+    def start(self, seconds: float) -> str | None:
+        """The app is started so many seconds after the update. As in server.py: with the version that is there, before anything else"""
+        code = self.base / "_app/updates.py"
+        version = "1.1.0" if code.exists() and code.read_text() == "new" else updates.VERSION
+        with mock.patch.object(updates.time, "time", lambda: 1.8e9 + seconds), mock.patch.object(updates, "VERSION", version):
+            return updates.repair(self.base)
+
     def test_switched_off_at_every_step(self):
-        """There is never a mixture of two versions after the next start."""
+        """There is never a mixture of two versions after the next start, and a new version that does not run does not stay."""
         new = {**self.NEW, "_app/updates.py": "new", "_programs/p2/python/python.exe": "2"}
         fresh, seen, at = self.dir / "fresh", [], 0
         shutil.copytree(self.base, fresh)
@@ -200,24 +242,44 @@ class Installing(unittest.TestCase):
             shutil.rmtree(self.base)
             shutil.copytree(fresh, self.base)
             root = updates.unpack(self.package(new, "p2"), self.base / updates.WORK / "new")
-            if not self.killed(at, root):
+            if not self.killed(at, lambda: updates.put_in_place(self.base, root)):
                 break
             before, server = self.content(), (self.base / "_app/server.py").read_text()
-            again = updates.repair(self.base)
-            result, now = updates.result(self.base), {k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}  # tidy_up() removes these
-            if result and result["ok"]:
+            again, now = self.start(0), self.content()
+            complete = updates._state(self.base).get("step") == "starting"
+            if complete:
                 self.assertEqual((server, now["_app/added.py"], now["_app/updates.py"], "_app/gone.py" in now, updates.current_programs(self.base)), ("new", "new", "new", False, "p2"), at)
-                self.assertIsNone(again, "it runs with the right files already")
-            else:
-                self.assertEqual((now, updates.current_programs(self.base)), (self.before, "p1"), at)
-                self.assertEqual(again, "restart" if before.get("_app/server.py") != now["_app/server.py"] or before.get("_app/updates.py") != now.get("_app/updates.py") else None, at)
-                if result:
-                    self.assertTrue(result["interrupted"])
-                    self.assertIsNone(updates.failed(self.base), "the update is offered again")
-            self.assertIsNone(updates.repair(self.base), "only once")
-            seen.append(result and ("done" if result["ok"] else "back"))
+                self.assertIsNone(again, "it starts with the right files already")
+                self.assertIsNone(updates.result(self.base), "nobody has seen it run yet")
+                before, again = now, self.start(1000)  # it did not run
+            result, now = updates.result(self.base), {k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}  # tidy_up() removes these
+            self.assertEqual((now, updates.current_programs(self.base)), (self.before, "p1"), at)
+            self.assertEqual(again, "restart" if before.get("_app/server.py") != now["_app/server.py"] or before.get("_app/updates.py") != now.get("_app/updates.py") else None, at)
+            if result:
+                self.assertTrue(result["interrupted"])
+                self.assertIsNone(updates.failed(self.base), "the update is offered again")
+            self.assertIsNone(self.start(2000), "only once")
+            seen.append(result and ("complete" if complete else "back"))
             at += 1
-        self.assertEqual(sorted(set(seen), key=seen.index), [None, "back", "done"], seen)
+        self.assertEqual(sorted(set(seen), key=seen.index), [None, "back", "complete"], seen)
+
+    def test_the_starter_always_finds_its_programs(self):
+        """Switched off while the file that names them is being written. The starter reads it, and only a version that starts can put everything back."""
+        class Off(BaseException):
+            pass
+
+        def write_text(p, *a, **k):
+            p.open("w").close()  # a file that has just been opened for writing is empty
+            raise Off
+        root = updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new")
+        for step, now in ((lambda: updates.put_in_place(self.base, root), "p1"), (lambda: updates.restore(self.base), "p2")):
+            with self.subTest(now), mock.patch.object(Path, "write_text", write_text), self.assertRaises(Off):
+                step()
+            self.assertEqual(updates.current_programs(self.base), now)
+            updates.repair(self.base)
+            self.assertEqual({k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}, self.before)
+            root = updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new")
+            updates.put_in_place(self.base, root)
 
     def test_switched_off_while_it_goes_back(self):
         root = updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new")
@@ -234,6 +296,100 @@ class Installing(unittest.TestCase):
         self.assertEqual(count[0], "server.py", "with the old one the next start can go on")
         updates.repair(self.base)
         self.assertEqual((self.content(), updates.failed(self.base)), (self.before, "1.1.0"), "this version does not start, so it is not offered again")
+
+    def test_switched_off_at_every_step_back(self):
+        """The new version does not start, and the PC is switched off while the old files are being put back. After two more starts at the latest they are there."""
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new"))
+        installed, at = self.dir / "installed", 0
+        shutil.copytree(self.base, installed)
+        while self.killed(at, lambda: updates.restore(self.base)):
+            for later in (0, 1000):
+                with mock.patch.object(updates.time, "time", lambda: 1.8e9 + later), mock.patch.object(updates, "VERSION", "1.1.0"):
+                    updates.repair(self.base)
+            self.assertEqual(self.content(), self.before, at)
+            at += 1
+            shutil.rmtree(self.base)
+            shutil.copytree(installed, self.base)
+        self.assertGreater(at, 10)
+
+    def test_nobody_waits_for_the_new_version_any_more(self):
+        """The PC is switched off after the files are replaced. The next start shows whether the new version runs, and if it does not, the start after it goes back."""
+        for runs in (False, True):
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            new = self.content()
+            with mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertIsNone(updates.repair(self.base))
+                if runs:
+                    updates.it_runs(self.base)
+                    self.assertTrue(updates.result(self.base)["ok"])
+                self.assertIsNone(updates.repair(self.base), "a second click right behind the first one")
+            self.assertEqual(self.content(), new)
+            with mock.patch.object(updates.time, "time", lambda: 4e9):
+                self.assertIsNone(updates.repair(self.base), "the old version has been unpacked over it")
+                self.assertEqual(self.content(), new)
+                with mock.patch.object(updates, "VERSION", "1.1.0"):
+                    self.assertEqual(updates.repair(self.base), None if runs else "restart")
+            self.assertEqual(self.content(), new if runs else self.before)
+            if not runs:
+                self.assertTrue(updates.result(self.base)["interrupted"])
+                self.assertIsNone(updates.failed(self.base), "it is offered again")
+
+    def test_another_version_unpacked_by_hand(self):
+        """An update was interrupted, and somebody helps themselves with the newest package. The files of long ago must not come back over it."""
+        def put(a, b):
+            if b.name == "README.md" and ("backup" in a.parts) == (step == "restoring"):
+                raise SystemExit
+            real(a, b)
+        real = updates._put
+        for step in ("replacing", "restoring", "replaced"):
+            root = updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new")
+            with mock.patch.object(updates, "_put", put if step != "replaced" else real), contextlib.suppress(SystemExit):
+                updates.put_in_place(self.base, root)
+                if step == "restoring":
+                    updates.restore(self.base)
+            with self.subTest(step):
+                self.assertEqual(updates._state(self.base)["step"], step)
+                for f in ("_app/server.py", "_app/updates.py", "README.md", "_app/newest.py"):
+                    self.write(self.base / f, "newest")
+                content = self.content()
+                with mock.patch.object(updates, "VERSION", "1.2.0"):
+                    self.assertIsNone(updates.repair(self.base))
+                    updates.tidy_up(self.base)
+                    self.assertFalse((self.base / updates.WORK / "new").exists())
+                    updates.undo(self.base, placed=True)
+                    self.assertIsNone(updates.result(self.base))
+                self.assertEqual(self.content(), content)
+            self.tearDown()
+            self.setUp()
+
+    def test_the_same_version_unpacked_by_hand(self):
+        """The update got stuck in the middle, or its way back did. The newest package is that of the same version, so this is what most people will unpack over it."""
+        def put(a, b):
+            if b.name == "README.md" and ("backup" in a.parts) == (step == "restoring"):
+                raise SystemExit
+            real(a, b)
+        real = updates._put
+        for step, runs in itertools.product(("replacing", "restoring"), (True, False)):
+            archive = self.package(self.NEW)
+            root = updates.unpack(archive, self.base / updates.WORK / "new")
+            with mock.patch.object(updates, "_put", put), contextlib.suppress(SystemExit):
+                updates.put_in_place(self.base, root)
+                updates.restore(self.base)
+            with self.subTest(step, runs=runs), mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertEqual(updates._state(self.base)["step"], step)
+                with zipfile.ZipFile(archive) as z:
+                    for f in z.namelist():
+                        self.write(self.base / f.split("/", 1)[1], z.read(f).decode("utf-8"))
+                updates.repair(self.base)
+                new = self.content()
+                self.assertEqual((new["_app/server.py"], new["README.md"], "_app/gone.py" in new), ("new", "new", False))
+                if runs:
+                    updates.it_runs(self.base)
+                with mock.patch.object(updates.time, "time", lambda: 9e9):  # the next start
+                    updates.repair(self.base)
+                self.assertEqual(self.content(), new if runs else self.before)
+            self.tearDown()
+            self.setUp()
 
     def test_the_page_can_read_the_state_while_it_is_written(self):
         """Windows refuses both for a moment. Without the old state the update could not be undone."""
@@ -289,6 +445,438 @@ class Installing(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 updates.download(file.as_uri(), self.dir / "copy", wrong)
             self.assertFalse((self.dir / "copy").exists())
+
+    SERVER = """import http.server, sys
+
+class Answer(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'{"version": "1.1.0"}')
+
+    def log_message(self, *a):
+        pass
+
+ports = [int(b) for a, b in zip(sys.argv, sys.argv[1:]) if a == "--port"]
+server = http.server.HTTPServer(("127.0.0.1", ports[-1] if ports else 0), Answer)
+server.timeout = 20
+server.handle_request()
+"""
+
+    def test_the_new_version_gets_the_port_of_the_old_one(self):
+        """Another program had the usual port when the app started, so it runs on the next one. The page and the update wait for the new version there."""
+        self.write(self.base / "_app/server.py", self.SERVER)
+        (self.base / "_programs/current.txt").unlink()  # with the Python that runs the tests
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        ended = subprocess.Popen([sys.executable, "-c", ""])
+        ended.wait()
+        updates._state(self.base, step="replaced", to="1.1.0")
+        for args in ([], ["--port", "8737"]):
+            with self.subTest(args), mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertTrue(updates.wait_and_start(self.base, port, "1.1.0", ended.pid, args, patience=15))
+        self.assertEqual(updates.result(self.base)["ok"], True)
+
+    def test_a_relative_folder_stays_the_same(self):
+        """“server.py --base characters” counts from the folder in which it was typed, also after an update and after going back.
+        At the first update from 1.15.0 the small program is started in the main folder and not told where that was: then it counts from _app, as it always did there."""
+        self.write(self.base / "_app/server.py", "import pathlib, sys\nwith open(pathlib.Path(__file__).with_name('started.txt'), 'a', encoding='utf-8') as f: print(pathlib.Path(sys.argv[2]).resolve(), file=f)\n")
+        (self.base / "_programs/current.txt").unlink()  # with the Python that runs the tests
+        here = self.dir / "typed here"
+        here.mkdir()
+        code = ("import sys, pathlib; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); base = pathlib.Path(sys.argv[2]); sys.argv[1:] = ['--base', 'characters']; "
+                "import updates; updates._start(base, sys.argv[1:]).wait(); updates.start_again(base)")
+        (self.base / updates.WORK).mkdir()
+        with mock.patch.object(updates.subprocess, "Popen") as popen, mock.patch.object(updates.os, "getcwd", lambda: str(here)):
+            updates.restart(self.base, 1, "1.1.0", [])
+        told = popen.call_args.kwargs.get("env")
+        for env, cwd, folder in ((told, here, here), ({k: v for k, v in os.environ.items() if k != "ARMORY_STARTED_IN"}, self.base, self.base / "_app")):
+            (self.base / "_app/started.txt").unlink(missing_ok=True)
+            subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(ROOT / "_app"), str(self.base)], cwd=cwd, env=env, timeout=60)
+            started, again = (self.base / "_app/started.txt").read_text(encoding="utf-8").splitlines()
+            self.assertEqual((started, again), (str((folder / "characters").resolve()), str((cwd / "characters").resolve())), "again: a process that starts itself again stays in its folder")
+        self.assertEqual(told["ARMORY_STARTED_IN"], str(here))
+
+    def click(self, download, restart=None) -> str | None:
+        """“Update now” → what the window says if it does not work"""
+        def load(url, target, entry, progress):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(download, target)
+
+        def at_once(target, daemon):
+            return mock.Mock(start=target)
+        info = {"programs": "p1", "app": {"name": "small.zip"}, "full": {"name": "big.zip"}}
+        with mock.patch.object(server, "MAIN_DIR", self.base), mock.patch.multiple(updates, download=download if callable(download) else load, restart=restart), \
+                mock.patch.object(server.threading, "Thread", at_once), mock.patch.object(server.translation, "report"), mock.patch.object(server, "backup_before_update"), \
+                mock.patch.object(server.time, "sleep"), mock.patch.object(server.os, "_exit"), \
+                mock.patch.dict(server.UPDATE, step=None, error=None, found={"version": "1.1.0", "files": {"small.zip": ""}, "info": info}):
+            server.install_update()
+            self.assertEqual(server.UPDATE["step"], None if server.UPDATE["error"] else "restart")
+            return server.UPDATE["error"]
+
+    def test_ollama_ends_with_the_old_version(self):
+        """The new one no longer knows that the app has started it: Ollama and its model would stay in the memory, also after “Quit Armory”."""
+        ollama = mock.Mock(poll=lambda: None)
+        with mock.patch.object(server.ai, "_OLLAMA_PROCESS", ollama):
+            self.assertIsNone(self.click(self.package(self.NEW), mock.Mock()))
+        ollama.terminate.assert_called_once_with()
+
+    def test_windows_refuses_to_start_the_new_version(self):
+        """For example because a virus scanner has moved the new Python away. It counts like a version that does not start."""
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+        started = []
+
+        def start(base, args):
+            started.append(updates.current_programs(base))
+            if started[-1] == "p2":
+                raise PermissionError(13, "Access is denied")
+        with mock.patch.multiple(updates, _start=start, _alive=lambda pid: False):
+            self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
+        self.assertEqual(started, ["p2", "p1"], "the old one runs again")
+        self.assertEqual((self.content()["_app/server.py"], updates.failed(self.base)), ("old", "1.1.0"))
+
+    def test_switched_off_when_windows_has_refused_the_new_python(self):
+        """The old files are coming back. The next start can only go on with that if it does not try the new Python again."""
+        def put(a, b):
+            if b.name == "README.md":
+                raise SystemExit
+            real(a, b)
+        real = updates._put
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+        with mock.patch.object(updates, "_put", put), self.assertRaises(SystemExit):
+            updates.restore(self.base)
+        self.assertEqual((updates.current_programs(self.base), self.content()["_app/server.py"], self.content()["README.md"]), ("p1", "old", "new"))
+
+    def test_a_file_is_in_use_when_the_old_version_comes_back(self):
+        """The small program was the only one that could bring the app back, and it ended with an error."""
+        def put(a, b):
+            if "backup" in a.parts and b.name == "README.md":
+                tries.append(b)
+                if len(tries) <= times:
+                    raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+        real = updates._put
+        for times, back in ((2, True), (99, False)):
+            tries, started = [], []
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            with self.subTest(times), mock.patch.object(updates, "_put", put), mock.patch.object(updates.time, "sleep"), \
+                    mock.patch.multiple(updates, _start=lambda base, args: started.append(self.content()["_app/server.py"]), _alive=lambda pid: False):
+                self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, []))
+                self.assertEqual(started, ["new", "old"])
+                self.assertEqual((self.content() == self.before, updates.failed(self.base)), (True, "1.1.0") if back else (False, None))
+                times = 0
+                updates.repair(self.base)  # the app does this at its start
+                self.assertEqual((self.content(), updates.failed(self.base)), (self.before, "1.1.0"))
+            self.tearDown()
+            self.setUp()
+
+    def test_the_first_file_is_in_use_for_minutes(self):
+        """Then all files are still the new ones, as if somebody had unpacked them by hand, and the version that does not run was started once more."""
+        def put(a, b):
+            if "backup" in a.parts and b.name == used:
+                raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+        real = updates._put
+        self.write(self.base / "_app/updates.py", "old")
+        before = self.content()
+        for again, used in itertools.product((False, True), ("server.py", "updates.py")):  # again: the state still knows how it went the last time
+            updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_app/updates.py": "new"}), self.base / updates.WORK / "new"))
+            with self.subTest(used, again=again):
+                with mock.patch.object(updates, "_put", put), self.assertRaises(PermissionError):
+                    updates.restore(self.base)
+                with mock.patch.object(updates, "VERSION", "1.1.0"):  # the next start
+                    self.assertEqual(updates.repair(self.base), "restart")
+                self.assertEqual((self.content(), updates.failed(self.base)), (before, "1.1.0"))
+
+    def test_windows_refuses_the_new_python_while_a_file_is_in_use(self):
+        """The first old file could not come back for a minute. The starter still named the new Python then, and nothing started any more."""
+        def put(a, b):
+            if "backup" in a.parts and b.name == used:
+                raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+
+        def start(base, args):
+            started.append(updates.current_programs(base))
+            if started[-1] == "p2":
+                raise PermissionError(5, "Access is denied")
+        real = updates._put
+        self.write(self.base / "_app/updates.py", "old")
+        before = self.content()
+        for used in ("server.py", "updates.py", "README.md"):
+            started = []
+            updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_app/updates.py": "new", "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+            with self.subTest(used), mock.patch.object(updates, "_put", put), mock.patch.object(updates.time, "sleep"), mock.patch.multiple(updates, _start=start, _alive=lambda pid: False):
+                self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
+            self.assertEqual(started, ["p2", "p1"], used)
+            with mock.patch.object(updates, "VERSION", updates.VERSION if used == "README.md" else "1.1.0"):  # what starts then goes on with it
+                updates.repair(self.base)
+            self.assertEqual(({k: v for k, v in self.content().items() if not k.startswith("_programs/p2/")}, updates.failed(self.base)), (before, "1.1.0"), used)
+
+    def test_unpacked_by_hand_after_an_update_of_an_older_version(self):
+        """Up to 1.15.0 the state did not say whether old files are back in place. A new version that somebody had unpacked over them by hand was undone at its first start."""
+        new = {**self.NEW, "_app/updates.py": "new"}
+        updates.put_in_place(self.base, updates.unpack(self.package(new), self.base / updates.WORK / "new"))
+        files = self.content()
+        s = json.loads((self.base / updates.WORK / "state.json").read_text(encoding="utf-8"))
+        for back, expected in ((None, None), (True, None), (False, "restart")):  # False: all files are still the new ones, nobody has unpacked anything
+            (self.base / updates.WORK / "state.json").write_text(json.dumps({**s, "step": "restoring", "then": "interrupted", **({} if back is None else {"back": back})}), encoding="utf-8")
+            with self.subTest(back), mock.patch.object(updates, "VERSION", "1.1.0"):
+                self.assertEqual(updates.repair(self.base), expected)
+                self.assertEqual(self.content(), self.before if expected else files)
+
+    def test_the_new_python_is_gone(self):
+        """The new version would run with the old Python this time. But the starter takes the one that is named, so nothing would start any more tomorrow."""
+        self.write(self.base / "_programs/p1/python/pythonw.exe", "1")
+        updates.put_in_place(self.base, updates.unpack(self.package({**self.NEW, "_programs/p2/python/python.exe": "2"}, "p2"), self.base / updates.WORK / "new"))
+        started = []
+
+        def popen(cmd, **k):
+            started.append(cmd[0])
+            return mock.Mock(poll=lambda: None)
+        with mock.patch.object(updates.subprocess, "Popen", popen), mock.patch.multiple(updates, _alive=lambda pid: False, _answers=lambda port: "1.1.0"):
+            self.assertFalse(updates.wait_and_start(self.base, 1, "1.1.0", 1, [], patience=1))
+        self.assertEqual(started, [str(self.base / "_programs/p1/python/pythonw.exe")])
+        self.assertEqual((updates.current_programs(self.base), updates.failed(self.base)), ("p1", "1.1.0"))
+
+    def test_the_new_version_runs_but_does_not_answer_in_time(self):
+        """The PC was asleep meanwhile, or the new version had to take another port. It must not be ended and undone because of that."""
+        for what in ("asleep", "another port"):
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            new, now, answers = self.content(), [1.8e9], [None, None, "1.1.0"]
+
+            def sleep(seconds):
+                now[0] += 3600 if what == "asleep" else seconds
+                if what == "another port":
+                    updates.it_runs(self.base)
+            with self.subTest(what), mock.patch.multiple(updates, _start=mock.Mock(return_value=mock.Mock(poll=lambda: None)), _alive=lambda pid: False, VERSION="1.1.0",
+                                                         _answers=lambda port: answers.pop(0) if what == "asleep" and answers else None), \
+                    mock.patch.multiple(updates.time, time=lambda: now[0], sleep=sleep):
+                self.assertTrue(updates.wait_and_start(self.base, 1, "1.1.0", 1, []))
+                self.assertEqual((self.content(), updates.result(self.base)["ok"]), (new, True))
+                updates.restore(self.base)
+                self.assertEqual(self.content(), new, "it runs, so nothing goes back any more")
+            self.tearDown()
+            self.setUp()
+
+    def test_tidying_up(self):
+        """The app can have been quit while it was loading its very first update. While files are being replaced, everything is still needed."""
+        loaded = ("_update/download/small.zip", "_update/new/PoE 2 Armory/_app/server.py", "_programs/p0/python/python.exe")
+        for step, stays in ((None, False), ("replacing", True), ("replaced", True), ("starting", True), ("restoring", True), ("restored", False), ("interrupted", False), ("done", False), ("starting", False)):
+            for f in loaded:
+                self.write(self.base / f, "x")
+            if step:
+                updates._state(self.base, step=step, to=updates.VERSION if stays else "1.1.0")  # the last one: the old version has been unpacked over the new one
+            updates.tidy_up(self.base)
+            with self.subTest(step):
+                self.assertEqual([(self.base / f).exists() for f in loaded], [stays] * 3)
+                self.assertTrue((self.base / "_programs/p1/python/python.exe").exists())
+
+    def test_the_characters_lie_somewhere_else(self):
+        """Started with --base. The update belongs to the app, and in the folder of the characters nothing of it has a place."""
+        characters, started = self.dir / "characters", mock.Mock()
+        self.write(characters / "Druid/character.json", "mine")
+        with mock.patch.object(server, "BASE", characters):
+            self.assertIsNone(self.click(self.package(self.NEW), started))
+            self.assertEqual([p.name for p in characters.iterdir()], ["Druid"])
+            self.assertEqual((self.content()["_app/server.py"], started.call_args[0][0]), ("new", self.base))
+            self.write(self.base / "_programs/p1/electron/electron.exe", "x")
+            with mock.patch.object(server, "MAIN_DIR", self.base):
+                self.assertEqual(server.overlay_program(), self.base / "_programs/p1/electron/electron.exe")
+                self.assertEqual(server.image_python(), self.base / "_programs/p1/python/python.exe")
+                self.assertEqual(server.update_details()["kind"], "package")
+
+    def test_a_failed_update_leaves_nothing_behind(self):
+        """On a full disk what it has loaded would still take up the room, and the app could not save anything any more."""
+        def full(url, target, entry, progress):
+            self.write(target, "the first half")
+            raise OSError(28, "No space left on device")
+        incomplete = self.package(self.NEW, change=lambda m: m["files"].update({"_app/missing.py": "0" * 64}))
+        for download, reason in ((full, "No space left on device"), (incomplete, "The package is incomplete: _app/missing.py")):
+            with self.subTest(reason):
+                self.assertIn(reason, self.click(download))
+            self.assertEqual([p.name for p in (self.base / updates.WORK).rglob("*") if p.is_file()], [])
+            self.assertEqual(self.content(), self.before)
+
+    def test_the_new_version_cannot_be_started(self):
+        """The files are replaced, but then the disk is full or a virus scanner forbids to start another program. The app goes on running, so it needs its old files."""
+        def forbidden(*a):
+            raise PermissionError(13, "Access is denied")
+        package = self.package(self.NEW)
+        self.assertIn("Access is denied", self.click(package, forbidden))
+        self.assertEqual(self.content(), self.before)
+        self.assertEqual((updates.result(self.base), updates.failed(self.base)), (None, None), "it can be tried again")
+        self.assertIsNone(self.click(package, mock.Mock()))
+        self.assertEqual(self.content()["_app/server.py"], "new")
+        updates.restore(self.base)
+        self.assertEqual(self.content(), self.before, "the backup is still the one of the old version")
+
+    def test_the_last_note_cannot_be_written(self):
+        """All files are replaced, only that could not be written down. The window says that the update did not work, so the old files have to be there again."""
+        def state(base, **kw):
+            if kw.get("step") == "replaced":
+                raise PermissionError(13, "Access is denied")
+            return real(base, **kw)
+        real = updates._state
+        with mock.patch.object(updates, "_state", state):
+            self.assertIn("Access is denied", self.click(self.package(self.NEW)))
+        self.assertEqual(self.content(), self.before)
+
+    def test_a_failed_download_does_not_bring_back_an_older_version(self):
+        """“replaced” can still be there from an earlier update, if its small program was ended before it could note that the new version runs."""
+        def damaged(url, target, entry, progress):
+            raise RuntimeError("The download is damaged. Please try again.")
+        updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+        new = self.content()
+        self.assertIn("The download is damaged", self.click(damaged))
+        self.assertEqual(self.content(), new)
+
+    def test_the_state_is_in_use(self):
+        """The open page reads it all the time, and a virus scanner or OneDrive can have it open too. Windows refuses to replace it then, or even to read it."""
+        def in_use(real, times):
+            def run(p, *a):
+                if p.name in ("state.json", "state.new") and next(times):
+                    raise PermissionError(13, "Access is denied")
+                return real(p, *a)
+            return run
+        updates._state(self.base, step="replacing", to="1.1.0", added=["_app/added.py"], programs="p1")
+        for name in ("read_bytes", "replace"):
+            with self.subTest(name), mock.patch.object(Path, name, in_use(getattr(Path, name), iter([True] * 5 + [False] * 99))):
+                self.assertEqual(updates._state(self.base, step=name)["added"], ["_app/added.py"], "for a moment")
+                self.assertEqual(updates._state(self.base)["step"], name)
+            with self.subTest(name), mock.patch.object(Path, name, in_use(getattr(Path, name), itertools.repeat(True))), mock.patch.object(updates.time, "monotonic", itertools.count().__next__):
+                with self.assertRaises(PermissionError):
+                    updates._state(self.base, step="lost")
+                with mock.patch.object(updates.time, "sleep", side_effect=AssertionError("the page waits")):
+                    updates.failed(self.base), updates.result(self.base)  # the page asks for it with every answer, so this never fails and never waits
+            self.assertEqual({k: updates._state(self.base).get(k) for k in ("step", "added", "programs")}, {"step": name, "added": ["_app/added.py"], "programs": "p1"}, "nothing is lost")
+
+    def test_nobody_can_say_what_has_to_be_undone(self):
+        """The state is in use for longer than anybody waits for it. That was taken for “there was no update”."""
+        def read(p):
+            if p.name == "state.json" and blocked:
+                raise PermissionError(13, "Access is denied", p.name)
+            return real(p)
+
+        def put(a, b):
+            if b.name in held and (b.name != "README.md" or "backup" in a.parts):
+                raise PermissionError(13, "Access is denied", b.name)
+            real_put(a, b)
+        real, real_put, blocked, held = Path.read_bytes, updates._put, False, set()
+        clock = itertools.count().__next__
+        with mock.patch.object(Path, "read_bytes", read), mock.patch.object(updates, "_put", put), mock.patch.object(updates.time, "monotonic", clock), mock.patch.object(updates.time, "sleep"):
+            with self.subTest("the old Python is still needed"):
+                files = {**self.NEW, "_programs/p2/python/python.exe": "2"}
+                updates.put_in_place(self.base, updates.unpack(self.package(files, "p2"), self.base / updates.WORK / "new"))
+                held = {"current.txt"}  # switched off right before the old Python was named again
+                with self.assertRaises(PermissionError):
+                    updates.restore(self.base)
+                held, blocked = set(), True
+                updates.repair(self.base)
+                updates.tidy_up(self.base)
+                blocked = False
+                updates.repair(self.base)
+                self.assertEqual(self.content(), {**self.before, "_programs/p2/python/python.exe": "2"})
+            with self.subTest("a second try does not replace the backup"):
+                package = self.package(self.NEW)
+                held = {"server.py", "README.md"}
+                self.assertIn("Access is denied", self.click(package))
+                held, blocked = {"server.py"}, True
+                self.assertIn("state.json", self.click(package))
+                held, blocked = set(), False
+                updates.repair(self.base)
+                self.assertEqual({k: v for k, v in self.content().items() if "p2" not in k}, self.before)
+
+    def test_switched_off_while_the_next_backup_is_made(self):
+        """Nobody could note that this version runs, because the file was in use. Then the next update deletes the backup, and the start after it went back with what was there of the new one."""
+        def copy(a, b):
+            if "backup" in b.parts and b.name == name:
+                raise SystemExit
+            real(a, b)
+        real = updates._copy
+        for name in ("a.js", "added.py", "README.md", "server.py"):
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            with self.subTest(name), mock.patch.object(updates, "VERSION", "1.1.0"):
+                updates.repair(self.base)
+                content, package = self.content(), self.package({**self.NEW, "_app/server.py": "newest"}, change=lambda m: m.update(version="1.2.0"))
+                with mock.patch.object(updates, "_copy", copy), self.assertRaises(SystemExit):
+                    updates.put_in_place(self.base, updates.unpack(package, self.base / updates.WORK / "new"))
+                with mock.patch.object(updates.time, "time", lambda: 9e9):
+                    updates.repair(self.base)
+                self.assertEqual(self.content(), content)
+            self.tearDown()
+            self.setUp()
+
+    def test_the_old_python_is_gone(self):
+        """Going back must not name programs that are not there any more: the starter would find none at all."""
+        files = {**self.NEW, "_programs/p2/python/python.exe": "2"}
+        updates.put_in_place(self.base, updates.unpack(self.package(files, "p2"), self.base / updates.WORK / "new"))
+        shutil.rmtree(self.base / "_programs/p1")
+        updates.restore(self.base)
+        self.assertEqual((self.content()["_app/server.py"], updates.current_programs(self.base)), ("old", "p2"))
+
+    def test_the_new_version_gets_through_with_its_note(self):
+        """Otherwise the next start would take it for one that does not run."""
+        def state(base, **kw):
+            if kw and tries:
+                raise tries.pop()
+            if kw and (base / updates.WORK / "new").exists():
+                raise OSError(28, "No space left on device")
+            return real(base, **kw)
+        real = updates._state
+        for tries, runs in (([], lambda: updates.it_runs(self.base)), ([PermissionError(13, "Access is denied")] * 3, lambda: server.update_runs())):  # the disk is full, or the file is in use for longer
+            updates.put_in_place(self.base, updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new"))
+            with self.subTest(tries), mock.patch.object(updates, "_state", state), mock.patch.object(updates, "VERSION", "1.1.0"), mock.patch.object(server, "MAIN_DIR", self.base), mock.patch.object(server.time, "sleep"):
+                runs()
+                self.assertEqual(real(self.base)["step"], "done")
+            self.tearDown()
+            self.setUp()
+
+    def test_a_second_try_while_a_file_is_in_use(self):
+        """One of the old files could not come back. The next try must not take this mixture for the old version: the backup is the only place that still has all of its files."""
+        def put(a, b):
+            if b.name in held and (b.name != "README.md" or "backup" in a.parts):
+                raise PermissionError(13, "Access is denied", b.name)
+            real(a, b)
+        real, package = updates._put, self.package(self.NEW)
+        with mock.patch.object(updates, "_put", put):
+            for held in ({"server.py", "README.md"}, {"server.py"}):
+                self.assertIn("Access is denied", self.click(package))
+                self.assertNotEqual(self.content(), self.before)
+            held = set()
+            updates.repair(self.base)
+            self.assertEqual(self.content(), self.before, "the next start")
+            for held in ({"server.py", "README.md"}, {"README.md"}):
+                self.assertIn("Access is denied", self.click(package))
+            held = set()
+            self.assertIsNone(self.click(package, mock.Mock()))
+            self.assertEqual(self.content()["README.md"], "new")
+            updates.restore(self.base)
+        self.assertEqual(self.content(), self.before, "the next try")
+
+    def test_going_back_on_a_full_disk(self):
+        """The disk gets full while the files are being replaced, or the PC is switched off at that moment. Going back needs room as well."""
+        class Off(BaseException):
+            pass
+
+        def copy(source, target):
+            if target.suffix == ".update":  # the backup is complete, now the files are replaced
+                if replaced[1:] and root.exists():
+                    target.write_text("half of it")
+                    raise error
+                replaced.append(target)
+            real(source, target)
+        real, full = updates._copy, OSError(28, "No space left on device")
+        for error in (full, Off()):
+            replaced, root = [], updates.unpack(self.package(self.NEW), self.base / updates.WORK / "new")
+            with self.subTest(error), mock.patch.object(updates, "_copy", copy):
+                with self.assertRaises(type(error)):
+                    updates.put_in_place(self.base, root)
+                if error is not full:
+                    self.assertNotEqual(self.content(), self.before)
+                    error = full
+                    updates.repair(self.base)
+                self.assertEqual(self.content(), self.before)
 
     def test_folder_from_git(self):
         self.assertEqual(updates.kind(self.base), "package")

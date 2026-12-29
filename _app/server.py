@@ -13,6 +13,7 @@ import ctypes
 import ctypes.wintypes as wt
 import functools
 import hashlib
+import io
 import json
 import os
 import platform
@@ -68,6 +69,7 @@ import wanted
 import crafts
 
 APP_DIR = Path(__file__).resolve().parent
+MAIN_DIR = APP_DIR.parent  # here lie its programs and its updates. The characters can be somewhere else, see BASE
 STATIC = APP_DIR / "static"
 LOCK = threading.RLock()
 TOKEN = secrets.token_hex(16)
@@ -142,6 +144,18 @@ def is_example() -> bool:
     return getattr(ASKED, "example", None) is not None
 
 
+@contextlib.contextmanager
+def ai_at_work():
+    """No change of the character while the AI works for it, from the first look at its data until the answer is stored. With Path of Building 2 a question alone takes seconds."""
+    with LOCK:
+        STATUS["ai_active"] = STATUS.get("ai_active", 0) + 1
+    try:
+        yield
+    finally:
+        with LOCK:
+            STATUS["ai_active"] -= 1
+
+
 # --- Files ---------------------------------------------------------------------------------
 
 def read(p: Path) -> str:
@@ -156,11 +170,18 @@ def write(p: Path, text: str) -> None:
 
 
 def append(p: Path, text: str, newline: str | None = "") -> None:
-    """Adds something at the end. A file that an editor has saved as UTF-16 becomes UTF-8 first, otherwise nobody could read the rest."""
+    """Adds something at the end. A file that an editor has saved as UTF-16 becomes UTF-8 first, otherwise nobody could read the rest.
+    If its last line is not complete, the new text gets a line of its own: otherwise it would belong to the entry before. If the disk is full, nothing half stays behind."""
     if p.exists() and p.read_bytes()[:2] in translation.UTF16:
         write(p, read(p))
-    with open(p, "a", encoding="utf-8", newline=newline) as f:
-        f.write(text)
+    old = p.read_bytes() if p.exists() else b""
+    try:
+        with open(p, "a", encoding="utf-8", newline=newline) as f:
+            f.write("\n" * (old[-1:] not in (b"", b"\n")) + text)
+    except OSError:
+        if p.exists():
+            os.truncate(p, len(old))
+        raise
 
 
 def read_json(p: Path, default):
@@ -296,6 +317,8 @@ def area_in_english(name: str, area_id: str | None, live: bool = False) -> str:
     """The log names an area in the language of the game, its internal name is the same everywhere. English names stay as they are.
 
     live: the line was just written, so it is in the current language. Older lines can be from a time when the game ran in another one."""
+    if act := game_language.act_named(name):
+        return f"Act {act}"
     if language_of_game() == "en":
         return name
     known = gamedata.areas()
@@ -317,6 +340,22 @@ def set_notification(kind: str, title: str, text: str) -> None:
     STATUS["note"] = {"id": old.get("id", 0) + 1, "kind": kind, "title": title, "text": text, "time": now()}
 
 
+def shown_target(target: str, d: "game_language.Dictionary") -> str:
+    """Where a copied item has gone, with the names of the game in it: “Gear: Ring 1 (instead of Ruby Ring)”."""
+    return re.sub(r"(?<=\(instead of ).+(?=\)$)|(?<=^Support for ).+", lambda m: d.shown(m[0]), target)
+
+
+def shown_status() -> dict:
+    """STATUS for the page: the item you copied last and the one it has replaced are called there as in the game."""
+    if is_example():
+        return {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note")), "area": introduction.AREA}
+    if not (d := dictionary()):
+        return STATUS
+    last, worn = STATUS["last"], STATUS.get("gear_last")
+    return {**STATUS, "last": last and {**last, "name": d.shown(last["name"]), "target": shown_target(last["target"], d)},
+            "gear_last": worn and {**worn, "old": worn["old"] and d.shown(worn["old"])}}
+
+
 def next_point() -> dict | None:
     """Next passive point towards the target tree (next to the current tree)."""
     try:
@@ -324,10 +363,9 @@ def next_point() -> dict | None:
             return None
         status, char = tree.read(C.tree), read_char()
         info = tree.overview(status, char.get("class", ""), tree.active_target_key(status, int(char.get("act") or 1)), int(char.get("level") or 1))
-        if not info.get("next"):
+        if not (k := info["next_point"]):
             return None
-        k = info["next"][0]
-        n = tree.compact()["nodes"][k]
+        n = tree.passives(*tree.find_class(char.get("class", "")))[k]
         name, values = tree_texts().get("nodes", {}).get(k) or (n["n"], None)
         return {"id": k, "name": n["n"], "value": (n["s"] or [""])[0].split("\n")[0], "type": n["t"],
                 "shown": [name, ((values or n["s"]) or [""])[0].split("\n")[0]]}  # as it is in the game
@@ -361,12 +399,13 @@ def level_reached(level: int, live: bool) -> None:
 
 
 def area_entered(area: str, live: bool) -> None:
-    STATUS["area"] = area
+    m = re.fullmatch(r"Act (\d+)", area)  # no area: you are still where you were
+    if not m:
+        STATUS["area"] = area
     ROOM.everything_closed()
     char = read_char()
     quests = char.get("quests", [])
     act_old = int(char.get("act") or 1)
-    m = re.fullmatch(r"Act (\d+)", area)
     act_new = int(m.group(1)) if m else campaign.TOWN_ACT.get(area)
     # Only the next act: the log does not name the character, a trip with another one must not change anything
     if act_new == act_old + 1:
@@ -374,9 +413,10 @@ def area_entered(area: str, live: bool) -> None:
             char = read_char()
             char["act"] = act_new
             write_json(C.character, char)
-        add_to_history(f"Reached Act {act_new} (from the game log: {area})")
+        end = act_new >= poeitem.LAST_ACT  # the game has no “Act 7”
+        add_to_history(f"Reached the endgame (from the game log: {area})" if end else f"Reached Act {act_new} (from the game log: {area})")
         if live:
-            set_notification("act", f"Act {act_new}", resi_warning())
+            set_notification("act", "Endgame" if end else f"Act {act_new}", resi_warning())
         act_old = act_new
     if not live:
         return
@@ -398,7 +438,7 @@ def resi_warning() -> str:
         for a in read_kept():
             it = poeitem.parse(a["text"])
             v = poeitem.compare(it, z["equip"], z["char"]) if it else None
-            for va in (x for x in (v or {}).get("variants", []) if not x.get("impossible")):
+            for va in (x for x in (v or {}).get("variants", []) if not x.get("blocked")):
                 for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                     if r["act"] == b["act"] and r["element"] == e and r["after"] - r["before"] > (best or (0, 0, ""))[0]:
                         best = (r["after"] - r["before"], va["slot_label"], it["name"])
@@ -410,10 +450,10 @@ def resi_warning() -> str:
 # --- What to do next ----------------------------------------------------------------------------------
 
 def best_kept(z: dict, element: str, act: int) -> tuple[int, str, str] | None:
-    """The kept item that helps this resistance most: (by how much, slot, name)."""
+    """The kept item that helps this resistance most and can be worn: (by how much, slot, name)."""
     best = None
     for it in filter(None, (poeitem.parse(a["text"]) for a in read_kept())):
-        for va in (x for x in poeitem.compare(it, z["equip"], z["char"])["variants"] if not x.get("impossible")):
+        for va in (x for x in poeitem.compare(it, z["equip"], z["char"])["variants"] if not x.get("blocked")):
             for r in va["resi"] if va["slot"] not in poeitem.SET_SLOTS else ():  # these values are about the first weapon set
                 if r["act"] == act and r["element"] == element and r["after"] - r["before"] > (best or (0,))[0]:
                     best = (r["after"] - r["before"], va["slot_label"], it["name"])
@@ -600,7 +640,7 @@ def step_facts() -> dict:
     try:
         status = tree.read(C.tree)
         if status["current"]["nodes"] and (tree.DIR / "compact.json").exists():
-            free = possible_points(char) - tree_log.spent(status["current"]["nodes"], tree.compact()["nodes"])
+            free = possible_points(char, status["current"]["nodes"]) - tree_log.spent(status["current"]["nodes"], tree.compact()["nodes"])
     except (OSError, ValueError, KeyError):
         pass
     point = next_point() if 0 < free <= 6 else None  # more only means that the tree is not kept up to date
@@ -611,6 +651,7 @@ def step_facts() -> dict:
         missing = []
     quest = lambda q: {"id": q["id"], "act": q["act"], "area": q["area"], "name": q["name"], "reward": " / ".join(q["options"]) if q.get("options") and not q.get("guide") else q["reward"]}  # noqa: E731
     return {"level": level, "act": act, "resi": now, "resi_next": then, "resi_help": help_, "gear": gear, "label": poeitem.SLOT_LABEL,
+            "attribute": {a: d.words[a.upper()][-1] if d else name for a, name in next_steps.ATTRIBUTE.items()},
             "requirements": [{**x, "label": shown(x["name"]) if x["slot"] == "gem" else poeitem.SLOT_LABEL[x["slot"]]} for x in needs],
             "charm_slots": charms["count"], "charms": charms["worn"], "kept": kept_better(z) or [], "free_points": free if 0 < free <= 6 else 0, "next_point": point["shown"][0] if point else "",
             "quests": [quest(quest_in_game(q)) for q in open_quests], "guide_gems": [shown(g) for g in missing]}
@@ -632,14 +673,14 @@ def life_now() -> int:
     return round((c.get("life_estimated") or 0) + (c.get("es_estimated") or 0))
 
 
-def remember_death(stamp: str, area: str | None, live: bool = False) -> None:
-    """live: it has just happened. Otherwise nobody knows how much Life the character had."""
+def remember_death(stamp: str, area: str | None, live: bool = False, level: int | None = None) -> None:
+    """live: it has just happened. Otherwise nobody knows how much Life the character had. level: at that time, if the log says it"""
     with LOCK:
         d = read_json(C.deaths, {"deaths": []})
         if any(t["time"] == stamp for t in d["deaths"]):
             return
         char = read_char()
-        d["deaths"].append({"time": stamp, "area": area, "level": char.get("level"), "act": char.get("act"), **({"pool": life_now()} if live else {})})
+        d["deaths"].append({"time": stamp, "area": area, "level": level or char.get("level"), "act": char.get("act"), **({"pool": life_now()} if live else {})})
         write_json(C.deaths, d)
 
 
@@ -680,7 +721,7 @@ def read_death(d: dict) -> dict:
         try:
             result = json.loads(r.stdout)
         except json.JSONDecodeError:
-            raise RuntimeError("Image analysis failed: " + (r.stderr or r.stdout or "no output").strip()[-400:])
+            raise RuntimeError("Image analysis failed: " + self_test.end_of(r.stderr or r.stdout or "no output"))
         if result.get("error"):
             raise RuntimeError(result["error"])
         found = deaths.summary(result["bars"], deaths.read_texts(Path(folder), NO_WINDOW))
@@ -696,7 +737,7 @@ def read_death(d: dict) -> dict:
             of = {**of, "pool": pool if now - datetime.strptime(of["time"], _TIME_FORMAT) <= minutes else 0}
         entry = {**{k: of.get(k) for k in ("time", "area", "level", "act", "pool")}, "picture": result.get("picture"), **found}
         others = [x for x in all_.get("summaries", []) if x["time"] != entry["time"] and x is not same]
-        all_["summaries"] = sorted([*others, entry], key=lambda x: x["time"])[-DEATHS_KEPT:]
+        all_["summaries"] = sorted([*others[1 - DEATHS_KEPT:], entry], key=lambda x: x["time"])  # the one you have just read stays, however old it is
         write_json(here.deaths, all_)
     return death_answer(entry["time"])
 
@@ -780,8 +821,8 @@ def map_scene(stamp: str, name: str) -> None:
     """Remembers the display name of the map (the first scene after entering)."""
     with LOCK:
         d = read_json(C.maps, {"runs": []})
-        if not d.get("inside_since") or not d.get("runs") or d["runs"][-1].get("scene"):
-            return
+        if not d.get("inside_since") or not d.get("runs") or d["runs"][-1].get("scene") or stamp < d["runs"][-1]["start"]:
+            return  # at the start the app reads the areas before this map again
         run = d["runs"][-1]
         run["scene"] = run["name"] = name
         write_json(C.maps, d)
@@ -823,9 +864,11 @@ def endgame_checks() -> list[dict]:
               "tip": "" if asc >= 6 else "Stage 3: Trial of Chaos with 7 rooms (from level 55) or Sekhemas from area level 60."})
     try:
         status = tree.read(C.tree)
-        info = tree.overview(status, char.get("class", ""), tree.final_target_key(status), int(char.get("level") or 1))
-        remaining = info.get("open", 0)
-        p.append({"text": f"Passive tree: {remaining} points missing to the final target ({info.get('target_name')})", "ok": remaining == 0, "tip": ""})
+        key = tree.final_target_key(status)
+        if tree.get_target(status, key)["nodes"]:  # without a target nobody knows what is missing
+            remaining, name = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)).get("open", 0), tree.quoted_name(status, key)
+            p.append({"text": f"Passive tree: 1 point missing to the final target ({name})" if remaining == 1 else f"Passive tree: {remaining} points missing to the final target ({name})",
+                      "ok": remaining == 0, "tip": ""})
     except Exception:  # noqa: BLE001
         pass
     if b.get("life_estimated"):
@@ -834,6 +877,7 @@ def endgame_checks() -> list[dict]:
     return p
 
 
+@ai_at_work()
 def ai_endgame() -> dict:
     """The AI creates a checklist for the step into maps (saved in endgame.json)."""
     z = state()
@@ -847,15 +891,16 @@ def ai_endgame() -> dict:
         'Answer only with JSON: {"points": [{"text": "…", "why": "…", "important": true}]}'
     )
     r = ask_ai(context(z) + "\n\n" + instruction, json_answer=True)
-    if not (d := json_of(r["answer"])):
+    points = [(text[:300], " ".join(texts_of(x.get("why")))[:600], bool(x.get("important")))
+              for x in objects_of(json_of(r["answer"]).get("points")) if (text := " ".join(texts_of(x.get("text"))))]
+    if not points:
         raise RuntimeError("The AI did not deliver a checklist.")
-    points = d.get("points", [])
     with LOCK:
         d = read_json(C.endgame, {"checklist": []})
-        done = {x["text"]: x.get("done") for x in d.get("checklist", [])}
-        d["checklist"] = [{"id": secrets.token_hex(3), "text": str(x.get("text", ""))[:300], "why": str(x.get("why", ""))[:600],
-                            "important": bool(x.get("important")), "done": bool(done.get(str(x.get("text", ""))))}
-                           for x in points if str(x.get("text", "")).strip()][:15]
+        old = {x["text"]: x for x in d.get("checklist", [])}
+        d["checklist"] = [{"id": secrets.token_hex(3), "text": text, "why": why, "important": important,
+                           "done": bool(old.get(text, {}).get("done"))}
+                          for text, why, important in points[:15]]
         d["status"] = now()
         write_json(C.endgame, d)
     ai_history("Endgame checklist", "\n".join(f"- {x['text']} ({x['why']})" for x in d["checklist"]))
@@ -879,7 +924,8 @@ def endgame_answer() -> dict:
     runs = maps.get("runs", [])
     current = map_current(maps)
     d = read_json(C.endgame, {"checklist": []}) if translation.exists(C.endgame) else {"checklist": []}
-    return {"checks": endgame_checks(), "checklist": d.get("checklist", []), "checklist_status": d.get("status"),
+    goals = {x["text"] for x in read_goals()["goals"]}  # a goal can be deleted, and a new list can have the same point
+    return {"checks": endgame_checks(), "checklist": [{**x, "as_goal": x["text"] in goals} for x in d.get("checklist", [])], "checklist_status": d.get("status"),
             "maps": {"current": current, "statistics": endgame.statistics(maps, datetime.now().strftime("%Y-%m-%d")),
                      "runs": runs[-25:][::-1]},
             "rules": [{"level": r[1], "reason": r[2]} for r in endgame.rules(focus())]}
@@ -898,7 +944,9 @@ def maps_text() -> str:
 
 def game_log_lines(lines: list[str], live: bool) -> None:
     name = read_char().get("name") or ""
-    last_level, last_area, area_id = None, None, None
+    last_level, last_area = None, None
+    area_id = STATUS.get("area_id") if live else None  # the name follows after the loading screen, often in the next reading
+    died = []  # while the app was off: [time, area, level]
     place = STATUS.get("area")
     foreign_game = language_of_game() != "en"
     for z in lines:
@@ -918,7 +966,10 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 except RuntimeError as e:
                     translation.report(f"Profile switch postponed: {e}")
         if name and msg == f": {name} has been slain.":
-            remember_death(stamp, place, live)
+            if live:
+                remember_death(stamp, place, True)
+            else:
+                died.append([stamp, place, last_level])
             map_death_or_item("death", stamp=stamp)
             continue
         generated = re.match(r'Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?', msg)
@@ -932,6 +983,8 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 level_reached(int(lv.group(3)), True)
             else:
                 last_level = int(lv.group(3))
+                for death in died:
+                    death[2] = death[2] or last_level - 1
             continue
         sc = re.match(r"\[SCENE\] Set Source \[(.+)\]$", msg)
         if sc and sc.group(1) not in ("(null)", "(unknown)"):
@@ -943,10 +996,13 @@ def game_log_lines(lines: list[str], live: bool) -> None:
                 area_entered(scene, True)
             else:
                 last_area = scene
+    for stamp, area, level in died:
+        remember_death(stamp, area, level=level)
     if last_level:  # at the start: catch up on what happened while the app was off (without a notification)
         level_reached(last_level, False)
     if last_area:
         area_entered(last_area, False)
+        STATUS["area"] = place  # an act can be the last line
 
 
 def game_log_loop() -> None:
@@ -1020,13 +1076,19 @@ def follow_log() -> None:
 
 
 def node_name(k: str) -> str:
-    return (tree_texts().get("nodes", {}).get(k) or [tree.compact()["nodes"][k]["n"]])[0]
+    return (tree_texts().get("nodes", {}).get(k) or [own_passives()[k]["n"]])[0]
+
+
+def own_passives() -> dict:
+    """The passives with the names and values they have for your class."""
+    return tree.passives(*tree.find_class(read_char().get("class", "")))
 
 
 def follower(status: dict, char: dict) -> tree_log.Follower:
     class_ = tree.find_class(char.get("class", ""))[0]
     target = tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))
-    return tree_log.Follower(status["current"], tree.compact()["nodes"], tree.graph(), class_ and class_["start"], target)
+    now = tree.at_level(target, int(char.get("level") or 1))[0]  # a guide with level ranges can have another weapon set at the end
+    return tree_log.Follower(status["current"], tree.compact()["nodes"], tree.graph(), class_ and class_["start"], {**target, "nodes": {**target["nodes"], **now}})
 
 
 def own_nodes(clicks: list) -> list:
@@ -1058,7 +1120,7 @@ def points_from_log(clicks: list, sitting: str) -> None:
             b["changed"] = b["from_log"] = now()
         write_json(C.tree, status)
         target = tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"]
-        txt = tree.change_text(old, b["nodes"])
+        txt = tree.change_text(old, b["nodes"], char.get("class", ""))
     if txt:
         add_to_history(f"Passive tree (from the game log) {txt}")
         add_quests_from_guide()  # ascendancy points → tick off the ascendancy trials
@@ -1071,7 +1133,7 @@ def points_from_log(clicks: list, sitting: str) -> None:
             text += f" · next point: {p['shown'][0]}"
         set_notification("points", names, text)
     if ask:
-        set_notification("points", "Passive tree", f"You took back {len(q['gone'])} points and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
+        set_notification("points", "Passive tree", f"You took back {len(q['gone'])} point{'' if len(q['gone']) == 1 else 's'} and set {len(q['new'])}. Did you confirm that in the game? Please answer in the Passive Tree tab.")
 
 
 def tree_from_log() -> dict:
@@ -1083,18 +1145,19 @@ def tree_from_log() -> dict:
         status = tree.read(C.tree)
         old = status["current"]
         status["current"] = {"nodes": {}, "attributes": {}}
-        follower(status, char).follow(clicks)
+        f = follower(status, char)
+        f.wish["nodes"].update(old["nodes"])  # the log does not know the weapon sets
+        f.follow(clicks)
         b = status["current"]
         if not b["nodes"]:
             raise RuntimeError("The game log has no passive points of this character.")
-        b["attributes"].update({k: v for k, v in old["attributes"].items() if k in b["nodes"]})  # the log does not know them
-        b["nodes"].update({k: v for k, v in old["nodes"].items() if k in b["nodes"]})  # nor the weapon sets
+        f.choose(old["attributes"])  # nor the attributes
         b.update(changed=now(), from_log=now(), source="the game log")
         b["log"]["until"] = tree_log.last_key(GAME_LOG)
         write_json(C.tree, status)
     add_to_history(f"Passive tree: {len(b['nodes'])} points read from the game log")
     add_quests_from_guide()
-    return {"before": {f: old[f] for f in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
+    return {"before": {x: old[x] for x in ("nodes", "attributes")}, "recognised": len(b["nodes"]), "added": [k for k in b["nodes"] if k not in old["nodes"]],
             "removed": [k for k in old["nodes"] if k not in b["nodes"]]}
 
 
@@ -1110,7 +1173,7 @@ def answer_rebuild(confirmed: bool) -> None:
         if b["nodes"] != old:
             b["changed"] = b["from_log"] = now()
         write_json(C.tree, status)
-        txt = tree.change_text(old, b["nodes"])
+        txt = tree.change_text(old, b["nodes"], read_char().get("class", ""))
     if txt:
         add_to_history(f"Passive tree (from the game log) {txt}")
         add_quests_from_guide()
@@ -1119,18 +1182,19 @@ def answer_rebuild(confirmed: bool) -> None:
 def point_numbers(status: dict, char: dict) -> dict:
     """How many points are used, free now and still possible until the maximum: {"passive": {...}, "ascendancy": {...}}."""
     nodes, K = status["current"]["nodes"], tree.compact()["nodes"]
+    count = tree.count_nodes(nodes)
     trials = sum(1 for q in char.get("quests", []) if q.get("done") and "scendancy points" in translation.english(q.get("reward") or ""))
     out = {}
-    for kind, used, now_, most in (("passive", tree_log.spent(nodes, K), possible_points(char), tree.MAX_POINTS), ("ascendancy", sum(1 for k in nodes if K[k].get("a")), 2 * trials, tree.MAX_ASCENDANCY)):
+    for kind, used, now_, most in (("passive", tree_log.spent(nodes, K), possible_points(char, nodes), count["most"]), ("ascendancy", count["ascendancy"], 2 * trials, tree.MAX_ASCENDANCY)):
         out[kind] = {"used": used, "free": max(0, min(now_, most) - used), "left": most - used, "most": most}
     return out
 
 
-def possible_points(char: dict) -> int:
-    """Passive points by level and by the quests that are ticked off."""
+def possible_points(char: dict, nodes: dict) -> int:
+    """Passive points by level, by the quests that are ticked off and by the passives that bring one."""
     amount = {"two": 2, "2": 2, "four": 4, "4": 4}
     won = [re.search(r"(\w+) Weapon Set Passive Skill Points", translation.english(q.get("reward") or "")) for q in char.get("quests", []) if q.get("done")]
-    return int(char.get("level") or 1) - 1 + sum(amount.get(m[1].lower(), 0) for m in won if m)
+    return int(char.get("level") or 1) - 1 + sum(amount.get(m[1].lower(), 0) for m in won if m) + tree.count_nodes(nodes)["most"] - tree.MAX_POINTS
 
 
 def log_answer(status: dict, char: dict) -> dict:
@@ -1138,36 +1202,80 @@ def log_answer(status: dict, char: dict) -> dict:
     b, K = status["current"], tree.compact()["nodes"]
     return {"there": bool(GAME_LOG), "on": follows("log_tree"), "question": follower(status, char).question(), "lost": [k for k in (b.get("log") or {}).get("lost") or [] if k in K],
             "open_choice": [k for k in b["nodes"] if K[k]["t"] == "attribute" and k not in b["attributes"]] if b.get("from_log") else [],
-            "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char)}
+            "spent": tree_log.spent(b["nodes"], K), "possible": possible_points(char, b["nodes"])}
+
+
+def gives_points(q: dict) -> bool:
+    return "Weapon Set Passive Skill Points" in translation.english(q.get("reward") or "")
 
 
 def quest_from_log(stamp: str, amount: int, area_id: str, place: str) -> None:
-    """You got passive points from a quest. Which one, the log does not say: it is the one of this area, or in a town an open one of this act whose
+    """You got passive points from a quest. Which one, the log does not say: it is the one of this area, or in a town an open one of its act whose
     area you have visited. If several are possible, the app asks."""
     known = gamedata.areas()
     area = known.get(area_id) or area_in_english(place or "", area_id)
     with LOCK:
         char = read_char()
         char["quest_log"] = stamp
-        points = [q for q in char.get("quests", []) if "Weapon Set Passive Skill Points" in translation.english(q.get("reward") or "")]
-        just = (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
-        act = int(char.get("act") or 1)
+        points = [q for q in char.get("quests", []) if gives_points(q)]
         here = [q for q in points if q.get("area") == area]
-        hits = [q for q in here if not q.get("done")]
-        if not here and not any(q.get("done_at", "") > just for q in points):  # you were faster and have ticked it off yourself
+        if not here:
+            act = campaign.area_act(area, char.get("quests", [])) or int(char.get("act") or 1)  # you can be further by now, or back in an older act
             visited = {known.get(i) or area_in_english(n, i) for i, n in tree_log.places(GAME_LOG)}
-            hits = [q for q in points if q["act"] == act and not q.get("done") and q.get("area") in visited]
-        if len(hits) == 1:
-            hits[0].update(done=True, done_at=now())
+            here = [q for q in points if q["act"] == act and (q.get("done") or q.get("area") in visited)]
+        hits, certain = [q["id"] for q in here if not q.get("done")], []
+        if yours := next((q for q in here if q.get("done") and (q.get("done_at") or "") > hour_before(stamp) and not q.get("from_log")), None):
+            yours["from_log"], hits = stamp[:19], []  # you were faster and have ticked it off yourself: these points are from that one, the next ones are not
         elif hits:
-            char["quest_question"] = {"time": stamp[:19], "points": amount, "ids": [q["id"] for q in hits]}
+            certain = settle_points(char, [*points_open(char), {"time": stamp[:19], "points": amount, "ids": hits}])
         write_json(C.character, char)
-    if len(hits) == 1:
-        q = quest_in_game(hits[0])
-        add_to_history(f"Quest reward ticked off (from the game log): {hits[0]['name']}")
-        set_notification("quest", q["name"], f"Ticked off: you got {amount} passive points.")
-    elif hits:
+    tell_points(certain)
+    if hits and not certain:
         set_notification("quest", "Quest rewards", f"You got {amount} passive points. From which quest? Please answer in the Campaign tab.")
+
+
+def hour_before(stamp: str) -> str:
+    return (datetime.strptime(stamp[:19], "%Y-%m-%d %H:%M:%S") - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def points_open(char: dict) -> list[dict]:
+    """Points from the game log whose quest is not certain, the oldest first: [{"time", "points", "ids": [possible quests]}]. The page asks about the first."""
+    q = char.get("quest_question")
+    return [{k: v for k, v in q.items() if k != "more"}, *q.get("more", [])] if q else []
+
+
+def settle_points(char: dict, open_: list[dict], yours: list[str] | tuple = ()) -> list[tuple[dict, int]]:
+    """Finds the quests for these points. yours: the ones you have just ticked off, each of them is an answer, or corrects the last one. If there are
+    points for every quest that is possible, all of them are done. The rest stays a question. → [(quest the app has ticked off, points)]"""
+    quests, certain = {q["id"]: q for q in char.get("quests", [])}, []
+    for k in yours:
+        if x := next((x for x in open_ if k in x["ids"]), None):
+            quests[k]["from_log"], open_ = x["time"], [y for y in open_ if y is not x]
+        elif k in quests and gives_points(quests[k]) and char.pop("points_back", "") > hour_before(now()):  # of a quest you have just unticked
+            quests[k]["from_log"] = now()
+    while True:
+        open_ = [{**x, "ids": ids} for x in open_ if (ids := [k for k in x["ids"] if k in quests and not quests[k].get("done")])]
+        for x in open_:
+            same = [y for y in open_ if set(y["ids"]) <= set(x["ids"])]
+            if len(same) >= len(x["ids"]):
+                break
+        else:
+            break
+        for k, y in zip(x["ids"], same):
+            quests[k].update(done=True, done_at=now(), from_log=y["time"])
+            certain.append((quests[k], y["points"]))
+    char.pop("quest_question", None)
+    if open_:
+        char["quest_question"] = {**open_[0], **({"more": open_[1:]} if open_[1:] else {})}
+    return certain
+
+
+def tell_points(certain: list[tuple[dict, int]]) -> None:
+    for q, _ in certain:
+        add_to_history(f"Quest reward ticked off (from the game log): {q['name']}")
+    if certain:
+        name = quest_in_game(certain[0][0])["name"] if len(certain) == 1 else "Quest rewards"
+        set_notification("quest", name, f"Ticked off: you got {sum(n for _, n in certain)} passive points.")
 
 
 def add_quests_from_guide() -> None:
@@ -1177,6 +1285,15 @@ def add_quests_from_guide() -> None:
         char = read_char()
         new, changed = campaign.merge_quests(char.get("quests", []), guide) if guide else (char.get("quests", []), False)
         new, g2 = campaign.add_trials(new, ascendancy_points())
+        if (sync := char.get("sync")) and "unknown_rewards" not in sync:  # until 1.15 the app did not keep that
+            then = read_json(C.at_sync, {})  # for Path of Building 2 it did, and a reward without a name there has been named later
+            unnamed = [q["id"] for q in then["character"].get("quests") or [] if not q.get("pick")] if then.get("time") == sync.get("time") and then.get("character") else []
+            before = [q for q in new if (q.get("done_at") or "") <= (sync.get("time") or "")]
+            sync["unknown_rewards"] = campaign.unknown_rewards([{**q, "pick": None, "guide": None} if q["id"] in unnamed else q for q in before if "guide" in q])
+            if "quest_at_sync" in sync:  # it only kept their Life and Spirit
+                had = poeitem.quest_bonuses({"quests": before, "sync": sync})
+                sync["quest_at_sync"] = {**{a: had[a] for a in poeitem.ATTRS}, **sync["quest_at_sync"]}
+            changed = True
         new, g3 = campaign.apply_choices(new, read(C.guide), translation.english)
         changed = changed or g2 or g3
         if changed:
@@ -1196,9 +1313,13 @@ def read_searches() -> list[dict]:
     return read_json(C.searches, {"strings": []}).get("strings", [])
 
 
+SEARCH_STORED = 5000  # characters of a stored search string. More than search_builder.LIMIT do not fit into the field of the game: the page says so, half a string would find something else
+SEARCH_PARTS = 100  # at most so many conditions in one search, and modifiers in one of them. A string for the game never has more
+
 SYSTEM_SEARCH = "You create search strings for the search field at vendors and in the stash of Path of Exile 2. Answer only with JSON."
 
 
+@ai_at_work()
 def ai_search(wish: str, adapt: str | None = None) -> dict:
     """adapt: id of a search string for a game in another language, it is replaced by one for the current language."""
     old = next((s for s in read_searches() if s["id"] == adapt), None) if adapt else None
@@ -1225,7 +1346,7 @@ def ai_search(wish: str, adapt: str | None = None) -> dict:
     s = str(d.get("string") or "").strip()
     if not s:
         raise RuntimeError("The AI did not deliver a search string.")
-    entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:250],
+    entry = {"id": secrets.token_hex(4), "name": str(d.get("name") or wish)[:80], "string": s[:SEARCH_STORED],
              "source": "AI", "explanation": str(d.get("explanation") or "")[:300], "wish": wish, "created": now(), "game": code}
     with LOCK:
         everything = read_searches()
@@ -1279,11 +1400,11 @@ def search_options() -> dict:
 def search_choice(d) -> dict:
     """What comes from the page, only with the parts and sizes the builder knows."""
     d = d if isinstance(d, dict) else {}
-    texts = lambda x, n: [str(y)[:300] for y in x or [] if isinstance(y, (str, int))][:n]  # noqa: E731
+    texts = lambda x, n, most=300: [str(y)[:most] for y in x or [] if isinstance(y, (str, int))][:n]  # noqa: E731
     least = lambda v: float(v) if isinstance(v, (int, float)) and 0 < v < 1e6 else None  # noqa: E731
-    rows = [{"mods": [{"text": str(m.get("text"))[:300], "min": least(m.get("min"))} for m in r.get("mods") or [] if isinstance(m, dict)][:20], "not": bool(r.get("not"))}
-            for r in d.get("rows") or [] if isinstance(r, dict)][:20]
-    return {"classes": texts(d.get("classes"), 60), "rarities": texts(d.get("rarities"), 4), "level": int(least(d.get("level")) or 0), "rows": rows, "rest": texts(d.get("rest"), 20)}
+    rows = [{"mods": [{"text": str(m.get("text"))[:300], "min": least(m.get("min"))} for m in r.get("mods") or [] if isinstance(m, dict)][:SEARCH_PARTS], "not": bool(r.get("not"))}
+            for r in d.get("rows") or [] if isinstance(r, dict)][:SEARCH_PARTS]
+    return {"classes": texts(d.get("classes"), 60), "rarities": texts(d.get("rarities"), 4), "level": int(least(d.get("level")) or 0), "rows": rows, "rest": texts(d.get("rest"), SEARCH_STORED, SEARCH_STORED)}
 
 
 # --- Recognising crafts ------------------------------------------------------------------------
@@ -1342,7 +1463,10 @@ def craft_origin(drop: dict, equip: dict, archive: list[dict] | None = None) -> 
     for old in equip.values():
         if old and _key(old) == key and _signature(old) == new_sig:
             return None  # the equipped item, just copied again
-    dz = datetime.strptime(drop["time"], _TIME_FORMAT)
+    try:
+        dz = datetime.strptime(drop["time"], _TIME_FORMAT)
+    except ValueError:  # the line above the entry was changed in an editor
+        archive = []
     for a in reversed(archive if archive is not None else archived_drops()):
         distance = (dz - datetime.strptime(a["time"], _TIME_FORMAT)).total_seconds()
         if not 90 <= distance < CRAFT_WINDOW_H * 3600:
@@ -1369,16 +1493,25 @@ def ai_advice(name: str) -> str:
     return last_advice(name)[0]
 
 
+@functools.lru_cache(maxsize=1)  # the loot list asks twice for every item, and the file grows with every answer
+def _answers(history: str) -> tuple[str, ...]:
+    """The answers in ai-history.md, each with its title, the oldest first."""
+    return tuple(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", history, flags=re.M))
+
+
 def last_advice(name: str) -> tuple[str, str | None]:
     """→ statement, verdict"""
-    entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)
-    for e in reversed(entries):
+    for e in reversed(_answers(read(C.ai))):
         header, _, body = e.partition("\n")
-        others = checked_items(header, name)
-        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(body, [name, *others])[name] if _is_about(header, body, name) else None
+        about = _is_about(header, body, name)
+        others = checked_items(header, name, body if about else "")
+        judged = body
+        if (asked := _ASKED.match(header)) and "(+" not in header and name not in asked[1].split(", "):  # “**Discard:** all others” are those you have asked about
+            judged = "\n".join(z for z in body.splitlines() if not ((t := ai.FOR_ALL.match(z)) and t[2] is not None))
+        rx, verdict = ai.name_rx(name, others), ai.read_verdicts(_with_heading(header, judged, name), [name, *others])[name] if about else None
         # Lines about this item; in brackets it is only mentioned to compare another one with it
         lines = [z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))]
-        if name not in e:
+        if name not in e.replace("’", "'"):
             # A shortened name (“Topaz Ring”) can also mean something else: it only counts with an unambiguous verdict
             if not verdict or not lines:
                 continue
@@ -1393,9 +1526,8 @@ def last_advice(name: str) -> tuple[str, str | None]:
             part = f"{head}\n**{verdict}** {rest.lstrip()}"
         elif verdict and not part:  # “**Discard:** all others”
             part = next((z for z in body.splitlines() if (t := ai.FOR_ALL.match(z)) and translation.canonical(t[1]) == verdict), "")
-        if not part and re.search(rf"· Check: {re.escape(name)}(?: ·|\s*$)", header):
+        if (one := _ONE.match(header)) and one[1] == name and (not part or _with_heading(header, body, name) != body):
             part = body  # check of a single item: the whole answer is about this item
-            verdict = translation.canonical(t[1]) if (t := _VERDICT.search(body)) else None
         if not part.strip():
             continue  # name only mentioned in the title, but not judged: look for an older answer
         stamp = header[3:19]
@@ -1403,43 +1535,115 @@ def last_advice(name: str) -> tuple[str, str | None]:
     return "", None
 
 
-_VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*")
+_VERDICT = re.compile(rf"\*\*({translation.verdict_group(waystones=True)})[^*\n]*\*\*", re.I)
+_JUDGED = re.compile(rf"(?m)^#{{2,6}}\W*(?:\d{{1,2}}[.)]\W*)?([^\W\d_][^\n*(（]*?)\** *(?:[(（][^\n]*)?\n+[\W_]*(?:{translation.verdict_group(waystones=True)})(?!\w|[\s*]*[:：]\W*$)", re.I)
 
 
-def checked_items(header: str, name: str) -> list[str]:
-    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”."""
-    m = re.search(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?: · |$)", header)
-    return [x for x in (m[1].split(", ") if m else ()) if x and x != name]
+_CHECKED = re.compile(r" · Check(?: kept items)?: (.*?)(?: \(\+\d+\))?(?= · |\s*$)")
+_ASKED = re.compile(rf"## [\d-]+ [\d:]+{_CHECKED.pattern}")
+
+
+def checked_items(header: str, name: str, body: str = "") -> list[str]:
+    """The other items an answer is about, from its title: “… · Check: Storm Crown, Murky Loop · …”. Up to 1.12.1 it only had the first four: “(+3)”.
+    Those of a full check and of a question named none up to 1.15.0, but the answer does: “### Storm Crown” and below it the verdict, not “**Discard:**” above
+    a list."""
+    found = [x for m in _CHECKED.findall(header) for x in m.split(", ")]
+    if not found:  # “### Storm Crown – Helmet” is no other item than the Storm Crown. Its name goes first: there is an “and” in “Hand of Wisdom and Action”
+        rx = ai.name_rx(name, [])
+        found = [x for x in _JUDGED.findall(body) if not any(re.fullmatch(r"(?:(?:the|die|der|das|le|la|el|o|a)\s+)?\0", y, re.I) for y in re.split(
+            r"\s*[:：,，、;&/|·\[\]]\s*|\s+[–—-]+\s+|\s+(?:and|und|vs\.?|versus|gegen|or|oder)\s+", re.sub(rx, "\0", x, flags=re.I)))]
+    return [x for x in dict.fromkeys(found) if x and x != name]
+
+
+def named_too(answer: str, z: dict, asked: list[str] = ()) -> list[str]:
+    """The other items of the player an answer names, worn and kept ones. With them in the title “**Murky Loop**”, “**Discard**”, “- Storm Crown is better” is no list
+    with the Storm Crown."""
+    known = [n for x in (*z["equip"].values(), *(poeitem.parse(a["text"]) for a in read_kept())) if x and (n := x.get("name")) and n not in asked]
+    return [n for n in dict.fromkeys(known) if re.search(ai.name_rx(n, [*known, *asked]), answer)]
+
+
+_ONE = re.compile(r"## [\d-]+ [\d:]+ · Check: ([^,]+?)(?: · |\s*$)")
+_FIRST = re.compile(rf"^(?:.*?\*\*|#+[\W\d]*)(?:\w[^\n:：*]{{0,38}}[:：]\W*)?(?:{translation.verdict_group(waystones=True)})(?!\w)", re.I | re.M)
+
+
+def _with_heading(header: str, body: str, name: str) -> str:
+    """The answer to a check of a single item can leave out whom its verdict is about. The app has asked for a heading, so it adds that itself: “- Entropy Vise has
+    less Life” below “**Equip**” is a reason then, and no list of items to equip. `name`: the item you want to know something about."""
+    one = _ONE.match(header)
+    if not one or any(ai.section(body, x) for x in {one[1], name}) or not (t := _FIRST.search(body)):
+        return body
+    first, *more = body[t.start():].splitlines()
+    named = lambda z: re.search(ai.name_rx(one[1], []), z)  # noqa: E731
+    if not named(first) and any(named(z) and _FIRST.match(z) for z in more) and ai.read_verdicts(body, [one[1], *checked_items(header, one[1], body)])[one[1]]:
+        return body  # “**Keep:** Entropy Vise (cold resistance)”, then “**Equip:** Storm Crown”
+    return f"# {one[1]}\n{body[t.start():]}"
 
 
 def _is_about(header: str, body: str, name: str) -> bool:
-    """The answer names the item, or its title does: then “**Discard:** all others” can mean it."""
-    return bool(re.search(ai.name_rx(name, checked_items(header, name)), body) or re.search(rf"(?:: |, ){re.escape(name)}(?:, | · |$)", header))
+    """The answer names the item, or you have asked about it: then “**Discard:** all others” can mean it. Not in a full check, which says that about currency, too."""
+    asked = _ASKED.match(header)
+    return bool(asked and name in asked[1].split(", ") or re.search(ai.name_rx(name, checked_items(header, name)), body))
 
 
 def replaced_advice(new: str, old: str) -> str | None:
     """What the AI says about the equipped item that `new` replaces: its reason if you should keep the old one, otherwise None.
 
     Only the latest answer that judges the new item counts. An older “Keep” for the old item was about something else."""
-    for e in reversed(re.split(r"^(?=## \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )", read(C.ai), flags=re.M)):
+    for e in reversed(_answers(read(C.ai))):
         header, _, body = e.partition("\n")
         if not _is_about(header, body, new):
             continue
-        verdicts = ai.read_verdicts(body, [new, old, *(x for x in checked_items(header, new) if x != old)])
+        body = _with_heading(header, body, new)
+        others = checked_items(header, new, body)
+        verdicts = ai.read_verdicts(body, [new, old, *(x for x in others if x != old)])
         if not verdicts[new]:
             continue
         if verdicts[old] is None and verdicts[new] == "Keep":  # “### Entropy Vise”, “**Keep**”, “- Victory Nails stay on, …”: the new one is only for the stash
-            part, start = ai.section(body, new, [old, *checked_items(header, new)]), rf"\s*[-*•]\s+(?:\*\*)?{ai.name_rx(old, [new])}"
+            part, start = ai.section(body, new, [old, *others]), rf"\s*[-*•]\s+(?:\*\*)?{ai.name_rx(old, [new])}"
             reason = next((z.strip() for z in part.splitlines() if re.match(start, z)), None)
             return reason and f"({header[3:19]})\n**Keep**: {reason[:700]}"
         if verdicts[old] != "Keep":
             return None
-        # “**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item
-        rx = ai.name_rx(old, [new, *checked_items(header, new)])
-        m = re.search(rf"{rx}[*:\s”“\"'`_]*\(((?:[^()]|\([^()]*\))*)\)", body)
-        reason = m[1] if m else next((z for z in body.splitlines() if re.search(rx, ai.without_brackets(z))), "")
-        return f"({header[3:19]})\n**Keep**: {reason.strip()[:700]}"
+        return f"({header[3:19]})\n**Keep**: {_reason_to_keep(body, old, [new, *others])[:700]}"
     return None
+
+
+@functools.cache
+def _slot_names() -> str:
+    """“Ring 1” and “Ring” in all languages, as a pattern. In brackets behind an item this is where it is worn, not a reason."""
+    names = {y for label in poeitem.SLOT_LABEL.values() for x in translation.in_all_languages(label) for y in (x, re.sub(r"\s*\d$", "", x))}
+    return "|".join(re.escape(x) for x in sorted(names, key=len, reverse=True))
+
+
+def _reason_to_keep(body: str, name: str, others: list[str]) -> str:
+    """“**Keep:** Victory Nails (spare for Act 4), Doom Bind (…)”: only what is about this item. “Better than Victory Nails (12 Life)” is said about the new one."""
+    rx, lines, point = ai.name_rx(name, others), body.splitlines(), r"\s*(?:[-*•]|\d+[.)])\s+"
+    verdict = rf"^\W*(?:[^\W\d_][^\n:：]{{0,38}}[:：]\W*)?(?:{translation.verdict_group(waystones=True)})\W*"
+    said = lambda z: [t.end(1) for t in _VERDICT.finditer(z) if translation.canonical(t[1]) == "Keep"]
+    # “**Keep:** …”, “**Keep** (for later): …” or “**Keep** Victory Nails”, not “**Keep** in mind: you need level 45, wear Victory Nails until then”
+    clear = lambda z: not said(z) or any(re.match(rf"[\s*]*(?:[(（][^()（）]*[)）][\s*]*)?(?:[:：–—-]|$|{rx})", z[k:]) for k in said(z))
+    named = [k for k, z in enumerate(lines) if re.search(rx, ai.without_brackets(z))]
+
+    # The line that says it, or a point of the list below “**Keep:**”. The last one, because the AI is asked for it at the end
+    own, line = ai.section(body, name, others).splitlines(), None
+    for k in named:
+        above = next((z.strip() for z in reversed(lines[:k]) if z.strip() and not re.match(point, z)), "")
+        if lines[k] not in own[:1] and (said(lines[k]) or lines[k] not in own and re.match(rf"{point}\W*{rx}", lines[k]) and _VERDICT.match(above) and said(above)):
+            line = lines[k] if line is None or clear(lines[k]) or not clear(line) else line
+    # “### Old Ring”, “**Keep**”, “- cold resistance for Act 4”, or the name without a heading
+    alone = [k for k in named if re.fullmatch(rf"[\W\d_]*{rx}\W*", ai.without_brackets(lines[k]))]
+    below, text = [], (own or lines[alone[-1]:] if own or alone else [])[1:]
+    for before, z, after in zip(["", *text], text, [*text[1:], ""]):
+        next_one = re.match(r"\W*\d+[.)]\s|[-*•\s]*\*\*[^*]+\*\*\s*$", z) and _VERDICT.match(after.strip()) and not ai.FOR_ALL.match(after)  # “**Murky Loop**” and below it its verdict
+        if re.match(r"\s*(?:---|#)", z) or below and (next_one or _VERDICT.match(z.strip()) or z.strip() and not before.strip() and not re.match(point, z)):
+            break  # “**Discard:** all others”, or another paragraph
+        z = re.sub(verdict, "", z, flags=re.I) if said(z) else z
+        below += [z] if re.search(r"\w", z) else []
+
+    line = line if line and (clear(line) or not below) else lines[named[-1]] if named and not below else ""
+    signs = r"[*:：\s”“\"'`_]*"
+    m = re.search(rf"{rx}(?:{signs}[(（]\s*(?:{_slot_names()})\s*[)）])?{signs}[(（](?!\s*(?:{_slot_names()})\s*[)）])((?:[^()（）]|[(（][^()（）]*[)）])*)[)）]", line, re.I)
+    return (m[1] if m else "\n".join(below) or re.sub(rf"^{point}", "", line)).strip()
 
 
 def keep_replaced(old: str, new: str) -> None:
@@ -1652,7 +1856,7 @@ def set_stash(name: str, amount: int, class_: str = "") -> None:
     with LOCK:
         stash = read_stash()
         entry = stash["items"].get(name, {})
-        entry.update({"amount": int(amount), "class": class_ or entry.get("class", ""),
+        entry.update({"amount": max(0, int(amount)), "class": class_ or entry.get("class", ""),
                       "updated": now(), "estimated": False})
         stash["items"][name] = entry
         stash["updated"] = now()
@@ -1665,6 +1869,19 @@ def from_enchants(equip: dict) -> dict[str, float]:
     return {k: v - without.get(k, 0) for k, v in poeitem.total(equip).items() if isinstance(v, (int, float)) and v != without.get(k, 0)}
 
 
+def worked_out(char: dict, change) -> dict:
+    """The character with something the app has found out about its old file. It is saved, so that this only happens once.
+    On a full disk it is worked out again the next time, the page still has to show something."""
+    change(char)
+    with LOCK:
+        saved = read_char()  # it can have changed since it was read, or it is another character by now
+        if (saved.get("sync") or {}).get("time") == (char.get("sync") or {}).get("time"):
+            change(saved)
+            with contextlib.suppress(OSError):
+                write_json(C.character, saved)
+    return char
+
+
 def with_enchants(char: dict) -> dict:
     """Until 1.12.1 the app did not know these mods and catalysts. What they gave when the character panel was read is in the base and comes out of it here,
     not in the values themselves: “Undo” of an export code compares them with those of the import."""
@@ -1672,11 +1889,8 @@ def with_enchants(char: dict) -> dict:
     if not sync or sync.get("enchants"):
         return char
     if (char.get("enchants_then") or {}).get("time") != sync.get("time"):
-        with LOCK:
-            char = read_char()
-            sync = char.get("sync") or {}
-            char["enchants_then"] = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # once, only the last 30 copies are kept
-            write_json(C.character, char)
+        then = {"time": sync.get("time"), "gave": from_enchants(gear_at(sync.get("time") or ""))}  # only the last 30 copies are kept
+        char = worked_out(char, lambda c: c.update(enchants_then=then))
     gave = char["enchants_then"]["gave"]
     return {**char, "base_attributes": {a: v - gave.get(a, 0) for a, v in char.get("base_attributes", {}).items()},
             "other_resi": {e: v - gave.get("res_" + e, 0) for e, v in char.get("other_resi", {}).items()},
@@ -1693,11 +1907,7 @@ def right_ascendancy(char: dict) -> dict:
     old = f"/ {asc['title']}" if asc and asc.get("title") else None
     if not old or old not in char["class"]:
         return char
-    with LOCK:
-        char = read_char()
-        char["class"] = char["class"].replace(old, f"/ {asc['name']}", 1)
-        write_json(C.character, char)
-    return char
+    return worked_out(char, lambda c: c.update({"class": (c.get("class") or "").replace(old, f"/ {asc['name']}", 1)}))
 
 
 def state() -> dict:
@@ -1705,9 +1915,8 @@ def state() -> dict:
     char = read_char()
     sync = char.get("sync") or {}
     if sync.get("life") is not None and sync.get("life_from_gear") is None:
-        sync["life_from_gear"] = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
-        char["sync"] = sync
-        write_json(C.character, char)
+        life = poeitem.total(equip)["life_eq"] - from_enchants(equip).get("life_eq", 0)
+        char = worked_out(char, lambda c: c["sync"].update(life_from_gear=life) if c.get("sync") and c["sync"].get("life_from_gear") is None else None)
     char = with_enchants(right_ascendancy(char))
     char = {**char, "_gems": gem_requirements(), "_guide_sets": guide_sets(char)}
     c = poeitem.calculate(equip, char)
@@ -1805,7 +2014,22 @@ def character_names() -> list[str]:
     return [p["name"] for p in characters.profiles(BASE) if p.get("name")]
 
 
-GAME_SETTINGS = Path.home() / "Documents" / "My Games" / "Path of Exile 2" / "poe2_production_Config.ini"
+def _windows_folder(key: str, default: Path) -> Path:
+    """Where Windows really keeps a folder: Pictures and Documents are often in OneDrive."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as h:
+            return Path(os.path.expandvars(winreg.QueryValueEx(h, key)[0]))
+    except (ImportError, OSError):
+        return default
+
+
+def game_folder() -> Path:
+    """The folder of the game in Documents: settings, build files, screenshots."""
+    return _windows_folder("Personal", Path.home() / "Documents") / "My Games" / "Path of Exile 2"
+
+
+GAME_SETTINGS = game_folder() / "poe2_production_Config.ini"
 
 
 def read_game_settings() -> None:
@@ -1823,11 +2047,15 @@ def read_game_settings() -> None:
 
 
 def tree_texts(load: bool = False) -> dict:
-    """The texts of the passive tree in the language of the game. {} if the game is in English or they are not loaded."""
+    """The texts of the passive tree in the language of the game, as your class has them. {} if the game is in English or they are not loaded."""
     d = dictionary()
     if not d or not (tree.DIR / "compact.json").exists():
         return {}
-    return game_language.tree_texts(d, tree.compact(), tree.compact().get("version", tree.VERSION), load and not OFFLINE)
+    ours = tree.compact()
+    known = game_language.tree_texts(d, ours, ours.get("version", tree.VERSION), load and not OFFLINE)
+    own, both = tree.find_class(read_char().get("class", "")), (ours.get("by_class"), known.get("by_class"))
+    different, there = (tree.own_versions(x, *own) for x in both)
+    return {**known, "nodes": {**{k: v for k, v in known["nodes"].items() if k not in different}, **there}} if different and known else known
 
 
 def charm_passives() -> tuple[dict[str, int], list[str]]:
@@ -1884,7 +2112,7 @@ def quest_in_game(q: dict) -> dict:
     d = dictionary()
     if not d:
         return {**q, "name": name, "reward": reward}
-    if (shown := d.shown(name)) == name:  # “Ascension 1: Trial of the Sekhemas”
+    if (shown := d.place(name) or d.shown(name)) == name:  # “Ascension 1: Trial of the Sekhemas”
         for english, local in game_language.names_in(name, d).items():
             shown = shown.replace(english, local)
     return {**q, "name": shown, "reward": d.reward(reward), "area": place_in_game(area), **({"options": [d.reward(x) for x in q["options"]]} if "options" in q else {})}
@@ -2003,17 +2231,19 @@ CARD: dict = {"id": 0, "content": None}  # the card on top of the game after cop
 
 
 ANSWERED: dict = {"id": 0, "title": "", "text": "", "card": False}  # the last answer of the AI, for the message on top of the game
-_ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+\**([^*\n]+?)\** *$")
+_ITEM_VERDICT = re.compile(r"(?m)^#{2,4} +(.+?) *\n+(?!#)\**([^*\n]+?)\** *$")
 
 
 def answer_text(answer: str) -> str:
-    """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins."""
+    """The most important things of an answer in one or two lines: the verdicts, otherwise how it begins.
+
+    The verdicts are already in the language of the app."""
     by_verdict, d = {}, dictionary()
     for name, word in _ITEM_VERDICT.findall(answer):
-        v = translation.canonical(word.strip(" .:"))
+        v = translation.canonical(word.strip(" .:。："))
         if v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE):
             by_verdict.setdefault(v, []).append(d.shown(name.strip("*_` ")) if d else name.strip("*_` "))
-    parts = [f"{v}: {', '.join(by_verdict[v])}" for v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE) if v in by_verdict]
+    parts = [translation.ls(f"{v}: {', '.join(by_verdict[v])}") for v in (*translation.VERDICTS, *translation.VERDICTS_WAYSTONE) if v in by_verdict]
     if parts:
         return " · ".join(parts)[:260]
     plain = re.sub(r"[*_`#>]|^\s*[-\d.]+\s+", "", answer, flags=re.M)
@@ -2045,8 +2275,13 @@ def card_content(item: dict, target: str = "", compared: bool = True, vendor: bo
     if answer:
         shown.update(ai=answer, verdict=ai_verdict(item["name"]))
     if d:
+        shown["target"] = shown_target(shown["target"], d)
         for x in (shown, *shown["variants"]):
             x.update({k: d.shown(x[k]) for k in ("name", "base", "class", "old_name") if x.get(k)})
+            x.update({k: [d.compared(t) for t in x[k]] for k in ("infos", "warnings") if x.get(k)})
+        if market and market["name"]:
+            shown["tag"] = shown["tag"].replace(market["name"], d.shown(market["name"]))
+        shown["notes"] = [re.sub(rf"^{re.escape(item['class'])}(?=:)", lambda m: d.shown(m[0]), t) for t in shown["notes"]]  # “Bows: not a weapon for your build …”
         for level in ("red", "yellow") if waystone else ():
             shown["waystone"][level] = [d.local(t) for t in shown["waystone"][level]]
     return shown
@@ -2086,10 +2321,11 @@ def loot_again(text: str) -> str | None:
 
 
 def keep(text: str, reason: str, found: str = "", vendor: bool = False, id_: str | None = None) -> None:
-    """Puts an item on the list of kept items."""
+    """Puts an item on the list of kept items. It is there only once: a new entry replaces the old one, and without a new reason the old one stays."""
     with LOCK:
-        id_ = id_ or hashlib.sha1(f"{now()}\n{text}".encode()).hexdigest()[:12]
-        write_kept([a for a in read_kept() if a["id"] != id_] + [{"id": id_, "time": now(), "found": found or now(), "text": text, "vendor": vendor, "reason": reason}])
+        id_, items = id_ or hashlib.sha1(f"{now()}\n{text}".encode()).hexdigest()[:12], read_kept()
+        reason = reason or next((a.get("reason") or "" for a in items if a["text"] == text), "")
+        write_kept([a for a in items if a["id"] != id_ and a["text"] != text] + [{"id": id_, "time": now(), "found": found or now(), "text": text, "vendor": vendor, "reason": reason}])
 
 
 def keep_copied(item: dict, text: str) -> str:
@@ -2151,12 +2387,21 @@ def logger_loop():
             translation.report(f"ERROR while saving: {e}")
 
 
+def gem_mode(on: bool) -> None:
+    """Copied gems go to the skills. When it ends, the history says which ones, so this comes before another character."""
+    recorded = STATUS["gem_mode"] and STATUS.get("gem_session")
+    STATUS["gem_mode"], STATUS["gem_target"], STATUS["gem_session"] = on, None, []
+    if recorded:
+        add_to_history("Skills recorded: " + ", ".join(recorded[:12]))
+
+
 def gear_mode(on: bool, setup: bool = False, weapon_set: int = 1) -> None:
     """Copied items go straight to the gear, in the setup and with the button in the Character tab. There you choose the weapon set, the setup fills one after the other."""
     STATUS["gear_mode"], STATUS["_gear_done"], STATUS["_gear_setup"] = on, [], setup
     STATUS["gear_set"] = weapon_set if weapon_set in poeitem.WEAPON_SETS else 1
     if on:
-        STATUS["stash_mode"] = STATUS["gem_mode"] = STATUS["keep_mode"] = STATUS["vendor_mode"] = False
+        STATUS["stash_mode"] = STATUS["keep_mode"] = STATUS["vendor_mode"] = False
+        gem_mode(False)
     else:
         STATUS.pop("gear_last", None)
         STATUS.pop("_gear_before", None)
@@ -2225,17 +2470,18 @@ def undo_gear(other: str | None = None) -> None:
 
 
 def take_item(item: dict, text: str) -> None:
-    """Saves a copied item. Where it belongs depends on the mode that is switched on."""
+    """Saves a copied item. Where it belongs depends on the mode that is switched on. What else changes with it comes last, the item is saved then."""
+    before = STATUS["last"]
     try:
         # Gem mode: a skill gem starts a group, the supports that follow belong to it
         if STATUS["gem_mode"] and gem_kind(item):
             target = record_gem(item, text)
-            if not target.startswith("not assigned"):
-                take_from_loot(text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": target}
             show_card(item, target, compared=False)
             translation.report(f"Gem: {item['name']} → {target}")
             beep(high=not target.startswith("not assigned"))
+            if not target.startswith("not assigned"):
+                take_from_loot(text)
         # Gear mode: equipped items go straight to the right slot. An item with a price is an offer, nobody wears it
         elif STATUS.get("gear_mode") and poeitem.slot_type(item["class"]) != "other" and not item.get("price"):
             target = wear_copied(item, text)
@@ -2253,11 +2499,11 @@ def take_item(item: dict, text: str) -> None:
         # Stash mode: everything stackable (currency, omens, splinters, catalysts, fragments …) counts as stock
         elif STATUS["stash_mode"] and poeitem.stack_amount(item) is not None:
             set_stash(item["name"], poeitem.stack_amount(item), item["class"])
-            take_from_loot(text)
             STATUS["last"] = {"time": now(), "name": item["name"], "target": "Stash"}
             show_card(item, f"Stash: {poeitem.stack_amount(item)}", compared=False)
             translation.report(f"Stash: {item['name']} = {poeitem.stack_amount(item)}")
             beep(high=True)
+            take_from_loot(text)
         elif (known := loot_again(text)) is not None:
             STATUS["last"] = {"time": now(), "name": item["name"], "target": known}
             show_card(item, vendor=STATUS["vendor_mode"])
@@ -2274,13 +2520,15 @@ def take_item(item: dict, text: str) -> None:
                 w = endgame.waystone_check(item, focus())
                 set_notification("waystone", f"Waystone{' Tier ' + str(w['tier']) if w['tier'] else ''}: "
                                  + {"dangerous": "danger!", "caution": "be careful", "ok": "ok"}[w["verdict"]], endgame.waystone_short(w))
-            else:
-                map_death_or_item("item", item["name"])
             show_card(item, vendor=vendor)
             translation.report(f"saved: {item['name']}{' (vendor item)' if vendor else ''}")
             beep()
+            if not endgame.is_waystone(item):
+                map_death_or_item("item", item["name"])
     except Exception as e:  # noqa: BLE001 - one item must never stop the logger
         translation.report(f"ERROR while saving: {e}")
+        if isinstance(e, OSError) and STATUS["last"] is before:  # the disk is full, or another program holds the file
+            set_notification("language", "Item not saved", e.strerror or str(e))
 
 
 # --- Images (images.py downloads and remembers them) ----------------------------------------------
@@ -2453,6 +2701,7 @@ def system_patch() -> str:
             f"Answer only with the complete new content of the file in Markdown, starting with '# {translation.word('Patch status')}', without an introduction.")
 
 
+@ai_at_work()
 def evaluate_patch() -> dict:
     check_patch()
     st = patch_status()
@@ -2899,13 +3148,8 @@ _SHORT = threading.local()  # what context() left out for small models
 
 def ask_ai(prompt: str, system: str = SYSTEM_CHECK, image: Path | None = None, timeout: int = 300, json_answer: bool = False) -> dict:
     """A question to the selected AI (provider and model: Settings → AI)."""
-    with LOCK:
-        STATUS["ai_active"] = STATUS.get("ai_active", 0) + 1  # no change of the profile while this is running
-    try:
+    with ai_at_work():
         r = ai.ask(prompt, system, C.dir, image, timeout, json_answer)
-    finally:
-        with LOCK:
-            STATUS["ai_active"] -= 1
     r["shortened"], _SHORT.left_out = getattr(_SHORT, "left_out", []), []
     r["experimental"] = not ai.tested()
     return r
@@ -2918,6 +3162,16 @@ def json_of(answer: str) -> dict:
         return json.loads(m.group(0)) if m else {}
     except ValueError:
         return {}
+
+
+def objects_of(x) -> list[dict]:
+    """The objects of a list in such an answer. If there is nothing to say, the AI may write null instead of an empty list."""
+    return [y for y in x if isinstance(y, dict)] if isinstance(x, list) else []
+
+
+def texts_of(x) -> list[str]:
+    """The texts of a list in such an answer. A single one may stand there without a list."""
+    return [z for y in (x if isinstance(x, list) else [x]) if isinstance(y, (str, int, float)) and (z := str(y).strip())]
 
 
 def quest_reward_text(q: dict, act: int) -> str:
@@ -2933,15 +3187,15 @@ def quest_reward_text(q: dict, act: int) -> str:
 
 def char_text(z: dict) -> str:
     char, b = z["char"], z["calculated"]
-    lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently in Act {b['act']}"]
+    lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently {poeitem.in_act(b['act'])}"]
     a = b["attributes"]
     lines.append(f"Attributes: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
     tight = sorted((x for x in b["requirements"] if x["attr"] != "level"), key=lambda x: x["margin"])[:4]
     for x in tight:
         lines.append(f"  Requirement {poeitem.SLOT_LABEL[x['slot']]}: {x['needs']} {x['attr']} (margin {x['margin']})")
-    for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1)):
+    for key, act in (("resi", b["act"]), ("resi_next", b["act"] + 1))[:1 if b["act"] >= poeitem.LAST_ACT else 2]:
         r = b[key]
-        lines.append(f"Resistances in Act {act}: " + ", ".join(
+        lines.append(f"Resistances {poeitem.in_act(act)}: " + ", ".join(
             f"{poeitem.ELEM_NAME[e]} {r[e]['value']} (uncapped {r[e]['uncapped']})" for e in poeitem.ELEMENTS))
     if b["life_estimated"]:
         lines.append(f"Life (estimated): {b['life_estimated']}")
@@ -2985,13 +3239,17 @@ SETS_FOR_AI = ("The player has several weapon sets. Only one is active at a time
                "the other one. If the guide names a set that the player has not recorded yet, the comparison shows it as empty.\n\n")
 
 
+_EXPLAINS = re.compile(r"Right click |Used automatically |Place into |Currently has \d")  # what every flask, charm and jewel says about itself
+
+
 def gear_short(z: dict) -> str:
     """Equipped gear in short form for models with little room: name, item level and mods."""
     out = []
     for s, it in z["equip"].items():
         if it:
             least, most = gamedata.free_sockets(it)
-            mods = [re.sub(r"\([\d.\-]+\)", "", x) for m in it["mods"] for x in m["lines"] if not x.startswith("(")]
+            texts = [x for m in it["mods"] for x in m["lines"]] or [x for x in it["other"] if not _EXPLAINS.match(x)]  # Ctrl+C without Alt: no header line, as in poeitem.values()
+            mods = [re.sub(r"\([\d.\-]+\)", "", x) for x in texts if not x.startswith("(")]
             out.append(f"- {poeitem.SLOT_LABEL.get(s, s)}: {it['name']} ({it['base'] or it['class']}, item level {it['ilvl'] or '?'}"
                        f"{', sockets: ' + str(it['sockets']) if it['sockets'] else ''}{f' ({least} empty)' if least else ' (perhaps one empty)' if most else ''}): " + "; ".join(mods + [r + " (rune)" for r in it["runes"]]))
     return "\n".join(out)
@@ -3125,9 +3383,11 @@ def test_ai() -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def ai_history(title: str, answer: str) -> None:
+def ai_history(title: str, answer: str, others: list[str] | None = None) -> None:
+    """`others`: items the answer is about as well, for ai_advice(). The page does not show them."""
     checks = ("Check: ", "Check kept items: ")  # these stay as they are: ai_advice() reads in them which items the answer is about. The page translates them
     title = " · ".join(x if x.startswith(checks) else translation.ls(x) for x in title.split(" · ")) if title.startswith(checks) else translation.ls(title)
+    title += f" · Check kept items: {', '.join(others)}" if others else ""
     with LOCK:
         append(C.ai, f"## {now()} · {title}\n\n{answer.strip()}\n\n", None)
 
@@ -3172,6 +3432,7 @@ def check_instruction(market: bool, kept: bool, crafts: bool) -> str:
     )
 
 
+@ai_at_work()
 def ai_check(ids: list[str]) -> dict:
     z = state()
     z["stash"] = read_stash()["items"]
@@ -3183,6 +3444,7 @@ def ai_check(ids: list[str]) -> dict:
     hand = lambda texts, place: [(x, place) for x in map(poeitem.parse, texts) if x and poeitem.slot_type(x["class"]) in ("weapon", "offhand")]  # noqa: E731
     partners = hand([a["text"] for a in read_kept()], "kept item") + hand([d["text"] for d in drops if not d["vendor"] and not market_info(poeitem.parse(d["text"]))], "among these items")
     items = [poeitem.parse(d["text"]) for d in drops]
+    names = [(x or {}).get("name", "?") for x in items]
     compared = [poeitem.compare(it, z["equip"], z["char"], d["vendor"] or bool(market_info(it))) if it else {"category": "?", "notes": [], "variants": []} for d, it in zip(drops, items)]
     until = time.monotonic() + POB_WAIT_S
     pob_wait([(it, d["text"], v) for d, it, v in zip(drops, items, compared)], z["equip"], until)
@@ -3226,7 +3488,6 @@ def ai_check(ids: list[str]) -> dict:
     if not limit:
         r = ask_ai(context_text + "\n\n" + instruction + "\n\n".join(blocks))
     else:  # small local models mix up several items: ask about each one separately, the app adds the heading
-        names = [(poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops]
         parts, unclear = [], []
         for n, b in zip(names, blocks):
             r = ask_ai(context_text + "\n\n" + instruction + ai.single(b))
@@ -3238,13 +3499,14 @@ def ai_check(ids: list[str]) -> dict:
         r = {**r, "answer": "\n\n".join(x for x, _ in parts), "duration_ms": sum(ms for _, ms in parts), "shortened": gone}
         if unclear:
             r["answer"] += f"\n\n_{translation.word('No valid verdict for:')} " + ", ".join(unclear) + "_"
-    title = "Check: " + ", ".join((poeitem.parse(d["text"]) or {}).get("name", "?") for d in drops)
+    title = "Check: " + ", ".join(names)
     if crafts:
         title += " · Crafting result: " + ", ".join(crafts)
-    ai_history(title, r["answer"])
+    ai_history(title, r["answer"], named_too(r["answer"], z, names))
     return r
 
 
+@ai_at_work()
 def ai_kept() -> dict:
     """Only the kept items: against the equipped gear and with the currency in the stash."""
     items = read_kept()
@@ -3264,10 +3526,11 @@ def ai_kept() -> dict:
         "No overall summary, no other topics. At the end one line **Discard:** with everything that can go (or “nothing”).\n"
     )
     r = ask_ai(context(z, ("knowledge", "character", "gear", "guide_gear", "kept", "stash", "patch"), crafting=True) + "\n\n" + instruction)
-    ai_history("Check kept items: " + ", ".join(names), r["answer"])
+    ai_history("Check kept items: " + ", ".join(names), r["answer"], named_too(r["answer"], z, names))
     return r
 
 
+@ai_at_work()
 def ai_overall() -> dict:
     """Judges everything again without new drops: kept items, gear, passive tree, currency, goals."""
     z = state()
@@ -3287,7 +3550,8 @@ def ai_overall() -> dict:
           "Be brief. One sentence is enough for sections where nothing needs to be done.\n"
     )
     r = ask_ai(context(z, crafting=True) + "\n\n" + instruction)
-    ai_history("Full check", r["answer"])
+    names = [(poeitem.parse(a["text"]) or {}).get("name", "?") for a in kept]
+    ai_history("Full check", r["answer"], names + named_too(r["answer"], z, names))
     return r
 
 
@@ -3306,33 +3570,23 @@ def skills_in_question(question: str, z: dict) -> str:
     return "\n\n# Skills in the question that the player has not recorded (from the game data)\n" + "\n".join(lines) if lines else ""
 
 
+@ai_at_work()
 def ai_question(question: str) -> dict:
     z = state()
     more = pob_more_text()  # first, otherwise it would wait behind the numbers for crafting
     r = ask_ai(context(z, crafting=True) + skills_in_question(question, z) + more + "\n\n# Question of the player\n" + question.strip())
-    ai_history("Question: " + question.strip()[:80], r["answer"])
+    ai_history("Question: " + " ".join(question.split())[:80], r["answer"], named_too(r["answer"], z))  # the title is one line, the answer begins below it
     return r
 
 
 IMAGE_MAX = 25 * 1024 * 1024
 
 
-def _windows_folder(key: str, default: Path) -> Path:
-    """Where Windows really keeps a folder: Pictures is often in OneDrive."""
-    try:
-        import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as h:
-            return Path(os.path.expandvars(winreg.QueryValueEx(h, key)[0]))
-    except (ImportError, OSError):
-        return default
-
-
 def screenshot_folders() -> list[Path]:
     """Screenshots of Windows (Win+Shift+S) and of the game (F8)."""
     pictures = _windows_folder("My Pictures", Path.home() / "Pictures")
-    documents = _windows_folder("Personal", Path.home() / "Documents")
     return [_windows_folder("{B7BEDE81-DF94-4682-A7D8-57A52620B86F}", pictures / "Screenshots"), pictures / "Screenshots",
-            pictures / "Path of Exile 2", documents / "My Games" / "Path of Exile 2" / "Screenshots"]
+            pictures / "Path of Exile 2", game_folder() / "Screenshots"]
 
 
 def screenshot_id(p: Path) -> str:
@@ -3390,8 +3644,8 @@ def ai_screenshot(picture: dict) -> dict:
         '"spirit": 0, "str": 0, "dex": 0, "int": 0, "armour_pct": 0, "evasion_pct": 0, "block_pct": 0, '
         '"resi": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}, '
         '"resi_uncapped": {"fire": 0, "cold": 0, "lightning": 0, "chaos": 0}}\n'
-        "resi_uncapped is the value in brackets. Act from the place: Clearfell Encampment = 1, The Ardura Caravan = 2, "
-        "Ziggurat Encampment = 3, Kingsmarch = 4, otherwise null. If it is not a character panel, set "
+        f"resi_uncapped is the value in brackets. Act from the place: {', '.join(f'{town} = {act}' for town, act in campaign.TOWN_ACT.items())}, "
+        "otherwise null. If it is not a character panel, set "
         "is_character_panel to false."
     )
     if language_of_game() != "en":
@@ -3440,34 +3694,35 @@ def gem_data(text: str) -> dict:
         at = {a: reqs.get(a, 0) for a in ("str", "dex", "int")}
         colour = max(at, key=at.get) if any(at.values()) else None
     sockets = search(r"^Sockets: (.+)$")
-    effect = [z for s in parts[3:] if s and not s[0].startswith(("Place into", "Category:"))
+    effect = [z for s in parts[3:] if s and not s[0].startswith(("Place into", "Skills can be managed", "Category:"))
               for z in s if not z.startswith("Sockets:")]
-    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "",
-            "level": int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) or None,
+    level = int(search(r"^(\d+) Levels? from Gem") or search(r"^Level: (\d+)") or 0) + int(search(r"^([+-]\d+) Levels? from Corruption") or 0)
+    return {"name": it.get("name") or "?", "tags": parts[1][0] if len(parts) > 1 and parts[1] else "", "level": level or None, "corrupted": "Corrupted" in it.get("flags", []),
             "quality": int(search(r"^Quality: \+(\d+)%") or 0) or None,
             "sockets": len(sockets.split()) if sockets else 0, "requirements": reqs, "colour": colour, "effect": effect[:8]}
 
 
-_LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )?Skills$")
+_LEVEL_MOD = re.compile(r"^\+(\d+) to Level of all (?:(.+?) )??(?:Skills|(?:Skill )?Gems)(?: with an? (Str|Dex|Int)\w+ requirement)?$")
 
 
-def level_bonuses(equip: dict) -> list[tuple[int, list[str]]]:
-    """“+2 to Level of all Physical Spell Skills” from the gear: (2, ["physical", "spell"])."""
-    bonuses = []
-    for it in equip.values():
+def level_bonuses(equip: dict, number: int = 1) -> list[tuple[int, str, str]]:
+    """What the gear adds with this weapon set: “+2 to Level of all Physical Spell Skills” is (2, "physical spell", ""), “… Skills with a Strength requirement” is (2, "", "str")."""
+    bonuses, others = [], {s for n, pair in poeitem.WEAPON_SETS.items() if n != number for s in pair}
+    for it in (it for slot, it in equip.items() if slot not in others):
         for z in (it or {}).get("text", "").replace("\r\n", "\n").split("\n"):
             z = re.sub(r"\(-?[\d.]+-[\d.]+\)", "", z.strip())
             z = re.sub(r"\s*\((?:implicit|enchant|rune|desecrated|fractured|crafted|augmented)\)$", "", z)
             m = _LEVEL_MOD.match(z)
             if m:
-                bonuses.append((int(m.group(1)), (m.group(2) or "").lower().split()))
+                bonuses.append((int(m[1]), (m[2] or "").lower(), (m[3] or "").lower()))
     return bonuses
 
 
-def gem_level_bonus(tags: str, bonuses: list[tuple[int, list[str]]]) -> int:
-    """As in the game: a bonus counts if the gem has all tags of the category (Physical + Spell …)."""
-    t = {x.strip().lower() for x in tags.split(",")}
-    return sum(n for n, category in bonuses if all(k in t for k in category))
+def gem_level_bonus(gem: dict, bonuses: list[tuple[int, str, str]]) -> int:
+    """As in the game: a bonus counts if the gem has all tags of the category (Physical + Spell …), or if it is the name of the skill. gem: from gem_data()."""
+    tags = {x.strip().lower() for x in gem["tags"].split(",")}
+    tags |= {k for k, there in (("elemental", tags & {"fire", "cold", "lightning"}), ("corrupted", gem["corrupted"])) if there}
+    return sum(n for n, category, attribute in bonuses if (category == gem["name"].lower() or tags.issuperset(category.split())) and (not attribute or gem["requirements"].get(attribute)))
 
 
 def gem_requirements() -> list[dict]:
@@ -3507,7 +3762,6 @@ def record_gem(item: dict, text: str) -> str:
                 return "not assigned: copy the skill first"
             if z.get("new"):
                 group["supports"] = []
-                z["new"] = False
             group["supports"] = [s for s in group["supports"] if s["name"] != item["name"]]
             group["supports"].append({"name": item["name"], "text": text, "recorded": now()})
             target = f"Support for {z['name']}"
@@ -3522,6 +3776,8 @@ def record_gem(item: dict, text: str) -> str:
             target = "Skill (now copy the supports)"
         d["changed"] = now()
         write_json(C.skills, d)
+        if gem_kind(item) == "support":
+            z["new"] = False  # only now: if the disk was full, the next copy still takes the place of the old supports
         STATUS.setdefault("gem_session", [])
         if item["name"] not in STATUS["gem_session"]:
             STATUS["gem_session"].append(item["name"])
@@ -3532,12 +3788,12 @@ def skills_answer() -> dict:
     d = read_skills()
     z = state()
 
-    bonuses = level_bonuses(z["equip"])
+    bonuses = {n: level_bonuses(z["equip"], n) for n in poeitem.WEAPON_SETS}
 
     def group(g: dict, name: str, weapon: bool = False) -> dict:
         info = gem_data(g["text"]) if g.get("text") else {"name": name, "sockets": 0, "level": None, "quality": None,
                                                             "requirements": {}, "colour": None, "tags": "", "effect": []}
-        info["bonus"] = gem_level_bonus(info["tags"], bonuses) if info.get("level") else 0
+        info["bonus"] = gem_level_bonus(info, bonuses[weapon_set_of(name, z["equip"])]) if info.get("level") else 0
         info["gem_level"] = info["level"]
         if info["level"]:
             info["level"] += info["bonus"]  # effective level, as the skill panel shows it
@@ -3589,6 +3845,11 @@ def guide_keys(act: int) -> list[str]:
 def guide_name(key: str) -> str:
     """Name of your own target, otherwise empty: acts and the endgame are named by the interface."""
     return tree.target_name(tree.read(C.tree), key) if tree.is_own(key) else ""
+
+
+def guide_label(key: str) -> str:
+    """What messages and the AI call it: the act, the endgame or the name of your own target."""
+    return tree.quoted_name(tree.read(C.tree), key) if tree.is_own(key) else "Endgame" if key == "final" else f"Act {key}"
 
 
 def guide_gems_for(act: int) -> tuple[str | None, dict | None]:
@@ -3646,19 +3907,19 @@ def read_guide_gems(act: int | None, picture: dict) -> dict:
     r = ask_ai(prompt, system="You read names of gems from a screenshot and answer only with JSON.", image=target, json_answer=True)
     if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
-    if not d.get("is_gem_list") or not d.get("skills"):
+    skills = [{"skill": names[0], "supports": texts_of(s.get("supports"))} for s in objects_of(d.get("skills")) if (names := texts_of(s.get("skill")))]
+    if not d.get("is_gem_list") or not skills:
         raise RuntimeError("No gem list recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
-    entry = {"skills": [{"skill": str(s.get("skill", "")).strip(), "supports": [str(x).strip() for x in s.get("supports", []) if str(x).strip()]}
-                        for s in d["skills"] if str(s.get("skill", "")).strip()],
-             "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
+    entry = {"skills": skills, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
+        key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
         gg = read_guide_gem_file()
-        gg.setdefault("acts", {})[str(a)] = entry
+        gg.setdefault("acts", {})[key] = entry
         write_json(C.guide_gems, gg)
-    add_to_history(f"Guide gems for Act {a} read in: " + ", ".join(s["skill"] for s in entry["skills"][:8]))
-    return {**skills_answer(), "read_in": {"act": a, "amount": len(entry["skills"])}}
+    add_to_history(f"Guide gems for {guide_label(key)} read in: " + ", ".join(s["skill"] for s in entry["skills"][:8]))
+    return {**skills_answer(), "read_in": {"act": key, "name": guide_name(key), "amount": len(entry["skills"])}}
 
 
 def guide_sets(char: dict) -> list[int]:
@@ -3682,7 +3943,7 @@ def guide_gear_text(act: int) -> str:
     g = guide_gear_for(act)
     if not g:
         return "Not read in."
-    return (f"According to the guide for {g.get('name') or ('Endgame' if g['act'] == 'final' else tree.TARGET_NAMES.get(g['act'], g['act']))}:\n" +
+    return (f"According to the guide for {guide_label(g['act'])}:\n" +
             "\n".join(f"- {translation.english(s['slot'])}{build_file.span(s.get('levels'))}: {s.get('item') or '?'}" + (f" — {', '.join(s['values'])}" if s.get("values") else "") + (f"; optional: {', '.join(s['optional'])}" if s.get("optional") else "") + (f" ({' '.join(s['note'].split())})" if s.get("note") else "")
                       for s in g.get("slots", [])) + (f"\nNotes: {g['notes']}" if g.get("notes") else ""))
 
@@ -3706,22 +3967,19 @@ def read_guide_gear(act: int | None, picture: dict) -> dict:
     r = ask_ai(prompt, system="You read gear from a screenshot and answer only with JSON.", image=target, json_answer=True)
     if not (d := json_of(r["answer"])):
         raise RuntimeError("The AI did not deliver anything: " + r["answer"][:200])
-    if not d.get("is_gear") or not d.get("slots"):
+    slots = [{"slot": names[0], "item": str(s.get("item") or "").strip(), "values": texts_of(s.get("values"))[:8]} for s in objects_of(d.get("slots")) if (names := texts_of(s.get("slot")))]
+    if not d.get("is_gear") or not slots:
         raise RuntimeError("No gear recognised in the image.")
     a = int(act or d.get("act_in_picture") or read_char().get("act") or 1)
-    key = tree.key_for_act(a)
-    key = "6" if key == "final" else key
-    entry = {"slots": [{"slot": str(s.get("slot", "")).strip(), "item": str(s.get("item") or "").strip(),
-                        "values": [str(w).strip() for w in s.get("values", []) if str(w).strip()][:8]}
-                       for s in d["slots"] if str(s.get("slot", "")).strip()],
-             "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
+    entry = {"slots": slots, "notes": str(d.get("notes") or "")[:300], "source": source, "status": now()}
     with LOCK:
         still(here)
+        key = guide_keys(a)[0]  # where the app looks first: in the endgame that is your final target
         gg = read_json(C.guide_gear, {"acts": {}})
         gg.setdefault("acts", {})[key] = entry
         write_json(C.guide_gear, gg)
-    add_to_history(f"Guide gear for {tree.TARGET_NAMES[key]} read in ({len(entry['slots'])} slots)")
-    return {"guide_gear": guide_gear_for(int(read_char().get("act") or 1)), "read_in": {"act": tree.TARGET_NAMES[key], "amount": len(entry["slots"])}}
+    add_to_history(f"Guide gear for {guide_label(key)} read in ({len(entry['slots'])} slots)")
+    return {"guide_gear": guide_gear_for(int(read_char().get("act") or 1)), "read_in": {"act": key, "name": guide_name(key), "amount": len(entry["slots"])}}
 
 
 # --- Build files of the build planner in the game ---------------------------------------------------
@@ -3730,7 +3988,7 @@ BUILD_PARTS = ("tree", "skills", "gear")
 
 
 def build_folder() -> Path:
-    return _windows_folder("Personal", Path.home() / "Documents") / "My Games" / "Path of Exile 2" / "BuildPlanner"
+    return game_folder() / "BuildPlanner"
 
 
 def build_files() -> dict:
@@ -3783,6 +4041,8 @@ def read_build_files(chosen: list[dict]) -> list[dict]:
             infos.append(f"Not connected to the start: {', '.join(dict.fromkeys(t['loose'][:12]))} ({len(t['loose'])} in total). The file may be from an older version of the game.")
         if t and t["instilled"]:
             infos.append(f"Left out, because they are not connected to the tree and probably come from an amulet: {', '.join(t['instilled'])}")
+        if t and t["third"]:
+            infos.append(f"The app does not know passive points of a third weapon set. Left out: {t['third']}")
         if not t:
             infos.append("There is no passive tree in this file. Use a screenshot of the guide for it.")
         if t and t["unknown"]:
@@ -3814,7 +4074,7 @@ def build_plan(builds: list[dict]) -> tuple[list[tuple[dict, list[str]]], list[s
 
 def check_build_files(chosen: list[dict]) -> dict:
     """What would be read in, and what is there now. Changes nothing."""
-    builds, K = read_build_files(chosen), tree.compact()["nodes"]
+    builds = read_build_files(chosen)
     status, gems, gear = tree.read(C.tree), read_guide_gem_file().get("acts", {}), read_json(C.guide_gear, {"acts": {}}).get("acts", {})
     plan, give_way = build_plan(builds)
 
@@ -3833,14 +4093,14 @@ def check_build_files(chosen: list[dict]) -> dict:
     for b in builds:
         t = b["tree"]
         out.append({**b, "now": combined if b["target"].startswith("level:") else parts.get(id(b), {}), "tree": t and {
-            "amount": len(t["nodes"]), "notables": sorted({K[k]["n"] for k in t["nodes"] if K[k]["t"] in ("notable", "keystone")})}})
+            "amount": len(t["nodes"]), "notables": t["notables"]}})
     return {"builds": out, "give_way": bool(give_way)}
 
 
 def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
     """Stores the files as target trees, guide gems and guide gear. The previous state is kept for “Undo”."""
     builds = [b for b in read_build_files(chosen) if b["target"] != "skip"]  # may load the names of the gems
-    with LOCK:
+    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build, C.history):
         plan, give_way = build_plan(builds)
         status, gems, gear = tree.read(C.tree), read_guide_gem_file(), read_json(C.guide_gear, {"acts": {}})
         before, after = {p: {} for p in BUILD_PARTS}, {p: {} for p in BUILD_PARTS}
@@ -3879,7 +4139,7 @@ def import_build_files(chosen: list[dict], parts: list[str]) -> dict:
             raise RuntimeError("There is nothing to read in.")
         write_json(C.before_build, {"time": now(), "files": [b["name"] for b in builds], "before": before, "after": after})
         _write_guide(status, gems, gear, after)
-    add_to_history(f"Build files read in: {', '.join(b['name'] for b in builds)}")
+        add_to_history(f"Build files read in: {', '.join(b['name'] for b in builds)}")
     return {**build_files(), "text": build_file.as_text(builds), "link": next((b["link"] for b in builds if b["link"]), "")}
 
 
@@ -3891,7 +4151,7 @@ def _write_guide(status: dict, gems: dict, gear: dict, changed: dict) -> None:
 
 def undo_build_files() -> dict:
     """Puts back what the last import replaced. Whatever you have changed since then stays."""
-    with LOCK:
+    with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.before_build, C.history):
         last = read_json(C.before_build, {})
         if not last:
             raise RuntimeError("There is nothing to undo.")
@@ -3902,7 +4162,7 @@ def undo_build_files() -> dict:
                 final_tree = part == "tree" and k == "final"
                 there = status["target"] if final_tree else d.get(k)
                 if there != last["after"][part][k]:
-                    kept.append(tree.target_name(status, k))
+                    kept.append(tree.quoted_name(status, k))
                     continue
                 undone[part][k] = True
                 if final_tree:
@@ -3915,7 +4175,7 @@ def undo_build_files() -> dict:
                     d[k] = old
         _write_guide(status, gems, gear, undone)
         C.before_build.unlink(missing_ok=True)
-    add_to_history(f"Build files undone: {', '.join(last['files'])}")
+        add_to_history(f"Build files undone: {', '.join(last['files'])}")
     return {**build_files(), "kept": list(dict.fromkeys(kept))}
 
 
@@ -4002,14 +4262,19 @@ def pob_values_problem(code: dict, *sets) -> dict:
 
 
 def has_reward(q: dict, pick: str | None) -> bool:
-    """Whether this quest is ticked off with this reward. Without a choice of yours it shows the one of the guide, which can be the same."""
-    return bool(q.get("done")) and (not pick or q.get("pick") == pick or not q.get("pick") and any(o["key"] == pick and o["reward"] == q.get("reward") for o in campaign.CHOICES.get(q["id"]) or []))
+    """Whether this quest is ticked off with this reward. If you only ticked it, it has the one of your guide (campaign.apply_choices)."""
+    return bool(q.get("done")) and (not pick or q.get("pick") == pick)
 
 
 def own_gems() -> tuple[dict, dict]:
     """The recorded skills and all recorded supports by their name."""
     d = read_skills()
     return {s["name"]: s for s in d["skills"]}, {x["name"]: x for g in (*d["skills"], d["weapon"]) for x in g["supports"]}
+
+
+def is_gem(info: dict, s: dict) -> bool:
+    """Whether a skill gem you have recorded is the one of the code. info: from gem_data(), {} without one. Old codes do not say whether it is corrupted."""
+    return (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"]) and s.get("corrupted") in (None, bool(info.get("corrupted")))
 
 
 def check_pob_code(d: dict) -> dict:
@@ -4028,7 +4293,7 @@ def check_pob_code(d: dict) -> dict:
     for s in r["skills"]["skills"]:
         old = skills.get(s["name"])
         info = gem_data(old["text"]) if old and old.get("text") else {}
-        gems.append({**s, "now": bool(old), "same": bool(old) and [x["name"] for x in old["supports"]] == s["supports"] and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])})
+        gems.append({**s, "now": bool(old), "same": bool(old) and [x["name"] for x in old["supports"]] == s["supports"] and is_gem(info, s)})
     p, current = r["passives"], tree.read(C.tree)["current"] if r["passives"] else {}
     own_class, own_asc = class_parts(char)
     c = r["code"]
@@ -4108,23 +4373,23 @@ def worn_text(raw: dict, slot: str) -> str:
 def import_pob_code(d: dict) -> dict:
     """Takes over the chosen parts: {"slots": [slots], "skills", "passives", "quests", "values", "who": yes or no}. The previous state is kept for “Undo”."""
     r = read_pob_code(d)  # may load the names of the gems and the passive tree
-    with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, archive_file()):
+    with LOCK, all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, C.history, archive_file()):
         done = _import_pob_code(r, d.get("parts") or {})
+        for kind, n in done.items():
+            if kind == "gear":
+                add_to_history(f"Items read from Path of Building 2: {n}")
+            elif kind == "skills":
+                add_to_history(f"Skills read from Path of Building 2: {n}")
+            elif kind == "who":
+                add_to_history("Level and class read from Path of Building 2.")
+            elif kind == "quests":
+                add_to_history(f"Quest rewards read from Path of Building 2: {n}")
+            elif kind == "values":
+                add_to_history(f"Character panel read from Path of Building 2: level {r['values']['level']}, {r['values']['life']} Life.")
     if "skills" in done:
         load_missing_supports()
     if "values" in done:
         remember_sync()
-    for kind, n in done.items():
-        if kind == "gear":
-            add_to_history(f"Items read from Path of Building 2: {n}")
-        elif kind == "skills":
-            add_to_history(f"Skills read from Path of Building 2: {n}")
-        elif kind == "who":
-            add_to_history("Level and class read from Path of Building 2.")
-        elif kind == "quests":
-            add_to_history(f"Quest rewards read from Path of Building 2: {n}")
-        elif kind == "values":
-            add_to_history(f"Character panel read from Path of Building 2: level {r['values']['level']}, {r['values']['life']} Life.")
     return {**pob_last(), "done": list(done)}
 
 
@@ -4165,7 +4430,9 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         before["gear"], after["gear"] = {s: raw.get(s) or "" for s in new}, {s: t.strip() for s, t in new.items()}
         now_worn = read_gear()[1]
         still = {worn_text(now_worn, s) for s in now_worn}
-        entries = [(s, f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for s, t in old.items() if t and t not in still]
+        # One weapon in both sets is one item, two equal rings are two
+        gone = {(s[:-1] if s in poeitem.SET_SLOTS else s, t): s for s, t in reversed(old.items()) if t and t not in still}
+        entries = [(s, f"{now()} · {translation.ls(f'taken off ({poeitem.SLOT_LABEL[s]})')}", t) for (_, t), s in reversed(gone.items())]
         put_in_archive([e[1:] for e in entries])
         before["archive"] = [archive_file().name, entries]
         done["gear"] = taken
@@ -4176,7 +4443,7 @@ def _import_pob_code(r: dict, parts: dict) -> dict[str, int]:
         for s in r["skills"]["skills"]:
             there = known.get(s["name"])
             info = gem_data(there["text"]) if there and there.get("text") else {}
-            same = there and (info.get("level"), info.get("quality") or 0) == (s["level"], s["quality"])
+            same = there and is_gem(info, s)
             entry = {"id": there["id"] if there else secrets.token_hex(4), "name": s["name"], "text": there["text"] if same else pob_code.gem_text(s, info.get("tags", "")),
                      "recorded": there["recorded"] if same else now(), "supports": [of(n, there["supports"] if there else ()) for n in s["supports"]]}
             if there == entry:
@@ -4304,7 +4571,7 @@ def pob_character(char: dict | None = None) -> dict:
     skills = []
     for s in read_skills()["skills"]:
         d = gem_data(s["text"])
-        skills.append({"name": s["name"], "level": d["level"], "quality": d["quality"], "supports": [x["name"] for x in s["supports"]]})
+        skills.append({"name": s["name"], "level": d["level"], "quality": d["quality"], "corrupted": d["corrupted"], "supports": [x["name"] for x in s["supports"]]})
     n = int(char.get("act") or 1)
     return {"level": int(char.get("level") or 1), "penalty": act(n), "next_penalty": act(n + 1) if n < 7 else None, "class": {"number": [c["name"] for c in k["classes"]].index(cl["name"]), "name": cl["name"]},
             "act": n, "ascendancy": {"id": asc["id"], "name": asc["name"]} if asc else None, "tree": {"version": "_".join(tree.VERSION.split(".")[:2]), **current},
@@ -4321,6 +4588,9 @@ def pob_asked() -> pob_calc.Asked | None:
     c, gear = pob_character(), pob_gear()
     then = read_json(C.at_sync, {})
     if then.get("time") == c["sync"]["time"]:
+        there = (read_char().get("sync") or {}).get("unknown_rewards") or ()  # you had these rewards then, even if the app only learned later which ones they are
+        known = {q["id"]: q["pick"] for q in c["quests"] if q["id"] in there}
+        then["character"]["quests"] = [{**q, "pick": q.get("pick") or known.get(q["id"])} for q in then["character"].get("quests") or []]
         if c["ascendancy"] and (then["character"].get("ascendancy") or {}).get("id") == c["ascendancy"]["id"]:
             then["character"]["ascendancy"] = c["ascendancy"]  # until 1.12.1 some had another name
         if then != at_sync(c, gear):  # something has changed since the panel was read
@@ -4439,7 +4709,7 @@ def pob_for(item: dict | None, text: str, comparison: dict | None, equip: dict, 
         found = introduction.numbers("items").get(item["name"], {})
         for va in comparison["variants"]:
             va.update({"pob": found[va["slot"]]} if va["slot"] in found else {})
-    if not asked or not item or (comparison or {}).get("category") != "gear" or re.search(r"^Unidentified$", text, re.M):
+    if not asked or not item or (comparison or {}).get("category") != "gear" or "Unidentified" in item["flags"]:
         return
     for va in comparison["variants"]:
         slot = va["slot"]
@@ -4522,7 +4792,7 @@ def pob_tree(target_key: str | None = None) -> dict:
         return out
     char, status = read_char(), tree.read(C.tree)
     key = target_key if tree.valid_key(status, target_key) else tree.active_target_key(status, int(char.get("act") or 1))
-    info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.compact()["nodes"]
+    info, K = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), own_passives()
     target = set(tree.get_target(status, key)["nodes"])
     now, effect = {k: known.get(k) for k in ("stats", "stats_of", "sets")}, pob_effect
     full = lambda ids: any(_FULL.search(line) for k in ids for line in K[k]["s"])  # noqa: E731 - the app calculates with full Life and Mana
@@ -4562,6 +4832,7 @@ def pob_wanted() -> dict:
         if not mods:
             continue
         base = wanted.bare(raw[slot])
+        base = crafts.with_effect(base, raw[slot]) or base
         before, *after = (CALCULATOR.more(asked, "like", (slot, t)) for t in (base, *(wanted.with_modifier(base, m) for m in mods)))
         own = pob_effect(before, now, n)
         missing = sum(x is None for x in (before, *after))
@@ -4646,6 +4917,8 @@ def craft_steps(item: dict, text: str, slot: str | None, where: str) -> dict:
 
         def effect(changed: str) -> tuple[dict | None, bool]:
             """(what it changes, whether the item is then better than the one that is worn)"""
+            if not (changed := crafts.with_effect(changed, base)):
+                return None, False
             after = CALCULATOR.more(asked, "like", (slot, changed))
             out["pending"] += after is None
             if not before or not after or set(after.get("unknown") or []) - set(before.get("unknown") or []):  # a line that it does not understand has no number
@@ -4778,7 +5051,7 @@ def pob_words(x) -> list[str]:
         return [w for y in x for w in pob_words(y)]
     if not isinstance(x, dict):
         return []
-    return [w for k, y in x.items() for w in ([y] if k in ("name", "replaces") else y if k in ("ignored", "hidden") and isinstance(y, list) else
+    return [w for k, y in x.items() for w in ([y] if k == "name" else y if k in ("replaces", "ignored", "hidden") and isinstance(y, list) else
                                               [*y, *pob_words(list(y.values()))] if k == "own" else pob_words(y))]
 
 
@@ -4822,7 +5095,7 @@ def pob_node(k: str) -> dict:
         return out
     kinds, (cl, asc) = tree.read(C.tree)["current"]["nodes"], tree.find_class(read_char().get("class", ""))
     nodes, begin = set(kinds), {x["start"] for x in (cl, asc) if x}
-    if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and K[k]["a"] != (asc or {}).get("id"):
+    if K[k]["t"] in ("start", "asc-start") or K[k].get("a") and (not asc or K[k]["a"] != K[asc["start"]]["a"]):
         return out
     now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
 
@@ -4852,32 +5125,33 @@ def not_shown(ids, K: dict, ignored: dict, effect: dict | None) -> list[str]:
     """What these passives do and their numbers do not say: lines Path of Building 2 does not understand, lines with a condition, and all of them if nothing changes at all."""
     nothing = effect is not None and not effect["defence"] and not effect["other"] and not any(
         s.get(k) for s in effect["skills"] for k in ("hit", "speed", "over_time", "enemy", *pob_calc.WORTH_SKILL)) and not any("works" in s for s in effect["skills"])
-    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"] if nothing or x in ignored.get(k, []) or _CONDITION.search(x) and not _FULL.search(x)]
+    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"] if nothing or any(z in ignored.get(k, []) for z in x.split("\n")) or _CONDITION.search(x) and not _FULL.search(x)]
     return list(dict.fromkeys(lines))
 
 
 def pob_swap(way: list[str], skill: str = "") -> dict:
     """Whether there are enough points for a way, and which allocated ones are the easiest to do without if there are not."""
     status, char = tree.read(C.tree), read_char()
-    K, nodes = tree.compact()["nodes"], status["current"]["nodes"]
+    K, nodes = own_passives(), status["current"]["nodes"]
     way = [k for k in way if k in K and k not in nodes][:60]
     if not way:
         raise RuntimeError("Unknown passive.")
     kind = "ascendancy" if K[way[0]].get("a") else "passive"
     numbers = point_numbers(status, char)[kind]
-    need = len(way) - numbers["free"]
+    price = tree.points(way)
+    need = price - numbers["free"]
     level = int(char.get("level") or 1)
-    out = {"need": len(way), "kind": kind, **numbers, "missing": max(0, need), "over": max(0, len(way) - numbers["left"]),
-           "level": level + need if kind == "passive" and need > 0 and len(way) <= numbers["left"] and level + need <= tree.MAX_LEVEL else None, "pending": 0}
+    out = {"need": price, "kind": kind, **numbers, "missing": max(0, need), "over": max(0, price - numbers["left"]),
+           "level": level + need if kind == "passive" and need > 0 and price <= numbers["left"] and level + need <= tree.MAX_LEVEL else None, "pending": 0}
     asked, known, more = pob_more()
     out |= more
     if need <= 0 or not known or known["problems"]:
         return out
     cl, asc = tree.find_class(char.get("class", ""))
-    begin = {x["start"] for x in (cl, asc) if x}
-    mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")}
+    begin = {x["start"] for x in (cl, asc) if x} | tree.given(asc)
+    mine = {k for k in nodes if bool(K[k].get("a")) == (kind == "ascendancy")} - begin
     # Points of weapon sets share their number, and what is in a jewel socket is not known: these stay
-    removable = {k for k in mine if nodes[k] == "main" and K[k]["t"] != "jewel"}
+    removable = {k for k in mine if nodes[k] == "main" and not tree.holds_jewel(k)}
     now = {k: known.get(k) for k in ("stats", "stats_of", "sets")}
     target = set(tree.get_target(status, tree.active_target_key(status, int(char.get("act") or 1)))["nodes"])
     margins = {}
@@ -4892,19 +5166,23 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     def too_few(after: dict) -> list[str]:
         """Attributes that would not be enough for the gear and the gems any more."""
         return [a for a, label in (("str", "Str"), ("dex", "Dex"), ("int", "Int")) if a in margins and margins[a] >= 0 > margins[a] + pob_calc.stats_of(after).get(label, 0) - pob_calc.stats_of(known).get(label, 0)]
-    loss = {}
-    for group in tree.branches(set(nodes) | set(way), begin, removable, need + 2):
+    n = tree.only_set(way, nodes, begin)
+    kinds = {**nodes, **{k: f"set{n}" if n else "main" for k in way}}
+    whole, loss = tree.connected(set(kinds), begin, kinds), {}  # some jewels allow passives without a connection. They hold nothing
+    for group in tree.branches(whole, begin, removable & whole, need + 2, kinds):
         after = ask([], group)
         if after and "stats" in after and not too_few(after):
             effect = pob_effect(now, after)
             loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
     if out["pending"]:
         return out
-    chosen = tree.cheapest(loss, need)
+    try:
+        chosen = tree.cheapest(whole, begin, loss, need, kinds=kinds)
+    except tree.TooManyWays:
+        return out  # the page says nothing about it then
     if not chosen:
         return {**out, "remove": None}
-    gone = frozenset().union(*chosen)
-    single, together = [(g, ask([], g)) for g in chosen], ask(list(pob_way(way, nodes, begin)), gone)
+    single, together = [(g, ask([], g)) for g in chosen], ask(list(pob_way(way, nodes, begin)), frozenset().union(*chosen))
     if out["pending"]:
         return out
     order = lambda g: sorted(g, key=lambda k: (K[k]["t"] != "notable", K[k]["n"]))  # noqa: E731
@@ -4917,15 +5195,18 @@ def pob_ignored() -> dict:
     _, known, out = pob_more()
     if not known or known["problems"] or not (tree.DIR / "compact.json").exists():
         return out
-    K, texts, mine = tree.compact()["nodes"], tree_texts().get("nodes", {}), tree.read(C.tree)["current"]["nodes"]
+    K, texts, mine = own_passives(), tree_texts().get("nodes", {}), tree.read(C.tree)["current"]["nodes"]
 
     def row(k: str) -> dict:
         name, values = texts.get(k) or (K[k]["n"], K[k]["s"])
-        shown = dict(zip(K[k]["s"], values)) if values and len(values) == len(K[k]["s"]) else {}
+        shown = {}
+        for parts in (list, lambda x: "\n".join(x).split("\n")):  # one value can have several lines, and Path of Building 2 names single ones
+            if values and len(english := parts(K[k]["s"])) == len(translated := parts(values)):
+                shown |= zip(english, translated)
         return {"name": name or K[k]["n"], "lines": [shown.get(x, x) for x in known["ignored"][k]], "mine": k in mine}
     rows = sorted((row(k) for k in known["ignored"] if k in K), key=lambda r: r["name"])
-    jewels = sum(K[k]["t"] == "jewel" for k in mine if k in K)  # the app does not record them, so no number contains one
-    return {**out, "passives": rows, "of": sum(len(v["s"]) for v in K.values()), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
+    jewels = sum(tree.holds_jewel(k) for k in mine if k in K)  # the app does not record them, so no number contains one
+    return {**out, "passives": rows, "of": sum(len(x.split("\n")) for v in K.values() for x in v["s"]), "gear": known["gear"], "gems": known["gems"], "jewels": jewels, "version": known["version"]}
 
 
 @recorded
@@ -4939,13 +5220,12 @@ def pob_supports() -> dict:
     for place, g in enumerate((g for g in answer["groups"] if not g["weapon"]), 1):
         own = [s["name"] for s in g["supports"]]
         others = [n for n in dict.fromkeys([*guide.get(g["name"], []), *(s["name"] for t in g["recommended"] for s in t["supports"])]) if n not in own]
-        replaces = {n: next((k for k, x in enumerate(own, 1) if gem_norm(x) == gem_norm(n)), None) for n in others}  # only one of each kind fits into a skill
-        r = CALCULATOR.more(asked, "supports", (place, tuple(f"{replaces[n]}:{n}" if replaces[n] else n for n in others)))
+        r = CALCULATOR.more(asked, "supports", (place, tuple(others)))
         out["pending"] += r is None
         if r and "base" in r:
             out["skills"][g["id"]] = {
                 "own": {n: pob_calc.skill_change(x, r["base"]) for n, x in zip(own, r["without"])},
-                "others": [{"name": n, "replaces": own[replaces[n] - 1] if replaces[n] else None, "guide": n in guide.get(g["name"], []), "effect": pob_calc.skill_change(r["base"], x)}
+                "others": [{"name": n, "replaces": [own[k - 1] for k in x["instead"]], "guide": n in guide.get(g["name"], []), "effect": pob_calc.skill_change(r["base"], x)}
                            for n, x in zip(others, r["with"]) if x["known"]]}
     return out
 
@@ -4966,8 +5246,8 @@ def pob_more_text(tree_too: bool = True) -> str:
         own = ", ".join(f"{n} {percent(pob_calc.total(e)) if pob_calc.total(e) else 'no damage'}{pob_cost(e)}" for n, e in x["own"].items())
         others = sorted((o for o in x["others"] if pob_calc.total(o["effect"]) >= 1), key=lambda o: -pob_calc.total(o["effect"]))[:4]
         lines.append(f"- {names[id_]}: {own or 'no supports'}" + ("; not used, would add " + ", ".join(
-            f"{o['name']} {percent(pob_calc.total(o['effect']))}{pob_cost(o['effect'])}" + (f" instead of {o['replaces']}" if o["replaces"] else "") for o in others) if others else ""))
-    near, K = (t.get("near") or []) if tree_too else [], tree.compact()["nodes"] if tree_too else {}
+            f"{o['name']} {percent(pob_calc.total(o['effect']))}{pob_cost(o['effect'])}" + (f" instead of {' and '.join(o['replaces'])}" if o["replaces"] else "") for o in others) if others else ""))
+    near, K = (t.get("near") or []) if tree_too else [], own_passives() if tree_too else {}
     if near:
         main = max(t["skills"], key=lambda k: k["supports"], default=None)
         ranks = [(f"damage of {main['name']}", lambda x: pob_calc.total(next((k for k in x["effect"]["skills"] if k["name"] == main["name"]), None)))] if main else []
@@ -5096,10 +5376,10 @@ def undo_pob_code() -> dict:
         if not last:
             raise RuntimeError("There is nothing to undo.")
         file = C.archive / Path((last["before"].get("archive") or ["-"])[0]).name
-        with all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, file):
+        with all_or_nothing(C.gear, C.skills, C.character, C.tree, C.before_code, C.history, file):
             kept = _undo_pob_code(last["before"], last["after"], file)
             C.before_code.unlink(missing_ok=True)
-    add_to_history("Path of Building 2: the last import is undone.")
+            add_to_history("Path of Building 2: the last import is undone.")
     return {**pob_last(), "kept": list(dict.fromkeys(kept))}
 
 
@@ -5177,6 +5457,7 @@ def guide_skill_text(g: dict, level: int) -> str:
     return "\n".join(rows)
 
 
+@ai_at_work()
 def ai_skills() -> dict:
     z = state()
     act = z["calculated"]["act"]
@@ -5184,8 +5465,8 @@ def ai_skills() -> dict:
     guide = (guide_skill_text(g, int(z["char"].get("level") or 1))
              if g else "No gems of the guide have been read in for this act. Use the knowledge about the build.")
     instruction = (
-        f"# Gems of the guide ({'Endgame' if a == 'final' else f'Act {a}' if (a or '').isdigit() else guide_name(a) if a else 'none'})\n{guide}\n\n# Task: compare the skills with the guide\n"
-        f"Compare the recorded skills and supports with the guide for Act {act}. For every skill a heading "
+        f"# Gems of the guide ({guide_label(a) if a else 'none'})\n{guide}\n\n# Task: compare the skills with the guide\n"
+        f"Compare the recorded skills and supports with the guide for {'the endgame' if act >= poeitem.LAST_ACT else f'Act {act}'}. For every skill a heading "
         "`### <skill>` and 1–3 bullet points: missing or wrong supports (and what to replace them with), whether the tier fits "
         "(name uncut gems in the stash). After that missing skills, support gem capacity and Spirit. "
         "At the end **Next steps:** with 1–3 steps. Be brief."
@@ -5195,17 +5476,32 @@ def ai_skills() -> dict:
     return r
 
 
+def weapon_sets_for(skill: str, equip: dict) -> list[int] | None:
+    """The weapon sets with a weapon this skill works with. None if it needs no particular one, or if the game data do not say which."""
+    kinds = {x.strip() for x in ((gamedata.supports().get(skill) or {}).get("weapon") or "").split(",")}
+    if not kinds <= {*WEAPON_CLASSES, "Traps"}:  # “Any Melee Martial Weapon”, “Armoured Shield”
+        return None
+    return [n for n, both in poeitem.WEAPON_SETS.items() if any((equip.get(s) or {}).get("class") in kinds for s in both)]
+
+
+def weapon_set_of(skill: str, equip: dict) -> int:
+    """The weapon set that counts for this skill, because you only hold the weapons of one. As for the damage it is the first one the skill works with."""
+    worn = [n for n, both in poeitem.WEAPON_SETS.items() if any(equip.get(s) for s in both)] or [1]
+    words = ((gamedata.supports().get(skill) or {}).get("weapon") or "").replace(" or ", ",").split(",")
+    kinds = {c for x in map(str.strip, words) if x for c in WEAPON_GROUPS.get(x, (x,))}
+    hands = {n: [(equip.get(s) or {}).get("class", "") for s in poeitem.WEAPON_SETS[n]] for n in worn}
+    return next((n for n, (main, other) in hands.items() if main in kinds or other and other in kinds), worn[0])
+
+
 def weapon_needed(skill: str, equip: dict) -> str:
     """“needs a weapon: Bows (worn in weapon set 2)”. Empty if the game data do not say it."""
-    weapon = (gamedata.supports().get(skill) or {}).get("weapon")
+    weapon, sets = (gamedata.supports().get(skill) or {}).get("weapon"), weapon_sets_for(skill, equip)
     if weapon is None:
         return ""
     if not weapon:
         return "needs no particular weapon"
-    kinds = [x.strip() for x in weapon.split(",")]
-    if not set(kinds) <= {*WEAPON_CLASSES, "Traps"}:  # “Any Melee Martial Weapon”, “Armoured Shield”: the AI has to see for itself
+    if sets is None:  # the AI has to see for itself
         return f"needs a weapon: {weapon}"
-    sets = [n for n, both in poeitem.WEAPON_SETS.items() if any((equip.get(s) or {}).get("class") in kinds for s in both)]
     return f"needs a weapon: {weapon} ({'worn in weapon set ' + ' and '.join(map(str, sets)) if sets else 'NOT worn'})"
 
 
@@ -5239,7 +5535,7 @@ def skills_text(z: dict) -> str:
                 f"Tier {e['tier']}: {', '.join(s['name'] for s in e['supports'])}" for e in g["recommended"]))
     gv = a.get("guide") or {}
     if gv.get("act"):
-        lines.append(f"## Comparison with the gems of the guide ({gv.get('name') or ('Endgame' if gv['act'] == 'final' else 'Act ' + gv['act'])})")
+        lines.append(f"## Comparison with the gems of the guide ({guide_label(gv['act'])})")
         for s in gv["skills"]:
             if s["missing"] or s["extra"]:
                 lines.append(f"- {s['skill']}: missing according to the guide: {', '.join(s['missing']) or 'nothing'}; "
@@ -5253,8 +5549,8 @@ def skills_text(z: dict) -> str:
 
 def image_python() -> Path:
     """The Python with numpy and Pillow: in a package the one the app runs with, otherwise the environment that Install.cmd creates."""
-    own = updates.python_of(BASE, window=True)
-    return own if updates.kind(BASE) == "package" and own.exists() else APP_DIR / ".venv" / "Scripts" / "python.exe"
+    own = updates.python_of(MAIN_DIR, window=True)
+    return own if updates.kind(MAIN_DIR) == "package" and own.exists() else APP_DIR / ".venv" / "Scripts" / "python.exe"
 
 
 def tree_text(z: dict) -> str:
@@ -5317,9 +5613,9 @@ def save_tree(kind: str, nodes: dict, attributes: dict, source: str | None = Non
         elif kn != old or at != old_at:  # clicks in the app
             b["edited"] = now()
         write_json(C.tree, status)
-        txt = tree.change_text(old, kn)
+        txt = tree.change_text(old, kn, read_char().get("class", ""))
     if txt:
-        add_to_history(f"Passive tree ({'current' if kind == 'current' else 'target ' + tree.target_name(tree.read(C.tree), target_key)}) {txt}")
+        add_to_history(f"Passive tree ({'current' if kind == 'current' else 'target ' + tree.quoted_name(tree.read(C.tree), target_key)}) {txt}")
     if kind == "current":
         add_quests_from_guide()  # ascendancy points → tick off the ascendancy trials
     return tree_answer(target_key if kind == "target" else None)
@@ -5331,18 +5627,18 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         raise RuntimeError("Unknown tree.")
     if not image_python().exists():
         raise RuntimeError("Image analysis is not set up: run Install.cmd.")
-    class_, _ = tree.find_class(read_char().get("class", ""))
+    class_, asc = tree.find_class(read_char().get("class", ""))
     if not class_:
         raise RuntimeError("The character’s class is unknown.")
-    here, target = C.dir, C.images / "_tree.png"
+    here, target, NODES = C.dir, C.images / "_tree.png", tree.compact()["nodes"]
     source = take_picture(picture, target)
     r = subprocess.run([str(image_python()), "-I", str(APP_DIR / "tree_image.py"), str(tree.DIR / "compact.json"),
-                        str(target), class_["start"]], capture_output=True, text=True, encoding="utf-8",
+                        str(target), class_["start"], *sorted({NODES[a["start"]]["a"] for a in ([asc] if asc else class_["ascendancies"])})], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=180, creationflags=NO_WINDOW)
     try:
         result = json.loads(r.stdout)
     except json.JSONDecodeError:
-        raise RuntimeError("Image analysis failed: " + (r.stderr or r.stdout or "no output").strip()[-400:])
+        raise RuntimeError("Image analysis failed: " + self_test.end_of(r.stderr or r.stdout or "no output"))
     if result.get("error"):
         raise RuntimeError(result["error"])
     if not result.get("nodes"):
@@ -5361,7 +5657,6 @@ def tree_screenshot(kind: str, picture: dict, target_key: str | None = None) -> 
         # Target: if the screenshot shows (almost) the whole tree so far, it is authoritative and replaces the target completely
         # (only the ascendancy stays). A partial view only replaces its own area, so that it does not overwrite everything.
         # Current: screenshots of the game are often zoomed in, the visible area is replaced. Cut-off branches are always dropped.
-        NODES = tree.compact()["nodes"]
         x0, y0, x1, y1 = result["area_rect"]
         old_main = [k for k in b["nodes"] if not NODES[k].get("a")]
         inside = sum(1 for k in old_main if x0 <= NODES[k]["x"] <= x1 and y0 <= NODES[k]["y"] <= y1)
@@ -5438,7 +5733,7 @@ def focus_game() -> bool:
 
 
 def overlay_program() -> Path | None:
-    places = [BASE / updates.PROGRAMS / (updates.current_programs(BASE) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
+    places = [MAIN_DIR / updates.PROGRAMS / (updates.current_programs(MAIN_DIR) or "-") / "electron", APP_DIR / "overlay" / "node_modules" / "electron" / "dist"]
     return next((p / "electron.exe" for p in places if (p / "electron.exe").exists()), None)
 
 
@@ -5595,7 +5890,7 @@ def self_test_facts() -> dict:
         nodes = 0
     code = language_of_game()
     chosen = not ai.off()
-    return {"version": updates.VERSION, "kind": updates.kind(BASE), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
+    return {"version": updates.VERSION, "kind": updates.kind(MAIN_DIR), "system": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
             "language": language(), "game_language": "English" if code == "en" else game_language.LANGUAGES[code]["name"], "window": game_window(), "offline": OFFLINE,
             "admin": os.name == "nt" and bool(ctypes.windll.shell32.IsUserAnAdmin()), "log": log, "logger": STATUS["logger"], "last_item": last.get("time") or "",
             "data_running": bool(running.get("running")), "data_checked": data.get("checked") or "", "data_error": running.get("error") or (data.get("failed") or {}).get("error") or "", "tree": nodes,
@@ -5619,18 +5914,18 @@ def self_test_answer(page: list[str]) -> dict:
 def update_status() -> dict:
     """For every page: the hint at the top and what the dialog needs to know."""
     found = UPDATE["found"]
-    return {"version": updates.VERSION, "available": found and found["version"], "failed": updates.failed(BASE), "step": UPDATE["step"], "percent": UPDATE["percent"],
-            "error": UPDATE["error"], "result": updates.result(BASE)}
+    return {"version": updates.VERSION, "available": found and found["version"], "failed": updates.failed(MAIN_DIR), "step": UPDATE["step"], "percent": UPDATE["percent"],
+            "error": UPDATE["error"], "result": updates.result(MAIN_DIR)}
 
 
 def update_details() -> dict:
     """For the dialog: what has changed since the installed version, and how big the download is."""
-    found, how = UPDATE["found"], updates.kind(BASE)
+    found, how = UPDATE["found"], updates.kind(MAIN_DIR)
     d = {**update_status(), "kind": how, "checked": UPDATE["checked"], "at_start": ai._read().get("update_check", True) is not False}
     if found:
         info = found["info"]
         d.update(changes=updates.changes(info.get("changelog") or {}, language(), updates.VERSION, found["version"]), page=found["page"],
-                 size=info[updates.download_kind(BASE, info)]["size"])
+                 size=info[updates.download_kind(MAIN_DIR, info)]["size"])
     return d
 
 
@@ -5664,10 +5959,17 @@ def update_loop() -> None:
         time.sleep(UPDATE_CHECK_H * 3600)
 
 
+def update_runs() -> None:
+    """The app has got as far as this, so an update is done. More than once, because another program can have the file open: without this note the next start would bring the old version back."""
+    for wait in (0, 10, 60):
+        time.sleep(wait)
+        updates.it_runs(MAIN_DIR)
+
+
 def install_update() -> None:
     """After a click on “Update now”. Runs in its own thread, the dialog shows the progress."""
     found = UPDATE["found"]
-    if updates.kind(BASE) == "git":
+    if updates.kind(MAIN_DIR) == "git":
         raise RuntimeError("This folder was cloned with Git. Get the new version with “git pull”.")
     if not found:
         raise RuntimeError("There is no newer version.")
@@ -5676,24 +5978,28 @@ def install_update() -> None:
     UPDATE.update(step="download", percent=0, error=None)
 
     def run() -> None:
+        placed = False
         try:
+            updates.undo(MAIN_DIR)  # before anything else: a new backup of a mixture would be the end of the old files
             info = found["info"]
-            entry = info[updates.download_kind(BASE, info)]
-            archive = BASE / updates.WORK / "download" / entry["name"]
+            entry = info[updates.download_kind(MAIN_DIR, info)]
+            archive = MAIN_DIR / updates.WORK / "download" / entry["name"]
             updates.download(found["files"][entry["name"]], archive, entry, lambda p: UPDATE.update(percent=p))
             UPDATE.update(step="check", percent=100)
-            root = updates.unpack(archive, BASE / updates.WORK / "new")
+            root = updates.unpack(archive, MAIN_DIR / updates.WORK / "new")
             UPDATE["step"] = "backup"
             backup_before_update(found["version"])
             UPDATE["step"] = "replace"
-            updates.put_in_place(BASE, root)
+            updates.put_in_place(MAIN_DIR, root)
+            placed = True
             UPDATE["step"] = "restart"
             translation.report(f"Update to {found['version']} installed, restarting.")
             args = [a for a in sys.argv[1:] if a not in ("--no-browser", "--kein-browser")] + ["--no-browser"]
-            updates.restart(BASE, STATUS["port"], found["version"], args)
+            updates.restart(MAIN_DIR, STATUS["port"], found["version"], args)
             time.sleep(1.5)  # so that the page still gets this step
-            os._exit(0)
+            end_app()
         except Exception as e:  # noqa: BLE001 - the old version is still there and goes on running
+            updates.give_up(MAIN_DIR, placed)
             translation.report(f"Update failed: {e}")
             UPDATE.update(step=None, error=str(e) if isinstance(e, RuntimeError) else f"The update did not work: {e}")
     threading.Thread(target=run, daemon=True).start()
@@ -5718,7 +6024,7 @@ def set_autostart(on: bool) -> bool:
     if not on:
         AUTOSTART_LNK.unlink(missing_ok=True)
         return False
-    pyw = updates.python_of(BASE)
+    pyw = updates.python_of(MAIN_DIR)
     args = f'-X utf8 "{APP_DIR / "server.py"}" --base "{BASE}" --no-browser'
     ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TARGET); $s.TargetPath = $env:PROG; "
           "$s.Arguments = $env:ARGS; $s.WorkingDirectory = $env:FOLDER; $s.Description = 'PoE 2 Armory'; $s.Save()")
@@ -5729,20 +6035,28 @@ def set_autostart(on: bool) -> bool:
 
 def refresh_autostart() -> None:
     """An update can bring another Python in another folder. Then the shortcut for starting with Windows has to follow."""
-    if os.name != "nt" or updates.kind(BASE) != "package" or not AUTOSTART_LNK.exists():
+    if os.name != "nt" or updates.kind(MAIN_DIR) != "package" or not AUTOSTART_LNK.exists():
         return
-    programs = str(BASE / updates.PROGRAMS).lower()
+    programs = str(MAIN_DIR / updates.PROGRAMS).lower()
     content = AUTOSTART_LNK.read_bytes()
     text = (content.decode("utf-16-le", "ignore") + content[1:].decode("utf-16-le", "ignore") + content.decode("latin-1")).lower()
-    if programs in text and (updates.current_programs(BASE) or "") not in text:
+    if programs in text and (updates.current_programs(MAIN_DIR) or "") not in text:
         set_autostart(True)
+
+
+def end_app() -> None:
+    """Ollama too, if the app has started it: what belongs to the end of Python does not run with _exit, and the version after an update no longer knows that it is its own."""
+    try:
+        ai.stop_ollama()
+    finally:
+        os._exit(0)
 
 
 def quit_soon() -> None:
     """Quits the app shortly after the answer (tray icon “Quit Armory”)."""
     def gone():
         time.sleep(0.4)
-        os._exit(0)
+        end_app()
     threading.Thread(target=gone, daemon=True).start()
 
 
@@ -5808,12 +6122,12 @@ def stop_old_instances(port: int) -> list[int]:
 
 # --- Sync with the character panel -------------------------------------------------------------
 
-PLACE_ACT = {"clearfell encampment": 1, "the ardura caravan": 2, "ardura caravan": 2, "ziggurat encampment": 3,
-             "kingsmarch": 4}
+PLACE_ACT = {**{town.lower(): act for town, act in campaign.TOWN_ACT.items()}, "ardura caravan": 2}
 
 
 def change_character(d: dict) -> None:
-    """Level, act, charm slots and quests that you have changed in the app. picks: {quest: which of several rewards you have taken}"""
+    """Level, act, charm slots and quests that you have changed in the app. picks: {quest: which of several rewards you have taken}.
+    earlier: the setup, it is not known when you did these quests"""
     with LOCK:
         char = read_char()
         for k in ("level", "act"):
@@ -5821,22 +6135,28 @@ def change_character(d: dict) -> None:
                 char[k] = int(d[k])
         if "charm_slots" in d:  # None: the app counts them
             char["charm_slots"] = max(1, min(len(poeitem.CHARM_SLOTS), int(d["charm_slots"]))) if d["charm_slots"] else None
+        yours = [k for k, v in (d.get("quests") or {}).items() if v]
         for q in char.get("quests", []):
             if q["id"] in (d.get("quests") or {}):
                 q["done"] = bool(d["quests"][q["id"]])
                 q["done_at"] = now()
                 if not q["done"]:
-                    q.pop("pick", None)
+                    if q.pop("from_log", None):
+                        char["points_back"] = now()
+                    there = (char.get("sync") or {}).get("unknown_rewards") or []
+                    if not q.pop("pick", None) and q["id"] in there:  # nobody has named a reward: you did not have one when you entered your values
+                        there.remove(q["id"])
+                if d.get("earlier") or not q["done"]:
                     q.pop("done_at")
             if q["id"] in (d.get("picks") or {}):
                 q["pick"], q["done"] = str(d["picks"][q["id"]]), True
-        if d.get("quests"):
-            char.pop("quest_question", None)
         if d.get("quests") or d.get("picks"):
             char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
         if d.get("side_quests"):
             char["side_quests"] = sorted({*(char.get("side_quests") or []), *(k for k, v in d["side_quests"].items() if v)} - {k for k, v in d["side_quests"].items() if not v})
+        certain = settle_points(char, points_open(char), yours)
         write_json(C.character, char)
+    tell_points(certain)
 
 
 def sync_values(char: dict, equip: dict, d: dict) -> None:
@@ -5844,7 +6164,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
     t = poeitem.total(equip)
     place_act = int(d.get("place_act") or PLACE_ACT.get(str(d.get("place") or "").strip().lower()) or char.get("act", 1))
     char["base_attributes"] = {a: int(d[a]) - t.get(a, 0) for a in poeitem.ATTRS}
-    q = poeitem.quest_bonuses(char)
+    q = poeitem.quest_bonuses({"quests": char.get("quests", [])})  # without the last sync, this is a new one
     pen = poeitem.penalty(char, place_act)
     uncapped = d.get("resi_uncapped") or d.get("resi") or {}
     char["other_resi"] = {
@@ -5860,7 +6180,7 @@ def sync_values(char: dict, equip: dict, d: dict) -> None:
         "es": int(d.get("es") or 0), "mana": int(d.get("mana") or 0), "spirit": int(d.get("spirit") or 0),
         "life_from_gear": t["life_eq"], "enchants": True,
         "gear_at_sync": {k: t.get(k, 0) for k in ("life_eq", "es", "mana", "spirit", "armour", "evasion")},
-        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit")},
+        "quest_at_sync": {k: q.get(k, 0) for k in ("life", "spirit", *poeitem.ATTRS)}, "unknown_rewards": campaign.unknown_rewards(char.get("quests", [])),
         "str": int(d["str"]), "dex": int(d["dex"]), "int": int(d["int"]),
         "resi_uncapped": {e: int(uncapped.get(e) or 0) for e in poeitem.ELEMENTS},
         "place": str(d.get("place") or (char.get("sync") or {}).get("place") or "").strip()[:60],
@@ -5967,9 +6287,10 @@ def stash_names() -> list[str]:
                    for x in t.get("slots", []) if x.get("item")})
 
 
-def drops_hash() -> str:
-    parts = [texts_ready(), str(STATUS.get("pob_results", 0))]
-    for p in (C.drops, C.kept, C.ai, C.gear, C.stash, C.character, C.tree, C.skills, gamedata.DIR / "mods.json"):
+def as_they_are(*files: Path) -> str:
+    """Another text as soon as one of these files has changed."""
+    parts = []
+    for p in files:
         try:
             st = p.stat()
             parts.append(f"{st.st_size}-{st.st_mtime_ns}")
@@ -5978,13 +6299,22 @@ def drops_hash() -> str:
     return "/".join(parts)
 
 
+def drops_hash() -> str:
+    return "/".join((texts_ready(), str(STATUS.get("pob_results", 0)), as_they_are(C.drops, C.kept, C.ai, C.gear, C.stash, C.character, C.tree, C.skills, gamedata.DIR / "mods.json")))
+
+
+def skills_status() -> str:
+    """What the skills tab shows: the levels count the gear, the guide goes by act and level, and the supports the game recommends are loaded in the background."""
+    return as_they_are(C.skills, C.gear, C.character, C.tree, C.guide_gems, gamedata.DIR / "supports.json")
+
+
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp",
         ".svg": "image/svg+xml"}
 
 
 # Parts of an answer with items, gems or currency. Their texts are shown as they are in the game
-IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills", "calculated", "runs", "quests", "area", "deaths"}
+IN_GAME = {"equip", "drops", "kept", "stash", "groups", "guide", "guide_gear", "items", "upgrades", "plan", "skills", "calculated", "maps", "quests", "area", "deaths", "pob", "notes", "problems"}
 
 
 # Texts of the AI. It only knows the English names, the player sees the ones of the game
@@ -5993,12 +6323,15 @@ AI_TEXTS = {"answer", "ai", "reason", "reason_now", "keep_old", "checklist", "no
 
 def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
     texts: list[str] = []
+    rare: set[str] = set()
 
     def walk(x, inside: bool = False) -> None:
         if isinstance(x, str):
             if inside:
                 texts.append(x)
         elif isinstance(x, dict):
+            if x.get("rarity") == "Rare" and x.get("base") != "":  # not identified yet: its name is only its base
+                rare.add(x.get("name"))
             for k, v in x.items():
                 walk(v, inside or k in AI_TEXTS)
         elif isinstance(x, (list, tuple)):
@@ -6010,9 +6343,21 @@ def names_of_game(data: dict, d: "game_language.Dictionary") -> dict[str, str]:
         return {}
     own = None
     if translation.answer_code() == "en":
-        s = read_skills()
-        own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
-    return game_language.names_in("\n".join(texts), d, own)
+        own = set()
+        with contextlib.suppress(OSError):  # a file another program has locked: the answer of the AI is worth more than its names
+            s = read_skills()
+            own = {g["name"] for g in s["skills"]} | {x["name"] for g in (*s["skills"], s["weapon"]) for x in g.get("supports", [])}
+    with contextlib.suppress(OSError):
+        rare |= {i["name"] for i in read_gear()[0].values() if i and i["rarity"] == "Rare" and i["base"]}
+        known = "\n".join((read(C.drops), read(C.archive / f"{datetime.now():%Y-%m-%d}_app.txt"), *(x["text"] for x in read_kept())))
+        rare.update(re.findall(r"^Rarity: Rare\n(.+)\n(?!-)", known, re.M))  # an answer names items that do not come with it
+    text = "\n".join(texts)
+    # Earlier answers are about items you do not have any more. The title of a check names all of them, in other answers they are headings. But “Rapid Casting” is the beginning of a name
+    gone = [x for title in re.findall(r"^## \d{4}-\d\d-\d\d .+", text, re.M) for x in checked_items(title, "")]
+    beginnings = {" ".join(n.split(" ")[:2]) for n in d.local_names if n.count(" ") > 1}
+    gone += [x for x in re.findall(r"^#{2,4} +([A-Z][\w'’-]+ [A-Z][\w'’-]+) *$", text, re.M) if x not in beginnings]
+    rare.update(x for x in set(gone) if x and not game_language.names_in(x, d).get(x))
+    return game_language.names_in(text, d, own, rare, translation.answer_code())
 
 
 def file_in(folder: Path, name: str) -> Path | None:
@@ -6094,7 +6439,7 @@ class Handler(BaseHTTPRequestHandler):
                     "values": {s: poeitem.values(it) for s, it in z["equip"].items() if it},
                     "weapon_sets": {"possible": poeitem.sets_possible(z["equip"]), "used": poeitem.sets_in_use(z["equip"]),
                                     "same": [s for s, t in read_gear()[1].items() if t == poeitem.SAME]},
-                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": STATUS if not is_example() else {**STATUS, **dict.fromkeys(("vendor_mode", "keep_mode", "stash_mode", "gem_mode", "gear_mode", "last", "note"))}, "drops_hash": drops_hash(),
+                    "slot_label": poeitem.SLOT_LABEL, "charm_slots": poeitem.charm_count(z["equip"], z["char"]), "status": shown_status(), "drops_hash": drops_hash(),
                     "game": {"log": bool(GAME_LOG) or is_example(), "place": introduction.AREA if is_example() else game_log_place()},
                     "drops_count": len(read_drops()), "stash": read_stash(), "folder": str(C.dir),
                     "goals": read_goals()["goals"], "patch": patch_status(), "instance": INSTANCE,
@@ -6105,14 +6450,14 @@ class Handler(BaseHTTPRequestHandler):
                     "ai": {"name": ai.display_name(), "provider": ai.PROVIDERS[ai.provider()]["name"], "missing": ai.not_ready(), "local": ai.is_local(ai.provider()), "local_note": ai.local_note(ai.provider()),
                            "tested": ai.tested(), "language_tested": ai.language_tested(), "progress": dict(ai.PROGRESS), "declined": ai.declined(), "off": ai.off(),
                            **({"missing": None, "off": False, "declined": False} if is_example() else {})},  # the tour shows everything, also what is not set up yet
-                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": (C.skills.stat().st_mtime_ns if translation.exists(C.skills) else 0),
+                    "introduction": introduction_shown(), "update": update_status(), "repaired": characters.REPAIRED, "language": language_key(), "game_language": texts_ready(), "skills_status": skills_status(),
                     "guide_gear": guide_gear_for(z["calculated"]["act"]),
                 })
             if u.path == "/api/loading":
                 return self._json(LOADING.shown())
             if u.path == "/api/drops":
-                return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(),
-                                   "drops_hash": drops_hash()})
+                seen = drops_hash()  # before reading: what is copied in the meantime is not in the list yet, so the page has to ask again
+                return self._json({"drops": drops_with_comparison(), "kept": kept_with_comparison(), "pob": pob_note(), "drops_hash": seen})
             if u.path == "/api/notes":
                 return self._json({"goals": read_goals()["goals"], "history": read(C.history), "knowledge": characters.knowledge_shown(read(C.knowledge)),
                                    "ai": read(C.ai), "patch_md": read(C.patch_md)})
@@ -6134,7 +6479,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({**(s := gamedata.status()), "marks": gamedata.marks(s), "progress": STATUS.get("game_data") or {"running": False}})
             if u.path == "/api/icon":
                 names = [n for n in q.get("name", []) if n and len(n) < 120][:4]
-                p = images.path_for(names) if names else None
+                try:
+                    p = images.path_for(names) if names else None
+                except images.Later:
+                    return self._send(200, images.LATER, "image/gif")
                 if not p:
                     return self._send(404, b"", "text/plain", {"Cache-Control": "no-store"})
                 body = p.read_bytes()
@@ -6188,7 +6536,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/tree":
                 return self._json(tree_answer(q.get("target", [None])[0]))
             if u.path == "/api/tree/texts":
-                return self._json(tree_texts(load=True))
+                return self._json(tree_texts() or tree_texts(load=True))  # what is there, also if it is old. Newer ones are loaded at the start
             if u.path == "/api/pob-calc/tree":
                 return self._json(with_words(r := pob_tree(q.get("target", [None])[0]), *pob_words(r)))
             if u.path == "/api/pob-calc/swap":
@@ -6359,7 +6707,8 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/sync":
                 char = sync_character(d)
                 a = char["sync"]
-                add_to_history(f"Synced with the character panel: level {a['level']}, {a.get('place') or 'Act ' + str(a['place_act'])}, "
+                there = a.get("place") or ("Endgame" if a["place_act"] >= poeitem.LAST_ACT else f"Act {a['place_act']}")
+                add_to_history(f"Synced with the character panel: level {a['level']}, {there}, "
                                f"{a['life']} Life, Str/Dex/Int {a['str']}/{a['dex']}/{a['int']}, resistances (uncapped) "
                                + "/".join(str(a["resi_uncapped"][e]) for e in poeitem.ELEMENTS))
                 return self._json({"ok": True, "char": char})
@@ -6405,9 +6754,9 @@ class Handler(BaseHTTPRequestHandler):
                         entry["done"] = bool(d.get("done"))
                     elif d.get("action") == "goal":
                         z = read_goals()
-                        z["goals"].append({"id": secrets.token_hex(4), "text": entry["text"][:300], "done": False, "created": now()})
-                        write_json(C.goals, z)
-                        entry["as_goal"] = True
+                        if all(x["text"] != entry["text"] for x in z["goals"]):  # a double click, or another page
+                            z["goals"].append({"id": secrets.token_hex(4), "text": entry["text"], "done": False, "created": now()})
+                            write_json(C.goals, z)
                     elif d.get("action") == "delete":
                         eg["checklist"] = [p for p in eg["checklist"] if p["id"] != entry["id"]]
                     else:
@@ -6429,7 +6778,7 @@ class Handler(BaseHTTPRequestHandler):
                     with ai._LOCK:
                         ai._write({**ai._read(), "update_check": bool(d.get("on"))})
                 elif action == "seen":
-                    updates.mark_seen(BASE)
+                    updates.mark_seen(MAIN_DIR)
                 return self._json(update_details())
             if u == "/api/repaired":  # the player has read it
                 characters.REPAIRED.clear()
@@ -6463,10 +6812,10 @@ class Handler(BaseHTTPRequestHandler):
                     everything = read_searches()
                     if d.get("action") == "new" and str(d.get("string") or "").strip():
                         everything.insert(0, {"id": secrets.token_hex(4), "name": str(d.get("name") or "Own search")[:80],
-                                              "string": str(d["string"]).strip()[:250], "source": "your own", "explanation": "",
+                                              "string": str(d["string"]).strip()[:SEARCH_STORED], "source": "your own", "explanation": "",
                                               "created": now(), "game": language_of_game(), **({"choice": search_choice(d["choice"])} if d.get("choice") else {})})
                     elif d.get("action") == "change" and (old := next((s for s in everything if s["id"] == d.get("id")), None)) and str(d.get("string") or "").strip():
-                        old.update(name=str(d.get("name") or old["name"])[:80], string=str(d["string"]).strip()[:250], game=language_of_game(), choice=search_choice(d.get("choice")))
+                        old.update(name=str(d.get("name") or old["name"])[:80], string=str(d["string"]).strip()[:SEARCH_STORED], game=language_of_game(), choice=search_choice(d.get("choice")))
                     elif d.get("action") == "delete":
                         everything = [s for s in everything if s["id"] != d.get("id")]
                     else:
@@ -6476,7 +6825,7 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/search/build":
                 return self._json(search_builder.build(search_choice(d.get("choice")), search_words()))
             if u == "/api/search/read":
-                return self._json({"choice": search_builder.read(str(d.get("string") or "")[:1000], search_words(d.get("game") if d.get("game") in game_language.LANGUAGES or d.get("game") == "en" else None))})
+                return self._json({"choice": search_builder.read(str(d.get("string") or "")[:SEARCH_STORED], search_words(d.get("game") if d.get("game") in game_language.LANGUAGES or d.get("game") == "en" else None))})
             if u == "/api/ai/search":
                 return self._json(ai_search(str(d.get("extras") or ""), d.get("adapt")))
             if u == "/api/tree/log":
@@ -6489,7 +6838,7 @@ class Handler(BaseHTTPRequestHandler):
                     result = tree_from_log()
                 return self._json({**tree_answer(d.get("target")), **({"import": result} if result else {})})
             if u == "/api/self-test":
-                return self._json(self_test_answer([str(x)[:300] for x in d.get("page") or []][-5:]))
+                return self._json(self_test_answer([str(x)[:2000] for x in d.get("page") or []][-5:]))
             if u == "/api/steps":  # put off until later, or show all of them again
                 with LOCK:
                     char = read_char()
@@ -6501,30 +6850,27 @@ class Handler(BaseHTTPRequestHandler):
                     set_follows("log_quests", bool(d["on"]))
                 else:  # none of the quests
                     with LOCK:
-                        write_json(C.character, {k: v for k, v in read_char().items() if k != "quest_question"})
+                        char = read_char()
+                        settle_points(char, points_open(char)[1:])
+                        write_json(C.character, char)
                 return self._json({"on": follows("log_quests")})
             if u == "/api/tree/point":  # enter the next point towards the target as allocated (button in Campaign/notification)
                 with LOCK:
                     status = tree.read(C.tree)
                     char = read_char()
-                    info = tree.overview(status, char.get("class", ""), tree.active_target_key(status, int(char.get("act") or 1)), int(char.get("level") or 1))
+                    key = tree.active_target_key(status, int(char.get("act") or 1))
+                    info, target = tree.overview(status, char.get("class", ""), key, int(char.get("level") or 1)), tree.get_target(status, key)
                     k = str(d.get("nodes") or "")
-                    if k not in (info.get("next") or []):
+                    if k not in [*info["next"], info["next_point"]]:
                         return self._json({"error": "This node is not connected to your tree."}, 400)
-                    kn = dict(status["current"]["nodes"])
-                    kn[k] = "main"
-                    result = save_tree("current", kn, status["current"]["attributes"])
+                    target = {**target, "nodes": {**target["nodes"], **info["kinds"]}}  # with its weapon set at your level and its attribute, as from the game log
+                    nodes, attributes = ({**status["current"][f], **{x: v for x, v in target[f].items() if x == k}} for f in ("nodes", "attributes"))
+                    result = save_tree("current", nodes, attributes)
                 return self._json({**result, "next_point": next_point()})
             if u == "/api/skills/mode":
-                STATUS["gem_mode"] = bool(d.get("on"))
                 if d.get("on"):
                     gear_mode(False)
-                STATUS["gem_target"] = None
-                if STATUS["gem_mode"]:
-                    STATUS["gem_session"] = []
-                elif STATUS.get("gem_session"):
-                    add_to_history("Skills recorded: " + ", ".join(STATUS["gem_session"][:12]))
-                    STATUS["gem_session"] = []
+                gem_mode(bool(d.get("on")))
                 return self._json(skills_answer())
             if u == "/api/skills":
                 with LOCK:
@@ -6535,6 +6881,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({"error": "Skill not found."}, 400)
                     if d.get("action") == "target":  # the next supports you copy belong to this skill
                         name = weapon_skill(read_gear()[0]) if sid == "weapon" else group["name"]
+                        gear_mode(False)
                         STATUS["gem_mode"] = True
                         STATUS.setdefault("gem_session", [])
                         STATUS["gem_target"] = {"id": sid, "name": name, "new": True}
@@ -6573,6 +6920,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
             if u == "/api/stash/mode":
                 STATUS["stash_mode"] = bool(d.get("on"))
+                if d.get("on"):
+                    gear_mode(False)
                 return self._json({"ok": True, "stash_mode": STATUS["stash_mode"]})
             if u == "/api/stash/set":
                 set_stash(str(d["name"]), int(d["amount"]))
@@ -6612,7 +6961,7 @@ class Handler(BaseHTTPRequestHandler):
                 c = d.get("clicks") or {}
                 return self._json(save_tree(str(d.get("kind")), c.get("nodes") or {}, c.get("attributes") or {}, target_key=d.get("target"), clicks=True))
             if u == "/api/tree/targets":  # own targets: new (empty or as a copy), rename, delete, set the final target
-                with LOCK:
+                with LOCK, all_or_nothing(C.tree, C.guide_gems, C.guide_gear, C.history):
                     status = tree.read(C.tree)
                     key, action = d.get("key"), d.get("action")
                     name = str(d.get("name") or "").strip()[:40]
@@ -6623,7 +6972,7 @@ class Handler(BaseHTTPRequestHandler):
                         template = tree.get_target(status, d["copy_of"]) if tree.valid_key(status, d.get("copy_of")) else None
                         status["targets"][key] = {"name": name, "nodes": dict(template["nodes"]) if template else {},
                                                 "attributes": dict(template["attributes"]) if template else {}, "changed": now(),
-                                                "source": f"Copy of {tree.target_name(status, d['copy_of'])}" if template else "your own target",
+                                                "source": f"Copy of {tree.quoted_name(status, d['copy_of'])}" if template else "your own target",
                                                 **{f: template[f] for f in tree.GUIDE_FIELDS if template and f in template}}
                         add_to_history(f"Passive tree: own target “{name}” created")
                     elif action == "rename" and tree.is_own(key) and key in status["targets"] and name:
@@ -6640,7 +6989,7 @@ class Handler(BaseHTTPRequestHandler):
                         key = None
                     elif action == "final_target" and (key == "final" or (tree.is_own(key) and key in status["targets"])):
                         status["final_target"] = key
-                        add_to_history(f"Passive tree: the final target is now “{tree.target_name(status, key)}”")
+                        add_to_history("Passive tree: the final target is now “Final tree”" if key == "final" else f"Passive tree: the final target is now “{tree.target_name(status, key)}”")
                     else:
                         return self._json({"error": "Unknown action."}, 400)
                     write_json(C.tree, status)
@@ -6655,15 +7004,32 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": str(e)}, 500)
 
 
+class LogFile(io.TextIOWrapper):
+    """On a full disk the log cannot grow either. That must not stop what wanted to write a line, for example the loop that looks for copied items."""
+
+    def write(self, text: str) -> int:
+        with contextlib.suppress(OSError):
+            super().write(text)
+        return len(text)
+
+    def flush(self) -> None:
+        with contextlib.suppress(OSError):
+            super().flush()
+
+
 def output_to_file() -> None:
     """Without a console window (pythonw) there is no stdout: messages and errors go to _app\\armory.log."""
     if sys.stdout is not None and sys.stderr is not None and Path(sys.executable).stem.lower() != "pythonw":  # after an update it has one that leads nowhere
         return
     log = APP_DIR / "armory.log"
     if log.exists() and log.stat().st_size > 2_000_000:
-        log.replace(log.with_name("armory.old.log"))
-    f = open(log, "a", encoding="utf-8", buffering=1)
-    sys.stdout = sys.stderr = f
+        with contextlib.suppress(OSError):  # in use as long as another Armory runs. This start is about to stop it, and the next one begins the log anew
+            log.replace(log.with_name("armory.old.log"))
+    try:
+        file = open(log, "ab")
+    except OSError:  # better without messages than no start at all
+        file = open(os.devnull, "ab")
+    sys.stdout = sys.stderr = LogFile(file, encoding="utf-8", line_buffering=True)
     print(f"\n===== {now()} PoE 2 Armory =====")
 
 
@@ -6676,6 +7042,9 @@ FOCUS = ("spells", "attacks", "minions", "totems", "crit", "physical", "fire", "
 WEAPON_CLASSES = ("Staves", "Wands", "Sceptres", "Foci", "Quarterstaves", "Bows", "Crossbows", "Quivers", "Talismans",
                   "Spears", "One Hand Maces", "Two Hand Maces", "One Hand Swords", "Two Hand Swords", "One Hand Axes",
                   "Two Hand Axes", "Flails", "Daggers", "Claws", "Shields", "Bucklers", "Traps")
+# What poe2db calls a group of weapons, and the classes Path of Building 2 has for those skills. "" is a hand without a weapon
+MARTIAL = frozenset(WEAPON_CLASSES) - {"Staves", "Wands", "Sceptres", "Foci", "Quivers", "Shields", "Bucklers", "Traps"}
+WEAPON_GROUPS = {"Any Martial Weapon": MARTIAL, "Any Melee Martial Weapon": MARTIAL - {"Bows", "Crossbows"}, "Unarmed": {""}, "Armoured Shield": {"Shields"}}
 STEP_IDS = ("character", "ai", "build", "gear", "character_panel", "quests", "tree", "skills", "stash")
 
 
@@ -6683,22 +7052,35 @@ def focus() -> list[str]:
     return (read_char().get("build") or {}).get("focus") or []
 
 
-def switch_profile(folder: str, reason: str = "") -> None:
-    global C
+def not_while_the_ai_is_working() -> None:
     if STATUS.get("ai_active"):
         raise RuntimeError("The AI is working for the current character right now. Please wait for the answer.")
+
+
+def switch_profile(folder: str, reason: str = "", new: bool = False) -> None:
+    """new: this folder has just been created and comes into the list in the same step."""
+    global C
+    not_while_the_ai_is_working()
     p = BASE / folder
-    if folder not in {x["folder"] for x in characters.profiles(BASE)} or not p.is_dir():
+    if not p.is_dir() or not new and folder not in {x["folder"] for x in characters.profiles(BASE)}:
         raise RuntimeError("Profile not found.")
     with LOCK:
-        C = Paths(p)
         d = characters.index(BASE)
+        if new:
+            d["profiles"].append({"folder": folder, "created": now()})
         d["active"] = folder
-        characters.write_index(BASE, d)
-        for k in ("stash_mode", "vendor_mode", "keep_mode", "gem_mode"):
+        try:
+            characters.write_index(BASE, d)
+        except OSError:
+            if new:  # for example a full disk: a folder in no list would only take the name
+                shutil.rmtree(p, ignore_errors=True)
+            raise
+        with contextlib.suppress(OSError):  # only a line in the history
+            gem_mode(False)
+        C = Paths(p)
+        for k in ("stash_mode", "vendor_mode", "keep_mode"):
             STATUS[k] = False
         gear_mode(False)
-        STATUS["gem_target"] = None
     try:
         add_quests_from_guide()
     except Exception as e:  # noqa: BLE001
@@ -6710,15 +7092,15 @@ def switch_profile(folder: str, reason: str = "") -> None:
 
 def delete_profile(folder: str) -> None:
     """Moves the folder of a character to the recycle bin. If it is the active one, the app switches to another one first."""
-    everything = characters.profiles(BASE)
-    p = next((p for p in everything if p["folder"] == folder), None)
-    if not p:
-        raise RuntimeError("Profile not found.")
-    if len(everything) < 2:
-        raise RuntimeError("This is your only character. Create another one first.")
-    if p["active"]:
-        switch_profile(next(x["folder"] for x in everything if not x["active"]))
-    with LOCK:
+    with LOCK:  # another page can delete one at the same time
+        everything = characters.profiles(BASE)
+        p = next((p for p in everything if p["folder"] == folder), None)
+        if not p:
+            raise RuntimeError("Profile not found.")
+        if len(everything) < 2:
+            raise RuntimeError("This is your only character. Create another one first.")
+        if p["active"]:
+            switch_profile(next(x["folder"] for x in everything if not x["active"]))
         characters.delete(BASE, folder)
     translation.report(f"Profile deleted, its folder is in the recycle bin: {p['name']}")
 
@@ -6787,7 +7169,7 @@ def setup_status() -> dict:
         {"id": "quests", "title": "Quest rewards", "required": False, "done": bool(ok.get("quests") or lv <= 2 or quests_n),
          "info": f"{quests_n} done", "why": "Resistance, life and spirit rewards are part of the calculation."},
         {"id": "character_panel", "title": "Character panel", "required": False, "done": bool(a),
-         "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. at level {a.get('level')}" if a else "",
+         "info": f"Synced {a['time'][8:10]}.{a['time'][5:7]}. {a['time'][11:16]} at level {a.get('level')}" if a else "",
          "why": "The app calculates your base attributes and resistances from the values in the game. Only then are requirements and resistances correct."},
         {"id": "tree", "title": "Passive Tree", "required": False, "done": bool(current_n or ok.get("tree")),
          "info": f"Current {current_n} points, target {target_n}", "why": "The app shows what is missing according to your guide and which point comes next." if no_ai else
@@ -6850,13 +7232,13 @@ def setup_slot(item: dict) -> str | None:
     if type_ == "flask":
         return "flask2" if "Mana" in cl else "flask1"
     if type_ in ("weapon", "offhand"):
-        every = weapon_slots(item, equip)
+        every = weapon_slots(item, equip) or [poeitem.WEAPON_SETS[STATUS.get("gear_set") or 1][type_ == "offhand"]]  # a shield next to the old staff: the new weapon is copied next
         empty = next((s for s in every if not equip.get(s)), None)
         alike = next((s for s in every if equip.get(s) and equip[s]["class"] == cl and s not in done), None)
         if not STATUS.get("_gear_setup"):  # the button in the Character tab: a new weapon is worn instead of the old one, also if it is of another kind
-            return alike or next((s for s in every if equip.get(s) and s not in done), None) or empty or (every or [type_])[0]
+            return alike or next((s for s in every if equip.get(s) and s not in done), None) or empty or every[0]
         recorded = ((read_char().get("setup") or {}).get("confirmed") or {}).get("gear")  # afterwards a copied weapon is a better one, not one for the next set
-        return (alike or empty if recorded else empty or alike) or (every or [type_])[0]
+        return (alike or empty if recorded else empty or alike) or every[0]
     return type_
 
 
@@ -6865,6 +7247,7 @@ SYSTEM_BUILD = ("You set up a character in a local app for Path of Exile 2 (vers
                 "Answer only with JSON.")
 
 
+@ai_at_work()
 def setup_build(guide: str, description: str, link: str, from_file: bool = False) -> dict:
     guide, description, link = guide.strip()[:80000], description.strip()[:3000], link.strip()[:300]
     if len(guide) < 200 and len(description) < 15:
@@ -6906,10 +7289,10 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
             write(C.guide, guide)
         write(C.knowledge, characters.set_knowledge_build(read(C.knowledge), section))
         char = read_char()
-        char["build"] = {"name": name, "focus": [x for x in j.get("focus") or [] if x in FOCUS],
-                         "keywords": [str(x)[:60] for x in j.get("keywords") or []][:30], "link": link,
-                         "status": now(), "unsure": [str(x)[:200] for x in j.get("unsure") or []][:8]}
-        char["relevant_weapons"] = [w for w in j.get("relevant_weapons") or [] if w in WEAPON_CLASSES]
+        char["build"] = {"name": name, "focus": [x for x in texts_of(j.get("focus")) if x in FOCUS],
+                         "keywords": [x[:60] for x in texts_of(j.get("keywords"))][:30], "link": link,
+                         "status": now(), "unsure": [x[:200] for x in texts_of(j.get("unsure"))][:8]}
+        char["relevant_weapons"] = [w for w in texts_of(j.get("relevant_weapons")) if w in WEAPON_CLASSES]
         cl, asc = class_parts(char)
         if cl:
             char["class"] = class_text(cl, asc, name)
@@ -6918,7 +7301,7 @@ def setup_build(guide: str, description: str, link: str, from_file: bool = False
         if rx:
             strings = read_searches()
             if rx not in {x["string"] for x in strings}:
-                strings.append({"id": secrets.token_hex(4), "name": "Vendor: gear for the build (from the guide)", "string": rx[:250],
+                strings.append({"id": secrets.token_hex(4), "name": "Vendor: gear for the build (from the guide)", "string": rx[:SEARCH_STORED],
                                 "source": "Guide", "explanation": "Taken from the guide by the AI.", "created": now()})
                 write_json(C.searches, {"strings": strings})
     try:
@@ -6967,27 +7350,22 @@ def setup_action(d: dict) -> dict:
             raise RuntimeError("Please choose a class.")
         if asc and asc not in classes.get(cl, []):
             asc = ""
-        others = profile_for_name(name) or (C.dir.name if d.get("new") and read_char().get("name") == name else None)
-        if others:
-            raise RuntimeError(f"There is already a profile for “{name}” (folder “{others}”).")
-        if d.get("new"):
-            folder = characters.create(BASE, name, C.dir).name
-            idx = characters.index(BASE)
-            idx["profiles"].append({"folder": folder, "created": now()})
-            characters.write_index(BASE, idx)
-            switch_profile(folder, "newly created")
-        with LOCK:
-            char = read_char()
-            old_name = char.get("name")
-            char["name"] = name
-            char["class"] = class_text(cl, asc, (char.get("build") or {}).get("name") or "")
-            char["level"] = max(1, min(100, int(d.get("level") or 1)))
-            char["act"] = max(1, min(7, int(d.get("act") or 1)))
-            char["mode"] = {"trade": bool(d.get("trade", True)), "hardcore": bool(d.get("hardcore"))}
-            char.setdefault("setup", {})
-            write_json(C.character, char)
-        add_to_history(f"Character set up: {name}, {class_text(cl, asc, '')}, level {char['level']}, Act {char['act']}."
-                       if not old_name else f"Character details changed: {name}, {class_text(cl, asc, '')}.")
+        with LOCK:  # also from the check of the name to the new entry in the list: two pages can ask at the same time
+            others = profile_for_name(name) or (C.dir.name if d.get("new") and read_char().get("name") == name else None)
+            if others:
+                raise RuntimeError(f"There is already a profile for “{name}” (folder “{others}”).")
+            char = {} if d.get("new") else read_char()
+            values = {"name": name, "class": class_text(cl, asc, (char.get("build") or {}).get("name") or ""),
+                      "level": max(1, min(100, int(d.get("level") or 1))), "act": max(1, min(7, int(d.get("act") or 1))),
+                      "mode": {"trade": bool(d.get("trade", True)), "hardcore": bool(d.get("hardcore"))}}
+            if d.get("new"):
+                not_while_the_ai_is_working()  # before anything is created: a profile nobody sees would be left, and the name taken
+                switch_profile(characters.create(BASE, name, C.dir, values).name, "newly created", new=True)
+            else:
+                write_json(C.character, {**char, **values, "setup": char.get("setup") or {}})
+        add_to_history(f"Character details changed: {name}, {class_text(cl, asc, '')}." if char.get("name")
+                       else f"Character set up: {name}, {class_text(cl, asc, '')}, level {values['level']}, endgame." if values["act"] >= poeitem.LAST_ACT
+                       else f"Character set up: {name}, {class_text(cl, asc, '')}, level {values['level']}, Act {values['act']}.")
     elif a == "build":
         result = setup_build(str(d.get("guide") or ""), str(d.get("description") or ""), str(d.get("link") or ""), bool(d.get("from_file")))
         return {**setup_status(), "build_result": result}
@@ -7013,9 +7391,12 @@ def setup_action(d: dict) -> dict:
                 set_slot(d["slot"], poeitem.SAME)
             elif a == "quests_until":
                 until = int(d.get("act") or 0)
+                yours = [q["id"] for q in char.get("quests", []) if not q.get("done") and q.get("act", 99) < until]
                 for q in char.get("quests", []):
                     if not q["id"].startswith("trial"):
                         q["done"] = q.get("act", 99) < until or (q.get("done") and q.get("act", 99) >= until)
+                char["quests"] = campaign.apply_choices(char.get("quests", []), read(C.guide), translation.english)[0]
+                tell_points(settle_points(char, points_open(char), yours))
             write_json(C.character, char)
     else:
         raise RuntimeError("Unknown action.")
@@ -7090,7 +7471,7 @@ def main():
     if args.releases:
         updates.RELEASES = args.releases
     try:
-        updates.tidy_up(BASE)
+        updates.tidy_up(MAIN_DIR)
         refresh_autostart()
     except OSError as e:
         translation.report(f"Cleaning up after the update: {e}")
@@ -7118,6 +7499,7 @@ def main():
     without_overlay = not args.no_overlay and os.name == "nt" and not start_overlay()
     if not args.no_browser or without_overlay:
         webbrowser.open(url)
+    threading.Thread(target=update_runs, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

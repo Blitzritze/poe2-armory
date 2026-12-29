@@ -30,6 +30,7 @@ const setupMark = id => {
 // ---------- Header: choice of the character, setup button, recognising a change of the profile ----------
 window.setupState = j => {
   if (SETUP.profileStart && j.profile !== SETUP.profileStart) { // another profile (here, in the overlay or via the game log)
+    TREE.unsaved.clear(); // clicks in the tree of the character before, they must not go into this one
     if (!SETUP.deleting) location.reload(); // after deleting only when the message has been read
     return;
   }
@@ -66,7 +67,12 @@ $('#profile').addEventListener('change', async e => {
   const v = e.target.value;
   if (v === '__new') { e.target.value = SETUP.profileStart; openSetup(0, true); return; }
   if (v === '__delete') { e.target.value = SETUP.profileStart; deleteCharacter(); return; }
-  try { await api('/api/profiles', { action: 'switch', folder: v }); location.reload(); }
+  try {
+    await saveNow();  // the last clicks in the tree of this character
+    await api('/api/profiles', { action: 'switch', folder: v });
+    TREE.unsaved.clear();  // what could not be saved must not go into the tree of the other one
+    location.reload();
+  }
   catch (err) { showMessage(err.message); e.target.value = SETUP.profileStart; }
 });
 async function deleteCharacter() {
@@ -119,7 +125,7 @@ async function closeSetup(later) {
 }
 async function setupGo(i) {
   const before = SETUP_STEPS[SETUP.step];
-  SETUP.step = Math.max(0, Math.min(SETUP_STEPS.length - 1, i));
+  Object.assign(SETUP, { step: Math.max(0, Math.min(SETUP_STEPS.length - 1, i)), source: null, place: null, placeAct: null });  // the values of a screenshot are gone with their fields
   const id = SETUP_STEPS[SETUP.step];
   // Gear mode only on its own step: copied items then go straight to the gear
   const wanted = id === 'gear' && !SETUP.new;
@@ -219,7 +225,7 @@ const SETUP_PAGES = {
         <label>Class<select id="setup-class">${SETUP.classes.map(k => `<option value="${esc(k.name)}" ${k.name === c.class ? 'selected' : ''}>${esc(G(k.name))}</option>`).join('')}</select></label>
         <label>Ascendancy<select id="setup-asc" data-value="${esc(c.ascendancy)}"></select></label>
         <label>Level<input id="setup-level" type="number" min="1" max="100" value="${c.level}"></label>
-        <label>Act<select id="setup-act">${[1, 2, 3, 4, 5, 6, 7].map(a => `<option value="${a}" ${a === c.act ? 'selected' : ''}>${a === 7 ? L('Endgame') : L('Act ') + a}</option>`).join('')}</select></label>
+        <label>Act<select id="setup-act">${[1, 2, 3, 4, 5, 6, 7].map(a => `<option value="${a}" ${a === c.act ? 'selected' : ''}>${actName(a)}</option>`).join('')}</select></label>
         <div class="setup-modes"><span>Game mode</span>
           <label><input type="radio" name="setup-trade" value="1" ${c.trade ? 'checked' : ''}> Trade</label>
           <label><input type="radio" name="setup-trade" value="0" ${c.trade ? '' : 'checked'}> SSF</label>
@@ -284,7 +290,7 @@ const SETUP_PAGES = {
         <button class="button mini" data-setup="mode">${SETUP.st.mode ? L('off', 'button') : L('on')}</button></div>
       ${logger === false ? L('<div class="warning small">The item logger is not running, Ctrl+Alt+C is not being picked up right now.</div>') : ''}
       <div class="setup-slots">${[...SETUP_SLOTS, ...charms, ...sets].map(s => `<div class="setup-slot ${a[s] ? 'full' : ''}"><span class="quiet small">${esc(LS(lbl[s] || s))}</span>` +
-        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot">×</button>` : SET_SLOTS.includes(s) && a[s.slice(0, -1)] ? L`<button class="button mini" data-setup="same" data-slot="${s}" title="You use the same one in both sets">as in set 1</button>` : ''}</div>`).join('')}</div>
+        `<b>${a[s] ? esc(a[s]) : '–'}</b>${a[s] ? L`<button class="button mini" data-setup="clear" data-slot="${s}" title="Clear slot" aria-label="Clear slot">×</button>` : SET_SLOTS.includes(s) && a[s.slice(0, -1)] ? L`<button class="button mini" data-setup="same" data-slot="${s}" title="You use the same one in both sets">as in set 1</button>` : ''}</div>`).join('')}</div>
       <p class="quiet small">New characters only have the starting weapon at first, empty slots are fine. Rings go to Ring 1
       first, then Ring 2, a second one-handed weapon goes to the offhand. Later you equip drops via the loot tab.</p>
       <button class="button gold" data-setup="confirm" data-id="gear" ${Object.keys(a).length ? '' : 'disabled'}>Everything recorded</button>`;
@@ -314,7 +320,7 @@ const SETUP_PAGES = {
     return L`<h2>Quest rewards</h2><p class="setup-text">Rewards with resistances, life, spirit or charm slots are part of the
       calculation. Tick off what you already have. With a new character there is nothing to do here.</p>
       ${act > 1 ? `<button class="button small" data-setup="quests-until" data-act="${act}">${act > 6 ? L('Tick off everything before the endgame') : L`Tick off everything before Act ${act}`}</button>` : ''}
-      <div class="setup-quests">${Object.entries(byAct).map(([a, qs]) => `<div><h4>${a >= 7 ? L('Endgame') : L('Act ') + a}</h4>${qs.map(q => {
+      <div class="setup-quests">${Object.entries(byAct).map(([a, qs]) => `<div><h4>${actName(a)}</h4>${qs.map(q => {
         const auto = q.id.startsWith('trial');
         return `<label class="setup-quest" ${auto ? `title="${L('Derived from the ascendancy points in the passive tree')}"` : ''}>` +
           `<input type="checkbox" data-quest="${esc(q.id)}" ${q.done ? 'checked' : ''} ${auto ? 'disabled' : ''}>` +
@@ -413,9 +419,19 @@ $('#setup').addEventListener('change', async e => {
   if (e.target.id === 'setup-asc') setupPortrait();
   const q = e.target.closest('[data-quest]');
   if (q) {
-    try { await api('/api/character', { quests: { [q.dataset.quest]: q.checked } }); await loadSetup(); } catch (err) { showMessage(err.message); }
+    try { await api('/api/character', { quests: { [q.dataset.quest]: q.checked }, earlier: true }); } catch (err) { q.checked = !q.checked; showMessage(err.message); return; }
+    await loadSetup();
   }
 });
+
+/** The values of the character panel as you have entered them. They belong to the place of the screenshot, if there is one: every act takes 10% of the resistances. */
+function setupPanel(w) {
+  const { act } = SETUP.st.character;
+  return { level: w('level'), act, place: SETUP.place, place_act: SETUP.placeAct || act, str: w('str'), dex: w('dex'), int: w('int'),
+    life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
+    resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
+    use_image: !!SETUP.source };
+}
 
 $('#setup').addEventListener('click', async e => {
   const b = e.target.closest('[data-setup]');
@@ -438,6 +454,7 @@ $('#setup').addEventListener('click', async e => {
       await setField(d);
       const code = SETUP.pob?.code;
       if (SETUP.new) { // the new profile is active now
+        TREE.unsaved.clear();
         if (code) try { sessionStorage.setItem('setup-pob', code); } catch { /* too large: the code has to be pasted once more */ }
         sessionStorage.setItem('setup-step', SETUP_STEPS.indexOf(S.ai.missing && !S.ai.declined ? 'ai' : 'build')); location.reload(); return;
       }
@@ -500,21 +517,16 @@ $('#setup').addEventListener('click', async e => {
           const inp = $(`#setup-content input[data-value="${f}"]`);
           if (inp && v != null) inp.value = v;
         }
-        SETUP.source = r.source;
+        Object.assign(SETUP, { source: r.source, place: w.place, placeAct: w.act });
         $('#setup-shot').innerHTML = L('<span class="good">Read in. Please check briefly, then click “Apply”.</span>');
       } finally { b.disabled = false; }
       return;
     }
     if (a === 'sync') {
-      const w = f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : +v; };
-      const d = { level: w('level'), act: SETUP.st.character.act, place_act: SETUP.st.character.act, str: w('str'), dex: w('dex'), int: w('int'),
-        life: w('life'), es: w('es'), mana: w('mana'), spirit: w('spirit'),
-        resi_uncapped: Object.fromEntries(['fire', 'cold', 'lightning', 'chaos'].map(f => [f, w(f) || 0])),
-        use_image: !!SETUP.source };
+      const d = setupPanel(f => { const v = $(`#setup-content input[data-value="${f}"]`).value; return v === '' ? null : +v; });
       if ([d.str, d.dex, d.int].some(x => x == null)) return setupMessage(L('Strength, dexterity and intelligence are required.'));
       b.disabled = true;
       await api('/api/sync', d);
-      SETUP.source = null;
       await loadSetup();
       return setupGo(SETUP.step + 1);
     }

@@ -78,15 +78,29 @@ def _any_slash(path: str) -> str:
     return r"[\\/]+".join(re.escape(p) for p in re.split(r"[\\/]+", path.rstrip("\\/")) if p)
 
 
+# A path begins like this, and in “C:\Users\O'Brien\James' games” the ' is no quotation mark: a letter or another folder follows
+_PATH, _APOSTROPHE = r"(?:[A-Za-z]:[\\/]|[\\/]{2,}(?=\w)|<folder>[\\/])", r"'(?=\w|[^'\"\n:<>|*?]*[\\/])"
+_USERS, _DONE = "users|benutzer|home", "\0"
+
+
+def _quoted(m: re.Match) -> str:
+    """Of a path in quotation marks only the last name stays, that of the file."""
+    *_, folder, last = re.split(r"[\\/]+", m[2])
+    return f"{m[1]}{_DONE}/{'<name>' if last and folder.lower() in _USERS.split('|') else last}"
+
+
 def clean(text: str, folders: list[str], names: list[str]) -> str:
     """Takes out everything that says who or where somebody is. Better one word too many than one too few."""
     t = text
     for f in sorted({f for f in folders if len(f) > 3}, key=len, reverse=True):
         t = re.sub(_any_slash(f), "<folder>", t, flags=re.I)
-    t = re.sub(r"(?i)([\\/]+(?:users|benutzer|home)[\\/]+)[^\\/:*?\"'<>|\n]+", r"\1<name>", t)
-    t = re.sub(r"""(["'“„«])(?:[A-Za-z]:|\\\\|<folder>)[\\/][^"'”“»\n]*[\\/]([^"'”“»\\/\n]*)""", r"\1<folder>/\2", t)
+    t = re.sub(r"(?i)\bfile:[\\/]+(?![a-z]:)[^\s\"'<>]*/", "<folder>/", t)
+    t = re.sub(rf"""(["“„«])({_PATH}(?:[^"”“»\n]|[”“»](?=[^"”“»\n:<>|*?]*[\\/]))*)""", _quoted, t)
+    t = re.sub(rf"""(?<!\w)(')({_PATH}(?:[^'\n]|{_APOSTROPHE})*)""", _quoted, t)
+    t = re.sub(rf"""(?i)([\\/]+(?:{_USERS})[\\/]+)(?:(?!\b[a-z]:[\\/])[^\\/:*?"'<>|\n{_DONE}]|{_APOSTROPHE})+""", r"\1<name>", t)
     # Without quotation marks the folders can contain spaces: everything up to the last slash belongs to the path
-    t = re.sub(r"(?:\b[A-Za-z]:[\\/]+|(?<!\S)\\\\|<folder>[\\/]+)(?:[^\\/\n\"'<>|:*?]*[\\/]+)*", "<folder>/", t)
+    t = re.sub(rf"""(?:\b[A-Za-z]:[\\/]+|(?<![\w:.\\/])[\\/]{{2,}}(?=\w)|<folder>[\\/]+)(?:(?:<name>|[^\\/\n"<>|:*?{_DONE}])*[\\/]+)*""", "<folder>/", t)
+    t = t.replace(_DONE, "<folder>")
     t = re.sub(r"(?<![\w:/<>.])/(?:home|Users|mnt|media)/(?:[^/\s]+/)*", "<folder>/", t)
     t = re.sub(r"(https?://)[^\s/@]*@", r"\1", t)
     t = re.sub(r"(https?://[^\s?\"']+)\?[^\s\"')]*", r"\1", t)
@@ -99,11 +113,22 @@ def clean(text: str, folders: list[str], names: list[str]) -> str:
     return t
 
 
+def end_of(output: str, most: int = 400) -> str:
+    """The last lines of what another program has said, only whole ones: from half a path clean() could not take out the name of the user."""
+    lines, size = [], 0
+    for z in reversed(output.strip().splitlines()):
+        size += len(z) + 1
+        if lines and size > most + 1:
+            break
+        lines.insert(0, z)
+    return "\n".join(lines)[:most]
+
+
 def text(f: dict, points: list[dict], messages: list[str], folders: list[str], names: list[str]) -> str:
     """In English in every language of the app, because it is read on GitHub. Messages of the page and of the server are cleaned, the rest is ours."""
     mark = {True: "ok  ", False: "FAIL", None: "--  "}
     lines = [f"PoE 2 Armory {f['version']} ({f['kind']}) | {f['system']} | Python {f['python']} | Electron {f['overlay']['version'] or '-'}",
              f"App: {f['language']} | Game: {f['game_language']} | AI: {f['ai']['provider'] or '-'} | Game window: {f['window']} | Administrator: {'yes' if f['admin'] else 'no'} | Offline: {'yes' if f['offline'] else 'no'}", ""]
     lines += [f"{mark[p['ok']]} {p['name']}: {p['result']}" for p in points]
-    lines += ["", "Last messages:" if messages else "No error messages."] + [m[:400] for m in messages[-MANY:]]
-    return clean("\n".join(lines), folders, names)
+    lines += ["", "Last messages:" if messages else "No error messages."]
+    return "\n".join([clean("\n".join(lines), folders, names), *(clean(m, folders, names)[:400] for m in messages[-MANY:])])  # half a name would not be recognised

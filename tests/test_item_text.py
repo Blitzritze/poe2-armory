@@ -11,6 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
+import endgame  # noqa: E402
 import pob_code  # noqa: E402
 import poeitem  # noqa: E402
 import server  # noqa: E402
@@ -67,6 +68,34 @@ class StoredItems(unittest.TestCase):
             self.assertEqual(poeitem.values(wand).get("spell_more"), 34, line)
 
 
+class Unidentified(unittest.TestCase):
+    def test_with_a_tier(self):
+        """The better ones say how good they are: “Unidentified (Tier 3)”. That is no modifier, and nothing can be crafted on them either."""
+        for line in ("Unidentified", "Unidentified (Tier 3)"):
+            with self.subTest(line):
+                item = ring(line)
+                self.assertEqual((item["flags"], item["other"], poeitem.more_stats(item)), (["Unidentified"], [], {}))
+                waystone = poeitem.parse(f"Item Class: Waystones\nRarity: Rare\nWaystone (Tier 5)\n--------\nItem Level: 70\n--------\n{line}")
+                self.assertEqual(endgame.waystone_check(waystone, [])["mods"], [])
+
+    def test_path_of_building_is_not_asked(self):
+        """It would compare your ring with an empty one."""
+        for line, slots in (("Unidentified (Tier 3)", []), ("+50 to maximum Life", ["ring1", "ring2"])):
+            item, asked = ring(line), []
+            comparison = poeitem.compare(item, {}, {"level": 40, "act": 3, "base_attributes": {}, "quests": []})
+            with mock.patch.object(server.CALCULATOR, "item", lambda of, slot, *_: asked.append(slot)), mock.patch.object(server, "is_example", lambda: False):
+                server.pob_for(item, item["text"], comparison, {}, mock.Mock(gear={}))
+            self.assertEqual(asked, slots, line)
+
+
+class WithoutAlt(unittest.TestCase):
+    def test_where_a_modifier_comes_from(self):
+        """A copy without Alt writes it behind the line: “+14% to Cold and Lightning Resistances (implicit)”. These lines were not counted."""
+        plain = lambda end: poeitem.parse(RING + "\n+15% to Fire Resistance (implicit)\n--------\n+50 to maximum Life" + end)  # noqa: E731
+        for end in ("", " (fractured)", " (desecrated)", " (crafted)"):
+            self.assertEqual({k: v for k, v in poeitem.values(plain(end)).items() if v}, {"res_fire": 15, "life": 50}, end)
+
+
 class Enhancements(unittest.TestCase):
     """The game calls the mods of corruption and other enchantments “Enhancement”, not “Modifier”."""
     LIFE = ('{ Prefix Modifier "Stout" (Tier: 5) — Life }', "+50(40-59) to maximum Life")
@@ -106,6 +135,10 @@ class Enhancements(unittest.TestCase):
         drop = {"time": "2026-12-20 12:00:00", "text": new}
         self.assertIsNotNone(server.craft_origin(drop, {}, [{"time": "2026-12-20 11:00:00", "text": old}]))
         self.assertIsNotNone(server.craft_origin(drop, {"amulet": poeitem.parse(old)}, []))
+        # Somebody has changed the time in drops.txt: it cannot be compared with the archive, but the loot stays readable
+        drop["time"] = "yesterday"
+        self.assertIsNone(server.craft_origin(drop, {}, [{"time": "2026-12-20 11:00:00", "text": old}]))
+        self.assertEqual(server.craft_origin(drop, {"amulet": poeitem.parse(old)}, [])["kind"], "equipped")
 
 
 class Catalysts(unittest.TestCase):
@@ -125,6 +158,43 @@ class Catalysts(unittest.TestCase):
     def test_what_does_not_grow(self):
         item = ring("{ Unique Modifier — Life  — 20% Increased }", "10% of Damage is taken from Mana before Life — Unscalable Value", "(An explanation with 5 metres)")
         self.assertEqual(poeitem.counted(item), ["10% of Damage is taken from Mana before Life — Unscalable Value", "(An explanation with 5 metres)"])
+
+
+class Lines(unittest.TestCase):
+    """Which values of a comparison a line belongs to."""
+    def changes(self, cls, *lines, values=""):
+        item = poeitem.parse(f"Item Class: {cls}\nRarity: Rare\nX\nBase\n--------\n{values}Requires: Level 5\n--------\nItem Level: 80\n--------\n" + "\n".join(lines))
+        v = poeitem.compare(item, {}, {"level": 40, "act": 3, "base_attributes": {"str": 50, "dex": 50, "int": 50}, "quests": []})["variants"][0]
+        return {d["label"]: d["after"] for d in v["deltas"]}, {m["label"]: m["after"] for m in v["more"]}
+
+    def test_every_extra_damage(self):
+        """A perfect essence gives a weapon Physical Damage, an Abyssal bone gives a staff Chaos Damage."""
+        for e in ("Fire", "Cold", "Lightning", "Chaos", "Physical"):
+            self.assertEqual(self.changes("Quarterstaves", f"Gain 33% of Damage as Extra {e} Damage"), ({f"Extra {e}": 33}, {}))
+
+    def test_local_only_if_it_is_the_whole_line(self):
+        self.assertEqual(self.changes("Gloves", "25% increased Armour", "Break 40% increased Armour"), ({}, {"Break x% increased Armour": [40]}))
+        allies, hindered = "Allies in your Presence have 14% increased Attack Speed", "Enemies Hindered by you take 6% increased Physical Damage"
+        self.assertEqual(self.changes("Sceptres", allies, "14% increased Attack Speed")[1], {"Allies in your Presence have x% increased Attack Speed": [14], "x% increased Attack Speed (local to the weapon)": [14]})
+        self.assertEqual(self.changes("Wands", hindered)[1], {"Enemies Hindered by you take x% increased Physical Damage": [6]})
+        self.assertEqual(self.changes("Bows", "12% reduced Attack Speed", "+80 to Accuracy Rating", "+1.5% to Critical Hit Chance", "Adds 4 to 9 Fire Damage")[1],
+                         {"x% increased Attack Speed (local to the weapon)": [-12], "x to Accuracy Rating (local to the weapon)": [80], "x% to Critical Hit Chance (local to the weapon)": [1.5], "Adds x to x Fire Damage (local to the weapon)": [4, 9]})
+
+    def test_spirit_of_a_sceptre(self):
+        """The Spirit in the head of the item has it already. The same words in the passive tree are about the whole character."""
+        self.assertEqual(self.changes("Sceptres", "45% increased Spirit", values="Spirit: 145 (augmented)\n--------\n"), ({"Spirit": 145}, {"x% increased Spirit (local to the weapon)": [45]}))
+        self.assertEqual(self.changes("Bows", "25% reduced Spirit (rune)")[1], {"x% increased Spirit": [-25]}, "of the character")
+        self.assertEqual(self.changes("Sceptres", "6% increased Spirit Reservation Efficiency of Skills")[1], {"x% increased Spirit Reservation Efficiency of Skills": [6]})
+
+    def test_runic_ward(self):
+        """A base value of armour like Energy Shield, and a modifier of weapons, rings and amulets."""
+        self.assertEqual(self.changes("Gloves", "25% increased Runic Ward", values="Energy Shield: 20\nRunic Ward: 141 (augmented)\n--------\n"), ({"Energy Shield": 20, "Runic Ward": 141}, {}))
+        self.assertEqual(self.changes("Rings", "+40 to maximum Runic Ward"), ({"Runic Ward": 40}, {}))
+        self.assertEqual(self.changes("Bows", "+40 to maximum Runic Ward"), ({"Runic Ward": 40}, {}))
+        self.assertEqual(self.changes("Amulets", "12% increased maximum Runic Ward"), ({}, {"x% increased maximum Runic Ward": [12]}))
+
+    def test_slower_casting_counts_in_the_same_row(self):
+        self.assertEqual(self.changes("Gloves", "10% reduced Cast Speed"), ({"Cast Speed": -10}, {}))
 
 
 class OlderPanel(unittest.TestCase):

@@ -1,5 +1,6 @@
 """Data files that another program has saved: with a mark at the start (UTF-8 with BOM) or in the old encoding of Windows. The app starts and
 keeps what can be read. Run: python -m unittest discover tests"""
+import copy
 import json
 import os
 import shutil
@@ -66,6 +67,48 @@ class Files(unittest.TestCase):
                 self.assertEqual(characters.set_up(self.base, None).name, "Jäger")
                 self.assertEqual({k: v for k, v in characters.index(self.base).items() if k in d}, d)
 
+    def test_the_app_starts_on_a_full_disk(self):
+        """The list of characters was written at every start, also without a change. On a full disk the app ended there, and the log had no room to say why."""
+        characters.set_up(self.base, None)
+        with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
+            self.assertEqual(characters.set_up(self.base, None).name, "Briarwen")
+
+    def test_the_page_comes_on_a_full_disk(self):
+        """A few things are remembered while the page is shown, for example after an update. On a full disk it stayed empty because of them."""
+        c = server.Paths(self.base / "Briarwen")
+        with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
+            shown, char = server.state()["calculated"], server.read_char()
+            char["sync"].pop("enchants", None)
+            char["sync"]["life_from_gear"] = None
+            char.pop("enchants_then", None)
+            server.write_json(c.character, char)
+            self.assertEqual(server.state()["calculated"], shown, "an empty value counts as missing")
+            char["sync"].pop("life_from_gear")
+            server.write_json(c.character, char)
+            with mock.patch.object(translation, "save", side_effect=OSError(28, "No space left on device")):
+                self.assertEqual([server.state()["calculated"] for _ in range(2)], [shown] * 2, "it is worked out again every time")
+                full = server.with_enchants(server.read_char())
+                with mock.patch.object(tree, "DIR", self.base), mock.patch.object(tree, "find_class", lambda name: (None, {"title": "Brute", "name": "Warbringer"})):
+                    (self.base / "compact.json").write_text("{}", encoding="utf-8")
+                    self.assertEqual(server.right_ascendancy({**char, "class": "Warrior / Brute"})["class"], "Warrior / Warbringer")
+                with mock.patch.multiple(ai, not_ready=lambda: None, _ai_settings=dict):
+                    self.assertFalse(ai.off())
+            self.assertEqual({k: v for k, v in full.items() if k != "enchants_then"}, {k: v for k, v in server.with_enchants(server.read_char()).items() if k != "enchants_then"})
+
+    def test_what_is_remembered_changes_nothing_else(self):
+        """While the page works something out about an old file, the game can report a new level, and the player can choose another character."""
+        c = server.Paths(self.base / "Briarwen")
+        with mock.patch.multiple(server, BASE=self.base, C=c, OFFLINE=True):
+            char = server.read_char()
+            for k in ("enchants", "life_from_gear"):
+                char["sync"].pop(k, None)
+            server.write_json(c.character, char)
+            for new in ({"level": 77}, {"level": 5, "sync": {"time": "2026-12-02 10:00", "life": 60}}):
+                with self.subTest(new):
+                    server.write_json(c.character, {**char, **new})
+                    server.worked_out(copy.deepcopy(char), lambda c: c["sync"].update(life_from_gear=300))
+                    self.assertEqual(server.read_char(), {**char, **new, **({} if "sync" in new else {"sync": {**char["sync"], "life_from_gear": 300}})})
+
     def test_one_damaged_letter_leaves_the_others_alone(self):
         (self.base / "x.txt").write_bytes("Größe ".encode() + b"\xff" + " Jäger\r\nzwei".encode())
         self.assertEqual(server.read(self.base / "x.txt"), "Größe ÿ Jäger\nzwei")
@@ -88,6 +131,38 @@ class Files(unittest.TestCase):
                     server.ai_history("Question", "**Equip** Grüße")
                     self.assertTrue(server.read(server.C.ai).startswith(note.replace("\r\n", "\n")))
                     self.assertTrue(server.read(server.C.ai).endswith("**Equip** Grüße\n\n"))
+
+    def test_adding_to_a_file_with_half_a_line(self):
+        """The last line of the file can be incomplete: an editor has saved it without the empty line at the end, or the PC was switched off. The item copied next was gone, it had become a part of the last one."""
+        item = "Item Class: Rings\nRarity: Rare\nNew Loop\nSapphire Ring\n--------\nItem Level: 40"
+        for name, end in {"no empty line at the end": "Sapphire Ring", "cut off": "Sapph", "zeros": "Sapphire Ring\r\n\0\0\0"}.items():
+            with self.subTest(name), mock.patch.multiple(server, BASE=self.base, C=server.Paths(self.base / "Briarwen"), OFFLINE=True):
+                for p in (server.C.drops, server.archive_file()):
+                    p.write_bytes(f"===== 2026-12-01 12:00:00 =====\r\nItem Class: Rings\r\nRarity: Rare\r\nOld Loop\r\n{end}".encode())
+                server.new_drop(item)
+                self.assertEqual([d["text"].split("\n")[2] for d in server.read_drops()], ["Old Loop", "New Loop"])
+                server.put_in_archive([("new", item)])
+                self.assertIn(f"\n===== new =====\n{item}", server.read(server.archive_file()))
+
+    def test_nothing_half_stays_on_a_full_disk(self):
+        def full(p, mode, **k):
+            f = open(p, mode, **k)
+            write = f.write
+
+            def half(text):
+                write(text[:len(text) // 2])
+                f.close()
+                raise OSError(28, "No space left on device")
+            return mock.MagicMock(__enter__=lambda _: mock.Mock(write=half), __exit__=lambda *_: False)
+        with mock.patch.multiple(server, BASE=self.base, C=server.Paths(self.base / "Briarwen"), OFFLINE=True):
+            for before in (None, "===== 2026-12-01 12:00:00 =====\r\nItem Class: Rings\r\nRarity: Rare\r\nOld Loop\r\n\r\n"):
+                with self.subTest(before):
+                    server.C.drops.unlink(missing_ok=True)
+                    if before:
+                        server.C.drops.write_bytes(before.encode())
+                    with mock.patch.object(server, "open", full, create=True), self.assertRaises(OSError):
+                        server.new_drop("Item Class: Rings\nRarity: Rare\nNew Loop")
+                    self.assertEqual(server.read(server.C.drops), (before or "").replace("\r\n", "\n"))
 
     def test_a_new_character_from_files_in_the_old_encoding(self):
         """The general knowledge is taken over from the last character, and this is a file you can write in yourself."""

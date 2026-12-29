@@ -54,6 +54,11 @@ class Counting(unittest.TestCase):
         self.assertEqual(self.count({"belt": BELT, "body": BODY, "weapon": WEAPON}, quests=done), 5)
         self.assertEqual(self.count({"belt": BELT, "body": BODY, "weapon": WEAPON, "amulet": AMULET}, quests=done), 6)
 
+    def test_a_notable_on_an_amulet_copied_without_alt(self):
+        """Then no line says what kind of modifier the next one is. All other values of such an item counted."""
+        plain = item("Amulets", "Choker", "Stellar Amulet", "Allocates Hunter's Talisman (enchant)", "--------", "+20 to maximum Life")
+        self.assertEqual((self.count({"belt": BELT, "amulet": plain}), poeitem.values(plain)["life"]), (3, 20))
+
     def test_rewards_are_written_differently(self):
         for reward in ("+1 charm slot", "+1 Charm Slot", "+1 Charm-Slot", "Skill Gem, +1 Charm Slot"):
             self.assertEqual(self.count({"belt": BELT}, quests=[{**QUEST, "reward": reward, "done": True}]), 3, reward)
@@ -80,9 +85,9 @@ class Counting(unittest.TestCase):
 
     def test_warning_when_an_item_takes_slots_away(self):
         equip = {"belt": BELT, "weapon": WEAPON, **{f"charm{n}": charm(k) for n, k in enumerate(("Ruby", "Topaz", "Sapphire"), 1)}}
-        warnings = lambda new, **char: [w for v in poeitem.compare(new, equip, {"level": 60, **char})["variants"] for w in v["warnings"] if "charm slots" in w]  # noqa: E731
-        self.assertEqual(warnings(ONE), ["Only 2 charm slots, you are using 3 charms."])
-        self.assertEqual(warnings(item("Staves", "Rod", "Voltaic Staff", "10% increased Cast Speed")), ["Only 2 charm slots, you are using 3 charms."])
+        warnings = lambda new, **char: [w for v in poeitem.compare(new, equip, {"level": 60, **char})["variants"] for w in v["warnings"] if w.startswith("Charm slots")]  # noqa: E731
+        self.assertEqual(warnings(ONE), ["Charm slots: only 2, you are using 3 charms."])
+        self.assertEqual(warnings(item("Staves", "Rod", "Voltaic Staff", "10% increased Cast Speed")), ["Charm slots: only 2, you are using 3 charms."])
         self.assertEqual(warnings(ONE, charm_slots=5), [])
         self.assertEqual(warnings(BELT), [])
 

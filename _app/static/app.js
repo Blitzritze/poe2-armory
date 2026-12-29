@@ -7,11 +7,14 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => (Math.round(n * 10) / 10).toLocaleString(Language.locale);
+const fmt = n => (Math.round(n * 10) / 10 + 0).toLocaleString(Language.locale);  // + 0: never “-0”
+// A change that one decimal would hide gets a second one: 0.2 → 0.18 charges per second
+const finer = (...changes) => (changes.some(c => c && Math.abs(c) < .1) ? n => (Math.round(n * 100) / 100 + 0).toLocaleString(Language.locale) : fmt);
 const ELEM = { fire: L('Fire'), cold: L('Cold'), lightning: L('Lightning'), chaos: L('Chaos') };
 const ATTR = { str: 'Str', dex: 'Dex', int: 'Int', level: L('Level') };
-const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4 };
-const TWO_HANDED = ['Staves', 'Quarterstaves', 'Bows', 'Crossbows', 'Talismans', 'Two Hand Maces', 'Two Hand Swords', 'Two Hand Axes'];
+const PLACE_ACT = { 'clearfell encampment': 1, 'the ardura caravan': 2, 'ardura caravan': 2, 'ziggurat encampment': 3, 'kingsmarch': 4,
+  'the hideaway': 5, 'all that remains': 6, 'the ziggurat refuge': 7 };  // as in TOWN_ACT in campaign.py
+const TWO_HANDED = ['Staves', 'Quarterstaves', 'Bows', 'Crossbows', 'Talismans', 'Traps', 'Two Hand Maces', 'Two Hand Swords', 'Two Hand Axes'];
 
 let S = null, stateText = '', dropsHash = null, drops = [], kept = [], instanceStart = null;
 let INVENTORY = null, LAYOUT = null;
@@ -20,20 +23,22 @@ let INVENTORY = null, LAYOUT = null;
 const TOUR = (() => { try { return JSON.parse(sessionStorage.getItem('armory-tour')); } catch { return null; } })();
 const WHOSE = TOUR ? { 'X-Example': '1' } : {};
 
+let running = 0;  // questions to the AI and everything else whose answer would be lost if the page was loaded again
 async function api(path, data, retry = true) {
   if (path.startsWith('/api/ai/') && !await aiReady()) throw new Error(L('No AI is set up yet.'));
   const opt = data === undefined ? { headers: WHOSE } : {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(data),
   };
-  const r = await fetch(path, opt);
+  if (data !== undefined) running++;
+  const r = await fetch(path, opt).finally(() => { if (data !== undefined) { running--; poll.newest = poll.asked; } });  // what poll() has asked before is out of date
   if (r.status === 403 && data !== undefined && retry) {
     // The app was restarted and has a new token: get it from our own page and repeat the request once
     const html = await fetch('/', { cache: 'no-store' }).then(x => x.text()).catch(() => '');
     const m = html.match(/window\.TOKEN = "([0-9a-f]+)"/);
     if (m && m[1] !== window.TOKEN) { window.TOKEN = m[1]; return api(path, data, false); }
   }
-  const j = await r.json().catch(() => ({ error: L`Response ${r.status}` }));
-  if (!r.ok || j.error) throw new Error(LS(j.error) || L`Error ${r.status}`);
+  const unread = { error: L`Response ${r.status}` }, j = await r.json().catch(() => unread);
+  if (!r.ok || j === unread) throw new Error(LS(j.error) || L`Error ${r.status}`);  // the state of the update also has an “error”, that is an answer
   if (j.game_language && j.game_language !== gameTexts) {
     gameTexts = j.game_language; gameLanguage = gameTexts.split('+')[0]; IN_GAME = {}; NAMES = {}; NAMES_RX = null;
     if (gameLanguage !== 'en') api('/api/stash-names').catch(() => {}); // also what is not in the stash yet
@@ -43,6 +48,21 @@ async function api(path, data, retry = true) {
   if (j.names && !Array.isArray(j.names)) { Object.assign(NAMES, j.names); NAMES_RX = null; }
   return j;
 }
+// Answers can overtake each other, and one that was on its way while something was saved knows nothing of it: what you have just archived, ticked or deleted would be back.
+// use(answer) is only called if `load` has no newer one yet
+async function newest(load, answer, use) {
+  const n = load.asked = (load.asked || 0) + 1, j = await answer;
+  if (n < load.has) return;
+  load.has = n;
+  use(j);
+}
+// The answer to a click is newer than everything that was asked before it came. But if another click was answered meanwhile, nobody knows which of the two the app has saved last: then it asks again()
+async function justSaved(load, answer, use, again = load) {
+  const before = load.clicks || 0, j = await answer, alone = before === (load.clicks || 0);
+  load.clicks = (load.clicks || 0) + 1;
+  if (alone) { load.has = load.asked = (load.asked || 0) + 1; use(j); } else await again();
+  return j;
+}
 // The app works with the English texts of the items. If the game runs in another language, the server sends the texts as they are there:
 // G('Evasion Rating') → “Ausweichwert”. Without an entry the English text stays.
 let gameLanguage = 'en', gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = null;
@@ -50,7 +70,7 @@ let gameLanguage = 'en', gameTexts = 'en', IN_GAME = {}, NAMES = {}, NAMES_RX = 
 function namesOfGame(t) {
   const all = Object.keys(NAMES);
   if (!all.length) return t;
-  NAMES_RX ??= new RegExp(`(?<![\\w'’-])(?:${all.sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|')})(?![\\w-])`, 'g');
+  NAMES_RX ??= new RegExp(`(?<![\\w-])(?:${all.sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|')})(?!\\w)`, 'g');  // also in “l’Exalted Orb” and “Exalted Orb-Wurf”
   return t.replace(NAMES_RX, n => NAMES[n.replace(/’/g, "'")] ?? n);
 }
 const G = text => (Object.hasOwn(IN_GAME, text) ? IN_GAME[text] : text);
@@ -116,6 +136,7 @@ function showTab(t) {
   history.replaceState(null, '', '#' + t + (t === 'stash' ? '/' + stashTab : ''));
 }
 $$('#tabs button').forEach(b => b.addEventListener('click', e => { showTab(b.dataset.tab); if (e.detail) b.blur(); }));  // after a click with the mouse no frame for the keyboard, it came back every time the overlay was opened
+document.addEventListener('click', e => { if (e.detail && e.target.matches('.switch input')) e.target.blur(); });  // the same for the switches
 
 // ---------- Tooltip and display of items (as in the game) ----------
 const tip = $('#tooltip');
@@ -139,9 +160,14 @@ const iconUrl = names => '/api/icon?' + (names || []).filter(Boolean).map(n => '
 const wikiUrl = n => 'https://www.poe2wiki.net/index.php?title=Special%3ASearch&go=Go&search=' + encodeURIComponent(n);
 const wikiName = it => it.rarity === 'Unique' || /Gem/.test(it.class || '') ? it.name : (it.base || (it.icon_names || []).slice(-1)[0] || it.name);
 const wikiLink = n => L`<a class="wiki-link" href="${wikiUrl(n)}" target="_blank" rel="noopener" title="Open “${esc(n)}” in the poe2wiki">Wiki</a>`;
-// Image with a quiet placeholder until it is there; if there is none, a neutral symbol stays
+// Image with a quiet placeholder until it is there; if there is none, a neutral symbol stays. A single point means: the app is still loading others, so ask again
 const IMAGE_MISSING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#8a8172" stroke-width="2"><path d="M24 7l14 10-5 20H15L10 17z" opacity=".55"/><path d="M10 17h28M24 7v30" opacity=".3"/></svg>');
-function imageThere(el) { if (!el.dataset.src) el.classList.remove('loading'); }
+function imageThere(el) {
+  if (el.dataset.src) return;
+  if (el.naturalWidth > 1) { el.classList.remove('loading'); return; }
+  const n = el.dataset.asked = (+el.dataset.asked || 0) + 1;
+  setTimeout(() => { if (el.isConnected) el.src = el.src.replace(/&new=\d+$|$/, '&new=' + Date.now()); }, Math.min(1000, 300 * n));
+}
 function imageMissing(el) {
   if (el.dataset.src) return;
   el.dataset.src = el.src; el.classList.remove('loading'); el.classList.add('missing'); el.src = IMAGE_MISSING;
@@ -163,18 +189,18 @@ function tierSentence(it, i) {
     ? L`Highest tier for item level ${it.ilvl}` + (i.next_from ? L`, T${i.tier - 1} needs item level ${i.next_from}` : L(' and overall'))
     : L`Up to T${i.best} possible: ${range(G(i.best_text))}`;
 }
-function tiersHtml(it) {
+function tiersHtml(it, key) {
   const mods = it.mods.filter(m => m.info && m.info.fits), p = it.open_affixes;
   if (!mods.length) return '';
   const best = mods.filter(m => m.info.best === m.info.tier).length;
   const open = p ? [p.prefix ? L`${p.prefix} prefix` : '', p.suffix ? L`${p.suffix} suffix` : ''].filter(Boolean).join(', ') : '';
-  return L`<details class="more tiers"><summary>Mod tiers: ${best} of ${mods.length} at the maximum for item level ${it.ilvl}${open ? L` · open: ${open}` : ''}</summary>` +
+  return L`<details class="more tiers" ${stayOpen(key)}><summary>Mod tiers: ${best} of ${mods.length} at the maximum for item level ${it.ilvl}${open ? L` · open: ${open}` : ''}</summary>` +
     mods.map(m => L`<div class="delta"><span>${esc(G(m.lines[0]).replace(/\((-?[\d.,]+)-(-?[\d.,]+)\)/g, ''))}</span><span class="vn"><b class="${m.info.best === m.info.tier ? 'highest' : ''}">T${m.info.tier}/${m.info.of}</b> ${esc(tierSentence(it, m.info))}</span></div>`).join('') +
     L('<div class="quiet small">T1 is the best tier. Data: poe2db.tw, checked against the item text from the game.</div></details>');
 }
 function baseHtml(b) {
   if (!b) return '';
-  const z = k => L`${esc(G(b[k]))} <span class="quiet">(from level ${b[k + '_level']}: ${esc([b[k + '_values'], ...b[k + '_implicit']].map(G).join(', '))})</span>`;
+  const z = k => L`${esc(G(b[k]))} <span class="quiet">(from level ${b[k + '_level']}: ${esc([...b[k + '_values'].map(([name, value]) => `${G(name)} ${value}`), ...b[k + '_implicit'].map(G)].join(', '))})</span>`;
   return L`<div class="var-info">Base: ${z('own')}. For your level there is ${z('best')}.</div>`;
 }
 // A line of an item from a game in another language that is not in the dictionary: shown as it is, with a mark
@@ -215,7 +241,7 @@ function itemHtml(it) {
     const i = m.info && m.info.fits ? m.info : null;
     const tag = [kind + (m.tier ? ' T' + m.tier + (i ? '/' + i.of : '') : ''), ...flags].filter(Boolean).join(' · ');
     const best = i && i.best === i.tier;
-    return m.lines.map((z, i) => `<div class="tt-mod ${m.kind} ${m.flags.join(' ')}">${unknownLine(G(z), withRange)}${i === 0 && tag ? `<span class="tag${best ? ' highest' : ''}"${i ? ` title="${esc(tierSentence(it, i))}"` : ''}>${esc(tag)}</span>` : ''}</div>`).join('');
+    return m.lines.map((z, n) => `<div class="tt-mod ${m.kind} ${m.flags.join(' ')}">${unknownLine(G(z), withRange)}${n === 0 && tag ? `<span class="tag${best ? ' highest' : ''}"${i ? ` title="${esc(tierSentence(it, i))}"` : ''}>${esc(tag)}</span>` : ''}</div>`).join('');
   };
   const impl = it.mods.filter(m => m.kind === 'implicit'), expl = it.mods.filter(m => m.kind !== 'implicit');
   if (impl.length) blocks.push(impl.map(modHtml).join(''));
@@ -233,7 +259,8 @@ function nameTip(name, rows) {
 // ---------- Header ----------
 function renderHeader() {
   const st = S.status;
-  if (document.activeElement !== $('#act')) $('#act').value = String(S.char.act);
+  const act = $('#act'), now = String(S.char.act);  // it keeps the focus after a choice, but has to follow when the game log says that you are in the next act
+  if (!act.saving && (document.activeElement !== act || act.dataset.saved !== now)) act.value = act.dataset.saved = now;
   const lg = $('#logger');
   lg.className = 'lamp' + (st.logger ? ' on' : '');
   lg.textContent = st.logger ? L('Logger') : L('Logger off');
@@ -252,10 +279,17 @@ function renderHeader() {
   instanceStart = instanceStart || S.instance;
   $('#banner').innerHTML = S.instance !== instanceStart ? L('The app was restarted. <a href="#" onclick="location.reload();return false">Reload the page</a> to get everything up to date.') : '';
 }
-$('#act').addEventListener('change', e => saveChar({ act: +e.target.value }));
-$('#vendor-mode').addEventListener('change', async e => { await api('/api/vendor/mode', { on: e.target.checked }); poll(true); });
-$('#keep-mode').addEventListener('change', async e => { await api('/api/keep/mode', { on: e.target.checked }); poll(true); });
-$('#stash-mode').addEventListener('change', async e => { await api('/api/stash/mode', { on: e.target.checked }); poll(true); });
+$('#act').addEventListener('change', async e => {
+  const act = e.target;
+  act.saving = (act.saving || 0) + 1;  // with the arrow keys the next choice can be faster than the answer to this one
+  const saved = await saveChar({ act: +act.value });
+  act.saving--;
+  if (!saved) act.value = String(S.char.act);
+});
+const copyMode = (what, box) => api(`/api/${what}/mode`, { on: box.checked }).catch(e => { showMessage(e.message); }).then(() => poll(true));  // then the switch shows what is on
+$('#vendor-mode').addEventListener('change', e => copyMode('vendor', e.target));
+$('#keep-mode').addEventListener('change', e => copyMode('keep', e.target));
+$('#stash-mode').addEventListener('change', e => copyMode('stash', e.target));
 async function gearMode(on) { try { await api('/api/gear/mode', { on, set: weaponSet }); } catch (e) { showMessage(e.message); } poll(true); }
 // The set the inventory shows is the one that is overwritten, so there is only one switch
 async function chooseWeaponSet(n) {
@@ -287,8 +321,10 @@ function renderGearMode(st) {
       `${last.others.map(o => ` <button class="button mini" data-gear="${o.slot}" title="${esc(L`Replaces ${G(o.name)}`)}">${esc(L`${LS(o.label)} instead`)}</button>`).join('')}</span>`] : [])]);
   if (html !== gearNote) $('#gear-note').innerHTML = gearNote = html;  // not at every update, a click could get lost
 }
-$('#gem-mode').addEventListener('change', async e => { await api('/api/skills/mode', { on: e.target.checked }); poll(true); });
-async function saveChar(d) { try { await api('/api/character', d); } catch (e) { showMessage(e.message); } poll(true); }
+$('#gem-mode').addEventListener('change', e => copyMode('skills', e.target));
+async function saveChar(d) {  // false: not saved, the player knows it
+  try { await api('/api/character', d); return true; } catch (e) { showMessage(e.message); return false; } finally { poll(true); }
+}
 
 // ---------- Character: inventory (gear) ----------
 let weaponSet = 1; // which weapon set the inventory shows
@@ -337,26 +373,27 @@ function renderCharmSlots() {
     ` <span class="quiet small">${c.sources.map(x => `${esc(name(x))} +${x.n}`).join(' · ')}</span>` +
     (c.worn > c.count ? L`<div class="warning small">You are wearing ${c.worn} charms. Please choose the right number.</div>` : '');
 }
-$('#charm-slots').addEventListener('change', async e => {
-  e.target.blur();
-  try { await api('/api/character', { charm_slots: +e.target.value || null }); await poll(true); } catch (err) { showMessage(err.message); }
-});
+$('#charm-slots').addEventListener('change', async e => { e.target.blur(); if (!await saveChar({ charm_slots: +e.target.value || null })) renderCharmSlots(); });
 tooltipArea($('#inventory'), t => { const el = t.closest('[data-slot]'); return el ? itemHtml(S.equip[el.dataset.slot]) + L('<div class="tip-note">Click: open in wiki</div>') : ''; });
 $('#inventory').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { chooseWeaponSet(+b.dataset.set); return; } const el = e.target.closest('[data-slot]'); const it = el && S.equip[el.dataset.slot]; if (it) window.open(wikiUrl(wikiName(it)), '_blank'); });
 
 // ---------- Loot ----------
-async function loadDrops() { const j = await api('/api/drops'); drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept(); }
+async function loadDrops() {
+  await newest(loadDrops, api('/api/drops'), j => {
+    drops = j.drops; kept = j.kept || []; dropsHash = j.drops_hash; pobInfo = j.pob; renderLoot(); renderKept();
+  });
+}
 const CATEGORY = { gear: L('Gear'), currency: L('Currency'), flask: L('Flask'), charm: L('Charm'), other: L('Other') };
 function deltaRow(label, before, after, unit = '', lowerIsBetter = false) {
-  const d = Math.round((after - before) * 10) / 10, better = lowerIsBetter ? d < 0 : d > 0;
+  const d = after - before, better = lowerIsBetter ? d < 0 : d > 0, show = finer(d);
   const cls = d === 0 ? 'same' : better ? 'plus' : 'minus';
-  return `<div class="delta"><span>${label}</span><span><span class="vn">${fmt(before)}${unit} → ${fmt(after)}${unit}</span> <span class="${cls}">${d > 0 ? '+' : ''}${fmt(d)}${unit}</span></span></div>`;
+  return `<div class="delta"><span>${label}</span><span><span class="vn">${show(before)}${unit} → ${show(after)}${unit}</span> <span class="${cls}">${d > 0 ? '+' : ''}${show(d)}${unit}</span></span></div>`;
 }
 function waystoneCard(d) {
   const it = d.item, w = d.waystone;
   const verdict = { dangerous: [L('Danger'), 'u-discard ws-red'], caution: [L('Be careful'), 'u-keep'], ok: [L('Fine for your build'), 'u-equip'] }[w.verdict];
-  const bonuses = Object.entries(w.bonuses).map(([k, v]) => `<span class="ws-bonus">${esc(k)}: <b>${esc(v)}</b></span>`).join('');
-  const mods = w.mods.map(m => `<div class="ws-mod ${m.level || ''}">${esc(m.text)}${m.reason ? `<span class="quiet small"> · ${esc(LS(m.reason))}</span>` : ''}</div>`).join('');
+  const bonuses = Object.entries(w.bonuses).map(([k, v]) => `<span class="ws-bonus">${esc(G(k))}: <b>${esc(v)}</b></span>`).join('');
+  const mods = w.mods.map(m => `<div class="ws-mod ${m.level || ''}">${esc(G(m.text))}${m.reason ? `<span class="quiet small"> · ${esc(LS(m.reason))}</span>` : ''}</div>`).join('');
   const r = L`<div class="cmp-header">${esc(d.time.slice(11, 16))} · Waystone${w.tier ? L(' Tier ') + w.tier : ''} · ` +
     (d.market ? `${marketChip(d.market)} · ` : '') +
     `<span class="verdict ${verdict[1]}">${verdict[0]}</span>` +
@@ -371,9 +408,11 @@ function waystoneCard(d) {
 // Market offer: the price and whether the stash covers it (calculated by the app, the AI gets the same numbers)
 function marketChip(m) {
   const status = m.has == null ? L('stock unknown') : m.affordable ? L`you have ${fmt(m.has)} · ${m.share}%` : L`you have ${fmt(m.has)}: not enough`;
-  return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.display)}</span>` +
+  return L`<span class="source-market ${m.affordable === false ? 'too-dear' : ''}" title="Price note: ${esc(m.raw)}">Market · ${esc(m.name ? m.display.replace(m.name, G(m.name)) : m.display)}</span>` +
     ` <span class="quiet small">(${esc(status)})</span>`;
 }
+// A remark about the weapon starts with its class: “Bows: not a weapon for your build …”
+const remark = (t, cl) => namesOfGame(LS(t.startsWith(`${cl}:`) ? G(cl) + t.slice(cl.length) : t));
 function lootCard(d) {
   const it = d.item, v = d.comparison;
   if (!it) return `<div class="loot-card"><pre>${esc(d.text)}</pre></div>`;
@@ -384,7 +423,7 @@ function lootCard(d) {
   let r = state ? `<div class="cmp-header">${state}</div>` : '';
   if (d.craft) r += L`<div class="note craft">⚒ Crafting result: ${d.craft.kind === 'archive'
     ? L`previously “${esc(G(d.craft.name))}” (archived ${esc(d.craft.time.slice(11, 16))})` : L`your equipped “${esc(G(d.craft.name))}”`}.<span data-ai> The AI also gets the item before the craft and its own recommendation.</span></div>`;
-  r += v.notes.map(h => `<div class="note">${esc(namesOfGame(LS(h)))}</div>`).join('');
+  r += v.notes.map(h => `<div class="note">${esc(remark(h, it.class))}</div>`).join('');
   const equip = (slot, cls = 'small', text = '') => `<button class="button ${cls}" data-action="equip" data-id="${d.id}" data-slot="${slot}" title="${esc(`${forSale ? L('Bought: equip as') : L('Equip as')} ${LS(S.slot_label[slot])}`)}">` +
     `${text || (forSale ? L('Bought: equip') : L('Equip', 'button'))}</button>`;
   for (const va of v.variants) {
@@ -400,7 +439,7 @@ function lootCard(d) {
     L`<button class="button small" data-action="archive" data-id="${d.id}">${L('Archive', 'button')}</button>` + moreButton(extra) + '</div>' +
     `<div class="loot-extra" id="${extra}" ${openParts.has(extra) ? '' : 'hidden'}><div class="cmp-header">${esc(d.time.slice(11, 16))} · ${CATEGORY[v.category] || v.category} · ${wikiLink(wikiName(it))}` +
     (market ? '' : L`<button class="button mini" data-action="source" data-id="${d.id}" data-vendor="${fromVendor ? '' : '1'}" title="In case the app got it wrong">${fromVendor ? L('Is a drop') : L('Is a vendor item')}</button>`) + '</div>' +
-    baseHtml(d.base) + tiersHtml(it) + craftBox('loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
+    baseHtml(d.base) + tiersHtml(it, `${d.id}:tiers`) + craftBox('loot', d.id, d.crafting) + pobSource(v.variants) + `</div><div class="ai-answer md" id="answer-${d.id}"></div>`;
   return `<div class="loot-card"><div class="loot-left">${iconImg(it.icon_names, 'loot-icon')}${itemHtml(it)}</div><div class="window comparison">${r}</div></div>`;
 }
 // Items from a game in another language need a moment, when their type is copied for the first time
@@ -425,7 +464,10 @@ function renderLoot() {
 function shortReason(g, lines = 3, most = 280) {
   const z = String(g || '').split('\n').map(s => s.trim()).filter(s => s && !/^\(\d{4}-/.test(s) && !/^#/.test(s));
   const s = z.slice(0, lines).join(' ').replace(/\*\*/g, '').replace(/^- /, '').replace(/ - /g, ' · ');
-  return s.length > most ? s.slice(0, s.lastIndexOf(' ', most - 10)) + ' …' : s;
+  if (s.length <= most) return s;
+  let end = Math.max(s.lastIndexOf(' ', most - 10), most - 40);  // there are no blanks between the words of Japanese, Chinese and Thai
+  while (/[\p{M}\udc00-\udfff]/u.test(s[end])) end--;  // a Thai letter keeps its vowel
+  return s.slice(0, end) + ' …';
 }
 // One line for each item, a click opens the reason of the AI and the numbers
 function keptRow(a) {
@@ -442,7 +484,7 @@ function keptRow(a) {
     `<span class="kept-say">${best ? summaryLine(best) : reason ? `<span class="quiet">${L('AI')}: ${esc(shortReason(reason))}</span>` : ''}</span>` +
     `${best && !best.impossible ? equip(best.slot, 'kept-equip', L('Equip', 'button')) : '<span></span>'}<span class="fold-arrow" aria-hidden="true">▸</span></summary>` +
     `<div class="kept-open">${reason ? L`<div class="kept-reason small">AI: ${esc(shortReason(reason, 99, 1200))}</div>` : ''}${inside}${others ? `<div class="button-group other-slots">${others}</div>` : ''}` +
-    `${baseHtml(a.base)}${tiersHtml(it)}${craftBox('kept', a.id, a.crafting)}` +
+    `${baseHtml(a.base)}${tiersHtml(it, `${a.id}:tiers`)}${craftBox('kept', a.id, a.crafting)}` +
     L`<div class="loot-foot"><span class="quiet small">kept since ${shortTime(a.time)}</span>${wikiLink(wikiName(it))}<button class="button mini kept-remove" data-kept="remove" data-id="${a.id}" title="Sold, salvaged or no longer in your stash">${L('Remove', 'kept item')}</button></div></div></details>`;
 }
 function renderKept() {
@@ -455,7 +497,7 @@ $('#kept').addEventListener('click', async e => {
   const a = k && kept.find(x => x.id === k.dataset.id);
   if (!a) return;
   e.preventDefault();  // the button is inside of the line that opens the item
-  if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${a.item.name}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
+  if (k.dataset.kept === 'remove' && !await askYesNo(L`Remove “${G(a.item.name)}” from the list (sold, salvaged or gone)?`, L('Remove'))) return;
   const choice = k.dataset.kept === 'equip' ? await askEquip(a, k.dataset.slot) : {};
   if (!choice) return;
   try { await api('/api/kept', { action: k.dataset.kept, id: a.id, slot: k.dataset.slot, ...choice }); } catch (err) { return showMessage(err.message); }
@@ -523,16 +565,11 @@ $('#loot-list').addEventListener('click', async e => {
   const d = k && drops.find(x => x.id === k.dataset.id);
   if (!d) return;
   if (k.dataset.action === 'ai') return askAi($('#answer-' + d.id), '/api/ai/check', { ids: [d.id] }, k, G(d.item?.name || ''));
-  if (k.dataset.action === 'source') { await api('/api/drops/source', { id: d.id, vendor: !!k.dataset.vendor }); return loadDrops(); }
-  if (k.dataset.action === 'archive') { await api('/api/drops/archive', { ids: [d.id] }); await loadDrops(); return poll(true); }
-  if (k.dataset.action === 'keep') { await api('/api/drops/keep', { id: d.id }); await loadDrops(); return poll(true); }
-  if (k.dataset.action === 'equip') {
-    const slot = k.dataset.slot;
-    const choice = await askEquip(d, slot);
-    if (!choice) return;
-    try { await api('/api/drops/equip', { id: d.id, slot, ...choice }); } catch (err) { return showMessage(err.message); }
-    await loadDrops(); poll(true);
-  }
+  const slot = k.dataset.slot, choice = k.dataset.action === 'equip' ? await askEquip(d, slot) : {};
+  if (!choice) return;
+  const data = { source: { id: d.id, vendor: !!k.dataset.vendor }, archive: { ids: [d.id] }, keep: { id: d.id }, equip: { id: d.id, slot, ...choice } }[k.dataset.action];
+  try { await api('/api/drops/' + k.dataset.action, data); } catch (err) { return showMessage(err.message); }
+  await loadDrops(); poll(true);
 });
 let checked = [];  // the items the answer above the loot is about
 $('#all-check').addEventListener('click', e => {
@@ -541,11 +578,15 @@ $('#all-check').addEventListener('click', e => {
   askAi($('#ai-all'), '/api/ai/check', { ids: [] }, e.target, drops.length === 1 ? G(drops[0].item?.name || '') : L`Check of ${drops.length} items`);
 });
 $('#overall-loot').addEventListener('click', e => { checked = []; askAi($('#ai-all'), '/api/ai/overall', {}, e.target, L('Everything checked again')); });
-$('#overall-advisor').addEventListener('click', e => askAi($('#answer-new'), '/api/ai/overall', {}, e.target, L('Everything checked again')));
+$('#overall-advisor').addEventListener('click', async e => {
+  await askAi($('#answer-new'), '/api/ai/overall', {}, e.target, L('Everything checked again'));
+  loadAdvisor();
+});
 $('#all-archive').addEventListener('click', async () => {
   const ids = drops.map(d => d.id);  // items copied while the question is open stay
-  if (!ids.length || !await askYesNo(L`Move all ${ids.length} items to the archive?`, L('Archive', 'button'))) return;
-  await api('/api/drops/archive', { ids }); $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
+  if (!ids.length || !await askYesNo(L`Move ${ids.length} item${ids.length === 1 ? '' : 's'} to the archive?`, L('Archive', 'button'))) return;
+  try { await api('/api/drops/archive', { ids }); } catch (e) { return showMessage(e.message); }
+  $('#ai-all').innerHTML = ''; await loadDrops(); poll(true);
 });
 
 // ---------- Stash ----------
@@ -585,24 +626,33 @@ function stashHtml(t) {
   return `<div class="stash" style="aspect-ratio:${t.aspect_ratio};background-image:url('/static/frames/stash-${t.id}.webp')">${slots}</div>` +
     (loose.length > reserve.length ? L`<div class="quiet small">No spare slot left for: ${esc(loose.slice(reserve.length).map(G).join(', '))}</div>` : '');
 }
+const inTab = (n, id) => LAYOUT.tabs.find(t => t.id === id).slots.some(s => s.item === n);  // “Thrud's Might” is a rune, and only its place says so
 const LIST_GROUPS = [
-  [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n)], [L('Runes'), n => /Rune$/.test(n)],
+  [L('Orbs'), n => /\bOrb\b/.test(n) && !/Shard/.test(n)], [L('Shards'), n => /Shard/.test(n) && !inTab(n, 'ancient-augments')],
+  [L('Runes'), n => /\bRune\b|^Legacy of /.test(n) || inTab(n, 'kalguuran-runes')],
   [L('Essences'), n => /Essence/.test(n)], [L('Desecration'), n => /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/.test(n)],
-  [L('Castle materials'), n => /^(Crimson|Scarlet|Vermilion|Sanguar)|Bloodstone/.test(n)],
-  [L('Quality'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)/.test(n)],
+  [L('Castle materials'), n => /^(Crimson|Sanguar) |^(Sanguine|Sovereign) Iron|^(Scarlet|Incurable|Undying) Hide|^(Vermilion|Auric|Eternal) Gold|Bloodstone|Bloodvial/.test(n)],
+  [L('Quality'), n => /(Etcher|Scrap|Whetstone|Bauble|Prism)$/.test(n)],
   [L('Omens'), n => /^Omen of|Saga$/.test(n)], [L('Breach'), n => /Catalyst|Breach|Wombgift/.test(n)],
-  [L('Delirium'), n => /Liquid|Simulacrum|Raven's Reflection/.test(n)],
-  [L('Expedition'), n => /Alloy|Flux$|Verisium|Crest of|Logbook|Triskelion|Starlit/.test(n)],
+  [L('Delirium'), n => /Liquid (?!Verisium)|Simulacrum|Raven's Reflection/.test(n)],
+  [L('Expedition'), n => /Alloy|\bFlux\b|Verisium|Crest of|Logbook|Triskelion|Starlit/.test(n)],
   [L('Fragments'), n => /Fragment|Fate$|^Origin|King$|Shadows|Kulemak|Tablet|Ultimatum|Reliquary/.test(n)], [L('Other'), () => true],
 ];
 function listHtml() {
   const groups = LIST_GROUPS.map(([name]) => [name, []]);
   for (const [n, v] of Object.entries(S.stash.items || {}).sort()) if (v.amount) groups[LIST_GROUPS.findIndex(([, f]) => f(n))][1].push([n, v]);
   return '<div class="list">' + groups.filter(([, l]) => l.length).map(([name, l]) => `<h4>${name}</h4>` + l.map(([n, v]) =>
-    `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}"></div>`).join('')).join('') + '</div>';
+    `<div class="list-row">${stashIcon(n)}<span>${esc(G(n))}</span><input type="number" min="0" value="${esc(v.amount)}" data-stash="${esc(n)}" aria-label="${esc(G(n))}"></div>`).join('')).join('') + '</div>';
+}
+async function setStash(name, amount) {
+  if (isNaN(amount)) return;
+  try { await api('/api/stash/set', { name, amount: Math.max(0, Math.round(amount)) }); } catch (e) { await showMessage(e.message); }
+  await poll(true);
 }
 function renderStash() {
-  if (!LAYOUT || !S || $('#stash').contains(document.activeElement)) return;
+  // A number you are typing stays. As soon as it is saved the list goes on, even with the cursor still in it: you can be back in the game, copying
+  const field = document.activeElement?.closest('#stash [data-stash]');
+  if (!LAYOUT || !S || field && field.value !== field.defaultValue) return;
   $('#stash-title').textContent = panelWord('Stash');
   const active = LAYOUT.tabs.find(t => t.id === stashTab) || LAYOUT.tabs[0];
   const main = [];
@@ -616,7 +666,15 @@ function renderStash() {
   $('#stash-view').textContent = stashAsList ? L('As stash') : L('As list');
   $('#stash-info').textContent = stashAsList ? L('All items you have. Change the amount directly.')
     : L('Click a slot to change the amount. Items without a fixed slot are in the spare slots of the currency tab.');
-  $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => { await api('/api/stash/set', { name: inp.dataset.stash, amount: +inp.value }); poll(true); }));
+  $$('[data-stash]').forEach(inp => inp.addEventListener('change', async () => {
+    const typed = inp.value;
+    await setStash(inp.dataset.stash, +typed);
+    if (inp.value !== typed) return;  // the arrow keys are faster
+    inp.value = inp.defaultValue = stashAmount(inp.dataset.stash);
+    renderStash();
+  }));
+  const again = field && $$('[data-stash]').find(inp => inp.dataset.stash === field.dataset.stash);
+  if (again) { field.value = field.defaultValue = again.value; again.replaceWith(field); field.focus({ preventScroll: true }); }  // the same field: the cursor stays where it is
 }
 const switchStash = e => { const b = e.target.closest('[data-tab]'); if (b) { stashTab = b.dataset.tab; stashAsList = false; renderStash(); history.replaceState(null, '', '#stash/' + stashTab); } };
 $('#stash-tabs').addEventListener('click', switchStash);
@@ -635,17 +693,17 @@ $('#stash').addEventListener('click', async e => {
   if (!el || !el.dataset.name) return;
   const n = el.dataset.name;
   if (el.dataset.choice && n !== wombChoice) { wombChoice = n; renderStash(); return; }
-  const fresh = await askText(L`Amount of “${n}”:`, stashAmount(n));
-  if (fresh === null || fresh.trim() === '' || isNaN(+fresh)) return;
-  await api('/api/stash/set', { name: n, amount: Math.max(0, Math.round(+fresh)) });
-  poll(true);
+  const fresh = await askText(L`Amount of “${G(n)}”:`, stashAmount(n));
+  if (fresh?.trim()) setStash(n, +fresh);
 });
 
 // ---------- Advisor: AI, goals, quests ----------
 // The app needs the names of all items in the title of a check, here the first four are enough
-const shortTitle = t => t.replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
+const shortTitle = t => t.replace(/ · Check kept items: .*$/, '').replace(/^(Check(?: kept items)?: (?:[^,·]+, ){3}[^,·]+?), ([^·]+?)(?= ·|$)/, (_, first, rest) => `${first} (+${rest.split(', ').length})`);
 async function loadAdvisor() {
-  const j = await api('/api/notes');
+  await newest(loadAdvisor, api('/api/notes'), showAdvisor);
+}
+function showAdvisor(j) {
   $('#knowledge').innerHTML = md(j.knowledge);
   $('#patch-md').innerHTML = md(j.patch_md);
   loadGameData();
@@ -672,10 +730,14 @@ function renderGoals(force) {
   if (!force && box.contains(document.activeElement)) return;
   const goals = S.goals || [];
   box.innerHTML = goals.length ? goals.map(z => `<div class="target"><label><input type="checkbox" data-goal="${esc(z.id)}" ${z.done ? 'checked' : ''}>` +
-    L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete">×</button></div>`).join('')
+    L`<span class="${z.done ? 'done' : ''}">${esc(z.text)}</span></label><button class="goal-delete" data-goal-delete="${esc(z.id)}" title="Delete" aria-label="Delete">×</button></div>`).join('')
     : L('<div class="quiet">No goals.</div>');
 }
-async function goalAction(d) { try { S.goals = (await api('/api/goals', d)).goals; renderGoals(true); } catch (e) { showMessage(e.message); } }
+async function goalAction(d) {
+  try { S.goals = (await api('/api/goals', d)).goals; }
+  catch (e) { showMessage(e.message); if (d.action === 'new') $('#goal-text').value ||= d.text; }
+  renderGoals(true);  // also without the tick that could not be saved
+}
 $('#goals').addEventListener('change', e => { const cb = e.target.closest('[data-goal]'); if (cb) goalAction({ action: 'done', id: cb.dataset.goal, done: cb.checked }); });
 $('#goals').addEventListener('click', async e => { const b = e.target.closest('[data-goal-delete]'); if (b && await askYesNo(L('Delete goal?'), L('Delete'))) goalAction({ action: 'delete', id: b.dataset.goalDelete }); });
 $('#goal-add').addEventListener('click', () => { const t = $('#goal-text').value.trim(); if (t) { $('#goal-text').value = ''; goalAction({ action: 'new', text: t }); } });
@@ -720,12 +782,7 @@ function renderPatch() {
 }
 // What the last check found: conflicts, affected items, fixed lists, changed values
 async function loadGameData() {
-  try {
-    const j = await api('/api/game-data');
-    showGameData(j);
-    gameDataSeen.marks = j.marks;
-    gameDataSeen();
-  }
+  try { await newest(loadGameData, api('/api/game-data'), j => { showGameData(j); gameDataSeen.marks = j.marks; gameDataSeen(); }); }
   catch (e) { $('#sd-list').innerHTML = L`<div class="error">Report not readable: ${esc(e.message)}</div>`; }
 }
 function showGameData(j) {
@@ -763,10 +820,15 @@ $('#sd-check').addEventListener('click', async e => {
 });
 $('#patch-check').addEventListener('click', async e => {
   e.target.disabled = true;
-  try { await api('/api/patch/check', {}); await poll(true); } catch (err) { showMessage(err.message); }
+  try {
+    const p = await api('/api/patch/check', {});
+    await poll(true);
+    if (p.error) showMessage(LS(p.error));  // with a new patch the tab only names that one
+  } catch (err) { showMessage(err.message); }
   e.target.disabled = false;
 });
 $('#patch-evaluate').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   const k = e.target;
   k.disabled = true; $('#patch-message').innerHTML = L('<span class="thinking">The AI is evaluating the patch notes, this can take a few minutes</span>');
   try {
@@ -800,14 +862,14 @@ async function showArchive(name) {
   archiveChoice = name;
   $$('#archive-list button').forEach(b => b.classList.toggle('active', b.dataset.file === name));
   $('#archive-title').textContent = name === 'history' ? L('History') : archiveName(name);
+  const j = await api(name === 'history' ? '/api/notes' : '/api/archive/file?name=' + encodeURIComponent(name));
+  if (archiveChoice !== name) return;  // another one was clicked meanwhile
   if (name === 'history') {
-    const v = (await api('/api/notes')).history || '';
-    $('#archive-content').innerHTML = v.split('\n').filter(z => z.startsWith('- ')).map(z => {
+    $('#archive-content').innerHTML = (j.history || '').split('\n').filter(z => z.startsWith('- ')).map(z => {
       const m = z.match(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: \(App\))? (.*)$/);
       return m ? `<div class="history-row"><span class="when">${shortTime(m[1])}</span><span>${inline(esc(LS(m[2])))}</span></div>` : '';
     }).join('') || L('<div class="quiet">No history yet.</div>');
   } else {
-    const j = await api('/api/archive/file?name=' + encodeURIComponent(name));
     $('#archive-content').innerHTML = `<pre>${esc((j.text || L('(empty)')).replace(/^(===== .*? · )(.+?)( =====)\r?$/gm, (_, a, b, c) => a + LS(b) + c))}</pre>`;
   }
 }
@@ -815,20 +877,31 @@ $('#archive-list').addEventListener('click', e => { const b = e.target.closest('
 
 // ---------- Updating ----------
 // Reloading the page would lose something: a dialog or the setup is open, the AI is answering or you are typing
-const isBusy = () => !!document.querySelector('dialog[open], body.setup-open, .thinking') ||
-  (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !!document.activeElement.value);
-async function poll(force) {
+function isBusy() {
+  const typing = document.activeElement;
+  return running > 0 || !!document.querySelector('dialog[open], body.setup-open') || (/^(INPUT|TEXTAREA)$/.test(typing?.tagName) && !/^(checkbox|radio|range)$/.test(typing.type) && !!typing.value);
+}
+function poll(force) {
+  return poll.last = askState(force);
+}
+async function askState(force) {
+  let drawing = false;
+  poll.force ||= force;  // somebody wants it drawn also if nothing has changed: whichever answer comes next
   try {
-    const j = await api('/api/state');
+    const n = poll.asked = (poll.asked || 0) + 1, j = await api('/api/state');
+    // It was on its way while something was saved, or a newer one was faster: what is new would be gone again. After many quick clicks only the last question asks again, the others wait for it
+    if (n <= poll.newest) return poll.force && (n === poll.asked ? poll(true) : poll.last);
+    poll.newest = n; force = poll.force; poll.force = false;
     if (j.language && j.language !== window.LANGUAGE.key && !isBusy()) { location.reload(); return; } // changed in another window or in the game
     if (j.update?.version !== window.LANGUAGE.version && !document.querySelector('dialog[open]')) { location.reload(); return; } // another version of the app is running
     if (window.setupState) window.setupState(j);
     window.watchLoading(j.loading);
     const txt = JSON.stringify(j);
     if (force || txt !== stateText) {
-      stateText = txt; S = j;
+      drawing = true; stateText = txt; S = j;
       for (const k in S.slot_label) S.slot_label[k] = LS(S.slot_label[k]);
       tellRepaired(S.repaired); renderHeader(); renderCharacter(); renderInventory(); window.loadCraft(); renderBuild(); renderGuideGear(); renderStash(); renderGoals(); renderQuests(); renderPatch(); window.drawTreeVersion?.(); window.pobNews?.(); renderSettings(); lootInfo(); renderUpdate(S.update);
+      drawing = false;
     }
     if (j.drops_hash !== dropsHash) await loadDrops();
     window.introState?.(j.introduction);
@@ -837,9 +910,12 @@ async function poll(force) {
       if (kp !== poll.campaign) { poll.campaign = kp; window.loadCampaign(); }
     }
     if (j.drops_hash !== poll.pob && $('#tab-character').classList.contains('active') && window.loadPobCalc) { poll.pob = j.drops_hash; window.loadPobCalc().catch(() => {}); }  // gear, level and passives count
+    if (j.skills_status !== poll.tree && $('#tab-tree').classList.contains('active') && TREE.ready) { poll.tree = j.skills_status; window.pobTree(); }  // the same for the numbers in the tree, but not with every result of Path of Building 2: they would begin again each time
     const sk = `${gameTexts}|${j.skills_status}|${j.status.gem_mode}|${j.status.gem_target?.id || ''}`;
     if (sk !== poll.skills && $('#tab-skills').classList.contains('active') && window.loadSkills) { poll.skills = sk; window.loadSkills(); }
+    if (poll.lost) { poll.lost = false; renderHeader(); }  // the app answers again: the message below has to go, also if nothing else has changed
   } catch (e) {
+    poll.lost = !drawing;
     $('#banner').textContent = L('No connection to the app. Is “PoE 2 Armory” still running?');
   }
 }

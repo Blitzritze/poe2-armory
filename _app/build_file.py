@@ -15,7 +15,8 @@ MAX_SIZE = 2_000_000
 PARTS = ("passives", "skills", "inventory_slots")
 CHARMS = [f"Charm {n}" for n in range(1, 7)]
 # Several names: by slot_x. Charms are in Charm1 (mobalytics), behind the flasks (Path of Building) or in Trinket1 (Maxroll)
-SLOTS = {"Weapon1": ["Weapon"], "Offhand1": ["Offhand"], "Weapon2": ["Weapon (set 2)"], "Offhand2": ["Offhand (set 2)"], "Helm1": ["Helmet"],
+SLOTS = {"Weapon1": ["Weapon"], "Offhand1": ["Offhand"], "Weapon2": ["Weapon (set 2)"], "Offhand2": ["Offhand (set 2)"],
+         "Weapon3": ["Weapon (set 3)"], "Offhand3": ["Offhand (set 3)"], "Helm1": ["Helmet"],
          "BodyArmour1": ["Body Armour"], "Gloves1": ["Gloves"], "Boots1": ["Boots"], "Amulet1": ["Amulet"], "Belt1": ["Belt"], "Ring1": ["Ring 1"],
          "Ring2": ["Ring 2"], "Flask1": ["Life Flask", "Mana Flask", *CHARMS], "Flask2": ["Mana Flask"], "Charm1": CHARMS,
          "Trinket1": ["Charm 1", "Charm 2", *CHARMS]}
@@ -28,7 +29,7 @@ ATTRIBUTES = {"str": "strength|stärke|force|fuerza|força|сила", "dex": "de
 def load(text: str) -> dict:
     try:
         d = json.loads(text.lstrip("\ufeff")) if len(text) <= MAX_SIZE else None
-    except ValueError:
+    except (ValueError, RecursionError):  # the second one: thousands of brackets inside each other
         d = None
     if not isinstance(d, dict) or not any(isinstance(d.get(k), list) and d[k] for k in PARTS):
         raise RuntimeError("This is not a build file of the game (*.build).")
@@ -41,10 +42,15 @@ def plain(text, length: int = 400) -> str:
     return re.sub(r"[ \t]+", " ", re.sub(r"[{}\r]", "", t)).strip()[:length]
 
 
+def whole(x) -> int | None:
+    """The number of a field. Some programs write every number with a point: 31.0."""
+    return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) < 1e6 else None
+
+
 def levels(x: dict) -> list[int] | None:
     """[from, to], None if it always applies. The format also allows a single number: from this level on."""
     v = x.get("level_interval")
-    v = [n for n in (v if isinstance(v, list) else [v]) if isinstance(n, int) and not isinstance(n, bool)][:2]
+    v = [n for n in map(whole, v if isinstance(v, list) else [v]) if n is not None][:2]
     if not v:
         return None
     a, b = v[0], v[1] if len(v) == 2 else 100
@@ -66,7 +72,7 @@ def entries(d: dict, key: str) -> list[dict]:
 def attribute(text: str) -> str | None:
     """Attribute that the text of an attribute node recommends: “Allocate Strength” (Path of Building), “<red>{Strength +5 is recommended}” (GGG).
     Maxroll only writes “Attribute is recommended”, the colour says which one: red, green or blue as everywhere in the game."""
-    if m := re.search(r"<rgb\((\d+),\s*(\d+),\s*(\d+)\)>\{Attribute\}\s*is recommended", text):
+    if m := re.search(r"<rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)>\{Attribute\}\s*is recommended", text):
         colour = [int(x) for x in m.groups()]
         return ("str", "dex", "int")[colour.index(max(colour))]
     found = [a for a, words in ATTRIBUTES.items() if re.search(rf"\b(?:{words})\b", plain(text), re.I)]
@@ -99,7 +105,7 @@ def class_of(d: dict, own: dict | None) -> tuple[dict | None, dict | None]:
 
 def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
     """Target tree: nodes with their weapon set, level ranges, order and notes of the guide."""
-    K, ids = tree.compact()["nodes"], tree.node_ids()
+    K, ids = tree.passives(class_, asc), tree.node_ids()
     found, unknown = [], []
     for x in entries(d, "passives"):
         id_ = str(x.get("id"))
@@ -124,16 +130,19 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
         before.add(found[i][0])
     else:
         leftover = 0
-    stages, notes, steps, attributes = {}, {}, {}, {}
+    stages, notes, steps, attributes, third = {}, {}, {}, {}, set()
     for k, x in found:
         if K[k]["t"] in ("start", "asc-start"):
             continue
-        ws, text = x.get("weapon_set"), x.get("additional_text") if isinstance(x.get("additional_text"), str) else ""
-        kind = f"set{ws}" if ws in (1, 2) and not K[k].get("a") else "main"
+        ws, text = whole(x.get("weapon_set")) if not K[k].get("a") else 0, x.get("additional_text") if isinstance(x.get("additional_text"), str) else ""
+        if ws == 3:  # the app only knows points of two sets
+            third.add(k)
+            continue
+        kind = f"set{ws}" if ws in (1, 2) else "main"
         stages.setdefault(k, []).append([*(levels(x) or [0, 100]), kind])  # some guides have one entry for each part of the campaign
         if K[k]["t"] == "attribute" and attribute(text):
             attributes[k] = attribute(text)
-        if m := re.search(r"Allocation Step #(\d+)", text):  # Maxroll: the order, with the name of the next node
+        if m := re.search(r"Allocation Step #(\d{1,5})", text):  # Maxroll: the order, with the name of the next node
             steps[k] = int(m[1])
         rows = [r for r in plain(text).split("\n") if not re.match(r"Allocation Step #|- ?Next node:|Option:$|.*\bis recommended$|Allocate \w+$", r.strip())]
         if note := "\n".join(rows).strip():
@@ -150,8 +159,9 @@ def passives(d: dict, class_: dict | None, asc: dict | None) -> dict | None:
     instilled = sorted(K[k]["n"] for k in loose) if 0 < len(loose) <= 2 < len(nodes) and all(K[k]["t"] == "notable" for k in loose) else []
     if instilled:
         nodes, loose = {k: v for k, v in nodes.items() if k not in loose}, set()
-    return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": [[0, 100, steps]] if steps else [], "notes": notes, "leftover": leftover,
+    return {"nodes": nodes, "attributes": attributes, "levels": ranges, "steps": [[0, 100, steps]] if steps else [], "notes": notes, "leftover": leftover, "third": len(third - set(stages)),
             "unknown": list(dict.fromkeys(unknown)), "loose": sorted(K[k]["n"] for k in loose), "instilled": instilled,
+            "notables": sorted({K[k]["n"] for k in nodes if K[k]["t"] in ("notable", "keystone")}),
             "open_attributes": sum(K[k]["t"] == "attribute" and k not in attributes for k in nodes)}
 
 
@@ -243,7 +253,7 @@ def gear(d: dict, bases: set[str] = frozenset()) -> list[dict]:
     for x in entries(d, "inventory_slots"):
         key = str(x.get("inventory_id"))
         names = SLOTS.get(key, [key[:30]])
-        nr = x.get("slot_x") if isinstance(x.get("slot_x"), int) else 0
+        nr = whole(x.get("slot_x")) or 0
         unique = plain(x.get("unique_name"), 80)
         item, values, optional, note = item_text(plain(x.get("additional_text"), 2500), bases)
         e = {"slot": names[nr] if 0 <= nr < len(names) else f"{names[0]} {nr + 1}"}
@@ -279,11 +289,11 @@ def current(slots: list[dict], level: int) -> list[dict]:
 def target_keys(*names: str) -> list[str] | None:
     """What the name of the build or the file says: “Acts 5 & 6” → ["5", "6"], “Akt 1–2” → ["1", "2"], ["final"] for the endgame, all acts for
     the campaign. None if it does not say anything."""
-    act = r"(?:act[eo]?s?|akte?|atos?|акты?)"
+    act, until = r"(?:act[eo]?s?|akte?|atos?|акты?)", "-|–|to|bis|à|a|hasta|até|по"
     for n in names:
-        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(&|\+|,|/|and|und|-|–|to|bis)\s*(?:{act}\s*)?([1-6]))?(?!\d|\.\d)", n, re.I):
+        if m := re.search(rf"(?<![^\W_]){act}[\s_-]*([1-6])(?:\s*(?:&|\+|,|/|and|und|et|y|e|и|({until}))\s*(?:{act}\s*)?([1-6])(?!\d|[\s-]*h(?:and(?:ed)?)?(?![^\W_])))?(?!\d|\.\d)", n, re.I):
             a, b = int(m[1]), int(m[3] or m[1])
-            return [str(k) for k in (range(a, b + 1) if m[2] in ("-", "–", "to", "bis") else sorted({a, b}))]
+            return [str(k) for k in (range(a, b + 1) if m[2] else sorted({a, b}))]
         if re.search(r"\b(?:end[ -]?game|maps|mapping|final)\b", n, re.I):
             return ["final"]
         if re.search(r"\b(?:campaign|level+ing|kampagne|campagne|campaña|campanha)\b", n, re.I):
@@ -350,7 +360,7 @@ def combine(parts: list[tuple[int, dict]], level: int) -> dict:
 
     def spans(starts: list[int | None]) -> list[tuple[int, int] | None]:
         """Range of each part: until the next one that has something. None: there is nothing in this file."""
-        return [None if a is None else (0 if a <= 1 else a, next((b - 1 for b in starts[i + 1:] if b is not None), 100)) for i, a in enumerate(starts)]
+        return [None if a is None else (0 if a <= 1 else a, min((b for b in starts[i + 1:] if b is not None), default=101) - 1) for i, a in enumerate(starts)]
     names = [_LEVELS.sub("", b["name"], count=1) if _LEVELS.match(b["name"]) else b["name"] for _, b in parts]
     common = max(os.path.commonprefix(names), os.path.commonprefix([n[::-1] for n in names])[::-1], key=len).strip(" -–·|(")
     out = {**parts[0][1], "name": common if len(common) > 5 else names[0], "skills": [], "gear": [], "tree": None}
@@ -382,7 +392,7 @@ def span(interval: list[int] | None) -> str:
 
 def as_text(builds: list[dict]) -> str:
     """The content as text, for the summary of the build by the AI in the setup. builds: as made by read_build_file() in server.py"""
-    K, out = tree.compact()["nodes"], []
+    out = []
     for b in builds:
         out.append(f"# {b['name']}" + (f" by {b['author']}" if b["author"] else "") + (f" ({b['ascendancy']})" if b["ascendancy"] else ""))
         if b["description"]:
@@ -398,7 +408,6 @@ def as_text(builds: list[dict]) -> str:
                     (f"; optional: {'; '.join(g['optional'])}" if g.get("optional") else "") +
                     (f" ({' '.join(g['note'].split())})" if g.get("note") else "") for g in b["gear"]]
         if b["tree"]:
-            big = sorted({K[k]["n"] for k in b["tree"]["nodes"] if K[k]["t"] in ("notable", "keystone")})
-            out.append("## Passive tree\nNotables and keystones: " + (", ".join(big) or "none"))
+            out.append("## Passive tree\nNotables and keystones: " + (", ".join(b["tree"]["notables"]) or "none"))
         out.append("")
     return "\n".join(out).strip()

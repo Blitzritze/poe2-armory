@@ -72,6 +72,7 @@ async function installUpdate(version) {
   const d = document.createElement('dialog');
   d.className = 'ask';
   d.innerHTML = L`<div class="window"><h3>Update to ${esc(version)}</h3><p class="thinking" id="update-step"></p><progress max="100"></progress><p class="quiet small">Please leave the app open. It comes back by itself.</p></div>`;
+  d.setAttribute('aria-label', d.querySelector('h3').textContent);
   d.addEventListener('cancel', e => e.preventDefault());
   document.body.append(d);
   d.showModal();
@@ -112,7 +113,7 @@ document.addEventListener('click', async e => {
   if (what === 'show') showUpdate();
   if (what === 'later') { sessionStorage.setItem('update-later', S.update.available); renderUpdate(S.update); }
   if (what === 'new') showChangelog();
-  if (what === 'at-start') api('/api/update', { action: 'at_start', on: b.checked }).catch(err => showMessage(err.message));
+  if (what === 'at-start') api('/api/update', { action: 'at_start', on: b.checked }).catch(err => { b.checked = !b.checked; showMessage(err.message); });
   if (what === 'check') {
     b.disabled = true;
     try { await api('/api/update', { action: 'check' }); sessionStorage.removeItem('update-later'); await showUpdate(); } catch (err) { showMessage(err.message); }

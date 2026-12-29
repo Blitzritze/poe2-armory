@@ -203,6 +203,7 @@ Every random step lists all modifiers that can come, not only the good ones, eac
 - After an update from an older version, the chances appear once the app has loaded the game data again.
 
 - The app only shows what works on this item. A Greater or Perfect orb or an Ancient bone is missing if the item level is below its own level, and an essence if the item already has a modifier of this group.
+- Some staves and wands only get modifiers for one kind of spells, for example an Ashen Staff for fire. On all others, a modifier for one kind rules out those for the other kinds. The lists leave out what cannot come.
 - Omens you own are named below the orb or bone they change. Click the line to see what they do. If the app can calculate the chances with the omen, they are next to it. Otherwise, for example with an Omen of Homogenising Exaltation, only the chances without it are there.
 - **Reforging Bench:** you get it from the quest **Forged in Blood** in Act 1. An item can be reforged once, so mark everything you want to change before that, each modifier with its own material. Sanguar materials raise a modifier by one tier, Forgemarks replace it with a random one, a prefix with a prefix and a suffix with a suffix. Bloodvials replace a suffix with a modifier that nothing else brings, from item level 65 on. Afterwards these modifiers are fractured.
 - **Corrupted items** take a rune in a free socket. An Orb of Sacrifice raises the modifier that the corruption has given a rare item, and removes a random other one. The app shows the new values if it knows them.

@@ -18,19 +18,40 @@ window.loadWanted = (on = !$('#wanted-part').hidden) => {
 };
 // The two biggest effects in a few words, the damage of all skills together
 function wantedShort(e, choice) {
-  return wantedParts(e, choice).slice(0, 2).map(p => p.say(p.low === p.high ? percentSpan(p.high) : `<span class="plus">+${p.low}–${p.high}%</span>`)).join(' · ');
+  return wantedParts(e, choice).slice(0, 2).map(p => p.say(wantedNumber(p))).join(' · ');
 }
-// Everything that gets better, the most useful first: [{key, low, high, say(number)}]
-function wantedParts(e, choice) {
-  const all = e.skills.filter(s => !s.minion && 'hit' in s), skills = all.filter(s => s.name === choice), totals = (skills.length ? skills : all).map(pobTotal).map(Math.round), parts = [];
-  const add = (order, key, say, high, low = high) => parts.push({ order, key, say, low, high });
-  if (totals.some(x => x > 0)) add(Math.max(...totals), 'damage', x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals));  // from 0 if one of the skills has nothing of it
-  const hits = pobSurvive(e), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'), move: L('Movement Speed') };
-  if (hits >= .5) add(hits, 'hits', x => L`Largest hits ${x}`, Math.round(hits));
-  for (const o of e.other) if (names[o.key] && Math.round(o.percent || 0) > 0) add('of_life' in o ? o.of_life * 4 : o.percent / (o.key === 'move' ? 1 : 4), o.key, x => `${names[o.key]} ${x}`, Math.round(o.percent));
-  const stun = e.other.find(o => o.key === 'stun');  // comes with Life and says little then
-  if (!parts.length && stun?.percent > 0) add(0, 'stun', x => `${L('Stun Threshold')} ${x}`, Math.round(stun.percent));
-  return parts.sort((a, b) => b.order - a.order);
+// “+5%”, or a range if the skills or the tiers of a modifier differ: “+5–20%”, for a cost “-5–20%”. If one of the skills gets worse: “-5% – +30%”
+function wantedNumber(p, low = p.low, high = p.high) {
+  const one = x => signSpan(x * p.way, p.less, p.unit);
+  if (low === high) return one(high);
+  return low < 0 ? `${one(low)} – ${one(high)}` : `<span class="plus">${p.way > 0 ? '+' : '-'}${fmt(low)}–${fmt(high)}${p.unit}</span>`;
+}
+// Everything that gets better, the most useful first: [{key, low, high, unit, say(number)}]. sign -1: everything that gets worse, with numbers above 0.
+// What is chosen always comes first, because the list is sorted by it
+function wantedParts(e, choice, sign = 1) {
+  const all = e.skills.filter(s => !s.minion && 'hit' in s), one = all.filter(s => s.name === choice), skills = one.length ? one : all, totals = skills.map(s => pobTotal(s) * sign), parts = [];
+  const fine = x => Math.round(x * 10) / 10, first = choice && (choice === 'survive' ? 'hits' : 'damage'), names = { mana: L('Mana'), spirit: L('Spirit'), mana_regen: L('Mana regeneration'), life_regen: L('Life regeneration'),
+    move: L('Movement Speed'), evade: L('Chance to evade'), deflect: L('Chance to deflect'), block: L('Chance to block'), stun: L('Stun Threshold') };
+  let sum = 0;  // what it is worth on the whole, as wanted.value(): the average of the skills, with everything that gets worse
+  const mean = each => each.reduce((n, x) => n + x, 0) / (each.length || 1);
+  const add = (key, order, say, high, low = high, unit = '%', less = false, worth = order) => { sum += worth; if (high > 0) parts.push({ key, order, say, low, high, unit, less, way: less ? -sign : sign }); };
+  add('damage', Math.max(...totals), x => L`Damage ${x}`, Math.max(...totals), Math.min(...totals), '%', false, mean(totals));  // from 0 if one of the skills has nothing of it
+  const hits = fine(pobSurvive(e)) * sign;
+  add('hits', pobSurvive(e) * sign, x => L`Largest hits ${x}`, hits);
+  for (const o of e.other) {
+    const x = (o.percent ?? o.points ?? 0) * sign;
+    if (names[o.key]) add(o.key, 'of_life' in o ? o.of_life * 4 * sign : x * ('points' in o ? .7 : { move: 1, stun: .05, mana: .15, spirit: .1 }[o.key] || .25), y => `${names[o.key]} ${y}`, x);  // as in wanted.value()
+  }
+  for (const [key, worth, say, unit] of [['projectiles', 10, x => L`Projectiles ${x}`, ''], ['area', .2, x => L`Area ${x}`], ['duration', .15, x => L`Duration ${x}`],
+    ['cooldown', -.5, x => L`Cooldown ${x}`], ['cost', -.25, x => L`Mana cost ${x}`], ['life_cost', -1, x => L`Life cost ${x}`, '']]) {  // as in pob_calc.WORTH_SKILL
+    const each = skills.map(s => (s[key] || 0) * sign * Math.sign(worth)), best = Math.max(...each);  // less cost is better
+    add(key, best * Math.abs(worth), say, best, best, unit, worth < 0, mean(each) * Math.abs(worth));
+  }
+  // Whole numbers are enough. If small effects only help together, the biggest one stands there. The Stun Threshold comes with Life and says little then
+  parts.sort((a, b) => (b.key === first) - (a.key === first) || b.order - a.order);
+  const big = parts.filter(p => p.key === first || p.key !== 'stun' && (Math.round(p.high) || !p.unit)), round = p => p.unit && Math.round(p.high) ? Math.round : fine;
+  const helps = fine(sum) >= .5;  // rounded once at the end, like on the server, which decides what stands in the list
+  return (big.length ? big : parts.filter(p => helps || p.key === 'stun').slice(0, 1)).map(p => ({ ...p, low: round(p)(p.low), high: round(p)(p.high) })).filter(p => p.high > 0);
 }
 const wantedText = t => t.split(' / ').map(z => esc(range(G(z)))).join('<br>');
 
@@ -38,7 +59,7 @@ function drawWanted() {
   const box = $('#wanted'), d = WANTED;
   const waiting = d.pending ? L('<div class="quiet small thinking">Path of Building 2 is calculating</div>') : '';
   if (!d.pob) { box.innerHTML = ''; return; }
-  if (d.pob.problems.length || d.missing) { box.innerHTML = infoBox([esc(LS(d.missing || d.pob.problems[0]))]); return; }
+  if (d.pob.problems.length || d.missing) { box.innerHTML = infoBox([esc(pobSay(d.missing || d.pob.problems[0]))]); return; }
   if (!d.slots) { box.innerHTML = waiting; return; }
   const c = wantedChoice(), room = s => s.best[c] - s.own[c];
   const slots = d.slots.filter(s => s.best[c] >= 1).sort((a, b) => room(b) - room(a));

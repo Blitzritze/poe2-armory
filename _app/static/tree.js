@@ -41,13 +41,15 @@ function loaded(a) {
   for (const [id, changes] of TREE.unsaved) put(treeCalled(id), changes);
 }
 
+// What the drawn tree belongs to: the class has the start, the ascendancy the middle, and some passives are different for both
+const ownTree = a => [a.class, a.ascendancy?.id].join('/');
 async function loadTree() {
   if (TREE.loading) return;
   TREE.loading = true;
   try {
     let a = await api(treePath());
     loaded(a);
-    if (!TREE.K || TREE.version !== a.version) {  // an update of the app can bring a newer tree
+    if (!TREE.K || TREE.version !== a.version || TREE.own !== ownTree(a)) {  // an update of the app can bring a newer tree, and you can change your class
       $('#tree-loading').textContent = a.data ? L('Loading passive tree …') : L('Loading the official tree data from GGG (once, about 7 MB) …');
       $('#tree-loading').hidden = false;
       const d = await loadJson('/api/tree/data');
@@ -81,15 +83,18 @@ window.addEventListener('gamelanguage', () => { if (TREE.ready) loadTreeTexts().
 async function loadSprite(n) {
   const [meta, image] = await Promise.all([
     loadJson('/api/tree/file?name=' + n + '.json&v=' + TREE.version),
-    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = failed; i.src = '/api/tree/file?name=' + n + '.webp&v=' + TREE.version + (TOUR ? '&example=1' : ''); }),
+    new Promise((ok, failed) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => failed(new Error(n + '.webp')); i.src = '/api/tree/file?name=' + n + '.webp&v=' + TREE.version + (TOUR ? '&example=1' : ''); }),
   ]);
   TREE.img[n] = image;
   for (const [k, v] of Object.entries(meta.frames)) TREE.fr[k] = { ...v.frame, image: n };
 }
 
 function prepare(d, info) {
+  if (TREE.way) chooseWay(null);  // from the old start
+  Object.assign(TREE, { own: ownTree(info), edges: [], hover: null, hoverWay: null, marked: null, back: null, preview: [] });
   for (const x of [TREE.pos, TREE.nb, TREE.grid]) x.clear();
-  TREE.edges = [];
+  // Some passives have another name, other values and another picture for a class or an ascendancy
+  for (const own of [info.class, info.ascendancy?.id]) for (const [k, n] of Object.entries(d.by_class?.[own] || {})) Object.assign(d.nodes[k], n);
   TREE.K = d.nodes;
   TREE.class = info.class || 'Druid';
   TREE.start = info.start;
@@ -100,15 +105,16 @@ function prepare(d, info) {
   TREE.bgFrame = `class${TREE.class}:Class${ai + 1}`;
   // Your own ascendancy goes to the centre (as in the class image of the game), the others are hidden
   let ox = 0, oy = 0;
+  const own = TREE.asc && TREE.K[TREE.ascStart].a;  // the Abyssal Lich has the passives of the Lich
   if (TREE.asc) {
     const xs = [], ys = [];
-    for (const k in TREE.K) if (TREE.K[k].a === TREE.asc.id) { xs.push(TREE.K[k].x); ys.push(TREE.K[k].y); }
+    for (const k in TREE.K) if (TREE.K[k].a === own) { xs.push(TREE.K[k].x); ys.push(TREE.K[k].y); }
     ox = -(Math.min(...xs) + Math.max(...xs)) / 2; oy = -(Math.min(...ys) + Math.max(...ys)) / 2;
   }
   TREE.visible = [];
   for (const k in TREE.K) {
     const n = TREE.K[k];
-    if (n.a && (!TREE.asc || n.a !== TREE.asc.id)) continue;
+    if (n.a && n.a !== own) continue;
     const p = n.a ? [n.x + ox, n.y + oy] : [n.x, n.y];
     TREE.pos.set(k, p);
     TREE.visible.push(k);
@@ -133,6 +139,7 @@ function prepare(d, info) {
 // Target: per act (1–6), final tree or your own (“e-…”); without a choice the active target of your act
 const treePath = () => '/api/tree' + (TREE.targetChoice ? '?target=' + TREE.targetChoice : '');
 const targetKey = () => TREE.targetChoice || TREE.info?.target_key || 'final';
+const targetName = (key, name) => key?.startsWith('e-') ? name : LS(name) || L('Final tree');  // you have named your own ones: that is not translated
 function targetTree(k) {
   if (!TREE.status) return { nodes: {}, attributes: {} };
   if (k === 'final') return TREE.status.target;
@@ -141,15 +148,21 @@ function targetTree(k) {
 }
 const treeCalled = id => id === 'current' ? TREE.status.current : targetTree(id);  // 'current' or the key of a target
 const treeOf = kind => kind === 'target' ? targetTree(targetKey()) : (TREE.status?.current || { nodes: {}, attributes: {} });
+// The target with the weapon sets of your level: a guide can have another one at the end
+const targetNow = () => { const b = treeOf('target'); return { ...b, nodes: { ...b.nodes, ...TREE.info?.kinds } }; };
 function setTree(kind, b, k = targetKey()) {
   if (kind === 'current') TREE.status.current = b; else if (k === 'final') TREE.status.target = b; else (TREE.status.targets ||= {})[k] = b;
 }
 const activeTree = () => TREE.mode === 'target' ? 'target' : 'current';
 const isAllocated = (kind, k) => k === TREE.start || k === TREE.ascStart || !!treeOf(kind).nodes[k];
+// Some passives are only there while others are allocated: the “Paths Not Taken” of an Oracle, and the last one of some groups. What of it is missing in a tree:
+const needed = (k, nodes) => (TREE.K[k].u || []).filter(x => !nodes[x]);
+// Is it there in the tree you are looking at? In the comparison one of the two is enough
+const isThere = k => !TREE.K[k].u || k === TREE.marked || (TREE.mode === 'comparison' ? ['current', 'target'] : [TREE.mode]).some(kind => { const { nodes } = treeOf(kind); return nodes[k] || !needed(k, nodes).length; });
 
 function pathTo(kind, target) {
-  // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated
-  const kn = treeOf(kind).nodes;
+  // shortest path from the allocated tree (or the start) to the node, via nodes that are not allocated. Not via one that is not there yet. If you say that you have such a one, more is missing in this tree
+  const kn = treeOf(kind).nodes, any = needed(target, kn).length;
   const isAsc = !!TREE.K[target].a;
   const sources = Object.keys(kn).filter(k => !!TREE.K[k].a === isAsc).concat(isAsc ? [TREE.ascStart] : [TREE.start]);
   const previous = new Map(sources.map(q => [q, null]));
@@ -158,7 +171,7 @@ function pathTo(kind, target) {
     const x = queue.shift();
     if (x === target) break;
     for (const y of TREE.nb.get(x) || []) {
-      if (previous.has(y) || TREE.K[y].t === 'start' || TREE.K[y].t === 'asc-start') continue;
+      if (previous.has(y) || TREE.K[y].t === 'start' || TREE.K[y].t === 'asc-start' || !any && needed(y, kn).length) continue;
       previous.set(y, x); queue.push(y);
     }
   }
@@ -212,17 +225,26 @@ function changeTree(kind, fn) {
   renderTreePage(); draw();
 }
 
-function allocate(kind, k) {
+// like: the tree that says which weapon set and which attribute it is, otherwise it is the weapon set you have chosen for editing
+function allocate(kind, k, like) {
   const path = pathTo(kind, k);
   if (!path.length) return;
-  changeTree(kind, b => { for (const x of path) b.nodes[x] = TREE.K[x].a ? 'main' : TREE.kind; });
+  changeTree(kind, b => {
+    for (const x of path) {
+      b.nodes[x] = TREE.K[x].a ? 'main' : like ? like.nodes[x] || 'main' : TREE.kind;
+      if (like?.attributes[x]) b.attributes[x] = like.attributes[x];
+    }
+  });
 }
 
 function removeNode(kind, k) {
   changeTree(kind, b => {
-    delete b.nodes[k];
-    const ok = connected(b.nodes);
-    for (const x of Object.keys(b.nodes)) if (!ok.has(x)) delete b.nodes[x];
+    const there = new Set(Object.keys(b.nodes).filter(x => !needed(x, b.nodes).length));
+    for (let gone = [k]; gone.length;) {
+      for (const x of gone) delete b.nodes[x];
+      const ok = connected(b.nodes);
+      gone = Object.keys(b.nodes).filter(x => !ok.has(x) || there.has(x) && needed(x, b.nodes).length);  // with a passive also go those that need it
+    }
     for (const x of Object.keys(b.attributes)) if (!b.nodes[x]) delete b.attributes[x];
   });
 }
@@ -237,13 +259,14 @@ function saveNow() {
   clearTimeout(TREE.saveTimer); TREE.saveTimer = null;
   return TREE.queue = TREE.queue.catch(() => {}).then(saveAll);  // never two at the same time: the second one starts from what the first one has saved
 }
+const clicksOf = (id, clicks) => ({ ...(id === 'current' ? { kind: id } : { kind: 'target', target: id }), clicks });
 async function saveAll() {
   if (!TREE.unsaved.size) return;
   const failed = L('Saving failed: '), before = TREE.status;
   let a = null, error = null;
   for (const [id, sent] of [...TREE.unsaved]) {
     try {
-      a = await api('/api/tree', { ...(id === 'current' ? { kind: id } : { kind: 'target', target: id }), clicks: sent });  // the app puts them into the tree it has now
+      a = await api('/api/tree', clicksOf(id, sent));  // the app puts them into the tree it has now
     } catch (e) { error = e; continue; }  // your clicks stay, pollTree() tries it again
     const mine = TREE.unsaved.get(id);
     for (const part in mine) for (const k in sent[part]) if (mine[part][k] === sent[part][k]) delete mine[part][k];  // else you have clicked it again in the meantime
@@ -256,6 +279,14 @@ async function saveAll() {
   if (a) loaded(a);
   renderTreePage(); draw();
 }
+
+// The page is closed or loaded again right after a click: the browser still sends this, nobody waits for the answer
+function saveOnLeaving() {
+  for (const [id, clicks] of TREE.unsaved) {
+    fetch('/api/tree', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Token': window.TOKEN, ...WHOSE }, body: JSON.stringify(clicksOf(id, clicks)) }).catch(() => {});
+  }
+}
+window.addEventListener('pagehide', saveOnLeaving);
 
 // ---------- View ----------
 function size() {
@@ -336,7 +367,7 @@ function drawNow() {
   if (bg) { const [mx, my] = toView(0, 0, g); ctx.globalAlpha = 0.85; sprite(bg, mx, my, 3000 * z); ctx.globalAlpha = 1; }
 
   const comparison = TREE.mode === 'comparison', main = activeTree();
-  const mainNodes = main === 'target' ? { ...treeOf(main).nodes, ...TREE.info?.kinds } : treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
+  const mainNodes = main === 'target' ? targetNow().nodes : treeOf(main).nodes, targetNodes = treeOf('target').nodes, currentNodes = treeOf('current').nodes;
   const on = k => k === TREE.start || k === TREE.ascStart || !!mainNodes[k];
   const targetHas = k => k === TREE.start || k === TREE.ascStart || !!targetNodes[k];
   const targetEmpty = !Object.keys(targetNodes).length, over = new Set(TREE.info?.over), later = new Set(TREE.info?.later?.nodes);  // level ranges of the guide
@@ -345,7 +376,7 @@ function drawNow() {
   const groups = { base: [], main: [], set1: [], set2: [], target: [], preview: [] };
   const preview = new Set(TREE.preview);
   for (const e of TREE.edges) {
-    if (!inView(e.a) && !inView(e.b)) continue;
+    if (!inView(e.a) && !inView(e.b) || !isThere(e.a) || !isThere(e.b)) continue;
     if (on(e.a) && on(e.b)) {
       const kind = mainNodes[e.a] && mainNodes[e.a] !== 'main' ? mainNodes[e.a] : mainNodes[e.b] && mainNodes[e.b] !== 'main' ? mainNodes[e.b] : 'main';
       groups[kind].push(e);
@@ -376,9 +407,9 @@ function drawNow() {
   // nodes
   const detail = z > 0.055;
   const available = new Set();
-  if (TREE.edit) for (const k of Object.keys(treeOf(TREE.edit).nodes).concat([TREE.start, TREE.ascStart])) for (const y of TREE.nb.get(k) || []) available.add(y);
+  if (TREE.edit) for (const k of Object.keys(treeOf(TREE.edit).nodes).concat([TREE.start, TREE.ascStart])) for (const y of TREE.nb.get(k) || []) if (!needed(y, treeOf(TREE.edit).nodes).length) available.add(y);
   for (const k of TREE.visible) {
-    if (!inView(k)) continue;
+    if (!inView(k) || !isThere(k)) continue;
     const n = TREE.K[k], [x, y] = toView(...TREE.pos.get(k), g), r = radius(k) * z, active = on(k);
     if (n.t === 'start') {
       ctx.beginPath(); ctx.arc(x, y, Math.max(2.5, 46 * z), 0, 7);
@@ -416,7 +447,7 @@ function nodeAt(sx, sy) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const k of TREE.grid.get((gx + i) + ',' + (gy + j)) || []) {
       const p = TREE.pos.get(k), d = Math.hypot(p[0] - x, p[1] - y);
-      if (d < radius(k) * 1.1 + 6 / TREE.view.z && d < bd && TREE.K[k].t !== 'start') { best = k; bd = d; }
+      if (d < radius(k) * 1.1 + 6 / TREE.view.z && d < bd && TREE.K[k].t !== 'start' && isThere(k)) { best = k; bd = d; }
     }
   }
   return best;
@@ -429,18 +460,20 @@ function nodeTip(k) {
   const st = [];
   st.push(currentNodes.nodes[k] ? L`Current: allocated${currentNodes.nodes[k] !== 'main' ? ' (' + KIND_NAME[currentNodes.nodes[k]] + ')' : ''}` : L('Current: not allocated'));
   if (Object.keys(targetNodes.nodes).length) st.push(targetNodes.nodes[k] ? L('Target: yes') : L('Target: no'));
-  const choice = (TREE.edit ? treeOf(TREE.edit) : currentNodes).attributes[k];
+  const { attributes: { [k]: choice }, nodes } = TREE.edit ? treeOf(TREE.edit) : currentNodes, missing = needed(k, nodes);
+  if (missing.length) st.push(L`Only appears with ${missing.map(x => TREE.K[x].name).join(', ')}`);
   if (n.t === 'attribute' && choice) st.push(L('Chosen: ') + ATTR_NAME[choice]);
   if (TREE.edit) st.push(n.t === 'attribute' ? L('Click: allocate/remove · Right-click: choose attribute') : L('Click: allocate/remove'));
-  else st.push(...(currentNodes.nodes[k] ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
+  else st.push(...(currentNodes.nodes[k] || missing.length ? [] : [L('Click: what the way there costs')]), L('Right-click: open in wiki'));
   return `<div class="tt tree-tt ${n.t}${n.a ? ' asc' : ''}"><div class="tt-header"><div class="tt-name">${esc(n.name)}</div>` +
     (type ? `<div class="tree-type">${type}</div>` : '') + `</div><div class="tt-body">${rows}` +
     (window.pobTree ? pobNodeTip(k) : '') + `<div class="tt-divider"></div><div class="tt-grey small">${st.map(esc).join('<br>')}</div></div></div>`;
 }
 
 // The way to a passive that is not allocated: the best one as soon as it is calculated (pob-more.js), the shortest one until then. While you edit, a click takes the shortest one
+const wayTo = k => window.pobTree && pobBestWay(k)?.way || (needed(k, treeOf('current').nodes).length ? null : pathTo('current', k));
 function hoverWay(k, known = null) {
-  TREE.hoverWay = !k || TREE.edit || treeOf('current').nodes[k] || /start/.test(TREE.K[k].t) ? null : known || window.pobTree && pobBestWay(k)?.way || pathTo('current', k);
+  TREE.hoverWay = !k || TREE.edit || treeOf('current').nodes[k] || /start/.test(TREE.K[k].t) ? null : known || wayTo(k);
   draw();
 }
 
@@ -471,7 +504,7 @@ addEventListener('mouseup', e => {
   const r = cv.getBoundingClientRect(), k = nodeAt(e.clientX - r.left, e.clientY - r.top);
   if (!k || TREE.K[k].t === 'start' || TREE.K[k].t === 'asc-start') return;
   if (!TREE.edit) {  // the way there stays, with the points it costs
-    if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : pobBestWay(k)?.way || pathTo('current', k));
+    if (!treeOf('current').nodes[k]) chooseWay(TREE.way?.at(-1) === k ? null : wayTo(k));
     return;
   }
   if (treeOf(TREE.edit).nodes[k]) removeNode(TREE.edit, k); else allocate(TREE.edit, k);
@@ -515,7 +548,7 @@ new ResizeObserver(() => draw()).observe(cv);
 function segment(sel, attr, value) { $$(sel + ' button').forEach(b => b.classList.toggle('active', b.dataset[attr] === value)); }
 $('#tree-view').addEventListener('click', e => {
   const b = e.target.closest('[data-view]'); if (!b) return;
-  TREE.mode = b.dataset.view; segment('#tree-view', 'view', TREE.mode); draw();
+  TREE.mode = b.dataset.view; segment('#tree-view', 'view', TREE.mode); searchTree(); draw();
 });
 $('#tree-edit').addEventListener('click', e => {
   const b = e.target.closest('[data-edit]'); if (b) editTree(b.dataset.edit);
@@ -525,7 +558,7 @@ function editTree(kind) {  // null: only look at it again
   TREE.edit = kind;
   $('#tree-edit-bar').hidden = !kind;
   $('#tree-edit-open').setAttribute('aria-expanded', String(!!kind));
-  if (TREE.edit) { TREE.mode = TREE.edit === 'target' ? 'target' : 'comparison'; segment('#tree-view', 'view', TREE.mode); }
+  if (TREE.edit) { TREE.mode = TREE.edit === 'target' ? 'target' : 'comparison'; segment('#tree-view', 'view', TREE.mode); searchTree(); }
   segment('#tree-edit', 'edit', TREE.edit);
   cv.classList.toggle('editing', !!TREE.edit);
   draw();
@@ -534,22 +567,21 @@ $('#tree-kind').addEventListener('click', e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;
   TREE.kind = b.dataset.kind; segment('#tree-kind', 'kind', TREE.kind);
 });
-$('#tree-search').addEventListener('input', e => {
-  TREE.search = e.target.value.trim().toLowerCase();
+function searchTree() {
   TREE.hits = new Set();
-  if (TREE.search.length >= 2 && TREE.K) for (const k of TREE.visible) {
+  if (TREE.search.length >= 2 && TREE.ready) for (const k of TREE.visible) {
     const n = TREE.K[k];
-    if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search))) TREE.hits.add(k);
+    if (n.t !== 'start' && [n.n, n.name, ...n.s, ...n.values].some(s => s.toLowerCase().includes(TREE.search)) && isThere(k)) TREE.hits.add(k);
   }
   $('#tree-hits').textContent = TREE.search.length >= 2 ? TREE.hits.size : '';
   $('#tree-hits').title = L`${TREE.hits.size} hits`;
-  draw();
-});
+}
+$('#tree-search').addEventListener('input', e => { TREE.search = e.target.value.trim().toLowerCase(); searchTree(); draw(); });
 $('#tree-fit').addEventListener('click', () => { fitView(); draw(); });
 function renderTargetChoice() {
   const info = TREE.info || {}, list = info.target_list || [];
-  const name = k => LS((list.find(z => z.key === k) || {}).name) || L('Final tree');
-  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Target: ${esc(LS(z.name))}` +
+  const name = k => targetName(k, list.find(z => z.key === k)?.name);
+  const opt = z => L`<option value="${z.key}" ${TREE.targetChoice === z.key ? 'selected' : ''}>Target: ${esc(targetName(z.key, z.name))}` +
     `${z.key === info.final_target ? L(' (final target)') : ''}${z.filled ? ' ✓' : L(' (empty)')}</option>`;
   $('#tree-target').innerHTML = L`<option value="auto">Target: automatic (${esc(name(info.target_active))})</option>` +
     L`<optgroup label="Acts">${list.filter(z => /^[1-6]$/.test(z.key)).map(opt).join('')}</optgroup>` +
@@ -572,7 +604,7 @@ $('#tree-target').addEventListener('change', async e => {
     const name = await askText(L('Name of your own target, e.g. “Endgame budget” or “Endgame expensive”:'));
     if (!name || !name.trim()) return renderTargetChoice();
     const template = targetKey();
-    const copy = await askYesNo(L`Start from the tree of “${LS(TREE.info?.target_name) || L('Final tree')}”?`, L('Copy this tree'), L('Start empty'));
+    const copy = await askYesNo(L`Start from the tree of “${targetName(template, TREE.info?.target_name)}”?`, L('Copy this tree'), L('Start empty'));
     if (copy === null) return renderTargetChoice();
     return manageTargets({ action: 'new', name: name.trim(), copy_of: copy ? template : null });
   }
@@ -594,18 +626,19 @@ function nodeRow(k, withButton) {
   const n = TREE.K[k], s = n.values[0] || '';
   return `<div class="tree-row" data-node="${k}"><span class="tree-point ${n.t}${n.a ? ' asc' : ''}"></span>` +
     `<span class="tree-name"><b>${esc(n.name)}</b>${s ? `<span class="quiet small">${esc(s.split('\n')[0])}</span>` : ''}${treeNote(k)}${withButton ? `<span class="pob-node" data-pob-node="${k}"></span>` : ''}</span>` +
-    (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
+    (withButton ? L`<button class="button mini" data-take="${k}" title="Mark as allocated in the current tree" aria-label="Mark as allocated in the current tree">✓</button>` : '') + '</div>';
 }
 function counterText(z) {
   if (!z) return '';
   return [L`${z.main} main`, z.set1 ? L`${z.set1} set 1` : '', z.set2 ? L`${z.set2} set 2` : '', L`${z.ascendancy} ascendancy`].filter(Boolean).join(' · ');
 }
 const pointsUsed = z => z.main + Math.max(z.set1, z.set2);
-// More points than anybody can have: 123 passive points at level 100 and 8 ascendancy points
+const pointsFor = way => way.filter(k => !TREE.K[k].f).length;  // some passives of an ascendancy are free
+// More points than anybody can have: 123 passive points at level 100, a few more with some ascendancies, and 8 ascendancy points
 function pointLimit(z) {
   const p = TREE.points;
   if (!z || !p) return '';
-  const used = pointsUsed(z), over = [used > p.passive.most ? L`${used} of at most ${p.passive.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
+  const used = pointsUsed(z), over = [used > z.most ? L`${used} of at most ${z.most} points` : '', z.ascendancy > p.ascendancy.most ? L`${z.ascendancy} of at most ${p.ascendancy.most} ascendancy points` : ''].filter(Boolean);
   return over.length ? L`<div class="warning small">⚠ More than possible: ${over.join(', ')}</div>` : '';
 }
 const date = s => s ? shortTime(s) : '';
@@ -626,13 +659,14 @@ function renderTreePage() {
   $('#tree-next').innerHTML = targetEmpty ? L('<div class="quiet small">No target tree yet. Read in a build file or a screenshot of the guide, or edit the target.</div>') + `<button class="button small" data-tree-tab="update">${L('Update tree')}</button>` +
       (info.guide_text ? L`<div class="small" style="margin-top:8px">The build file of your guide has no tree. This is what it says:</div>${buildNote(info.guide_text)}` : '')
     : (info.next || []).length ? info.next.map(k => nodeRow(k, true)).join('') : L('<div class="good">Target reached.</div>');
-  if (info.later) $('#tree-next').innerHTML += L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow, the first from level ${info.later.level}.</div>`;
+  if (info.later) $('#tree-next').innerHTML += info.later.amount === 1 ? L`<div class="quiet small">According to the guide, one more point follows, from level ${info.later.level}.</div>`
+    : L`<div class="quiet small">According to the guide, ${info.later.amount} more points follow, the first from level ${info.later.level}.</div>`;
   const ask = treeAsk(info.log);
   $('#tree-ask').hidden = !ask;
   $('#tree-ask').innerHTML = ask;
   $('#tree-status').innerHTML = ['current', 'target'].map(kind => {
     const b = treeOf(kind), log = kind === 'current' && info.log?.there ? info.log : null;
-    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Your tree') : L('Target · ') + esc(LS(info.target_name) || L('Final tree'))}</span>` +
+    return `<div class="tree-status-block"><div class="row"><span class="tree-title">${kind === 'current' ? L('Your tree') : L('Target · ') + esc(targetName(info.target_key, info.target_name))}</span>` +
       `<span class="value quiet small">${counterText(info.counts?.[kind])}</span></div>${kind === 'target' ? pointLimit(info.counts?.target) : ''}` +
       `<div class="quiet small">${b.changed ? L`As of ${date(b.changed)}` : L('still empty')}${b.source ? L(' · based on: ') + esc(LS(b.source)) : ''}` +
       `${b.edited ? L(' · edited in the app on ') + date(b.edited) : ''}${b.from_log && !LS(b.source || '').includes(LS('the game log')) ? L(' · points from the game until ') + date(b.from_log) : ''}</div>` +
@@ -650,6 +684,7 @@ function renderTreePage() {
     L`<h4>Still missing (${(info.missing || []).length})</h4>${(info.missing || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}` +
     L`<h4>Not in target (${(info.extra || []).length})</h4>${(info.extra || []).map(k => nodeRow(k)).join('') || L('<div class="quiet small">nothing</div>')}`;
   if (window.pobTree) window.pobTree();
+  searchTree();
   $('#tree-asc').textContent = [info.class, info.ascendancy?.name].filter(Boolean).map(n => TREE.classes?.[n] || n).join(' · ');
   drawTreeVersion();
 }
@@ -726,7 +761,7 @@ page.addEventListener('mouseover', e => { const z = e.target.closest('[data-node
 page.addEventListener('mouseleave', () => { TREE.marked = TREE.back = null; hoverWay(null); });
 page.addEventListener('click', async e => {
   const take = e.target.closest('[data-take]');
-  if (take) { allocate('current', take.dataset.take); return; }
+  if (take) { allocate('current', take.dataset.take, targetNow()); return; }
   const shot = e.target.closest('[data-screenshot]');
   if (shot) {
     const kind = shot.dataset.screenshot, picture = await chooseScreenshot(kind === 'current'
@@ -751,7 +786,7 @@ async function readScreenshot(kind, picture, button) {
     const a = await api('/api/tree/screenshot', { ...picture, kind, target: kind === 'target' ? target : undefined });
     rememberImport(id, a);
     loaded(a);
-    const name = k => TREE.K[k]?.n || k;
+    const name = k => TREE.K[k]?.name || k;
     const important = l => l.filter(k => ['notable', 'keystone'].includes(TREE.K[k]?.t)).map(name);
     const added = a.import.added, path = a.import.removed;
     TREE.message = L`<span class="good">${a.import.recognised} allocated nodes recognised (${esc(LS(a.import.source))}).</span> ` +
@@ -786,6 +821,7 @@ async function pollTree() {
   try {
     const a = await api(treePath());
     if (TREE.status !== before || TREE.unsaved.size) return;  // a click in the meantime is newer than this answer
+    if (TREE.own !== ownTree(a)) return loadTree();
     if (JSON.stringify(a.status) !== JSON.stringify(TREE.status) || a.target_key !== TREE.info?.target_key || JSON.stringify(a.log) !== JSON.stringify(TREE.info?.log)) { loaded(a); renderTreePage(); draw(); }
   } catch { /* app not reachable: the header shows that already */ }
 }

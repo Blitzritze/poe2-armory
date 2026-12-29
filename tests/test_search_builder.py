@@ -1,10 +1,13 @@
 """Search strings by clicking, without an AI. The data are a small part of real ones. Run: python -m unittest discover tests"""
+import json
 import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -41,6 +44,21 @@ def finds(string: str, *lines: str) -> bool:
     return True
 
 
+class Other:
+    """Stands in for the words of a game in another language."""
+    words, data, local_classes, local_labels, known = {}, {"tags": {}}, {}, {}, {}  # noqa: RUF012
+
+    def __init__(self, **texts):
+        self.to_local = self
+        for name, value in texts.items():
+            setattr(self, name, value)
+
+    def options(self, t): return x if isinstance(x := self.known.get(t, []), list) else [x]  # noqa: E704
+    def local(self, t): return next(iter(self.options(t)), t)  # noqa: E704
+    def shown(self, t): return t  # noqa: E704
+    def granted(self, skill): return [(z.split(": ")[1].replace(" Stufe #", ""), z) for x in ("Level # ", "") for z in self.options(f"Grants Skill: {x}{skill}")]  # noqa: E704
+
+
 class Builder(unittest.TestCase):
     def setUp(self):
         for p in (mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(gamedata, "_read", lambda name, default: NAMES if name == "names.json" else default)):
@@ -66,6 +84,18 @@ class Builder(unittest.TestCase):
         self.assertIn("Projectiles deal #% increased Damage against Enemies within 2m", everything)  # the 2 is always the same
         self.assertEqual(sb.classes(), ["Rings", "Boots", "Wands", "Bows", "Jewels"])
 
+    def test_what_only_a_bloodvial_or_an_altar_brings(self):
+        """The data have seven kinds of modifiers. Two came later: those of Bloodvials, and enchantments that a sacrifice has raised"""
+        crit, cull = "Critical Strikes have Culling Strike", "Culling Strike"
+        wands = {"normal": mod(cull, "(10-50)% increased Damage"), "bloodmark": mod(crit), "upgraded": mod("(120-180)% increased Damage")}
+        with mock.patch.dict(DATA, pages={"Wands": wands}, loaded="every kind"):
+            self.assertEqual({t: (m["from"], m["to"]) for t, m in sb.everything().items() if t != "+#% to Fire Resistance"}, {cull: (None, None), crit: (None, None), "#% increased Damage": (10, 180)})
+            self.assertTrue(finds(self.build([(crit, None)]), "Rarity: Rare", crit))
+            s = self.build([(cull, None)])
+            self.assertEqual([finds(s, "Rarity: Rare", z) for z in (cull, crit)], [True, False], s)
+            s = self.build([("#% increased Damage", 45)])
+            self.assertEqual([finds(s, "Rarity: Rare", z) for z in ("47(10-50)% increased Damage", "44(10-50)% increased Damage", "120(120-180)% increased Damage")], [True, False, True], s)
+
     def test_items_rarity_and_level(self):
         s = self.build(classes=["Rings", "Boots"], rarities=["Magic", "Rare"], level=65)
         ring = ("Item Class: Rings", "Rarity: Rare", "Doom Hold", "Item Level: 70")
@@ -87,6 +117,19 @@ class Builder(unittest.TestCase):
                 self.assertTrue(finds(s, z), f"{s} {z}")
             for z in bad:
                 self.assertFalse(finds(s, z), f"{s} {z}")
+
+    def test_the_higher_one_of_two_numbers(self):
+        """“1 to 60”: the higher one says how good a modifier is, in every line like this and not only in “Adds # to #”."""
+        allies, thorns = "Allies in your Presence deal # to # added Attack Lightning Damage", "# to # Physical Thorns damage"
+        more = {"Sceptres": {"normal": mod("Allies in your Presence deal (1-4) to (12-71) added Attack Lightning Damage")}, "Belts": {"normal": mod("(1-9) to (3-16) Physical Thorns damage")}}
+        with mock.patch.dict(DATA, pages={**DATA["pages"], **more}, loaded="two numbers"):
+            self.assertEqual([(sb.everything()[t]["from"], sb.everything()[t]["to"]) for t in (allies, thorns)], [(12, 71), (3, 16)])
+            self.words = sb.Words()
+            s = self.build([(allies, 5)])
+            for z in ("1 to 60", "1(1-4) to 60(45-71)", "3(1-4) to 12(12-19)"):
+                self.assertTrue(finds(s, f"Allies in your Presence deal {z} added Attack Lightning Damage"), (s, z))
+            self.assertFalse(finds(s, "Allies in your Presence deal 1 to 4 added Attack Lightning Damage"), s)
+            self.assertEqual(sb.read(s, self.words)["rows"], [{"mods": [{"text": allies, "min": 5}], "not": False}])
 
     def test_no_other_modifier(self):
         s = self.build([(SPELL, None)])
@@ -116,6 +159,16 @@ class Builder(unittest.TestCase):
         self.assertTrue(finds(s, "+31% to Cold Resistance"))
         self.assertFalse(finds(s, "+20 to maximum Life"))
 
+    def test_the_name_of_a_magic_item(self):
+        """“ed at” of “increased Attack Speed” is also in “Focused Atlatl”: the end of one name and the beginning of the next. So is “age o” in “Carnage of Skill”, and “and b” of “Sand Blink” in “Grand Blade”."""
+        pages = {**DATA["pages"], "Spears": {"normal": [["Focused", 1, 1, ["X"], "+(5-9) to Accuracy Rating"], ["Grand", 1, 1, ["X"], "+(5-9) to Strength"], ["of Skill", 2, 1, ["X"], "(5-9)% increased Attack Speed"], *mod("Gain (1-5) Rage on Melee Hit")]}}
+        bases = {"Spears": [["Atlatl", 1, [], {}, []], ["Carnage", 1, [], {}, []], ["Blade", 1, [], {}, ["Grants Skill: Level 9 Sand Blink"]]]}
+        with mock.patch.dict(DATA, pages=pages, bases=bases, loaded="names"):
+            words = sb.Words()
+            for text in ("#% increased Attack Speed", "Gain # Rage on Melee Hit", "Grants Skill: Level # Sand Blink"):
+                s = sb.build({"rows": [{"mods": [{"text": text, "min": None}], "not": False}]}, words)["string"]
+                self.assertEqual([finds(s, x) for x in (text.replace("#", "9"), "Focused Atlatl", "Focused Carnage of Skill", "Grand Blade")], [True, False, False, False], s)
+
     def test_reading_what_was_built(self):
         choice = {"classes": ["Rings", "Boots"], "rarities": ["Rare"], "level": 60, "rest": ["abc"],
                   "rows": [{"mods": [{"text": FIRE, "min": 25}, {"text": COLD, "min": 25}], "not": False}, {"mods": [{"text": LIFE, "min": None}], "not": True}]}
@@ -129,6 +182,15 @@ class Builder(unittest.TestCase):
         self.assertEqual([m["text"] for m in c["rows"][0]["mods"]], [FIRE, COLD])
         self.assertIn('"!corrupted"', c["rest"])
         self.assertIn('"(broken"', c["rest"])
+
+    def test_items_that_are_not_wanted(self):
+        """“!rare” became “no modifier about rare monsters”, and the new string found the rare items that were not wanted."""
+        mods = [*DATA["pages"]["Bows"]["normal"], *mod("Projectiles deal 20% increased Damage against Rare Enemies", "Offerings have (10-20)% increased Maximum Life")]
+        with mock.patch.dict(DATA["pages"], {"Bows": {"normal": mods}}), mock.patch.dict(DATA, loaded="more"):
+            for term in ("!rare", '"!rarity: rare"', "!rings"):
+                c = sb.read(f'{term} "fire res"', sb.Words())
+                self.assertEqual((c["rest"], [[m["text"] for m in r["mods"]] for r in c["rows"]]), ([term], [[FIRE]]))
+            self.assertEqual([r["not"] for r in sb.read('"!offerings have"', sb.Words())["rows"]], [True])
 
     def test_a_string_that_would_keep_the_app_busy_forever(self):
         """Every letter more takes twice as long, or one repetition after the other. In a process of its own: a single search cannot be interrupted."""
@@ -151,26 +213,95 @@ class Builder(unittest.TestCase):
             c = sb.read(term, sb.Words())
             self.assertEqual(([[m["text"] for m in x["mods"]] for x in c["rows"]], c["rest"]), ([[FIRE]], []), term)
 
+    def test_reading_one_thing_or_another(self):
+        """Websites put everything a vendor should have into one term. Only the first kind of it was shown, and the rest was gone without a word."""
+        for term in ("(ement speed|y: ra|to fire res)", "y: rare|ement speed", "item class: rings|to fire res", "item class: rings|rarity: rare", "ement speed|y: rare", "class: ri|ruby r", "item level: ([4-9]\\d)|y: rare"):
+            self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
+        for term, kind, there in (("ring", "classes", ["Rings"]), ("(ring|wand)", "classes", ["Rings", "Wands"]), ("y: (rare|magic)", "rarities", ["Magic", "Rare"]), ("item level: [4-9]\\d", "level", 40)):
+            c = sb.read(f'"{term}"', self.words)
+            self.assertEqual((c[kind], c["rest"]), (there, []), term)  # “Iron Ring” is no other word than “ring”
+
+    def test_reading_a_word_that_every_item_has(self):
+        """The game finds every item with “rarity”. It was shown as “increased Rarity of Items found”, and the new string only found items with this modifier."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("(10-20)% increased Rarity of Items found")}}, loaded="rarity"):
+            words = sb.Words()
+            self.assertEqual((c := sb.read('"rarity"', words))["rest"], ['"rarity"'], c)
+            self.assertEqual([[m["text"] for m in r["mods"]] for r in sb.read('"rarity of"', words)["rows"]], [["#% increased Rarity of Items found"]])
+
+    def test_reading_a_number_with_an_upper_end(self):
+        """This term finds +30 to +99, so it is no least value for a modifier that goes up to +119. Only those with fewer digits were shown."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(30-61) to Spirit")}}, loaded="spirit"):
+            words = sb.Words()
+            for term, there in ((r"\+[3-9]\d to", None), (r"\+[3-9]\d to s", ["+# to Spirit"]), (r"\d\d to (max|sp)", [LIFE, "+# to Spirit"]), (r"\+[3-9]\d[( ].*to max", None)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
+
+    def test_reading_an_exact_number(self):
+        """“+18 to” finds nothing with +19. Only the modifier that ends at 18 was shown, as “from 18”, and the others were gone."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(9-18) to Spirit")}}, loaded="exact"):
+            words = sb.Words()
+            for term, there in ((r"\+18 to", None), (r"\+18 to s", ["+# to Spirit"]), (r"\+17 to s", None)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
+
+    def test_reading_a_span_of_numbers(self):
+        """“2\\d” finds +20 to +29. Only the modifier that ends there was shown, and a click also stands for the values between “9\\d” and “11\\d”."""
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("+(9-27) to Spirit", "+(11-650) to Accuracy Rating")}}, loaded="span"):
+            words = sb.Words()
+            for term, there in ((r"\+2\d to", None), (r"\+2\d to s", ("+# to Spirit", 20)), (r"\+(9|11)\d to max", None), (r"\+(9|1\d)\d to max", (LIFE, 90)), (r"\+4\d to acc", None)):
+                c = sb.read(f'"{term}"', words)
+                self.assertEqual(([(m["text"], m["min"]) for r in c["rows"] for m in r["mods"]], c["rest"]), ([there], []) if there else ([], [f'"{term}"']), term)
+            for least in (330, 501, 649):  # every value is tried, not only every second one
+                s = sb.build({"rows": [{"mods": [{"text": "+# to Accuracy Rating", "min": least}], "not": False}]}, words)["string"]
+                self.assertEqual(sb.read(s, words)["rows"][0]["mods"][0]["min"], least)
+
+    def test_reading_something_no_click_can_stand_for(self):
+        """The app does not know the names of unique items. “rare|mageblood” became “rare”, and the new string found the belt no longer."""
+        for term in ("y: rare|mageblood", "s: ring|astramentis", "(to fire res|to cold res|ventor)", r"ement speed|quality: \+20", "to max|(fire|xyz) res", "!(to max|mageblood)"):
+            self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
+        c = sb.read(r'"([3-9]\d|\d\d\d)% to (fire|cold) res"', self.words)  # a number no item has is only a number
+        self.assertEqual(([(m["text"], m["min"]) for m in c["rows"][0]["mods"]], c["rest"]), ([(FIRE, 30), (COLD, 30)], []))
+        for term in ("y: rare|mage[^0-9]lood", r"to max|quality: \+[1-2]0[^0]"):  # a sign that may be everything but a certain number says nothing about the word around it
+            self.assertEqual(sb.read(f'"{term}"', self.words)["rest"], [f'"{term}"'], term)
+
+    def test_reading_a_number_that_no_item_has(self):
+        """“1..% to fire res” finds nothing, because no item has that much. Next to something else it was gone without a word."""
+        for term in ("to maximum life|1..% to fire res", r"to maximum life|[89]\d% to fire res", "(6.|7.)% to cold res|ement speed"):
+            self.assertEqual(sb.read(f'"{term}"', self.words), {"classes": [], "rarities": [], "level": 0, "rows": [], "rest": [f'"{term}"']}, term)
+        c = sb.read('"([1-9]..|[34].)% to fire res"', self.words)  # here the click for the other half stands for it as well
+        self.assertEqual(([(m["text"], m["min"]) for r in c["rows"] for m in r["mods"]], c["rest"]), ([(FIRE, 30)], []))
+        with mock.patch.dict(DATA, pages={**DATA["pages"], "Amulets": {"normal": mod("(10-20)% increased Damage during any Flask Effect")}}, loaded="during"):
+            c = sb.read(r'"ring|[6-9]\d% increased damage"', sb.Words())  # “during” has the word of the class in it, but only the class is shown
+            self.assertEqual((c["classes"], c["rest"]), ([], [r'"ring|[6-9]\d% increased damage"']))
+        german = sb.Words(Other(known={LIFE: "+# zu maximalem Leben", FIRE: ["+#% zu Feuerwiderstand", "+#% zu Widerstand gegen Feuer"]}))
+        for term, there in (("lem leben|gen feuer", None), ("lem leben|feuerw", [FIRE, LIFE]), ("feuerw|gen feuer", [FIRE])):  # only the first of two spellings is ever shown
+            c = sb.read(f'"{term}"', german)
+            self.assertEqual(([m["text"] for r in c["rows"] for m in r["mods"]], c["rest"]), (there, []) if there else ([], [f'"{term}"']), term)
+
+    def test_reading_numbers_of_three_digits(self):
+        """The part “1..” found none of the lines a click can stand for, because their numbers had two digits. So the whole term stayed as it was."""
+        for term, there in ((r"([6-9].|1..)% increased physical", ("#% increased Physical Damage", 60)), (r"([1-9]..|[89].) to maximum life", (LIFE, 80)), (r"([2-9]\d|1\d\d)[.\d]* life reg", ("# Life Regeneration per second", 20))):
+            c = sb.read(f'"{term}"', self.words)
+            self.assertEqual(([(m["text"], m["min"]) for r in c["rows"] for m in r["mods"]], c["rest"]), ([there], []), term)
+
     def test_another_language(self):
-        class German:
-            local_labels: dict = {}
+        class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "RARITY_RARE": "Selten"}
             local_classes, data = {"Rings": "Ringe"}, {"tags": {"Feuer": "Fire"}}
-            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit"}
-            def local(self, t): return self.known.get(t, t)  # noqa: E704
-            def shown(self, t): return t  # noqa: E704
+            known = {FIRE: "+#% zu Feuerwiderstand", COLD: "+#% zu Kältewiderstand", SPEED: "#% erhöhte Bewegungsgeschwindigkeit", REGEN: REGEN}  # noqa: RUF012
         w = sb.Words(German())
         r = sb.build({"classes": ["Rings"], "rarities": ["Rare"], "rows": [{"mods": [{"text": FIRE, "min": 30}]}, {"mods": [{"text": LIFE, "min": None}]}]}, w)
         self.assertTrue(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Feuerwiderstand"))
         self.assertFalse(finds(r["string"], "Gegenstandsklasse: Ringe", "Seltenheit: Selten", "+30% zu Kältewiderstand"))
         self.assertEqual(r["unknown"], [LIFE])  # never an English word in a German search
+        r = sb.build({"rows": [{"mods": [{"text": REGEN, "min": None}]}]}, w)
+        self.assertEqual((finds(r["string"], "12.5 Life Regeneration per second"), r["unknown"]), (True, []))  # but the game has a few lines in English there, too
 
     def test_the_other_lines_in_another_language(self):
-        class German:
+        class German(Other):
             words = {"ITEM_CLASS": "Gegenstandsklasse: ", "RARITY": "Seltenheit: ", "ITEM_LEVEL": "Gegenstandsstufe: ", "LEVEL": "Stufe", "STR": ["Stärke", "Str"], "DEX": ["Geschick", "Ges"], "INT": ["Intelligenz", "Int"]}
-            local_classes, local_labels, data = {}, {"Physical Damage": "Physischer Schaden:", "Requires": "Erfordert:"}, {"tags": {}}
-            def local(self, t): return {"#% increased Physical Damage": "#% mehr physischer Schaden", LIFE: "# erfordert"}.get(t, t)  # noqa: E704
-            def shown(self, t): return t  # noqa: E704
+            local_labels = {"Physical Damage": "Physischer Schaden:", "Requires": "Erfordert:"}  # noqa: RUF012
+            known = {"#% increased Physical Damage": "#% mehr physischer Schaden", LIFE: "# erfordert"}  # noqa: RUF012
         w = sb.Words(German())
         self.assertIn("Physischer Schaden: #-#", w.properties)
         self.assertIn("Erfordert: Stufe #, # Str, # Ges, # Int", w.properties)
@@ -187,6 +318,181 @@ class Builder(unittest.TestCase):
         self.assertTrue(re.search(s, "Lightning Bolts deal 12% increased Damage", re.I), s)
         self.assertFalse(re.search(s, "Grants Skill: Level 9 Lightning Bolt", re.I), s)
 
+    def test_the_skill_that_a_weapon_grants(self):
+        """The data of a sceptre say “Grants Skill: Discipline”, but the item shows a level: “Grants Skill: Level 12 Discipline”. In other languages it can stand behind the name."""
+        bases = {"Sceptres": ["Grants Skill: Discipline"], "Amulets": ["Grants Skill: Level 11 Blink"], "Spears": ["Grants Skill: Spear Throw"], "Wands": ["Grants Skill: Bone Blast"]}
+        gems = {f"SkillGem{n.replace(' ', '')}": n for n in ("Discipline", "Blink", "Sand Blink", "Spear Throw", "Bone Blast", "Lightning Bolt")}
+        discipline, blink, throw, blast = "Grants Skill: Discipline", "Grants Skill: Level # Blink", "Grants Skill: Spear Throw", "Grants Skill: Bone Blast"
+        with mock.patch.dict(DATA, bases={p: [[f"Base of {p}", 1, [], {}, i]] for p, i in bases.items()}, loaded="skills"), mock.patch.dict(NAMES, gems=gems):
+            for t, right, wrong in ((discipline, "Grants Skill: Level 12 Discipline", "Grants Skill: Level 9 Lightning Bolt"), (blink, "Grants Skill: Level 11 Blink", "Grants Skill: Level 7 Sand Blink"),
+                                    (throw, "Grants Skill: Spear Throw", "Grants Skill: Level 9 Lightning Bolt")):
+                s = sb.build({"rows": [{"mods": [{"text": t}]}]}, sb.Words())["string"]
+                self.assertEqual((finds(s, right), finds(s, wrong)), (True, False), s)
+                self.assertEqual([m["text"] for r in sb.read(s, sb.Words())["rows"] for m in r["mods"]], [t], s)  # it comes back as the click it was made of
+            s = sb.build({"rows": [{"mods": [{"text": blink, "min": 12}]}]}, sb.Words())["string"]
+            self.assertEqual([finds(s, f"Grants Skill: Level {n} Blink") for n in (9, 11, 12, 20)], [False, False, True, True], s)
+
+            words = sb.Words(Other(known={"Grants Skill: Level # Discipline": "Gewährt: Disziplin Stufe #", "Grants Skill: Level # Blink": "Gewährt: Blinzeln Stufe #",
+                                          "Grants Skill: Level # Sand Blink": "Gewährt: Sandblinzeln Stufe #", "Grants Skill: Spear Throw": "Gewährt: Speerwurf"}))
+            words.skill_label = "Gewährt: "
+            r = sb.build({"rows": [{"mods": [{"text": t}]} for t in (discipline, blink, throw, blast)]}, words)
+            self.assertEqual(r["unknown"], [blast])  # no source has a name for it
+            self.assertEqual(words.modifier(discipline), "Gewährt: Disziplin")
+            for t, right in ((discipline, "Gewährt: Disziplin Stufe 12"), (discipline, "Gewährt: Stufe 12 Disziplin"), (blink, "Gewährt: Blinzeln Stufe 11"), (throw, "Gewährt: Speerwurf")):
+                s = sb.build({"rows": [{"mods": [{"text": t}]}]}, words)["string"]
+                self.assertTrue(finds(s, right), (s, right))
+                self.assertFalse(finds(s, "Gewährt: Sandblinzeln Stufe 7"), s)
+
+    def test_the_level_of_a_skill_on_either_side_of_its_name(self):
+        """The sources do not agree where another language writes it, and for many skills only one of the lines is known."""
+        t, line = "Grants Skill: Level # Lightning Arrow", "Gewährt Fertigkeit: {}".format
+        both = {"Lightning Arrow": [("Blitzpfeil", line("Stufe # Blitzpfeil")), ("Blitzpfeil", line("Blitzpfeil Stufe #"))], "Lightning Bolt": [("Blitzschlag", line("Blitzschlag Stufe #"))]}
+        words = sb.Words(Other(granted=lambda skill: both.get(skill, []), known={t: [z for _, z in both["Lightning Arrow"]]}))
+        with mock.patch.dict(NAMES["gems"], SkillGemLightningArrow="Lightning Arrow"), mock.patch.object(sb, "modifiers", lambda wanted=(): {t: {}}), \
+                mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 20}}):
+            s = sb.modifier(words, t, 3)
+            shown = sb.read(f'"{s}"', words)
+        for z, want in (("Stufe 14 Blitzpfeil", True), ("Blitzpfeil Stufe 14", True), ("Stufe 2 Blitzpfeil", False), ("Stufe 14 Blitzschlag", False), ("Blitzschlag Stufe 14", False)):
+            self.assertEqual(bool(re.search(s, line(z), re.I)), want, (s, z))
+        self.assertEqual([m["text"] for r in shown["rows"] for m in r["mods"]], [t], s)
+
+    def test_a_sharp_s(self):
+        """“Todesstoß” became “esstoss$”, which is on no item."""
+        known = {"Culling Strike": "Todesstoß", "Culling Strike against Unique Enemies": "Todesstoß gegen einzigartige Gegner"}
+        words = sb.Words(Other(known=known))
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(known)), mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 9} for t in known}):
+            s = sb.modifier(words, "Culling Strike")
+        self.assertEqual([bool(re.search(s, z, re.I)) for z in known.values()], [True, False], s)
+
+    def test_a_skill_behind_a_wide_colon(self):
+        """In Chinese “賦予技能: 等級 # 釋放” and “賦予技能：釋放”. The expression began with the blank."""
+        t, rows = "Grants Skill: Level # Unleash", [("釋放", "賦予技能: 等級 # 釋放"), ("釋放", "賦予技能：釋放")]
+        words = sb.Words(Other(granted=lambda skill: rows if skill == "Unleash" else [], known={t: [z for _, z in rows]}))
+        with mock.patch.dict(NAMES["gems"], SkillGemUnleash="Unleash"), mock.patch.object(sb, "modifiers", lambda wanted=(): {t: {}}), mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 20}}):
+            s = sb.modifier(words, t)
+        self.assertEqual([bool(re.search(s, z)) for z in ("賦予技能: 等級 11 釋放", "賦予技能：釋放", "賦予技能：分解")], [True, True, False], s)
+
+    def test_one_of_two_skills_with_the_level_on_either_side(self):
+        line, skills = "Gewährt Fertigkeit: {}".format, {"Discipline": "Disziplin", "Malice": "Bosheit"}
+        both = {n: [(z, line(f"Stufe # {z}")), (z, line(f"{z} Stufe #"))] for n, z in skills.items()}
+        rows = {f"Grants Skill: Level # {n}": {"whole": True, "from": 1, "to": 20} for n in skills}
+        words = sb.Words(Other(granted=lambda skill: both.get(skill, []), known={t: [z for _, z in both[t.split("# ")[1]]] for t in rows}))
+        with mock.patch.dict(NAMES["gems"], {f"SkillGem{n}": n for n in skills}), mock.patch.object(sb, "modifiers", lambda wanted=(): rows), mock.patch.object(sb, "everything", lambda: rows):
+            s = sb.build({"rows": [{"mods": [{"text": t, "min": 11} for t in rows]}]}, words)["string"]
+        for name in skills.values():
+            for n, want in ((11, True), (19, True), (4, False)):
+                self.assertEqual([finds(s, line(z)) for z in (f"Stufe {n} {name}", f"{name} Stufe {n}")], [want, want], (s, n))
+
+    def test_what_several_expressions_have_in_common(self):
+        for options, text in ((["% to fire", "% to cold"], "% to (fire|cold)"), (["1.*a|a.*1", "1.*b|b.*1"], "1.*a|a.*1|1.*b|b.*1"), (["(1|2)% to fire|x", "(1|2)% to cold"], "(1|2)% to fire|x|(1|2)% to cold"),
+                              (["a\\|bc", "a\\|bd"], "a\\|b(c|d)"), (["[|(]% to fire", "[|(]% to cold"], "[|(]% to (fire|cold)"), (["a|b"], "a|b"), ([], "")):
+            with self.subTest(options):
+                self.assertEqual(sb.join(options), text)
+
+    def not_in(self, t: str, right: str, *wrong: str, words=None, others: tuple = ()):
+        """The search for this modifier finds this line of an item and none of the other ones."""
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys((t, *others))):
+            s = sb.modifier(words or sb.Words(), t)
+        self.assertEqual([z for z in (right, *wrong) if s and re.search(s, z, re.I)], [right], s)
+
+    def test_what_every_flask_and_jewel_says(self):
+        for t, line in (("Life over time", "Recovers 788 (augmented) Life over 4 Seconds"), ("Charges on use", "Consumes 10 of 75 Charges on use"), ("Currently", "Currently has 75 Charges"),
+                        ("Hold charges", "Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters."), ("Lasts", "Lasts 3 Seconds"),
+                        ("Place into", "Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket."), ("Used automatically", "Used automatically when condition is met."),
+                        ("Runic Ward", "Runic Ward: 550"), ("Item", "Fractured Item"), ("Modifiable", "Unmodifiable"), ("Throw Time", "Throw Time: 0.80 Sec"), ("Proximity", "Detonation Type: Proximity")):
+            with self.subTest(t):
+                self.not_in(t, t, line)
+
+    def test_what_stands_above_a_modifier(self):
+        above = '{ Fractured Suffix Modifier "of Skill" (Tier: 5) — Attack, Speed }'
+        self.not_in("Block, Speed and Life", "Block, Speed and Life", above, "{ Prefix Modifier — Life, Speed }")
+        self.not_in("#% increased Surrounded Area", "12% increased Surrounded Area", above)
+        lines = ("Fix # Life lost", "Fix # Mana", "Gain # Life lost")
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(lines)), mock.patch.object(sb, "everything", lambda: {lines[0]: {"whole": False, "from": 1, "to": 9.5}}):
+            s = sb.modifier(sb.Words(), lines[0], 3)
+        self.assertEqual([bool(re.search(s, z, re.I)) for z in ("Fix 3.5(1-9.5) Life lost", '{ Prefix Modifier "Vampiric" (Tier: 3) — Life, Attack }')], [True, False], s)
+        german = Other(data={"tags": {"Mana": "Mana", "Angriff": "Attack"}}, known={"Mana, Life": "Mana, Leben"}, words={"SUFFIX": "Suffix-Modifikator", "FRACTURED": "Brüchig"})
+        self.not_in("Mana, Life", "Mana, Leben", "{ Präfix — Mana, Angriff }", "{ Präfix — Angriff, Mana }", words=sb.Words(german))
+
+    def test_a_modifier_with_two_texts(self):
+        """The texts of the game have two German lines for this one, both are in use."""
+        t, first, second = "#% increased Armour, Evasion and Energy Shield", "#% erhöhte Rüstung, Ausweichen und Energieschild", "#% erhöhte Rüstung, Ausweichwert und Energieschild"
+        words = sb.Words(Other(known={t: [first, second], "#% increased Armour": "#% erhöhte Rüstung", COLD: ["+#% zu Kältewiderstand", "+#% Widerstand gegen Kälte"], LIFE: "+# zu Kälte"}))
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys((t, "#% increased Armour", COLD, LIFE))), mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 6, "to": 100}}):
+            for least in (None, 30):
+                s = sb.modifier(words, t, least)
+                for z in (first, second):
+                    self.assertEqual([bool(re.search(s, z.replace("#", n), re.I)) for n in ("12(6-20)", "45(41-50)", "100")], [not least, True, True], (s, z))
+                self.assertFalse(re.search(s, "45(41-50)% erhöhte Rüstung", re.I), s)
+            s = sb.modifier(words, LIFE)  # and no other search finds the second line of a modifier
+            self.assertEqual([bool(re.search(s, z, re.I)) for z in ("+12 zu Kälte", "+12% zu Kältewiderstand", "+12% Widerstand gegen Kälte")], [True, False, False], s)
+
+    def test_a_modifier_of_several_lines(self):
+        """Every language breaks it somewhere else, so its lines are only known together."""
+        both, bleeding = "Hits with this Weapon inflict Corrupted Blood on / Hit equal to (21-37)% of Damage dealt", "Hits with this Weapon inflict Bleeding"
+        words = sb.Words(Other(known={"Hits with this Weapon inflict Corrupted Blood on\nHit equal to #% of Damage dealt": "Treffer mit dieser Waffe verursachen bei Treffer\nverderbtes Blut in Höhe von #%",
+                                      bleeding: "Treffer mit dieser Waffe verursachen Blutung", "Corrupted Blood cannot be inflicted on you": "Verderbtes Blut kann nicht verursacht werden"}))
+        lines = ("Treffer mit dieser Waffe verursachen bei Treffer", "verderbtes Blut in Höhe von 27(21-37)%")
+        with mock.patch.dict(DATA, bases={"Daggers": [["Ritual Dagger", 78, [], {}, [both]]]}, loaded="lines"):
+            self.not_in(bleeding, "Treffer mit dieser Waffe verursachen Blutung", *lines, words=words)
+            self.not_in("Corrupted Blood cannot be inflicted on you", "Verderbtes Blut kann nicht verursacht werden", *lines, words=words)
+
+    def test_a_text_that_only_exists_with_its_number(self):
+        t = "Gain # Tailwind after expending a total of 10 Combo"
+        german = Other(known={t.replace("#", "1"): "Erhaltet 1 Rückenwind, nachdem ihr 10 Kombo verbraucht habt", "Gain # Tailwind when you Dodge": "Erhaltet # Rückenwind beim Ausweichen"})
+        with mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 3}}):
+            self.assertFalse(sb.Words(german).known(t))  # with another number it could be another text
+        with mock.patch.object(sb, "everything", lambda: {t: {"whole": True, "from": 1, "to": 1}}):
+            self.not_in(t, "Erhaltet 1 Rückenwind, nachdem ihr 10 Kombo verbraucht habt", "Erhaltet 1 Rückenwind beim Ausweichen", words=sb.Words(german), others=("Gain # Tailwind when you Dodge",))
+
+    def test_a_value_at_the_end_of_the_line(self):
+        """In Korean and Thai the value stands behind the text, and nothing has to follow it."""
+        words = sb.Words(Other(known={"+# to Strength": "힘 +#", "+# to all Strength": "모든 힘 +#"}))
+        with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("+# to Strength", "+# to all Strength"))):
+            s = sb.modifier(words, "+# to Strength")
+        self.assertEqual([bool(re.search(s, z)) for z in ("힘 +10", "힘 +10(8-12)", "모든 힘 +10", "모든 힘 +10(8-12)")], [True, True, False, False], s)
+
+    def test_lines_that_are_nearly_the_same(self):
+        """In some languages a line is so short, or so much like another one, that only the text directly next to its value or the end of the line makes the difference."""
+        cases = (  # the line that is meant, then others
+            ("+#%火焰抗性", "+#%最大火焰抗性", "傷害穿透#%火焰抗性", "召喚物+#%火焰抗性"),
+            ("방어도 #% 증가", "방어도 및 회피 #% 증가", "장착한 갑옷으로 얻는 방어도 #% 증가", "방어도 #% 감소"),
+            ("เพิ่มความเสียหาย #%", "เพิ่มความเสียหาย #% ขณะที่คุณมี โทเทม", "เพิ่มความเสียหาย เวท #%", "เพิ่มความเสียหาย โจมตี #%"),
+            ("Small Skills in Radius also grant #% increased Armour", "Small Skills in Radius also grant Break #% increased Armour", "Small Skills in Radius also grant #% increased Life",
+             "Notable Skills in Radius also grant #% increased Armour", "#% increased Armour"),
+            ("-# Prefix Modifier allowed", "+# Prefix Modifier allowed", "-# Prefix Modifiers allowed", "-# Suffix Modifier allowed"),
+            ("#% de vie régénérée par seconde", "# de vie régénérée par seconde", "Les talents octroient également #% de vie régénérée par seconde"),
+            ("撲殺", "撲殺傳奇敵人", "撲殺弱者"))
+        for line, *others in cases:
+            # known as “mine”, “other 0”, …: only the words of the language count
+            words = sb.Words(Other(known={"mine #": line, **{f"other {n} #": z for n, z in enumerate(others)}}))
+            for least in (None, 30, 150) if "#" in line else (None,):  # 150 is more than there is: then nothing may be found
+                with self.subTest(line, least=least), mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(words.d.known)), \
+                        mock.patch.object(sb, "everything", lambda: {"mine #": {"whole": True, "from": 1, "to": 100}}):
+                    s = sb.modifier(words, "mine #", least)
+                    self.assertIsNotNone(s)
+                    for value in ("7", "7(5-40)", "42", "42(31-50)", "100(1-100)", "150", "160(101-200)"):
+                        self.assertEqual(bool(re.search(s, line.replace("#", value), re.I)), not least or int(value.partition("(")[0]) >= least, (s, value))
+                        self.assertEqual([z for z in others if re.search(s, z.replace("#", value), re.I)], [], (s, value))
+
+    def test_the_same_line_with_a_certain_number(self):
+        """English has “Loads an additional bolt” and “Loads # additional bolts”. In Korean that is one line, so a search for it may find both."""
+        words = sb.Words(Other(known={"Loads an additional bolt": "볼트 1개 추가 장전", "Loads # additional bolts": "볼트 #개 추가 장전", "Loads # additional arrows": "화살 #개 추가 장전"}))
+        for t in ("Loads an additional bolt", "Loads # additional bolts"):
+            self.not_in(t, "볼트 1개 추가 장전", "화살 1개 추가 장전", words=words, others=tuple(words.d.known))
+
+    def test_two_modifiers_with_the_same_words(self):
+        """English has “Leech #% …” on rings and “Leeches #% …” on weapons, in Korean both are the same line. The one on weapons has two digits."""
+        ring, weapon, line = "Leech #% of Physical Attack Damage as Life", "Leeches #% of Physical Damage as Life", "물리 공격 피해의 #%를 생명력으로 흡수"
+        both = {ring: {"whole": False, "from": 3, "to": 9.9, "classes": ["Rings"]}, weapon: {"whole": False, "from": 6, "to": 20, "classes": ["Bows"]}}
+        with mock.patch.object(sb, "everything", lambda: both):
+            words = sb.Words(Other(known={ring: line, weapon: line}))
+            for t in both:
+                s = sb.modifier(words, t, 4)
+                self.assertEqual([bool(re.search(s, line.replace("#", n))) for n in ("3.5(3-4.9)", "4(3-4.9)", "9.9", "12.5(10-15)", "20")], [False, True, True, True, True], (t, s))
+                self.assertEqual({m["text"]: m["min"] for m in sb.read(f'"{s}"', words)["rows"][0]["mods"]}, {ring: 4, weapon: 4})
+            self.assertFalse(re.search(sb.modifier(words, ring, 4, wanted=("Rings",)), line.replace("#", "12")))  # there is none on a ring, so the shorter expression is enough
+
     def test_a_number_of_the_text_can_be_the_value_of_another_line(self):
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Also: 1 bolt", "Arrows also: # shots", "Also: a bolt"))), mock.patch.object(sb.Words, "properties", []):
             s = sb.modifier(sb.Words(), "Also: 1 bolt")
@@ -194,12 +500,9 @@ class Builder(unittest.TestCase):
         self.assertFalse(re.search(s, "Arrows also: 1 shots", re.I), s)
 
     def test_two_values_in_another_language(self):
-        class French:
-            words, data, local_classes, local_labels = {}, {"tags": {}}, {}, {}  # noqa: RUF012
-            def local(self, t): return {"Adds # to # Fire Damage": "Ajoute # à # Dégâts de Feu", "#% as Fire Damage": "Ajoute #% des Dégâts de Feu"}.get(t, t)  # noqa: E704
-            def shown(self, t): return t  # noqa: E704
+        french = Other(known={"Adds # to # Fire Damage": "Ajoute # à # Dégâts de Feu", "#% as Fire Damage": "Ajoute #% des Dégâts de Feu"})
         with mock.patch.object(sb, "modifiers", lambda wanted=(): dict.fromkeys(("Adds # to # Fire Damage", "#% as Fire Damage"))), mock.patch.object(sb.Words, "properties", []):
-            s = sb.modifier(sb.Words(French()), "Adds # to # Fire Damage")
+            s = sb.modifier(sb.Words(french), "Adds # to # Fire Damage")
         self.assertEqual([bool(re.search(s, z, re.I)) for z in ("Ajoute 12(10-15) à 23(20-30) Dégâts de Feu", "Ajoute 12(10-15)% des Dégâts de Feu")], [True, False], s)
 
     def test_a_dot_of_the_text_stands_for_every_character(self):
@@ -241,6 +544,34 @@ class Server(unittest.TestCase):
             self.assertIs(server.search_words(), before, "nothing new")
             gamedata._write("names.json", NAMES)
             self.assertIn("lightning bolt", server.search_words().lines())
+
+    def test_a_long_string_stays_whole(self):
+        """It was cut after 250 characters without a word, in the middle of a term. That is more than the search field takes, but the player has to decide what to leave out."""
+        web, long = server.SingleServer(("127.0.0.1", 0), server.Handler), " ".join(f'"abc{n:03}"' for n in range(40))
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+
+        def post(to="searches", **data):
+            request = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/{to}", json.dumps(data).encode(), {"X-Token": server.TOKEN})
+            with urllib.request.urlopen(request, timeout=10) as r:
+                return json.load(r)
+        with (tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "C", server.Paths(Path(folder))), mock.patch.object(server, "language_of_game", lambda: "en"),
+              mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(server, "ask_ai", lambda *a, **k: {"answer": json.dumps({"name": "x", "string": long})}),
+              mock.patch.object(server, "context", lambda *a: ""), mock.patch.object(gamedata, "data", lambda: DATA), mock.patch.object(server, "search_words", lambda *a: sb.Words())):
+            mine = post(action="new", name="Mine", string=long)["strings"][0]
+            self.assertEqual(mine["string"], long)
+            self.assertEqual(post(action="change", id=mine["id"], string=long + ' "d"')["strings"][0]["string"], long + ' "d"')
+            self.assertEqual(" ".join(post("search/read", string=f"{long} {long} {long}")["choice"]["rest"]), f"{long} {long} {long}", "also to go on with it")
+            self.assertEqual((r := server.ai_search("everything"))["new"]["string"], long)
+            self.assertEqual(r["length"], len(long))
+
+    def test_every_part_stays(self):
+        """The page showed all parts that cannot be clicked, but the string only had the first 20 of them, and 300 characters of each."""
+        parts = [f'"abc{n:03}"' for n in range(40)] + ['"' + "|".join(f"zq{n}x" for n in range(60)) + '"']
+        self.assertEqual(server.search_choice({"rest": parts})["rest"], parts)
+        rows = [{"mods": [{"text": f"#% to {n} {k}", "min": None} for k in range(25)], "not": True} for n in range(30)]
+        self.assertEqual(server.search_choice({"rows": rows})["rows"], rows)
 
 
 class Page(unittest.TestCase):

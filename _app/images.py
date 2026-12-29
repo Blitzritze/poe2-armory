@@ -17,6 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -41,6 +42,7 @@ _INDEX_LOCK = threading.RLock()      # only protects the index, never held durin
 _NETWORK = threading.BoundedSemaphore(4)  # at most four downloads at a time, display and preloading together
 _WIKI = threading.Lock()               # search requests to the wiki one by one
 _RUNNING: dict[str, threading.Lock] = {}
+LATER = b"GIF89a\1\0\1\0\x80\0\0\0\0\0\xff\xff\xff!\xf9\4\1\0\0\0\0,\0\0\0\0\1\0\1\0\0\2\2D\1\0;"  # a single transparent point: ask again
 _index: dict | None = None
 _saved = 0.0
 _catalog: dict | None = None
@@ -50,11 +52,12 @@ def _now() -> str:
     return datetime.now().strftime(TIME_FORMAT)
 
 
-def _read(p: Path, default):
+def _read(p: Path, default: dict) -> dict:
     try:
-        return json.loads(translation.read_bytes(p))
-    except (FileNotFoundError, ValueError):  # damaged: load it again
+        d = json.loads(translation.read_bytes(p))
+    except (FileNotFoundError, ValueError):
         return default
+    return d if isinstance(d, dict) else default  # damaged: load it again
 
 
 def _write(p: Path, data) -> None:
@@ -69,7 +72,7 @@ def index() -> dict:
     with _INDEX_LOCK:
         if _index is None:
             old = {"datei": "file", "zeit": "time", "quelle": "source"}  # names until December 2026: the images stay, nobody has to load them again
-            _index = {n: {old.get(k, k): v for k, v in e.items()} for n, e in _read(DIR / "index.json", {}).items()}
+            _index = {n: {old.get(k, k): v for k, v in e.items()} for n, e in _read(DIR / "index.json", {}).items() if isinstance(e, dict)}
         return _index
 
 
@@ -132,7 +135,8 @@ def evaluate_page(text: str) -> dict:
 def catalog() -> dict:
     global _catalog
     if _catalog is None:
-        _catalog = _read(DIR / "catalog.json", {"items": {}, "skills": {}})
+        d = _read(DIR / "catalog.json", {})
+        _catalog = {**d, **{k: d[k] if isinstance(d.get(k), dict) else {} for k in ("items", "skills")}}
     return _catalog
 
 
@@ -293,22 +297,91 @@ def fetch(name: str) -> Path | None:
         return existing(name)
 
 
-def path_for(names: list[str]) -> Path | None:
-    """Names in order of priority: the first one with an image wins."""
+# --- For the page ------------------------------------------------------------------------------------------
+# A browser opens only six connections to the app, and the page needs them for everything else too. So only two questions wait until
+# their image is there, the others are told to ask again. Meanwhile all of them are loaded, in the order in which they were asked for.
+
+WAIT_S = 5    # so long a question waits at most
+FORGET_S = 8  # what nobody has asked for again after this time is not on the page any more. What has failed is tried again
+_WAITING = threading.BoundedSemaphore(2)
+_JOBS: dict[tuple, "_Job"] = {}
+_JOBS_LOCK = threading.Lock()
+_workers = 0
+
+
+class Later(Exception):
+    """It is being loaded. Ask again."""
+
+
+class _Job:
+    def __init__(self) -> None:
+        self.state, self.since, self.path, self.done = "waiting", time.monotonic(), None, threading.Event()
+
+
+def _forget() -> None:
+    for names in [n for n, j in _JOBS.items() if j.state != "running" and time.monotonic() - j.since > FORGET_S]:
+        del _JOBS[names]
+
+
+def _first(names: tuple) -> Path | None:
     for n in names:
-        p = existing(n)
-        if p:
-            return p
-    for n in names[:3]:
         try:
             p = fetch(n)
-        except (OSError, ValueError, KeyError) as e:  # offline, overloaded …: again later
+        except Exception as e:  # noqa: BLE001 - offline, overloaded, an answer nobody expects …: again later
             if not OFFLINE:
                 translation.report(f"Image for {n} not loaded: {e}")
             return None
         if p:
             return p
     return None
+
+
+def _work() -> None:
+    """One of four threads that load what the page has asked for. It ends when nothing is left."""
+    global _workers
+    while True:
+        with _JOBS_LOCK:
+            _forget()
+            names = next((n for n, j in _JOBS.items() if j.state == "waiting"), None)
+            if not names:
+                _workers -= 1
+                return
+            job = _JOBS[names]
+            job.state = "running"
+        with suppress(Exception):  # it could not even be reported. If this thread ended here, it would still count as one of the four
+            job.path = _first(names)
+        with _JOBS_LOCK:
+            job.state, job.since = "finished", time.monotonic()
+        job.done.set()
+
+
+def path_for(names: list[str]) -> Path | None:
+    """Names in order of priority: the first one with an image wins."""
+    global _workers
+    for n in names:
+        p = existing(n)
+        if p:
+            return p
+    wanted = tuple(names[:3])
+    if all(_does_not_exist(n) for n in wanted):
+        return None
+    with _JOBS_LOCK:
+        _forget()
+        job = _JOBS.setdefault(wanted, _Job())
+        if job.state == "waiting":
+            job.since = time.monotonic()
+            if _workers < 4:
+                threading.Thread(target=_work, daemon=True).start()
+                _workers += 1
+    if not job.done.is_set():
+        if not _WAITING.acquire(blocking=False):
+            raise Later
+        try:
+            if not job.done.wait(WAIT_S):
+                raise Later
+        finally:
+            _WAITING.release()
+    return job.path
 
 
 # --- Preloading -----------------------------------------------------------------------------------------

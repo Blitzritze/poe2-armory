@@ -11,6 +11,7 @@ it is and is reported.
 """
 from __future__ import annotations
 
+import contextlib
 import gzip
 import html
 import json
@@ -69,7 +70,7 @@ KINDS = (("IMPLICIT_MODIFIER", "Implicit Modifier"), ("VAAL_UNIQUE_MODIFIER", "V
 STATES = (("FRACTURED_MODIFIER", "Fractured"), ("DESECRATED_MODIFIER", "Desecrated"), ("CRAFTED_MODIFIER", "Crafted"))
 FLAGS = ("CORRUPTED", "MIRRORED", "FRACTURED_ITEM", "SANCTIFIED", "UNMODIFIABLE", "DOUBLE_CORRUPTED", "SECTION_SYNTHESISED")
 
-_LOCK, _TREE_LOCK = threading.Lock(), threading.Lock()
+_LOCK, _TREE_LOCK, _TREE_LOADING = threading.Lock(), threading.Lock(), threading.Lock()
 _CACHE: dict[str, "Dictionary"] = {}
 _NUM = r"\d+(?:[.,]\d+)*"
 _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
@@ -77,6 +78,10 @@ _RANGE = rf"\([+-]?{_NUM}-[+-]?{_NUM}\)"
 _VALUE = re.compile(rf"[+-]?(?:{_NUM}(?:{_RANGE})?|{_RANGE}|#)")
 _SUFFIX = re.compile(r"((?:\s*\((?:rune|augmented|unmet|enchant|implicit|crafted|fractured|desecrated|corrupted)\))+)\s*$")
 _DIRECTION = re.compile(r"%? (?:increased|reduced|more|less)\b")  # behind a value
+# Sentences with lines of an item in them: of the comparison, and what Path of Building 2 does not have or count
+_COMPARED = [re.compile(x) for x in (r"(?:New|Lost|Drawback|Drawback no longer applies): (.+)$", r"New effect: (.+) · so far: (.+)$", r"Effect: (.+) → (.+)$",
+                                     r"Trigger: (.+) \(so far: (.+)\)$", r"Different charm: (.+) → (.+) \(different", r"[^:]+: Path of Building 2 does not have “(.+)”\.$",
+                                     r"Lines of your (?:gear|passives) that Path of Building 2 does not count: (.+)$", r"Path of Building 2 does not know these gems, they are not counted: (.+)\.$")]
 _COLON = re.compile(r"\s*[:：]\s*")
 _TAGS = re.compile(r"\s*[,、，]\s*")
 
@@ -235,7 +240,7 @@ def read_names(local: str) -> list:
 
 
 def _plain(part: str) -> str:
-    return squeeze(html.unescape(re.sub(r"<[^>]+>", "", part)))
+    return squeeze(without_markup(html.unescape(re.sub(r"<[^>]+>", "", without_markup(part)))))
 
 
 def _text_lines(part: str) -> list[str]:
@@ -273,6 +278,23 @@ def read_places(local: str, english: str) -> dict[str, str]:
     return out
 
 
+def read_marks(local: str, english: str) -> dict[str, str]:
+    """What the pages of the acts mark on the map of an area: {English name: name in the game}. These names have no address. The pictures in front of them are the same in every language."""
+    def marks(page: str) -> dict[str, list[tuple[str, str]]]:
+        out: dict[str, list[tuple[str, str]]] = {}
+        for row in re.findall(r"<tr>(.*?)</tr>", page, re.S):
+            if area := re.search(r'class="WorldAreas"[^>]*href="(?:/\w+/)?([^"#?/]+)"', row):
+                out.setdefault(area[1], []).extend((a, _plain(b)) for a, b in re.findall(r'<img src="[^"]*/WorldMap/([^"]+)"[^>]*>((?:(?!</span>|<img).)*)</span>', row, re.S))
+        return out
+
+    ours, out = marks(local), {}
+    for area, theirs in marks(english).items():
+        mine = ours.get(area, [])
+        if [a for a, _ in mine] == [a for a, _ in theirs]:
+            out |= {n: x for (_, n), (_, x) in zip(theirs, mine) if n and x and n != x}
+    return out
+
+
 def read_tags(page: str) -> dict[str, str]:
     return {a: _plain(b) for a, b in re.findall(r'data-tag=\\?"(\w+)\\?"[^>]*>([^<]+)<', page)}
 
@@ -291,8 +313,15 @@ def _values(text: str) -> list[str]:
     return [_number(x) for x in _VALUE.findall(text)]
 
 
+def _unsigned(text: str) -> list[str]:
+    """The values without their sign: some texts have “+12%” in one language and “12%” in another."""
+    return [x.lstrip("+-") for x in _values(text)]
+
+
 def mod_pairs(local: str, english: str) -> list:
-    """Modifiers of a page of poe2db in two languages. All languages have the same entries in the same place."""
+    """Modifiers of a page of poe2db in two languages. All languages have the same entries in the same place.
+
+    A line of a longer modifier is marked with “part”: it can be a modifier of its own in this language and needs another English text then."""
     def entries(page: str) -> dict:
         m = re.search(r"new ModsView\((\{.*?\})\);", page, re.S)
         return {k: v for k, v in json.loads(m[1]).items() if isinstance(v, list)} if m else {}
@@ -304,7 +333,8 @@ def mod_pairs(local: str, english: str) -> list:
             continue
         for a, b in zip(mine, v):
             if isinstance(b, dict) and b.get("str") and a.get("str"):
-                out.update({tuple(x): 1 for x in _pair(_text_lines(a["str"]), _text_lines(b["str"]))})
+                x, y = _text_lines(a["str"]), _text_lines(b["str"])
+                out.update({(*z, *["part"] * (len(y) > 1)): 1 for z in _pair(x, y)})
     return [list(x) for x in out]
 
 
@@ -315,7 +345,7 @@ def _pair(local: list[str], english: list[str]) -> list:
     if len(local) != len(english):
         return []
     a, b = ([tuple(sorted(_values(z))) for z in side] for side in (local, english))
-    if a == b:
+    if a == b or len(local) == 1 and _unsigned(local[0]) == _unsigned(english[0]):
         pairs = zip(local, english)
     else:
         pairs = [(x, english[b.index(v)]) for x, v in zip(local, a) if v and a.count(v) == b.count(v) == 1]
@@ -417,7 +447,10 @@ def load_type(d: "Dictionary", page: str | None, source=_fetch) -> bool:
             if skill := next((z.split(": ", 1)[1] for z in lines if z.startswith("Grants Skill: ")), None):
                 d.data["skills"][lines[0]] = re.sub(r"^Level \S+ ", "", skill)
         d.data["pages"].append(page)
-        _add(d.data["mods"], pairs)
+        whole, parts = ([x[:2] for x in pairs if len(x) == n] for n in (2, 3))
+        # The parts are named in a list of their own. “mods” stays as it was: the version you go back to reads this file too, and with anything else in it that one cannot do anything with an item
+        d.data["parts"] = [x for x in [*(d.data.get("parts") or []), *(x for x in parts if x not in d.data["mods"])] if x not in whole]
+        _add(d.data["mods"], whole + parts)
         _add(d.data["lines"], cards)
         d.learn()
         gamedata._write(_file(d.code), d.data)
@@ -431,12 +464,18 @@ def _add(known: list, new: list, first: bool = False) -> None:
     known[place:place] = [list(x) for x in dict.fromkeys(map(tuple, new)) if x not in there]
 
 
+def _place(known: dict, name: str) -> str | None:
+    """Lists write some of the names with and some without “The”."""
+    return known.get(name) or known.get(name.removeprefix("The ") if name.startswith("The ") else f"The {name}")
+
+
 def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: float = PAUSE_S) -> None:
     """The names of areas, quests and bosses and the texts of the quest rewards. Loaded once, a missing page is tried again next time.
 
     wanted: names of your own quest list. What is not on the lists can have a page of its own. Guides also use names that the game does not know."""
-    there = d.data.setdefault("place_pages", [])
-    found = dict(d.data.get("places") or {}) if there else {}  # what an earlier page says counts, but not what is there from last week
+    there, marks = d.data.setdefault("place_pages", []), d.data.setdefault("marks", {})
+    old = set(d.data.setdefault("places_old", [] if there else list(d.data.get("places") or {})))  # from last week, in use until they are loaded again
+    found = {n: x for n, x in (d.data.get("places") or {}).items() if n not in old}  # what an earlier page says counts
     for page in PLACE_PAGES:
         if page in there:
             continue
@@ -446,7 +485,9 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
             continue
         with _LOCK:
             found = {**read_places(local, english), **found}
+            marks.update({**read_marks(local, english), **marks})
             d.data["places"] = {**(d.data.get("places") or {}), **found}
+            d.data["places_old"] = [n for n in d.data["places_old"] if n not in found]
             if page == REWARD_PAGE:
                 rows = [[z for part in gem_box(x) for z in part] for x in (local, english)]
                 _add(d.data["lines"], [[a, b] for a, b in zip(*rows) if b.startswith("Grants ") and a != b])
@@ -454,8 +495,15 @@ def load_places(d: "Dictionary", wanted: list[str] = (), source=_fetch, pause: f
             d.learn()
             gamedata._write(_file(d.code), d.data)
         time.sleep(pause)
+    wanted = [x for x in dict.fromkeys(wanted) if x and not _place(found, x)]
+    if marked := {n: x for n in wanted if (x := _place(marks, n))}:  # before a page with this name, which can be about a skill
+        with _LOCK:
+            d.data["places"].update(marked)
+            d.data["places_old"] = [n for n in d.data["places_old"] if n not in marked]
+            d.seen.clear()
+            gamedata._write(_file(d.code), d.data)
     tried = d.data.setdefault("place_tried", [])
-    for name in [x for x in dict.fromkeys(wanted) if x and x not in tried and not d.place(x)]:
+    for name in [x for x in wanted if x not in marked and x not in tried]:
         address = urllib.parse.quote(name.replace("'", "").replace(" ", "_"), safe="_")
         try:
             title = re.search(r"<title>(.*?) - (?:PoE2DB|流亡2編年史)", source(f"{DB_URL}{LANGUAGES[d.code]['db']}/{address}"))
@@ -495,7 +543,8 @@ def gem_lines(d: "Dictionary", name: str, source=_fetch) -> list:
 
 
 def read_tree(raw: str, ours: dict, english: str) -> dict:
-    """The passive tree of poe2db in one language → {"nodes": {key: [name, [values]]}, "classes": {English: name in the game}}.
+    """The passive tree of poe2db in one language → {"nodes": {key: [name, [values]]}, "by_class": the same for the passives that are different for a class
+    or an ascendancy, "classes": {English: name in the game}}.
 
     The keys of the nodes are the ones of the official tree. english: the same file in English. After a patch poe2db.tw has the old tree for some days,
     so a name or values that are different there stay English, otherwise the tree would show old numbers. "behind": how many nodes this concerns."""
@@ -508,50 +557,79 @@ def read_tree(raw: str, ours: dict, english: str) -> dict:
     def same(a: list, b: list) -> bool:
         return [" ".join(plain(z).split()) for z in a] == [" ".join(plain(z).split()) for z in b]
 
-    theirs, known, nodes, behind = json.loads(raw), json.loads(english)["nodes"], {}, 0
-    for k, n in ours["nodes"].items():
-        x, e = theirs["nodes"].get(k), known.get(k) or {}
-        fits = same([e.get("name") or ""], [n["n"]]), same(e.get("stats") or [], n["s"])
-        behind += n["t"] != "asc-start" and not all(fits)
-        if x and x.get("name"):
-            values = [plain(z) for z in x.get("stats") or []]
-            nodes[k] = [plain(x["name"]) if fits[0] or n["t"] == "asc-start" else n["n"], values if fits[1] and len(values) == len(n["s"]) else None]
+    def read(mine: dict, found, known) -> dict:
+        nonlocal behind
+        out = {}
+        for k, n in mine.items():
+            x, e, begins = found(k), known(k) or {}, n.get("t") == "asc-start"
+            fits = same([e.get("name") or ""], [n["n"]]), same(e.get("stats") or [], n["s"])
+            behind += not begins and not all(fits)
+            if x and x.get("name"):
+                values = [plain(z) for z in x.get("stats") or []]
+                out[k] = [plain(x["name"]) if fits[0] or begins else n["n"], values if fits[1] and len(values) == len(n["s"]) else None]
+        return out
+
+    def version(who: dict, of: dict, k: str) -> dict | None:  # how a passive reads for this class or ascendancy
+        return (of.get("skillOverrides") or {}).get(str((who.get("overridePairs") or {}).get(k)))
+
+    theirs, eng, by_class, behind = json.loads(raw), json.loads(english), {}, 0
+    nodes = read(ours["nodes"], theirs["nodes"].get, eng["nodes"].get)
+    beside = {id(p): q for x, y in zip(theirs.get("classes") or [], eng.get("classes") or []) for p, q in [(x, y), *zip(x.get("ascendancies") or [], y.get("ascendancies") or [])]}
     if len(nodes) < 0.9 * sum(bool(n["n"]) for n in ours["nodes"].values()):
         raise ValueError(f"the passive tree is incomplete: {len(nodes)} nodes")
     classes = {}
     for a, b in zip(ours.get("classes") or [], theirs.get("classes") or []):
         for x, y in [(a, b), *zip(a.get("ascendancies") or [], b.get("ascendancies") or [])]:
+            named = {x["start"]: [y["name"], []]} if x.get("start") and x is not a and y.get("name") else {}  # their start has a working title too: “Barbar” for the Warbringer
             if x.get("name") and y.get("name"):
                 classes[x["name"]] = y["name"]
-    return {"nodes": nodes, "classes": classes, "behind": behind}
+            if mine := (ours.get("by_class") or {}).get(x.get("id") or x["name"]):
+                texts = read(mine, lambda k: version(y, theirs, k), lambda k: version(beside.get(id(y)) or {}, eng, k))  # noqa: B023 - used right away
+                by_class[x.get("id") or x["name"]] = texts | {k: v for k, v in named.items() if k in mine}
+            nodes.update((k, v) for k, v in named.items() if k in nodes and ours["nodes"][k]["n"] == x["name"])
+    return {"nodes": nodes, "classes": classes, "by_class": by_class, "behind": behind}
+
+
+def _load_tree(d: "Dictionary", ours: dict, version: str, name: str, source) -> dict | None:
+    """The texts of the passive tree from the website, if they are missing or old. None: they are new enough, or not to be read right now."""
+    with _TREE_LOCK:
+        known = d.tree or gamedata._read(name, {})
+    fits = known.get("format") == TREE_FORMAT and known.get("version") == version and "by_class" in known
+    if fits and (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days < (1 if known.get("behind") else RELOAD_DAYS):
+        return None
+    try:
+        files = [source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{x}.json") for x in (LANGUAGES[d.code]["db"], "us")]
+        found = read_tree(files[0], ours, files[1])
+        for part, mine in ((found["nodes"], ours["nodes"]), *((x, ours["by_class"][own]) for own, x in found["by_class"].items())):
+            for k, (_, values) in part.items():  # what is still English there can be in the dictionary
+                part[k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, mine[k]["s"])]
+        return {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}
+    except gamedata.UNREADABLE:
+        return None  # the old one stays, without one the tree is English
 
 
 def tree_texts(d: "Dictionary", ours: dict, version: str, load: bool = False, source=_fetch) -> dict:
-    """The texts of the passive tree in the language of the game, {} as long as they are not there. ours: the tree of the app."""
+    """The texts of the passive tree in the language of the game, {} as long as they are not there. ours: the tree of the app.
+
+    Only one loads at a time. Meanwhile everybody else goes on with what is there: the page asks for them every two seconds, and it
+    must not stand still until the website answers."""
     name = f"tree-{d.code}.json"
-    with _TREE_LOCK:
-        known = d.tree or gamedata._read(name, {})
-        fits = known.get("format") == TREE_FORMAT and known.get("version") == version
-        old = not fits or (datetime.now() - datetime.strptime(known["loaded"], gamedata.TIME_FORMAT)).days >= (1 if known.get("behind") else RELOAD_DAYS)
-        if load and old:
-            try:
-                files = [source(f"{DB_URL}data/passive-skill-tree/{'.'.join(version.split('.')[:2])}/data_{x}.json") for x in (LANGUAGES[d.code]["db"], "us")]
-                found = read_tree(files[0], ours, files[1])
-                for k, (_, values) in found["nodes"].items():  # what is still English there can be in the dictionary
-                    english = ours["nodes"][k]["s"]
-                    found["nodes"][k][1] = values and [d.local(z) if z == e and "\n" not in z else z for z, e in zip(values, english)]
-                known, fits = {"format": TREE_FORMAT, "version": version, "loaded": datetime.now().strftime(gamedata.TIME_FORMAT), **found}, True
-                gamedata._write(name, known)
-            except gamedata.UNREADABLE:
-                pass  # the old one stays, without one the tree is English
-        if not fits:
-            return {}
-        for a in (a for c in ours["classes"] for a in c.get("ascendancies", []) if a.get("title") in known["classes"]):
-            known["classes"][a["name"]] = known["classes"].pop(a["title"])  # loaded before the app knew the right names
-        if d.tree is not known:
-            d.passives = {ours["nodes"][k]["n"]: n for k, (n, _) in known["nodes"].items() if k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
-            d.tree = known
-        return known
+    with _TREE_LOADING if load else contextlib.nullcontext():
+        new = _load_tree(d, ours, version, name, source) if load else None
+        with _TREE_LOCK:
+            known = new or d.tree or gamedata._read(name, {})
+            if known.get("format") != TREE_FORMAT or known.get("version") != version:
+                return {}
+            if new:
+                with contextlib.suppress(OSError):  # a full disk: they are used all the same, and loaded again after the next start
+                    gamedata._write(name, new)
+            for a in (a for c in ours["classes"] for a in c.get("ascendancies", []) if a.get("title") in known["classes"]):
+                known["classes"][a["name"]] = known["classes"].pop(a["title"])  # loaded before the app knew the right names
+            if d.tree is not known:
+                parts = [((ours.get("by_class") or {}).get(own) or {}, x) for own, x in (known.get("by_class") or {}).items()] + [(ours["nodes"], known["nodes"])]
+                d.passives = {mine[k]["n"]: n for mine, x in parts for k, (n, _) in x.items() if k in mine and k in ours["nodes"] and ours["nodes"][k]["t"] in ("notable", "keystone")}
+                d.tree = known
+            return known
 
 
 # --- Translating ---------------------------------------------------------------------------------
@@ -565,13 +643,19 @@ class Patterns:
         for source, target, *only in pairs:
             self._add(source, target, None, bool(only))
         # Real lines with numbers show the order of the values: “150 Leben über 4 Sekunden” ↔ “4초 동안 150 생명력 회복”
-        for i, (source, target) in enumerate([*samples, *cards]):
+        for i, (source, target, *part) in enumerate([*samples, *cards]):
             a, b = _values(source), _values(target)
             distinct = len(set(a)) == len(a) and sorted(a) == sorted(b)
             if distinct or a == b and _key(source) not in self.by_key:
                 if i >= len(samples):
                     self.loose.add(_key(source))
-                self._add(_VALUE.sub("#", source), _VALUE.sub("#", target), [a.index(x) for x in b] if distinct else None, False, distinct)
+                self._add(_VALUE.sub("#", source), _VALUE.sub("#", target), [a.index(x) for x in b] if distinct else None, False, distinct and not part)
+            elif not a or not b:  # “Grants two …” ↔ “2…を付与”: one language has a number where the other has a word
+                self._add(source, target, None)
+            elif a != b and sorted(a) == sorted(b):  # “4 … 4 … 20” ↔ “4 … 20 … 4”: which 4 is which? Only a text with exactly these numbers is the same
+                self._add(source, target, None, False, True)
+            elif a != b and _unsigned(source) == _unsigned(target):  # the sign belongs to the text
+                self._add(*(_VALUE.sub(lambda m: m[0][:m[0][0] in "+-"] + "#", z) for z in (source, target)), None, False, True)
 
     def _add(self, source: str, target: str, order: list | None, one: bool = False, first: bool = False) -> None:
         entries = self.by_key.setdefault(_key(source), [])
@@ -588,7 +672,12 @@ class Patterns:
         entries = self.by_key.get(key, ())
         # In Portuguese only the sign says which text it is: “+#% de dano” is “more”, “-#% de dano” is “less”
         entries = [e for e in entries if False not in _own_signs(e[0], values)] or entries
-        for source, target, order, one in sorted(entries, key=lambda e: not e[3]):  # “1 metre” comes before “# metres”
+
+        def rank(e: tuple) -> tuple:
+            """“1 metre” comes before “# metres”, a text for exactly these numbers before one for all. The lists forget signs: “1 to Armour per Strength”."""
+            same = {x for x in _values(f"{e[0]} | {e[1]}") if "#" not in x} <= set(_values(line))
+            return not e[3], e[0].count("#") if same else len(values)
+        for source, target, order, one in sorted(entries, key=rank):
             places = _VALUE.findall(source)
             # the numbers of the pattern itself (“pro 25 Stärke”) have to be the same
             if len(places) != len(values) or any("#" not in p and _number(p) != _number(v) for p, v in zip(places, values)):
@@ -612,8 +701,13 @@ class Patterns:
         return out
 
 
+_SUMS = re.compile(r"[+#%]+ (?:total |(?:\w+ ){0,2}Modifiers$)")  # “+# total maximum Life”, “# Empty Prefix Modifiers”
+
+
 class Dictionary:
     def __init__(self, data: dict):
+        # The list of stats also has what only the trade website adds up. No item says so, but in Thai “+# total to all Attributes” reads like the modifier “+# to all Attributes”
+        data["stats"] = [x for x in data["stats"] if not _SUMS.match(x[1])]
         self.data, self.code = data, data["code"]
         self.tree: dict = {}  # texts of the passive tree and the names of its notables
         self.passives: dict[str, str] = {}
@@ -636,7 +730,9 @@ class Dictionary:
         d, w, e = self.data, self.words, self.words_en
         gems = [x for lines in d["gems"].values() for x in lines]
         back = lambda pairs: [[b, a] for a, b, *only in pairs]  # noqa: E731
-        to_english, to_local = Patterns(d["stats"], d["mods"], d["lines"]), Patterns(back(d["stats"]), back(d["mods"] + gems), back(d["lines"]))
+        parts = {tuple(x) for x in d.get("parts") or []}
+        mods = sorted(([*x, "part"] if tuple(x) in parts else x for x in d["mods"]), key=len)  # a modifier of its own comes first, no matter which type of item was loaded first
+        to_english, to_local = Patterns(d["stats"], mods, d["lines"]), Patterns(back(d["stats"]), back(d["mods"] + gems), back(d["lines"]))
         tags = {squeeze(w[k]): squeeze(e[k]) for k in w if k.endswith("_TAG") and e.get(k)} | d["tags"]
         for a, b in gems:  # “Wirkungsbereich, Anhaltend, Physisch” ↔ “AoE, Sustained, Physical”
             x, y = _TAGS.split(a), b.split(", ")
@@ -645,7 +741,8 @@ class Dictionary:
         # “Ausweichwert: ” → “Evasion Rating: ”
         labels: dict[str, str] = {}
         local_labels: dict[str, str] = {}
-        fixed = [(w[k], e[k]) for k in w if k in e and isinstance(w[k], str) and w[k].rstrip().endswith((":", "：")) and e[k].rstrip().endswith(":")]
+        # Korean calls the rarity of an item and “Item Rarity: +59%” of a waystone the same. Only that one can stand below the head of an item
+        fixed = [(w[k], e[k]) for k in sorted(w, key=lambda k: k == "RARITY") if k in e and isinstance(w[k], str) and w[k].rstrip().endswith((":", "：")) and e[k].rstrip().endswith(":")]
         more = [(a[:x.end()], b[:y.end()]) for a, b in d["lines"] if (x := re.match(r"[^:：\d]+[:：]", a)) and (y := re.match(r"[^:\d]+:", b))]
         for local, english in fixed + more:
             labels.setdefault(squeeze(local).rstrip(":： ").casefold(), squeeze(english).rstrip(": "))
@@ -657,14 +754,26 @@ class Dictionary:
 
     # --- names ---
 
-    def name(self, text: str, kinds: tuple = ("ITEM",), more: str = "", level: int | None = None) -> str | None:
-        """English name. If the game uses one name for several things, the base of the unique or the required level decides."""
+    def name(self, text: str, kinds: tuple = ("ITEM",), more: str = "") -> str | None:
+        """English name."""
+        return next(iter(self.possible(text, kinds, more)), None)
+
+    def possible(self, text: str, kinds: tuple = ("ITEM",), more: str = "", needs: str | None = None, unique: str = "", cl: str = "") -> list[str]:
+        """English names, the most likely one first. If the game uses one name for several things, the base of the unique decides, or the class of the item and what it requires: “Level 65, 43 Str”.
+
+        An item needs the same attributes as its base and at least the same level, a modifier can raise it."""
         hits = [x for x in self.names.get(squeeze(text).casefold(), ()) if x[1] in kinds]
         found = list(dict.fromkeys(x[0] for x in hits if more and x[2] == more)) or list(dict.fromkeys(x[0] for x in hits))
-        if len(found) > 1 and level is not None:
-            levels = {b[0]: b[1] for rows in (gamedata.data().get("bases") or {}).values() for b in rows}
-            found = [n for n in found if levels.get(n) == level] or found
-        return found[0] if found else None
+        if len(found) > 1 and needs is not None:
+            of = {x[2] for x in self.names.get(squeeze(unique).casefold(), ()) if x[1] == "UNIQUE"}
+            found = [n for n in found if n in of] or found
+            level = int(m[1]) if (m := re.search(r"Level (\d+)", needs)) else 1
+            bases = {b[0]: (b[1], set(b[2]), page) for page, rows in (gamedata.data().get("bases") or {}).items() for b in rows}
+            found = [n for n in found if n in bases and bases[n][2] == cl.replace(" ", "_")] or found
+            found = [n for n in found if n in bases and bases[n][1] == {a.lower() for a in re.findall(r"Str|Dex|Int", needs)}] or found
+            found = [n for n in found if n in bases and bases[n][0] <= level] or found
+            found.sort(key=lambda n: n not in bases or bases[n][0] != level)
+        return found
 
     def without_quality(self, text: str) -> tuple[str, str]:
         """“Druidischer Stab (hochwertig)” → (“Druidischer Stab”, “Superior ”)."""
@@ -748,6 +857,16 @@ class Dictionary:
     def local_name(self, name: str, kinds: tuple = ("ITEM", "UNIQUE", "GEM")) -> str | None:
         return next((n for n, k in self.local_names.get(name, ()) if k in kinds), None)
 
+    def granted(self, skill: str) -> list[tuple[str, str]]:
+        """A skill that an item grants: [(its name in the game, a line that an item can have for it)], # stands for its level. The name is only known from this line, and
+        every language puts the level somewhere else, some with another ending and a small word before it: “… # уровня”, “… de nivel #”. The sources can have different names.
+        The item says “Skeletal Warrior Minion”, everything else “Skeletal Warrior”."""
+        level = re.escape(self.words["LEVEL"][:4]) + r"\w*"
+        find = lambda name: [z.strip() for x in ("Level # ", "") for z in self.to_local.options(f"Grants Skill: {x}{name}")]  # noqa: E731
+        lines = find(skill) or find(f"{skill} Minion")
+        names = [squeeze(re.sub(rf"(?: (?:de|du))? ?{level} ?#|# ?{level}", "", _COLON.split(z, maxsplit=1)[-1], flags=re.I)) for z in lines]
+        return [x for x in zip(names, lines) if x[0]]
+
     def shown(self, text: str) -> str:
         """Any text of an item, a gem or the stash as the player knows it: names, classes, properties, modifiers. Otherwise unchanged."""
         if text not in self.seen:
@@ -756,10 +875,21 @@ class Dictionary:
             self.seen[text] = self._shown(text)
         return self.seen[text]
 
+    def compared(self, text: str) -> str:
+        """A line of the comparison: “Lost: 10% increased Duration”, or a stat with x for its value, “x% increased Rarity of Items found”."""
+        if m := next((m for rx in _COMPARED if (m := rx.match(text))), None):
+            between = ", " if "these gems" in m[0] else "; "
+            for i in range(m.lastindex, 0, -1):
+                text = text[:m.start(i)] + between.join(self.shown(z) for z in m[i].split(between)) + text[m.end(i):]
+            return text
+        if m := re.match(r"(?:Requires \d+ )?(Str|Dex|Int)(?: trap: |, you would only have )", text):
+            return text[:m.start(1)] + self.words[m[1].upper()][-1] + text[m.end(1):]
+        line, own, _ = text.partition(" (local to the weapon)")
+        return self.shown(re.sub(r"(?<![A-Za-z])x(?![A-Za-z])", "#", line)).replace("#", "x") + own
+
     def place(self, name: str) -> str | None:
-        """An area, a quest or a boss. Lists write some of them with and some without “The”."""
-        known = self.data.get("places", {})
-        return known.get(name) or known.get(name.removeprefix("The ") if name.startswith("The ") else f"The {name}")
+        """An area, a quest or a boss."""
+        return _place(self.data.get("places", {}), name)
 
     def reward(self, text: str) -> str:
         """Reward of a quest. Guides list several with a comma: “+30 Spirit, Skill Gem(Lv 13)”. What is unknown stays."""
@@ -772,7 +902,9 @@ class Dictionary:
         return ", ".join(out)
 
     def _shown(self, text: str) -> str:
-        fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text) or self.place(text)
+        fixed = self.data.get("magic", {}).get(text) or self.local_name(text) or self.local_classes.get(text) or self.local_flags.get(text)
+        if not fixed and (place := self.place(text)):
+            fixed = next((name for name, _ in self.granted(text)), place)  # “Blood Sacrifice” is an altar and a skill
         if fixed:
             return fixed
         if text in self.local_labels:
@@ -780,15 +912,13 @@ class Dictionary:
         if text.startswith("Superior ") and (n := self.local_name(text[9:])):
             return n
         if m := re.match(r"(?:Level (\d+) )?([A-Z][\w'’ -]+)$", text):  # a skill of an item is only known together with “Grants Skill: Level 7”
-            whole = f"Grants Skill: Level {m[1] or 1} {m[2]}"
-            if (z := self.local(whole)) != whole:
-                z = _COLON.split(z, maxsplit=1)[-1]
-                word = re.escape(self.words["LEVEL"][:4]) + r"\w*"  # in some languages with another ending and a small word before it: “… 1 уровня”, “… de nivel 1”
-                return z if m[1] else squeeze(re.sub(rf"(?: (?:de|du))? ?{word} ?1(?!\d)|(?<!\d)1 ?{word}", "", z, flags=re.I))
+            whole = f"Grants Skill: {text}"
+            if m[1] and (z := self.local(whole)) != whole:
+                return _COLON.split(z, maxsplit=1)[-1]
+            if not m[1] and (known := self.granted(text)):
+                return known[0][0]
             if m[1] and (n := self.local_name(m[2], ("GEM",))):
                 return f"{self.words['LEVEL']} {m[1]} {n}"
-            if not m[1] and (z := self.local(f"Grants Skill: {text}")) != f"Grants Skill: {text}":
-                return _COLON.split(z, maxsplit=1)[-1]
         if text.endswith(" ( )"):  # a part of a support that brings its own skill
             return f"{self.shown(text[:-4])} ( )"
         if " / " in text:  # several lines of a modifier in one
@@ -806,8 +936,8 @@ def _mark(original: str, text: str) -> str:
 
 # --- Whole items ---------------------------------------------------------------------------------
 
-def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
-    """The English form of a copied item: {"text", "name", "unknown": [lines that are not in the dictionary]}."""
+def english(text: str, d: Dictionary, gem_page=gem_lines, sure: str = "") -> dict:
+    """The English form of a copied item: {"text", "name", "unknown": [lines that are not in the dictionary]}. sure: which of the bases with this name it is."""
     w, e, unknown, sections = d.words, d.words_en, [], [[]]
     for z in text.lstrip("\ufeff").replace("\r\n", "\n").strip().split("\n"):
         if z.strip() == poeitem.SEP:
@@ -823,7 +953,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
             return None
         return _COLON.split(z, maxsplit=1)[1].strip() if begin.endswith((":", "：")) else z[len(begin):].strip()
 
-    # What is it? The same name can stand for several bases, then the required level decides
+    # What is it? The same name can stand for several bases, then the class and what it requires decide
     class_local, rarity, names = after(sections[0][0], "ITEM_CLASS") or "", "", []
     for z in sections[0][1:]:
         v = after(z, "RARITY")
@@ -834,15 +964,16 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
         if not rarity:
             unknown.append(z)
     needs = next((v for s in sections[1:] for z in s if (v := after(z, "REQUIRES")) is not None), "")
-    level = int(m[1]) if (m := re.search(r"Level (\d+)", d.requirements(needs) or "")) else 1
+    needs = d.requirements(needs) or ""
     gem, stack = rarity == "Gem", any(after(z, "STACK_SIZE") is not None for s in sections[1:] for z in s)
 
-    base, base_local, title = None, "", []
+    base, base_local, title, class_, possible = None, "", [], d.classes.get(class_local.casefold()), []
     if names:
         base_local, quality = d.without_quality(names[-1])
-        base = d.name(base_local, ("GEM",) if gem else ("ITEM",), level=level)
-        if not base and rarity == "Magic" and (inside := d.base_in(base_local)):
-            base_local, base = inside, d.name(inside, level=level)
+        possible = d.possible(base_local, ("GEM",) if gem else ("ITEM",), needs=needs, unique=names[0] if rarity == "Unique" else "", cl=class_ or "")
+        if not possible and rarity == "Magic" and (inside := d.base_in(base_local)):
+            base_local, possible = inside, d.possible(inside, needs=needs, cl=class_ or "")
+        base = sure or next(iter(possible), None)
         if not base:
             unknown.append(names[-1])
         title = [quality + base if base else names[-1]]
@@ -852,15 +983,18 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
             if rarity == "Unique" and not unique:
                 unknown.append(names[0])
     kind = next((x[2] for x in d.names.get(base_local.casefold(), ()) if x[0] == base and x[1] != "UNIQUE"), "")
-    class_ = d.classes.get(class_local.casefold()) or CLASS_OF_KIND.get(kind)
+    class_ = class_ or CLASS_OF_KIND.get(kind)
     if not class_:
         unknown.append(sections[0][0])
 
     out = [[f"Item Class: {class_ or class_local}"] + ([f"Rarity: {rarity}"] if rarity else []) + title]
     lines = gem_page(d, base) if gem and base and gem_page else []
     extra = Patterns(samples=lines) if lines else None
+    effect = False  # the description of a skill gem and everything below it
+    corrupted = any(d.flags.get(z.casefold()) == "Corrupted" for s in sections[1:] for z in s)
     for number, s in enumerate(sections[1:]):
-        done, i, in_mod = _gem_head(d, s, after) if gem and not number else [], 0, False
+        effect = effect or gem and number > 0 and bool(s) and not _COLON.search(s[0])
+        done, i, in_mod = _gem_head(d, s, after, corrupted) if gem and not number else [], 0, False
         s = s[len(done):]
         while i < len(s):
             z = s[i]
@@ -893,7 +1027,7 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
                     continue
                 # Descriptions and stories do not matter for equipment. Modifiers, properties and values do
                 # For a skill gem only its properties count, its effect is a text to read
-                if in_mod or _SUFFIX.search(z) or not stack and (re.match(r"[^:：]{2,40}[:：]\s*\S", z) or not gem and _VALUE.search(z)):
+                if not effect and (in_mod or _SUFFIX.search(z) or not stack and (re.match(r"[^:：]{2,40}[:：]\s*\S", z) or not gem and _VALUE.search(z))):
                     unknown.append(z)
                     done.append(f"{z} {UNKNOWN}")
                 elif gem or stack:
@@ -901,7 +1035,13 @@ def english(text: str, d: Dictionary, gem_page=gem_lines) -> dict:
         if done:
             out.append(done)
     result = _affix_names("\n--------\n".join("\n".join(s) for s in out), rarity, base)
-    return {"text": result, "name": (poeitem.parse(result) or {}).get("name") or "?", "unknown": list(dict.fromkeys(unknown))}
+    item = poeitem.parse(result) or {}
+    if item and not sure and len(possible) > 1:
+        bases = {b[0]: b for b in (gamedata.data().get("bases") or {}).get((class_ or "").replace(" ", "_")) or []}
+        same = [bases[n] for n in possible if n in bases]
+        if same and (real := gamedata.base_of(item, same)[0]) != base:
+            return english(text, d, gem_page, real)
+    return {"text": result, "name": item.get("name") or "?", "unknown": list(dict.fromkeys(unknown))}
 
 
 def read(text: str, code: str, source=_fetch) -> dict:
@@ -947,6 +1087,9 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
             for k, v in x.items():
                 if k == "tags" and isinstance(v, str):  # “Spell, AoE, Physical” of a gem
                     out.update({t: d.local_tags[t] for t in v.split(", ") if d.local_tags.get(t, t) != t})
+                elif k in ("more", "infos", "warnings", "notes", "problems") and isinstance(v, list):  # of a comparison, and of Path of Building 2
+                    lines = [z["label"] if isinstance(z, dict) else z for z in v]
+                    out.update({t: z for t in lines if isinstance(t, str) and (z := d.compared(t)) != t})
                 elif k not in ("ai", "history") and not (k == "text" and poeitem.SEP in str(v)):  # not the raw text of an item
                     walk(v)
                 if isinstance(k, str) and k[:1].isupper():  # {"Regal Orb": 12}
@@ -959,7 +1102,9 @@ def texts_for(data, d: Dictionary) -> dict[str, str]:
     return out
 
 
-_CAPITALS = re.compile(r"[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|to|in|for|with)\s+)*[A-Z][\w'’-]*)*")
+# English names in a text of any language: “Cast on Freeze”, “Waystone (Tier 15)”, “Exalted Orbで”, “L’Exalted Orb”. A letter of another script ends a name, there is not always a space
+_LATIN = "(?:[A-Za-z0-9À-ÖØ-öø-ÿ-]|['’](?![A-Z]))"
+_CAPITALS = re.compile(rf"[A-Z]{_LATIN}*(?:\s+(?:(?:of|the|and|to|in|for|with|on|at|by|from|de)\s+)*[A-Z]{_LATIN}*)*(?: \((?:Level|Tier) \d+\))?")
 
 
 def _magic_name(words: list[str], d: Dictionary) -> str | None:
@@ -979,23 +1124,38 @@ def _magic_name(words: list[str], d: Dictionary) -> str | None:
     return None
 
 
-def names_in(text: str, d: Dictionary, single: set[str] | None = None) -> dict[str, str]:
+# Skills that are a normal word in another language: “ton Arc” is your bow, “Spar dir das Gold” means save it, “Salvo que …” unless
+_ORDINARY = {"de": {"Muster", "Spar"}, "fr": {"Arc", "Barrage"}, "es": {"Salvo"}, "pt": {"Salvo"}}
+
+
+def _without_end(name: str) -> list[str]:
+    """“Exalted Orb-Wurf”, “Exalted Orb'” in quotation marks → also “Exalted Orb”. The whole one comes first, a name can have a hyphen as well."""
+    last = name.rfind(" ")
+    return [name, *(name[:i] for i in range(len(name) - 1, last + 1, -1) if name[i] in "-'")]
+
+
+def names_in(text: str, d: Dictionary, single: set[str] | None = None, rare: set[str] = frozenset(), code: str = "") -> dict[str, str]:
     """{English name: name in the game} for the names of gems, currency and items in a text of the AI.
 
     single: only these names of one word count, because “Blink” or “Sacrifice” can also be normal words of an English sentence.
-    None: the text is in another language, then every skill and unique of one word counts."""
+    None: the text is in another language (code), then every skill and unique of one word counts that is no word of that language.
+    rare: invented names of rare items. They stay whole like those of magic items, “Grim Shroud” although there is a skill called “Shroud”."""
     out: dict[str, str] = {}
-    for part in {m[0] for m in _CAPITALS.finditer(text.replace("’", "'"))}:
+    text = text.replace("’", "'")
+    for name in [n for n in d.data.get("places", {}) if ", " in n and n in text]:  # “Geonor, the Putrid Wolf”
+        out[name], text = d.place(name) or name, text.replace(name, "")
+    for part in {m[0] for m in _CAPITALS.finditer(text)}:
         words, i = part.split(" ") if "\n" not in part else part.split(), 0
         while i < len(words):
-            whole = next((n for n in range(min(9, len(words) - i), 1, -1) if _magic_name(words[i:i + n], d)), 0)
+            parts = lambda most, least: ((n, x) for n in range(min(most, len(words) - i), least - 1, -1) for x in _without_end(" ".join(words[i:i + n])))  # noqa: B023, E731 - used right away
+            whole = next(((n, x) for n, x in parts(9, 2) if x in rare or _magic_name(x.split(" "), d)), None)
             if whole:
-                out[" ".join(words[i:i + whole])] = _magic_name(words[i:i + whole], d)
-                i += whole
+                n, name = whole
+                out[name] = name if name in rare else _magic_name(name.split(" "), d)
+                i += n
                 continue
-            for n in range(min(8, len(words) - i), 0, -1):
-                name = " ".join(words[i:i + n])
-                if n == 1 and single is not None and name not in single:
+            for n, name in parts(8, 1):
+                if n == 1 and (name in _ORDINARY.get(code, ()) if single is None else name not in single):
                     continue
                 local = d.data.get("magic", {}).get(name) or d.local_name(name, ("ITEM", "UNIQUE", "GEM") if n > 1 else ("UNIQUE", "GEM")) \
                     or n > 1 and (d.passives.get(name) or d.place(name))
@@ -1066,6 +1226,19 @@ def log_message(message: str, names: list[str]) -> tuple[str, str, int] | None:
     return None
 
 
+# The world map of an act is an area of its own (“G2_WorldMap”), so the log names it like one: “Act 2”, “Akt 2”, “第二章”. In Korean it is “2장” on
+# poe2db.tw and “액트 2” in the texts of this app. Nobody has seen the line itself, and no area has either name
+_WORLD_MAP = re.compile(r"(?:Act|Akt|Acte|Acto|Ato|Акт|บทที่|アクト|액트)\s*(\d+)\s*|(\d+)\s*장|第\s*(\d+|[一二三四五六七八九])\s*章")
+
+
+def act_named(name: str) -> int | None:
+    """2 for “Act 2”, in any language. It is no area you are in: you are still where you were."""
+    if not (m := _WORLD_MAP.fullmatch(name)):
+        return None
+    n = m[m.lastindex]
+    return int(n) if n.isdecimal() else "一二三四五六七八九".index(n) + 1
+
+
 def code_of_config(text: str) -> str | None:
     """Language of the game from its settings file, None if it is not one the app knows."""
     m = re.search(r"^\[LANGUAGE\][^\[]*?^language=([\w-]+)", text.replace("\r", ""), re.M | re.S)
@@ -1100,11 +1273,12 @@ def _fixed(d: Dictionary, z: str, after) -> str | None:
     return None if words else f"{name}: {_number(value[0])}"
 
 
-def _gem_head(d: Dictionary, s: list[str], after) -> list[str]:
+def _gem_head(d: Dictionary, s: list[str], after, corrupted: bool) -> list[str]:
     """The first lines of a skill gem: its tags and where its level comes from. [] if they look different than expected.
 
     “12 (augmented)” is followed by lines such as “10 Levels from Gem” and “+2 Levels from Global Modifiers”. Their words are not in any
-    source, but the numbers have to add up to the level."""
+    source, but the numbers have to add up to the level. A corruption gives or takes one level and stands before what the gear adds. With nothing
+    behind it a “+1” could be either."""
     tags = [d.tags.get(_bare(t)) for t in _TAGS.split(s[0])]
     if not all(tags):
         return []
@@ -1119,7 +1293,10 @@ def _gem_head(d: Dictionary, s: list[str], after) -> list[str]:
         parts.append((numbers[0], "(augmented)" in z))
     if parts and sum(int(n) for n, _ in parts) == int(level[0]):
         out.append(f"Level: {v}")
-        out += [f"{n} Level{'' if n == '1' else 's'} from " + ("Global Modifiers" if n[0] in "+-" else "Gem") + (" (augmented)" if mark else "") for n, mark in parts]
+        for i, (n, mark) in enumerate(parts):
+            corruption = corrupted and i == 1 and (n == "-1" or n == "+1" and len(parts) > 2)
+            source = "Corruption" if corruption else "Global Modifiers" if n[0] in "+-" else "Gem"
+            out.append(f"{n} Level{'' if n.strip('+-') == '1' else 's'} from {source}" + (" (augmented)" if mark else ""))
     return out
 
 

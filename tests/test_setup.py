@@ -51,6 +51,10 @@ class Setup(unittest.TestCase):
         steps = re.search(r"const SETUP_STEPS = \[(.*?)\]", (ROOT / "_app/static/setup.js").read_text(encoding="utf-8"))[1]
         self.assertEqual([x for x in re.findall(r"'(\w+)'", steps) if x in order], order)
 
+    def test_the_date_of_the_last_sync(self):
+        """The page writes a date the way the language does, but only together with the time."""
+        self.assertRegex(self.step("character_panel")["info"], r"^Synced \d\d\.\d\d\. \d\d:\d\d at level \d+$")
+
     def test_an_empty_resistance_of_the_character_panel(self):
         """The Character tab sends null for a field that you have emptied, the setup 0."""
         values = {"level": 40, "str": 50, "dex": 40, "int": 120, "life": 900, "es": None, "mana": None, "spirit": None}

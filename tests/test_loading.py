@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import time
+import tracemalloc
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -184,6 +185,18 @@ class Kept(Calculating):
             self.assertTrue(self.until(lambda: self.file.is_file() or None))
             self.assertGreater(self.c.waiting(), 0, "and now and then before that")
 
+    def test_it_needs_no_room_for_everything_at_once(self):
+        """After a day there are thousands of results. Every time they were saved the app needed 90 MB more, and most of it was never given back."""
+        a = self.asked()
+        self.until(lambda: self.c.character(a))
+        with self.c.lock:
+            self.c.results = {(a.key, "ring2", str(n)): {"notes": [f"{n} " + "ф" * 2000]} for n in range(1000)}
+        tracemalloc.start()
+        self.addCleanup(tracemalloc.stop)
+        self.c._save()
+        self.assertLess(tracemalloc.get_traced_memory()[1], 1_000_000, "2 million letters")
+        self.assertEqual(self.next_start().item(a, "ring2", "999"), {"notes": ["999 " + "ф" * 2000]})
+
     def test_what_went_wrong_is_tried_again(self):
         a = self.asked()
         self.until(lambda: self.c.item(a, "ring1", RING))
@@ -216,7 +229,8 @@ class Kept(Calculating):
         self.c.stop()
         self.assertFalse(self.file.exists())
         self.ask(a)
-        with mock.patch.object(pob_calc.gzip, "compress", lambda *x: self.c.stop() or b"old"):  # while it is saving
+        real = gzip.open
+        with mock.patch.object(pob_calc.gzip, "open", lambda *x, **k: self.c.stop() or real(*x, **k)):  # while it is saving
             self.c._save()
         self.assertEqual(list(self.file.parent.iterdir()), [])
 
@@ -451,6 +465,21 @@ class Shown(Page):
         shown = ["Loading 75%", "Calculations: Crafting"]
         self.assertEqual(self.draw([work, end, "later"], [work, failed], [end], [work, {"closed": True}, end, work], [{**work, "parts": [p("Quests", "waiting")], "tabs": None}]),
                          [[shown, ["Everything is loaded", ""], None], [shown, ["Not loaded: Images", "The app tries again by itself."]], [None], [shown, None, None, shown], [["Loading 0%", "Quests"]]])
+
+    def test_closed(self):
+        """× is about this run, no matter whether it still works or says how it went: the next one is shown again, from the beginning."""
+        work, end = {"running": True, "parts": [self.part("Images", "working", 1, 2)]}, {"running": False, "parts": [self.part("Images", "failed")]}
+        begin = {"running": True, "parts": [self.part("Images", "working", 1, 10)]}
+        r = self.run_page("loading.js", self.PARTS, self.WORDS + r"""
+            const boxes = {}, LOADING = { parts: [], running: false, tabs: null, seen: false, closed: false }, out = [], setTimeout = () => {}, clearTimeout = () => {};
+            const $ = s => boxes[s] ||= { hidden: s === '#loading', style: { setProperty() {} }, classList: { toggle() {} }, setAttribute() {} };
+            const close = eval(code.match(/^\$\('#loading-close'\)\.addEventListener\('click', (.*?)\);(?:  \/\/.*)?$/m)[1]);
+            for (const step of given) {
+              if (step === '×') close({ preventDefault() {} }); else { Object.assign(LOADING, step); drawLoading(); }
+              out.push($('#loading').hidden ? null : $('#loading-title').textContent);
+            }
+            return out;""", [work, end, "×", work, end], [work, "×", work, end, begin])
+        self.assertEqual(r, [["Loading 50%", "Not loaded: Images", None, "Loading 50%", "Not loaded: Images"], ["Loading 50%", None, None, None, "Loading 10%"]])
 
     def test_it_never_goes_back(self):
         """After a change of the character everything is calculated again. Only the next run begins at zero."""

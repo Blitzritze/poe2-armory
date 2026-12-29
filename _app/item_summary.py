@@ -6,11 +6,10 @@ and whether something is “mostly better” or “mostly worse”, and it is ne
 from __future__ import annotations
 
 import pob_calc
-from item_card import PARTS, SPELLS
+from item_card import EXTRA, PARTS, SPELLS, WEAPON, unused
 
-WEAPON = {"dps", "aps", "crit_weapon"}
 ONE_SIDED = 5  # so many times heavier is “mostly”
-FIXED = {"ms": 1.2, "lvl_all": 8, "lvl_phys": 8, "cast_speed": 1, "spell_more": 1, "spell_inc": .3, "extra_lightning": .6, "extra_cold": .6, "extra_fire": .6, "crit_spell": .3,
+FIXED = {"ms": 1.2, "lvl_all": 8, "lvl_phys": 8, "cast_speed": 1, "spell_more": 1, "spell_inc": .3, **dict.fromkeys(EXTRA, .6), "crit_spell": .3,
          "charm_slots": 5, "spirit": .2}  # for each point
 RELATIVE = {"evasion": 6, "armour": 6, "mana": 4, "regen": 3, "dps": 100, "aps": 5, "crit_weapon": 5,
             "quantity": 10, "per_s": 10, "uses": 10, "charges_per_s": 10, "duration": 8, "instant": 6, "cost": 4, "max": 4, "quality": 2}  # if it doubles or is gone
@@ -18,7 +17,7 @@ RELATIVE = {"evasion": 6, "armour": 6, "mana": 4, "regen": 3, "dps": 100, "aps":
 
 def _delta(d: dict, pool: float) -> float:
     change = abs(d["after"] - d["before"])
-    if d["key"] in ("life_eq", "es"):
+    if d["key"] in ("life_eq", "es", "ward"):
         return change / max(pool, 1) * 100
     if d["key"] in FIXED:
         return change * FIXED[d["key"]]
@@ -44,7 +43,7 @@ def points(va: dict, act: int, pool: float, focus: list[str] = ()) -> list[dict]
     """Everything that changes: {"kind", "good", "weight", …}, the heaviest first. pool: Life and Energy Shield of the character. focus: what the build uses."""
     pob = va.get("pob") or {}
     out = _damage(pob) if pob.get("skills") else []
-    skip = PARTS | (SPELLS | WEAPON if pob.get("skills") else SPELLS if focus and "spells" not in focus else WEAPON if focus and "attacks" not in focus else set())  # part of the damage, or of no use for the build
+    skip = PARTS | (SPELLS | EXTRA | WEAPON if pob.get("skills") else unused(focus))  # part of the damage, or of no use for the build
     out += [{"kind": "value", **{k: d[k] for k in ("key", "label", "before", "after", "unit")}, "good": (d["after"] > d["before"]) != bool(d.get("lower_is_better")), "weight": _delta(d, pool)}
             for d in va["deltas"] if d["key"] not in skip]
     now, later = ({r["element"]: r for r in va["resi"] if r["act"] == a} for a in (act, act + 1))

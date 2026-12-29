@@ -173,19 +173,20 @@ class Picture(unittest.TestCase):
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
 
     def test_small_pictures(self):
-        """The frame is a part of the height, so only two or three rows of pixels are left for the bar. The black line next to them is not a part of it."""
-        for width, top in ((w, t) for w in range(104, 200, 6) for t in (20, 20.3, 20.6)):
+        """The frame is a part of the height, so only two or three rows of pixels are left for the bar. The black line next to them is not a part of it.
+        The last bars are far away from the first line of the window: rounded places must not add up there, otherwise a full bar is read as an empty one."""
+        for width, top, shares in ((w, t, s) for w in range(101, 200, 3) for t in (20, 20.3, 20.6) for s in ([1, .3, 0, 0, 0], [0, 0, 0, .3, 1])):
             picture, h = Image.new("RGB", (400, 300), (14, 14, 14)), round(width * death_image.HEIGHT)
-            for i, all_ in enumerate((1, .3, 0, 0, 0)):
+            for i, all_ in enumerate(shares):
                 y = round(top + i * width * death_image.STEP)
                 d = ImageDraw.Draw(picture)
                 d.rectangle((30, y, 30 + width - 1, y + h - 1), fill=(3, 3, 3), outline=(142, 125, 78))
                 if all_:
                     d.rectangle((32, y + 2, 32 + round((width - 4) * all_) - 1, y + h - 3), fill=(126, 116, 88))
-            with self.subTest(width=width, top=top):
+            with self.subTest(width=width, top=top, shares=shares):
                 bars = death_image.recognise(picture)[0]
-                self.assertEqual([round(b["taken"], 1) for b in bars], [1, .3, 0, 0, 0])
-                self.assertEqual([round(b["all"], 1) for b in bars], [1, .3, 0, 0, 0])
+                self.assertEqual([round(b["taken"], 1) for b in bars], shares)
+                self.assertEqual([round(b["all"], 1) for b in bars], shares)
 
     def test_another_picture(self):
         four = self.window(336, BARS)
@@ -215,6 +216,28 @@ class Picture(unittest.TestCase):
                     self.assertAlmostEqual(bar["taken"], there["taken"], delta=.015)
                     self.assertAlmostEqual(bar["all"], there["all"], delta=.025)
 
+    def test_a_blurred_picture(self):
+        """Made smaller, a line of the frame can lie between two pixels and be too dark to be seen. The bar behind it is not the frame then, and nothing lies on it."""
+        sharp, read = self.window(670, BARS, size=(750, 900), at=(31, 27)), 0
+        for width in range(210, 421, 7):
+            with self.subTest(width=width):
+                try:
+                    found = death_image.recognise(sharp.resize((round(750 * width / 670), round(900 * width / 670)), Image.Resampling.BILINEAR))[0]
+                except ValueError:  # not a single line left of the frame
+                    continue
+                read += 1
+                self.assertEqual([b["covered"] for b in found], [False] * 5)
+        self.assertGreater(read, 15)
+
+    def test_a_window_on_a_blurred_picture(self):
+        """It hides the upper half of a bar from its middle on. Its edge looked like the line of the frame that is too dark."""
+        for colour, width in (((14, 14, 18), 300), ((70, 60, 44), 240), ((70, 60, 44), 270)):
+            for how in (Image.Resampling.BILINEAR, Image.Resampling.LANCZOS):
+                picture = self.window(670, BARS, size=(750, 900), at=(31, 27))
+                ImageDraw.Draw(picture).rectangle((366, -11, 749, 46), fill=colour, outline=(60, 60, 70))
+                with self.subTest(colour=colour, width=width, how=how):
+                    self.assertTrue(death_image.recognise(picture.resize((round(750 * width / 670), round(900 * width / 670)), how))[0][0]["covered"])
+
     def test_the_mouse_pointer_on_a_bar(self):
         clean = self.window(336, BARS, at=(300, 200))
         self.assertFalse(any(b["covered"] for b in death_image.recognise(clean)[0]))
@@ -229,6 +252,21 @@ class Picture(unittest.TestCase):
                         self.assertEqual((n, colour), (0, (240, 240, 240)))
                         continue
                     self.assertEqual([b["covered"] for b in found], [i == n for i in range(5)])
+
+    def test_another_window_on_a_bar(self):
+        """It can leave one of the two lines of the frame alone, or hide most of both. Then the bar looks shorter than it is."""
+        both = {"taken": 1, "all": 1}
+        for width in (224, 336, 670):
+            clean, h = self.window(width, [NO_DAMAGE, both, NO_DAMAGE, both, NO_DAMAGE], at=(300, 60)), round(width * death_image.HEIGHT)
+            self.assertFalse(any(b["covered"] for b in death_image.recognise(clean)[0]))
+            y = round(60 + 3 * width * death_image.STEP)
+            for name, box in (("the lower line", (300 + width // 2, y + h // 2, 1190, y + 2 * h)), ("the upper line", (300 + width // 2, y - h, 1190, y + h // 2)), ("both", (300 + width // 4, y - h, 1190, y + 2 * h)),
+                              ("the beginning", (200, y + h // 2, 300 + width // 2, y + 2 * h))):
+                for colour in ((14, 14, 18), (70, 60, 44)):
+                    picture = clean.copy()
+                    ImageDraw.Draw(picture).rectangle(box, fill=colour, outline=(60, 60, 70))
+                    with self.subTest(name, width=width, colour=colour):
+                        self.assertEqual([b["covered"] for b in death_image.recognise(picture)[0]], [False, False, False, True, False])
 
     def test_as_a_program(self):
         with tempfile.TemporaryDirectory() as d:
@@ -289,6 +327,62 @@ class App(WithApp):
             self.assertEqual([self.read(t)["summary"]["pool"] for t in ("2026-12-16 12:01:00", "2026-12-16 10:01:00", "2026-12-01 10:00:00")], [700, 0, 0])
             self.assertEqual(self.pasted("2026-12-20 10:00:00")["pool"], 1500, "just now")
             self.assertEqual(self.read("2026-12-01 10:00:00")["how"], "", "nobody knows how large the hits were for you")
+
+    def test_the_level_at_the_time_of_a_death(self):
+        """The app was off in the meantime: it only knows the level of before, the game log says the one at that time."""
+        slain, level = ": Briarwen has been slain.", ": Briarwen (Druid) is now level {}".format
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        for known, log, levels in ((30, (slain, level(31), slain, level(32), slain, slain), [30, 31, 32, 32]), (40, (slain,), [40]), (40, (slain, level(12), slain), [11, 12])):
+            server.write_json(server.C.character, {**server.read_char(), "name": "Briarwen", "level": known})
+            server.C.deaths.unlink(missing_ok=True)
+            server.game_log_lines(lines(*log), False)
+            with self.subTest(known=known, log=log):
+                self.assertEqual([t["level"] for t in server.read_json(server.C.deaths, {})["deaths"]], levels)
+
+    def test_an_act_is_no_area(self):
+        """The game log names acts in the same way. The next death was noted in “Act 2” then, and the page showed no quests of the area any more."""
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        there, act, slain = ('Generating level 20 area "G2_4_1" with seed 1', "[SCENE] Set Source [Keth]"), "[SCENE] Set Source [Act 2]", ": Briarwen has been slain."
+        server.write_json(server.C.character, {**server.read_char(), "name": "Briarwen", "act": 1})
+        for live in (True, False):
+            with self.subTest(live=live), mock.patch.dict(server.STATUS, area=None):
+                server.C.deaths.unlink(missing_ok=True)
+                server.game_log_lines(lines(*there, act), live)
+                self.assertEqual((server.STATUS["area"], server.read_char()["act"]), ("Keth", 2))
+                server.game_log_lines(lines(slain), True)
+                self.assertEqual(server.read_json(server.C.deaths, {})["deaths"][-1]["area"], "Keth")
+
+    def test_the_name_of_an_area_after_the_loading_screen(self):
+        """In another language only its internal name says which area it is. The app reads every two seconds, and the name often came in the next reading."""
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        with (mock.patch.object(server, "language_of_game", lambda: "ru"), mock.patch.object(server.gamedata, "areas", lambda: {"G4_4_2": "Halls of the Dead"}),
+              mock.patch.dict(server._GAME, areas={}), mock.patch.dict(server.STATUS, area=None, area_id=None)):
+            for step in (['Generating level 50 area "G4_4_2" with seed 1', "[SCENE] Set Source [(null)]"], ["[SCENE] Set Source [Залы мёртвых]"], [": Briarwen has been slain."]):
+                server.game_log_lines(lines(*step), True)
+            self.assertEqual((server.STATUS["area"], server.read_json(server.C.deaths, {})["deaths"][-1]["area"]), ("Halls of the Dead", "Halls of the Dead"))
+
+    def test_the_act_in_another_language(self):
+        """“Akt 2” was taken for the name of the area you are in, and the act stayed the old one"""
+        lines = lambda *x: [f"2026/12/20 10:00:{i:02d} 1000 abc [INFO Client 1] {z}" for i, z in enumerate(x)]  # noqa: E731
+        server.write_json(server.C.character, {**server.read_char(), "name": "Briarwen", "act": 1})
+        with (mock.patch.object(server, "language_of_game", lambda: "de"), mock.patch.object(server.gamedata, "areas", lambda: {"G2_10_1": "Mawdun Quarry"}),
+              mock.patch.dict(server._GAME, areas={}), mock.patch.dict(server.STATUS, area=None, area_id=None)):
+            for step in (['Generating level 25 area "G2_10_1" with seed 1', "[SCENE] Set Source [Mawdun-Steinbruch]"], ["[SCENE] Set Source [Akt 2]"], [": Briarwen wurde getötet."]):
+                server.game_log_lines(lines(*step), True)
+            self.assertEqual((server.STATUS["area"], server.place_in_game("Mawdun Quarry"), server.read_char()["act"]), ("Mawdun Quarry", "Mawdun-Steinbruch", 2))
+            self.assertEqual(server.read_json(server.C.deaths, {})["deaths"][-1]["area"], "Mawdun Quarry")
+
+    def test_an_old_picture(self):
+        """Only the newest ones are kept. The one that has just been read is shown nevertheless, and not another one in its place."""
+        times = lambda: [x["time"] for x in server.read_json(server.C.deaths, {})["summaries"]]  # noqa: E731
+        with mock.patch.object(server, "DEATHS_KEPT", 3):
+            for day in (20, 18, 22):
+                self.read(f"2026-12-{day} 10:00:00")
+            r = self.read("2026-12-01 10:00:00")
+            self.assertEqual((r["summary"]["time"], r["latest"]), ("2026-12-01 10:00:00", "2026-12-22 10:00:00"))
+            self.assertEqual(times(), [f"2026-12-{day} 10:00:00" for day in ("01", 20, 22)])
+            self.read("2026-12-21 10:00:00")
+            self.assertEqual(times(), [f"2026-12-{day} 10:00:00" for day in (20, 21, 22)])
 
     def test_the_page_knows_the_latest(self):
         self.read("2026-12-15 18:00:00")

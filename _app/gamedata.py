@@ -31,8 +31,9 @@ UA = {"User-Agent": "PoE2-Armory-local/1.0 (private tool)", "Accept-Encoding": "
 PAUSE_S = 0.5          # between two pages
 INDEX_PAGE = "Modifiers"  # this page lists all pages with mods
 FORMAT = 2             # raise this when the structure of the stored data changes
-READER = 4             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
+READER = 5             # raise this when more or something else is read from the pages: everything is loaded again once, and the old data stays until then
 SOCKETABLE = ("socketable", "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye")  # until 22 December 2026 poe2db had all of them in the first list
+_MARK = re.compile(r"no_\w+_spell_mods|\w+_implicit_skill")  # staves and wands have such marks, and modifiers bring them: some others cannot come then
 BLOOD = {"karui": "Komaki", "ezomyte": "Eldra", "maraketh": "Rithva", "vampire": "Sevira"}  # {tag on poe2db: the name in “Bloodvial of …”}
 ARMOUR = {"Gloves", "Boots", "Helmets", "Body Armours"}
 BASE_PAGES = ("Gloves", "Boots", "Helmets", "Body_Armours")  # for the other types the bases are on the page with the mods
@@ -40,10 +41,11 @@ BASES_COMPARED = ARMOUR | {"Targes", "Bucklers", "Tower Shields", "Crest Shields
 SUPPORTS_DAYS = 7
 GEM_NAMES_DAYS = 7
 CHARMS_DAYS = 30
-NAMES_FORMAT = 2  # raise this when the structure of names.json changes
+NAMES_FORMAT = 3  # raise this when the structure of names.json changes
 GEM_NAMES_URL = "https://repoe-fork.github.io/poe2/base_items.min.json"
 AREAS_URL = "https://repoe-fork.github.io/poe2/world_areas.min.json"
 MONSTERS_URL = "https://repoe-fork.github.io/poe2/default_monster_stats.min.json"
+GEM_ID = re.compile(r"/(?:SkillGem|Support)\w+$")  # two supports have no “Gem” in it: SupportEnervation and SupportOlrothsConviction
 # Desecration (poe2db and wiki): kind of bone per item type, Gnawed only up to this item level, Ancient only from this mod level on
 GNAWED_UP_TO, ANCIENT_FROM = 64, 40
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -68,6 +70,19 @@ def plain(x) -> str:
     return re.sub(r"\s+", " ", x).strip()
 
 
+_NO_TEXT = re.compile(r" \[-?\d+(?:,-?\d+)*\]$")  # the game has no words for this effect, so poe2db shows its internal name: “companions gain onslaught when you parry [1]”
+
+
+def _in_words(lines: list[str]) -> list[str]:
+    """Internal names only stay if there is nothing else."""
+    return [z for z in lines if not _NO_TEXT.search(z)] or lines
+
+
+def _mod(x) -> str:
+    """The text of a modifier as the game shows it. “[Impales]” is its own mark for a word it explains."""
+    return re.sub(r"\[([A-Z]\w*)\]", r"\1", " / ".join(_in_words(plain(x).split(" / "))))
+
+
 def page_list(catalog: str) -> list[str]:
     return sorted(set(re.findall(r'href="/us/([^"#]+)#ModifiersCalc"', catalog)))
 
@@ -75,7 +90,8 @@ def page_list(catalog: str) -> list[str]:
 def read_page(text: str) -> dict:
     """Mods of a page, compact: [name, 1 prefix/2 suffix, required item level, groups, text].
 
-    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself. The community measured it in Early Access, nobody knows whether it is still right, and 1 stands for “not estimated yet”."""
+    weights: how often every entry of "normal" comes compared with the others. The game keeps this to itself. The community measured it in Early Access, nobody knows whether it is still right, and 1 stands for “not estimated yet”.
+    marks: for every entry of "normal" [with which marks on the item it cannot come, which ones it brings], empty for most. Only staves and wands have them: a modifier for fire spells brings “no_cold_spell_mods”."""
     m = re.search(r"new ModsView\((\{.*?\})\);", text, re.S)
     if not m:
         raise ValueError("no mod data on the page")
@@ -84,21 +100,24 @@ def read_page(text: str) -> dict:
         x["Name"] = ", ".join(who for tag, who in BLOOD.items() if f"conquerors_{tag}_mod" in (x.get("fossil_no") or []))
 
     weights: list[int] = []
+    marks: list[list] = []
 
     def entries(*kinds: str) -> list:
         out = []
         for a in kinds:
             for x in j.get(a) or []:
-                e = [plain(x["Name"]), int(x["ModGenerationTypeID"]), int(x["Level"]), list(x["ModFamilyList"]), plain(x["str"])]
+                e = [plain(x["Name"]), int(x["ModGenerationTypeID"]), int(x["Level"]), list(x["ModFamilyList"]), _mod(x["str"])]
                 if e not in out:
                     out.append(e)
                     if a == "normal":
                         weights.append(int(w) if (w := str(x.get("DropChance") or 0)).isdigit() else 0)
+                        found = [[t for t in x.get(tags) or [] if _MARK.fullmatch(t)] for tags in ("spawn_no", "adds_no")]
+                        marks.append(found if any(found) else [])
         return out
 
     d = {"normal": entries("normal"), "essence": entries("essence"), "perfect": entries("perfect_essence"),
          "desecrated": entries("desecrated"), "corrupted": entries("corrupted"), "upgraded": entries("corruption_upgrade"), "bloodmark": entries("bloodmark")}
-    d["weights"] = weights
+    d.update(weights=weights, marks=marks)
     d["sockets"] = [[plain(x["Name"]), plain(x["str"])] for k in SOCKETABLE for x in j.get(k) or []]
     if not d["normal"]:
         raise ValueError("no normal mods on the page")
@@ -106,7 +125,7 @@ def read_page(text: str) -> dict:
 
 
 def read_bases(text: str, page: str) -> list:
-    """Bases of an item type: [name, level, requirements, values, implicits]. Runeforged variants do not count."""
+    """Bases of an item type: [name, level, requirements, values, implicits]. Runeforged variants and bases the game does not use do not count."""
     i = text.find(f'id="{page.replace("_", "")}Item"')
     if i < 0:
         return []
@@ -114,7 +133,7 @@ def read_bases(text: str, page: str) -> list:
     out = []
     for s in text[i:j if j > 0 else len(text)].split('<div class="col">')[1:]:
         n = re.search(r'<a class="whiteitem[^"]*"[^>]*>([^<]+)</a>', s)
-        if not n or n.group(1).startswith(("Runeforged ", "Runemastered ")):
+        if not n or n.group(1).startswith(("Runeforged ", "Runemastered ", "[DNT")):
             continue
         r = re.search(r'<div class="requirements">(.*?)</div>', s, re.S)
         r = plain(r.group(1)) if r else ""
@@ -200,11 +219,12 @@ def goes_live(text: str) -> int:
 
 # --- Storage ------------------------------------------------------------------------------------
 
-def _read(name: str, default):
+def _read(name: str, default: dict) -> dict:
     try:
-        return json.loads(translation.read_bytes(DIR / name))
-    except (FileNotFoundError, ValueError):  # damaged: load it again
+        d = json.loads(translation.read_bytes(DIR / name))
+    except (FileNotFoundError, ValueError):
         return default
+    return d if isinstance(d, dict) else default  # damaged: load it again
 
 
 def _write(name: str, content) -> None:
@@ -257,12 +277,18 @@ _RANGE = re.compile(r"-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)")
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
+def _counted(text: str) -> str:
+    """“an additional Attack” → “1 additional Attack”. The game has its own words for one, the lists only sometimes."""
+    return re.sub(r"\ban additional\b", "1 additional", text)
+
+
 def _numbers(text: str) -> tuple:
-    return tuple(sorted(float(x) for x in _NUMBER.findall(text)))
+    return tuple(sorted(float(x) for x in _NUMBER.findall(_counted(text))))
 
 
 def _template(text: str) -> str:
-    return re.sub(r"[+-]?\(?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?", "#", text)
+    """The text without its numbers, only for comparing: “+1 Cooldown Use” and “+2 Cooldown Uses” are the same modifier."""
+    return re.sub(r"(?<=\w)s\b", "", re.sub(r"[+-]?\(?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?", "#", _counted(text)))
 
 
 def _mod_text(mod: dict) -> str:
@@ -274,10 +300,13 @@ def _index(page: str) -> dict:
     data()
     ix = _CACHE["index"].get(page)
     if ix is None:
-        ix = {"name": {}, "order": {}}
-        for e in _CACHE["data"]["pages"][page]["normal"]:
+        ix, d = {"name": {}, "order": {}, "marks": {}}, _CACHE["data"]["pages"][page]
+        for e, marks in itertools.zip_longest(d["normal"], d.get("marks") or []):
+            key = (e[1], tuple(e[3]), _template(e[4]))
             ix["name"].setdefault((e[1], e[0]), []).append(e)
-            ix["order"].setdefault((e[1], tuple(e[3]), _template(e[4])), []).append(e)
+            ix["order"].setdefault(key, []).append(e)
+            if marks:
+                ix["marks"][key] = marks
         for r in ix["order"].values():
             r.sort(key=lambda e: -e[2])
         _CACHE["index"][page] = ix
@@ -333,6 +362,14 @@ def mod_info(item: dict, mod: dict, page: str) -> dict | None:
     return info
 
 
+def groups_of(mod: dict, page: str) -> list[str] | None:
+    """The groups of a prefix or suffix on an item, also of one that only a bone or an essence brings. Two modifiers of the same group never come together. None if the data does not have it."""
+    if mod["kind"] not in ("prefix", "suffix") or mod.get("info"):
+        return (mod.get("info") or {}).get("groups")
+    kind, text, d = 1 if mod["kind"] == "prefix" else 2, _template(_mod_text(mod)), data()["pages"][page]
+    return next((e[3] for part in ("desecrated", "essence", "perfect", "bloodmark") for e in d.get(part) or [] if e[1] == kind and _template(e[4]) == text), None)
+
+
 # --- Tiers of an item that only has values -----------------------------------------------------------
 
 _SPAN = re.compile(r"\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)")
@@ -349,7 +386,7 @@ def _in_range(part: str, line: str) -> bool:
     return len(values) == len(spans) and all(low - .005 <= v <= high + .005 for v, (low, high) in zip(values, spans))
 
 
-def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: int, fractured: set[int] = frozenset(),
+def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: dict[str, int], fractured: set[int] = frozenset(),
               names: dict[int, str] | None = None, special: set[int] = frozenset()) -> dict[int, tuple]:
     """Which modifiers the lines of an item come from: {number of the line: (numbers of all lines of this modifier in its order, entry)}.
 
@@ -357,14 +394,14 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
     the whole item are compared, and only what is the same in all of them counts. With 744 modifiers of real items it was right for 740 and gave no answer for 4,
     with 850 000 of random items it was never wrong and gave no answer for 3 of 100.
 
-    Modifiers that only come from essences, alloys and desecration are possible explanations as well, but they have no tier.
+    Modifiers that only come from essences, alloys, desecration and Bloodvials are possible explanations as well, but they have no tier.
 
-    fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
+    limit: how many prefixes and suffixes the item can have. fractured: lines that can be better than the item level allows, as the special ones. names: what the modifier of a line is called, where it is known (magic items).
     special: lines that are marked as crafted or desecrated."""
     ways: list[list] = [[] for _ in lines]
     d = data()["pages"][page]
     normal, free = {(e[1], e[4]) for e in d["normal"]}, {*fractured, *special}
-    others = [e for part in ("essence", "perfect", "desecrated") for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
+    others = [e for part in ("essence", "perfect", "desecrated", "bloodmark") for e in d.get(part) or [] if part != "essence" or (e[1], e[4]) not in normal]  # most essences give a normal modifier
     for e, is_normal in itertools.chain(((e, True) for e in d["normal"]), ((e, False) for e in others)):
         same_text = not is_normal and (e[1], e[4]) in normal
         if same_text and not special:
@@ -392,10 +429,10 @@ def recognise(page: str, lines: list[tuple[str, str]], ilvl: int | None, limit: 
             return
         k = lines[i][0]
         for chosen, e, is_normal in ways[i]:
-            if not used & set(chosen) and not groups & set(e[3]) and count[k] < limit:
+            if not used & set(chosen) and not groups & set(e[3]) and count[k] < limit[k]:
                 explain(i + 1, used | set(chosen), groups | set(e[3]), {**count, k: count[k] + 1}, {**so_far, **dict.fromkeys(chosen, (chosen, e, is_normal))})
         if not ways[i]:  # not in the list, for example from an essence or a desecration
-            explain(i + 1, used | {i}, groups, {**count, k: min(limit, count[k] + 1)}, so_far)
+            explain(i + 1, used | {i}, groups, {**count, k: min(limit[k], count[k] + 1)}, so_far)
     explain(0, frozenset(), frozenset(), {"prefix": 0, "suffix": 0}, {})
     if len(found) >= MAX_WAYS:
         return {}
@@ -424,7 +461,9 @@ def with_tiers(text: str) -> str:
             at.append((n, head[1]))
             if head[2]:
                 names[len(lines) - 1] = head[2]
-    known = recognise(page, lines, item.get("ilvl"), 1 if item["rarity"] == "Magic" else 3, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names,
+    usual = 1 if item["rarity"] == "Magic" else 3
+    limit = {k: max(usual, n) for k, n in most_affixes(item, item["rarity"]).items()}  # “-1 Suffix Modifier allowed” rules nothing out: what is there is there
+    known = recognise(page, lines, item.get("ilvl"), limit, {i for i, (_, flags) in enumerate(at) if "Fractured" in flags}, names,
                       {i for i, (_, flags) in enumerate(at) if "Crafted" in flags or "Desecrated" in flags})
     out, gone = {}, set()
     for i, (chosen, e) in known.items():
@@ -468,7 +507,7 @@ def most_affixes(item: dict, rarity: str) -> dict[str, int]:
 
 def without_modifiers(item: dict) -> bool:
     """Whether an Orb of Annulment has taken the last one. Everything that is left is in its header, a rune, an implicit modifier or an enchantment."""
-    return all(m["kind"] in ("implicit", "enchant") or all(z.endswith("(enchant)") for z in m["lines"]) for m in item["mods"]) and all(z.endswith(("(implicit)", "(enchant)")) for z in item["other"])
+    return all(m["kind"] in ("implicit", "enchant") or all(z.endswith("(enchant)") for z in m["lines"]) for m in item["mods"]) and all(z.endswith(("(implicit)", "(enchant)")) or z.startswith("Quality (") for z in item["other"])
 
 
 def open_affixes(item: dict) -> dict | None:
@@ -476,6 +515,15 @@ def open_affixes(item: dict) -> dict | None:
     if item.get("rarity") not in ("Magic", "Rare") or "Unidentified" in item.get("flags", []) or not any(m.get("name") for m in item["mods"]) and not without_modifiers(item):
         return None
     return {k: max(0, most - sum(m["kind"] == k for m in item["mods"])) for k, most in most_affixes(item, item["rarity"]).items()}
+
+
+def marks_of(item: dict) -> set[str]:
+    """Marks of this base that rule out modifiers. A Frigid Wand only gets some for cold spells, an Attuned Wand has no mark and gets them for every kind."""
+    if item["class"] not in ("Staves", "Wands"):
+        return set()
+    header, bases = f"{item.get('name', '')} {item.get('base') or ''}", known_bases()
+    name = max((n for n in bases if n in header), key=len, default=None)
+    return set.intersection(*(set(b.get("marks") or []) for b in bases[name])) if name else set()
 
 
 def enrich(item: dict | None) -> dict | None:
@@ -487,6 +535,9 @@ def enrich(item: dict | None) -> dict | None:
     if page:
         for m in item["mods"]:
             m["info"] = mod_info(item, m, page)
+            m["groups"] = groups_of(m, page)
+            if m["info"] and (marks := _index(page)["marks"].get((1 if m["kind"] == "prefix" else 2, tuple(m["groups"]), _template(_mod_text(m))))):
+                m["marks"] = marks
     return item
 
 
@@ -558,22 +609,34 @@ def _defence(values: dict) -> float:
     return sum(float(m.group()) for k in ("Armour", "Evasion Rating", "Energy Shield") if (m := _NUMBER.search(str(values.get(k, "")))))
 
 
+def base_of(item: dict, bases: list) -> list:
+    """Which of these bases the item has. A few have the same name, for example the Studded Boots from level 28 and from level 54, and in other languages of the game there are more.
+    The level does not decide, a modifier can raise it. The defence or the damage of the base does."""
+    has = poeitem.base_values(item)
+    own = lambda b, k: [float(x) for x in _NUMBER.findall(str(b[3].get(k, "")))] or [0, 0]  # noqa: E731
+    return min(bases, key=lambda b: sum(abs(x - y) for k in has for x, y in zip(has[k], own(b, k))))
+
+
 def better_base(item: dict | None, level: int) -> dict | None:
-    """Strongest base of the same type (same attributes) for this character level, if it is better than that of the item."""
+    """Strongest base of the same type (same attributes) for this character level, if it is better than that of the item. Some bases only exist as unique items, they do not count."""
     if not item or item.get("class") not in BASES_COMPARED or item.get("rarity") not in ("Normal", "Magic", "Rare"):
         return None
     entries = (data().get("bases") or {}).get(item["class"].replace(" ", "_")) or []
     header = f"{item.get('name', '')} {item.get('base') or ''}"
     if "Runeforged " in header or "Runemastered " in header:
         return None
-    own = max((b for b in entries if b[0] in header), key=lambda b: len(b[0]), default=None)
-    if not own:
+    name = max((b[0] for b in entries if b[0] in header), key=len, default=None)
+    if not name:
         return None
+    same = [b for b in entries if b[0] == name]
+    own = base_of(item, same) if len(same) > 1 else same[0]
     kind = lambda b: {k for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3]}  # noqa: E731
-    best = max((b for b in entries if b[1] <= level and kind(b) == kind(own)), key=lambda b: (_defence(b[3]), b[1]), default=None)
+    known = known_bases()
+    rare = lambda b: not all(v.get("unique") for v in known.get(b[0]) or [{}])  # noqa: E731
+    best = max((b for b in entries if b[1] <= level and kind(b) == kind(own) and rare(b)), key=lambda b: (_defence(b[3]), b[1]), default=None)
     if not best or _defence(best[3]) <= _defence(own[3]):
         return None
-    values = lambda b: ", ".join(f"{k} {b[3][k]}" for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3])  # noqa: E731
+    values = lambda b: [[k, b[3][k]] for k in ("Armour", "Evasion Rating", "Energy Shield") if k in b[3]]  # noqa: E731
     return {"own": own[0], "own_level": own[1], "own_values": values(own), "own_implicit": own[4],
             "best": best[0], "best_level": best[1], "best_values": values(best), "best_implicit": best[4]}
 
@@ -581,7 +644,7 @@ def better_base(item: dict | None, level: int) -> dict | None:
 def base_text(b: dict | None) -> str:
     if not b:
         return ""
-    z = lambda a: f"{b[a]} (from level {b[a + '_level']}: {b[a + '_values']}{'; ' + ', '.join(b[a + '_implicit']) if b[a + '_implicit'] else ''})"  # noqa: E731
+    z = lambda a: f"{b[a]} (from level {b[a + '_level']}: {', '.join(f'{k} {v}' for k, v in b[a + '_values'])}{'; ' + ', '.join(b[a + '_implicit']) if b[a + '_implicit'] else ''})"  # noqa: E731
     return f"Base: {z('own')}. Strongest base of the same kind for your level: {z('best')}."
 
 
@@ -617,16 +680,29 @@ def load_supports(names: list[str], source=None, pause: float = PAUSE_S) -> None
                                                        "weapon": known.get("weapon") if weapon is None else weapon}})
 
 
+# Thai, Japanese and Chinese have no spaces between words, and in Korean the ending of a word follows its name: “火球比閃電箭好嗎？”, “파이어볼은”
+_KOREAN = re.compile(r"[\uAC00-\uD7AF]")
+_LETTER = re.compile(r"[^\W\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]")
+
+
+def _place_of(name: str, text: str) -> int:
+    """Where this name stands in the text, which has a space at both ends. Only as a word of its own: “Ice”, but not in “Icecold”. -1 if it does not.
+    There are 700 names, so no pattern is built for each of them: that took seconds."""
+    at = text.find(name)
+    while at >= 0 and (any(same.match(name) and same.match(text[at - 1]) for same in (_LETTER, _KOREAN)) or _LETTER.match(name[-1]) and _LETTER.match(text[at + len(name)])):
+        at = text.find(name, at + 1)
+    return at
+
+
 def skills_named(text: str, shown=lambda n: n) -> list[str]:
     """Skill gems whose name is in this text. shown: the name in the language of the game."""
-    low, found = f" {text.lower()} ", []
-    for n in sorted({n for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem")}, key=len, reverse=True):
-        for x in {n, shown(n)}:
-            if m := re.search(rf"(?<!\w){re.escape(x.lower())}(?!\w)", low):
-                found.append((m.start(), n))
-                low = low[:m.start()] + "\0" * len(x) + low[m.end():]  # “Ice Shot” is not in “Ice Shot of the Tempest” as well
-                break
-    return [n for _, n in sorted(found)]
+    low, found = f" {text.lower()} ", {}
+    names = {(x.lower(), n) for i, n in (_read("names.json", {}).get("gems") or {}).items() if i.startswith("SkillGem") for x in (n, shown(n))}
+    for x, n in sorted(names, key=lambda y: (-len(y[0]), y)):
+        while (at := _place_of(x, low)) >= 0:  # everywhere: “Ice Shot” is not in “Ice Shot of the Tempest” as well
+            found[n] = min(at, found.get(n, at))
+            low = low[:at] + "\0" * len(x) + low[at + len(x):]
+    return sorted(found, key=found.get)
 
 
 # --- Names for build files ------------------------------------------------------------------------
@@ -653,23 +729,38 @@ def names(wanted: list[str], source=None) -> tuple[dict[str, str], set[str]]:
 def base_values(wanted: list[str], source=None) -> dict[str, list[dict]]:
     """{name of a base: [{"id", "class", "level", "str", "dex", "int", …}]}, for export codes of Path of Building. Some names belong to several bases.
     Weapons also have “low”, “high” (damage), “crit” (%) and “time” (ms per attack), flasks and charms “life”, “mana”, “duration” (s), “charges” and “use”.
-    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much."""
+    “more”: the base of this weapon has elemental or chaos damage, and the source does not say how much. “marks”: see read_page(). “unique”: only unique items have it."""
     d = _names(lambda d: "values" not in d or {n for n in wanted if n not in d["values"]}, source)
     if "values" not in d:
         raise RuntimeError("The item bases could not be loaded. Is there a connection to the internet?")
     return d["values"]
 
 
+_KNOWN: dict = {}
+
+
+def known_bases() -> dict[str, list[dict]]:
+    """The same without loading anything. The file is only read again if it has changed."""
+    try:
+        st = (DIR / "names.json").stat()
+    except OSError:
+        return {}
+    key = (str(DIR), st.st_mtime_ns, st.st_size)
+    if _KNOWN.get("now", (None,))[0] != key:
+        _KNOWN["now"] = (key, _read("names.json", {}).get("values") or {})
+    return _KNOWN["now"][1]
+
+
 def _names(missing, source=None) -> dict:
     """The content of names.json. missing(content): whether something is not in there that should be."""
     d, now = _read("names.json", {}), datetime.now()
-    d = d if d.get("format") in (1, NAMES_FORMAT) else {}  # the first format has no values of the bases, everything else is the same
+    d = d if d.get("format") in (1, 2, NAMES_FORMAT) else {}  # the first format has no values of the bases, the second one has no marks and does not say which ones are unique
     gems = d.get("gems") or {}
     age = now - datetime.strptime(d["time"], TIME_FORMAT) if d.get("time") else None
-    if age is None or age.days >= GEM_NAMES_DAYS or (d["format"] != NAMES_FORMAT or age.total_seconds() > 3600) and missing(d):
+    if age is None or age.days >= GEM_NAMES_DAYS or d["format"] != NAMES_FORMAT or age.total_seconds() > 3600 and missing(d):
         try:
             everything = json.loads((source or _base_items)())
-            _enough({i for i, x in everything.items() if x.get("name") and re.search(r"/S(?:kill|upport)Gem\w+$", i)}, gems)
+            _enough({i for i, x in everything.items() if x.get("name") and GEM_ID.search(i)}, gems)
         except UNREADABLE as e:
             if not gems:
                 raise RuntimeError(f"The names of the gems could not be loaded: {e}")
@@ -681,7 +772,7 @@ def _names(missing, source=None) -> dict:
             values.setdefault(x["name"], []).append(_base_value(i, x))
         for name, found in values.items():  # a few names are also the ones of old items from the first game. The new ones start with “Four”
             values[name] = [b for b in found if b["id"].rsplit("/", 1)[-1].startswith("Four")] or found
-        d = {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if re.search(r"/S(?:kill|upport)Gem\w+$", i)},
+        d = {"format": NAMES_FORMAT, "time": now.strftime(TIME_FORMAT), "gems": {i.rsplit("/", 1)[-1]: x["name"] for i, x in everything.items() if GEM_ID.search(i)},
              "bases": sorted({x["name"] for x in items.values()}), "values": values}
         _write("names.json", d)
     return d
@@ -692,6 +783,7 @@ def _base_value(id_: str, x: dict) -> dict:
     out = {"level": r.get("level"), "str": r.get("strength"), "dex": r.get("dexterity"), "int": r.get("intelligence"), "low": p.get("physical_damage_min"), "high": p.get("physical_damage_max"),
            "crit": (p.get("critical_strike_chance") or 0) / 100, "time": p.get("attack_time"), "life": p.get("life_per_use"), "mana": p.get("mana_per_use"),
            "duration": (p.get("duration") or 0) / 10, "charges": p.get("charges_max"), "use": p.get("charges_per_use"),
+           "marks": [t for t in x.get("tags") or [] if _MARK.fullmatch(t)], "unique": bool(re.search(r"Unique|Demigod", id_)) or x.get("release_state") == "unique_only",
            "more": bool(p.get("attack_time")) and any(re.search(r"(?:Fire|Cold|Lightning|Chaos)(?:Damage(?!Per)|Convert|To[A-Z])|DamageIs", m) for m in x.get("implicits") or [])}
     return {"id": id_, "class": x.get("item_class") or "", **{k: v for k, v in out.items() if v}}
 
@@ -780,15 +872,12 @@ def bones_for(item: dict, has: dict) -> list[dict]:
     return [{"name": n, "amount": has[n]} for n in sorted(has) if n.endswith(" " + kind) and not (n.startswith("Gnawed") and level > GNAWED_UP_TO or n.startswith("Ancient") and level < ANCIENT_FROM)]
 
 
-_NO_TEXT = re.compile(r" \[-?\d+\]$")  # the game has no words for this effect, so poe2db shows its internal name: “companions gain onslaught when you parry [1]”
-
-
 def runes_for(page: str) -> dict[str, str]:
     """{rune: what it does on this kind of item}, in the words of the game. poe2db has two entries for the same one if a buckler is a shield as well."""
     found: dict[str, list[str]] = {}
     for n, text in data()["pages"][page]["sockets"]:
         found.setdefault(n, []).extend(text.split(" / "))
-    return {n: " / ".join(dict.fromkeys([z for z in lines if not _NO_TEXT.search(z)] or lines)) for n, lines in found.items()}
+    return {n: " / ".join(dict.fromkeys(_in_words(lines))) for n, lines in found.items()}
 
 
 def _amounts(lines: list[str]) -> dict[str, tuple[float, ...]]:
@@ -877,7 +966,8 @@ def compare_data(old: dict, new: dict) -> list[dict]:
         for part in ("normal", "essence", "perfect"):
             a, b = {}, {}
             for target, source in ((a, old[page]), (b, new[page])):
-                for e in source.get(part, []):
+                for *e, text in source.get(part, []):
+                    e.append(_mod(text))  # data from before still has the internal names
                     target.setdefault(_key(e), []).append((e[4], e[2]))
             for k in sorted(set(a) | set(b)):
                 va, vb = sorted(a.get(k, [])), sorted(b.get(k, []))

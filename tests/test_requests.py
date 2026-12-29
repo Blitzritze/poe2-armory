@@ -1,10 +1,14 @@
 """What other programs can ask the server for: any web page can send GET requests to 127.0.0.1, and strangers write into the game log.
 Run: python -m unittest discover tests"""
+import contextlib
 import http.client
+import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
+import urllib.request
 from pathlib import Path, PureWindowsPath
 from unittest import mock
 
@@ -15,6 +19,38 @@ import server  # noqa: E402
 import tree_log  # noqa: E402
 
 OUTSIDE = ("//host/share/x.png", "///host/share/x.png", "\\\\host\\share\\x.png", "/\\host\\share\\x.png", "\\/host/share/x.png", "C:/Windows/x.png", "C:x.png", "..\\x.png", "../x.png", "a/../../x.png", "/x.png", "")
+
+
+@contextlib.contextmanager
+def a_server(test):
+    """A server of its own with an empty character: get(path) → the answer, .content has what it says"""
+    web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+    port = web.server_address[1]
+    test.addCleanup(web.server_close)
+    test.addCleanup(web.shutdown)
+    threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+
+    def get(path):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        test.addCleanup(c.close)
+        c.request("GET", path)
+        r = c.getresponse()
+        r.content = r.read()
+        return r
+    folder = tempfile.TemporaryDirectory()
+    test.addCleanup(folder.cleanup)
+    with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))):
+        yield get
+
+
+class BugReport(unittest.TestCase):
+    def test_a_long_message_of_the_page(self):
+        """Names and folders are taken out of the whole message, and only then it is shortened. If it is cut before, half a name stays: “… for Bria”."""
+        message = "x" * 295 + " Briarwen (Druid)"
+        with a_server(self), mock.patch.object(server, "self_test_answer", lambda page: {"page": page}):
+            q = urllib.request.Request(f"http://127.0.0.1:{server.STATUS['port']}/api/self-test", json.dumps({"page": [message]}).encode(), {"X-Token": server.TOKEN})
+            with urllib.request.urlopen(q, timeout=30) as r:
+                self.assertEqual(json.load(r), {"page": [message]})
 
 
 class Files(unittest.TestCase):
@@ -29,26 +65,142 @@ class Files(unittest.TestCase):
         self.assertEqual(str(PureWindowsPath("C:/Armory/_app/static") / "//host/share/x.png"), r"\\host\share\x.png")
 
     def test_requests(self):
-        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
-        port = web.server_address[1]
-        self.addCleanup(web.server_close)
-        self.addCleanup(web.shutdown)
-        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
-
-        def get(path):
-            c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-            self.addCleanup(c.close)
-            c.request("GET", path)
-            r = c.getresponse()
-            r.read()
-            return r
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        with mock.patch.dict(server.STATUS, port=port), mock.patch.object(server, "C", server.Paths(Path(folder.name))):
+        with a_server(self) as get:
             for path in ("/static///host/share/x.png", "/static/../server.py", "/api/image?name=%2F%2Fhost%2Fshare%2Fx.png", "/api/image?name=%5C%5Chost%5Cshare%5Cx.png"):
                 self.assertEqual(get(path).status, 403, path)
             r = get("/static/style.css")
             self.assertEqual((r.status, r.headers["X-Frame-Options"]), (200, "DENY"))
+
+
+class Pictures(unittest.TestCase):
+    def test_they_leave_connections_for_the_rest(self):
+        """A browser opens only six connections to the app. Pictures took all of them while a website did not answer, and the page stood still."""
+        go_on, answers = threading.Event(), []
+        with a_server(self) as get, mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: n == "Nothing", fetch=lambda n: go_on.wait(20) and None):
+            self.addCleanup(go_on.set)
+            threads = [threading.Thread(target=lambda i=i: answers.append(get(f"/api/icon?name=Orb{i}"))) for i in range(6)]
+            for t in threads:
+                t.start()
+            until = time.monotonic() + 5
+            while len(answers) < 4 and time.monotonic() < until:
+                time.sleep(.02)
+            self.assertEqual([(r.status, r.headers["Content-Type"], r.headers["Cache-Control"], r.content[:10]) for r in answers],
+                             [(200, "image/gif", "no-store", b"GIF89a\1\0\1\0")] * 4, "two wait, the others get a single point and ask again")
+            self.assertEqual(get("/api/icon?name=Nothing").status, 404, "there is nothing to wait for")
+            go_on.set()
+            for t in threads:
+                t.join()
+            self.assertEqual(sorted(r.status for r in answers), [200] * 4 + [404] * 2)
+            self.assertEqual(get("/api/icon?name=Orb7").status, 404, "nobody waits any more")
+
+    def ask(self, name: str) -> str | None:
+        """What the page gets: the image, None if there is none, “later” if it has to ask again"""
+        try:
+            p = server.images.path_for([name])
+        except server.images.Later:
+            return "later"
+        return p and str(p)
+
+    def test_they_are_loaded_meanwhile(self):
+        """Only two were loaded at a time, those that somebody was waiting for. At the first start a page has about 80 of them, and they came at two to three per second."""
+        there, loading, most, order, lock, go_on = set(), 0, 0, [], threading.Lock(), threading.Semaphore(0)
+
+        def fetch(n):
+            nonlocal loading, most
+            with lock:
+                order.append(n)
+                loading += 1
+                most = max(most, loading)
+            go_on.acquire(timeout=20)
+            with lock:
+                loading -= 1
+                there.add(n)
+            return Path(n)
+        with mock.patch.multiple(server.images, existing=lambda n: Path(n) if n in there else None, _does_not_exist=lambda n: False, fetch=fetch, WAIT_S=.05):
+            names = [f"Orb {i:02}" for i in range(20)]
+            self.assertEqual({self.ask(n) for n in names}, {"later"})
+            for _ in names:
+                go_on.release()
+            until = time.monotonic() + 10
+            while len(there) < 20 and time.monotonic() < until:
+                time.sleep(.01)
+            self.assertEqual([self.ask(n) for n in names], names)
+        self.assertEqual((sorted(order[:4]), sorted(order[4:8]), most), (names[:4], names[4:8], 4), "four at a time, in the order of the page")
+
+    def test_what_is_not_on_the_page_any_more(self):
+        """Nobody asks for it again, so the images of the open tab do not wait behind it."""
+        go_on, asked = threading.Event(), []
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, fetch=lambda n: asked.append(n) or go_on.wait(20) and None, WAIT_S=.01, FORGET_S=.3):
+            self.addCleanup(go_on.set)
+            for n in ("1", "2", "3", "4", "left", "open"):
+                self.ask(n)
+            for _ in range(5):
+                time.sleep(.1)
+                self.ask("open")
+            go_on.set()
+            until = time.monotonic() + 5
+            while "open" not in asked and time.monotonic() < until:
+                time.sleep(.01)
+            self.assertEqual(sorted(asked), ["1", "2", "3", "4", "open"])
+
+    def test_one_that_could_not_be_loaded(self):
+        """Everybody who asks for it learns that, and after a while it is tried again."""
+        fetch = mock.Mock(side_effect=OSError("timed out"))
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, fetch=fetch, FORGET_S=.2), mock.patch.object(server.translation, "report"):
+            self.assertEqual([self.ask("Orb") for _ in range(3)], [None] * 3)
+            self.assertEqual(fetch.call_count, 1)
+            time.sleep(.3)
+            self.assertIsNone(self.ask("Orb"))
+            self.assertEqual(fetch.call_count, 2)
+
+    def test_the_reason_cannot_be_written_down(self):
+        """The thread ended, but still counted as working. After four of them no image was loaded any more until the next start."""
+        with mock.patch.multiple(server.images, existing=lambda n: None, _does_not_exist=lambda n: False, fetch=mock.Mock(side_effect=OSError("timed out")), WAIT_S=1), \
+                mock.patch.object(server.translation, "report", side_effect=OSError("the console is gone")):
+            self.assertEqual([self.ask(f"Orb {i}") for i in range(6)], [None] * 6)
+
+
+class Tree(unittest.TestCase):
+    def test_it_does_not_wait_for_newer_texts(self):
+        """Once a week they are loaded anew. If the website did not answer, the tab stayed empty until the app had given up, although the old ones were there."""
+        there, loaded = {}, mock.Mock(return_value={"nodes": {"1": ["Neu", []]}})
+        with a_server(self) as get, mock.patch.object(server, "tree_texts", lambda load=False: loaded() if load else there):
+            self.assertEqual(json.loads(get("/api/tree/texts").content)["nodes"], {"1": ["Neu", []]}, "nothing is there yet")
+            there["nodes"] = {"1": ["Alt", []]}
+            self.assertEqual(json.loads(get("/api/tree/texts").content)["nodes"], {"1": ["Alt", []]})
+            loaded.assert_called_once()
+
+
+class Loot(unittest.TestCase):
+    def test_an_item_copied_while_the_page_asks_is_not_forgotten(self):
+        """The page loads the list again when its mark is another one. The mark was made after the list, so it already knew an item that was not in it."""
+        ring = "Item Class: Rings\nRarity: Rare\n{} Loop\nSapphire Ring\n--------\nItem Level: 20\n--------\n+24 to maximum Life"
+        kept = server.kept_with_comparison
+        with a_server(self) as get, mock.patch.object(server, "OFFLINE", True), mock.patch.object(server, "pob_ready", lambda: None):
+            server.new_drop(ring.format("First"))
+            with mock.patch.object(server, "kept_with_comparison", lambda: (server.new_drop(ring.format("Second")), kept())[1]):
+                loot = json.loads(get("/api/drops").content)
+            self.assertEqual([d["item"]["name"] for d in loot["drops"]], ["First Loop"])
+            self.assertNotEqual(loot["drops_hash"], server.drops_hash(), "the page has to ask once more")
+            loot = json.loads(get("/api/drops").content)
+            self.assertEqual([d["item"]["name"] for d in loot["drops"]], ["First Loop", "Second Loop"])
+            self.assertEqual(loot["drops_hash"], server.drops_hash(), "and then it is up to date")
+
+
+class Skills(unittest.TestCase):
+    def test_the_open_tab_notices_what_its_rows_depend_on(self):
+        """It only looked at the recorded gems. With the tab open, a ring with “+3 to Level of all Spell Skills”, the next level and the next act changed nothing on it."""
+        with a_server(self) as get, mock.patch.object(server, "OFFLINE", True), mock.patch.object(server.gamedata, "DIR", server.C.dir / "data"):
+            server.gamedata.DIR.mkdir()
+            seen = [json.loads(get("/api/state").content)["skills_status"]]
+            for what, change in (("gems", lambda: server.write_json(server.C.skills, {"skills": []})), ("gear", lambda: server.set_slot("ring1", "Item Class: Rings\nRarity: Rare\nLoop\nIron Ring")),
+                                 ("level", lambda: server.change_character({"level": 41})), ("act", lambda: server.change_character({"act": 4})),
+                                 ("passives", lambda: server.write_json(server.C.tree, {"current": {"nodes": {}}})), ("guide", lambda: server.write_json(server.C.guide_gems, {"acts": {}})),
+                                 ("recommended supports", lambda: server.gamedata._write("supports.json", {}))):
+                change()
+                seen.append(json.loads(get("/api/state").content)["skills_status"])
+                self.assertNotEqual(seen[-1], seen[-2], what)
+            self.assertEqual(json.loads(get("/api/state").content)["skills_status"], seen[-1], "nothing has changed")
 
 
 class Log(unittest.TestCase):

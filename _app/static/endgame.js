@@ -4,8 +4,11 @@
 let ENDGAME = null;
 const mmss = s => `${Math.floor((s || 0) / 60)}:${String((s || 0) % 60).padStart(2, '0')}`;
 
-async function loadEndgame() {
-  try { ENDGAME = await api('/api/endgame'); renderEndgame(); }
+// saved: the answer to a click, still on its way
+async function loadEndgame(saved) {
+  const show = d => { ENDGAME = d; renderEndgame(); };
+  if (saved) return justSaved(loadEndgame, saved, show);
+  try { await newest(loadEndgame, api('/api/endgame'), show); }
   catch (e) { $('#eg-checks').innerHTML = `<div class="error">${esc(e.message)}</div>`; }
 }
 window.loadEndgame = loadEndgame;
@@ -25,13 +28,13 @@ function renderEndgame() {
     `<span class="${x.done ? 'done' : ''}"><b class="${x.important ? 'eg-important' : ''}">${inline(esc(aiText(x.text)))}</b>` +
     `${x.why ? `<span class="quiet small eg-why">${inline(esc(aiText(x.why)))}</span>` : ''}</span></label>` +
     `<span class="button-group">${x.as_goal ? L('<span class="quiet small">Goal ✓</span>') : L`<button class="button mini" data-eg="goal" data-id="${x.id}" title="Add to your goals">→ Goal</button>`}` +
-    L`<button class="button mini" data-eg="delete" data-id="${x.id}" title="Remove entry">×</button></span></div>`).join('')
+    L`<button class="button mini" data-eg="delete" data-id="${x.id}" title="Remove entry" aria-label="Remove entry">×</button></span></div>`).join('')
     : L('<div class="quiet small">No checklist yet. The AI creates it from everything the app knows (gear, tree, gems, guide).</div>');
 
   const m = ENDGAME.maps, a = m.current, st = m.statistics;
   $('#eg-map-now').innerHTML = a
     ? `<div class="eg-map-active"><div><div class="quiet small">${a.inside ? L('In the map') : L('Paused (not in the map)')}</div>` +
-      L`<div class="camp-large">${esc(a.name)}</div><div class="quiet small">Area level ${a.level}</div></div>` +
+      L`<div class="camp-large">${esc(G(a.name))}</div><div class="quiet small">Area level ${a.level}</div></div>` +
       L`<div><div class="quiet small">Time</div><div class="camp-large" id="eg-timer">${mmss(a.seconds_now)}</div></div>` +
       L`<div><div class="quiet small">Deaths</div><div class="camp-large">${a.deaths}</div></div>` +
       L`<div><div class="quiet small">Items</div><div class="camp-large">${a.items.length}</div></div></div>`
@@ -40,7 +43,7 @@ function renderEndgame() {
   $('#eg-map-list').innerHTML = m.runs.length
     ? L`<table class="eg-table"><tr><th>Start</th><th>Map</th><th>${L('Level', 'area')}</th><th>Time</th><th>Deaths</th><th>Items</th></tr>` +
       m.runs.map(l => `<tr><td>${shortTime(l.start)}</td><td>${esc(G(l.name))}</td>` +
-        `<td>${l.level}</td><td>${mmss(l.seconds)}</td><td>${l.deaths}</td><td title="${esc(l.items.join(', '))}">${l.items.length}</td></tr>`).join('') + '</table>'
+        `<td>${l.level}</td><td>${mmss(l.seconds)}</td><td>${l.deaths}</td><td title="${esc(l.items.map(G).join(', '))}">${l.items.length}</td></tr>`).join('') + '</table>'
     : '';
   $('#eg-rules').innerHTML = ENDGAME.rules.map(r => `<span class="ws-rule ${r.level}">${esc(LS(r.reason))}</span>`).join('');
 }
@@ -49,22 +52,25 @@ $('#tab-endgame').addEventListener('click', async e => {
   const b = e.target.closest('[data-eg]');
   if (!b || b.tagName === 'INPUT') return;
   if (b.dataset.eg === 'delete' && !await askYesNo(L('Remove this entry from the checklist?'), L('Remove'))) return;
-  try { ENDGAME = await api('/api/endgame', { action: b.dataset.eg, id: b.dataset.id }); renderEndgame(); if (b.dataset.eg === 'goal') poll(true); }
+  try { await loadEndgame(api('/api/endgame', { action: b.dataset.eg, id: b.dataset.id })); if (b.dataset.eg === 'goal') poll(true); }
   catch (err) { showMessage(err.message); }
 });
 $('#eg-list').addEventListener('change', async e => {
   const cb = e.target.closest('[data-eg="tick"]');
   if (!cb) return;
-  try { ENDGAME = await api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked }); renderEndgame(); } catch (err) { showMessage(err.message); }
+  try { await loadEndgame(api('/api/endgame', { action: 'tick', id: cb.dataset.id, done: cb.checked })); }
+  catch (err) { showMessage(err.message); renderEndgame(); }  // without the tick that could not be saved
 });
 $('#eg-ai').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   e.target.disabled = true;
   $('#eg-message').innerHTML = L('<span class="thinking">The AI is creating the checklist, usually 20–60 seconds</span>');
-  try { ENDGAME = await api('/api/ai/endgame', {}); $('#eg-message').innerHTML = ''; renderEndgame(); }
+  try { await loadEndgame(api('/api/ai/endgame', {})); $('#eg-message').innerHTML = ''; }
   catch (err) { $('#eg-message').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
   e.target.disabled = false;
 });
 $('#eg-search').addEventListener('click', async e => {
+  if (!await aiReady()) return;
   e.target.disabled = true;
   $('#eg-search-message').innerHTML = L('<span class="thinking">The AI is building the search string</span>', 'endgame');
   try {

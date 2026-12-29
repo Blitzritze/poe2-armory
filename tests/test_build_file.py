@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "_app"))
 sys.dont_write_bytecode = True
 import build_file  # noqa: E402
 import server  # noqa: E402
+import translation  # noqa: E402
 import tree  # noqa: E402
 
 # 1 start - 2 - 3 (attribute) - 4 (notable) - 5 - 6 (attribute), 7 (attribute) is not connected to anything, 8 start of the ascendancy - 9
@@ -69,14 +70,31 @@ class Format(Case):
                 build_file.load(text)
         self.assertEqual(build_file.load("\ufeff" + build(passives=["id2"]))["passives"], ["id2"])
 
+    def test_a_file_that_is_meant_to_do_harm(self):
+        """The player reads what is wrong and not a message of Python."""
+        for text in ('{"passives": ' + "[" * 100_000, '{"passives": ' + "[" * 30_000 + "]" * 30_000 + "}", '{"skills":' * 30_000 + "1" + "}" * 30_000):
+            with self.assertRaisesRegex(RuntimeError, "not a build file"):
+                build_file.load(text)
+        self.assertEqual(list(self.passives({"id": "id2", "additional_text": "Allocation Step #" + "9" * 5000})["nodes"]), ["2"])
+
     def test_markup(self):
         self.assertEqual(build_file.plain("<m>{<red>{Buy this}} now\r\n<rgb(1, 2, 3)>{5 < 6}"), "Buy this now\n5 < 6")
 
     def test_markup_in_the_tree(self):
         self.assertEqual(tree.clean("Grants Skill: <underline>{Into The Shadows}, 10% [Physical|Physical Damage]"), "Grants Skill: Into The Shadows, 10% Physical Damage")
 
+    def test_weapon_set_with_a_decimal_point(self):
+        """Some programs write every number like that. “set1.0” is no weapon set of the app."""
+        for value, expected in ((1, "set1"), (1.0, "set1"), (2.0, "set2"), (0, "main"), ("1", "main"), ([1], "main")):
+            self.assertEqual(self.passives({"id": "id2", "weapon_set": value})["nodes"], {"2": expected}, value)
+
+    def test_third_weapon_set(self):
+        """The app only knows points of two sets. They must not become normal ones, a code of Path of Building leaves them out as well."""
+        t = self.passives("id2", {"id": "id3", "weapon_set": 3}, {"id": "id4", "weapon_set": 3}, {"id": "id4", "weapon_set": 1})
+        self.assertEqual((t["nodes"], t["third"]), ({"2": "main", "4": "set1"}, 1))
+
     def test_levels(self):
-        for value, expected in (([10, 100], [10, 100]), ([0, 100], None), (12, [12, 100]), ([5], [5, 100]), ([1, 30], [1, 30]), ("x", None), (None, None)):
+        for value, expected in (([10, 100], [10, 100]), ([0, 100], None), (12, [12, 100]), ([5], [5, 100]), ([1, 30], [1, 30]), ([31.0, 100.0], [31, 100]), ([31.5, 100], [31, 100]), (float("inf"), None), ("x", None), (None, None)):
             self.assertEqual(build_file.levels({"level_interval": value}), expected)
 
     def test_acts_in_names(self):
@@ -84,6 +102,11 @@ class Format(Case):
                                ("SRS · Akt 1–2 · Bosse · 1.0", ["1", "2"]), ("End Game - Build", ["final"]), ("Campaign Variant", list("123456")), ("ZiggyD - Leveling", list("123456")),
                                ("Act 1 - Leveling Guide", ["1"]), ("Acte 2", ["2"]), ("Акт 3", ["3"]), ("Impact 3 times", None), ("Act 12", None), ("Deadeye", None)):
             self.assertEqual(build_file.target_keys(name), expected, name)
+
+    def test_several_acts_in_other_languages(self):
+        for name, expected in (("Actes 1 et 2", "12"), ("Actos 1 y 2", "12"), ("Atos 5 e 6", "56"), ("Акты 1 и 2", "12"), ("Actes 1 à 3", "123"), ("Actos 2 a 4", "234"), ("Atos 1 até 3", "123"),
+                               ("Act 1 - Druide y Entangle", "1"), ("Act 1 - 2H Mace", "1"), ("Akt 1 - 2-Hand-Streitkolben", "1"), ("Act1-3攻略", "123"), ("Act 1-3까지", "123"), ("Acts1-3Druid", "123")):
+            self.assertEqual(build_file.target_keys(name), list(expected), name)
 
 
     def suggest(self, *files):
@@ -129,6 +152,7 @@ class Passives(Case):
 
     def test_attributes_in_the_text(self):
         for text, expected in (("Allocate Strength", "str"), ("<m>{<blue>{Intelligence +5 is recommended}}", "int"), ("Attribut: Geschick", "dex"), ("Strength or Dexterity", None),
+                               (f"<rgb({'9' * 5000}, 1, 1)>{{Attribute}} is recommended", None),
                                ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}", "str"),
                                ("<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}", None)):
             t = self.passives("id2", {"id": "id3", "additional_text": text})
@@ -149,6 +173,24 @@ class Passives(Case):
         self.assertEqual(tree.overview(status, "Druid / Oracle")["next"][0], "9")
         status["target"]["steps"] = [[0, 30, {"2": 1, "3": 2, "9": 3, "4": 4}], [31, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]
         self.assertEqual([tree.overview(status, "Druid / Oracle", level=v)["next"] for v in (10, 40, None)], [["2", "3", "9", "4"], ["9", "2", "3", "4"], ["9", "2", "3", "4"]])
+
+    def test_a_level_brings_no_ascendancy_point(self):
+        """With the final tree of a guide the first passives were those of the ascendancy, and every level-up named one of them."""
+        (self.dir / "compact.json").write_text("{}", encoding="utf-8")
+        status = {**tree.empty(), "target": {"nodes": dict.fromkeys("2349", "main"), "attributes": {}, "steps": [[0, 100, {"9": 1, "2": 2, "3": 3, "4": 4}]]}}
+        server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7})
+        for mine, point, first in (("", "2", "9"), ("9", "2", "2"), ("2", "3", "9"), ("234", None, "9"), ("2349", None, None)):
+            status["current"]["nodes"] = dict.fromkeys(mine, "main")
+            server.write_json(server.C.tree, status)
+            with mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict):
+                self.assertEqual((server.next_point() or {}).get("name"), point and f"Node {point}", mine)
+                self.assertIn(f"Next towards the target: Node {point}" if point else "set it in the game" if server.follows("log_tree") else "allocate it in the game", server.level_message(12)[1])
+            info = tree.overview(status, "Druid / Oracle")
+            self.assertEqual((info["next_point"], next(iter(info["next"]), None)), (point, first), mine)
+        with mock.patch.dict(tree.compact()["nodes"], {"4": {**tree.compact()["nodes"]["4"], "u": ["9"]}}):  # 4 only appears with 9
+            for mine, point in (("2", "3"), ("23", None), ("239", "4")):
+                status["current"]["nodes"] = dict.fromkeys(mine, "main")
+                self.assertEqual(tree.overview(status, "Druid / Oracle")["next_point"], point, mine)
 
     def test_not_part_of_the_tree(self):
         """Rewards of quests and notables from an amulet cost no points."""
@@ -241,7 +283,7 @@ class Gear(Case):
             self.assertEqual((s["item"], s["values"], s.get("note", ""), s.get("optional", [])), (*expected, [])[:4], text)
 
     def test_names_of_the_slots(self):
-        for id_, x, expected in (("Flask1", 0, "Life Flask"), ("Flask1", 1, "Mana Flask"), ("Flask1", 2, "Charm 1"), ("Charm1", 0, "Charm 1"), ("Trinket1", 3, "Charm 2"), ("Weapon2", 0, "Weapon (set 2)"),
+        for id_, x, expected in (("Flask1", 0, "Life Flask"), ("Flask1", 1, "Mana Flask"), ("Flask1", 1.0, "Mana Flask"), ("Flask1", 2, "Charm 1"), ("Charm1", 0, "Charm 1"), ("Trinket1", 3, "Charm 2"), ("Weapon2", 0, "Weapon (set 2)"), ("Weapon3", 0, "Weapon (set 3)"), ("Offhand3", 0, "Offhand (set 3)"),
                                  ("Offhand1", None, "Offhand"), ("Something9", 0, "Something9")):
             self.assertEqual(self.slots({"inventory_id": id_, "slot_x": x, "additional_text": "x"})[0]["slot"], expected)
 
@@ -281,18 +323,57 @@ class Saving(Case):
         server.save_tree("current", {"4": ["main"]}, {"4": []}, clicks=True)  # taken back and set again, now without an attribute
         self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "main", "4": "main"}, {}))
 
+    def test_a_point_you_have_taken_is_the_one_of_the_target(self):
+        """“✓ taken” in the Campaign tab: it was always a main point, and the app asked for the attribute although the target names it."""
+        (self.dir / "compact.json").write_text("{}", encoding="utf-8")
+        server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7})
+        server.write_json(server.C.tree, {**tree.empty(), "current": {"nodes": {"2": "main"}, "attributes": {}}, "target": {"nodes": {"2": "main", "3": "set1", "4": "set2"}, "attributes": {"3": "dex"}}})
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict):
+            for k in "34":
+                question = urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree/point", json.dumps({"nodes": k}).encode(), {"X-Token": server.TOKEN})
+                urllib.request.urlopen(question, timeout=10).close()
+        self.assertEqual({f: tree.read(server.C.tree)["current"][f] for f in ("nodes", "attributes")}, {"nodes": {"2": "main", "3": "set1", "4": "set2"}, "attributes": {"3": "dex"}})
+
+    def test_a_point_you_have_taken_goes_by_your_level(self):
+        """A guide with level ranges can move a passive into a weapon set later. “✓ taken” and the game log then took that set at once."""
+        (self.dir / "compact.json").write_text("{}", encoding="utf-8")
+        later = {"nodes": {"3": "set1"}, "attributes": {"3": "dex"}, "levels": {"3": [[1, 60, "main"], [61, 100, "set1"]]}}
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]), mock.patch.object(tree, "DIR", self.dir), mock.patch.object(server, "tree_texts", dict), mock.patch.object(server, "own_nodes", list):
+            for level, kind in ((20, "main"), (60, "main"), (61, "set1")):
+                server.write_json(server.C.character, {**server.read_char(), "class": "Druid / Oracle", "act": 7, "level": level})
+                for way in ("clicked", "log"):
+                    server.write_json(server.C.tree, {**tree.empty(), "current": {"nodes": {"2": "main"}, "attributes": {}}, "target": later})
+                    if way == "log":
+                        server.points_from_log([("2026-12-20 10:00:00 000000000001", "+", "3", "1")], "1")
+                    else:
+                        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree/point", b'{"nodes": "3"}', {"X-Token": server.TOKEN}), timeout=10).close()
+                    b = tree.read(server.C.tree)["current"]
+                    self.assertEqual((b["nodes"], b["attributes"]), ({"2": "main", "3": kind}, {"3": "dex"}), (level, way))
+
     def test_a_deleted_target_never_changes_another_one(self):
         act = str(server.read_char()["act"])
         server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key=act)
         found = mock.Mock(stdout=json.dumps({"nodes": ["2", "3", "4"], "area_rect": [-1, -1, 1, 1]}), stderr="")
         with self.assertRaises(RuntimeError):
             server.save_tree("target", {"4": "main"}, {}, target_key="e-gone")
-        with mock.patch.object(server, "image_python", lambda: Path(sys.executable)), mock.patch.object(server, "take_picture", lambda *a: "x"), mock.patch.object(server.subprocess, "run", lambda *a, **k: found):
+        with mock.patch.object(server, "image_python", lambda: Path(sys.executable)), mock.patch.object(server, "take_picture", lambda *a: "x"), mock.patch.object(server.subprocess, "run", return_value=found) as run:
             with self.assertRaises(RuntimeError):
                 server.tree_screenshot("target", {}, "e-gone")
             self.assertEqual(self.tree("target", act)["nodes"], {"2": "main", "3": "main"})
             server.save_tree("target", {"2": ["set1"]}, {"3": ["dex"]}, target_key=act, clicks=True)
             answer = server.tree_screenshot("target", {}, None)
+            self.assertEqual(run.call_args[0][0][-2:], ["1", "Druid1"], "the start of your class, and the ascendancy: some passives only appear with it")
+            server.write_json(server.C.character, {**server.read_char(), "class": "Druid"})
+            server.tree_screenshot("target", {}, None)
+            self.assertEqual(run.call_args[0][0][-2:], ["1", "Druid1"], "without an ascendancy all of your class, so that nobody else gets these passives")
         self.assertEqual(list(self.tree("target", act)["nodes"]), ["2", "3", "4"], "without a choice it is the target of your act")
         self.assertEqual(answer["import"]["before"], {"nodes": {"2": "set1", "3": "main"}, "attributes": {"3": "dex"}}, "for “Undo” on the page")
 
@@ -335,16 +416,84 @@ class Saving(Case):
             urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}/api/tree", json.dumps(clicks).encode(), {"X-Token": server.TOKEN}), timeout=10).close()
         self.assertEqual([(t["nodes"], t["attributes"]) for t in (self.tree("target", k) for k in (act, other))], [({"2": "main"}, {}), ({"2": "main", "3": "set2"}, {"3": "dex"})])
 
+    def post(self, address, **data):
+        """What a click on the page sends."""
+        web = server.SingleServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        with mock.patch.dict(server.STATUS, port=web.server_address[1]):
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{web.server_address[1]}{address}", json.dumps(data).encode(), {"X-Token": server.TOKEN}), timeout=10).close()
+
+    def test_the_name_of_your_own_target(self):
+        """“Life” is a word of the app. As the name of your target it stays as you have typed it, wherever the app writes it into a longer text. Its own names are translated."""
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("de")
+        said, life, mana = [], "e-aaaaaa", "e-bbbbbb"
+        with mock.patch.object(server, "add_to_history", lambda text: said.append(translation.ls(text))), mock.patch.object(server.secrets, "token_hex", side_effect=[life[2:], mana[2:]]):
+            server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key="3")
+            self.post("/api/tree/targets", action="new", name="Life", copy_of="3")
+            self.post("/api/tree/targets", action="new", name="Mana", copy_of=life)
+            self.assertEqual([translation.ls(self.tree("target", k)["source"]) for k in (life, mana)], ["Kopie von Akt 3", "Kopie von „Life“"])
+            for key in (life, "final", life):
+                self.post("/api/tree/targets", action="final_target", key=key)
+            server.save_tree("target", {"4": ["main"]}, {}, target_key=life, clicks=True)
+        self.assertEqual([z for z in said if "Endziel" in z], [f"Passivbaum: Endziel ist jetzt „{x}“" for x in ("Life", "Endbaum", "Life")])
+        self.assertRegex(said[-1], "^Passivbaum .Ziel „Life“. ")
+        for current, points in (({}, "3 Punkte fehlen"), ({"2": "main", "3": "main"}, "1 Punkt fehlt"), ({"2": "main", "3": "main", "4": "main"}, "0 Punkte fehlen")):
+            server.save_tree("current", current, {})
+            self.assertIn(f"Passivbaum: {points} bis zum Endziel („Life“)", [translation.ls(p["text"]) for p in server.endgame_checks()])
+        self.assertEqual([translation.ls(f"Guide gems for {server.guide_label(k)} read in: Entangle") for k in (life, "final", "3")],
+                         [f"Guide-Gems für {x} eingelesen: Entangle" for x in ("„Life“", "Endgame", "Akt 3")])
+
+    def test_nothing_is_known_without_a_target(self):
+        """“✓ Passive tree: 0 points missing to the final target” for a new character: it counted as passed, and the AI was told that the tree is fine."""
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("en")
+        tree_ = lambda: [(p["text"], p["ok"]) for p in server.endgame_checks() if "Passive tree" in p["text"]]  # noqa: E731
+        server.save_tree("target", {}, {}, target_key="final")
+        server.save_tree("current", {"2": "main"}, {})
+        self.assertEqual(tree_(), [])
+        server.save_tree("target", {"2": "main", "3": "main"}, {}, target_key="final")
+        self.assertEqual(tree_(), [("Passive tree: 1 point missing to the final target (Final tree)", False)])
+
+    def test_the_question_counts_the_points(self):
+        """The message on top of the game: “1 Punkte” was wrong."""
+        self.addCleanup(translation.activate, translation.code())
+        translation.activate("de")
+        for hour, clicks, said in (("10", "-3 +9", "1 Punkt zurückgenommen und 1 gesetzt"), ("11", "-4 -3 +9", "2 Punkte zurückgenommen und 1 gesetzt")):
+            server.save_tree("current", {"2": "main", "3": "main", **({"4": "main"} if "4" in clicks else {})}, {"3": "dex"})
+            clicks, notes = [(f"2026-12-20 {hour}:00:00 {n:012d}", c[0], f"id{c[1:]}", hour) for n, c in enumerate(clicks.split())], []
+            with mock.patch.object(server, "set_notification", lambda kind, title, text, *a: notes.append(translation.ls(text))):
+                server.points_from_log(clicks, hour)
+            self.assertEqual(len(notes), 1)
+            self.assertIn(f"Du hast {said}.", notes[0])
+
     def test_the_tree_from_the_game_log(self):
         """It knows neither weapon sets nor attributes: yours stay. The page needs the tree from before for its “Undo”."""
-        server.save_tree("current", {"2": "set1", "3": "main", "5": "main"}, {"3": "dex"})
+        server.save_tree("current", {"2": "set1", "3": "set2", "5": "main"}, {"3": "dex"})
         log = self.dir / "Client.txt"
         log.write_text("", encoding="utf-8")
-        clicks = [(f"2026-12-20 10:00:00 {i:012d}", "+", f"id{k}", "1") for i, k in enumerate("234")]
+        clicks = [(f"2026-12-20 10:00:00 {int(k):012d}", "+", f"id{k}", sitting) for k, sitting in (("2", "1"), ("3", "2"), ("4", "2"))]
         with mock.patch.object(server, "GAME_LOG", log), mock.patch.object(server, "read_game_log", lambda *a: {"clicks": clicks}):
             r = server.tree_from_log()
-        self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "main", "4": "main"}, {"3": "dex"}))
-        self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "main", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
+            server.points_from_log([], "2")  # the next look at the log does not change that
+        self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "3": "set2", "4": "main"}, {"3": "dex"}))
+        self.assertEqual((r["before"], r["added"], r["removed"]), ({"nodes": {"2": "set1", "3": "set2", "5": "main"}, "attributes": {"3": "dex"}}, ["4"], ["5"]))
+
+    def test_the_tree_from_the_game_log_with_a_question(self):
+        """The last change in the log was a rebuild, and the app asks whether you have confirmed it. It forgot what you had chosen for its points."""
+        clicks = [(f"2026-12-20 10:00:00 {n:012d}", c[0], f"id{c[1:]}", str(n // 2)) for n, c in enumerate(("+2", "+9", "-9", "+3"))]
+        log = self.dir / "Client.txt"
+        log.write_text("", encoding="utf-8")
+        for confirmed, there in ((True, ({"2": "set1", "3": "set2"}, {"3": "dex"})), (False, ({"2": "set1", "9": "main"}, {}))):
+            server.save_tree("current", {"2": "set1", "3": "set2"}, {"3": "dex"})
+            with mock.patch.object(server, "GAME_LOG", log), mock.patch.object(server, "read_game_log", lambda *a: {"clicks": clicks}):
+                server.tree_from_log()
+                self.assertEqual((self.tree("current")["nodes"], self.tree("current")["attributes"]), ({"2": "set1", "9": "main"}, {}))
+                server.answer_rebuild(confirmed)
+            t = self.tree("current")
+            self.assertEqual(((t["nodes"], t["attributes"]), {"attributes", "worlds", "open"} & t["log"].keys()), (there, set()))
 
 
 class Import(Case):
@@ -385,6 +534,24 @@ class Import(Case):
         self.assertEqual(server.undo_build_files()["kept"], ["Act 1"])
         self.assertEqual({k: list(z["nodes"]) for k, z in self.stored()[0]["targets"].items()}, {"1": ["2"]})
 
+    def test_a_full_disk_changes_nothing(self):
+        """Otherwise the new tree would be there with the gems and the gear of the old guide."""
+        server.import_build_files([self.file("Act 1", 2)], self.ALL)
+        write = server.write_json
+
+        def full(p, d):
+            if p == server.C.guide_gear:
+                raise OSError(28, "No space left on device")
+            write(p, d)
+        no_history = mock.Mock(side_effect=OSError(28, "No space left on device"))
+        for action in (lambda: server.import_build_files([self.file("Act 1", 2, 3), self.file("Act 2", 3)], self.ALL), server.undo_build_files):
+            for name, function in (("write_json", full), ("add_to_history", no_history)):
+                before = self.stored(), server.read_json(server.C.before_build, None)
+                with mock.patch.object(server, name, function), self.assertRaises(OSError):
+                    action()
+                self.assertEqual((self.stored(), server.read_json(server.C.before_build, None)), before, name)
+        self.assertEqual(server.undo_build_files()["kept"], [])
+
     def test_only_some_parts(self):
         server.import_build_files([self.file("Act 1", 2)], ["skills"])
         self.assertEqual([x is None for x in self.stored()], [True, False, True])
@@ -422,6 +589,12 @@ class Import(Case):
         server.import_build_files([self.file("G - Hybrid", passives=[e(2, 50)], skills=["x/SkillGemEntangle"]), self.file("G - Late", passives=[e(3, 70)], skills=[{"id": "x/SkillGemThunderstorm", "level_interval": [80, 100]}])], self.ALL)
         skills = self.stored()[1]["acts"]["final"]["skills"]
         self.assertEqual([(s["skill"], s["levels"]) for s in skills], [("Entangle", [50, 79]), ("Thunderstorm", [80, 100])])
+
+    def test_gems_of_a_part_start_after_the_next_part(self):
+        """Nothing is left of the second part then, and the first one still ends where the third one starts."""
+        part = lambda name, *levels: {"name": name, "skills": [{"skill": name, "supports": [], **({"levels": [*levels]} if levels else {})}], "gear": [], "tree": None}  # noqa: E731
+        b = build_file.combine([(1, part("Entangle")), (40, part("Thunderstorm", 75, 100)), (60, part("Spark"))], 50)
+        self.assertEqual([(s["skill"], s["levels"]) for s in b["skills"]], [("Entangle", [0, 59]), ("Spark", [60, 100])])
 
     def test_no_endgame_gear_in_the_campaign(self):
         """The guide has a tree for act 1 but no gear: what it wants in the endgame does not count yet."""

@@ -57,6 +57,13 @@ def five(found: list[tuple[int, int, int]]) -> list[tuple[int, int, int, int]] |
     ys, lefts, rights = np.array(found).T
     places = np.array([k * STEP + edge for k in range(KINDS) for edge in (0, HEIGHT)])  # of the ten lines, from the first upper edge on
     best = None
+
+    def near(like: np.ndarray, at: np.ndarray, w: int) -> tuple[np.ndarray, np.ndarray]:
+        """The next one of these lines for every place, and whether it is close enough."""
+        k = np.searchsorted(ys[like], at).clip(1, len(like) - 1)
+        nearest = like[np.where(at - ys[like[k - 1]] <= ys[like[k]] - at, k - 1, k)]
+        return nearest, abs(ys[nearest] - at) <= 1.2 + .004 * w
+
     for y, x0, x1 in found:
         w = x1 - x0
         if best and w < .9 * best[1]:
@@ -65,14 +72,13 @@ def five(found: list[tuple[int, int, int]]) -> list[tuple[int, int, int, int]] |
         if len(like) < LEAST_LINES:
             continue
         for n in range(KINDS):  # this line is the upper edge of the bar n
-            first = y - n * STEP * w
-            at = first + places * w
-            k = np.searchsorted(ys[like], at).clip(1, len(like) - 1)
-            nearest = like[np.where(at - ys[like[k - 1]] <= ys[like[k]] - at, k - 1, k)]
-            fits = abs(ys[nearest] - at) <= 1.2 + .004 * w
+            nearest, fits = near(like, y + (places - n * STEP) * w, w)
             if fits.sum() >= LEAST_LINES and fits[:2].any() and fits[-2:].any() and (best is None or (fits.sum(), w) > best[:2]):
                 left, right = int(np.median(lefts[nearest[fits]])), int(np.median(rights[nearest[fits]]))
-                best = (fits.sum(), w, [(left, round(first + k * STEP * w), right, round(first + (k * STEP + HEIGHT) * w)) for k in range(KINDS)])
+                at = np.polyval(np.polyfit(places[fits], ys[nearest[fits]], 1), places)  # all lines together know better where the missing ones are
+                there, seen = near(like, at, w)
+                edge = np.where(seen, ys[there], at.round()).astype(int).tolist()  # in a small picture two pixels beside it are the frame instead of the bar
+                best = (fits.sum(), w, [(left, edge[2 * k], right, edge[2 * k + 1]) for k in range(KINDS)])
     return best and best[2]
 
 
@@ -89,21 +95,37 @@ def framed(A: np.ndarray, row: list[tuple[int, int, int, int]]) -> bool:
 
 
 def covered(A: np.ndarray, G: np.ndarray, box: tuple[int, int, int, int]) -> bool:
-    """Whether something lies on a bar, for example the mouse pointer. It interrupts the frame, whose lines have the same colour everywhere, or hides it. G: gold(A)"""
+    """Whether something lies on a bar, for example the mouse pointer or another window. It interrupts the frame, whose lines have the same colour everywhere, or hides it. G: gold(A)"""
     x0, y0, x1, y1 = box
     w = x1 - x0
-    seen, reach, end = False, round(.004 * w), 2 + round(.02 * w)  # reach: as in five()
-    for y, up, down in ((y0, reach + 1, reach), (y1, reach, reach + 1)):  # hardly into the bar, it has nearly the same colour
-        rows = [n for n in range(max(0, y - up), min(len(A), y + down + 1)) if min(G[n, x0 + 2:x0 + 2 + end].mean(), G[n, x1 - 1 - end:x1 - 1].mean(), G[n, x0:x1 + 1].mean()) >= .5]
-        if not rows:  # in a small picture one of the two can be missing
-            continue
-        at = max(rows, key=lambda n: G[n, x0:x1 + 1].mean())
-        seen, line = True, A[at, x0 + 1:x1].astype(int)
+    seen, reach, wide = False, round(.004 * w), max(8, round(.02 * w))  # reach: as in five()
+
+    def whole(line: np.ndarray, own: np.ndarray, least: int) -> bool:
+        """Whether this line has its own colour everywhere."""
+        other = abs(line - own).max(axis=1) > max(least, OTHER * own.max())
+        return np.convolve(other, np.ones(wide), "valid").max() < .75 * wide
+
+    def faint(line: np.ndarray, around: np.ndarray) -> bool:
+        """Whether this is a line of the frame that is too dark for gold(). In a blurred picture it can lie between two pixels. The edge of a window on the bar can
+        have the same colour, but there it is not brighter than what is outside."""
         own = np.median(line, axis=0)
-        other, wide = abs(line - own).max(axis=1) > max(30, OTHER * own.max()), max(8, round(.02 * w))
-        if np.convolve(other, np.ones(wide), "valid").max() >= .75 * wide:
+        red, _, blue = own - np.median(around, axis=0)
+        same = np.convolve((line - around)[:, 0] < 5, np.ones(wide), "valid").max() >= .75 * wide
+        return red >= 10 and red - blue >= .2 * red and not same and whole(line, own, 12)
+
+    for rows, outside in ((range(max(0, y0 - reach - 1), y0 + reach + 1), max(0, y0 - reach - 3)),
+                          (range(min(len(A) - 1, y1 + reach + 1), y1 - reach - 1, -1), min(len(A) - 1, y1 + reach + 3))):  # from outside to the bar, it has nearly the same colour
+        bright = [(A[n, x0 + 1:x1].max(axis=1) * G[n, x0 + 1:x1]).mean() for n in rows]
+        k = next((k for k, b in enumerate(bright) if b >= 6 and b == max(bright[k:k + 2])), None)  # a tenth of the line is enough to know its colour
+        if k is None:  # in a small picture one of the two can be missing
+            continue
+        seen, line = True, A[rows[k], x0 + 1:x1].astype(int)
+        if whole(line, np.median(line[G[rows[k], x0 + 1:x1]], axis=0), 30):
+            continue
+        around = A[outside, x0 + 1:x1].astype(int)
+        if not any(faint(A[n, x0 + 1:x1].astype(int), around) for n in rows[:k]):  # otherwise the row above was the bar
             return True
-    return not seen and w >= 300
+    return not seen
 
 
 def fill(A: np.ndarray, box: tuple[int, int, int, int], black: float = 0) -> tuple[float, float, bool]:

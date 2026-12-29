@@ -110,7 +110,7 @@ const Language = (() => {
     const byPattern = list => {
       for (const p of list) {
         const m = x.match(p.rx);
-        if (m) return insert(p.t, (i, raw) => { const w = m[p.values.indexOf(i) + 1] ?? ''; return raw ? w : inner(w); }, g => g);
+        if (m) return insert(p.t, (i, raw) => { const w = p.values.includes(i) ? m[p.values.indexOf(i) + 1] : ''; return raw ? w : inner(w); }, g => g);
       }
       return null;
     };

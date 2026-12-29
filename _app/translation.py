@@ -307,7 +307,8 @@ def verdict_group(waystones: bool = False) -> str:
 
 
 def canonical(w: str) -> str:
-    return _verdict_words().get(w.lower(), w)
+    words, w_ = _verdict_words(), w.replace("İ", "i").lower()  # “EQUİP”
+    return words.get(w_) or next((u for x, u in words.items() if x.replace("ı", "i") == w_), w)  # “SATIN AL”: the small letter of the Turkish I is ı
 
 
 # --- Request to the AI --------------------------------------------------------------------------------------------
