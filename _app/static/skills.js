@@ -74,7 +74,7 @@ function renderSkills() {
 // The answer first: does it match the guide? Below it where that comes from, and how many supports of each colour fit
 function renderGuide() {
   const gv = SKILLS.guide || {}, k = SKILLS.capacity, m = SKILLS.capacity_max, z = SKILLS.target;
-  const capacity = L`Support Gem Capacity: ${['str', 'dex', 'int'].map(a => `${G(ATTR_SHORT[a])} ${k[a]}/${m[a]}`).join(', ')}`;
+  const capacity = L`Support Gem Capacity: ${['str', 'dex', 'int'].map(a => `${G(ATTR_SHORT[a])} ${k[a]}/${m[a] ?? '?'}`).join(', ')}`;
   const mode = SKILLS.gem_mode ? `<div class="skills-now">${L('<b class="good">Gem mode on.</b>')} ${z ? L`Copied supports go to <b>${esc(LS(G(z.name)))}</b>${z.new ? L(' (replacing its current ones)') : ''}.` : L('Now copy a skill gem.')}</div>` : '';
   if (!gv.act) {
     $('#skills-guide').innerHTML = mode + L('<div class="skills-answer">No guide gems yet</div>') + `<div class="quiet small">${L('<span data-ai>Read in the build file of your guide. If it has none: open the “Skill Gems” section, choose your act, take a screenshot (Win+Shift+S) and read it in here or paste it with Ctrl+V.</span><span data-no-ai>Read in the build file of your guide.</span>')}</div><div class="quiet small">${capacity}</div>`;

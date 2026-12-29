@@ -7,7 +7,7 @@ function charValues() {
   const c = S.char, b = S.calculated, sy = c.sync || {};
   const r = e => b.resi[e].uncapped;
   return {
-    level: c.level, place: sy.place || '', str: b.attributes.str, dex: b.attributes.dex, int: b.attributes.int,
+    level: c.level, place: sy.place || '', ...(b.attributes_known ? b.attributes : { str: '', dex: '', int: '' }),
     life: b.life_estimated ?? sy.life ?? '', es: b.es_estimated ?? b.total.es ?? '',
     mana: b.mana_estimated ?? sy.mana ?? '', spirit: b.spirit_estimated ?? sy.spirit ?? '',
     armour: b.armour_pct ?? sy.armour_pct ?? '', evasion: b.evasion_pct ?? sy.evasion_pct ?? '', block: sy.block_pct ?? '',
@@ -61,7 +61,7 @@ function valueTiles(w) {
   return L`<h4 class="char-h">Resistances</h4><div class="value-tiles">${resi}</div>` +
     L`<h4 class="char-h">Life and defences</h4><div class="value-tiles small-tiles">${tile('life', L('Life'), shown(w.life))}${tile('es', panelWord('Energy Shield'), shown(w.es))}${tile('mana', panelWord('Mana'), shown(w.mana))}${tile('spirit', panelWord('Spirit'), shown(w.spirit))}` +
     `${tile('armour', panelWord('Armour'), percent('armour'))}${tile('evasion', panelWord('Evasion'), percent('evasion'))}${tile('block', panelWord('Block'), percent('block'))}` +
-    `<div class="value-tile${changed ? ' carried-on' : ''}"><span class="value-label">${attributes.map(attrName).join(' / ')}</span><b>${attributes.map(a => esc(w[a])).join(' / ')}</b></div></div>`;
+    `<div class="value-tile${changed ? ' carried-on' : ''}"><span class="value-label">${attributes.map(attrName).join(' / ')}</span><b>${b.attributes_known ? attributes.map(a => esc(w[a])).join(' / ') : '–'}</b></div></div>`;
 }
 const resiClass = v => (v >= 75 ? 'cap' : v >= 40 ? 'ok' : 'bad');
 

@@ -631,35 +631,58 @@ def resi_in_act(t: dict, char: dict, act: int) -> dict:
     return out
 
 
+_EASIER = re.compile(r"^(Equipment and Skill Gems|Martial Weapons|Equipment|Skill Gems) ha(?:ve|s) (?:(\d+)% reduced|no) Attribute Requirements$")
+
+
+def easier(equip: dict) -> dict[str, int]:
+    """By how much your passives and your gear lower the attribute requirements: {"gear", "martial", "gems"} in percent."""
+    out = {"gear": 0, "martial": 0, "gems": 0}
+    for line in [*passive_lines(), *(z for s in GEAR_SLOTS if equip.get(s) for z in effects(equip[s]))]:
+        if m := _EASIER.match(line):
+            for k in {"Equipment and Skill Gems": ("gear", "gems"), "Equipment": ("gear",), "Skill Gems": ("gems",), "Martial Weapons": ("martial",)}[m[1]]:
+                out[k] += int(m[2] or 100)
+    return out
+
+
+def attributes_known(char: dict) -> bool:
+    """Without the character panel the app only knows the attributes of the gear, and nearly everything would be too heavy for you."""
+    return bool(char.get("sync") or char.get("base_attributes"))
+
+
+def requirement(slot: str, name: str, attr: str, needs: int, has: int, less: int = 0) -> dict:
+    """less: by how many percent something of yours lowers it. No source says whether the text of the item has that already, so in between it counts as met,
+    and the comparison says so ("eased")."""
+    low = int(needs * max(0, 100 - less) / 100 + 1e-9)
+    return {"slot": slot, "name": name, "attr": attr, "needs": needs, "has": has, "ok": has >= low, "margin": has - low, **({"eased": less} if low <= has < needs else {})}
+
+
 def calculate(equip: dict, char: dict) -> dict:
     t = total(equip)
     base, q_now, q_then = char.get("base_attributes", {}), quest_bonuses(char), (char.get("sync") or {}).get("quest_at_sync")
     # At the last sync the attributes from quests became part of the base, only what came after it is added. Older syncs do not say what there was
     attr = {a: base.get(a, 0) + t.get(a, 0) + q_now[a] - (0 if q_then is None else q_then.get(a, q_now[a])) for a in ATTRS}
-    level = char.get("level", 1)
+    level, known, less = char.get("level", 1), attributes_known(char), easier(equip)
     reqs = []
     for slot in GEAR_SLOTS:
         it = equip.get(slot)
         if not it:
             continue
-        heavy = "Giant's Blood" in allocated() and slot_type(it["class"]) == "weapon" and it["class"] not in CASTER
+        martial = slot_type(it["class"]) == "weapon" and it["class"] not in CASTER
+        heavy = "Giant's Blood" in allocated() and martial
         lifted = slot == "gloves" and "Way of the Stonefist" in allocated()  # “Ignore Attribute Requirements to equip Gloves”
         for a, need in it.get("requirements", {}).items():
-            if lifted and a != "level":
-                continue
-            have = level if a == "level" else attr.get(a, 0)
-            need = need * 3 if heavy and a != "level" else need
-            reqs.append({"slot": slot, "name": it["name"], "attr": a, "needs": need, "has": have,
-                         "ok": have >= need, "margin": have - need})
+            if a == "level":
+                reqs.append(requirement(slot, it["name"], a, need, level))
+            elif known and not lifted:
+                reqs.append(requirement(slot, it["name"], a, need * 3 if heavy else need, attr.get(a, 0), less["gear"] + (less["martial"] if martial else 0)))
     # Skill gems have attribute requirements as well (passed on by the server as char["_gems"]).
     # Their level requirement grows with the gem and is always met in the game, so only attributes.
     highest = "Adaptive Capability" in allocated()  # “Attribute Requirements of Gems can be satisfied by your highest Attribute”
-    for g in char.get("_gems", []):
+    for g in char.get("_gems", []) if known else ():
         for a, need in g.get("requirements", {}).items():
             if a in ATTRS:
                 have = max(attr.values()) if highest else attr.get(a, 0)
-                reqs.append({"slot": "gem", "name": g["name"], "attr": a, "needs": need, "has": have,
-                             "ok": have >= need, "margin": have - need})
+                reqs.append(requirement("gem", g["name"], a, need, have, less["gems"]))
     act = int(char.get("act", 1))
     sync = char.get("sync") or {}
     q = quest_bonuses(char)
@@ -675,7 +698,7 @@ def calculate(equip: dict, char: dict) -> dict:
         return sync[field] + delta if sync.get(field) is not None else None
 
     return {
-        "total": t, "attributes": attr, "requirements": reqs, "act": act,
+        "total": t, "attributes": attr, "attributes_known": known, "requirements": reqs, "act": act,
         "resi": resi_in_act(t, char, act), "resi_next": resi_in_act(t, char, min(act + 1, LAST_ACT)),
         "life_estimated": life, "quest": q,
         "es_estimated": carry_on("es", t.get("es", 0) - gear_then.get("es", t.get("es", 0))),
@@ -907,6 +930,9 @@ def compare_charm(item: dict, equip: dict, char: dict) -> list[dict]:
 
 
 
+NOT_CHECKED = "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab."
+
+
 def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
     """What happens if the drop is equipped instead of the current item. vendor: the item is still with the vendor."""
     category = category_of(item)
@@ -939,6 +965,8 @@ def compare(item: dict, equip: dict, char: dict, vendor: bool = False) -> dict:
         where, also, res["other_slots"] = places(item, equip, type_ == "offhand" or not relevant or cl in relevant, char.get("_guide_sets") or [])
     if cl == "Quivers" and any(hands(item, in_set(equip, n)) for n, _ in where):  # otherwise it is said where it would go
         res["notes"].append(NO_BOW)
+    if not attributes_known(char) and set(item["requirements"]) - {"level"}:
+        res["notes"].append(NOT_CHECKED)
 
     for n, slot in where + also:
         now = in_set(equip, n)
@@ -977,6 +1005,8 @@ def change(now: dict, new: dict, char: dict, n: int, own: set[str]) -> dict:
     old_ok = {need_of(x) for x in before["requirements"] if x["ok"]}
     for x in after["requirements"]:
         if x["ok"]:
+            if x.get("eased") and x["slot"] in own:
+                warn.append(f"Requires {x['needs']} {ATTR_NAME[x['attr']]}, you would have {x['has']}. Something of yours lowers requirements by {x['eased']}%, so it should fit.")
             continue
         if x["slot"] in own:
             if x["attr"] == "level":

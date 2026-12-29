@@ -1679,6 +1679,8 @@
     "Not possible: your weapon is two-handed.": "No es posible: tu arma es a dos manos.",
     "Requires level {0} (you: {1}).": "Necesita nivel {0} (tú: {1}).",
     "Requires {0} {1}, you would only have {2}.": "Necesita {0} {1}, solo tendrías {2}.",
+    "Requires {0} {1}, you would have {2}. Something of yours lowers requirements by {3}%, so it should fit.": "Requiere {0} {1}, tendrías {2}. Algo tuyo reduce los requisitos un {3} %, así que debería servir.",
+    "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "Requisitos de atributos sin comprobar: la app aún no conoce tus atributos. Introduce tus valores en la pestaña Personaje.",
     "Another character is active by now, so nothing was changed.": "Ahora hay otro personaje activo, así que no se ha cambiado nada.",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code ha iniciado sesión con una clave API o un proveedor en la nube, lo que cuesta dinero por solicitud. Inicia sesión con tu suscripción de Claude.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "Trampa de atributos ({0}): {1} ({2}) necesita {3}, solo te quedarían {4}.",

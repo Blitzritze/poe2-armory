@@ -3221,7 +3221,9 @@ def char_text(z: dict) -> str:
     char, b = z["char"], z["calculated"]
     lines = [f"Name: {char.get('name')} ({char.get('class', '')}), level {char.get('level')}, currently {poeitem.in_act(b['act'])}"]
     a = b["attributes"]
-    lines.append(f"Attributes: Str {a['str']}, Dex {a['dex']}, Int {a['int']}")
+    lines.append(f"Attributes: Str {a['str']}, Dex {a['dex']}, Int {a['int']}" if b["attributes_known"] else
+                 f"Attributes: unknown, the player has not entered the values of the character panel yet. The gear alone gives Str {a['str']}, Dex {a['dex']}, Int {a['int']}. "
+                 "Never say that the attributes are too low for an item or a gem.")
     tight = sorted((x for x in b["requirements"] if x["attr"] != "level"), key=lambda x: x["margin"])[:4]
     for x in tight:
         lines.append(f"  Requirement {poeitem.SLOT_LABEL[x['slot']]}: {x['needs']} {x['attr']} (margin {x['margin']})")
@@ -3847,7 +3849,7 @@ def skills_answer() -> dict:
             if s["colour"] in capacity:
                 capacity[s["colour"]] += 1
     attr = z["calculated"]["attributes"]
-    return {"groups": groups, "capacity": capacity, "guide": guide_comparison(groups, z["calculated"]["act"], int(z["char"].get("level") or 1)), "capacity_max": {a: attr.get(a, 0) // 5 for a in capacity},  # in the game: Str 54 → 10, Dex 42 → 8, Int 56 → 11
+    return {"groups": groups, "capacity": capacity, "guide": guide_comparison(groups, z["calculated"]["act"], int(z["char"].get("level") or 1)), "capacity_max": {a: attr.get(a, 0) // 5 if z["calculated"]["attributes_known"] else None for a in capacity},  # in the game: Str 54 → 10, Dex 42 → 8, Int 56 → 11
             "gem_mode": STATUS["gem_mode"], "target": STATUS["gem_target"], "changed": d.get("changed")}
 
 
@@ -5546,7 +5548,7 @@ def skills_text(z: dict) -> str:
     k, m = a["capacity"], a["capacity_max"]
     lines = [f"As of {a.get('changed') or '?'}. Support gem capacity used (1 per support in its colour): "
              f"Str {k['str']}, Dex {k['dex']}, Int {k['int']}; maximum (attribute/5 rounded down, as in the game): "
-             f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}."]
+             + (f"Str {m['str']}, Dex {m['dex']}, Int {m['int']}." if z["calculated"]["attributes_known"] else "unknown.")]
     for g in a["groups"]:
         i = g["info"]
         if g["weapon"]:

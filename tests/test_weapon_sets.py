@@ -250,5 +250,61 @@ class Setup(unittest.TestCase):
         self.assertEqual(self.record(item("Staves", "a"), item("Staves", "b"), confirmed=True), {"weapon": "b"})
 
 
+class Requirements(unittest.TestCase):
+    """What the app says about wearing something."""
+    def warnings(self, new: dict, char: dict, *lines: str, **equip) -> tuple[list[str], list[str]]:
+        with mock.patch.object(poeitem, "passive_lines", lambda: lines):
+            v = poeitem.compare(new, equip, char)
+        return v["variants"][0]["warnings"], [b["attr"] for b in v["variants"][0]["blocked"]]
+
+    def test_passives_that_lower_them(self):
+        """“You cannot wear it” was wrong with such a passive. No source says whether the text of the item has it already, so the app says what it is about."""
+        less, martial = "Equipment and Skill Gems have 4% reduced Attribute Requirements", "Martial Weapons have 20% reduced Attribute Requirements"
+        sword, helmet = (item(c, needs="Level 20, 52 Str") for c in (SWORD, "Helmets"))
+        self.assertEqual(self.warnings(helmet, CHAR), (["Requires 52 Str, you would only have 50."], ["str"]))
+        said = "Requires 52 Str, you would have 50. Something of yours lowers requirements by {}%, so it should fit."
+        self.assertEqual(self.warnings(helmet, CHAR, less), ([said.format(4)], []))
+        self.assertEqual(self.warnings(helmet, CHAR, martial)[1], ["str"], "a helmet is no weapon")
+        self.assertEqual(self.warnings(sword, CHAR, less, martial), ([said.format(24)], []))
+        self.assertEqual(self.warnings(item("Helmets", needs="Level 20, 60 Str"), CHAR, less)[1], ["str"], "4% are not enough")
+        self.assertEqual(self.warnings(helmet, CHAR, amulet=item("Amulets", mod=less)), ([said.format(4)], []), "also from another item")
+        gem = {**CHAR, "_gems": [{"name": "Spark", "requirements": {"int": 52}}]}
+        for line, fine in ((less, True), ("Skill Gems have no Attribute Requirements", True), ("Equipment has no Attribute Requirements", False), (martial, False)):
+            with mock.patch.object(poeitem, "passive_lines", lambda: (line,)):
+                self.assertEqual(poeitem.calculate({}, gem)["requirements"][0]["ok"], fine, line)
+
+    def test_without_the_character_panel(self):
+        """Only the attributes of the gear are known then: nearly every item was too heavy, and the AI heard it as a fact."""
+        new = {"level": 40, "act": 3, "base_attributes": {}, "quests": [], "_gems": [{"name": "Spark", "requirements": {"int": 52}}]}
+        helmet = item("Helmets", needs="Level 20, 52 Str")
+        self.assertEqual(self.warnings(helmet, new), ([], []))
+        self.assertIn(poeitem.NOT_CHECKED, poeitem.compare(helmet, {}, new)["notes"])
+        self.assertNotIn(poeitem.NOT_CHECKED, poeitem.compare(item("Helmets"), {}, new)["notes"], "it only needs a level")
+        self.assertNotIn(poeitem.NOT_CHECKED, poeitem.compare(helmet, {}, CHAR)["notes"])
+        self.assertEqual(self.warnings(item("Helmets", needs="Level 60, 52 Str"), new)[1], ["level"], "the level is known")
+        c = poeitem.calculate({"helmet": helmet}, new)
+        self.assertEqual([(r["slot"], r["attr"]) for r in c["requirements"]], [("helmet", "level")])
+        z = {"char": new, "calculated": c, "equip": {}}
+        with mock.patch.object(server, "focus", lambda: []):
+            self.assertIn("Attributes: unknown", server.char_text(z))
+
+    def test_a_higher_maximum_of_a_resistance(self):
+        """The app always stopped at 75%."""
+        char = {**CHAR, "other_resi": {"fire": 120, "cold": 120, "chaos": 40}}
+        resi = lambda *lines, **equip: {e: x["value"] for e, x in poeitem.calculate(equip, char)["resi"].items()} if not lines else self.with_lines(lines, char, equip)  # noqa: E731
+        self.assertEqual(resi(), {"fire": 75, "cold": 75, "lightning": -20, "chaos": 40})
+        self.assertEqual(resi(ring1=item("Rings", mod="+2% to Maximum Fire Resistance"), amulet=item("Amulets", mod="+1% to all Maximum Elemental Resistances")), {"fire": 78, "cold": 76, "lightning": -20, "chaos": 40})
+        self.assertEqual(resi("+1% to all Maximum Elemental Resistances", "+1% to Maximum Cold Resistance"), {"fire": 76, "cold": 77, "lightning": -20, "chaos": 40})
+        self.assertEqual(resi("+1% to Maximum Cold Resistance while Shapeshifted", "Minions have +5% to all Maximum Elemental Resistances", "Totems gain +2% to all Maximum Elemental Resistances")["cold"], 75, "not always, or not yours")
+        self.assertEqual(resi("+40% to Maximum Fire Resistance")["fire"], 90, "nothing goes above 90%")
+        shown = poeitem.compare(item("Rings", mod="+2% to Maximum Fire Resistance"), {}, char)["variants"][0]
+        self.assertIn(("fire", 75, 77, 100, 100), [tuple(r[k] for k in ("element", "before", "after", "uncapped_before", "uncapped_after")) for r in shown["resi"] if r["act"] == 3])
+        self.assertTrue(any("maximum Fire" in m["label"].replace("Maximum", "maximum") for m in shown["more"]), "it still stands in the list, also for somebody who is not there yet")
+
+    def with_lines(self, lines, char, equip):
+        with mock.patch.object(poeitem, "passive_lines", lambda: lines):
+            return {e: x["value"] for e, x in poeitem.calculate(equip, char)["resi"].items()}
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1680,6 +1680,8 @@
     "Not possible: your weapon is two-handed.": "Mümkün değil: silahın iki elli.",
     "Requires level {0} (you: {1}).": "Gereken seviye: {0} (sen: {1}).",
     "Requires {0} {1}, you would only have {2}.": "Gereken: {0} {1}, sende yalnızca {2} olur.",
+    "Requires {0} {1}, you would have {2}. Something of yours lowers requirements by {3}%, so it should fit.": "{0} {1} gerekiyor, sende {2} olurdu. Sende gereksinimleri %{3} azaltan bir şey var, o yüzden uymalı.",
+    "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "Nitelik gereksinimleri kontrol edilmedi: uygulama niteliklerini henüz bilmiyor. Değerlerini Karakter sekmesine gir.",
     "Another character is active by now, so nothing was changed.": "Şu anda başka bir karakter etkin, bu yüzden hiçbir şey değiştirilmedi.",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code bir API anahtarı veya bulut sağlayıcısıyla oturum açmış, bu istek başına para tutar. Lütfen Claude aboneliğinle oturum aç.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} tuzağı: {1} ({2}) için {3} gerekiyor, sende yalnızca {4} kalır.",

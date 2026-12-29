@@ -1679,6 +1679,8 @@
     "Not possible: your weapon is two-handed.": "無法裝備：你的武器是雙手武器。",
     "Requires level {0} (you: {1}).": "需要等級 {0}（你：{1}）。",
     "Requires {0} {1}, you would only have {2}.": "需要 {0} {1}，你只會有 {2}。",
+    "Requires {0} {1}, you would have {2}. Something of yours lowers requirements by {3}%, so it should fit.": "需要 {0} {1}，裝備後你有 {2}。你有降低 {3}% 需求的效果，所以應該可以裝備。",
+    "Attribute requirements not checked: the app does not know your attributes yet. Enter your values in the Character tab.": "未檢查屬性需求：應用程式還不知道你的屬性。請在角色分頁輸入你的數值。",
     "Another character is active by now, so nothing was changed.": "目前使用的已是另一個角色，因此沒有任何變更。",
     "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code 是以 API 金鑰或雲端供應商登入，每次請求都會產生費用。請改用你的 Claude 訂閱登入。",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} 不足：{1}（{2}）需要 {3}，你只會剩下 {4}。",
