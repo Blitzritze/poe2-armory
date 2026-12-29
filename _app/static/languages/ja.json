@@ -1679,6 +1679,7 @@
     "Requires level {0} (you: {1}).": "レベル{0}が必要です（現在{1}）。",
     "Requires {0} {1}, you would only have {2}.": "{1}が{0}必要ですが、装備後は{2}しかありません。",
     "Another character is active by now, so nothing was changed.": "別のキャラクターに切り替わっていたため、何も変更していません。",
+    "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude CodeがAPIキーまたはクラウドプロバイダーでサインインされており、リクエストごとに料金がかかります。Claudeのサブスクリプションでサインインしてください。",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0}不足：{1}（{2}）には{3}必要ですが、{4}しか残りません。",
     "Charm slots: only {0}, you are using {1} charms.": "Charm枠は{0}つだけですが、Charmを{1}個使っています。",
     "Prefix": "プレフィックス",

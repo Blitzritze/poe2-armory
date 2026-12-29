@@ -489,7 +489,7 @@ Without an AI this tab is called **Goals**. It then has your goals and, if there
 ## AI providers
 
 Choose one in the setup or in the Settings tab under **AI**. It applies to all features and characters. 
-- **Claude** runs through Claude Code. You can install it and sign in there. It needs Claude Pro or higher.
+- **Claude** runs through Claude Code. You can install it and sign in there. It needs Claude Pro or higher. If Claude Code is signed in with an API key or a cloud provider, every request would cost money, so the app asks for your subscription instead.
 - **ChatGPT, Google Gemini and Mistral** run through the official programs of these companies (Codex CLI, Antigravity CLI, Vibe CLI). You can install them and sign in there as well. The app does not pass on API keys from your environment, so requests go through your account. What happens at the limit depends on the provider:
   - ChatGPT pauses, unless you have bought credits.
   - With Google, the app never uses purchased AI credits.

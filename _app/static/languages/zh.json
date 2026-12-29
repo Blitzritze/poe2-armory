@@ -1679,6 +1679,7 @@
     "Requires level {0} (you: {1}).": "需要等級 {0}（你：{1}）。",
     "Requires {0} {1}, you would only have {2}.": "需要 {0} {1}，你只會有 {2}。",
     "Another character is active by now, so nothing was changed.": "目前使用的已是另一個角色，因此沒有任何變更。",
+    "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "Claude Code 是以 API 金鑰或雲端供應商登入，每次請求都會產生費用。請改用你的 Claude 訂閱登入。",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "{0} 不足：{1}（{2}）需要 {3}，你只會剩下 {4}。",
     "Charm slots: only {0}, you are using {1} charms.": "只有 {0} 個 Charm 欄位，你正在使用 {1} 個 Charm。",
     "Prefix": "前綴",

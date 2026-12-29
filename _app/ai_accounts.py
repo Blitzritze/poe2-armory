@@ -48,7 +48,9 @@ MODELS = {"claude": ["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6",
           "openai": ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6-luna"], "gemini": ["gemini-4-neon-xhigh", "gemini-4-hydrogen-medium"],
           "mistral": ["mistral-large-4-0"]}
 KEY_VARIABLES = {"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "GEMINI_API_KEY", "GOOGLE_API_KEY",
-                 "GOOGLE_GENAI_USE_VERTEXAI", "MISTRAL_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"}
+                 "GOOGLE_GENAI_USE_VERTEXAI", "MISTRAL_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_AWS_API_KEY",
+                 "ANTHROPIC_FOUNDRY_API_KEY", "AWS_BEARER_TOKEN_BEDROCK", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_FOUNDRY",
+                 "CLAUDE_CODE_USE_VERTEX"}
 _STATUS: dict[str, tuple[float, str | None]] = {}  # provider -> (checked at, what is missing)
 
 
@@ -105,7 +107,8 @@ def missing(a: str, fresh: bool = False) -> str | None:
         return old[1]
     not_signed_in = f"Not signed in to {p['account']}."
     if a == "claude":
-        _STATUS[a] = (time.monotonic(), None if _claude_signed_in() else not_signed_in)
+        account = _claude_account()
+        _STATUS[a] = (time.monotonic(), not_signed_in if account == "none" else CLAUDE_COSTS if account == "costs" else None)
         return _STATUS[a][1]
     try:
         r = subprocess.run([*_start(a), "login", "status" if a == "openai" else "--status"], capture_output=True, text=True, encoding="utf-8",
@@ -125,15 +128,23 @@ def missing(a: str, fresh: bool = False) -> str | None:
     return what
 
 
-def _claude_signed_in() -> bool:
-    """Only a clear “no” counts: older versions do not know the question, and the first request shows it as well.
+CLAUDE_COSTS = "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription."
+
+
+def _claude_account() -> str:
+    """“none”, “costs” (paid per request: an API key, also the one of a Console account, or another provider) or “fine”. Only a clear answer counts:
+    older versions do not know the question, and the first request shows a missing sign-in as well.
     The answer also contains the account of the player. Nothing of it is kept."""
     try:
         r = subprocess.run([*_start("claude"), "auth", "status"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
                            stdin=subprocess.DEVNULL, env=environment(), creationflags=NO_WINDOW)
-        return json.loads(r.stdout).get("loggedIn") is not False
+        d = json.loads(r.stdout)
+        if d.get("loggedIn") is False:
+            return "none"
+        paid = d.get("apiProvider") not in (None, "firstParty") or str(d.get("authMethod") or "").startswith(("api_key", "third_party"))
+        return "costs" if paid and not d.get("subscriptionType") else "fine"
     except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
-        return True
+        return "fine"
 
 
 def sign_in(a: str) -> None:

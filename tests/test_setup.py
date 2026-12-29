@@ -154,6 +154,18 @@ class ClaudeCode(unittest.TestCase):
         self.assertEqual(self.ask('{"loggedIn": false}'), "Not signed in to Claude.")
         self.assertEqual(self.ask("", installed=False), "Claude Code is not installed.")
 
+    def test_an_account_that_pays_per_request(self):
+        """Somebody with an API key or a Console account was “signed in”, and the app said that there are no costs. The answers are the ones of Claude Code 2.1."""
+        said = lambda **d: self.ask(json.dumps({"loggedIn": True, "apiProvider": "firstParty", "subscriptionType": None, **d}))  # noqa: E731
+        for method in ("api_key", "api_key_helper"):
+            self.assertEqual(said(authMethod=method), ai_accounts.CLAUDE_COSTS, method)
+        for other in ("bedrock", "vertex", "foundry", "anthropicAws"):
+            self.assertEqual(said(authMethod="third_party", apiProvider=other), ai_accounts.CLAUDE_COSTS, other)
+        for fine in ({"authMethod": "claude.ai", "subscriptionType": "pro"}, {"authMethod": "claude.ai"}, {"authMethod": "oauth_token"}, {"authMethod": "something new", "subscriptionType": "max"}):
+            self.assertIsNone(said(**fine), fine)
+        with mock.patch.dict(ai_accounts.os.environ, {"CLAUDE_CODE_USE_BEDROCK": "1", "ANTHROPIC_BASE_URL": "http://x", "Path": "p"}, clear=True):
+            self.assertEqual({k.upper() for k in ai_accounts.environment()}, {"PATH"}, "nothing sends the question somewhere else")
+
     def test_an_old_version_is_not_locked_out(self):
         for output in ("error: unknown command 'auth'", "", "[]"):
             self.assertIsNone(self.ask(output))

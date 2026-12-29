@@ -1680,6 +1680,7 @@
     "Requires level {0} (you: {1}).": "Нужен уровень {0} (у тебя {1}).",
     "Requires {0} {1}, you would only have {2}.": "{1}: нужно {0}, у тебя было бы только {2}.",
     "Another character is active by now, so nothing was changed.": "Сейчас активен другой персонаж, поэтому ничего не изменено.",
+    "Claude Code is signed in with an API key or a cloud provider, which costs money per request. Please sign in with your Claude subscription.": "В Claude Code выполнен вход с ключом API или через облачного провайдера, это стоит денег за каждый запрос. Войди с подпиской Claude.",
     "{0} trap: {1} ({2}) requires {3}, you would only have {4} left.": "Ловушка характеристик ({0}): {1} ({2}) — нужно {3}, у тебя осталось бы только {4}.",
     "Charm slots: only {0}, you are using {1} charms.": "Слотов для чармов только {0}, а чармов надето {1}.",
     "Prefix": "Префикс",
