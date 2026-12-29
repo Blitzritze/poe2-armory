@@ -555,10 +555,21 @@ class Exchange(unittest.TestCase):
         K = {"1": {"t": "notable", "s": ["10% increased Damage", "20% increased Damage while you have Arcane Surge"]}, "2": {"t": "normal", "s": ["Shades are nice"]}, "3": {"t": "attribute", "s": ["+5 to any Attribute"]},
              "4": {"t": "normal", "s": ["5% increased Cast Speed when on Full Life"]}}
         some, none = {"skills": [{"hit": 3.0}], "defence": [], "other": []}, {"skills": [{"hit": 0.0}], "defence": [], "other": []}
-        self.assertEqual(server.not_shown(["1", "3", "4"], K, {}, some), ["20% increased Damage while you have Arcane Surge"])
-        self.assertEqual(server.not_shown(["2"], K, {"2": ["Shades are nice"]}, some), ["Shades are nice"])
-        self.assertEqual(server.not_shown(["5"], {"5": {"t": "normal", "s": ["More Damage", "Nothing for Spells,\nbut Shades"]}}, {"5": ["but Shades"]}, some), ["Nothing for Spells,\nbut Shades"], "only one line of the value")
-        self.assertEqual(server.not_shown(["1", "2", "3"], K, {}, none), ["10% increased Damage", "20% increased Damage while you have Arcane Surge", "Shades are nice"], "nothing changes, so nothing is known")
+        self.assertEqual(server.not_shown(["1", "3", "4"], K, {}, dict.fromkeys(K, some)), ["20% increased Damage while you have Arcane Surge"])
+        self.assertEqual(server.not_shown(["2"], K, {"2": ["Shades are nice"]}, {"2": some}), ["Shades are nice"])
+        self.assertEqual(server.not_shown(["5"], {"5": {"t": "normal", "s": ["More Damage", "Nothing for Spells,\nbut Shades"]}}, {"5": ["but Shades"]}, {"5": some}), ["Nothing for Spells,\nbut Shades"], "only one line of the value")
+        self.assertEqual(server.not_shown(["1", "2", "3"], K, {}, dict.fromkeys(K, none)), ["10% increased Damage", "20% increased Damage while you have Arcane Surge", "Shades are nice"], "nothing changes, so nothing is known")
+        self.assertEqual(server.not_shown(["1", "2"], K, {}, {"1": some, "2": none}), ["20% increased Damage while you have Arcane Surge", "Shades are nice"], "one of them has an effect, and that says nothing about the other")
+
+    def test_lines_that_need_something_first(self):
+        """37 kinds of them in the tree of 0.5 were taken for lines without a condition."""
+        for line, needs in (("Triggered Spells deal 20% increased Spell Damage", True), ("20% increased Melee Damage with Hits on targets within 3 metres", True), ("Empowered Attacks deal 30% increased Damage", True),
+                            ("Invocated Spells deal 20% increased Damage", True), ("Enemies you Curse have -5% to Chaos Resistance", True), ("Enemies Frozen by you take 20% increased Cold Damage", True),
+                            ("Your Strikes are Vampirically Boosted once every 4 seconds", True), ("10% increased Stun Threshold during Empowered Attacks", True), ("Recover 3% of maximum Life on Killing a Poisoned Enemy", True),
+                            ("10% increased Magnitude of Poison you inflict on targets that are not Poisoned", True), ("25% of Damage from Hits is taken from your nearest Totem's Life before you", True),
+                            ("10% increased Damage", False), ("10% increased Magnitude of Poison you inflict", False), ("20% increased Totem Damage", False), ("Damage Penetrates 6% of Enemy Elemental Resistances", False),
+                            ("15% increased Freeze Duration on Enemies", False), ("+1 to maximum number of Summoned Totems", False), ("3% increased Movement Speed", False)):
+            self.assertEqual(bool(server._CONDITION.search(line)), needs, line)
 
 
 class Calculating(unittest.TestCase):

@@ -5233,14 +5233,22 @@ def pob_node(k: str) -> dict:
 
 # Lines whose effect the numbers cannot show: they need something to happen first. Full Life and Mana count as given
 _CONDITION = re.compile(r"\b(?:Recently|while|when|whenever|if|against|per|for each|for every|on (?:Kill|Hit|Death|Block|Critical)|Arcane Surge|Onslaught|Charges?|Rage|Infusions?|Glory|Archon|chance (?:to|for)|"
-                        r"Presence|Triggers?|Passive Skill)\b", re.I)
+                        r"Presence|Trigger(?:s|ed)?|Passive Skill|"
+                        r"within [\d.]+ metres|during|after|next|every|Empowered|Boosted|Invocat(?:ed|ion)|Consum(?:e|ed|es|ing)|Successfully|on (?:Killing|Freezing|Shocking)|"
+                        r"(?:Targets|Enemies) (?:you|that are|(?:Cursed|Blinded|Frozen|Ignited|Pinned|Shocked|Chilled) by you)|(?:Pinned|Frozen|Heavy Stunned) Enem(?:y|ies)|Fully Broken Armour|"
+                        r"from Hits is taken from)\b", re.I)
 
 
-def not_shown(ids, K: dict, ignored: dict, effect: dict | None) -> list[str]:
-    """What these passives do and their numbers do not say: lines Path of Building 2 does not understand, lines with a condition, and all of them if nothing changes at all."""
-    nothing = effect is not None and not effect["defence"] and not effect["other"] and not any(
+def nothing_changes(effect: dict | None) -> bool:
+    return effect is not None and not effect["defence"] and not effect["other"] and not any(
         s.get(k) for s in effect["skills"] for k in ("hit", "speed", "over_time", "enemy", *pob_calc.WORTH_SKILL)) and not any("works" in s for s in effect["skills"])
-    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"] if nothing or any(z in ignored.get(k, []) for z in x.split("\n")) or _CONDITION.search(x) and not _FULL.search(x)]
+
+
+def not_shown(ids, K: dict, ignored: dict, alone: dict) -> list[str]:
+    """What these passives do and their numbers do not say: lines Path of Building 2 does not understand, lines with a condition, and all of a passive that changes nothing.
+    alone: {passive: its own effect}, otherwise one with an effect would hide that the others of its group have none."""
+    lines = [x for k in ids if K[k]["t"] != "attribute" for x in K[k]["s"]
+             if nothing_changes(alone.get(k)) or any(z in ignored.get(k, []) for z in x.split("\n")) or _CONDITION.search(x) and not _FULL.search(x)]
     return list(dict.fromkeys(lines))
 
 
@@ -5284,11 +5292,13 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     n = tree.only_set(way, nodes, begin)
     kinds = {**nodes, **{k: f"set{n}" if n else "main" for k in way}}
     whole, loss = tree.connected(set(kinds), begin, kinds), {}  # some jewels allow passives without a connection. They hold nothing
-    for group in tree.branches(whole, begin, removable & whole, need + 2, kinds):
+    groups = list(tree.branches(whole, begin, removable & whole, need + 2, kinds))
+    alone = {k: pob_effect(now, ask([], {k})) for k in sorted(set().union(*groups)) if K[k]["t"] != "attribute"}
+    for group in groups:
         after = ask([], group)
         if after and "stats" in after and not too_few(after):
             effect = pob_effect(now, after)
-            loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], effect)) + .5 * len(group & target)
+            loss[group] = -pob_calc.worth(effect, skill) + 3 * len(not_shown(group, K, known["ignored"], alone)) + .5 * len(group & target)
     if out["pending"]:
         return out
     try:
@@ -5301,7 +5311,7 @@ def pob_swap(way: list[str], skill: str = "") -> dict:
     if out["pending"]:
         return out
     order = lambda g: sorted(g, key=lambda k: (K[k]["t"] != "notable", K[k]["n"]))  # noqa: E731
-    return {**out, "remove": [{"nodes": order(g), "effect": (e := pob_effect(now, after)), "hidden": not_shown(order(g), K, known["ignored"], e)} for g, after in single],
+    return {**out, "remove": [{"nodes": order(g), "effect": pob_effect(now, after), "hidden": not_shown(order(g), K, known["ignored"], alone)} for g, after in single],
             "effect": pob_effect(now, together), "too_few": too_few(together)}
 
 
